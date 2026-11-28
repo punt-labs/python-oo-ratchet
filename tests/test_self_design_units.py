@@ -12,12 +12,14 @@ from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.layers.suggest_lists import RingLists
+from oo_ratchet.source_set import SourceSelection
 from tests.test_hollow_classes import own_findings
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 CLEARED = [
+    (Rules.ENVIED_DATA, "Finding.Site"),
     (Rules.PRIMITIVE_PARAMS, "Tally.rebased"),
     (Rules.SPLIT_COHESION, "JsonTallyStore"),
     (Rules.SPLIT_COHESION, "GatePolicy"),
@@ -56,9 +58,9 @@ def test_held_edges_under_the_scan_own_config_equals_a_rescan(tmp_path: Path) ->
     (pkg / "domain.py").write_text("from app import cli\n")
     config = LayerTable.from_text(LAYERS, "t").config()
     assert config is not None
-    scan = LayerScan(pkg, config)
+    scan = LayerScan(SourceSelection(pkg), config)
     held = scan.held_edges(config, scan.modules, [])
-    assert held == sorted(LayerScan(pkg, config).edges)
+    assert held == sorted(LayerScan(SourceSelection(pkg), config).edges)
     assert held
 
 

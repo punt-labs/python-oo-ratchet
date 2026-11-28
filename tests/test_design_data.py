@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.design.scanner import DesignScanner
+from tests.design_runs import design_json
 
 RULES = {"envied-data", "feature-envy", "data-clump", "misplaced-function"}
 MODEL = (
@@ -31,7 +31,7 @@ def scan(
         path.write_text(source)
     if config:
         (tmp_path / "pyproject.toml").write_text(config)
-    report = json.loads(DesignScanner(root).report.to_json())
+    report = json.loads(design_json(root))
     return [row for row in report["findings"] if row["rule"] in RULES]
 
 
@@ -319,8 +319,8 @@ def test_clump_adversarial_thirty_owners_under_one_second(
     (root / "records.py").write_text("\n".join(classes))
     code = (
         "import sys\nfrom pathlib import Path\n"
-        "from oo_ratchet.design.scanner import DesignScanner\n"
-        "print(DesignScanner(Path(sys.argv[1])).report.to_json())"
+        "from tests.design_runs import design_json\n"
+        "print(design_json(Path(sys.argv[1])))"
     )
     start = time.monotonic()
     result = subprocess.run(

@@ -10,6 +10,7 @@ from oo_ratchet.core.domain.layer_edges import Edge
 from oo_ratchet.layers.cli import main
 from oo_ratchet.layers.report import LayersReport
 from oo_ratchet.layers.scan import LayerScan
+from oo_ratchet.source_set import SourceSelection
 from tests.conftest import GitSandbox
 from tests.layers_repo import BAD_SERVICE, OK_SERVICE, PYPROJECT, LayersRepo
 
@@ -39,7 +40,8 @@ def _package(tmp_path: Path, files: dict[str, str]) -> Path:
 def _violation(tmp_path: Path, kernel: str, **extra: str) -> bool:
     files = {"kernel.py": kernel, "service.py": "", **extra}
     return (
-        Edge("app.kernel", "app.service") in LayerScan(_package(tmp_path, files)).edges
+        Edge("app.kernel", "app.service")
+        in LayerScan(SourceSelection(_package(tmp_path, files))).edges
     )
 
 
@@ -298,6 +300,6 @@ class TestReportWording:
 
     def test_unassigned_modules_are_not_called_exempt(self, tmp_path: Path) -> None:
         pkg = _package(tmp_path, {"kernel.py": "", "stray.py": ""})
-        text = "\n".join(LayersReport(LayerScan(pkg)).render())
+        text = "\n".join(LayersReport(LayerScan(SourceSelection(pkg))).render())
         assert "Unassigned modules: 1 (each fails --check)" in text
         assert "exempt" not in text

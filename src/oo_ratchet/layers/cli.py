@@ -98,7 +98,7 @@ class LayersRun:
                 f"FAIL: {self._opts.src} is not inside a git repository"
             )
         try:
-            return self._dispatch(LayerScan(self._opts.src), git)
+            return self._dispatch(LayerScan(SourceSelection(self._opts.src)), git)
         except FAILURES as exc:
             OutcomeLog.unreadable(exc)
             return Outcome.failed(f"FAIL: {exc}")

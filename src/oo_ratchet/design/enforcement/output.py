@@ -9,8 +9,7 @@ from pathlib import Path
 from typing import Self
 
 from oo_ratchet.core.domain.findings import Rules
-from oo_ratchet.design.scanner import DesignScanner
-from oo_ratchet.design.shadow import ShadowCheck
+from oo_ratchet.design.gateinput import DesignInput
 from oo_ratchet.source_set import Source
 
 logger = logging.getLogger(__name__)
@@ -35,11 +34,7 @@ class DesignRun:
             msg = "--enforce needs --shadow-check"
             raise ValueError(msg)
         self = super().__new__(cls)
-        report = (
-            DesignScanner(source, layers).report
-            if ref is None
-            else ShadowCheck(source, layers, ref).report
-        )
+        report = DesignInput.report(source, layers, ref)
         self._text = report.to_text()
         self._json = report.to_json()
         self._blocking = cls._added(self._json) if enforce else []

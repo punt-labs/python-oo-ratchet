@@ -10,6 +10,7 @@ import pytest
 
 from oo_ratchet.core.domain.layer_edges import Edge
 from oo_ratchet.layers.scan import LayerScan
+from oo_ratchet.source_set import SourceSelection
 from tests.layers_repo import BAD_SERVICE, OK_SERVICE, PYPROJECT, LayersRepo
 
 DECLARED = """\
@@ -37,7 +38,7 @@ def _edge(tmp_path: Path, kernel: str) -> bool:
         "kernel": kernel,
     }.items():
         (pkg / f"{name}.py").write_text(text)
-    return Edge("app.kernel", "app.service") in LayerScan(pkg).edges
+    return Edge("app.kernel", "app.service") in LayerScan(SourceSelection(pkg)).edges
 
 
 def _lines(*lines: str) -> str:

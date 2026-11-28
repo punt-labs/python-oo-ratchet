@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.layers.scan import LayerScan
+from oo_ratchet.source_set import SourceSelection
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -22,5 +23,5 @@ def test_supplied_config_ignores_a_malformed_pyproject(tmp_path: Path) -> None:
     (tmp_path / "pyproject.toml").write_text("this is [not toml\n")
     config = LayerTable.from_text(LAYERS, "t").config()
     assert config is not None
-    scan = LayerScan(pkg, config)
+    scan = LayerScan(SourceSelection(pkg), config)
     assert scan.config_path == tmp_path / "pyproject.toml"

@@ -36,8 +36,7 @@ class Suggestion:
         self = super().__new__(cls)
         self._src = src
         index = cls._index(src)
-        anchor = SourceSelection(src).config_anchor
-        read = SourceSelection.layer_table(anchor)
+        read = SourceSelection(src).layer_settings()
         nearest = read.path
         scripts = ConsoleScripts(nearest)
         facts = PackageFacts(index, scripts).all()

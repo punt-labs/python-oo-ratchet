@@ -13,6 +13,7 @@ from oo_ratchet.core.adapters import nullisting
 from oo_ratchet.core.domain.errors import GitError
 from oo_ratchet.core.domain.layer_edges import Edge
 from oo_ratchet.layers.scan import LayerScan
+from oo_ratchet.source_set import SourceSelection
 from tests.layers_repo import LayersRepo
 
 DECLARED = """\
@@ -34,7 +35,7 @@ def _edge(tmp_path: Path, files: dict[str, str]) -> bool:
         path = pkg / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
-    return Edge("app.kernel", "app.service") in LayerScan(pkg).edges
+    return Edge("app.kernel", "app.service") in LayerScan(SourceSelection(pkg)).edges
 
 
 class TestOverApproximatedImports:

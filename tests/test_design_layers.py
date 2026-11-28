@@ -10,7 +10,7 @@ import pytest
 from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.design.cli import main
-from oo_ratchet.design.scanner import DesignScanner
+from tests.design_runs import design_json
 
 LAYERS = {
     Rules.LAYER_IMPORT,
@@ -38,7 +38,7 @@ def package(tmp_path: Path, source: str, module: str = "domain.py") -> Path:
 
 
 def keys(root: Path) -> set[tuple[str, str, str]]:
-    doc = json.loads(DesignScanner(root).report.to_json())
+    doc = json.loads(design_json(root))
     return {
         (r["rule"], Path(r["path"]).relative_to(root).as_posix(), r["symbol"])
         for r in doc["findings"]
@@ -107,7 +107,7 @@ def test_domain_io_imports(tmp_path: Path, library: str) -> None:
 
 def test_unbound_bare_open_calls(tmp_path: Path) -> None:
     root = package(tmp_path, "open('x')\ndef load():\n return open('y')")
-    rows = json.loads(DesignScanner(root).report.to_json())["findings"]
+    rows = json.loads(design_json(root))["findings"]
     assert [(r["symbol"], r["line"]) for r in rows if r["rule"] == Rules.DOMAIN_IO] == [
         ("open", 1),
         ("open", 3),
@@ -199,7 +199,7 @@ def test_bad_config(
     root = package(tmp_path, "")
     (tmp_path / "pyproject.toml").write_text(content)
     with pytest.raises(LayerConfigError):
-        DesignScanner(root)
+        design_json(root)
     assert main([str(root)]) == 2
     assert "oo-ratchet design:" in capsys.readouterr().err
 
@@ -270,7 +270,7 @@ def test_lexically_normalized_package_names(
     else:
         monkeypatch.chdir(root if spelling == "." else tmp_path)
         source = Path(spelling)
-    rows = json.loads(DesignScanner(source).report.to_json())["findings"]
+    rows = json.loads(design_json(source))["findings"]
     assert {(r["rule"], r["symbol"]) for r in rows if r["rule"] in LAYERS} == {
         (Rules.DOMAIN_IO, "json"),
         (Rules.LAYER_IMPORT, "Store"),
@@ -316,7 +316,7 @@ def test_domain_io_once_per_imported_module(tmp_path: Path) -> None:
         tmp_path,
         "from json import loads, dumps\nimport json\nfrom urllib import request, parse",
     )
-    rows = json.loads(DesignScanner(root).report.to_json())["findings"]
+    rows = json.loads(design_json(root))["findings"]
     assert [(r["symbol"], r["line"]) for r in rows if r["rule"] == Rules.DOMAIN_IO] == [
         ("json", 1),
         ("json", 2),

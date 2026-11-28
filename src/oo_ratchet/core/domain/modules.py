@@ -33,7 +33,7 @@ class Module:
 
     def finding(self, rule: Rules, site: Finding.Site, detail: str) -> Finding:
         """Return a ``rule`` finding at ``site`` of this file."""
-        return Finding(rule, str(self.path), site.line, site.symbol, detail)
+        return Finding.at(rule, self.path, site, detail)
 
     def import_froms(self) -> list[ast.ImportFrom]:
         """Return every ``from ... import`` statement, wherever it sits."""

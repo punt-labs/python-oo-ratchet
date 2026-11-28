@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.layer_config import LayerConfigError
-from oo_ratchet.oo.scorer import Scorer
-from oo_ratchet.source_set import Source, SourceSelection
 
-from .scanner import DesignScanner
+from .scan import DesignScanner
 from .shadow_keys import DesignKey
+
+if TYPE_CHECKING:
+    from oo_ratchet.core.application.sourceports import RowScorer, SourceTree
 
 
 class ShadowScan:
@@ -21,35 +22,27 @@ class ShadowScan:
 
     def __new__(
         cls,
-        source: Source,
+        source: SourceTree,
         repo: Path,
         layers: Path | None,
+        scorer: RowScorer,
         *,
         package_name: str | None = None,
     ) -> Self:
         self = super().__new__(cls)
-        try:
-            scanner = DesignScanner(source, layers, package_name=package_name)
-            report = scanner.report
-        except LayerConfigError as exc:
-            raise LayerConfigError(str(exc).replace(str(repo), "<repo>")) from exc
-        scorer = Scorer(source, repo)
-        broken = sorted(
-            {p.relative_to(repo).as_posix() for p in report._skipped}
-            | scorer.parse_errors
-        )
-        if broken:
-            raise ValueError(f"unreadable or unparseable Python: {', '.join(broken)}")
+        scanner = cls._scanner(source, repo, layers, package_name)
+        result = scanner.result
+        cls._require_readable(result.skipped, scorer.parse_errors, repo)
         self._keys = tuple(
             DesignKey(
                 f.rule,
                 cls._module(
                     scanner.module_key(Path(f.path)),
-                    package_name or SourceSelection(source).name,
+                    package_name or source.name,
                 ),
                 f.symbol,
             )
-            for f in report._findings
+            for f in result.findings
         )
         self._metrics = scorer.rows
         return self
@@ -63,6 +56,23 @@ class ShadowScan:
     def metrics(self) -> dict[str, dict[str, float]]:
         """Return the OO scorer's per-file projection."""
         return self._metrics
+
+    @staticmethod
+    def _scanner(
+        source: SourceTree, repo: Path, layers: Path | None, package_name: str | None
+    ) -> DesignScanner:
+        try:
+            return DesignScanner(source, layers, package_name=package_name)
+        except LayerConfigError as exc:
+            raise LayerConfigError(str(exc).replace(str(repo), "<repo>")) from exc
+
+    @staticmethod
+    def _require_readable(
+        skipped: tuple[Path, ...], unparsed: frozenset[str], repo: Path
+    ) -> None:
+        broken = sorted({p.relative_to(repo).as_posix() for p in skipped} | unparsed)
+        if broken:
+            raise ValueError(f"unreadable or unparseable Python: {', '.join(broken)}")
 
     @staticmethod
     def _module(key: str, package_name: str) -> str:

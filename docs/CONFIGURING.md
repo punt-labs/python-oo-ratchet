@@ -138,6 +138,11 @@ run that could not reach a verdict still exits 1: an unresolvable or empty
 base, an unreadable or corrupt baseline, a parse error, a refused write.
 Writes (`--update`, `--relax`, `--rebaseline`) are never softened.
 
+The `mode` is read from the pyproject the gate reads its own settings from:
+the repository root's for `oo`, `coupling` and `suppressions`, and the nearest
+one above the source for `layers`. In `layers`, a scalar `mode` is the setting;
+a table named `mode` is a layer called `mode`.
+
 The mode that binds a `--check` is the stricter of the working tree's and the
 base commit's (`--base-ref`, else the merge base with `origin/main`). A change
 that adds `mode = "advise"` is still enforced until it is on the base; the

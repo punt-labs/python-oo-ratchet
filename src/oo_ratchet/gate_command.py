@@ -74,7 +74,7 @@ class GateCommand:
         if not self._spec.name:
             return Chosen(Mode.ENFORCE, held_back=False)
         return GateMode.choose(
-            options.anchor, self._spec.name, options.base_ref, check=options.check
+            options.src, self._spec.name, options.base_ref, check=options.check
         )
 
     def _run(self, options: GateOptions) -> Report:

@@ -72,7 +72,8 @@ class LayerTable:
     def build(table: dict[str, object]) -> LayerConfig:
         """Return the declared form when any layer is a table, else the fixed form.
 
-        ``mode`` is the gate's advise/enforce setting, not a layer.
+        A scalar ``mode`` is the gate's advise/enforce setting, not a layer; a table
+        named ``mode`` is a layer.
         """
         layers = LayerTable._without_mode(table)
         if any(isinstance(value, dict) for value in layers.values()):
@@ -81,4 +82,8 @@ class LayerTable:
 
     @staticmethod
     def _without_mode(table: dict[str, object]) -> dict[str, object]:
-        return {key: value for key, value in table.items() if key != "mode"}
+        return {
+            key: value
+            for key, value in table.items()
+            if not (key == "mode" and not isinstance(value, dict))
+        }

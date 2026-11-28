@@ -8,9 +8,9 @@ from typing import NamedTuple
 
 from oo_ratchet.core.domain.errors import GitError
 from oo_ratchet.core.domain.mode import Mode, ModeError
+from oo_ratchet.source_set import Source, SourceSelection
 
 from .gitrepo import GitRepo
-from .layertablefile import LayerTableFile
 
 # The gates whose table holds nothing but ``mode``: any other key is a typo.
 # ``coupling`` and ``layers`` validate their own tables.
@@ -24,38 +24,73 @@ class Chosen(NamedTuple):
     held_back: bool
 
 
+class Config(NamedTuple):
+    """Where a gate reads its settings: the file, and the repository for a check."""
+
+    repo: GitRepo | None
+    head: Path | None
+    walk_from: Path
+
+
 class GateMode:
     """The mode a project sets for one gate; enforce when it sets none."""
 
     HELD_BACK = "mode advise in this change is not effective until it is on the base"
 
     @staticmethod
-    def choose(anchor: Path, gate: str, base_ref: str | None, *, check: bool) -> Chosen:
-        """Return the mode for a run of ``gate`` on the source at ``anchor``.
+    def choose(src: Source, gate: str, base_ref: str | None, *, check: bool) -> Chosen:
+        """Return the mode for a run of ``gate`` on the source ``src``.
 
-        The mode is the working tree's. A ``--check`` also reads the mode at the
-        base commit and the stricter of the two wins, so a change cannot switch
-        its own gate off: ``advise`` takes effect once it is on the base. With
-        no resolvable base the change is enforced: a base that cannot be read
+        The mode comes from the pyproject the gate reads its own settings from.
+        It is the working tree's. A ``--check`` also reads the mode at the base
+        commit and the stricter of the two wins, so a change cannot switch its
+        own gate off: ``advise`` takes effect once it is on the base. With no
+        resolvable base the change is enforced: a base that cannot be read
         cannot vouch for ``advise``.
         """
-        head = GateMode._head(anchor, gate, check=check)
+        try:
+            config = GateMode._config(src, gate, check=check)
+        except OSError:
+            return Chosen(Mode.ENFORCE, held_back=False)  # the gate reports it
+        head = GateMode._head(config, gate, check=check)
         if head is Mode.ENFORCE or not check:
             return Chosen(head, held_back=False)
-        base = GateMode._base(anchor, gate, base_ref)
-        if base is Mode.ENFORCE:
+        if GateMode._base(config, gate, base_ref) is Mode.ENFORCE:
             return Chosen(Mode.ENFORCE, held_back=True)
         return Chosen(head, held_back=False)
 
     @staticmethod
-    def _head(anchor: Path, gate: str, *, check: bool) -> Mode:
+    def _config(src: Source, gate: str, *, check: bool) -> Config:
+        """Return the file the gate reads its settings from, as the gate finds it.
+
+        ``layers`` takes the nearest pyproject above its source; the other gates
+        take the repository root's (else the working directory's).
+        """
+        if gate == "layers":
+            selection = SourceSelection(src)
+            anchor = selection.config_anchor
+            repo = (
+                GitRepo.stateless(selection.start_dir or Path.cwd()) if check else None
+            )
+            return Config(
+                repo,
+                selection.layer_settings(parse=False).path,
+                anchor if anchor.is_dir() else anchor.parent,
+            )
+        repo = GitRepo.stateless(Path.cwd())
+        root = repo.root or Path.cwd()
+        file = root / "pyproject.toml"
+        return Config(repo, file if file.is_file() else None, root)
+
+    @staticmethod
+    def _head(config: Config, gate: str, *, check: bool) -> Mode:
         """Return the working tree's mode; an unreadable pyproject sets none.
 
         On a ``--check``, a pyproject that is a symlink, or lies outside the
         repository, is never trusted to set ``advise``: the run is enforced.
         """
         try:
-            document = GateMode._document(anchor, check=check)
+            document = GateMode._document(config, check=check)
         except (OSError, UnicodeError, tomllib.TOMLDecodeError):
             return Mode.ENFORCE
         if document is None:
@@ -63,12 +98,12 @@ class GateMode:
         return GateMode._declared(document, gate)
 
     @staticmethod
-    def _document(anchor: Path, *, check: bool) -> dict[str, object] | None:
-        """Return the parsed nearest pyproject; ``None`` when it is not trusted."""
-        path = LayerTableFile.nearest(anchor)
+    def _document(config: Config, *, check: bool) -> dict[str, object] | None:
+        """Return the parsed pyproject; ``None`` when it is not trusted."""
+        path = config.head
         if path is None:
             return {}
-        if check and not GateMode._trusted(anchor, path):
+        if check and not GateMode._trusted(config.repo, path):
             return None
         return tomllib.loads(path.read_text(encoding="utf-8"))
 
@@ -84,34 +119,39 @@ class GateMode:
         extra = sorted(set(table) - {"mode"}) if gate in MODE_ONLY else []
         if extra:
             raise ModeError(f"[tool.oo-ratchet.{gate}]: unknown keys {extra}")
-        if "mode" not in table:
+        raw = GateMode._setting(table, gate)
+        if raw is None:
             return Mode.ENFORCE
-        return Mode.parse(table["mode"], f"[tool.oo-ratchet.{gate}]")
+        return Mode.parse(raw, f"[tool.oo-ratchet.{gate}]")
 
     @staticmethod
-    def _trusted(anchor: Path, path: Path) -> bool:
+    def _setting(table: dict[str, object], gate: str) -> object:
+        """Return the ``mode`` value; ``None`` when absent or a layer named ``mode``."""
+        raw = table.get("mode")
+        return None if gate == "layers" and isinstance(raw, dict) else raw
+
+    @staticmethod
+    def _trusted(repo: GitRepo | None, path: Path) -> bool:
         """Return whether ``path`` is a regular file inside the repository."""
-        root = GitRepo.stateless(anchor).root
+        root = repo.root if repo is not None else None
         if root is None:
             return True  # no repository: nothing to hold the file to
         return not path.is_symlink() and path.resolve().is_relative_to(root.resolve())
 
     @staticmethod
-    def _base(anchor: Path, gate: str, base_ref: str | None) -> Mode:
+    def _base(config: Config, gate: str, base_ref: str | None) -> Mode:
         """Return the mode at the base commit; enforce when there is no readable base.
 
-        The base's pyproject is found by walking the anchor's repository-relative
+        The base's pyproject is found by walking the gate's repository-relative
         directories in the base tree, never from the working tree's files.
         """
-        repo = GitRepo.stateless(anchor)
-        ref = repo.resolve(base_ref)
-        if ref is None or repo.root is None:
+        repo = config.repo
+        ref = repo.resolve(base_ref) if repo is not None else None
+        if repo is None or ref is None or repo.root is None:
             return Mode.ENFORCE  # a base that cannot be read cannot vouch for advise
         try:
-            here = anchor if anchor.is_dir() else anchor.parent
-            text = GateMode._text(
-                repo, ref, here.resolve().relative_to(repo.root.resolve())
-            )
+            rel = config.walk_from.resolve().relative_to(repo.root.resolve())
+            text = GateMode._text(repo, ref, rel)
         except ValueError:
             return Mode.ENFORCE  # outside the repository: never trusted
         except GitError:
@@ -133,7 +173,8 @@ class GateMode:
         try:
             document = tomllib.loads(text) if text is not None else {}
             table = GateMode._section(document, "tool", "oo-ratchet", gate)
-            return Mode.parse(table.get("mode", "enforce"), gate)
+            raw = GateMode._setting(table, gate)
+            return Mode.ENFORCE if raw is None else Mode.parse(raw, gate)
         except (tomllib.TOMLDecodeError, ModeError):
             return Mode.ENFORCE
 

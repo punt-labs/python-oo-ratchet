@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 import pytest
 
+from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.coupling.cli import main as coupling_main
 from oo_ratchet.layers.cli import main as layers_main
 from oo_ratchet.oo.cli import main as oo_main
@@ -120,7 +121,7 @@ class TestMode:
         assert GATES[gate](_argv(gate, base)) == 0
         assert "FAIL" in capsys.readouterr().out
 
-    @pytest.mark.parametrize("bad", ['"warn"', "true", '""'])
+    @pytest.mark.parametrize("bad", ['"warn"', "true", '""', "1"])
     def test_bad_value_exits_two(
         self,
         gate: str,
@@ -233,15 +234,20 @@ def test_goal_and_the_gates_share_one_mode() -> None:
         goalspec.parse_mode("warn", "[tool.oo-ratchet.goal]")
 
 
+@pytest.mark.parametrize("base_mode", [None, '"advise"'])
 @pytest.mark.parametrize("gate", list(GATES))
 def test_a_symlinked_pyproject_cannot_switch_the_gate_off(
     gate: str,
+    base_mode: str | None,
     git_sandbox: GitSandbox,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> None:
-    """A head pyproject that links outside the repo is enforced, not trusted."""
-    base = _regressed(git_sandbox, monkeypatch, gate, None)
+    """A head pyproject that links outside the repo is enforced, not trusted.
+
+    With an advisory base, only the trust check keeps the exit code at 1.
+    """
+    base = _regressed(git_sandbox, monkeypatch, gate, base_mode)
     outside = tmp_path_factory.mktemp("outside") / "pyproject.toml"
     outside.write_text(_pyproject(gate, '"advise"'))
     (git_sandbox.root / "pyproject.toml").unlink()
@@ -278,15 +284,6 @@ def test_base_mode_is_found_by_walking_up_the_base_tree(
     base = _subdir_repo(git_sandbox, monkeypatch, "")
     code = oo_main(["sub/pkg", "--check", "--base-ref", base, "--require-base"])
     assert code == 0
-
-
-def test_a_different_base_pyproject_in_the_subdirectory_binds(
-    git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The base's own subdirectory pyproject says enforce; the head's advise waits."""
-    base = _subdir_repo(git_sandbox, monkeypatch, "[tool.oo-ratchet.oo]\n")
-    code = oo_main(["sub/pkg", "--check", "--base-ref", base, "--require-base"])
-    assert code == 1
 
 
 ADVISED = "advise mode: exit 0; enforce mode would exit 1"
@@ -359,3 +356,137 @@ def test_a_pass_under_advise_is_not_marked(
     capsys.readouterr()
     assert GATES[gate](_argv(gate, head)) == 0
     assert ADVISED not in capsys.readouterr().out
+
+
+def _nested(
+    sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    gate: str,
+    root_mode: str | None,
+    sub_mode: str | None,
+) -> str:
+    """A package in ``sub/`` with its own pyproject under a root pyproject.
+
+    Both say what they say in the base and in the head. Returns the base.
+    """
+    monkeypatch.chdir(sandbox.root)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    sandbox.write("sub/pkg/__init__.py", "")
+    if gate == "layers":
+        sandbox.write("pyproject.toml", f"[tool.oo-ratchet.layers]\n{_set(root_mode)}")
+        sandbox.write("sub/pyproject.toml", _pyproject(gate, sub_mode))
+        sandbox.write("sub/pkg/a.py", "import pkg.b\n")
+        sandbox.write("sub/pkg/b.py", "")
+        return sandbox.commit("violation")
+    sandbox.write("pyproject.toml", _pyproject(gate, root_mode))
+    sandbox.write("sub/pyproject.toml", _pyproject(gate, sub_mode))
+    sandbox.write("sub/pkg/m.py", BEFORE[gate])
+    sandbox.commit("source")
+    assert GATES[gate](["sub/pkg", "--update"]) == 0
+    base = sandbox.commit("baseline")
+    sandbox.write("sub/pkg/m.py", AFTER[gate])
+    sandbox.commit("regress")
+    return base
+
+
+def _set(mode: str | None) -> str:
+    return f"mode = {mode}\n" if mode is not None else ""
+
+
+def _nested_argv(base: str) -> list[str]:
+    return ["sub/pkg", "--check", "--base-ref", base, "--require-base"]
+
+
+@pytest.mark.parametrize("gate", list(GATES))
+class TestTheModeComesFromTheFileTheGateReads:
+    """oo, coupling and suppressions read the repository root's pyproject;
+    layers reads the nearest one above its source."""
+
+    def test_the_other_files_advise_does_not_count(
+        self, gate: str, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Advise sits where the gate does not read: the gate stays enforced.
+        advise_at_root = gate == "layers"
+        base = _nested(
+            git_sandbox,
+            monkeypatch,
+            gate,
+            '"advise"' if advise_at_root else None,
+            None if advise_at_root else '"advise"',
+        )
+        assert GATES[gate](_nested_argv(base)) == 1
+
+    def test_the_read_files_advise_counts(
+        self, gate: str, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        advise_at_root = gate != "layers"
+        base = _nested(
+            git_sandbox,
+            monkeypatch,
+            gate,
+            '"advise"' if advise_at_root else None,
+            None if advise_at_root else '"advise"',
+        )
+        assert GATES[gate](_nested_argv(base)) == 0
+
+
+LAYER_NAMED_MODE = """\
+[tool.oo-ratchet.layers.mode]
+prefixes = ["a"]
+imports = []
+
+[tool.oo-ratchet.layers.other]
+prefixes = ["b"]
+imports = ["mode"]
+"""
+
+
+class TestALayerNamedMode:
+    """A table called ``mode`` under layers is a layer, not the setting."""
+
+    def test_the_layers_gate_runs_it(
+        self,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        monkeypatch.chdir(git_sandbox.root)
+        git_sandbox.write("pyproject.toml", LAYER_NAMED_MODE)
+        git_sandbox.write("src/pkg/__init__.py", "")
+        git_sandbox.write("src/pkg/a.py", "")
+        git_sandbox.write("src/pkg/b.py", "import pkg.a\n")
+        base = git_sandbox.commit("layers")
+        capsys.readouterr()
+        assert layers_main(["src/pkg", "--check", "--base-ref", base]) == 0
+        assert "mode" not in capsys.readouterr().err
+
+    def test_design_and_goal_read_it(self) -> None:
+        text = LayerTable.Text(LAYER_NAMED_MODE, "pyproject.toml")
+        config = LayerTable.from_text(text).config()
+        assert config is not None
+        assert "mode" in config.layer_names()
+
+
+@pytest.mark.parametrize("gate", ["oo", "coupling", "suppressions"])
+class TestASingleFileTarget:
+    """``--check`` on one Python file reads the mode like a directory does."""
+
+    def test_advise_on_base_and_head_softens(
+        self,
+        gate: str,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        base = _regressed(git_sandbox, monkeypatch, gate, '"advise"')
+        capsys.readouterr()
+        argv = ["src/pkg/m.py", "--check", "--base-ref", base, "--require-base"]
+        assert GATES[gate](argv) == 0
+        assert ADVISED in capsys.readouterr().out
+
+    def test_advise_only_in_the_head_stays_enforced(
+        self, gate: str, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        base = _regressed(git_sandbox, monkeypatch, gate, '"advise"', in_base=False)
+        argv = ["src/pkg/m.py", "--check", "--base-ref", base, "--require-base"]
+        assert GATES[gate](argv) == 1

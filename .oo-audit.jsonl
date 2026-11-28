@@ -337,3 +337,4 @@
 {"ts":"2026-11-28T22:59:59Z","commit":"4fc5396","source":null,"files_scored":202,"files_improved":0,"files_regressed":1,"verdict":"fail","deltas":{"src/oo_ratchet/core/domain/gaps.py":{"module_size":[13.0,15.0]}},"removed":[]}
 {"ts":"2026-11-28T23:00:12Z","commit":"4fc5396","source":null,"files_scored":202,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/core/domain/standings.py":{"avg_params":[0.2,0.17],"avg_complexity":[2.2,2.0],"module_size":[19.0,30.0]}},"removed":[]}
 {"ts":"2026-11-28T23:00:24Z","commit":"4fc5396","source":null,"files_scored":202,"files_improved":1,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/core/domain/standings.py":{"max_complexity":[3.0,2.0]}},"removed":[]}
+{"ts":"2026-11-28T23:09:02Z","commit":"3882275","source":null,"files_scored":202,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}

@@ -347,9 +347,11 @@ Rules:
 1. Distance holds one count per target, plus totals per tier. `met` for a
    target means count at most `allow`; overall `met` means every target is met.
    The excess shown to the user is `count - allow`. An unmet target's allowance
-   covers its least important gaps first (the highest tier number, then the
-   last in key order), so the tier counts shown are those of the gaps that
-   remain and sum to the excess.
+   covers its least important gaps first (the highest tier number first), so
+   the tier counts shown are those of the gaps that remain and sum to the
+   excess. Within a tier the gap key fixes the internal order only to make it
+   deterministic; it has no effect on any reported number (tier counts, totals,
+   JSON).
 2. Each real problem is counted once. `layers` already reports every forbidden
    import edge, every domain IO edge (the purity edges) and every unassigned
    module at 100% precision. When a `layers` target is declared, the design

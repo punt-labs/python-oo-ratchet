@@ -38,8 +38,10 @@ class Standings:
         """Return the gap count of each tier among the gaps that remain.
 
         A target's allowance covers its least important gaps first: the highest
-        tier number, then the last in key order. The gaps left are the most
-        important ones, so the tier counts sum to ``excess``.
+        tier number first. The gaps left are the most important ones, so the
+        tier counts sum to ``excess``. Within a tier the gap key fixes the
+        internal order, only to make it deterministic; it changes no reported
+        number (tier counts, totals, JSON).
         """
         left = Counter(self._left())
         return {tier: left[tier] for tier in TIERS}
@@ -50,5 +52,6 @@ class Standings:
 
     @staticmethod
     def _remaining(standing: Standing) -> Iterator[int]:
+        """Yield the tier of each gap left once the allowance is spent."""
         ranked = sorted(standing.distance.gaps, key=methodcaller("rank"))
         return (g.tier for g in ranked[: standing.excess])

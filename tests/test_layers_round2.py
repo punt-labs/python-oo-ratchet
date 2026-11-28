@@ -13,6 +13,7 @@ from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_edges import Edge
 from oo_ratchet.core.domain.layer_widening import LayerWidening
 from oo_ratchet.layers.scan import LayerScan
+from oo_ratchet.source_set import SourceSelection
 from tests.layers_repo import OK_SERVICE, LayersRepo
 
 DECLARED = """\
@@ -37,7 +38,7 @@ def _edge_through(
     (pkg / "service.py").write_text(service)
     (pkg / "other.py").write_text("thing = 2\n")
     (pkg / "kernel.py").write_text(kernel or "from app import thing\n")
-    return Edge("app.kernel", "app.service") in LayerScan(pkg).edges
+    return Edge("app.kernel", "app.service") in LayerScan(SourceSelection(pkg)).edges
 
 
 TRY_FALLBACK = (

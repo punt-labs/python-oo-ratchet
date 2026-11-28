@@ -15,6 +15,7 @@ from oo_ratchet.core.adapters.treeviews import WorkingTree
 from oo_ratchet.core.domain.edges import EdgeRecord
 from oo_ratchet.core.domain.layer_edges import Edge
 from oo_ratchet.layers.scan import LayerScan
+from oo_ratchet.source_set import SourceSelection
 from tests.conftest import GitSandbox
 
 QUOTED = 'weird"dir/app/__init__.py'
@@ -108,7 +109,9 @@ class TestDeepChains:
                 else f"from .a{level + 1} import *\n"
             )
             (here / "__init__.py").write_text(body)
-        assert Edge("app.kernel", "app.service") in LayerScan(pkg).edges
+        assert (
+            Edge("app.kernel", "app.service") in LayerScan(SourceSelection(pkg)).edges
+        )
 
 
 class TestAuditLock:

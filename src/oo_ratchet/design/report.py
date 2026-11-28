@@ -3,59 +3,53 @@
 from __future__ import annotations
 
 import json
-from collections import Counter
-from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.domain.findings import Finding, Rules
+from oo_ratchet.core.domain.findings import Rules
+
+if TYPE_CHECKING:
+    from oo_ratchet.core.domain.design_result import DesignResult
 
 
 class DesignReport:
     """Group findings by rule, with counts and the most-flagged files."""
 
-    _findings: list[Finding]
-    _skipped: list[Path]
-    _files: int
+    _result: DesignResult
 
-    def __new__(cls, findings: list[Finding], skipped: list[Path], files: int) -> Self:
+    def __new__(cls, result: DesignResult) -> Self:
         self = super().__new__(cls)
-        self._findings = sorted(findings, key=lambda f: (f.rule, f.path, f.line))
-        self._skipped = skipped
-        self._files = files
+        self._result = result
         return self
-
-    def counts(self) -> dict[str, int]:
-        """Return the number of findings per rule, every rule listed."""
-        tally = Counter(f.rule for f in self._findings)
-        return {rule: tally[rule] for rule in Rules.ordered()}
 
     def to_json(self) -> str:
         """Return the report as a JSON document."""
+        result = self._result
         return json.dumps(
             {
                 "advisory": True,
-                "files_scanned": self._files,
-                "counts": self.counts(),
-                "findings": [f.as_dict() for f in self._findings],
-                "skipped": [str(p) for p in self._skipped],
+                "files_scanned": result.files,
+                "counts": result.counts(),
+                "findings": [f.as_dict() for f in result.findings],
+                "skipped": [str(p) for p in result.skipped],
             },
             indent=2,
         )
 
     def to_text(self) -> str:
         """Return the report as grouped, human-readable lines."""
+        result = self._result
         lines = [
             (
-                f"oo-ratchet design (advisory, never fails): {len(self._findings)} "
-                f"finding(s) in {self._files} file(s)"
+                f"oo-ratchet design (advisory, never fails): {len(result.findings)} "
+                f"finding(s) in {result.files} file(s)"
             ),
         ]
-        for rule, count in self.counts().items():
+        for rule, count in result.counts().items():
             lines.append(f"\n{rule} ({count}): {Rules(rule).description}")
             lines.extend(
                 f"  {f.path}:{f.line}  {f.symbol}  -- {f.detail}"
-                for f in self._findings
+                for f in result.findings
                 if f.rule == rule
             )
-        lines.extend(f"\nskipped (unparseable): {p}" for p in self._skipped)
+        lines.extend(f"\nskipped (unparseable): {p}" for p in result.skipped)
         return "\n".join(lines) + "\n"

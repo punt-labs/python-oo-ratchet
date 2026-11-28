@@ -11,27 +11,12 @@
     "oo_ratchet.source_set",
     "pathlib"
   ],
-  "oo_ratchet.design.scan": [
-    "oo_ratchet.design.report",
-    "oo_ratchet.source_set"
-  ],
   "oo_ratchet.design.scanner": [
     "oo_ratchet.design.scan"
-  ],
-  "oo_ratchet.design.shadow": [
-    "oo_ratchet.design.legacy_shadow",
-    "oo_ratchet.design.namespace_shadow",
-    "oo_ratchet.source_set"
-  ],
-  "oo_ratchet.design.shadow_scan": [
-    "oo_ratchet.source_set"
   ],
   "oo_ratchet.layers": [
     "oo_ratchet.layers.cli",
     "oo_ratchet.layers.scan"
-  ],
-  "oo_ratchet.layers.scan": [
-    "oo_ratchet.source_set"
   ],
   "oo_ratchet.layers.strict": [
     "oo_ratchet.layers.chain"

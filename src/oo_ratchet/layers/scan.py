@@ -4,16 +4,18 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.core.domain.layer_edges import Edge, Violation
 from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.core.domain.layer_widening import LayerWidening
 from oo_ratchet.core.domain.modules import ModuleIndex
-from oo_ratchet.source_set import Source, SourceSelection
 
 from .package_edges import PackageEdges
+
+if TYPE_CHECKING:
+    from oo_ratchet.core.application.sourceports import SourceTree
 
 
 class LayersScanError(Exception):
@@ -36,7 +38,7 @@ class LayerScan:
     layer claims, or a layer that claims no module.
     """
 
-    _src: SourceSelection
+    _src: SourceTree
     _config: LayerConfig
     _modules: tuple[str, ...]
     _violations: tuple[Violation, ...]
@@ -45,17 +47,16 @@ class LayerScan:
     _config_path: Path | None
     _package: str
 
-    def __new__(cls, src: Source, config: LayerConfig | None = None) -> Self:
+    def __new__(cls, src: SourceTree, config: LayerConfig | None = None) -> Self:
         self = super().__new__(cls)
-        self._src = SourceSelection(src)
-        anchor = self._src.config_anchor
+        self._src = src
         if config is None:
-            read = SourceSelection.layer_table(anchor)
+            read = src.layer_settings()
             self._config = cls._config_of(read.table, src)
             self._config_path = read.path
         else:
             self._config = config
-            self._config_path = SourceSelection.layer_table(anchor, parse=False).path
+            self._config_path = src.layer_settings(parse=False).path
         self._src.require_package(LayersScanError)
         index = ModuleIndex(self._src)
         if index.skipped:
@@ -128,7 +129,7 @@ class LayerScan:
     @property
     def src(self) -> Path:
         """Return the scanned package directory."""
-        return SourceSelection.path(self._src)
+        return self._src.anchor
 
     @property
     def package(self) -> str:
@@ -160,7 +161,7 @@ class LayerScan:
         )
 
     @staticmethod
-    def _config_of(table: LayerTable, src: Source) -> LayerConfig:
+    def _config_of(table: LayerTable, src: SourceTree) -> LayerConfig:
         config = table.config()
         if config is None:
             msg = f"no [tool.oo-ratchet.layers] table above {src}"

@@ -9,6 +9,7 @@ import pytest
 from oo_ratchet.core.domain.layer_config import LayerConfigError
 from oo_ratchet.core.domain.layer_edges import Edge
 from oo_ratchet.layers.scan import LayerScan, LayersScanError
+from oo_ratchet.source_set import SourceSelection
 
 DECLARED = """\
 [tool.oo-ratchet.layers.kernel]
@@ -44,7 +45,7 @@ def _package(tmp_path: Path, files: dict[str, str], config: str = DECLARED) -> P
 
 
 def _edges(tmp_path: Path, files: dict[str, str]) -> frozenset[Edge]:
-    return LayerScan(_package(tmp_path, files)).edges
+    return LayerScan(SourceSelection(_package(tmp_path, files))).edges
 
 
 class TestViolations:
@@ -54,13 +55,13 @@ class TestViolations:
         pkg = _package(
             tmp_path, {"kernel.py": "", "service.py": "from app import kernel\n"}
         )
-        assert LayerScan(pkg).violations == ()
+        assert LayerScan(SourceSelection(pkg)).violations == ()
 
     def test_edge_to_a_layer_not_allowed_is_a_violation(self, tmp_path: Path) -> None:
         pkg = _package(
             tmp_path, {"kernel.py": "import app.service\n", "service.py": ""}
         )
-        (violation,) = LayerScan(pkg).violations
+        (violation,) = LayerScan(SourceSelection(pkg)).violations
         assert violation.edge == Edge("app.kernel", "app.service")
         assert (violation.source_layer, violation.target_layer) == (
             "kernel",
@@ -76,7 +77,7 @@ class TestViolations:
                 "kernel/b.py": "",
             },
         )
-        assert LayerScan(pkg).violations == ()
+        assert LayerScan(SourceSelection(pkg)).violations == ()
 
     def test_unassigned_module_is_exempt_both_ways(self, tmp_path: Path) -> None:
         pkg = _package(
@@ -87,7 +88,7 @@ class TestViolations:
                 "cli.py": "",
             },
         )
-        scan = LayerScan(pkg)
+        scan = LayerScan(SourceSelection(pkg))
         assert scan.violations == ()
         assert scan.unassigned == ("app.stray",)
 
@@ -97,7 +98,7 @@ class TestViolations:
             {"kernel.py": "import app.cli\n", "cli.py": "import app.kernel\n"},
             ORDERED,
         )
-        (violation,) = LayerScan(pkg).violations
+        (violation,) = LayerScan(SourceSelection(pkg)).violations
         assert violation.edge == Edge("app.kernel", "app.cli")
         assert (violation.source_layer, violation.target_layer) == ("domain", "entry")
 
@@ -114,7 +115,10 @@ class TestRelativeImports:
                 "service/handler.py": "",
             },
         )
-        assert Edge("app.kernel", "app.service.handler") in LayerScan(pkg).edges
+        assert (
+            Edge("app.kernel", "app.service.handler")
+            in LayerScan(SourceSelection(pkg)).edges
+        )
 
     def test_relative_import_of_a_sibling_layer(self, tmp_path: Path) -> None:
         pkg = _package(
@@ -126,7 +130,7 @@ class TestRelativeImports:
                 "service/api.py": "",
             },
         )
-        targets = {v.edge.target for v in LayerScan(pkg).violations}
+        targets = {v.edge.target for v in LayerScan(SourceSelection(pkg)).violations}
         assert "app.service.api" in targets
 
     def test_relative_inside_one_layer_is_allowed(self, tmp_path: Path) -> None:
@@ -138,7 +142,7 @@ class TestRelativeImports:
                 "kernel.py": "",
             },
         )
-        assert LayerScan(pkg).violations == ()
+        assert LayerScan(SourceSelection(pkg)).violations == ()
 
 
 class TestImportSites:
@@ -150,12 +154,16 @@ class TestImportSites:
             "if TYPE_CHECKING:\n    import app.service\n"
         )
         pkg = _package(tmp_path, {"kernel.py": text, "service.py": ""})
-        assert Edge("app.kernel", "app.service") in LayerScan(pkg).edges
+        assert (
+            Edge("app.kernel", "app.service") in LayerScan(SourceSelection(pkg)).edges
+        )
 
     def test_import_inside_a_function_counts(self, tmp_path: Path) -> None:
         text = "def lazy() -> None:\n    import app.service\n"
         pkg = _package(tmp_path, {"kernel.py": text, "service.py": ""})
-        assert Edge("app.kernel", "app.service") in LayerScan(pkg).edges
+        assert (
+            Edge("app.kernel", "app.service") in LayerScan(SourceSelection(pkg)).edges
+        )
 
     def test_external_imports_are_not_edges(self, tmp_path: Path) -> None:
         assert _edges(tmp_path, {"kernel.py": "import os\nimport requests\n"}) == set()
@@ -167,12 +175,12 @@ class TestScanErrors:
     def test_unparseable_module_fails_the_scan(self, tmp_path: Path) -> None:
         pkg = _package(tmp_path, {"broken.py": "def (:\n"})
         with pytest.raises(LayersScanError, match=r"broken\.py"):
-            LayerScan(pkg)
+            LayerScan(SourceSelection(pkg))
 
     def test_missing_table_is_an_error(self, tmp_path: Path) -> None:
         pkg = _package(tmp_path, {}, "[tool.other]\nx = 1\n")
         with pytest.raises(LayerConfigError, match=r"no \[tool"):
-            LayerScan(pkg)
+            LayerScan(SourceSelection(pkg))
 
 
 class TestProblems:
@@ -180,27 +188,27 @@ class TestProblems:
 
     def test_unassigned_module_is_a_problem(self, tmp_path: Path) -> None:
         pkg = _package(tmp_path, {"kernel.py": "", "stray.py": ""})
-        assert any("app.stray" in p for p in LayerScan(pkg).problems)
+        assert any("app.stray" in p for p in LayerScan(SourceSelection(pkg)).problems)
 
     def test_layer_matching_no_module_is_a_problem(self, tmp_path: Path) -> None:
         config = DECLARED + '[tool.oo-ratchet.layers.ghost]\nprefixes = ["nothing"]\n'
         pkg = _package(tmp_path, {"kernel.py": ""}, config)
-        assert any("ghost" in p for p in LayerScan(pkg).problems)
+        assert any("ghost" in p for p in LayerScan(SourceSelection(pkg)).problems)
 
     def test_empty_layers_table_is_a_problem(self, tmp_path: Path) -> None:
         pkg = _package(tmp_path, {"kernel.py": ""}, "[tool.oo-ratchet.layers]\n")
-        assert LayerScan(pkg).problems
+        assert LayerScan(SourceSelection(pkg)).problems
 
     def test_fully_assigned_package_has_no_problem(self, tmp_path: Path) -> None:
         pkg = _package(tmp_path, {"kernel.py": "", "service.py": "", "cli.py": ""})
-        assert LayerScan(pkg).problems == ()
+        assert LayerScan(SourceSelection(pkg)).problems == ()
 
     def test_fixed_form_with_an_empty_layer_is_fine_when_all_assigned(
         self, tmp_path: Path
     ) -> None:
         config = '[tool.oo-ratchet.layers]\nentry = []\ndomain = ["app.*"]\n'
         pkg = _package(tmp_path, {"kernel.py": ""}, config)
-        assert LayerScan(pkg).problems == ()
+        assert LayerScan(SourceSelection(pkg)).problems == ()
 
 
 class TestSourceDirectory:
@@ -209,12 +217,12 @@ class TestSourceDirectory:
     def test_directory_without_init_fails(self, tmp_path: Path) -> None:
         pkg = _package(tmp_path, {"kernel.py": ""})
         with pytest.raises(LayersScanError, match="__init__"):
-            LayerScan(pkg.parent)
+            LayerScan(SourceSelection(pkg.parent))
 
     def test_package_with_only_its_root_fails(self, tmp_path: Path) -> None:
         pkg = _package(tmp_path, {})
         with pytest.raises(LayersScanError, match="no modules"):
-            LayerScan(pkg)
+            LayerScan(SourceSelection(pkg))
 
 
 class TestRootReexports:
@@ -229,7 +237,9 @@ class TestRootReexports:
                 "kernel.py": "from app import thing\n",
             },
         )
-        assert Edge("app.kernel", "app.service") in LayerScan(pkg).edges
+        assert (
+            Edge("app.kernel", "app.service") in LayerScan(SourceSelection(pkg)).edges
+        )
 
     def test_reexport_through_an_alias_and_a_chain(self, tmp_path: Path) -> None:
         pkg = _package(
@@ -241,7 +251,7 @@ class TestRootReexports:
                 "kernel.py": "from app import other\n",
             },
         )
-        edges = LayerScan(pkg).edges
+        edges = LayerScan(SourceSelection(pkg)).edges
         assert Edge("app.kernel", "app.service.impl") in edges
 
     def test_importing_a_submodule_is_unchanged(self, tmp_path: Path) -> None:
@@ -253,7 +263,9 @@ class TestRootReexports:
                 "kernel.py": "from app import service\n",
             },
         )
-        assert Edge("app.kernel", "app.service") in LayerScan(pkg).edges
+        assert (
+            Edge("app.kernel", "app.service") in LayerScan(SourceSelection(pkg)).edges
+        )
 
 
 class TestDynamicImports:
@@ -269,12 +281,14 @@ class TestDynamicImports:
     )
     def test_literal_dynamic_import_is_an_edge(self, tmp_path: Path, text: str) -> None:
         pkg = _package(tmp_path, {"kernel.py": text, "service.py": ""})
-        assert Edge("app.kernel", "app.service") in LayerScan(pkg).edges
+        assert (
+            Edge("app.kernel", "app.service") in LayerScan(SourceSelection(pkg)).edges
+        )
 
     def test_computed_name_is_not_an_edge(self, tmp_path: Path) -> None:
         text = 'import importlib\nname = "service"\nimportlib.import_module(name)\n'
         pkg = _package(tmp_path, {"kernel.py": text, "service.py": ""})
-        assert LayerScan(pkg).edges == set()
+        assert LayerScan(SourceSelection(pkg)).edges == set()
 
 
 class TestUnresolvableRelativeImports:
@@ -290,7 +304,9 @@ class TestUnresolvableRelativeImports:
                 "kernel/paths.py": "x = 1\nfrom ...service import api\n",
             },
         )
-        (problem,) = (p for p in LayerScan(pkg).problems if "unresolvable" in p)
+        (problem,) = (
+            p for p in LayerScan(SourceSelection(pkg)).problems if "unresolvable" in p
+        )
         assert "unresolvable relative import" in problem
         assert "paths.py:2" in problem
 
@@ -299,4 +315,6 @@ class TestUnresolvableRelativeImports:
             tmp_path,
             {"kernel/__init__.py": "", "kernel/paths.py": "from .. import service\n"},
         )
-        assert not any("unresolvable" in p for p in LayerScan(pkg).problems)
+        assert not any(
+            "unresolvable" in p for p in LayerScan(SourceSelection(pkg)).problems
+        )

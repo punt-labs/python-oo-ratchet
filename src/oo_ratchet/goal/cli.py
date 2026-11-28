@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import sys
+from itertools import takewhile
 from typing import Self
 
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
@@ -142,7 +143,8 @@ class _GoalCommand:
         exits on ``--json=bad`` and would hide a valid ``--json`` beside it.
         ``--json=bad`` alone is not a request: it carries a value.
         """
-        return any(len(a) >= 3 and "--json".startswith(a) for a in args)
+        flags = takewhile(lambda arg: arg != "--", args)  # after "--" are paths
+        return any(len(a) >= 3 and "--json".startswith(a) for a in flags)
 
 
 def main(argv: list[str] | None = None) -> int:

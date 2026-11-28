@@ -274,3 +274,25 @@ class TestJsonSwitchWithAValue:
         captured = capsys.readouterr()
         assert captured.out == ""
         assert "--json" in captured.err
+
+
+class TestTokensAfterDoubleDashArePositional:
+    def test_source_named_json_after_double_dash_is_not_a_json_request(
+        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        goal.target(ENFORCE)
+        capsys.readouterr()
+        code = dispatch(["goal", "show", "--", "--json"])
+        captured = capsys.readouterr()
+        assert code == 2
+        assert captured.out == ""
+        assert "Not found" in captured.err
+
+    def test_json_before_double_dash_still_prints_the_error_object(
+        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        goal.target(ENFORCE)
+        capsys.readouterr()
+        code = dispatch(["goal", "show", "--json", "--", "nowhere"])
+        assert code == 2
+        assert "Not found" in _error_of(capsys.readouterr().out)

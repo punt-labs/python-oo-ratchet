@@ -1,4 +1,5 @@
 [tool.oo-ratchet.layers]
 domain = ["loans.domain", "loans.domain.*", "loans.rates", "loans.rates.*"]
+application = ["loans.service", "loans.service.*", "loans.pricing", "loans.pricing.*"]
 adapters = ["loans.adapters", "loans.adapters.*", "loans.storage", "loans.storage.*"]
 entry = ["loans", "loans.api"]

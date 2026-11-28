@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Protocol
 
+class FlatSource:
+    def __init__(self) -> None:
+        self._rate = 2
 
-class RateSource(Protocol):
-    def rate(self) -> int: ...
+    def rate(self) -> int:
+        return self._rate

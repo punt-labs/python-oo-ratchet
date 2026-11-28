@@ -23,6 +23,8 @@ class LayerCheck:
         Rules.CONCRETE_IMPORT: frozenset({"entry"}),
     }
 
+    SHARED: ClassVar[frozenset[str]] = frozenset({"domain", "adapters"})
+
     _index: ModuleIndex
     _config: LayerConfig
     _found: LayerViolations
@@ -78,9 +80,10 @@ class LayerCheck:
         The Dependency Rule lets an outer ring depend on the entities of an
         inner one, so an import from a strictly inner ring is not a
         concrete-class leak. Domain entities also import each other across
-        packages, so a domain-to-domain import is allowed too. Other same-ring,
-        outward and unlayered targets are not; neither is a config without
-        ordered rings.
+        packages and adapters compose each other (building a sibling adapter is
+        wiring), so a same-ring import is allowed in those two. Application
+        same-ring, outward and unlayered targets are not; neither is a config
+        without ordered rings.
         """
         found = self._index.get(target)
         if not self._config.ORDERED or found is None:
@@ -90,8 +93,13 @@ class LayerCheck:
     def _allows(self, source: str | None, inner: str | None) -> bool:
         if source is None or inner is None:
             return False
-        order = self._config.ORDER
-        return order.index(inner) > order.index(source) or inner == source == "domain"
+        return self._within(self._config.ORDER, source, inner)
+
+    @classmethod
+    def _within(cls, order: tuple[str, ...], source: str, inner: str) -> bool:
+        if inner == source:
+            return source in cls.SHARED
+        return order.index(inner) > order.index(source)
 
     def _ring(self, module: Module) -> str | None:
         return self._config.layer(self._found.name(module))
@@ -118,11 +126,13 @@ class LayerCheck:
         ]
 
     def _shape(self, module: Module, layer: str) -> list[Finding]:
-        if not self._config.ORDERED:
-            return []
-        if layer == "domain":
+        if layer == "domain" and self._config.ORDERED:
             return DomainIO(module).findings()
-        return self._entry(module, module.tree, "") if layer == "entry" else []
+        return self._outer(module, layer)
+
+    def _outer(self, module: Module, layer: str) -> list[Finding]:
+        entry = layer == "entry" and self._config.ORDERED
+        return self._entry(module, module.tree, "") if entry else []
 
     def _dependencies(self, module: Module, layer: str) -> list[Finding]:
         way = "outer " if self._config.ORDERED else ""
@@ -145,14 +155,17 @@ class LayerCheck:
         for node in ast.iter_child_nodes(scope):
             name = self._scope(node, prefix)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                complexity = ModuleMetrics._cyclomatic_complexity(node)
-                if complexity > 4:
-                    out.append(
-                        module.finding(
-                            Rules.THICK_ENTRY,
-                            Finding.Site(node.lineno, name[:-1]),
-                            f"entry complexity {complexity} > 4",
-                        )
-                    )
+                out.extend(_thick(module, node, name))
             out.extend(self._entry(module, node, name))
         return out
+
+
+def _thick(
+    module: Module, node: ast.FunctionDef | ast.AsyncFunctionDef, name: str
+) -> list[Finding]:
+    complexity = ModuleMetrics._cyclomatic_complexity(node)
+    if complexity <= 4:
+        return []
+    site = Finding.Site(node.lineno, name[:-1])
+    detail = f"entry complexity {complexity} > 4"
+    return [module.finding(Rules.THICK_ENTRY, site, detail)]

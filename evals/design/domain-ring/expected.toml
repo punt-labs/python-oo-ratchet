@@ -1,11 +1,13 @@
 # Keys are relative to the variant's loans/ package, never line numbers.
 # Both variants import a concrete class across top-level packages of one ring.
-# domain -> domain (domain/policy.py imports rates.Tariff) is never reported.
-# adapters -> adapters (adapters/store.py imports storage.FlatSource) is
-# reported in bad; good depends on the RateSource Protocol instead.
+# domain -> domain (domain/policy.py imports rates.Tariff) and adapters ->
+# adapters (adapters/store.py imports storage.FlatSource) are never reported:
+# domain entities share each other and adapters compose each other.
+# application -> application (service/quote.py imports pricing.Discount) is
+# reported in bad; good depends on the Discounting Protocol instead.
 [bad]
 findings = [
-  {rule = "concrete-cross-package-import", path = "adapters/store.py", symbol = "FlatSource"},
+  {rule = "concrete-cross-package-import", path = "service/quote.py", symbol = "Discount"},
 ]
 
 [good]

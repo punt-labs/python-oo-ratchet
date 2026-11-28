@@ -151,17 +151,28 @@ def test_domain_to_domain_cross_package_concrete_import_is_not_reported(
     assert reported(root, Rules.CONCRETE_IMPORT) == set()
 
 
-@pytest.mark.parametrize("ring", ["adapters", "application"])
-def test_same_ring_concrete_import_outside_domain_is_reported(
-    tmp_path: Path, ring: str
+def test_adapters_to_adapters_cross_package_concrete_import_is_not_reported(
+    tmp_path: Path,
 ) -> None:
     files = {
         "model/store.py": STORE,
-        f"{ring}/wire.py": FROM_DOMAIN.replace("..domain", "..model"),
+        "adapters/wire.py": FROM_DOMAIN.replace("..domain", "..model"),
     }
-    root = tree(tmp_path, files, same_ring(ring))
+    root = tree(tmp_path, files, same_ring("adapters"))
     assert reported(root, Rules.UNLAYERED_MODULE) == set()
-    assert reported(root, Rules.CONCRETE_IMPORT) == {f"{ring}/wire.py"}
+    assert reported(root, Rules.CONCRETE_IMPORT) == set()
+
+
+def test_application_to_application_concrete_import_is_reported(
+    tmp_path: Path,
+) -> None:
+    files = {
+        "model/store.py": STORE,
+        "application/wire.py": FROM_DOMAIN.replace("..domain", "..model"),
+    }
+    root = tree(tmp_path, files, same_ring("application"))
+    assert reported(root, Rules.UNLAYERED_MODULE) == set()
+    assert reported(root, Rules.CONCRETE_IMPORT) == {"application/wire.py"}
 
 
 def test_outward_concrete_import_is_reported(tmp_path: Path) -> None:

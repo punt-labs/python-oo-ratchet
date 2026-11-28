@@ -84,6 +84,22 @@ def test_current_row_missing_a_metric_is_not_at_target() -> None:
     assert kinds(check(world(partial, BASE_ROW))) == ["no-improvement"]
 
 
+def test_partially_scored_new_file_does_not_exempt_the_change() -> None:
+    w = world(BASE_ROW)
+    w.history.diff = Diff(frozenset({"a.py", "new.py"}))
+    w.source.scores["new.py"] = {"max_complexity": 2.0}
+    w.store.data = {"a.py": dict(BASE_ROW), "new.py": {"max_complexity": 2.0}}
+    assert kinds(check(w)) == ["no-improvement"]
+
+
+def test_fully_scored_new_file_beside_an_at_target_file_passes() -> None:
+    w = world(BASE_ROW)
+    w.history.diff = Diff(frozenset({"a.py", "new.py"}))
+    w.source.scores["new.py"] = dict(BASE_ROW)
+    w.store.data = {"a.py": dict(BASE_ROW), "new.py": dict(BASE_ROW)}
+    assert check(w).passed
+
+
 def test_regression_at_target_still_fails() -> None:
     w = world({"max_complexity": 10.0}, {"max_complexity": 3.0})
     assert kinds(check(w)) == ["regression", "no-improvement"]

@@ -213,7 +213,7 @@ class GatePolicy:
             tuple(rows),
             tuple(failed),
             new_passes=self.absolute_targets and not failed,
-            at_target=not failed,
+            at_target=self._new_at_target(current),
         )
 
     def _review_tracked(
@@ -258,6 +258,11 @@ class GatePolicy:
             base_present=True,
             at_target=self._at_target(current),
         )
+
+    def _new_at_target(self, current: Row) -> bool:
+        if not self.absolute_targets:
+            return all(m.name in current for m in self.metrics)
+        return self._at_target(current)
 
     def _at_target(self, current: Row) -> bool:
         return all(m.name in current and m.meets(current[m.name]) for m in self.metrics)

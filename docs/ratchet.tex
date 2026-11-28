@@ -490,7 +490,7 @@ basePresent = touched \cap \dom baseB \\
 improvedExisting = ztrue \iff \\
 \quad~ (\exists f : basePresent @ better(current~f, baseB~f) \neq \emptyset) \\
 newPasses = ztrue \iff \\
-\quad~ (\exists f : touched \setminus \dom baseB @ allMeet(current~f) = ztrue) \\
+\quad~ (\exists f : touched \setminus \dom baseB @ allComplete(current~f) = ztrue) \\
 allAtTarget = ztrue \iff \\
 \quad~ basePresent \neq \emptyset \land regressedP = \emptyset \\
 \quad~ \land (\forall f : touched @ allComplete(current~f) = ztrue) \\
@@ -511,8 +511,8 @@ out! \neq bootstrapPass \land out! \neq failClosedError
 The waiver itself is modelled by \texttt{Waiver} above; \texttt{OoCheck} adds
 only the must-improve gate on top of it. That gate follows the code's S5: if any
 touched file is tracked in the base, the required improvement must come from
-such a file; a pure-add change is satisfied by a new file clearing all absolute
-thresholds; a change carrying a waiver ($\mathit{waivedP} \neq \emptyset$) is
+such a file; a pure-add change is satisfied by a new file that scores every configured
+metric and clears all absolute thresholds; a change carrying a waiver ($\mathit{waivedP} \neq \emptyset$) is
 exempt. A change is also exempt when some touched file is tracked, nothing
 regressed and every touched file, new or tracked, scores every configured
 metric ($\mathit{allComplete}$) and already meets all absolute thresholds

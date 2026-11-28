@@ -212,7 +212,7 @@ class GatePolicy:
             path,
             tuple(rows),
             tuple(failed),
-            new_passes=self.absolute_targets and not failed,
+            new_passes=self.absolute_targets and self._at_target(current),
             at_target=self._new_at_target(current),
         )
 

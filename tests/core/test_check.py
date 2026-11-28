@@ -100,6 +100,23 @@ def test_fully_scored_new_file_beside_an_at_target_file_passes() -> None:
     assert check(w).passed
 
 
+def _pure_add(row: dict[str, float]) -> World:
+    w = World()
+    w.history.baselines[BASE] = {"other.py": dict(BASE_ROW)}
+    w.history.diff = Diff(frozenset({"new.py"}))
+    w.source.scores = {"new.py": dict(row)}
+    w.store.data = {"new.py": dict(row)}
+    return w
+
+
+def test_pure_add_of_a_partially_scored_file_fails() -> None:
+    assert kinds(check(_pure_add({"max_complexity": 2.0}))) == ["no-improvement"]
+
+
+def test_pure_add_of_a_fully_scored_at_target_file_passes() -> None:
+    assert check(_pure_add(BASE_ROW)).passed
+
+
 def test_regression_at_target_still_fails() -> None:
     w = world({"max_complexity": 10.0}, {"max_complexity": 3.0})
     assert kinds(check(w)) == ["regression", "no-improvement"]

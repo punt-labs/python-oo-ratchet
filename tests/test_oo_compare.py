@@ -143,7 +143,9 @@ class TestFileReviewNew:
     """A file absent from the base baseline is judged on absolute thresholds."""
 
     def test_new_file_passing_thresholds(self) -> None:
-        review = POLICY.review("sub/n.py", {"max_complexity": 2.0}, None, None, _NONE)
+        review = POLICY.review(
+            "sub/n.py", {**AT_TARGET, "max_complexity": 2.0}, None, None, _NONE
+        )
         assert review.new_passes
         assert not review.regressed
 
@@ -176,7 +178,9 @@ class TestReviewGate:
 
     def test_existing_file_must_improve(self) -> None:
         stagnant = _tracked("sub/a.py", improved=False, value=12.0)
-        new_ok = POLICY.review("sub/b.py", {"max_complexity": 2.0}, None, None, _NONE)
+        new_ok = POLICY.review(
+            "sub/b.py", {**AT_TARGET, "max_complexity": 2.0}, None, None, _NONE
+        )
         review = Review((stagnant, new_ok))
         # An existing file is touched; a passing new file does not satisfy it.
         assert not review.improvement_satisfied
@@ -197,7 +201,9 @@ class TestReviewGate:
         assert Review((improved,)).improvement_satisfied
 
     def test_pure_add_satisfied_by_new_file(self) -> None:
-        new_ok = POLICY.review("sub/b.py", {"max_complexity": 2.0}, None, None, _NONE)
+        new_ok = POLICY.review(
+            "sub/b.py", {**AT_TARGET, "max_complexity": 2.0}, None, None, _NONE
+        )
         assert Review((new_ok,)).improvement_satisfied
 
     def test_waiver_exempts_gate(self) -> None:

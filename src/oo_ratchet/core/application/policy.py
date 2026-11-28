@@ -17,7 +17,9 @@ Row = Mapping[str, float]
 class GatePolicy:
     """Which metrics a gate tracks and how two scores compare.
 
-    ``must_improve``: a change must improve a metric on a touched file.
+    ``must_improve``: a change must improve a metric on a touched file, unless a
+    waiver applies or every touched file already meets every target with no
+    regression.
     ``absolute_targets``: a new file, and a metric missing from a base row, is
     judged by the metric's target; otherwise it is only informational.
     ``lock_rows``: the in-tree baseline must equal the scores of every touched
@@ -210,7 +212,8 @@ class GatePolicy:
             path,
             tuple(rows),
             tuple(failed),
-            new_passes=self.absolute_targets and not failed,
+            new_passes=self.absolute_targets and self._at_target(current),
+            at_target=self._new_at_target(current),
         )
 
     def _review_tracked(
@@ -253,7 +256,16 @@ class GatePolicy:
             tuple(by_status.get("RELAXED", ())),
             improved=bool(by_status.get("IMPROVED")),
             base_present=True,
+            at_target=self._at_target(current),
         )
+
+    def _new_at_target(self, current: Row) -> bool:
+        if not self.absolute_targets:
+            return all(m.name in current for m in self.metrics)
+        return self._at_target(current)
+
+    def _at_target(self, current: Row) -> bool:
+        return all(m.name in current and m.meets(current[m.name]) for m in self.metrics)
 
     def _worse(self, name: str, value: float, base: Row) -> bool:
         m = self.metric(name)

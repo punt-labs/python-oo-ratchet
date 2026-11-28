@@ -93,7 +93,8 @@ def test_update_check_and_require_base_follow_physical_renames(
     assert code == (1 if gate == "oo" else 0), report
     if gate == "oo":
         assert "(all metrics unchanged)" in report
-        assert "FAIL: no metric improved" in report
+        assert "not in baseline" in report
+        assert "no metric improved" not in report
     assert (
         main(
             [

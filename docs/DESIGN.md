@@ -40,9 +40,34 @@ No table means no layer findings; an empty table marks every module unlayered.
   relative, submodule and `TYPE_CHECKING` imports.
 - `domain-io`: imports subprocess, socket, shutil, json, sqlite3, httpx, requests,
   urllib.request, typer, rich, mcp, fastmcp, logging.handlers, os, os.path,
-  pathlib, io, tempfile or glob. Findings are purely import-based, once per
+  pathlib, io, tempfile or glob. Findings are import-based, once per
   imported module per import statement, keyed by that module; `TYPE_CHECKING`
   imports are exempt. Even `os.path.join` or `PurePath` usage triggers the rule.
+  The one exception is `io`, which the module's usage decides. The in-memory
+  members, an exact list of 14 names, are `StringIO`, `BytesIO`, `TextIOWrapper`,
+  `BufferedReader`, `BufferedWriter`, `BufferedRandom`, `BufferedRWPair`,
+  `IncrementalNewlineDecoder`, `UnsupportedOperation`, `BlockingIOError`,
+  `DEFAULT_BUFFER_SIZE`, `SEEK_SET`, `SEEK_CUR` and `SEEK_END`. An `import io`
+  is reported unless every read of the name is an attribute access to one of
+  them. Everything else reports: `io.open`, `io.FileIO`, `io.open_code`, any
+  other attribute (including the abstract bases `io.IOBase`, `io.RawIOBase`,
+  `io.BufferedIOBase` and `io.TextIOBase`, even when used only in an
+  annotation or `isinstance`, because their `__subclasses__()` reaches
+  `FileIO`), `getattr(io, ...)`, passing `io` on, aliasing it (`stream = io`),
+  a dunder read on an expression that names `io` or an imported member
+  (`io.StringIO.__mro__`, `__base__`, `__self__`, `__class__`,
+  `__subclasses__`; not `<member>.__init__` or `.__new__`, so
+  `io.StringIO.__init__(self)` in a subclass is fine), and an `import io` in a
+  module that calls `globals()`, or `locals()` or `vars()` with no argument at
+  module level or inside a function that itself imports `io` (`vars(obj)` and
+  `locals()` in a function that only uses a module-level `io` are not
+  reflection on `io`). A `from io import` reports unless every
+  imported name is an in-memory member and none is read with a dunder
+  attribute, so `open`, `FileIO`, `_io` and `*` report while
+  `from io import StringIO, BytesIO` does not. `_io` (the C module behind `io`)
+  is an IO module itself: `import _io` reports. An `import io` with no use is
+  not reported. A literal `importlib.import_module("io")` still counts as IO in
+  the layers gate.
   Domain code reaches the filesystem and environment through an injected port.
   Bare `open(...)` calls also fire, but any binding of `open` anywhere in the
   module (including parameters, nested definitions and pattern captures)
@@ -53,6 +78,14 @@ No table means no layer findings; an empty table marks every module unlayered.
 - `unlayered-module`: matches no declared glob.
 - `thick-entry`: an entry function/method exceeds cyclomatic complexity 4,
   using the same scope-aware computation as the OO metrics.
+
+Threat model. `domain-io` and the layers `io` edges catch accidental IO in domain
+code. They do not stop code written to evade them: general object reflection
+(`(1).__class__.__base__.__subclasses__()` reaches `FileIO` with no import at
+all) cannot be closed by a static rule, so evasion through reflection is out of
+scope. The `io` allow-list above is fail-closed for ordinary spellings, not a
+proof of purity. A nested function that closes over a function-local `import io`
+and reads it through `locals()` is likewise out of scope.
 
 Path file IO. A `TYPE_CHECKING`-only `from pathlib import Path` hides the
 import, so a domain module can take a `Path` parameter and call
@@ -92,8 +125,16 @@ With the fixed four-ring table, two class and import rules are scoped by ring
   the boundary is not a function-object strategy. They still fire in `domain`,
   `application` and unlayered modules.
 - `concrete-cross-package-import` is not reported for imports made by an `entry`
-  module: the entry ring is the composition root and wires concrete adapters. It
-  still fires for imports made by every other ring and unlayered modules.
+  module: the entry ring is the composition root and wires concrete adapters.
+  It is also not reported when the import points at a strictly inner ring
+  (entry, adapters, application, domain, outermost first): the Dependency Rule
+  lets an outer ring depend on the entities of an inner one, so an adapter or
+  use case importing a domain class is not a leak. It still fires when the
+  imported module is in the same ring (in another top-level package) or an
+  outer ring, or matches no ring, and for imports made by unlayered modules.
+  The ring of the imported module is that of the module the name is imported
+  from, not of a re-exported definition behind it. With no table, or the
+  declared-layers form, nothing changes.
 
 Data-placement checks run **without** layer configuration too. With a table,
 declarations and consumers in `entry` or `adapters` are excluded; application,

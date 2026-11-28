@@ -5,15 +5,21 @@ from __future__ import annotations
 import ast
 from typing import ClassVar, Self
 
-from .builtin_open import BuiltinOpen
 from .findings import Finding, Rules
+from .io_usage import IoUsage
 from .modules import Module
 from .path_calls import PathCalls
 from .targets import ImportTargets
 
 
 class DomainIO:
-    """Keep domain modules independent of IO libraries, irrespective of usage."""
+    """Keep domain modules independent of IO libraries.
+
+    Every IO library import counts, except ``io``: it is reported unless every
+    use of it is an in-memory member (``io.StringIO``, ``io.BytesIO`` ...), so
+    ``io.open``, ``io.FileIO``, ``getattr(io, ...)``, aliasing and any
+    ``from io import`` of a non-member are reported.
+    """
 
     IO: ClassVar[tuple[str, ...]] = (
         "subprocess",
@@ -33,6 +39,7 @@ class DomainIO:
         "os.path",
         "pathlib",
         "io",
+        "_io",
         "tempfile",
         "glob",
     )
@@ -79,21 +86,26 @@ class DomainIO:
     def _opens(tree: ast.Module) -> list[ast.Call]:
         """Return the bare unbound ``open`` calls outside TYPE_CHECKING."""
         type_only = ImportTargets.type_only(tree)
-        return [call for call in BuiltinOpen(tree).calls() if id(call) not in type_only]
+        return [call for call in IoUsage.bare_opens(tree) if id(call) not in type_only]
 
     def _imports(self) -> list[tuple[ast.stmt, str]]:
         type_only = ImportTargets.type_only(self._module.tree)
+        usage = IoUsage(self._module.tree)
         return [
             (node, name)
             for node in ast.walk(self._module.tree)
             if isinstance(node, (ast.Import, ast.ImportFrom))
             and id(node) not in type_only
-            for name in self._io_names(node)
+            for name in self._io_names(node, usage)
         ]
 
     @classmethod
-    def _io_names(cls, node: ast.Import | ast.ImportFrom) -> list[str]:
-        return [name for name in dict.fromkeys(cls._imported(node)) if cls._is_io(name)]
+    def _io_names(cls, node: ast.Import | ast.ImportFrom, usage: IoUsage) -> list[str]:
+        return [
+            name
+            for name in dict.fromkeys(cls._imported(node))
+            if cls._is_io(name) and usage.counts(node, name)
+        ]
 
     @classmethod
     def _imported(cls, node: ast.Import | ast.ImportFrom) -> list[str]:

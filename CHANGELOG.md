@@ -15,6 +15,29 @@
 
 ### Fixed
 
+- The design check is more precise in two rules. With the fixed four-ring
+  `[tool.oo-ratchet.layers]` table, `concrete-cross-package-import` no longer
+  reports a concrete class imported from a strictly inner ring (adapters or
+  application importing a domain class): the Dependency Rule allows that.
+  Same-ring, outward and unlayered imports, and every run without the
+  four-ring table, report as before. The `domain-io` rule and the layers `io`
+  edges from static imports now treat `io` by usage: `io.StringIO`,
+  `io.BytesIO` and an unused `import io` are no longer reported; any other use
+  of `io` (`io.open`, `io.FileIO`, `getattr(io, ...)`) and any `from io import`
+  of a name that is not an in-memory member (`*`, `open`, `_io`) still is;
+  `import _io` is an IO import too. The abstract bases `io.IOBase`,
+  `io.RawIOBase`, `io.BufferedIOBase` and `io.TextIOBase` are not in-memory
+  members, so even an annotation-only or `isinstance` use is reported, as is a
+  dunder read on an `io` expression (`io.StringIO.__mro__`; not a member's
+  `__init__` or `__new__`) and an `import io` in a module that calls
+  `globals()`, or `locals()` or `vars()` with no argument at module level or in
+  a function that imports `io`. `vars(obj)` is not reflection on `io`. A literal `importlib.import_module("io")` still is an edge. Output formats and the Tier 0 and Tier 1
+  keys are unchanged, but `design --shadow-check` and `--enforce` compare
+  findings against the merge base, so adopters will see these findings as
+  removed (and a layers baseline holding an `-> io` edge from in-memory use
+  now needs `layers --update`; `--check` reports the stale entry). On this
+  repository, 90 `concrete-cross-package-import` findings became 75 and 19
+  `domain-io` findings became 17.
 - The domain-purity check (layers `io` edges and the design `domain-io`
   rule) now counts file IO done through `Path` methods (`read_text`,
   `write_text`, `open`, `iterdir`, `glob`, `exists`, `mkdir`, `unlink` and

@@ -95,7 +95,6 @@ def test_nested_relative_import_and_inward_allowed(tmp_path: Path) -> None:
         "os",
         "os.path",
         "pathlib",
-        "io",
         "tempfile",
         "glob",
     ],
@@ -285,7 +284,7 @@ def test_lexically_normalized_package_names(
         ("from os import getenv as env", "os"),
         ("from os.path import join", "os.path"),
         ("from pathlib import PurePath", "pathlib"),
-        ("import io", "io"),
+        ("import io\nf = io.open('x')", "io"),
         ("import tempfile", "tempfile"),
         ("import glob", "glob"),
         ("import os\ndef f(os): return os.getenv('HOME')", "os"),
@@ -368,3 +367,90 @@ def test_relative_import_is_not_external_io(tmp_path: Path) -> None:
     assert (
         keys(package(tmp_path, "from .json import loads\nimport jsonpickle")) == set()
     )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import io\nbuf = io.StringIO()",
+        "import io\nbuf = io.BytesIO(b'')\nwrap = io.TextIOWrapper(buf)",
+        "from io import StringIO, BytesIO",
+        "import io as stream\nbuf = stream.StringIO()",
+        "import io",
+    ],
+)
+def test_io_for_in_memory_buffers_is_not_file_io(tmp_path: Path, source: str) -> None:
+    assert keys(package(tmp_path, source)) == set()
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import io\nf = io.open('x')",
+        "import io\nf = io.FileIO('x')",
+        "import io\nf = io.open_code('x')",
+        "import io as stream\nf = stream.open('x')",
+        "from io import open as reopen",
+        "from io import StringIO, FileIO",
+        "from io import *\nf = FileIO('x')",
+        "from io import *\nf = open_code('x')",
+        "import io\nf = getattr(io, 'open')('x')",
+        "import io\nstream = io\nf = stream.open('x')",
+        "import io\nuse(io)",
+        "from io import _io\nf = _io.FileIO('x')",
+        "from io import _io\n_io.open('x')",
+        "import io\nf = io.RawIOBase.__subclasses__()",
+        "from io import RawIOBase\nRawIOBase.__subclasses__()[0]('x')",
+        "import io\nio.StringIO.__mro__[-2]",
+        "from io import BytesIO\nBytesIO.__base__.__base__",
+        "import io\ntype(io.StringIO()).__mro__",
+        "import io\nio.text_encoding.__self__.open('x')",
+        "from io import text_encoding\ntext_encoding.__self__",
+        "import io\nglobals()['io'].open('x')",
+        "import io\nvars()['io'].open('x')",
+        "import io\nlocals()",
+        "import io\nlocals()['io'].open('x')",
+        "import io\ndef f():\n    import io\n    locals()['io'].open('x')",
+        "import io\nio.StringIO.__init__.__self__",
+        "import io\nio.StringIO.__class__",
+        "import io\ndef f(ns=locals()):\n    return ns['io'].open('x')",
+        "import io\nf = lambda ns=vars(): ns['io'].open('x')",
+        "import io\ndef reg(ns): ...\n@reg(locals())\ndef f(): pass",
+        "import io\ndef f(ns=vars()): ...",
+    ],
+)
+def test_io_used_for_files_is_reported(tmp_path: Path, source: str) -> None:
+    assert keys(package(tmp_path, source)) == {(Rules.DOMAIN_IO, "domain.py", "io")}
+
+
+def test_underscore_io_import_is_reported(tmp_path: Path) -> None:
+    root = package(tmp_path, "import _io\n_io.open('x')")
+    assert keys(root) == {(Rules.DOMAIN_IO, "domain.py", "_io")}
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import io\nb = io.StringIO()\nb.write('x')\nb.getvalue()",
+        "from io import StringIO\nb = StringIO()\nb.seek(0)",
+        "import io\nx = self.__class__\nb = io.BytesIO()",
+        "import io\nclass A:\n def d(self):\n  b = io.StringIO()\n  return vars(self)",
+        (
+            "import io\nb = io.StringIO()\n"
+            "def f(name):\n    return '{name}'.format(**locals())"
+        ),
+        "import io\nb = io.StringIO()\ndef f():\n    log.debug('s %s', locals())",
+        (
+            "import io\nclass Buf(io.StringIO):\n"
+            "    def __init__(self):\n        io.StringIO.__init__(self)"
+        ),
+        (
+            "from io import StringIO\nclass Buf(StringIO):\n"
+            "    def __new__(cls):\n        return StringIO.__new__(cls)"
+        ),
+    ],
+)
+def test_in_memory_use_with_unrelated_dunders_is_not_reported(
+    tmp_path: Path, source: str
+) -> None:
+    assert keys(package(tmp_path, source)) == set()

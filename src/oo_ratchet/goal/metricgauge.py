@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.ootree import OoTree
 from oo_ratchet.core.application.policy import GatePolicy
+from oo_ratchet.core.domain.errors import UnscannableSourceError
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
@@ -15,18 +18,25 @@ from oo_ratchet.oo.thresholds import OO_METRICS
 from oo_ratchet.oo.tree import Scorer
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from oo_ratchet.core.domain.metrics import Metric
     from oo_ratchet.core.domain.scores import Measurement
     from oo_ratchet.source_set import Source
 
 
+class RepoRoot:
+    """The root the gates use: the git top level of the working directory."""
+
+    @staticmethod
+    def of_cwd() -> Path:
+        """Return the git top level of the cwd, else the cwd."""
+        return GitRepo.stateless(Path.cwd()).root or Path.cwd()
+
+
 class MetricGauge:
     """A check scored per file: one gap for each metric missing its target.
 
-    A file that does not parse is one ``parse-error`` gap, so a broken file
-    never reads as a clean one.
+    A file that does not parse cannot be scored, so a count over the rest would
+    understate the gaps: the gauge raises ``UnscannableSourceError`` instead.
     """
 
     TIER = 2
@@ -48,12 +58,15 @@ class MetricGauge:
         return self._check
 
     def gaps(self) -> tuple[Gap, ...]:
-        """Return the unparseable files, then each (file, metric) over target."""
-        errors = tuple(
-            Gap(self._check, "parse-error", path, "", self.TIER, f"cannot parse {path}")
-            for path in sorted(self._measurement.parse_errors)
-        )
-        return (*errors, *self._missed())
+        """Return each (file, metric) over target; raise on an unparseable file."""
+        broken = self._measurement.parse_errors
+        if broken:
+            msg = (
+                f"cannot parse {', '.join(sorted(broken))}: "
+                f"the {self._check} scan would be incomplete"
+            )
+            raise UnscannableSourceError(msg)
+        return self._missed()
 
     def _missed(self) -> tuple[Gap, ...]:
         return tuple(

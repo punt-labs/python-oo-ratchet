@@ -346,7 +346,12 @@ Rules:
 
 1. Distance holds one count per target, plus totals per tier. `met` for a
    target means count at most `allow`; overall `met` means every target is met.
-   The excess shown to the user is `count - allow`.
+   The excess shown to the user is `count - allow`. An unmet target's allowance
+   covers its least important gaps first (the highest tier number first), so
+   the tier counts shown are those of the gaps that remain and sum to the
+   excess. Within a tier the gap key fixes the internal order only to make it
+   deterministic; it has no effect on any reported number (tier counts, totals,
+   JSON).
 2. Each real problem is counted once. `layers` already reports every forbidden
    import edge, every domain IO edge (the purity edges) and every unassigned
    module at 100% precision. When a `layers` target is declared, the design
@@ -1223,9 +1228,10 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `core/adapters/sourcefiles.py` | adapters | `SourceFiles`: reads the files a cause names, applies `exclude` and the byte cap |
 | `core/adapters/scratchtree.py` | adapters | `GitScratchTree`: a detached checkout of one commit for `goal summary` |
 | `core/adapters/goalevents.py` | adapters | `EventSink` over `punt_observe.telemetry` |
-| `goal/__init__.py` | entry | empty package marker |
+| `goal/__init__.py` | entry | the package docstring only; the exact name `oo_ratchet.goal` is a row of the `entry` layer |
 | `goal/cli.py` | entry | `SPEC`, `GoalRun`, `main` (matches `oo_ratchet.*.cli`) |
-| `goal/gateinput.py` | adapters | the five gauge classes over the existing scanners (matches `oo_ratchet.*.gateinput`) |
+| `goal/gateinput.py` | adapters | `LayersGauge`, `DesignGauge` and `GaugeSet` (matches `oo_ratchet.*.gateinput`); `GaugeSet.gauges()` returns each declared target with its gauge |
+| `goal/metricgauge.py` | adapters | `MetricGauge`, `OoGauge`, `CouplingGauge` and `RepoRoot`: the per-file metric checks. Listed by name in the `adapters` layer, because the `*.gateinput` pattern claims one module. A file that does not parse raises `UnscannableSourceError` (`core/domain/errors.py`), exit 2. The root for scoring and for `[tool.oo-ratchet.coupling]` is the gates' root: the git top level of the working directory, else the working directory |
 | `goal/improve.md` | data | the slash command's prompt, printed by `goal guide` |
 
 Why the gauges are in `goal/`, not `core/`: they call `design.scan`,

@@ -135,7 +135,8 @@ class TestEveryLayersProblemIsAGap:
         assert len(scan.problems) == 4
         code, out, _ = goal.show()
         assert code == 1
-        assert "4 gaps remain" in out
+        assert "2 gaps remain" in out
+        assert "layers check has 4 (2 allowed)" in out
         assert "NOT MET" in out
 
 
@@ -193,7 +194,7 @@ class TestBadInput:
         code, _, err = goal.show()
         assert code == 2
         assert "not yet supported" in err
-        assert "suppressions" in err
+        assert "oo" in err
 
     def test_unknown_check_table_exits_2(self, goal: GoalRunner) -> None:
         goal.target(ADVISE + "[tool.oo-ratchet.goal.speling]\nallow = 0\n")

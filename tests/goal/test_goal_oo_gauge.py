@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Self
 
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
-from oo_ratchet.goal.metricgauge import CouplingGauge, OoGauge
+from oo_ratchet.goal.metricgauge import CouplingGauge, OoGauge, RepoRoot
+from tests.conftest import GitSandbox
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -71,6 +73,7 @@ class Scratch:
 def scratch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Scratch:
     """Return a scratch package, with the working directory at its root."""
     monkeypatch.chdir(tmp_path)
+    GitSandbox(tmp_path)  # the gates' root is the git top level: make it this dir
     return Scratch(tmp_path)
 
 
@@ -87,12 +90,6 @@ class TestOoGauge:
         assert {g.tier for g in gaps} == {2}
         assert {g.check for g in gaps} == {"oo"}
         assert len({g.key for g in gaps}) == len(gaps)
-
-    def test_unparseable_file_is_a_gap_not_silence(self, scratch: Scratch) -> None:
-        scratch.write("src/pkg/broken.py", "def (:\n")
-        gaps = OoGauge(scratch.src, scratch.root).gaps()
-        found = {(g.rule, g.module) for g in gaps}
-        assert ("parse-error", "src/pkg/broken.py") in found
 
 
 class TestOoShow:
@@ -157,6 +154,55 @@ class TestOoShow:
         assert "[tool.oo-ratchet.goal" in err
 
 
+class TestUnparseableSource:
+    """A file that does not parse is no answer (exit 2), never a clean file."""
+
+    @pytest.mark.parametrize("toml", [OO, COUPLING])
+    def test_unparseable_file_exits_2_naming_it(
+        self, scratch: Scratch, capsys: pytest.CaptureFixture[str], toml: str
+    ) -> None:
+        scratch.write("src/pkg/broken.py", "def (:\n")
+        scratch.target(toml)
+        code, out, err = scratch.show(capsys)
+        assert (code, out) == (2, "")
+        assert "broken.py" in err
+        assert "incomplete" in err
+
+
+class TestMonorepoRoot:
+    """The gauges use the gates' root: the git top level, not the pyproject's dir."""
+
+    def _monorepo(self, scratch: Scratch) -> Path:
+        scratch.write("sub/src/pkg/__init__.py", "from __future__ import annotations\n")
+        scratch.write("sub/src/pkg/loop_a.py", LOOP_A)
+        scratch.write("sub/src/pkg/loop_b.py", LOOP_B)
+        scratch.write(
+            "sub/pyproject.toml",
+            COUPLING
+            + "[tool.oo-ratchet.coupling.caps]\n"
+            + '"src/pkg/loop_a.py" = { circular_imports = 1 }\n',
+        )
+        return scratch.root / "sub" / "src" / "pkg"
+
+    def test_goal_show_agrees_with_the_coupling_gate(
+        self, scratch: Scratch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        src = self._monorepo(scratch)
+        capsys.readouterr()
+        assert dispatch(["coupling", str(src), "--threshold"]) in (0, 1)
+        gate = capsys.readouterr().out
+        code = dispatch(["goal", "show", str(src)])
+        out = capsys.readouterr().out
+        assert code == 1
+        assert "The coupling check has 2 (0 allowed)" in out
+        assert "sub/src/pkg/loop_a.py" in gate
+        assert "sub/src/pkg/loop_b.py" in gate
+
+    def test_the_root_is_the_git_top_level(self, scratch: Scratch) -> None:
+        self._monorepo(scratch)
+        assert RepoRoot.of_cwd() == scratch.root
+
+
 class TestCouplingGauge:
     def test_import_cycle_is_a_gap_per_module(self, scratch: Scratch) -> None:
         scratch.loop()
@@ -194,6 +240,22 @@ class TestCouplingGauge:
         code, _, err = scratch.show(capsys)
         assert code == 2
         assert "bogus" in err
+
+
+class TestJson:
+    def test_oo_and_coupling_targets_render_with_count_and_excess(
+        self, scratch: Scratch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        scratch.loop()
+        scratch.target(OO + "[tool.oo-ratchet.goal.coupling]\nallow = 1\n")
+        capsys.readouterr()
+        assert dispatch(["goal", "show", str(scratch.src), "--json"]) == 0
+        doc = json.loads(capsys.readouterr().out)
+        rows = {t["check"]: t for t in doc["targets"]}
+        assert (rows["oo"]["count"], rows["oo"]["excess"]) == (4, 4)
+        assert (rows["coupling"]["count"], rows["coupling"]["excess"]) == (2, 1)
+        assert rows["coupling"]["met"] is False
+        assert doc["distance"]["total"] == 5
 
 
 class TestSeveralTargets:

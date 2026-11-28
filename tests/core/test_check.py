@@ -11,7 +11,17 @@ from .doubles import BASE, TIP, World, coupling_policy, oo_policy
 
 WORSE = {"max_complexity": 12.0}
 BETTER = {"max_complexity": 8.0}
-BASE_ROW = {"max_complexity": 10.0}
+BASE_ROW = {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 2.0,
+    "max_complexity": 10.0,
+    "avg_complexity": 4.0,
+    "module_size": 100.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0,
+}
+OFF_TARGET = {**BASE_ROW, "max_complexity": 12.0}
 
 
 def world(
@@ -50,12 +60,70 @@ def test_improvement_is_credited() -> None:
     assert v.note == "at least one metric improved, no regressions"
 
 
-def test_unchanged_touched_file_fails_must_improve() -> None:
-    assert kinds(check(world(BASE_ROW))) == ["no-improvement"]
+def test_unchanged_off_target_file_fails_must_improve() -> None:
+    assert kinds(check(world(OFF_TARGET, OFF_TARGET))) == ["no-improvement"]
+
+
+def test_neutral_change_at_target_passes() -> None:
+    v = check(world(BASE_ROW))
+    assert v.passed
+    assert v.note == "all touched files at target, no regressions"
+
+
+def test_off_target_file_among_at_target_files_still_needs_improvement() -> None:
+    w = world(OFF_TARGET, OFF_TARGET)
+    w.history.baselines[BASE] = {"a.py": dict(OFF_TARGET), "b.py": dict(BASE_ROW)}
+    w.history.diff = Diff(frozenset({"a.py", "b.py"}))
+    w.source.scores["b.py"] = dict(BASE_ROW)
+    w.store.data = {"a.py": dict(OFF_TARGET), "b.py": dict(BASE_ROW)}
+    assert kinds(check(w)) == ["no-improvement"]
+
+
+def test_current_row_missing_a_metric_is_not_at_target() -> None:
+    partial = {"max_complexity": 10.0}
+    assert kinds(check(world(partial, BASE_ROW))) == ["no-improvement"]
+
+
+def test_partially_scored_new_file_does_not_exempt_the_change() -> None:
+    w = world(BASE_ROW)
+    w.history.diff = Diff(frozenset({"a.py", "new.py"}))
+    w.source.scores["new.py"] = {"max_complexity": 2.0}
+    w.store.data = {"a.py": dict(BASE_ROW), "new.py": {"max_complexity": 2.0}}
+    assert kinds(check(w)) == ["no-improvement"]
+
+
+def test_fully_scored_new_file_beside_an_at_target_file_passes() -> None:
+    w = world(BASE_ROW)
+    w.history.diff = Diff(frozenset({"a.py", "new.py"}))
+    w.source.scores["new.py"] = dict(BASE_ROW)
+    w.store.data = {"a.py": dict(BASE_ROW), "new.py": dict(BASE_ROW)}
+    assert check(w).passed
+
+
+def _pure_add(row: dict[str, float]) -> World:
+    w = World()
+    w.history.baselines[BASE] = {"other.py": dict(BASE_ROW)}
+    w.history.diff = Diff(frozenset({"new.py"}))
+    w.source.scores = {"new.py": dict(row)}
+    w.store.data = {"new.py": dict(row)}
+    return w
+
+
+def test_pure_add_of_a_partially_scored_file_fails() -> None:
+    assert kinds(check(_pure_add({"max_complexity": 2.0}))) == ["no-improvement"]
+
+
+def test_pure_add_of_a_fully_scored_at_target_file_passes() -> None:
+    assert check(_pure_add(BASE_ROW)).passed
+
+
+def test_regression_at_target_still_fails() -> None:
+    w = world({"max_complexity": 10.0}, {"max_complexity": 3.0})
+    assert kinds(check(w)) == ["regression", "no-improvement"]
 
 
 def test_allow_no_improvement_waives_only_that_gate() -> None:
-    assert check(world(BASE_ROW), allow_no_improvement=True).passed
+    assert check(world(OFF_TARGET, OFF_TARGET), allow_no_improvement=True).passed
     assert kinds(check(world(WORSE), allow_no_improvement=True)) == ["regression"]
 
 
@@ -73,6 +141,16 @@ def test_audited_waiver_forgives_a_locked_regression() -> None:
     assert v.passed
     assert v.review is not None
     assert v.review.has_waiver
+
+
+def test_waived_regression_without_improvement_does_not_claim_one() -> None:
+    w = world(WORSE)
+    w.audit.append(
+        AuditRecord(verdict="relaxed", deltas={"a.py": {"max_complexity": [10, 12]}})
+    )
+    v = check(w)
+    assert v.passed
+    assert v.note == "no regressions (waived regression satisfies must-improve)"
 
 
 def test_waiver_already_in_the_base_log_is_history() -> None:

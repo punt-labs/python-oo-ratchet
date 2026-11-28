@@ -79,6 +79,9 @@ class Rules(StrEnum):
         )
     )
 
+    # The rules whose findings are Tier 0, the top priority class.
+    TIER0 = nonmember(frozenset({"size-cap", "layer-import", "domain-io"}))
+
     @property
     def description(self) -> str:
         """Return what the rule looks for."""

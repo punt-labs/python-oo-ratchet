@@ -84,7 +84,8 @@ code. They do not stop code written to evade them: general object reflection
 (`(1).__class__.__base__.__subclasses__()` reaches `FileIO` with no import at
 all) cannot be closed by a static rule, so evasion through reflection is out of
 scope. The `io` allow-list above is fail-closed for ordinary spellings, not a
-proof of purity.
+proof of purity. A nested function that closes over a function-local `import io`
+and reads it through `locals()` is likewise out of scope.
 
 Path file IO. A `TYPE_CHECKING`-only `from pathlib import Path` hides the
 import, so a domain module can take a `Path` parameter and call

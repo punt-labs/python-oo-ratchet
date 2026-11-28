@@ -413,6 +413,10 @@ def test_io_for_in_memory_buffers_is_not_file_io(tmp_path: Path, source: str) ->
         "import io\ndef f():\n    import io\n    locals()['io'].open('x')",
         "import io\nio.StringIO.__init__.__self__",
         "import io\nio.StringIO.__class__",
+        "import io\ndef f(ns=locals()):\n    return ns['io'].open('x')",
+        "import io\nf = lambda ns=vars(): ns['io'].open('x')",
+        "import io\ndef reg(ns): ...\n@reg(locals())\ndef f(): pass",
+        "import io\ndef f(ns=vars()): ...",
     ],
 )
 def test_io_used_for_files_is_reported(tmp_path: Path, source: str) -> None:

@@ -125,20 +125,75 @@ class IoUsage:
         ``globals()`` always can. ``locals()`` and ``vars()`` with no argument
         can at module level, or inside a function that itself imports ``io``.
         """
+        lazy = cls._lazy_annotations(tree)
         return any(
             cls._reflective(call, reaches=reaches)
-            for call, reaches in cls._calls(tree, reaches=True)
+            for call, reaches in cls._visit(tree, reaches=True, lazy=lazy)
+        )
+
+    @staticmethod
+    def _lazy_annotations(tree: ast.Module) -> bool:
+        """Return whether ``from __future__ import annotations`` is in force."""
+        return any(
+            isinstance(n, ast.ImportFrom)
+            and n.module == "__future__"
+            and any(a.name == "annotations" for a in n.names)
+            for n in tree.body
         )
 
     @classmethod
-    def _calls(cls, node: ast.AST, *, reaches: bool) -> Iterator[tuple[ast.Call, bool]]:
+    def _visit(
+        cls, node: ast.AST, *, reaches: bool, lazy: bool
+    ) -> Iterator[tuple[ast.Call, bool]]:
         """Yield each call with whether its scope can see a module-level name."""
+        if isinstance(node, _SCOPES):
+            yield from cls._scope(node, reaches=reaches, lazy=lazy)
+            return
+        if isinstance(node, ast.Call):
+            yield node, reaches
         for child in ast.iter_child_nodes(node):
-            if isinstance(child, ast.Call):
-                yield child, reaches
-            scope = isinstance(child, _SCOPES)
-            inner = cls._imports_io(child) if scope else reaches
-            yield from cls._calls(child, reaches=inner)
+            yield from cls._visit(child, reaches=reaches, lazy=lazy)
+
+    @classmethod
+    def _scope(
+        cls, scope: ast.AST, *, reaches: bool, lazy: bool
+    ) -> Iterator[tuple[ast.Call, bool]]:
+        """Visit what the enclosing scope evaluates, then the scope's own body."""
+        inner = cls._imports_io(scope)
+        for part in cls._outer_parts(scope, lazy=lazy):
+            yield from cls._visit(part, reaches=reaches, lazy=lazy)
+        for part in cls._body_parts(scope):
+            yield from cls._visit(part, reaches=inner, lazy=lazy)
+
+    @staticmethod
+    def _body_parts(scope: ast.AST) -> list[ast.AST]:
+        if isinstance(scope, ast.Lambda):
+            return [scope.body]
+        return list(getattr(scope, "body", []))
+
+    @classmethod
+    def _outer_parts(cls, scope: ast.AST, *, lazy: bool) -> list[ast.AST]:
+        """Return the parts of a def, lambda or class run in the enclosing scope."""
+        if isinstance(scope, ast.ClassDef):
+            return [*scope.decorator_list, *scope.bases, *scope.keywords]
+        if isinstance(scope, ast.Lambda):
+            return cls._defaults(scope.args)
+        if not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            return []
+        parts = [*scope.decorator_list, *cls._defaults(scope.args)]
+        return parts if lazy else [*parts, *cls._annotations(scope)]
+
+    @staticmethod
+    def _defaults(args: ast.arguments) -> list[ast.AST]:
+        return [*args.defaults, *(d for d in args.kw_defaults if d is not None)]
+
+    @staticmethod
+    def _annotations(scope: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.AST]:
+        args = scope.args
+        every = [*args.posonlyargs, *args.args, *args.kwonlyargs]
+        every += [a for a in (args.vararg, args.kwarg) if a is not None]
+        found = [a.annotation for a in every] + [scope.returns]
+        return [n for n in found if n is not None]
 
     @staticmethod
     def _reflective(call: ast.Call, *, reaches: bool) -> bool:

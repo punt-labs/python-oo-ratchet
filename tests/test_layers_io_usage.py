@@ -32,6 +32,10 @@ FILE_IO = [
     "import io\ndef f():\n    import io\n    locals()['io'].open('x')",
     "import io\nio.StringIO.__init__.__self__",
     "import io\nio.StringIO.__class__",
+    "import io\ndef f(ns=locals()):\n    return ns['io'].open('x')",
+    "import io\nf = lambda ns=vars(): ns['io'].open('x')",
+    "import io\ndef reg(ns): ...\n@reg(locals())\ndef f(): pass",
+    "import io\ndef f(ns=vars()): ...",
 ]
 MEMORY = [
     "import io\nb = io.StringIO()",

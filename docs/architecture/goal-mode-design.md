@@ -183,7 +183,7 @@ and Design 8 give the details.
 | Check | Scope | Result |
 |-------|-------|--------|
 | Search for DSPy | Every `*.py`, `*.toml`, `*.lock`, `*.md` and `*.txt` file under the Punt Labs workspace, the `uv.lock` files of three repositories, their git history on every ref, and their `.venv` directories | No match anywhere (Design 8) |
-| Ring classification | The proposed `core/` module names and the `goal` entry modules, classified with `LayerConfig` built from this repository's `pyproject.toml` layers table | 22 `core/` modules in the intended ring, 0 mismatches (ring placement section) |
+| Ring classification | The proposed `core/` module names and the `goal` entry modules, classified with `LayerConfig` built from this repository's `pyproject.toml` layers table | 24 `core/` modules in the intended ring, 0 mismatches (ring placement section) |
 
 ## Terms in plain words
 
@@ -493,7 +493,9 @@ probability beside the round it judges and marks a verdict near 0.5 "ask a
 person". It is a modifier, never an action. A successful judgment does not
 change the exit code. A judgment refused before any call, with no questions
 configured, or failed after the call exits 2, because the answer the user asked
-for is missing; the report is still printed first. It needs the same two consents as `--propose` (the key
+for is missing. On such a failure the report is still printed on stdout, the
+error message goes to stderr, and under `--json` stdout holds one object
+`{"report": <the report object>, "error": "<message>"}`. It needs the same two consents as `--propose` (the key
 variable and the flag itself), and `enabled = false` forbids it.
 
 Exit codes, for the report (ruling R11):
@@ -527,7 +529,7 @@ Other actions and modifiers:
 | `--guide` | the prompt was printed | never | never |
 | `--propose` | a plan was printed | no usable plan: the model call failed, or the reply did not parse within `attempts` | the request was invalid: key variable unset, advisor disabled by `enabled = false`, prompt over `max-prompt-bytes` |
 | `--propose --dry-run-prompt` | the request body was printed and nothing was sent | never | the key variable is unset, the advisor is disabled, or the prompt is over `max-prompt-bytes` (the message gives the byte count and the limit, and the body is not printed) |
-| `--judge` | the verdicts were printed; the report's own status is kept | the report's own status (an enforce-mode target is unmet) | no questions are configured ("no judgment configured"), the key variable is unset, `enabled = false`, or the model call failed |
+| `--judge` | the verdicts were printed; the report's own status is kept | the report's own status (an enforce-mode target is unmet) | no questions are configured ("no judgment configured"), the key variable is unset, `enabled = false`, or the model call failed; the report is printed, the error is on stderr, and under `--json` stdout is `{"report": ..., "error": ...}` |
 
 Text output. An agent reads this text, so it is written as a prompt, not a
 table. It states the goal, says where things stand in plain sentences, lists
@@ -565,8 +567,9 @@ Fix these next, in this order:
 Work on number 1. When it is done, run the repository's checks and run this
 command again. Work from the large structure down to the details. Keep the
 change only if cause number 1 is cleared (or it is a trade), the highest level
-whose count changed went down, it added no more new gaps at lower levels than
-the trade cap (5 here), and the repository's checks pass. If it traded, say so
+whose count changed went down, the new gaps it added at lower levels, counted
+in every case, are no more than the trade cap (5 here), and the repository's
+checks pass. If it traded, say so
 in the commit message. Do not open a pull request. If the same fix fails
 three times, stop and ask a person. Also stop and ask if the only fix makes a
 higher-priority count worse.
@@ -597,7 +600,10 @@ on the same tree). It carries the same facts as the text:
 
 A failure under `--json` is one object `{"error": "<message>"}` on stdout with
 exit 2, as `cli.md` CLI-11 requires (lines 140-157); diagnostics go to the log
-and stderr only.
+and stderr only. The one exception is a failed `--judge` after a successful
+report: stdout holds one object `{"report": <the report object>, "error":
+"<message>"}`, so the report is not lost and stdout still carries exactly one
+JSON value.
 
 Rejected alternatives.
 
@@ -655,12 +661,14 @@ EACH ROUND
 2. Make the change its advice describes, and only that change.
 3. Run the repository's own checks, then run oo-ratchet goal show again.
 4. Decide whether to keep the change. Keep it only if all of these hold:
-   - the cause you selected is cleared, or the change is a trade within the
-     cap (it removed a higher-level gap and added no more lower-level gaps
-     than the trade cap the goal command reports, 5 unless the repository sets
-     another number);
+   - the cause you selected is cleared, or the change is a trade (it removed a
+     higher-level gap and added lower-level gaps);
    - compared from the highest level (Tier 0) down to the lowest (Tier 2),
      the first level whose count changed went down;
+   - count the new gaps your change added at levels below that one, in every
+     case, whether or not the cause cleared: they must not exceed the trade
+     cap the goal command reports (5 unless the repository sets another
+     number);
    - the repository's own checks pass.
    Otherwise revert it.
 5. If you keep it, commit it. Say in the message which cause you fixed and,
@@ -710,10 +718,10 @@ The loop, in order:
    `--propose` may supply a step-by-step plan (Design 8); the agent
    follows it and makes the change itself.
 4. Run the repository's own checks. Run `goal show` again. Keep the change only
-   if the selected cause is cleared or the change is a trade within the cap,
-   the accept test of Design 2 passes (the first tier whose total changed went
-   down, and the new lower-tier gaps are within the trade cap), and the
-   repository's own checks pass. Otherwise revert.
+   if the selected cause is cleared or the change is a trade, the accept test
+   of Design 2 passes (the first tier whose total changed went down, and the
+   new lower-tier gaps are within the trade cap, counted whether or not the
+   cause cleared), and the repository's own checks pass. Otherwise revert.
 5. Commit one cause per commit, naming any trade. Never open a pull request: a
    pull request costs too much time inside the loop. A person can open one
    pull request after the loop stops, from the session's commits.
@@ -1206,6 +1214,8 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `core/application/prompts.py` | application | `Prompt`: builds the prompt text and its byte count |
 | `core/application/modelplanner.py` | application | `ModelPlanner` over `TextModel` |
 | `core/application/proposals.py` | application | `Proposals`: the plan loop |
+| `core/application/goalsummary.py` | application | `GoalSummary`: measures the tree at a starting commit and at each later commit through `ScratchTree` and `GaugeSet` |
+| `core/application/goalguard.py` | application | `GoalGuard`: compares the goal tables at the merge base with the working tree |
 | `core/adapters/goalsettings.py` | adapters | reads `[tool.oo-ratchet.goal]` through `PyprojectConfig` into `GoalSpec` |
 | `core/adapters/goalview.py` | adapters | `GoalView`: text and JSON rendering |
 | `core/adapters/openaitext.py` | adapters | `OpenAiText`: `TextModel` over the OpenAI SDK's Responses API; `ModelProfile`, `MODEL_TIERS`, `ModelChoice` and the `OO_RATCHET_MODEL` lookup |
@@ -1234,8 +1244,8 @@ Python. Nothing else.
 
 Executed check. The proposed module names were classified with `LayerConfig`
 built from this repository's `pyproject.toml` layers table (the `LayerConfig`
-class, `core/domain/layer_config.py`). All 22 `core/` modules in the table above
-land in the ring named (9 domain, 6 application, 7 adapters, 0 mismatches).
+class, `core/domain/layer_config.py`). All 24 `core/` modules in the table above
+land in the ring named (9 domain, 8 application, 7 adapters, 0 mismatches).
 `oo_ratchet.goal.cli` is `entry`, `oo_ratchet.goal.gateinput` is `adapters`, and
 `oo_ratchet.goal` matches no ring (`None`). That is why one `entry` row,
 `"oo_ratchet.goal"`, is added to the table, and why the prompt is a data file,
@@ -1349,11 +1359,12 @@ Unit 10's live integration test is opt-in:
 - Unit 12 (depends on Units 5, 9, 10 and 11): wiring: the `llm` keys, `--propose`, `--dry-run-prompt`, the
   telemetry schemas, the privacy tests. It prints the plan
   as a numbered list (ruling R17).
-- Unit 14 (depends on Unit 10): the `Judge` port, `Question`, `Verdicts`, `OpenAiDecisions`, the
+- Unit 14 (depends on Units 6 and 10): the `Judge` port, `Question`, `Verdicts`, `OpenAiDecisions`, the
   `--judge` modifier, its telemetry event and privacy test, tested against a
   fake SDK client class. No questions and no first use are wired (ruling R19),
   so `--judge` exits 2 with "no judgment configured". It needs Unit 10, which
-  adds the `openai` dependency its module-level import requires; it is
+  adds the `openai` dependency its module-level import requires, and Unit 6,
+  which delivers `goal summary`, the command `--judge` modifies; it is
   otherwise independent of Units 9, 11 and 12.
 - Unit 16 (depends on Units 6 and 12): the first measurement. Run the same
   causes with a cheaper agent working alone, with the advisor's plans,

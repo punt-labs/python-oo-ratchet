@@ -42,7 +42,7 @@ starts at once.
 | 0 | 1, 13 | now |
 | A | 1b, 2, 3, 4, 5 | Unit 1 merged |
 | B | 6, 7, 8 | the Wave A units each one needs have merged |
-| C | 9, 10, 11, 12, 14, 16 | Unit 1 merged (9, 10); Units 5 and 9 (11); Units 5, 9, 10, 11 (12); Unit 10 (14); Units 6 and 12 (16) |
+| C | 9, 10, 11, 12, 14, 16 | Unit 1 merged (9, 10); Units 5 and 9 (11); Units 5, 9, 10, 11 (12); Units 6 and 10 (14); Units 6 and 12 (16) |
 | D | 15 | Units 2, 3, 4 and 5 merged |
 | Rollout | 17 | Jim says "rollout", Unit 13 merged |
 
@@ -63,22 +63,22 @@ tests, docs or CI touch none.
 
 | Unit and title | Linear | Depends on | Wave | Branch | Write-set | First failing test; first commit | Ratchet files | Minutes | Demo |
 |---|---|---|---|---|---|---|---|---|---|
-| 1. `goal show` for the layers target | PL-1795 | none | 0 | `goal-unit-01-goal-show` | `src/oo_ratchet/goal/` (spec, gap, distance, layers gauge, check, view, cli), `gates.py`, `__main__.py`, `tests/goal/test_goal_cli.py`, golden text file | `test_goal_show_layers_prints_goal_and_position`; `goal show` prints the goal and "Where you are", exit 0 advise, 1 enforce, 2 on bad input | all four; new modules meet the eight targets | 60 | 1 |
-| 1b. `--json` and this repo's layers target | PL-1796 | 1 | A | `goal-unit-01b-json-and-self-target` | `goal/view_json.py`, `pyproject.toml`, `tests/goal/test_goal_json.py`, `tests/goal/test_ring_classification.py` | `test_goal_show_json_golden`; `--json` output | all four | 60 | 2 |
-| 2. design and design-advisory gauges | PL-1797 | 1 | A | `goal-unit-02-design-gauges` | `goal/gauges/design.py`, `design/rules.py` (TIER0 move), `goal/spec.py`, `tests/goal/test_goal_spec.py` | `test_enforce_on_design_advisory_is_config_error`; the config error and exit 2 | all four | 180 | 4 |
-| 3. oo and coupling gauges | PL-1798 | 1 | A | `goal-unit-03-oo-coupling-gauges` | `goal/gauges/oo.py`, `goal/gauges/coupling.py`, `goal/spec.py`, `tests/goal/test_goal_oo_gauge.py` | `test_goal_oo_gauge_counts_metrics_over_target`; the `oo` key stops being rejected | all four | 180 | 4 |
-| 4. suppressions gauge | PL-1799 | 1 | A | `goal-unit-04-suppressions-gauge` | `goal/gauges/suppressions.py`, `goal/spec.py`, `tests/goal/test_goal_suppressions_gauge.py` | `test_goal_suppressions_allow_count`; the `suppressions` key works | all four | 60 | 4 |
-| 5. causes, ranking, fix list | PL-1800 | 1 | A | `goal-unit-05-causes-ranking` | `goal/causes.py`, `ranking.py`, `remedies.py`, `planner.py`, `distance.py`, `goal/cli.py`, `tests/goal/test_ranking.py` | `test_ranking_golden`; `goal show --next 3` lists ranked fixes | all four | 180 | 3 |
-| 6. improve guide and session summary | PL-1801 | 5 | B | `goal-unit-06-guide-summary` | `goal/improve.md`, `goal/scratch_tree.py`, `goal/summary.py`, `README.md`, `docs/CONFIGURING.md`, `tests/goal/test_goal_summary.py` | `test_goal_summary_since_sha_counts_gaps_closed`; `goal summary SRC --since SHA` | all four | 180 | 6 |
+| 1. `goal show` for the layers target | PL-1795 | none | 0 | `goal-unit-01-goal-show` | `core/domain/goalspec.py`, `gaps.py`, `distance.py`; `core/application/goalcheck.py`, `goalports.py`; `core/adapters/goalsettings.py`, `goalview.py`; `goal/gateinput.py` (layers gauge); `goal/cli.py`; `gates.py`, `__main__.py`; `tests/goal/test_goal_cli.py`, golden text file | `test_goal_show_layers_prints_goal_and_position`; `goal show` prints the goal and "Where you are", exit 0 advise, 1 enforce, 2 on bad input | all four; new modules meet the eight targets | 60 | 1 |
+| 1b. `--json` and this repo's layers target | PL-1796 | 1 | A | `goal-unit-01b-json-and-self-target` | `core/adapters/goalview.py` (JSON), `pyproject.toml`, `tests/goal/test_goal_json.py`, `tests/goal/test_ring_classification.py` | `test_goal_show_json_golden`; `--json` output | all four | 60 | 2 |
+| 2. design and design-advisory gauges | PL-1797 | 1 | A | `goal-unit-02-design-gauges` | `goal/gateinput.py` (design gauges), `core/domain/findings.py` and `design/shadow_keys.py` (TIER0 move), `core/domain/goalspec.py`, `tests/goal/test_goal_spec.py` | `test_enforce_on_design_advisory_is_config_error`; the config error and exit 2 | all four | 180 | 4 |
+| 3. oo and coupling gauges | PL-1798 | 1 | A | `goal-unit-03-oo-coupling-gauges` | `goal/gateinput.py` (oo and coupling gauges), `core/domain/goalspec.py`, `tests/goal/test_goal_oo_gauge.py` | `test_goal_oo_gauge_counts_metrics_over_target`; the `oo` key stops being rejected | all four | 180 | 4 |
+| 4. suppressions gauge | PL-1799 | 1 | A | `goal-unit-04-suppressions-gauge` | `goal/gateinput.py` (suppressions gauge), `core/domain/goalspec.py`, `tests/goal/test_goal_suppressions_gauge.py` | `test_goal_suppressions_allow_count`; the `suppressions` key works | all four | 60 | 4 |
+| 5. causes, ranking, fix list | PL-1800 | 1 | A | `goal-unit-05-causes-ranking` | `core/domain/causes.py`, `ranking.py`, `remedies.py`, `distance.py`; `core/application/goalplanner.py`; `goal/cli.py`; `tests/goal/test_ranking.py` | `test_ranking_golden`; `goal show --next 3` lists ranked fixes | all four | 180 | 3 |
+| 6. improve guide and session summary | PL-1801 | 5 | B | `goal-unit-06-guide-summary` | `goal/improve.md`; `core/adapters/scratchtree.py`; `core/application/goalsummary.py`; `goal/cli.py`; `README.md`, `docs/CONFIGURING.md`, `tests/goal/test_goal_summary.py` | `test_goal_summary_since_sha_counts_gaps_closed`; `goal summary SRC --since SHA` | all four | 180 | 6 |
 | 7. Claude Code plugin | PL-1802 | 5, 6 | B | `goal-unit-07-plugin` | plugin directory (layout recorded by the unit), `tests/test_plugin_layout.py` | `test_plugin_manifest_declares_improve_command`; `/oo-ratchet:improve` exists | none | 180 | 8 |
 | 8. this repo's full target and CI | PL-1803 | 2, 3, 4 | B | `goal-unit-08-self-target` | `pyproject.toml`, `Makefile`, `.github/workflows/`, `tests/test_goal_self_target.py` | `test_make_check_goal_target_exists_and_passes`; `make check-goal` | none | 60 | 7 |
-| 9. text model port and planner | PL-1804 | 1 (types from 5) | C | `goal-unit-09-model-port` | `goal/ports/text_model.py`, `goal/model_planner.py`, `goal/prompt.py`, fake model, `tests/goal/test_model_planner.py` | `test_model_planner_builds_prompt_from_fake_model`; the fake-model plan | all four | 180 | 5 |
-| 10. OpenAI adapter and live test | PL-1805 | 1 | C | `goal-unit-10-openai-adapter` | `goal/adapters/openai_text.py`, `pyproject.toml` (`openai`), `uv.lock`, `tests/goal/test_openai_text.py`, one integration test | `test_openai_text_sends_store_false`; adapter against a fake SDK client | all four | 180 | 5 |
-| 11. proposals plan loop | PL-1806 | 5, 9 | C | `goal-unit-11-proposals` | `goal/proposals.py`, `tests/goal/test_proposals.py` | `test_proposals_rejects_malformed_model_reply`; strict parse | all four | 60 | 9 |
-| 12. advisor wiring | PL-1807 | 5, 9, 10, 11 | C | `goal-unit-12-advisor-wiring` | `goal/cli.py`, `goal/spec.py` (`llm` keys), telemetry schemas, `tests/goal/test_goal_privacy.py` | `test_goal_without_propose_opens_no_socket`; `goal propose SRC`, `--dry-run-prompt` | all four | 180 | 10 |
+| 9. text model port and planner | PL-1804 | 1 (types from 5) | C | `goal-unit-09-model-port` | `core/application/goalports.py` (`TextModel`, `SourceFiles`), `modelplanner.py`, `prompts.py`; `core/adapters/sourcefiles.py`; `core/domain/modelerror.py`, `plans.py`; fake model; `tests/goal/test_model_planner.py` | `test_model_planner_builds_prompt_from_fake_model`; the fake-model plan | all four | 180 | 5 |
+| 10. OpenAI adapter and live test | PL-1805 | 1 | C | `goal-unit-10-openai-adapter` | `core/adapters/openaitext.py`, `pyproject.toml` (`openai`), `uv.lock`, `tests/goal/test_openai_text.py`, one integration test | `test_openai_text_sends_store_false`; adapter against a fake SDK client | all four | 180 | 5 |
+| 11. proposals plan loop | PL-1806 | 5, 9 | C | `goal-unit-11-proposals` | `core/application/proposals.py`, `tests/goal/test_proposals.py` | `test_proposals_rejects_malformed_model_reply`; strict parse | all four | 60 | 9 |
+| 12. advisor wiring | PL-1807 | 5, 9, 10, 11 | C | `goal-unit-12-advisor-wiring` | `goal/cli.py`, `core/domain/goalspec.py` and `core/adapters/goalsettings.py` (`llm` keys), `core/adapters/goalevents.py`, `tests/goal/test_goal_privacy.py` | `test_goal_without_propose_opens_no_socket`; `goal propose SRC`, `--dry-run-prompt` | all four | 180 | 10 |
 | 13. advise mode for the four existing checks | PL-1808 | none | 0 | `goal-unit-13-advise-mode` | each gate's `cli.py` and options, `tests/test_advise_mode.py` | `test_oo_check_advise_mode_exits_zero_on_regression`; `mode = "advise"` exits 0 | all four | 180 | 1 |
-| 14. judge port and decisions adapter | PL-1809 | 10 | C | `goal-unit-14-judge` | `goal/ports/judge.py`, `goal/adapters/openai_decisions.py`, `tests/goal/test_judge.py` | `test_openai_decisions_maps_probabilities_to_verdicts`; `--judge` exits 2 with "no judgment configured" | all four | 180 | 5 |
-| 15. goalpost guard and release notes | PL-1810 | 2, 3, 4, 5 | D | `goal-unit-15-goalpost-guard` | `goal/guard.py`, `CHANGELOG.md`, `tests/goal/test_goalpost_guard.py` | `test_goalpost_guard_warns_when_allow_rises`; the warning line | all four | 60 | 11 |
+| 14. judge port and decisions adapter | PL-1809 | 6, 10 | C | `goal-unit-14-judge` | `core/application/goalports.py` (`Judge`), `core/domain/judgments.py`, `core/adapters/openaidecisions.py`, `goal/cli.py` (`--judge`), `tests/goal/test_judge.py` | `test_openai_decisions_maps_probabilities_to_verdicts`; `--judge` exits 2 with "no judgment configured" | all four | 180 | 6 |
+| 15. goalpost guard and release notes | PL-1810 | 2, 3, 4, 5 | D | `goal-unit-15-goalpost-guard` | `core/application/goalguard.py`, `CHANGELOG.md`, `tests/goal/test_goalpost_guard.py` | `test_goalpost_guard_warns_when_allow_rises`; the warning line | all four | 60 | 11 |
 | 16. first measurement of the advisor | PL-1811 | 6, 12 | C | `goal-unit-16-measurement` | `evals/goal-measurement/`, report command, `tests/goal/test_measurement_report.py` | `test_measurement_report_has_three_arms`; the report | none | 180 | 12 |
 | 17. command-map rename | PL-1812 | Jim says "rollout"; 13 | Rollout | `goal-unit-17-command-map` | each gate's `cli.py`, `__main__.py` usage, `README.md`, `docs/CONFIGURING.md`, `Makefile`, CI, `tests/test_command_map.py`; plus the five callers' Makefiles and CI | `test_oo_check_verb_replaces_check_flag`; `oo-ratchet oo check SRC` works, the flag form exits 2 | all four | 180 | 13 |
 
@@ -96,10 +96,12 @@ which is the merge order:
 4. Units 2, 3 and 4 (any order). `goal show` on `evals/design/bad` and `good`;
    `enforce` on `design-advisory` (refused); an `oo` target; a suppressions
    `allow` count.
-5. Units 9, 10 and 14 (Unit 14 after Unit 10). The fake-model plan; the adapter
-   against a fake client; `--judge` exits 2 with "no judgment configured". Unit 10 also runs its live
+5. Units 9 and 10 (any order). The fake-model plan; the adapter against a fake
+   client. Unit 10 also runs its live
    test by hand once and pastes the output.
-6. Unit 6. `goal summary SRC --since SHA` in a throwaway git repository.
+6. Unit 6, then Unit 14. `goal summary SRC --since SHA` in a throwaway git
+   repository; then `goal summary SRC --since SHA --judge` exits 2 with "no
+   judgment configured".
 7. Unit 8. `make check-goal`.
 8. Unit 7. `/oo-ratchet:improve` from a Claude Code session.
 9. Unit 11. A proposal with a malformed model reply (refused).
@@ -117,8 +119,13 @@ which is the merge order:
 3. Local review until a round leaves nothing to fix: `code-reviewer`,
    `silent-failure-hunter` and `qodo review` on the full diff; `qodo review`
    alone on a small fix diff.
-4. `make check` with the merge-base flags (`--base-ref <sha> --require-base` on
-   `check-oo`, `check-coupling` and `check-suppressions`), then
+4. `make check` with the merge-base variables, as CI sets them:
+   `make check OO_BASE="--base-ref <sha> --require-base"
+   COUPLING_BASE="--base-ref <sha> --require-base"
+   SUPPRESSION_BASE="--base-ref <sha> --require-base"
+   LAYERS_BASE="--base-ref <sha> --require-base" DESIGN_BASE="--base-ref <sha>"`
+   (the Makefile variables are `OO_BASE`, `COUPLING_BASE`, `SUPPRESSION_BASE`,
+   `LAYERS_BASE` and `DESIGN_BASE`), then
    `make update-oo` and `make update-coupling` as the change requires, with the
    rewritten files in the same commit.
 5. The demo runs and the PR gets a "demo confirmed: <sha>" comment.

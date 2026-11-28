@@ -1,0 +1,199 @@
+"""``oo-ratchet goal show`` for the design and design-advisory targets."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Self
+
+import pytest
+
+from oo_ratchet.__main__ import main as dispatch
+from oo_ratchet.core.domain.findings import Rules
+from oo_ratchet.design.shadow_keys import KeyChanges
+from tests.layers_repo import PYPROJECT, LayersRepo
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+DESIGN = "[tool.oo-ratchet.goal.design]\nallow = 0\n"
+ADVISORY = "[tool.oo-ratchet.goal.design-advisory]\nallow = 0\n"
+SINGLE = "class Doer:\n    def go(self) -> int:\n        return 1\n"
+BAG = (
+    "class Bag:\n    def a(self) -> int:\n        return 1\n\n"
+    "    def b(self) -> int:\n        return 2\n"
+)
+LAYERS = '[tool.oo-ratchet.goal.layers]\nmode = "enforce"\nallow = 0\n'
+FIXED_KERNEL = "import app.kernel\n"
+
+
+class DesignRunner:
+    """Run ``goal show`` on a package that has one gate-capable finding
+    (``stateless-single-method``) and one advisory finding
+    (``stateless-function-bag``), under the sandbox layers table."""
+
+    _repo: LayersRepo
+    _out: pytest.CaptureFixture[str]
+
+    def __new__(cls, repo: LayersRepo, out: pytest.CaptureFixture[str]) -> Self:
+        self = super().__new__(cls)
+        self._repo = repo
+        self._out = out
+        repo.edit("kernel", FIXED_KERNEL)
+        repo.edit("service", SINGLE)
+        repo.edit("cli", BAG)
+        return self
+
+    def target(self, goal_toml: str) -> None:
+        """Write the pyproject with ``goal_toml`` appended."""
+        self._repo.write("pyproject.toml", PYPROJECT + "\n" + goal_toml)
+
+    def show(self, src: Path | None = None) -> tuple[int, str, str]:
+        """Return the exit code, stdout and stderr of ``goal show``."""
+        self._out.readouterr()
+        where = src or self._repo.root / "src" / "app"
+        code = dispatch(["goal", "show", str(where)])
+        captured = self._out.readouterr()
+        return code, captured.out, captured.err
+
+
+@pytest.fixture
+def goal(repo: LayersRepo, capsys: pytest.CaptureFixture[str]) -> DesignRunner:
+    """Return a runner over the sandbox repo with a design finding of each kind."""
+    return DesignRunner(repo, capsys)
+
+
+class TestTierZeroOwnership:
+    def test_rules_own_the_tier_zero_set(self) -> None:
+        assert {Rules.SIZE_CAP, Rules.LAYER_IMPORT, Rules.DOMAIN_IO} == Rules.TIER0
+
+    def test_key_changes_reads_the_rules_set(self) -> None:
+        assert KeyChanges.TIER0 is Rules.TIER0
+
+
+class TestAdvisoryCanNeverEnforce:
+    def test_enforce_on_design_advisory_is_config_error(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target('[tool.oo-ratchet.goal.design-advisory]\nmode = "enforce"\n')
+        code, out, err = goal.show()
+        assert (code, out) == (2, "")
+        assert "design-advisory" in err
+        assert "enforce" in err
+
+    def test_goal_level_enforce_leaves_design_advisory_in_advise(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target('[tool.oo-ratchet.goal]\nmode = "enforce"\n' + ADVISORY)
+        code, out, _ = goal.show()
+        assert code == 0
+        assert "NOT MET" in out
+        assert "advisory" in out
+
+    def test_explicit_advise_is_accepted(self, goal: DesignRunner) -> None:
+        goal.target('[tool.oo-ratchet.goal.design-advisory]\nmode = "advise"\n')
+        assert goal.show()[0] == 0
+
+
+class TestDesignGauge:
+    def test_design_counts_gate_capable_findings_by_tier(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target('[tool.oo-ratchet.goal.design]\nmode = "enforce"\n' + LAYERS)
+        code, out, _ = goal.show()
+        assert code == 1
+        assert "1 gap remains" in out
+        assert "tier 1: 1" in out
+        assert "design check has 1" in out
+
+    def test_design_advisory_counts_the_other_rules(self, goal: DesignRunner) -> None:
+        goal.target(ADVISORY + LAYERS)
+        code, out, _ = goal.show()
+        assert code == 0
+        assert "design-advisory check has 1" in out
+
+    def test_both_targets_sum_into_one_distance(self, goal: DesignRunner) -> None:
+        goal.target(DESIGN + ADVISORY + LAYERS)
+        _, out, _ = goal.show()
+        assert "2 gaps remain" in out
+        assert "design check has 1" in out
+        assert "design-advisory check has 1" in out
+
+    def test_allow_makes_design_met(self, goal: DesignRunner) -> None:
+        goal.target('[tool.oo-ratchet.goal.design]\nmode = "enforce"\nallow = 1\n')
+        code, out, _ = goal.show()
+        assert code == 0
+        assert "NOT MET" not in out
+
+    def test_rules_key_narrows_what_counts(self, goal: DesignRunner) -> None:
+        goal.target(
+            '[tool.oo-ratchet.goal.design]\nmode = "enforce"\n'
+            'rules = ["size-cap"]\n' + LAYERS
+        )
+        code, out, _ = goal.show()
+        assert code == 0
+        assert "NOT MET" not in out
+
+    def test_design_counts_layer_imports_when_no_layers_target(
+        self, goal: DesignRunner, repo: LayersRepo
+    ) -> None:
+        repo.edit("kernel", "import app.service\n")
+        goal.target(DESIGN + 'rules = ["layer-import"]\n')
+        code, out, _ = goal.show()
+        assert code == 0
+        assert "1 gap remains" in out
+        assert "tier 0: 1" in out
+
+    def test_layers_target_hands_layer_rules_to_layers(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target(DESIGN + 'rules = ["unlayered-module"]\n' + LAYERS)
+        code, _, err = goal.show()
+        assert code == 2
+        assert "unlayered-module" in err
+        assert "layers" in err
+
+    def test_unparseable_file_exits_2_naming_it(
+        self, goal: DesignRunner, repo: LayersRepo
+    ) -> None:
+        repo.edit("broken", "def (:\n")
+        goal.target(DESIGN + LAYERS)
+        code, _, err = goal.show()
+        assert code == 2
+        assert "broken" in err
+
+
+class TestBadDesignConfig:
+    def test_unknown_rule_exits_2(self, goal: DesignRunner) -> None:
+        goal.target(DESIGN + 'rules = ["no-such-rule"]\n')
+        code, _, err = goal.show()
+        assert code == 2
+        assert "no-such-rule" in err
+
+    def test_rule_in_two_targets_exits_2(self, goal: DesignRunner) -> None:
+        goal.target(
+            DESIGN + 'rules = ["tag-switch"]\n' + ADVISORY + 'rules = ["tag-switch"]\n'
+        )
+        code, _, err = goal.show()
+        assert code == 2
+        assert "tag-switch" in err
+
+    def test_enforced_design_holding_an_advisory_rule_exits_2(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target(
+            '[tool.oo-ratchet.goal.design]\nmode = "enforce"\nrules = ["tag-switch"]\n'
+        )
+        code, _, err = goal.show()
+        assert code == 2
+        assert "tag-switch" in err
+
+    def test_rules_must_be_a_list_of_strings(self, goal: DesignRunner) -> None:
+        goal.target(DESIGN + "rules = 3\n")
+        code, _, err = goal.show()
+        assert code == 2
+        assert "rules" in err
+
+    def test_rules_key_is_refused_on_layers(self, goal: DesignRunner) -> None:
+        goal.target(LAYERS + 'rules = ["size-cap"]\n')
+        code, _, err = goal.show()
+        assert code == 2
+        assert "rules" in err

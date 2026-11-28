@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Self
 from oo_ratchet.core.domain.goalspec import Mode
 
 if TYPE_CHECKING:
-    from oo_ratchet.core.domain.distance import Standing
+    from oo_ratchet.core.domain.distance import Standing, Standings
 
 GOAL = (
     "Goal: bring this Python package to the target declared in the\n"
@@ -17,29 +17,38 @@ GOAL = (
 
 
 class GoalView:
-    """The goal text for one target: how far off it is, or that it is met."""
+    """The goal text for the declared targets: how far off, or that it is met."""
 
-    _standing: Standing
+    _standings: Standings
 
-    def __new__(cls, standing: Standing) -> Self:
+    def __new__(cls, standings: Standings) -> Self:
         self = super().__new__(cls)
-        self._standing = standing
+        self._standings = standings
         return self
 
     def lines(self) -> list[str]:
         """Return the report lines."""
-        s = self._standing
-        allowed = f"{s.target.allow} allowed"
-        if s.met:
-            met = f"The goal is met: the {s.check} check has "
-            return [met + f"{s.distance.count} gaps, {allowed}."]
-        tiers = ", ".join(f"tier {t}: {n}" for t, n in s.distance.tier_totals().items())
-        count = s.distance.count
-        noun = "gap remains" if count == 1 else "gaps remain"
-        stance = "enforced" if s.target.mode is Mode.ENFORCE else "advisory"
+        every = self._standings
+        if every.met:
+            return [self._met(s) for s in every.each]
+        tiers = ", ".join(f"tier {t}: {n}" for t, n in every.tier_totals().items())
+        noun = "gap remains" if every.count == 1 else "gaps remain"
         return [
             *GOAL.splitlines(),
             "",
-            f"Where you are: the goal is NOT MET. {count} {noun} ({tiers}).",
-            f"The {s.check} check has {count} ({allowed}); it is {stance}.",
+            f"Where you are: the goal is NOT MET. {every.count} {noun} ({tiers}).",
+            *(self._stand(s) for s in every.each),
         ]
+
+    @staticmethod
+    def _met(s: Standing) -> str:
+        met = f"The goal is met: the {s.check} check has "
+        return met + f"{s.distance.count} gaps, {s.target.allow} allowed."
+
+    @staticmethod
+    def _stand(s: Standing) -> str:
+        stance = "enforced" if s.target.mode is Mode.ENFORCE else "advisory"
+        allowed = f"{s.target.allow} allowed"
+        return (
+            f"The {s.check} check has {s.distance.count} ({allowed}); it is {stance}."
+        )

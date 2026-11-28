@@ -1,4 +1,4 @@
-"""``oo-ratchet goal show SRC``: how far the layers check is from its target."""
+"""``oo-ratchet goal show SRC``: how far the package is from its declared goal."""
 
 from __future__ import annotations
 
@@ -9,19 +9,23 @@ from typing import Self
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
 from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.application.goalcheck import GoalCheck
+from oo_ratchet.core.domain.distance import Standings
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.gate_options import GateCommand, GateOptions, GateSpec, Report
 from oo_ratchet.layers.failures import FAILURES
-from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.source_set import SourceSelection
 
-from .gateinput import LayersGauge
+from .gateinput import GaugeSet, UnscannableSourceError
 
 logger = logging.getLogger(__name__)
 
 USAGE = "usage: oo-ratchet goal show [SRC ...] [--namespace NS]"
 VERBS = ("show",)
-UNANSWERABLE: tuple[type[Exception], ...] = (*FAILURES, GoalConfigError)
+UNANSWERABLE: tuple[type[Exception], ...] = (
+    *FAILURES,
+    GoalConfigError,
+    UnscannableSourceError,
+)
 
 SPEC = GateSpec(
     prog="oo-ratchet goal show",
@@ -36,7 +40,7 @@ class GoalInputError(Exception):
 
 
 class GoalRun:
-    """Measure the layers target of one package and render where it stands."""
+    """Measure every declared target of one package and render where it stands."""
 
     _opts: GateOptions
 
@@ -59,9 +63,9 @@ class GoalRun:
         selection = SourceSelection(self._opts.src)
         pyproject = selection.layer_settings(parse=False).path
         spec = GoalSettings(pyproject).spec()
-        check = GoalCheck(spec.layers, LayersGauge(LayerScan(selection), selection))
-        standing = check.standing()
-        return GoalView(standing).lines(), standing.exit_code
+        checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]
+        standings = Standings(tuple(c.standing() for c in checks))
+        return GoalView(standings).lines(), standings.exit_code
 
 
 class _GoalCommand:

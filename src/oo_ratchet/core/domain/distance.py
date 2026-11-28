@@ -48,3 +48,32 @@ class Standing:
     def exit_code(self) -> int:
         """Return 1 when an enforce-mode target is unmet, else 0."""
         return 1 if self.target.mode is Mode.ENFORCE and not self.met else 0
+
+
+@dataclass(frozen=True, slots=True)
+class Standings:
+    """Where every declared target stands, taken together."""
+
+    each: tuple[Standing, ...]
+
+    @property
+    def met(self) -> bool:
+        """Return whether every target is met."""
+        return all(s.met for s in self.each)
+
+    @property
+    def count(self) -> int:
+        """Return how many gaps there are, over every target."""
+        return sum(s.distance.count for s in self.each)
+
+    @property
+    def exit_code(self) -> int:
+        """Return 1 when any enforce-mode target is unmet, else 0."""
+        return max((s.exit_code for s in self.each), default=0)
+
+    def tier_totals(self) -> dict[int, int]:
+        """Return the gap count of each tier over every target."""
+        return {
+            tier: sum(s.distance.tier_totals()[tier] for s in self.each)
+            for tier in TIERS
+        }

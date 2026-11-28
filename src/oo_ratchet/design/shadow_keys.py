@@ -21,9 +21,7 @@ class DesignKey:
 class KeyChanges:
     """Compare finding multiplicities without matching renamed modules."""
 
-    TIER0: ClassVar[frozenset[str]] = frozenset(
-        {Rules.SIZE_CAP, Rules.LAYER_IMPORT, Rules.DOMAIN_IO}
-    )
+    TIER0: ClassVar[frozenset[str]] = Rules.TIER0
     _added: tuple[DesignKey, ...]
     _removed: tuple[DesignKey, ...]
 

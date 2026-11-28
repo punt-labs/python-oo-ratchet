@@ -115,6 +115,8 @@ entry = [
   "oo_ratchet.usage",
   "oo_ratchet.telemetry_settings",
   "oo_ratchet.*.cli",
+  "oo_ratchet.gate_options",
+  "oo_ratchet.design.output",
 ]
 adapters = [
   "oo_ratchet.*.gitio",
@@ -141,7 +143,6 @@ adapters = [
   "oo_ratchet.*.gateinput",
   "oo_ratchet.*.legacy_shadow",
   "oo_ratchet.*.namespace_shadow",
-  "oo_ratchet.gate_options",
   "oo_ratchet.source_archive",
   "oo_ratchet.source_history",
   "oo_ratchet.source_set",

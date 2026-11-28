@@ -26,6 +26,20 @@ class Kind(Enum):
     PATHS = "paths"
 
 
+def _read_paths(raw: Any) -> Any:
+    if raw is None:
+        return raw
+    return tuple(p.strip() for p in raw.split(",") if p.strip())
+
+
+_READERS: dict[Kind, Callable[[Any], Any]] = {
+    Kind.SWITCH: bool,
+    Kind.TEXT: lambda raw: raw or "",
+    Kind.OPTIONAL: lambda raw: raw,
+    Kind.PATHS: _read_paths,
+}
+
+
 @dataclass(frozen=True, slots=True)
 class Flag:
     """One command-line flag: its spelling, help and the field it fills."""
@@ -50,14 +64,7 @@ class Flag:
 
     def read(self, ns: argparse.Namespace) -> Any:
         """Return this flag's field value from a parsed namespace."""
-        raw = getattr(ns, self.dest)
-        if self.kind is Kind.SWITCH:
-            return bool(raw)
-        if self.kind is Kind.TEXT:
-            return raw or ""
-        if self.kind is Kind.PATHS and raw is not None:
-            return tuple(p.strip() for p in raw.split(",") if p.strip())
-        return raw
+        return _READERS[self.kind](getattr(ns, self.dest))
 
 
 @dataclass(frozen=True, slots=True)

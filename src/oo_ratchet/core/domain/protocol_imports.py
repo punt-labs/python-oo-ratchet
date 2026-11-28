@@ -14,7 +14,7 @@ from .receiver_bindings import ReceiverBindings
 class ProtocolImports:
     """Match import spellings, never evaluate assignments or local scopes."""
 
-    _MARKER: ClassVar[str] = "Protocol"
+    _MARKERS: ClassVar[frozenset[str]] = frozenset({"Protocol"})
     _MODULES: ClassVar[frozenset[str]] = frozenset({"typing", "typing_extensions"})
 
     _module: Module
@@ -25,32 +25,42 @@ class ProtocolImports:
         return self
 
     def names(self) -> set[str]:
-        """Return direct and module-qualified markers with a single root binding."""
+        """Return markers whose every binding is an accepted import of one marker.
+
+        A conditional pair such as ``try: from typing import Protocol`` /
+        ``except ImportError: from typing_extensions import Protocol`` binds the
+        name twice, both times to the marker, and is accepted; a binding that is
+        not such an import makes the name ambiguous.
+        """
         nodes = ProjectTypes._module_nodes(self._module.tree)
         counts = Counter(name for n in nodes for name in ReceiverBindings._names(n))
+        sources: dict[tuple[str, str], list[str]] = {}
+        for n in nodes:
+            for bound, ref, source in self._imports(n):
+                sources.setdefault((bound, ref), []).append(source)
         return {
-            reference
-            for n in nodes
-            for bound, reference in self._imports(n)
-            if counts[bound] == 1
+            ref
+            for (bound, ref), where in sources.items()
+            if counts[bound] == len(where) == len(set(where))
         }
 
     @classmethod
-    def _imports(cls, node: ast.AST) -> list[tuple[str, str]]:
+    def _imports(cls, node: ast.AST) -> list[tuple[str, str, str]]:
         if isinstance(node, ast.Import):
             return cls._modules(node)
         return cls._members(node)
 
     @classmethod
-    def _modules(cls, node: ast.Import) -> list[tuple[str, str]]:
+    def _modules(cls, node: ast.Import) -> list[tuple[str, str, str]]:
         return [
-            (a.asname or a.name, f"{a.asname or a.name}.{cls._MARKER}")
+            (a.asname or a.name, f"{a.asname or a.name}.{marker}", a.name)
             for a in node.names
             if a.name in cls._MODULES
+            for marker in cls._MARKERS
         ]
 
     @classmethod
-    def _members(cls, node: ast.AST) -> list[tuple[str, str]]:
+    def _members(cls, node: ast.AST) -> list[tuple[str, str, str]]:
         if (
             not isinstance(node, ast.ImportFrom)
             or node.level
@@ -58,7 +68,7 @@ class ProtocolImports:
         ):
             return []
         return [
-            (a.asname or a.name, a.asname or a.name)
+            (a.asname or a.name, a.asname or a.name, node.module)
             for a in node.names
-            if a.name == cls._MARKER
+            if a.name in cls._MARKERS
         ]

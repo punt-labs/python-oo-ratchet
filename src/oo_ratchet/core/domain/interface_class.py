@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import ast
-from typing import ClassVar, Self
+from typing import Self
 
 from .modules import Module
 from .protocol_imports import ProtocolImports
@@ -13,7 +13,17 @@ from .type_reference import type_name
 class _AbcImports(ProtocolImports):
     """The same import matching, for ``abc.ABC`` instead of ``Protocol``."""
 
-    _MARKER = "ABC"
+    _MARKERS = frozenset({"ABC"})
+    _MODULES = frozenset({"abc"})
+
+
+class _AbstractImports(ProtocolImports):
+    """The same import matching, for the ``abc`` abstract-method decorators."""
+
+    _MARKERS = frozenset(
+        {"abstractmethod", "abstractproperty", "abstractclassmethod",
+         "abstractstaticmethod"}
+    )  # fmt: skip
     _MODULES = frozenset({"abc"})
 
 
@@ -24,8 +34,6 @@ class InterfaceClass:
     from ``asyncio`` or Twisted is a concrete callback base, and an ABC with no
     ``@abstractmethod`` is instantiable, so neither takes this shape.
     """
-
-    _ABSTRACT: ClassVar[str] = "abstractmethod"
 
     _module: Module
     _node: ast.ClassDef
@@ -51,8 +59,9 @@ class InterfaceClass:
         )
 
     def _declares_abstract(self) -> bool:
+        names = _AbstractImports(self._module).names()
         return any(
-            type_name(d.func if isinstance(d, ast.Call) else d).endswith(self._ABSTRACT)
+            type_name(d.func if isinstance(d, ast.Call) else d) in names
             for n in self._node.body
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
             for d in n.decorator_list

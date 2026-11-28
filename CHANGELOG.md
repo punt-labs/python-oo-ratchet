@@ -16,11 +16,15 @@
 ### Fixed
 
 - `feature-envy` no longer reports a function whose envied parameter is typed
-  as a `typing.Protocol` class, or an `abc.ABC` class declaring an
-  `@abstractmethod`, defined in the project: behavior cannot move onto an
-  interface. Bases are resolved through imports, so a `Protocol` from
-  `asyncio` or Twisted and an ABC with no abstract method are still reported,
-  like every concrete class. The rule stays advisory (not gate-capable). Output formats
+  as a `typing.Protocol` class, or an `abc.ABC` class declaring
+  `abstractmethod`, `abstractproperty`, `abstractclassmethod` or
+  `abstractstaticmethod`, defined in the project: behavior cannot move onto an
+  interface. Bases and decorators are resolved through imports (aliases and a
+  `try`/`except ImportError` Protocol import included), so a `Protocol` from
+  `asyncio` or Twisted, an ABC with no abstract method and a look-alike
+  decorator are still reported, like every concrete class. Also still
+  reported: a `metaclass=ABCMeta` class, a class abstract only through a
+  project base, and a Protocol re-exported through a relative import. The rule stays advisory (not gate-capable). Output formats
   are unchanged, but `design --shadow-check` and `--enforce` compare findings
   against the merge base, so adopters will see these findings as removed. On
   this repository, 4 `feature-envy` findings (`BlessBase.load`,

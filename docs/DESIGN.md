@@ -147,11 +147,20 @@ domain and unlayered modules remain eligible:
   one explicitly typed project-class parameter; in methods that must exceed
   the number read on `self`. `from_*` classmethods are exempt. A parameter
   whose annotation resolves to a project class that is a `typing.Protocol`
-  (or `typing_extensions.Protocol`) class, or an `abc.ABC` class declaring an
-  `@abstractmethod`, is skipped: behavior cannot move onto an interface, since
-  every implementation would have to carry it. Bases are resolved through the
-  module's imports, so a `Protocol` from `asyncio` or Twisted, an ABC with no
-  abstract method, and every other concrete class are still reported. `feature-envy` stays advisory; it is not
+  (or `typing_extensions.Protocol`) class, or an `abc.ABC` class declaring one
+  of `abstractmethod`, `abstractproperty`, `abstractclassmethod` or
+  `abstractstaticmethod`, is skipped: behavior cannot move onto an interface,
+  since every implementation would have to carry it. Bases and decorators are
+  resolved through the module's imports (aliases and `abc.` or `typing.`
+  attribute spellings included; a name bound only by imports of the marker,
+  such as a `try`/`except ImportError` or `sys.version_info` pair, counts), so a
+  `Protocol` from `asyncio` or Twisted, an ABC with no abstract method, a
+  look-alike decorator and every other concrete class are still reported. Known
+  limits, also reported: a `metaclass=ABCMeta` class; a class that is abstract
+  only through a project base (`class Item(Base)` where `Base(ABC)`); a
+  Protocol re-exported from a project module (`from .compat import Protocol`),
+  since a relative import is not followed; and a name with another binding
+  (`else: Protocol = object`). `feature-envy` stays advisory; it is not
   gate-capable, so `--enforce` never fails on it.
 - `data-clump` (D3): at least four field/parameter names are shared by at least
   three class/signature owners. Names occurring in fewer than three owners are

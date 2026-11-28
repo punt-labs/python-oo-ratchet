@@ -32,12 +32,10 @@ class RingLists:
     """Render verdicts as the header, then rings, conflicts and unclassified."""
 
     _verdicts: dict[str, Verdict]
-    _package: str
 
-    def __new__(cls, verdicts: dict[str, Verdict], package: str) -> Self:
+    def __new__(cls, verdicts: dict[str, Verdict]) -> Self:
         self = super().__new__(cls)
         self._verdicts = verdicts
-        self._package = package
         return self
 
     @property
@@ -49,9 +47,10 @@ class RingLists:
         """Return the ring of each module that has one."""
         return {n: v.ring for n, v in self._verdicts.items() if v.ring}
 
-    def header(self) -> tuple[str, ...]:
+    @staticmethod
+    def header(package: str) -> tuple[str, ...]:
         """Return the comment header, with the package name escaped."""
-        safe = SafeText(self._package).comment()
+        safe = SafeText(package).comment()
         return tuple(line.format(package=safe) for line in HEADER)
 
     def notes(self) -> list[str]:

@@ -79,12 +79,17 @@ class GatePolicy:
         return {
             path
             for path, row in rows.items()
-            if path in base and any(row.get(m) != base[path].get(m) for m in self.names)
+            if path in base
+            and any(row.get(m.name) != base[path].get(m.name) for m in self.metrics)
         }
 
     def locked(self, intree: Row, current: Row) -> bool:
         """Return whether the in-tree row equals the current scores."""
-        return all(intree.get(m) == current.get(m) for m in self.names if m in current)
+        return all(
+            intree.get(m.name) == current.get(m.name)
+            for m in self.metrics
+            if m.name in current
+        )
 
     def regressed(self, entry: Row, base: Row | None) -> list[str]:
         """Return the metrics of ``entry`` worse than ``base`` (none if new).
@@ -258,4 +263,5 @@ class GatePolicy:
 
     def unknown(self, names: Iterable[str]) -> list[str]:
         """Return the names that are not tracked metrics."""
-        return [n for n in names if n not in self.names]
+        tracked = {m.name for m in self.metrics}
+        return [n for n in names if n not in tracked]

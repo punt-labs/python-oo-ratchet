@@ -81,7 +81,8 @@ class LayerScan:
         Only edges whose source is in ``shared`` and that are not in
         ``exclude`` count.
         """
-        found = type(self)(self._src, config).edges - frozenset(exclude)
+        scan = self if config is self._config else type(self)(self._src, config)
+        found = scan.edges - frozenset(exclude)
         sources = set(shared)
         return sorted(e for e in found if e.source in sources)
 

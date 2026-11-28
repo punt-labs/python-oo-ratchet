@@ -29,6 +29,7 @@ class Suggestion:
 
     _src: Source
     _lists: RingLists
+    _package: str
     _scripts: bool
 
     def __new__(cls, src: Source) -> Self:
@@ -45,7 +46,8 @@ class Suggestion:
         table = LayerTable.ordered(read.table.config())
         intent = RingIntent(table, SuggestNames(nearest).table)
         verdicts = RingRules(facts, intent, index.package_name).verdicts()
-        self._lists = RingLists(verdicts, index.package_name)
+        self._lists = RingLists(verdicts)
+        self._package = index.package_name
         self._scripts = scripts.found
         return self
 
@@ -63,4 +65,6 @@ class Suggestion:
         lists = self._lists
         table = RingTable(list(lists.modules), lists.rings()).render()
         missing = () if self._scripts else (NO_PYPROJECT,)
-        return Outcome.passed(*lists.header(), *missing, *table, *lists.notes())
+        return Outcome.passed(
+            *lists.header(self._package), *missing, *table, *lists.notes()
+        )

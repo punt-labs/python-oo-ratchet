@@ -84,7 +84,7 @@ class TestSuppressionReportTally:
         fs = FileSuppressions("/tmp/xyz/pkg/a.py", "x = 1  # noqa\n")
         report = SuppressionReport.from_files([fs], 0)
         moved = report.rebased("/tmp/xyz/", "")
-        assert moved.tally == report.tally.rebased("/tmp/xyz/", "")
+        assert moved.tally == report.tally.rebased(Tally.Reroot("/tmp/xyz/", ""))
         assert moved.by_file == {"pkg/a.py": {"noqa": 1}}
 
     def test_merges_on_key_collision_instead_of_overwriting(self) -> None:

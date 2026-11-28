@@ -73,7 +73,7 @@ class SuppressionReport:
 
         The tally owns the rule (``Tally.rebased``); the report only wraps it.
         """
-        return type(self)(self._tally.rebased(old_prefix, new_prefix))
+        return type(self)(self._tally.rebased(Tally.Reroot(old_prefix, new_prefix)))
 
     def to_json(self) -> str:
         """Return the report as machine-readable JSON."""

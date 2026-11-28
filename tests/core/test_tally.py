@@ -241,7 +241,7 @@ def test_rebased_moves_source_keys_and_keeps_pattern_keys() -> None:
         {"noqa": 2, "per_file_ignores": 3},
         {"/tmp/x/pkg/a.py": {"noqa": 2}, "pkg/a.py": {"per_file_ignores": 3}},
     )
-    moved = scanned.rebased("/tmp/x/", "")
+    moved = scanned.rebased(Tally.Reroot("/tmp/x/", ""))
     assert moved.by_file == {"pkg/a.py": {"noqa": 2, "per_file_ignores": 3}}
     assert moved.total == scanned.total
 

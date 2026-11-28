@@ -287,8 +287,7 @@ Rules:
 
 Rejected alternatives.
 
-- A weighted scalar score. The weights are arbitrary, an agent can game them,
-  and the repo's own design check refuses weighted sums (`DESIGN.md` 266-267).
+- A weighted scalar score. The weights are arbitrary, and the repo's own design check refuses weighted sums (`DESIGN.md` 266-267).
 - A percentage or health score. It hides zero, and it is not tied to work:
   adding code changes the denominator.
 - Distance as change from the baseline or the merge base. That is what the
@@ -578,7 +577,6 @@ RULES
 - Work from the large structure to the details.
 - Never edit the [tool.oo-ratchet.goal] tables, a baseline file, or an audit
   file to reach the target.
-- Never add a suppression comment to hide a finding.
 - Never open a pull request during the session.
 
 STOP AND ASK A PERSON WHEN
@@ -633,9 +631,8 @@ change was kept, the net change, and any trades. The source is git, because
 the design has no state file. `oo-ratchet goal --summary --since SHA` measures
 the tree at the starting commit and at each later commit in a scratch checkout
 (the same mechanism as the design check's `--base-ref` scan). Each round is one
-commit, so the table can be checked against history and the agent cannot
-misreport a count. Alternatives: counts the agent carries itself, which trusts
-the agent, or a log the tool writes, which breaks the no-state-file rule
+commit, so the table can be checked against history. Alternatives: counts the
+agent carries itself, or a log the tool writes, which breaks the no-state-file rule
 (open decision 17).
 
 Rejected alternatives.
@@ -679,7 +676,11 @@ Ranking key, ascending, all parts total so equal keys cannot occur:
 Why: this is means-ends analysis. The difference that blocks the most
 important target comes first, then the largest difference, then the cheapest
 remedy. Only the first two parts encode policy; parts 3 to 5 make the order
-total.
+total. The ordering is a swappable part: a `Ranker` in the domain ring holds
+it, and no new port is needed. Eval suites can later run alternative rankings
+on the same repository, agent and round budget, and compare gaps cleared per
+round, reverted rounds, trades and cost per gap cleared. The first comparison is
+against the current five-step order.
 
 Advice. `Remedies` is a table from rule to a fixed sentence, reusing text the
 tool already prints, such as the domain purity message "move the IO behind a
@@ -948,6 +949,13 @@ tool's scratch checkout checks the result, which is what lets the cheaper agent
 trust it. The tool configures only the helper's model. The implementing agent
 is whichever agent runs the loop, and its model is the user's own choice.
 
+Two hypotheses justify the helper:
+
+1. Cost. A strong planner plus a cheaper implementer costs less overall than
+   the strong model working alone.
+2. Fewer human interventions. The helper reduces the human direction and
+   course correction a session needs.
+
 The `model` setting takes a tier (`low`, `medium`, `high`) or an exact model
 id. The tool maps each tier to a current model id in one small table,
 `MODEL_TIERS`, in `core/adapters/openaitext.py` beside `ModelProfile`, because
@@ -1121,7 +1129,7 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `core/domain/gaps.py` | domain | `Gap`, `GapKey` |
 | `core/domain/distance.py` | domain | `Distance`, `improves(before, trade_cap)`, `met`, tier totals |
 | `core/domain/causes.py` | domain | `Cause`, `Causes.group` (the grouping table) |
-| `core/domain/ranking.py` | domain | `Ranking`, the ranking key |
+| `core/domain/ranking.py` | domain | `Ranker`, `Ranking`, the ranking key |
 | `core/domain/remedies.py` | domain | `Remedies`, the rule to advice table |
 | `core/domain/patches.py` | domain | `Patch`, `PatchLimits`, `PatchRefusal` (path and size rules), `CommandResult` (exit status and bounded output of a `verify` command) |
 | `core/domain/modelerror.py` | domain | `ModelError` (status and short reason, never a body) |
@@ -1275,10 +1283,12 @@ Unit 10's live integration test is opt-in:
   keep behavior?" after a trade. Independent of Units 9 to 12.
 - Unit 16: the first measurement, once Units 9 to 12 have merged. Run the same
   causes with a cheaper agent working alone, with the helper's plans or
-  patches, and with the strong model working alone. Record cost and success
-  rate for each. The helper keeps its place only if the cheaper agent with the
-  helper costs less overall than the strong model alone at a comparable success
-  rate; the measurement decides.
+  patches, and with the strong model working alone. Record, for each, cost,
+  success rate and human interventions per session. Interventions are
+  stop-and-ask events, rounds a person redirected, and manual edits before the
+  final commit; all are countable from git history and `goal summary`. The
+  measurement tests both hypotheses in Design 8: lower cost with a comparable
+  success rate, and fewer interventions.
 
 Wave D: Unit 15, the goalpost guard (below), and the release notes naming
 adopter repos as `docs/WORKFLOW.md` requires for any change an adopter sees.

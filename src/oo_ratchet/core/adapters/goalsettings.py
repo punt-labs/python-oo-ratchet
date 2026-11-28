@@ -1,0 +1,34 @@
+"""Read the declared goal from the project's pyproject.toml."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Self
+
+from oo_ratchet.core.domain.goalspec import GoalConfigError, GoalSpec
+
+from .pyprojectconfig import PyprojectConfig
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+class GoalSettings:
+    """The ``[tool.oo-ratchet.goal]`` table of one pyproject, or its absence."""
+
+    _path: Path | None
+
+    def __new__(cls, path: Path | None) -> Self:
+        self = super().__new__(cls)
+        self._path = path
+        return self
+
+    def spec(self) -> GoalSpec:
+        """Return the validated goal; a missing table or file is an error."""
+        if self._path is None:
+            msg = "no pyproject.toml found: declare [tool.oo-ratchet.goal]"
+            raise GoalConfigError(msg)
+        table = PyprojectConfig(self._path).table("tool", "oo-ratchet", "goal")
+        if not table:
+            msg = f"no [tool.oo-ratchet.goal] table in {self._path}"
+            raise GoalConfigError(msg)
+        return GoalSpec.from_table(table)

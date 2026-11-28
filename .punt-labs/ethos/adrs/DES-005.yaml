@@ -1,0 +1,58 @@
+id: DES-005
+title: 'OpenAI Decisions API as a second narrow port (Judge)'
+status: settled
+created_at: "2026-11-28T00:00:00Z"
+updated_at: "2026-11-28T00:00:00Z"
+author: jfreeman
+context: |
+  Status: Accepted, 2026-11-28. Decider: Jim Freeman.
+  Design: docs/architecture/goal-mode-design.md, "Judging results", rulings R8 and R19.
+
+  Some questions are not "plan this change" but a judgment with a fixed set of answers.
+  OpenAI's Decisions API (`POST /v1/decisions`, `client.decisions.create`) answers them. A request
+  carries text and up to 400 named questions of type predicate, choice or score, and returns
+  probabilities. The guide says it supports one model, `gpt-6-luna`. The guide does not say
+  whether requests are retained, and does not describe grading model output. That use is this
+  design's inference. None of it has been run against the live API.
+decision: |
+  The Decisions API is a second narrow port, `Judge.decide(text, questions) -> Verdicts`, owned
+  by the application ring (R8). Its adapter, `OpenAiDecisions`, calls `client.decisions.create`
+  and uses the same SDK, so it adds no dependency (DES-004). The domain `Question` has
+  port-neutral kinds `yes/no`, `pick one` and `rate`. The adapter maps them to the endpoint's
+  `predicate`, `choice` and `score`.
+
+  The Decisions API is for evaluating results, not for planning. The advisor does not use it at
+  first (R8). Its first use is not chosen, and does not need to be yet (R19). The `Judge` port,
+  the `--judge` modifier and ruling R8 stand without a chosen use.
+
+  `Judge` is separate from `TextModel`. The request shape differs, and a failure means a
+  probability that is unclear, not missing text. The model setting is a fixed name,
+  `gpt-6-luna`, not a tier, because the guide supports only that model (R19).
+
+  `--judge` is a modifier on `--cause` or `--summary`, never an action. A successful judgment
+  does not change the exit code. With no questions configured, which is the case until a first
+  use is chosen, it sends nothing and exits 2 with "no judgment configured". A refused or
+  failed judgment also exits 2. It needs the same two consents as `--propose`: the key variable and the flag on
+  that run. `enabled = false` forbids it. A plain `goal` run never calls it. A verdict near 0.5
+  is marked "ask a person".
+
+  Candidate questions, none chosen: did a change keep behaviour (yes/no), is a new class name
+  accurate (yes/no), which cause does a finding belong to (pick one), how clear is a new
+  docstring (rate).
+
+  Alternatives rejected.
+  - Using the Responses API through `TextModel` for judgments. The reply would be free text to
+    parse, with no probability and no fixed answer set.
+  - DSPy's experimental feature of this kind. It is not needed once OpenAI offers this one, and
+    DSPy is not used (DES-004).
+  - Choosing the first use now. It would fix a design before any labeled examples exist to set
+    thresholds. The guide's own advice is to set thresholds from labeled examples.
+  - Wiring the Decisions API into the advisor first. The advisor plans and does not need
+    judgments to do so.
+
+  Consequences.
+  - Sending a diff to the Judge is egress of source code, so it carries the same consent as the
+    advisor.
+  - The adapter's integration test must confirm whether the endpoint retains requests before
+    any use is wired.
+  - The port exists with no questions until a first use is chosen, so `--judge` exits 2.

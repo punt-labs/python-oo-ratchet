@@ -39,10 +39,13 @@ class Module:
         """Return every ``from ... import`` statement, wherever it sits."""
         return [n for n in ast.walk(self.tree) if isinstance(n, ast.ImportFrom)]
 
-    def climbing(self, depth: int) -> list[str]:
-        """Return ``path:line`` for each relative import that climbs above ``depth``."""
+    def climbing(self, depth: int) -> list[tuple[str, str]]:
+        """Return ``(path:line, target)`` for each relative import above ``depth``.
+
+        The target is the import's dots and module, for example ``...pkg.mod``.
+        """
         return [
-            f"{self.path}:{n.lineno}"
+            (f"{self.path}:{n.lineno}", "." * n.level + (n.module or ""))
             for n in ast.walk(self.tree)
             if isinstance(n, ast.ImportFrom) and n.level > depth
         ]

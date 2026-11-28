@@ -19,19 +19,6 @@ if TYPE_CHECKING:
     from oo_ratchet.source_set import SourceSelection
 
 
-class RepoRoot:
-    """The root the gates use: the git top level of the working directory."""
-
-    @staticmethod
-    def of_cwd() -> Path:
-        """Return the git top level of the cwd, else the cwd.
-
-        Any git failure reads as "not in a repository", exactly as in the gates
-        (``GitRepo``), so the goal and the gates score the same tree.
-        """
-        return GitRepo.stateless(Path.cwd()).root or Path.cwd()
-
-
 class MetricGauges:
     """The gauges of the declared ``oo`` and ``coupling`` targets.
 
@@ -62,7 +49,7 @@ class MetricGauges:
         if not wanted:
             return ()
         ScanCompleteness(self._selection).require()
-        root = RepoRoot.of_cwd()
+        root = SourceRoot.of(self._selection)
         return tuple((t, gauge(self._selection, root)) for t, gauge in wanted)
 
 

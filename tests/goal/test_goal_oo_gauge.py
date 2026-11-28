@@ -9,8 +9,11 @@ from typing import TYPE_CHECKING, Self
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
+from oo_ratchet.core.domain.goalspec import GoalSpec
+from oo_ratchet.goal.gateinput import GaugeSet
 from oo_ratchet.goal.metricgauge import CouplingGauge, OoGauge
-from oo_ratchet.goal.metricscan import RepoRoot
+from oo_ratchet.goal.metricscan import SourceRoot
+from oo_ratchet.source_set import SourceSelection
 from tests.conftest import GitSandbox
 
 if TYPE_CHECKING:
@@ -299,7 +302,7 @@ class TestMonorepoRoot:
         assert dispatch(["goal", "show", str(src), "--json"]) == 1
         row = json.loads(capsys.readouterr().out)["targets"][0]
         assert row["count"] == len(gate)
-        gaps = CouplingGauge(src, RepoRoot.of_cwd()).gaps()
+        gaps = CouplingGauge(src, scratch.root).gaps()
         assert {(g.module, g.rule) for g in gaps} == gate
 
     def test_goal_show_and_the_coupling_gate_agree_when_clean(
@@ -313,9 +316,11 @@ class TestMonorepoRoot:
         assert dispatch(["goal", "show", str(src)]) == 0
         assert "The goal is met" in capsys.readouterr().out
 
-    def test_the_root_is_the_git_top_level(self, scratch: Scratch) -> None:
-        self._monorepo(scratch)
-        assert RepoRoot.of_cwd() == scratch.root
+    def test_the_root_is_the_git_top_level_of_the_source(
+        self, scratch: Scratch
+    ) -> None:
+        src = self._monorepo(scratch)
+        assert SourceRoot.of(SourceSelection(src)) == scratch.root
 
 
 class TestCouplingGauge:
@@ -383,3 +388,42 @@ class TestSeveralTargets:
         assert code == 1
         assert "The oo check has" in out
         assert "The coupling check has" in out
+
+
+class TestSelectedCheckout:
+    """The count uses the checkout of the source, not the caller's."""
+
+    @pytest.fixture
+    def other(
+        self, scratch: Scratch, tmp_path_factory: pytest.TempPathFactory
+    ) -> Scratch:
+        """Return a second repository, whose clean package is the caller's X."""
+        root = tmp_path_factory.mktemp("other")
+        GitSandbox(root)
+        return Scratch(root)
+
+    def test_oo_names_files_relative_to_the_selected_checkout(
+        self, scratch: Scratch, other: Scratch
+    ) -> None:
+        spec = GoalSpec.from_table({"oo": {"allow": 0}})
+        [(_, gauge)] = GaugeSet(spec, SourceSelection(other.src)).gauges()
+        modules = {g.module for g in gauge.gaps()}
+        assert modules == {"src/pkg/bad.py"}
+
+    def test_coupling_uses_the_caps_of_the_selected_checkout(
+        self,
+        scratch: Scratch,
+        other: Scratch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        scratch.loop()  # the caller has no caps: both modules would count
+        other.loop()
+        other.target(
+            COUPLING
+            + "[tool.oo-ratchet.coupling.caps]\n"
+            + '"src/pkg/loop_a.py" = { circular_imports = 1 }\n'
+        )
+        capsys.readouterr()
+        code = dispatch(["goal", "show", str(other.src), "--json"])
+        row = json.loads(capsys.readouterr().out)["targets"][0]
+        assert (code, row["count"]) == (1, 1)

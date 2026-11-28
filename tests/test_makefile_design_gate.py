@@ -21,7 +21,7 @@ def _make_dry_run(*args: str) -> str:
 
 
 class TestCheckDesignTarget:
-    def test_target_runs_enforced_shadow_check_with_the_given_base(self) -> None:
+    def test_target_runs_enforced_base_ref_with_the_given_base(self) -> None:
         out = _make_dry_run("check-design", "DESIGN_BASE=--base-ref abc123")
         assert "oo-ratchet design src/oo_ratchet/" in out
         assert "--base-ref abc123" in out

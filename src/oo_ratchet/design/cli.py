@@ -51,8 +51,9 @@ class DesignCli:
     @staticmethod
     def _description() -> str:
         return (
-            "Advisory OO design and optional layer checks. Findings never fail; "
-            "invalid paths or layer configuration exit 2."
+            "Advisory OO design and optional layer checks. Findings exit 0 "
+            "unless --base-ref REF --enforce adds a gate-capable finding "
+            "(exit 1); invalid paths, refs or layer configuration exit 2."
         )
 
 

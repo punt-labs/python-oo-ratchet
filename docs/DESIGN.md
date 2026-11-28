@@ -1,13 +1,13 @@
 # Design Check Reference
 
-The advisory `design` check, its rules, and the shadow
+The advisory `design` check, its rules, and the `--base-ref`
 ratchet that compares findings against a base commit. For CI wiring, start
 with [Configuring a Repo](CONFIGURING.md).
 
 **Contents**
 
 - [Advisory Design Check](#advisory-design-check)
-- [Shadow Design Ratchet](#shadow-design-ratchet)
+- [Base-ref Design Ratchet](#base-ref-design-ratchet)
 - [Design Evals](#design-evals)
 
 ## Advisory Design Check
@@ -227,7 +227,7 @@ All design findings remain advisory and exit 0, unless `--base-ref` runs with
 `--enforce` (below). These ceilings are design signals, not new adopter ratchet
 gates or changes to existing OO/coupling thresholds.
 
-## Shadow Design Ratchet
+## Base-ref Design Ratchet
 
 `--base-ref REF` scans the base commit and reports only the findings the change
 adds.
@@ -237,7 +237,7 @@ oo-ratchet design src/pkg/ --base-ref origin/main
 oo-ratchet design src/pkg/ --base-ref origin/main --layers layers.toml --json
 ```
 
-Shadow mode scans the source at the Git merge-base of the reference and `HEAD`,
+`--base-ref` scans the source at the Git merge-base of the reference and `HEAD`,
 then scans the working tree, including uncommitted Python files. It uses the OO
 gate's Git adapter and per-file metric comparison; no baseline file or audit
 waiver is read. The base scan uses an isolated detached worktree that is removed
@@ -273,7 +273,7 @@ per-file OO metric deltas; JSON includes the same content, improved/regressed
 lists and accepted regressions. Both formats have deterministic ordering and
 are byte-identical on repeat runs against unchanged inputs.
 
-**Shadow mode does not gate a build unless asked.** All findings and verdicts
+**`--base-ref` does not gate a build unless asked.** All findings and verdicts
 exit **0**, even `would-fail`. Invalid paths, refs, layer configuration,
 unreadable Python or parse errors exit **2** rather than presenting an incomplete
 scan as an improvement. Existing adopter gates, thresholds and release behavior

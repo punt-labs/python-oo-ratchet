@@ -102,7 +102,7 @@ Consequences for any change under `src/oo_ratchet/`:
   `thick-entry`, `size-cap` or `stateless-single-method` (the last fires only
   outside the adapters and entry rings). Existing findings do not fail. The
   default base is `origin/main`; CI uses the merge base on a PR and `HEAD~1`
-  on main. The shadow scan reads the working tree, so uncommitted files count.
+  on main. The `--base-ref` scan reads the working tree, so uncommitted files count.
 - `check-layers` fails on a layer-import edge not in `.oo-layers-baseline.json`
   (the four-ring table is `[tool.oo-ratchet.layers]` in `pyproject.toml`; the
   baseline holds 106 edges at adoption). `make update-layers` only drops

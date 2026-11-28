@@ -142,7 +142,7 @@ Flags that apply to most gates:
 - `--namespace NAME` scans several directories as one package.
 
 A ring is a named layer of the package: `entry`, `adapters`, `application` or
-`domain`. A shadow check scans the code at the merge base and again at the
+`domain`. `design --base-ref REF` scans the code at the merge base and again at the
 working tree, then reports which findings were added or removed.
 `oo-ratchet <gate> --help` lists every flag.
 

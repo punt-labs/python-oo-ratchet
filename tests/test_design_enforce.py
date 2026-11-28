@@ -73,9 +73,7 @@ def test_enforce_passes_when_nothing_is_added(
     assert not capsys.readouterr().err
 
 
-def test_enforce_needs_shadow_check(
-    repo: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_enforce_needs_base_ref(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     seed(repo, {"model.py": WRAPPED})
     assert main(["design", str(repo / "pkg"), "--enforce"]) == 2
     output = capsys.readouterr()

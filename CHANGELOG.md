@@ -8,8 +8,9 @@
   other gates use. It scans the base commit and reports only findings the
   change adds. `--shadow-check` is removed: it exits 2 as an unrecognized
   argument. `--enforce` needs `--base-ref`, and the text report heading reads
-  `(base-ref; advisory)`. Adopters change `DESIGN_BASE` in their Makefile and
-  CI.
+  `(base-ref; advisory)`. vox, quarry, lux and z-spec call the old flag in
+  their Makefiles and CI; each changes `DESIGN_BASE` (or the flag) when it
+  bumps to this version.
 
 ### Added
 

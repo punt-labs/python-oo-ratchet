@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.domain.distance import TIERS
 from oo_ratchet.core.domain.goalspec import Mode
 
 if TYPE_CHECKING:
@@ -31,21 +31,21 @@ class GoalView:
         """Return the report lines."""
         if all(s.met for s in self._standings):
             return [self._met(s) for s in self._standings]
+        return [*GOAL.splitlines(), "", self._where(), *self._unmet_lines()]
+
+    def _where(self) -> str:
         count = sum(s.distance.count for s in self._standings)
         noun = "gap remains" if count == 1 else "gaps remain"
-        return [
-            *GOAL.splitlines(),
-            "",
-            f"Where you are: the goal is NOT MET. {count} {noun} ({self._tiers()}).",
-            *(self._unmet(s) for s in self._standings),
-        ]
+        return f"Where you are: the goal is NOT MET. {count} {noun} ({self._tiers()})."
+
+    def _unmet_lines(self) -> list[str]:
+        return [self._unmet(s) for s in self._standings]
 
     def _tiers(self) -> str:
-        totals = {t: 0 for t in TIERS}
+        totals: Counter[int] = Counter()
         for s in self._standings:
-            for tier, n in s.distance.tier_totals().items():
-                totals[tier] += n
-        return ", ".join(f"tier {t}: {n}" for t, n in totals.items())
+            totals.update(s.distance.tier_totals())
+        return ", ".join(f"tier {t}: {totals[t]}" for t in sorted(totals))
 
     @staticmethod
     def _met(s: Standing) -> str:

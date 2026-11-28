@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Self
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
-from oo_ratchet.goal.gateinput import CouplingGauge, OoGauge
+from oo_ratchet.goal.metricgauge import CouplingGauge, OoGauge
 
 if TYPE_CHECKING:
     from pathlib import Path

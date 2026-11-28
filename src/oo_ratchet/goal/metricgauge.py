@@ -1,0 +1,94 @@
+"""The gauges of the per-file metric checks: ``oo`` and ``coupling``."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Self
+
+from oo_ratchet.core.adapters.ootree import OoTree
+from oo_ratchet.core.application.policy import GatePolicy
+from oo_ratchet.core.domain.gaps import Gap
+from oo_ratchet.core.domain.goalspec import GoalConfigError
+from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
+from oo_ratchet.coupling.gateinput import GateInput
+from oo_ratchet.coupling.trees import score_path
+from oo_ratchet.oo.thresholds import OO_METRICS
+from oo_ratchet.oo.tree import Scorer
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from oo_ratchet.core.domain.metrics import Metric
+    from oo_ratchet.core.domain.scores import Measurement
+    from oo_ratchet.source_set import Source
+
+
+class MetricGauge:
+    """A check scored per file: one gap for each metric missing its target.
+
+    A file that does not parse is one ``parse-error`` gap, so a broken file
+    never reads as a clean one.
+    """
+
+    TIER = 2
+
+    _check: str
+    _measurement: Measurement
+    _policy: GatePolicy
+
+    def __new__(cls, check: str, measurement: Measurement, policy: GatePolicy) -> Self:
+        self = super().__new__(cls)
+        self._check = check
+        self._measurement = measurement
+        self._policy = policy
+        return self
+
+    @property
+    def check(self) -> str:
+        """Return the name of the check this gauge reads."""
+        return self._check
+
+    def gaps(self) -> tuple[Gap, ...]:
+        """Return the unparseable files, then each (file, metric) over target."""
+        errors = tuple(
+            Gap(self._check, "parse-error", path, "", self.TIER, f"cannot parse {path}")
+            for path in sorted(self._measurement.parse_errors)
+        )
+        return (*errors, *self._missed())
+
+    def _missed(self) -> tuple[Gap, ...]:
+        return tuple(
+            Gap(self._check, m.name, score.path, "", self.TIER, self._detail(m, value))
+            for score in self._measurement.scores
+            for m in self._policy.for_path(score.path).metrics
+            if (value := score.metrics.get(m.name)) is not None and not m.meets(value)
+        )
+
+    @staticmethod
+    def _detail(metric: Metric, value: float) -> str:
+        return f"{metric.name} is {value:g}; the target is {metric.describe()}"
+
+
+class OoGauge(MetricGauge):
+    """The oo check as gaps: each (file, metric) missing its absolute target."""
+
+    CHECK = "oo"
+
+    def __new__(cls, src: Source, root: Path) -> Self:
+        measured = OoTree(root, Scorer(src, root), OO_METRICS.names).measure()
+        return super().__new__(cls, cls.CHECK, measured, GatePolicy(OO_METRICS.items))
+
+
+class CouplingGauge(MetricGauge):
+    """The coupling check as gaps, with the repository's per-file caps applied."""
+
+    CHECK = "coupling"
+
+    def __new__(cls, src: Source, root: Path) -> Self:
+        try:
+            config = CouplingConfig.load(root)
+        except CouplingConfigError as exc:
+            raise GoalConfigError(str(exc)) from exc
+        gate_input = GateInput(config, score_path(src, root, config))
+        return super().__new__(
+            cls, cls.CHECK, gate_input.measurement, gate_input.policy
+        )

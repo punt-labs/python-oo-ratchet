@@ -9,25 +9,19 @@ from typing import Self
 
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
 from oo_ratchet.core.adapters.goalview import GoalView
-from oo_ratchet.core.application.goalcheck import Gauge, GoalCheck
+from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.goalspec import GoalConfigError
-from oo_ratchet.coupling.config import CouplingConfigError
 from oo_ratchet.gate_options import GateCommand, GateOptions, GateSpec, Report
 from oo_ratchet.layers.failures import FAILURES
-from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.source_set import SourceSelection
 
-from .gateinput import CouplingGauge, LayersGauge, OoGauge
+from .gauges import Gauges
 
 logger = logging.getLogger(__name__)
 
 USAGE = "usage: oo-ratchet goal show [SRC ...] [--namespace NS]"
 VERBS = ("show",)
-UNANSWERABLE: tuple[type[Exception], ...] = (
-    *FAILURES,
-    GoalConfigError,
-    CouplingConfigError,
-)
+UNANSWERABLE: tuple[type[Exception], ...] = (*FAILURES, GoalConfigError)
 
 SPEC = GateSpec(
     prog="oo-ratchet goal show",
@@ -66,18 +60,12 @@ class GoalRun:
         pyproject = selection.layer_settings(parse=False).path
         spec = GoalSettings(pyproject).spec()
         root = pyproject.parent if pyproject is not None else Path.cwd()
+        gauges = Gauges(self._opts.src, selection, root)
         standings = tuple(
-            GoalCheck(target, self._gauge(name, selection, root)).standing()
+            GoalCheck(target, gauges.of(name)).standing()
             for name, target in spec.declared()
         )
         return GoalView(standings).lines(), max(s.exit_code for s in standings)
-
-    def _gauge(self, name: str, selection: SourceSelection, root: Path) -> Gauge:
-        if name == "oo":
-            return OoGauge(self._opts.src, root)
-        if name == "coupling":
-            return CouplingGauge(self._opts.src, root)
-        return LayersGauge(LayerScan(selection), selection)
 
 
 class _GoalCommand:

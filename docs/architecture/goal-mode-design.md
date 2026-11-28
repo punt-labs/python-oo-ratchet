@@ -70,6 +70,13 @@ Rulings that bind this design:
 - R17. The helper hands the cheaper agent a step-by-step plan. The tool prints
   the plan and writes no files. A verified patch, written into a scratch
   checkout and applied with `--apply`, is not part of the design.
+- R18. The four existing checks (`oo`, `coupling`, `suppressions`, `layers`)
+  get a `mode` key that defaults to today's enforce. It is built as its own
+  unit (Unit 13).
+- R19. The Decisions API's first use is not chosen and does not need to be yet.
+  The `Judge` port, the `--judge` modifier and ruling R8 stand. The guide
+  supports only the model `gpt-6-luna`, so the setting for it is a fixed model
+  name, not a tier.
 
 Read:
 
@@ -368,10 +375,10 @@ for the whole goal. Enforce is per target, as above. A repository can enforce
 The existing commands. Ruling R2 says every check, existing or new, can advise
 or enforce. Inside goal mode that holds from Unit 1. The four existing gates
 (`oo`, `coupling`, `suppressions`, `layers`) get their own advise mode as a
-separate build unit (Unit 13). It adds a `mode` key to each gate's own table,
+separate build unit (Unit 13, ruling R18). It adds a `mode` key to each gate's own table,
 defaulting to today's `enforce`, so no adopter's exit code moves until the
 adopter sets `mode = "advise"`. `design` already advises unless
-`--base-ref REF --enforce`. Open decision 10 records the recommendation.
+`--base-ref REF --enforce`. Ruling R18 settles it.
 
 Rejected alternatives.
 
@@ -423,10 +430,10 @@ prompt is `goal guide`, and the helper's plan is `goal propose SRC`. The modifie
 their spelling.
 
 `--judge` is the one entry point of the `Judge` port (Design 8, "Judging
-results"). With `--cause ID` it asks whether the cause's change kept behavior;
-with `--summary` it asks the same of each kept trade in the session. It prints
-each verdict as a probability beside the round it judges and marks a verdict
-near 0.5 "ask a person". It is a modifier, never an action, and it never
+results"). With `--cause ID` or `--summary` it sends the result to the Judge.
+Which questions it asks is not chosen yet (ruling R19). It prints each verdict
+as a probability beside the round it judges and marks a verdict near 0.5
+"ask a person". It is a modifier, never an action, and it never
 changes the exit code. It needs the same two consents as `--propose` (the key
 variable and the flag itself), and `enabled = false` forbids it.
 
@@ -931,8 +938,9 @@ them to the endpoint's `predicate`, `choice` and `score`:
 - `score` (domain kind `rate`): rates against 2 to 10 ordered levels you
   describe; it returns a probability-weighted score plus a confidence.
 
-The helper does not use it at first. Its first use is evaluating results, after
-the helper or a person has made a change. Examples: did this change keep the
+The helper does not use it at first. It is for evaluating results, after the
+helper or a person has made a change (ruling R8). Its first use is not chosen
+(ruling R19). Examples of questions it could answer: did this change keep the
 code's behavior (predicate), is the new class's name accurate (predicate),
 which cause does a remaining finding belong to (choice), how clear is the new
 docstring (score). The guide's own advice fits: set thresholds from labeled
@@ -950,12 +958,8 @@ the API key variable and the explicit `--judge` flag on that run
 (Design 4). `enabled = false` forbids it, and a plain `goal` run never calls
 it. Whether the endpoint
 retains requests is not stated in the guide; the adapter's integration test
-confirms it before the first use is wired. DSPy has a similar experimental
+confirms it before any use is wired. DSPy has a similar experimental
 feature, and it is not needed once OpenAI offers this one.
-
-The recommended first use (open decision 12) is one yes/no check after each
-trade, "did this change keep behavior?", with an "ask a person" path when the
-probability is near 0.5.
 
 ### Purpose, roles and the model setting
 
@@ -1234,7 +1238,7 @@ to the validated keys):
   list with `--next N`, `--cause` and `--all`, the ordered accept test
   `Distance.improves` and the `trade-cap` key. From this unit the JSON carries `trade_cap`, `next` and `causes`. Needs only `Gap`; it can use
   hand-built gaps.
-- Unit 13: advise mode for the four existing checks. A `mode` key in each
+- Unit 13 (ruling R18): advise mode for the four existing checks. A `mode` key in each
   gate's own table, defaulting to today's `enforce`, so no exit code moves. It
   does not depend on goal mode and runs from the start.
 
@@ -1269,8 +1273,8 @@ Unit 10's live integration test is opt-in:
   as a numbered list (ruling R17).
 - Unit 14: the `Judge` port, `Question`, `Verdicts`, `OpenAiDecisions`, the
   `--judge` modifier, its telemetry event and privacy test, tested against a
-  fake SDK client class, with the first use wired: a yes/no "did this change
-  keep behavior?" after a trade. Independent of Units 9 to 12.
+  fake SDK client class. No first use is wired (ruling R19). Independent of
+  Units 9 to 12.
 - Unit 16: the first measurement, once Units 9 to 12 have merged. Run the same
   causes with a cheaper agent working alone, with the helper's plans,
   and with the strong model working alone. Record, for each, cost,
@@ -1475,7 +1479,7 @@ Flags that appear in several commands mean the same thing in each:
 | `goal` | Reports how far the code is from the declared target and prints the next fixes as a prompt. Exit 0, 1 or 2 (Design 4). | `--next N` (how many fixes to list) `--all` (list every cause) `--cause ID` (follow one cause) `--json` `--namespace NS` |
 | `goal --summary` | Prints how the code moved across a session, measured from git at a starting commit and at each later commit. | `--since SHA` |
 | `goal --guide` | Prints the slash command's prompt. | none |
-| `goal --judge` | Optional. With `--cause` or `--summary`, asks the Judge whether a change kept behavior and prints each verdict as a probability. | needs `--cause ID` or `--summary` |
+| `goal --judge` | Optional. With `--cause` or `--summary`, sends a result to the Judge and prints each verdict as a probability. | needs `--cause ID` or `--summary` |
 | `goal --propose` | Optional. Asks a model for a step-by-step plan for the first cause and prints it. It writes no files. | `--dry-run-prompt` (show what would be sent, send nothing) |
 | `/oo-ratchet:improve` | A Claude Code slash command, shipped in the `oo-ratchet` plugin, that gives an agent the loop prompt. | `--rounds N` (cap on how many causes get worked) |
 
@@ -1591,26 +1595,10 @@ decisions become "high".
     and rely on review. Needs a merge base, so it is optional. Cost to reverse:
     low.
 
-10. **Advise mode on the four existing gates.** Recommend: add a `mode` key to
-    `oo`, `coupling`, `suppressions` and `layers` as its own build unit (Unit
-    13), defaulting to today's enforce so no adopter's exit code moves. Ruling R2
-    says every check can advise or enforce; inside goal mode that holds from
-    Unit 1, and the unit extends it to the existing commands. Alternative: leave
-    the four gates enforce-only. Cost to reverse: low.
-
-11. **Ranking order.** Recommend: enforce-mode causes first, then tier, then
+10. **Ranking order.** Recommend: enforce-mode causes first, then tier, then
     gaps cleared, then fewest modules touched. Alternative: tier first
     regardless of mode. Evidence: the base-commit verdict is tier-ordered
     (`DESIGN.md` 256-264). Cost to reverse: low.
-
-12. **Which result evaluation uses the Decisions API first.** Ruling R8 says the
-    helper does not use it at first and that it is for evaluating results.
-    Recommend one first use: a yes/no check after each trade, "did this change
-    keep behavior?", run by `--judge`, with an "ask a person" path when the
-    probability is near 0.5. The guide supports only the model `gpt-6-luna`, so the setting for it
-    is a fixed model name, not a tier. Alternatives: judge every kept change; a
-    choice question that classifies the remaining findings. Cost to reverse:
-    low, one adapter and one call site.
 
 Recommendation for proceeding: unless Jim answers otherwise, implementation
 starts with Unit 1 once these are ratified; none of it needs a gate to wait

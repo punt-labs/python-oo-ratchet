@@ -21,7 +21,15 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.oo.cli import main
-from tests.test_oo_ratchet import BROKEN, GOOD, GOOD_VARIANT, WORSE, GitFixture
+from tests.test_oo_ratchet import (
+    BROKEN,
+    GOOD,
+    GOOD_VARIANT,
+    OFF_TARGET,
+    OFF_TARGET_VARIANT,
+    WORSE,
+    GitFixture,
+)
 
 pytestmark = pytest.mark.slow
 
@@ -148,16 +156,29 @@ def test_check_improvement(fx: GitFixture, capsys: pytest.CaptureFixture[str]) -
 def test_check_neutral_change_needs_the_flag(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # Every metric is at target, so nothing can improve: the change passes.
     base = start(fx, GOOD)
     change(fx, GOOD_VARIANT)
-    both(fx, capsys, check(base), code=1, has="no metric improved")
     both(
         fx,
         capsys,
-        check(base, "--allow-no-improvement"),
+        check(base),
         code=0,
-        has="must-improve gate waived",
+        has="PASS: all touched files at target, no regressions",
     )
+    both(fx, capsys, check(base, "--allow-no-improvement"), code=0, has="at target")
+
+
+def test_check_neutral_change_off_target_needs_an_improvement(
+    fx: GitFixture, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = start(fx, OFF_TARGET)
+    change(fx, OFF_TARGET_VARIANT)
+    capsys.readouterr()
+    assert main(check(base)) == 1
+    assert "FAIL: no metric improved on any touched file" in capsys.readouterr().out
+    assert main(check(base, "--allow-no-improvement")) == 0
+    assert "must-improve gate waived" in capsys.readouterr().out
 
 
 def test_check_baseline_not_locked(

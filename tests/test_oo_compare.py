@@ -153,9 +153,9 @@ class TestFileReviewNew:
         assert review.regressed == ("max_complexity",)
 
 
-def _tracked(path: str, *, improved: bool) -> FileReview:
-    base = {"max_complexity": 3.0 if improved else 1.0}
-    current = {"max_complexity": 1.0}
+def _tracked(path: str, *, improved: bool, value: float = 1.0) -> FileReview:
+    base = {"max_complexity": 3.0 if improved else value}
+    current = {"max_complexity": 1.0 if improved else value}
     return POLICY.review(path, current, base, current, _NONE)
 
 
@@ -163,11 +163,22 @@ class TestReviewGate:
     """The S5 improvement gate and its pure-add and waiver exemptions."""
 
     def test_existing_file_must_improve(self) -> None:
-        stagnant = _tracked("sub/a.py", improved=False)
+        stagnant = _tracked("sub/a.py", improved=False, value=12.0)
         new_ok = POLICY.review("sub/b.py", {"max_complexity": 2.0}, None, None, _NONE)
         review = Review((stagnant, new_ok))
         # An existing file is touched; a passing new file does not satisfy it.
         assert not review.improvement_satisfied
+
+    def test_existing_file_at_target_satisfies(self) -> None:
+        at_target = _tracked("sub/a.py", improved=False)
+        assert Review((at_target,)).improvement_satisfied
+
+    def test_off_target_file_among_at_target_files_does_not(self) -> None:
+        files = (
+            _tracked("sub/a.py", improved=False),
+            _tracked("sub/b.py", improved=False, value=12.0),
+        )
+        assert not Review(files).improvement_satisfied
 
     def test_existing_file_improvement_satisfies(self) -> None:
         improved = _tracked("sub/a.py", improved=True)

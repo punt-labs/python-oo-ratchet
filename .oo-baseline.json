@@ -419,8 +419,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 2.75,
     "max_complexity": 9.0,
-    "avg_complexity": 4.0,
-    "module_size": 110.0,
+    "avg_complexity": 4.12,
+    "module_size": 112.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -477,10 +477,10 @@
   },
   "src/oo_ratchet/core/application/policy.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.19,
+    "avg_params": 2.14,
     "max_complexity": 9.0,
-    "avg_complexity": 3.81,
-    "module_size": 192.0,
+    "avg_complexity": 3.77,
+    "module_size": 196.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -947,10 +947,10 @@
   },
   "src/oo_ratchet/core/domain/verdicts.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.35,
+    "avg_params": 0.29,
     "max_complexity": 4.0,
-    "avg_complexity": 1.94,
-    "module_size": 100.0,
+    "avg_complexity": 2.1,
+    "module_size": 118.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

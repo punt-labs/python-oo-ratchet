@@ -176,8 +176,8 @@
   }
  },
  "test_check_neutral_change_needs_the_flag#0": {
-  "code": 1,
-  "out": "\nFile                                     Metric                       Baseline    Current    Delta     Status\n------------------------------------------------------------------------------------------------------------\n  (all metrics unchanged)\nFAIL: no metric improved on any touched file\n",
+  "code": 0,
+  "out": "\nFile                                     Metric                       Baseline    Current    Delta     Status\n------------------------------------------------------------------------------------------------------------\n  (all metrics unchanged)\nPASS: all touched files at target, no regressions\n",
   "state": {
    ".oo-audit.jsonl": null,
    ".oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
@@ -185,7 +185,7 @@
  },
  "test_check_neutral_change_needs_the_flag#1": {
   "code": 0,
-  "out": "\nFile                                     Metric                       Baseline    Current    Delta     Status\n------------------------------------------------------------------------------------------------------------\n  (all metrics unchanged)\nPASS: no regressions (must-improve gate waived)\n",
+  "out": "\nFile                                     Metric                       Baseline    Current    Delta     Status\n------------------------------------------------------------------------------------------------------------\n  (all metrics unchanged)\nPASS: all touched files at target, no regressions\n",
   "state": {
    ".oo-audit.jsonl": null,
    ".oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"

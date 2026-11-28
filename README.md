@@ -71,7 +71,9 @@ and `layers`.
 - **OO metrics** --- scores each file on encapsulation, parameter counts,
   complexity, module size and a few conventions, and fails when any score
   gets worse on a touched file or when no score improves anywhere in the change
-  (a change that only adds files meeting the targets passes)
+  (a change that only adds files meeting the targets passes, and so does a
+  change whose touched files already meet every target, since nothing can
+  improve)
 - **Coupling and cohesion** --- counts imports between modules, import
   cycles and how little the methods of a class share their fields, and fails
   on any regression
@@ -125,7 +127,7 @@ folder that holds `__init__.py`.
 
 | Gate | What it does | Main flags |
 |------|--------------|------------|
-| `oo` | Must-improve: no metric regresses on a touched file and at least one improves | `--check`, `--update`, `--relax FILE --justify`, `--rebaseline-files --reason`, `--json` |
+| `oo` | Must-improve: no metric regresses on a touched file and at least one improves, unless every touched file already meets all eight targets | `--check`, `--update`, `--relax FILE --justify`, `--rebaseline-files --reason`, `--json` |
 | `coupling` | Regression-only: import counts, cycles and cohesion must not get worse | `--check`, `--update`, `--rebaseline-files --reason`, `--json` |
 | `suppressions` | Regression-only: the total of lint and type-ignore comments must not rise | `--check`, `--update`, `--rebaseline --reason`, `--relax FILE --justify` |
 | `layers` | A baseline of imports that break the layer rules; it may only shrink | `--check`, `--update`, `--suggest`, `--json`, `--allow-config-change` |

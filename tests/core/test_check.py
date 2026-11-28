@@ -12,6 +12,7 @@ from .doubles import BASE, TIP, World, coupling_policy, oo_policy
 WORSE = {"max_complexity": 12.0}
 BETTER = {"max_complexity": 8.0}
 BASE_ROW = {"max_complexity": 10.0}
+OFF_TARGET = {"max_complexity": 12.0}
 
 
 def world(
@@ -50,12 +51,32 @@ def test_improvement_is_credited() -> None:
     assert v.note == "at least one metric improved, no regressions"
 
 
-def test_unchanged_touched_file_fails_must_improve() -> None:
-    assert kinds(check(world(BASE_ROW))) == ["no-improvement"]
+def test_unchanged_off_target_file_fails_must_improve() -> None:
+    assert kinds(check(world(OFF_TARGET, OFF_TARGET))) == ["no-improvement"]
+
+
+def test_neutral_change_at_target_passes() -> None:
+    v = check(world(BASE_ROW))
+    assert v.passed
+    assert v.note == "all touched files at target, no regressions"
+
+
+def test_off_target_file_among_at_target_files_still_needs_improvement() -> None:
+    w = world(OFF_TARGET, OFF_TARGET)
+    w.history.baselines[BASE] = {"a.py": dict(OFF_TARGET), "b.py": dict(BASE_ROW)}
+    w.history.diff = Diff(frozenset({"a.py", "b.py"}))
+    w.source.scores["b.py"] = dict(BASE_ROW)
+    w.store.data = {"a.py": dict(OFF_TARGET), "b.py": dict(BASE_ROW)}
+    assert kinds(check(w)) == ["no-improvement"]
+
+
+def test_regression_at_target_still_fails() -> None:
+    w = world({"max_complexity": 10.0}, {"max_complexity": 3.0})
+    assert kinds(check(w)) == ["regression", "no-improvement"]
 
 
 def test_allow_no_improvement_waives_only_that_gate() -> None:
-    assert check(world(BASE_ROW), allow_no_improvement=True).passed
+    assert check(world(OFF_TARGET, OFF_TARGET), allow_no_improvement=True).passed
     assert kinds(check(world(WORSE), allow_no_improvement=True)) == ["regression"]
 
 

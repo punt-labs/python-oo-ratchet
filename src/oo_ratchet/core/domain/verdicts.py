@@ -54,6 +54,7 @@ class FileReview:
     improved: bool = False
     base_present: bool = False
     new_passes: bool = False
+    at_target: bool = False
 
     @property
     def tracked(self) -> bool:
@@ -105,16 +106,47 @@ class Review:
         return any(r.has_waiver for r in self.files)
 
     @property
+    def has_tracked(self) -> bool:
+        """Return whether any touched file is in the base."""
+        return any(r.tracked for r in self.files)
+
+    @property
+    def all_at_target(self) -> bool:
+        """Return whether every touched file meets all targets, none regressed.
+
+        False when no touched file is in the base: new files are judged by
+        ``new_passes``. A new file off target is a regression, so it fails here.
+        """
+        return (
+            self.has_tracked
+            and not self.has_regression
+            and all(r.at_target for r in self.files)
+        )
+
+    @property
+    def exempt(self) -> bool:
+        """Return whether a waiver or being at target exempts the change."""
+        return self.has_waiver or self.all_at_target
+
+    @property
+    def at_target_only(self) -> bool:
+        """Return whether the must-improve gate is met by being at target alone."""
+        improved = any(r.improved for r in self.files)
+        return self.all_at_target and not improved and not self.has_waiver
+
+    @property
     def improvement_satisfied(self) -> bool:
         """Return whether the must-improve gate is met.
 
         A waiver exempts the change. Otherwise, when any touched file is in the
-        base, the improvement must come from such a file; a pure-add change is
-        satisfied by new files that clear every target.
+        base, the improvement must come from such a file, unless every touched
+        base file is already at target on every metric and nothing regressed
+        (no metric can improve then); a pure-add change is satisfied by new
+        files that clear every target.
         """
-        if self.has_waiver:
+        if self.exempt:
             return True
-        present = any(r.tracked for r in self.files)
+        present = self.has_tracked
         return any(r.credits(tracked_present=present) for r in self.files)
 
     def failures(self, *, gated: bool) -> tuple[Failure, ...]:

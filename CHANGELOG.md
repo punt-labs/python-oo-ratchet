@@ -4,6 +4,15 @@
 
 ### Changed
 
+- The `oo` gate no longer fails "no metric improved on any touched file" when
+  every touched, already-baselined file meets all eight targets and nothing
+  regressed: no metric can improve there, so a correct change was refused.
+  It now passes and prints `PASS: all touched files at target, no
+  regressions`. A regression still fails, and one touched file off target on
+  any metric still needs an improvement somewhere. `--allow-no-improvement`
+  is unchanged. vox, quarry, lux, z-spec and punt-kit adopt this when they
+  bump to this version and can drop `--allow-no-improvement` where it only
+  covered this case.
 - `design --shadow-check REF` is now `design --base-ref REF`, the spelling the
   other gates use. It compares findings at the merge base of REF and HEAD with
   the working tree, and with `--enforce` only an added finding fails.

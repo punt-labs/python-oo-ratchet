@@ -67,28 +67,34 @@ class LayerCheck:
     def inward(
         cls, index: ModuleIndex, config: LayerConfig | None
     ) -> Callable[[Module, str], bool]:
-        """Return the test of an import pointing at an inner ring; none: never."""
+        """Return the test of an import the rings allow; with no rings: never."""
         if config is None:
             return lambda _module, _target: False
         return cls(index, config).points_inward
 
     def points_inward(self, module: Module, target: str) -> bool:
-        """Return whether ``module`` imports ``target`` from a strictly inner ring.
+        """Return whether ``module`` may import the class of ``target`` by ring.
 
         The Dependency Rule lets an outer ring depend on the entities of an
-        inner one, so such an import is not a concrete-class leak. Same-ring,
-        outward and unlayered targets are not inward; neither is a config
-        without ordered rings.
+        inner one, so an import from a strictly inner ring is not a
+        concrete-class leak. Domain entities also import each other across
+        packages, so a domain-to-domain import is allowed too. Other same-ring,
+        outward and unlayered targets are not; neither is a config without
+        ordered rings.
         """
-        if not self._config.ORDERED:
-            return False
-        source = self._config.layer(self._found.name(module))
         found = self._index.get(target)
-        if source is None or found is None:
+        if not self._config.ORDERED or found is None:
             return False
-        inner = self._config.layer(self._found.name(found))
+        return self._allows(self._ring(module), self._ring(found))
+
+    def _allows(self, source: str | None, inner: str | None) -> bool:
+        if source is None or inner is None:
+            return False
         order = self._config.ORDER
-        return inner is not None and order.index(inner) > order.index(source)
+        return order.index(inner) > order.index(source) or inner == source == "domain"
+
+    def _ring(self, module: Module) -> str | None:
+        return self._config.layer(self._found.name(module))
 
     def skips(self, module: Module, rule: str) -> bool:
         """Return whether ``rule`` is not reported for ``module``'s ring.
@@ -129,12 +135,15 @@ class LayerCheck:
             for node, symbol, target, imported in self._found.refused(module, layer)
         ]
 
+    @staticmethod
+    def _scope(node: ast.AST, prefix: str) -> str:
+        defined = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+        return prefix + node.name + "." if isinstance(node, defined) else prefix
+
     def _entry(self, module: Module, scope: ast.AST, prefix: str) -> list[Finding]:
         out: list[Finding] = []
         for node in ast.iter_child_nodes(scope):
-            name = prefix
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                name = prefix + node.name + "."
+            name = self._scope(node, prefix)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 complexity = ModuleMetrics._cyclomatic_complexity(node)
                 if complexity > 4:

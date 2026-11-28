@@ -23,6 +23,11 @@ class whose methods touch no field and call no other method (B4 measured 14 of 3
 sampled findings of that shape). One known misfire is open and not seeded: the
 stateless rules read a class whose only data is a mutated `ClassVar` as stateless.
 
+The domain-ring pair declares rings in `layers.toml`: a domain module importing a
+concrete class from another domain package is not reported in either variant, while
+an adapters module importing a concrete adapters class is reported in bad only
+(good depends on a `Protocol`).
+
 The layer-leak pair passes its `layers.toml` to the scanner; its four layer
 expectations are implemented checks, not future-rule xfails.
 

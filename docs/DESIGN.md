@@ -129,9 +129,15 @@ With the fixed four-ring table, two class and import rules are scoped by ring
   It is also not reported when the import points at a strictly inner ring
   (entry, adapters, application, domain, outermost first): the Dependency Rule
   lets an outer ring depend on the entities of an inner one, so an adapter or
-  use case importing a domain class is not a leak. It still fires when the
-  imported module is in the same ring (in another top-level package) or an
+  use case importing a domain class is not a leak. A domain module importing
+  a class of another top-level package that is also in `domain` is not
+  reported either: domain entities legitimately refer to each other. It still
+  fires when the imported module is in the same `adapters` or `application`
+  ring (in another top-level package; a Protocol would decouple them) or an
   outer ring, or matches no ring, and for imports made by unlayered modules.
+  The rule is advisory and not gate-capable, so under `--shadow-check` and
+  `--enforce` adopters see these findings removed from the added set, and
+  nothing new can block.
   The ring of the imported module is that of the module the name is imported
   from, not of a re-exported definition behind it. With no table, or the
   declared-layers form, nothing changes.

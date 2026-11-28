@@ -113,7 +113,7 @@ class PackageFacts:
         under that name, listing every file; none of them is placed.
         """
         package = self._index.package_name
-        bad = {row.rsplit(":", 1)[0] for row in self._edges.unresolvable()}
+        bad = {site.rsplit(":", 1)[0] for _, site in self._edges.unresolvable()}
         groups: dict[str, list[Module]] = {}
         for module in self._index.modules():
             name = self._names.canonical_name(module)

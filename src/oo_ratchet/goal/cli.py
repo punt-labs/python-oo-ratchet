@@ -59,7 +59,7 @@ class GoalRun:
         selection = SourceSelection(self._opts.src)
         pyproject = selection.layer_settings(parse=False).path
         spec = GoalSettings(pyproject).spec()
-        check = GoalCheck(spec.layers, LayersGauge(LayerScan(selection)))
+        check = GoalCheck(spec.layers, LayersGauge(LayerScan(selection), selection))
         standing = check.standing()
         return GoalView(standing).lines(), standing.exit_code
 
@@ -68,7 +68,12 @@ class _GoalCommand:
     """Route ``goal <verb> ...`` and turn every failure into an exit code.
 
     Exit 0 or 1 is an answer; exit 2 is no answer, so an agent that loops on
-    exit 1 never mistakes a crash for "not met yet".
+    exit 1 never mistakes a crash for "not met yet". Bad input prints the
+    tool's one-line message on stderr and logs nothing. An unexpected
+    exception logs its traceback at INFO (log file only) and one ERROR record
+    (echoed to stderr). Telemetry records both exit-2 paths as ``invalid``,
+    because ``Usage`` maps exit code 2 to that outcome, and ``Usage`` also
+    logs a WARNING line, "Finished goal gate: invalid", on stderr.
     """
 
     _args: list[str]
@@ -91,12 +96,14 @@ class _GoalCommand:
     def _guarded(self) -> int:
         try:
             return GateCommand(SPEC, GoalRun).main(self._args[1:])
-        except Exception as exc:
-            # INFO, not ERROR: the log echoes ERROR records, traceback
-            # included, to stderr; the contract is one line there and the
-            # traceback in the diagnostic log file.
-            logger.info("goal show failed", exc_info=True)
+        except GoalInputError as exc:
             sys.stderr.write(f"oo-ratchet goal: {exc}\n")
+            return 2
+        except Exception as exc:
+            # The traceback goes to the log file only (INFO is below the
+            # stderr echo level, WARNING); the ERROR record carries the message.
+            logger.info("goal show traceback", exc_info=True)
+            logger.error("goal show failed unexpectedly: %s", exc)
             return 2
 
 

@@ -2,19 +2,25 @@
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Self
 
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
+from oo_ratchet.layers.scan import LayerScan
+from oo_ratchet.source_set import SourceSelection
 from tests.layers_repo import PYPROJECT, LayersRepo
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
 ADVISE = "[tool.oo-ratchet.goal.layers]\nallow = 0\n"
 ENFORCE = '[tool.oo-ratchet.goal.layers]\nmode = "enforce"\nallow = 0\n'
 FIXED_KERNEL = "import app.kernel\n"
+CLIMBING = "from ...elsewhere import thing\n"
+GHOST = '\n[tool.oo-ratchet.layers.ghost]\nprefixes = ["ghost"]\nimports = []\n'
 
 
 class GoalRunner:
@@ -91,6 +97,39 @@ class TestUnmet:
         assert goal.show()[0] == 1
 
 
+class TestEveryLayersProblemIsAGap:
+    """``goal show`` may not say met while ``layers --check`` has problems."""
+
+    def _write(self, goal: GoalRunner, repo: LayersRepo, allow: int) -> None:
+        repo.edit("kernel", CLIMBING)
+        repo.write("pyproject.toml", PYPROJECT + GHOST + _target(allow))
+
+    def test_climbing_import_and_empty_layer_are_two_gaps(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        self._write(goal, repo, 0)
+        code, out, _ = goal.show()
+        assert code == 1
+        assert "2 gaps remain" in out
+
+    def test_gap_count_equals_the_layers_problem_count(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        self._write(goal, repo, 2)
+        repo.edit("extra_a", "")
+        repo.edit("extra_b", "")
+        scan = LayerScan(SourceSelection(repo.root / "src" / "app"))
+        assert len(scan.problems) == 4
+        code, out, _ = goal.show()
+        assert code == 1
+        assert "4 gaps remain" in out
+        assert "NOT MET" in out
+
+
+def _target(allow: int) -> str:
+    return f'\n[tool.oo-ratchet.goal.layers]\nmode = "enforce"\nallow = {allow}\n'
+
+
 class TestBadInput:
     def test_unknown_key_exits_2_naming_the_key(self, goal: GoalRunner) -> None:
         goal.target("[tool.oo-ratchet.goal.layers]\nbogus = 1\n")
@@ -152,6 +191,61 @@ class TestBadInput:
     ) -> None:
         assert dispatch(argv) == 2
         assert "goal show" in capsys.readouterr().err
+
+
+class _Records(logging.Handler):
+    """Collect the goal command's own log records, which the dispatcher's root
+    logging setup would otherwise hide from ``caplog``."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.DEBUG)
+        self.records: list[logging.LogRecord] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.records.append(record)
+
+
+@pytest.fixture
+def records() -> Iterator[list[logging.LogRecord]]:
+    logger = logging.getLogger("oo_ratchet.goal.cli")
+    handler = _Records()
+    level = logger.level
+    logger.addHandler(handler)
+    logger.setLevel(logging.DEBUG)
+    yield handler.records
+    logger.removeHandler(handler)
+    logger.setLevel(level)
+
+
+class TestLogging:
+    def test_unexpected_exception_is_an_error_record_with_traceback_in_the_log(
+        self,
+        goal: GoalRunner,
+        monkeypatch: pytest.MonkeyPatch,
+        records: list[logging.LogRecord],
+    ) -> None:
+        goal.target(ENFORCE)
+
+        def boom(*_: object) -> None:
+            raise RuntimeError("injected failure")
+
+        monkeypatch.setattr("oo_ratchet.goal.cli.GoalCheck.standing", boom)
+        code, _, _ = goal.show()
+        assert code == 2
+        errors = [r for r in records if r.levelno == logging.ERROR]
+        assert any("injected failure" in r.getMessage() for r in errors)
+        assert all(r.exc_info is None for r in errors)
+        assert any(r.exc_info is not None for r in records)
+
+    def test_bad_input_logs_no_traceback(
+        self, goal: GoalRunner, records: list[logging.LogRecord]
+    ) -> None:
+        goal.target("[tool.oo-ratchet.goal.layers]\nbogus = 1\n")
+        code, _, err = goal.show()
+        assert code == 2
+        assert "bogus" in err
+        assert all(r.exc_info is None for r in records)
+        assert not [r for r in records if r.levelno >= logging.ERROR]
 
 
 class TestUnexpectedException:

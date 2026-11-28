@@ -43,7 +43,7 @@ class LayerScan:
     _modules: tuple[str, ...]
     _violations: tuple[Violation, ...]
     _unassigned: tuple[str, ...]
-    _unresolvable: tuple[str, ...]
+    _unresolvable: tuple[tuple[str, str], ...]
     _config_path: Path | None
     _package: str
 
@@ -153,7 +153,7 @@ class LayerScan:
         used = {self._config.layer(m) for m in self._modules}
         return (
             *(f"unassigned module: {m}" for m in self._unassigned),
-            *(f"unresolvable relative import: {at}" for at in self._unresolvable),
+            *(f"unresolvable relative import: {at}" for _, at in self._unresolvable),
             *(
                 f"layer {name!r} matches no module"
                 for name in self._config.layer_names()

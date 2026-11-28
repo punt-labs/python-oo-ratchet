@@ -308,3 +308,10 @@
 {"ts":"2026-11-28T21:41:20Z","commit":"40e8af5","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-11-28T21:42:30Z","commit":"40e8af5","source":null,"files_scored":201,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
 {"ts":"2026-11-28T21:42:35Z","commit":"40e8af5","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-11-28T21:48:57Z","commit":"fdd7b03","source":null,"files_scored":201,"files_improved":0,"files_regressed":2,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-11-28T21:49:14Z","commit":"fdd7b03","source":null,"files_scored":201,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-11-28T21:49:22Z","commit":"fdd7b03","source":null,"files_scored":201,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-11-28T21:50:16Z","commit":"fdd7b03","source":null,"files_scored":201,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-11-28T21:50:54Z","commit":"fdd7b03","source":null,"files_scored":201,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-11-28T21:51:10Z","commit":"fdd7b03","source":null,"files_scored":1,"files_improved":0,"files_regressed":0,"verdict":"rebaseline-files","reason":"gateinput.py is new in this PR; it now also reads unresolvable imports and empty layers so goal show counts every layers problem (PL-1795)","deltas":{},"improved":{}}
+{"ts":"2026-11-28T21:51:10Z","commit":"fdd7b03","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}

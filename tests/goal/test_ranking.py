@@ -21,6 +21,7 @@ from oo_ratchet.core.domain.goalspec import (
     Target,
 )
 from oo_ratchet.core.domain.ranking import Ranker
+from oo_ratchet.core.domain.standings import Standings
 
 GOLDEN = Path(__file__).with_name("golden_ranking.txt")
 RINGS = {
@@ -237,7 +238,7 @@ class TestTradeCapKey:
 def fix_lines(gaps: list[Gap]) -> list[str]:
     """Return the full fix list a standing over ``gaps`` prints."""
     standing = Standing("layers", Target(Mode.ENFORCE, 0), Distance(tuple(gaps)), RINGS)
-    return FixList(DefaultPlanner().steps(standing), None, 5).lines()
+    return FixList(DefaultPlanner().steps(Standings((standing,))), None, 5).lines()
 
 
 class TestAdviceIsStable:

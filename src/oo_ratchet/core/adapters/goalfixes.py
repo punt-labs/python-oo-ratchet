@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import textwrap
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.adapters.goalfixjson import FixDocument
 from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.application.goalplanner import DefaultPlanner
 from oo_ratchet.core.domain.causes import Causes
@@ -13,7 +15,7 @@ from oo_ratchet.core.domain.goalspec import GoalConfigError
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.goalplanner import Step
-    from oo_ratchet.core.domain.distance import Standing
+    from oo_ratchet.core.domain.standings import Standings
 
 DEFAULT_NEXT = 3
 WIDTH = 76
@@ -41,6 +43,7 @@ class FixRequest:
     next: int | None = None
     all: bool = False
     cause: str | None = None
+    json: bool = False
 
     def shown(self) -> int | None:
         """Return how many fixes to list, ``None`` for every one.
@@ -139,15 +142,15 @@ class CauseStatus:
 class GoalAnswer:
     """The whole answer of ``goal show``: where it stands, the fixes or one cause."""
 
-    _standing: Standing
+    _standings: Standings
     _trade_cap: int
     _request: FixRequest
 
-    def __new__(cls, standing: Standing, trade_cap: int, request: FixRequest) -> Self:
+    def __new__(cls, standings: Standings, trade_cap: int, req: FixRequest) -> Self:
         self = super().__new__(cls)
-        self._standing = standing
+        self._standings = standings
         self._trade_cap = trade_cap
-        self._request = request
+        self._request = req
         return self
 
     def report(self) -> tuple[list[str], int]:
@@ -159,21 +162,36 @@ class GoalAnswer:
         if self._request.cause is not None:
             return self._cause(self._request.cause)
         shown = self._request.shown()
-        lines = GoalView(self._standing).lines()
-        if not self._standing.met:
-            steps = DefaultPlanner().steps(self._standing)
+        steps = DefaultPlanner().steps(self._standings)
+        view = GoalView(self._standings)
+        if self._request.json:
+            document = view.document()
+            document.update(FixDocument(self._trade_cap).fields(steps, shown))
+            return [json.dumps(document, sort_keys=True)], self._standings.exit_code
+        lines = view.lines()
+        if steps:
             lines += FixList(steps, shown, self._trade_cap).lines()
-        return lines, self._standing.exit_code
+        return lines, self._standings.exit_code
 
     def _cause(self, cause_id: str) -> tuple[list[str], int]:
         self._request.check_alone()
-        step = DefaultPlanner().step(self._standing, cause_id)
-        code = 0 if step is None else self._standing.exit_code
+        step = DefaultPlanner().step(self._standings, cause_id)
+        code = 0 if step is None else self._code(step)
+        if self._request.json:
+            document = GoalView(self._standings).document()
+            document.update(FixDocument(self._trade_cap).status(cause_id, step))
+            return [json.dumps(document, sort_keys=True)], code
         gone = self._gone(cause_id) if step is None else None
         return CauseStatus(cause_id, step, gone).lines(), code
 
+    def _code(self, step: Step) -> int:
+        """Return the exit code of the target the cause belongs to."""
+        check = step.cause.check
+        return max(s.exit_code for s in self._standings.each if s.check == check)
+
     def _gone(self, cause_id: str) -> str | None:
         """Return the module the cause named when the tree no longer has it."""
-        module = Causes(self._standing.rings).module_of(cause_id)
-        known = self._standing.modules
+        rings = {m: r for s in self._standings.each for m, r in s.rings.items()}
+        module = Causes(rings).module_of(cause_id)
+        known = frozenset().union(*(s.modules for s in self._standings.each))
         return module if module is not None and known and module not in known else None

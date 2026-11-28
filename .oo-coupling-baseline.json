@@ -118,13 +118,6 @@
     "max_lcom": 0.679,
     "avg_lcom": 0.679
   },
-  "src/oo_ratchet/core/adapters/goalfixes.py": {
-    "efferent_coupling": 4.0,
-    "public_names": 7.0,
-    "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
-  },
   "src/oo_ratchet/core/adapters/goalsettings.py": {
     "efferent_coupling": 2.0,
     "public_names": 1.0,
@@ -330,21 +323,7 @@
   },
   "src/oo_ratchet/core/application/goalcheck.py": {
     "efferent_coupling": 1.0,
-    "public_names": 1.0,
-    "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
-  },
-  "src/oo_ratchet/core/application/goalplanner.py": {
-    "efferent_coupling": 3.0,
-    "public_names": 3.0,
-    "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
-  },
-  "src/oo_ratchet/core/application/goalports.py": {
-    "efferent_coupling": 1.0,
-    "public_names": 3.0,
+    "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -447,13 +426,6 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
-  "src/oo_ratchet/core/domain/causes.py": {
-    "efferent_coupling": 2.0,
-    "public_names": 3.0,
-    "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
-  },
   "src/oo_ratchet/core/domain/changes.py": {
     "efferent_coupling": 0.0,
     "public_names": 1.0,
@@ -539,11 +511,11 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/domain/goalspec.py": {
-    "efferent_coupling": 0.0,
-    "public_names": 4.0,
+    "efferent_coupling": 1.0,
+    "public_names": 5.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
+    "max_lcom": 0.5,
+    "avg_lcom": 0.5
   },
   "src/oo_ratchet/core/domain/interface_class.py": {
     "efferent_coupling": 3.0,
@@ -657,13 +629,6 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
-  "src/oo_ratchet/core/domain/ranking.py": {
-    "efferent_coupling": 2.0,
-    "public_names": 2.0,
-    "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
-  },
   "src/oo_ratchet/core/domain/receiver_bindings.py": {
     "efferent_coupling": 2.0,
     "public_names": 1.0,
@@ -673,13 +638,6 @@
   },
   "src/oo_ratchet/core/domain/records.py": {
     "efferent_coupling": 1.0,
-    "public_names": 2.0,
-    "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
-  },
-  "src/oo_ratchet/core/domain/remedies.py": {
-    "efferent_coupling": 2.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -698,6 +656,13 @@
     "circular_imports": 0.0,
     "max_lcom": 0.269,
     "avg_lcom": 0.269
+  },
+  "src/oo_ratchet/core/domain/standings.py": {
+    "efferent_coupling": 1.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/domain/state.py": {
     "efferent_coupling": 0.0,
@@ -1134,11 +1099,11 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/goal/gateinput.py": {
-    "efferent_coupling": 3.0,
-    "public_names": 1.0,
+    "efferent_coupling": 6.0,
+    "public_names": 4.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.455,
-    "avg_lcom": 0.455
+    "max_lcom": 0.5,
+    "avg_lcom": 0.48
   },
   "src/oo_ratchet/layers/__init__.py": {
     "efferent_coupling": 0.0,

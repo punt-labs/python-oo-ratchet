@@ -11,6 +11,7 @@ from oo_ratchet.core.domain.remedies import Remedies
 
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.distance import Standing
+    from oo_ratchet.core.domain.standings import Standings
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,10 +24,10 @@ class Step:
 
 
 class Planner(Protocol):
-    """Turns where a target stands into the fixes to try, best first."""
+    """Turns where the targets stand into the fixes to try, best first."""
 
-    def steps(self, standing: Standing) -> tuple[Step, ...]:
-        """Return a step for every cause, in the order to work on them."""
+    def steps(self, standings: Standings) -> tuple[Step, ...]:
+        """Return a step for every cause of an unmet target, best first."""
         ...
 
 
@@ -36,23 +37,35 @@ class DefaultPlanner:
 
     remedies: Remedies = field(default_factory=Remedies)
 
-    def steps(self, standing: Standing) -> tuple[Step, ...]:
-        """Return the steps for ``standing``, enforced checks and big problems first."""
-        causes = Causes(standing.rings).group(standing.distance.gaps)
-        ranker = Ranker({standing.check: standing.target.mode})
-        return tuple(
-            Step(c, self.remedies.why(c), self.remedies.advice(c))
-            for c in ranker.rank(causes).causes
-        )
+    def steps(self, standings: Standings) -> tuple[Step, ...]:
+        """Return the steps for the unmet targets: enforced checks first."""
+        unmet = tuple(s for s in standings.each if not s.met)
+        return self._steps(unmet, self._rings(standings))
 
-    def step(self, standing: Standing, cause_id: str) -> Step | None:
+    def step(self, standings: Standings, cause_id: str) -> Step | None:
         """Return the step for ``cause_id``; ``None`` when no gap has it any more.
 
         Raises UnknownCauseError when the id is malformed or names a check that
-        ``standing`` does not cover.
+        no declared target covers.
         """
-        check = Causes(standing.rings).check_of(cause_id)
-        if check != standing.check:
+        rings = self._rings(standings)
+        check = Causes(rings).check_of(cause_id)
+        if check not in {s.check for s in standings.each}:
             msg = f"unknown cause id {cause_id!r}: no {check} target is declared"
             raise UnknownCauseError(msg)
-        return next((s for s in self.steps(standing) if s.cause.id == cause_id), None)
+        steps = self._steps(standings.each, rings)
+        return next((s for s in steps if s.cause.id == cause_id), None)
+
+    @staticmethod
+    def _rings(standings: Standings) -> dict[str, str]:
+        return {m: r for s in standings.each for m, r in s.rings.items()}
+
+    def _steps(
+        self, standings: tuple[Standing, ...], rings: dict[str, str]
+    ) -> tuple[Step, ...]:
+        gaps = tuple(g for s in standings for g in s.distance.gaps)
+        ranker = Ranker({s.check: s.target.mode for s in standings})
+        causes = ranker.rank(Causes(rings).group(gaps)).causes
+        return tuple(
+            Step(c, self.remedies.why(c), self.remedies.advice(c)) for c in causes
+        )

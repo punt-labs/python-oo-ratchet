@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 from typing import ClassVar, Self
+
+from .findings import Rules
 
 
 class GoalConfigError(Exception):
@@ -33,6 +35,7 @@ class Target:
 
     mode: Mode
     allow: int
+    rules: frozenset[str] = frozenset()
 
     @classmethod
     def from_table(cls, name: str, table: object, default: Mode) -> Self:
@@ -53,34 +56,137 @@ class Target:
         return cls(default if raw is None else Mode.parse(raw, where), allow)
 
 
+class DesignTargets:
+    """The ``design`` and ``design-advisory`` tables: which rules each counts.
+
+    ``design`` holds the gate-capable rules and may be enforced.
+    ``design-advisory`` holds the rest, resolves to advise whatever the ``goal``
+    mode says, and refuses ``mode = "enforce"``. When a ``layers`` target is
+    declared it counts the layer rules, so ``design`` leaves them out.
+    """
+
+    NAMES = ("design", "design-advisory")
+    LAYER_RULES = frozenset({"layer-import", "domain-io", "unlayered-module"})
+    GATE = Rules.GATE_CAPABLE
+    ADVISORY = frozenset(Rules) - Rules.GATE_CAPABLE
+
+    _tables: dict[str, object]
+    _mode: Mode
+    _taken: frozenset[str]
+
+    def __new__(cls, checks: dict[str, object], mode: Mode, *, layers: bool) -> Self:
+        self = super().__new__(cls)
+        self._tables = checks
+        self._mode = mode
+        self._taken = cls.LAYER_RULES if layers else frozenset()
+        return self
+
+    def resolve(self) -> tuple[Target | None, Target | None]:
+        """Return the validated ``design`` and ``design-advisory`` targets."""
+        design = self._target("design", self._mode, self.GATE)
+        listed = design.rules if design is not None else frozenset()
+        advisory = self._target("design-advisory", Mode.ADVISE, self.ADVISORY - listed)
+        if advisory is not None and advisory.mode is Mode.ENFORCE:
+            msg = (
+                "[tool.oo-ratchet.goal.design-advisory]: mode 'enforce' is refused: "
+                "these rules are wrong too often to fail a build on"
+            )
+            raise GoalConfigError(msg)
+        if design is not None:
+            self._require_enforceable(design)
+        if design is not None and advisory is not None:
+            self._require_disjoint(design, advisory)
+        return design, advisory
+
+    def _target(
+        self, name: str, default: Mode, builtin: frozenset[str]
+    ) -> Target | None:
+        if name not in self._tables:
+            return None
+        table = self._tables[name]
+        where = f"[tool.oo-ratchet.goal.{name}]"
+        if not isinstance(table, dict):
+            msg = f"{where} must be a table"
+            raise GoalConfigError(msg)
+        rest = {k: v for k, v in table.items() if k != "rules"}
+        target = Target.from_table(name, rest, default)
+        rules = self._rules(where, table["rules"]) if "rules" in table else None
+        return replace(target, rules=builtin - self._taken if rules is None else rules)
+
+    def _rules(self, where: str, raw: object) -> frozenset[str]:
+        self._require_nonempty(where, raw)
+        if not isinstance(raw, list) or not all(isinstance(r, str) for r in raw):
+            msg = f"{where}: rules must be a list of rule names, not {raw!r}"
+            raise GoalConfigError(msg)
+        known = {str(r) for r in Rules}
+        unknown = sorted(set(raw) - known)
+        if unknown:
+            msg = f"{where}: unknown rules {unknown}; known rules are {sorted(known)}"
+            raise GoalConfigError(msg)
+        covered = sorted(set(raw) & self._taken)
+        if covered:
+            msg = f"{where}: rules {covered} are counted by the layers target"
+            raise GoalConfigError(msg)
+        return frozenset(raw)
+
+    @staticmethod
+    def _require_nonempty(where: str, raw: object) -> None:
+        if isinstance(raw, list) and not raw:
+            msg = (
+                f"{where}: rules must name at least one rule; "
+                "omit the key for the default set"
+            )
+            raise GoalConfigError(msg)
+
+    def _require_enforceable(self, design: Target) -> None:
+        loose = sorted(design.rules - self.GATE)
+        if design.mode is Mode.ENFORCE and loose:
+            msg = (
+                f"[tool.oo-ratchet.goal.design]: mode 'enforce' needs gate-capable "
+                f"rules only; advisory rules {loose} belong in design-advisory"
+            )
+            raise GoalConfigError(msg)
+
+    @staticmethod
+    def _require_disjoint(design: Target, advisory: Target) -> None:
+        both = sorted(design.rules & advisory.rules)
+        if both:
+            msg = f"rules {both} are in both design and design-advisory"
+            raise GoalConfigError(msg)
+
+
 @dataclass(frozen=True, slots=True)
 class GoalSpec:
-    """The declared target. Only the ``layers`` check is supported so far."""
+    """The declared target: its layers, design and design-advisory checks."""
 
-    layers: Target
+    layers: Target | None = None
+    design: Target | None = None
+    design_advisory: Target | None = None
     DEFAULT_TRADE_CAP: ClassVar[int] = 5
     trade_cap: int = DEFAULT_TRADE_CAP
 
     SETTINGS = frozenset({"mode", "trade-cap"})
-    SUPPORTED = frozenset({"layers"})
-    PLANNED = frozenset(
-        {"design", "design-advisory", "oo", "coupling", "suppressions", "llm"}
-    )
+    SUPPORTED = frozenset({"layers", "design", "design-advisory"})
+    PLANNED = frozenset({"oo", "coupling", "suppressions", "llm"})
 
     @classmethod
     def from_table(cls, table: dict[str, object]) -> Self:
         """Validate a parsed ``[tool.oo-ratchet.goal]`` table."""
         mode = Mode.parse(table.get("mode", "advise"), "[tool.oo-ratchet.goal]")
-        checks = {name: raw for name, raw in table.items() if name not in cls.SETTINGS}
+        checks = {n: raw for n, raw in table.items() if n not in cls.SETTINGS}
         for name in checks:
             cls._require_supported(name)
-        if "layers" not in checks:
-            msg = "no [tool.oo-ratchet.goal.layers] table: declare the layers target"
+        if not checks:
+            msg = "no [tool.oo-ratchet.goal.<check>] table: declare at least one target"
             raise GoalConfigError(msg)
-        return cls(
-            layers=Target.from_table("layers", checks["layers"], mode),
-            trade_cap=cls._trade_cap(table.get("trade-cap", cls.DEFAULT_TRADE_CAP)),
-        )
+        layers = None
+        if "layers" in checks:
+            layers = Target.from_table("layers", checks["layers"], mode)
+        design, advisory = DesignTargets(
+            checks, mode, layers=layers is not None
+        ).resolve()
+        cap = cls._trade_cap(table.get("trade-cap", cls.DEFAULT_TRADE_CAP))
+        return cls(layers, design, advisory, trade_cap=cap)
 
     @staticmethod
     def _trade_cap(raw: object) -> int:
@@ -88,6 +194,19 @@ class GoalSpec:
             msg = f"[tool.oo-ratchet.goal]: trade-cap must be 0 or more, not {raw!r}"
             raise GoalConfigError(msg)
         return raw
+
+    def targets(self) -> tuple[tuple[str, Target], ...]:
+        """Return each declared check's name and target, in report order."""
+        every = (
+            ("layers", self.layers),
+            ("design", self.design),
+            ("design-advisory", self.design_advisory),
+        )
+        return tuple((name, t) for name, t in every if t is not None)
+
+    def design_targets(self) -> tuple[tuple[str, Target], ...]:
+        """Return the declared design and design-advisory targets."""
+        return tuple((n, t) for n, t in self.targets() if n in DesignTargets.NAMES)
 
     @classmethod
     def _require_supported(cls, name: str) -> None:

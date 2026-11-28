@@ -18,6 +18,13 @@ class Tally:
     by_category: Mapping[str, int]
     by_file: Mapping[str, Mapping[str, int]]
 
+    @dataclass(frozen=True, slots=True)
+    class Reroot:
+        """Replace the path prefix ``old`` with ``new``."""
+
+        old: str
+        new: str
+
     @property
     def total(self) -> int:
         """Return the count across every category."""
@@ -39,12 +46,12 @@ class Tally:
             if (now := self.file_total(path)) > (then := base.file_total(path))
         ]
 
-    def rebased(self, old_prefix: str, new_prefix: str) -> Self:
+    def rebased(self, root: Tally.Reroot) -> Self:
         """Return a copy with ``by_file`` keys moved onto a new root.
 
         A tally scanned from a temporary materialization of a git ref and one
         scanned from the work tree name the same files under different roots.
-        Only keys rooted under ``old_prefix`` are rewritten; a per-file-ignores
+        Only keys rooted under ``root.old`` are rewritten; a per-file-ignores
         key is a literal ``pyproject.toml`` pattern, already repo-relative and
         identical on both sides, and passes through unchanged. A rewritten
         key can land on an untouched per-file-ignores key: counts merge on
@@ -53,8 +60,8 @@ class Tally:
         by_file: dict[str, dict[str, int]] = {}
         for path, counts in self.by_file.items():
             new_key = (
-                new_prefix + path.removeprefix(old_prefix)
-                if path.startswith(old_prefix)
+                root.new + path.removeprefix(root.old)
+                if path.startswith(root.old)
                 else path
             )
             for category, count in counts.items():

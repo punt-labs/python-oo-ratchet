@@ -24,6 +24,20 @@ class Metric:
     target: float
     ceiling: bool = False
 
+    @dataclass(frozen=True, slots=True)
+    class Change:
+        """A metric's value now and the value it is compared with."""
+
+        current: float
+        baseline: float
+
+    @dataclass(frozen=True, slots=True)
+    class Reading:
+        """A metric's value now and at the base, ``None`` when it had none."""
+
+        current: float
+        base: float | None
+
     MEETS: ClassVar[dict[str, Callable[[float, float], bool]]] = {
         ">=": operator.ge,
         "<=": operator.le,
@@ -39,30 +53,29 @@ class Metric:
         """Return whether ``value`` satisfies the absolute target."""
         return self.MEETS[self.op](value, self.target)
 
-    def better_or_equal(self, current: float, baseline: float) -> bool:
-        """Return whether ``current`` is at least as good as ``baseline``."""
-        return self._rank(current) <= self._rank(baseline)
+    def better_or_equal(self, change: Metric.Change) -> bool:
+        """Return whether the current value is at least as good as the baseline."""
+        return self._rank(change.current) <= self._rank(change.baseline)
 
-    def strictly_better(self, current: float, baseline: float) -> bool:
-        """Return whether ``current`` is strictly better than ``baseline``."""
-        return self._rank(current) < self._rank(baseline)
+    def strictly_better(self, change: Metric.Change) -> bool:
+        """Return whether the current value is strictly better than the baseline."""
+        return self._rank(change.current) < self._rank(change.baseline)
 
-    def classify(self, current: float, base: float | None, *, waived: bool) -> str:
+    def classify(self, reading: Metric.Reading, *, waived: bool) -> str:
         """Return the status of ``current`` against ``base``.
 
         A metric missing from the base row is judged by its target: a
         hand-edited row cannot hide a regression or earn must-improve credit.
         """
-        if base is None:
-            return ("REGRESSED", "PASS")[self.meets(current)]
+        if reading.base is None:
+            return ("REGRESSED", "PASS")[self.meets(reading.current)]
+        change = Metric.Change(reading.current, reading.base)
         verdicts = {
             (True, True): "IMPROVED",
             (False, True): "PASS",
             (False, False): ("REGRESSED", "RELAXED")[waived],
         }
-        return verdicts[
-            self.strictly_better(current, base), self.better_or_equal(current, base)
-        ]
+        return verdicts[self.strictly_better(change), self.better_or_equal(change)]
 
     def describe(self) -> str:
         """Return the ``op target`` label."""

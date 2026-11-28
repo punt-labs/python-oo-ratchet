@@ -13,7 +13,7 @@ import pytest
 
 from oo_ratchet.__main__ import main as dispatch
 from oo_ratchet.core.adapters.layertablefile import LayerTableFile
-from oo_ratchet.core.domain.findings import Rules
+from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.core.domain.modules import Module
@@ -85,7 +85,9 @@ def _module(key: str, source: str, name: str = "a.py") -> Module:
 
 
 def test_module_builds_its_own_finding() -> None:
-    found = _module("a", "x = 1\n").finding(Rules.SIZE_CAP, 3, "sym", "why")
+    found = _module("a", "x = 1\n").finding(
+        Rules.SIZE_CAP, Finding.Site(3, "sym"), "why"
+    )
     assert (found.rule, found.path, found.line, found.symbol, found.detail) == (
         "size-cap",
         str(Path("pkg") / "a.py"),

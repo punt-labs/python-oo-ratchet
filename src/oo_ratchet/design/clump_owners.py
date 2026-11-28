@@ -28,9 +28,7 @@ class ClumpOwners:
     ) -> list[tuple[Declaration, frozenset[str], tuple[str, str]]]:
         """Return concrete declarations, their name sets and independent families."""
         declarations = self._inventory.declarations()
-        classes = {
-            (d.module.key, d.symbol): d for d in declarations if d.kind == "class"
-        }
+        classes = {d.key: d for d in declarations if d.kind == "class"}
         entries = []
         for owner in declarations:
             parent = self._parent(owner, classes)
@@ -43,11 +41,12 @@ class ClumpOwners:
     def _parent(
         owner: Declaration, classes: dict[tuple[str, str], Declaration]
     ) -> Declaration | None:
+        module_key, symbol = owner.key
         if owner.kind == "class":
             return None
-        prefix = owner.symbol.rpartition(".")[0]
+        prefix = symbol.rpartition(".")[0]
         while prefix:
-            parent = classes.get((owner.module.key, prefix))
+            parent = classes.get((module_key, prefix))
             if parent is not None:
                 return parent
             prefix = prefix.rpartition(".")[0]

@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum, nonmember
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,6 +19,18 @@ class Finding:
     line: int
     symbol: str
     detail: str
+
+    @dataclass(frozen=True, slots=True)
+    class Site:
+        """Where in a file a finding points: a line and the symbol found there."""
+
+        line: int
+        symbol: str
+
+    @classmethod
+    def at(cls, rule: Rules, path: Path, site: Finding.Site, detail: str) -> Finding:
+        """Return the ``rule`` finding at ``site`` of the file at ``path``."""
+        return cls(rule, str(path), site.line, site.symbol, detail)
 
     def as_dict(self) -> dict[str, str | int]:
         """Return the finding as a JSON-serializable row."""

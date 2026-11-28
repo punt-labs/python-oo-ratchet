@@ -41,7 +41,11 @@ class SizeRules:
         if count <= 400:
             return []
         return [
-            module.finding(Rules.SIZE_CAP, 1, "<module>", f"module_size={count} > 400")
+            module.finding(
+                Rules.SIZE_CAP,
+                Finding.Site(1, "<module>"),
+                f"module_size={count} > 400",
+            )
         ]
 
     @staticmethod

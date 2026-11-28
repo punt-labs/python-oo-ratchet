@@ -30,9 +30,7 @@ class RowChanges:
             if diff:
                 self._deltas[path] = diff
         tracked = self._deltas.keys() & old.keys()
-        self._lost = frozenset(
-            p for p in tracked if cls._loosens(policy, self._deltas[p])
-        )
+        self._lost = frozenset(p for p in tracked if policy.loosens(self._deltas[p]))
         self._gained = frozenset(tracked - self._lost)
         return self
 
@@ -54,10 +52,3 @@ class RowChanges:
     @staticmethod
     def _diff(old: dict[str, float], entry: dict[str, float]) -> dict[str, list[float]]:
         return {m: [old.get(m, 0.0), v] for m, v in entry.items() if old.get(m) != v}
-
-    @staticmethod
-    def _loosens(policy: GatePolicy, diff: dict[str, list[float]]) -> bool:
-        return any(
-            not policy.metric(m).better_or_equal(new, old)
-            for m, (old, new) in diff.items()
-        )

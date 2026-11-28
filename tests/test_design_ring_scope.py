@@ -121,7 +121,8 @@ FROM_DOMAIN = "from ..domain.store import Store\n\n\ndef make():\n    return Sto
 def same_ring(ring: str) -> str:
     """Return RINGS with a second package, ``pkg.model``, in ``ring``."""
     line = next(ln for ln in RINGS.splitlines() if ln.startswith(ring + " = "))
-    return RINGS.replace(line, line[:-1] + ', "pkg.model", "pkg.model.*"]')
+    own = "" if f"pkg.{ring}.*" in line else f', "pkg.{ring}.*"'
+    return RINGS.replace(line, line[:-1] + own + ', "pkg.model", "pkg.model.*"]')
 
 
 @pytest.mark.parametrize(
@@ -158,11 +159,8 @@ def test_same_ring_concrete_import_outside_domain_is_reported(
         "model/store.py": STORE,
         f"{ring}/wire.py": FROM_DOMAIN.replace("..domain", "..model"),
     }
-    config = same_ring(ring).replace(
-        'application = ["pkg.application"]',
-        'application = ["pkg.application", "pkg.application.*"]',
-    )
-    root = tree(tmp_path, files, config)
+    root = tree(tmp_path, files, same_ring(ring))
+    assert reported(root, Rules.UNLAYERED_MODULE) == set()
     assert reported(root, Rules.CONCRETE_IMPORT) == {f"{ring}/wire.py"}
 
 

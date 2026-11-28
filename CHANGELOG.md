@@ -19,7 +19,8 @@
   a concrete class of another top-level package in the `domain` ring (domain
   entities refer to each other). With the fixed four-ring table, same-ring
   imports in `adapters` or `application`, outward imports, unlayered targets
-  and every run without the table report as before. Adopters see the
+  and importers, the declared-layers form and every run without the table
+  report as before. Adopters see the
   domain-to-domain findings removed under `--shadow-check` and `--enforce`;
   the rule is advisory and not gate-capable, so nothing newly blocks. On this
   repository, 56 of 76 findings were domain-to-domain.

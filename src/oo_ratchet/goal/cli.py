@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import json
 import logging
 import sys
@@ -137,14 +136,13 @@ class _GoalCommand:
 
     @staticmethod
     def _json_requested(args: list[str]) -> bool:
-        """Return whether argparse reads the arguments as asking for JSON.
+        """Return whether a token asks for JSON: ``--json`` or an argparse prefix.
 
-        A lone ``--json`` probe uses argparse's own prefix matching, so ``--js``
-        counts here exactly as it does in the real parser.
+        Matching tokens by hand never raises, unlike a second parser, which
+        exits on ``--json=bad`` and would hide a valid ``--json`` beside it.
+        ``--json=bad`` alone is not a request: it carries a value.
         """
-        probe = argparse.ArgumentParser(add_help=False)
-        probe.add_argument("--json", action="store_true")
-        return bool(probe.parse_known_args(args)[0].json)
+        return any(len(a) >= 3 and "--json".startswith(a) for a in args)
 
 
 def main(argv: list[str] | None = None) -> int:

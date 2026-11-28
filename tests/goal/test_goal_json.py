@@ -247,3 +247,30 @@ class TestNamespaceAndVerbErrors:
         capsys.readouterr()
         assert dispatch(["goal", "bogus"]) == 2
         assert capsys.readouterr().out == ""
+
+
+class TestJsonSwitchWithAValue:
+    def test_json_plus_json_equals_bad_prints_one_error_object(
+        self, goal: GoalRunner, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        goal.target(ENFORCE)
+        capsys.readouterr()
+        src = str(repo.root / "src" / "app")
+        with pytest.raises(SystemExit) as stop:
+            dispatch(["goal", "show", src, "--json", "--json=bad"])
+        assert stop.value.code == 2
+        captured = capsys.readouterr()
+        assert _error_of(captured.out)
+        assert "--json" in captured.err
+
+    def test_json_equals_bad_alone_is_not_a_json_request(
+        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        goal.target(ENFORCE)
+        capsys.readouterr()
+        with pytest.raises(SystemExit) as stop:
+            dispatch(["goal", "show", "--json=bad"])
+        assert stop.value.code == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert "--json" in captured.err

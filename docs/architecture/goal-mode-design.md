@@ -1,6 +1,7 @@
 # Goal mode: technical design
 
-Status: design for PL-1791, written for ratification by Jim before any code.
+Status: design for PL-1791, ratified by Jim on 2026-11-28 with all remaining
+open decisions accepted as recommended. They are rulings R21 to R30.
 It implements the product brief, `docs/product-goal-mode.md`, which is on
 branch `goal-mode-design` (PR 77) and is not in this branch. It does not
 renegotiate the product. Every claim about existing code cites a file and line
@@ -13,7 +14,7 @@ command are design intent until the build steps' tests run.
 The document settles five things the brief left open: how a repository declares
 its target, how distance is computed, how work is grouped and ranked, how the
 command behaves, and how an optional advisor (a language model) is called and checked. It ends
-with a build order, a test plan, failure modes and the open decisions Jim must rule on.
+with a build order, a test plan, failure modes and the rulings that settled the open decisions.
 
 Rulings that bind this design:
 
@@ -70,9 +71,6 @@ Rulings that bind this design:
 - R17. The advisor hands the cheaper agent a step-by-step plan. The tool prints
   the plan and writes no files. A verified patch, written into a scratch
   checkout and applied with `--apply`, is not part of the design.
-- R20. The advisor does not code. It only plans, as a step-by-step plan
-  (R17), and the main agent implements. The advisor never writes code, files or
-  patches.
 - R18. The four existing checks (`oo`, `coupling`, `suppressions`, `layers`)
   get a `mode` key that defaults to today's enforce. It is built as its own
   unit (Unit 13).
@@ -80,6 +78,55 @@ Rulings that bind this design:
   The `Judge` port, the `--judge` modifier and ruling R8 stand. The guide
   supports only the model `gpt-6-luna`, so the setting for it is a fixed model
   name, not a tier.
+- R20. The advisor does not code. It only plans, as a step-by-step plan
+  (R17), and the main agent implements. The advisor never writes code, files or
+  patches.
+- R21. Enforce is set per check, with `design` split into `design`
+  (gate-capable rules) and `design-advisory`. Alternative rejected: one mode
+  for the whole goal. Cost to reverse: high after release, because the config
+  schema rejects unknown keys.
+- R22. `mode = "enforce"` on `design-advisory` is a config error, because those
+  rules are right 10% to 67% of the time (`DESIGN.md` 290-310;
+  `enforcement/output.py` 43-51 already blocks only gate-capable keys). Cost to
+  reverse: low, one validation.
+- R23. Distance ignores baselines: a baselined violation still counts as a gap,
+  because the baseline is a guard and the goal is a destination (`docs/LAYERS.md`
+  34-37). Counting only gaps not in the baseline would make "done" equal "no
+  regression". Cost to reverse: medium, because reported distance changes for
+  adopters with baselines.
+- R24. The config home is `[tool.oo-ratchet.goal.<check>]` tables in
+  `pyproject.toml`, validated with unknown keys as errors (evidence:
+  `coupling/config.py` 66-69, `layer_config.py` 23-25; no reader validates the
+  parent table, `sources.py:142`, `telemetry_settings.py:6,52`). Rejected: a
+  separate file, a named profile. Cost to reverse: high after release.
+- R25. `/oo-ratchet:improve` is delivered by an `oo-ratchet` Claude Code plugin
+  whose command runs `oo-ratchet goal guide` and follows it, so the instructions
+  live in the tool and match its commands. The plugin standard gives every
+  command a plugin prefix, which a per-repository stub cannot have. Rejected: a
+  stub per repository, an MCP tool, text written into `CLAUDE.md` (forbidden by
+  `tool-enable-disable.md` 2.1). Cost to reverse: low.
+- R26. The model never ranks. Ranking is deterministic and model-free, and the
+  advisor only proposes a plan for the cause the ranking picked. The `Planner`
+  Protocol would allow otherwise later, at the price of golden tests.
+- R27. The plan has the form of an ordered list of steps (file, change, reason)
+  as JSON. The tool prints it as a numbered list, writes no files and never
+  commits, and `--propose` needs no clean work tree. Rejected: a model-written
+  unified diff, which fails often on hunk positions, and whole-file
+  replacements applied in a scratch checkout, which R17 drops. Cost to reverse:
+  low.
+- R28. A round's change is accepted when the ordered accept test passes (the
+  first tier whose total changed went down, and the new lower-tier gaps are
+  within `trade-cap`, default 5) and the repository's own checks pass. The
+  agent applies this test to its own change. Rejected: accept when the total
+  fell, which allows trading a Tier 0 gap for fifty Tier 1 findings; accept only
+  when no count rose, which forbids every trade. Cost to reverse: low.
+- R29. The goalpost guard is added in the last unit (Unit 15) as a warning, not
+  a failure, so an agent that loosens `allow` is visible. It needs a merge base,
+  so it is optional. Cost to reverse: low.
+- R30. The ranking order is enforce-mode causes first, then tier, then gaps
+  cleared, then fewest modules touched (the base-commit verdict is tier-ordered,
+  `DESIGN.md` 256-264). Rejected: tier first regardless of mode. Cost to
+  reverse: low.
 
 Read:
 
@@ -307,7 +354,7 @@ Rules:
 3. Baselines are ignored. A violation held in `.oo-layers-baseline.json` is
    still a gap. The baseline is the guard (the ratchet), the target is the
    destination; this repository's layers baseline is empty, so the difference
-   shows only in adopters. Open decision 3 asks whether to keep
+   shows only in adopters. Ruling R23 keeps
    this.
 4. A file the scanners cannot parse is not a gap. `goal` exits 2 and lists the
    files, as `design` does ("rather than presenting an incomplete scan as an
@@ -1529,84 +1576,6 @@ modify an action keep their spelling. The four repositories that adopt
 oo-ratchet (vox, quarry, lux and z-spec) update their Makefiles and CI in one
 coordinated change (ruling R10).
 
-## Open decisions
-
-Each has a recommendation first, evidence where code constrains it, and the cost
-to reverse. "Low" means one module or one function and no adopter has seen it.
-Once adopters write `[tool.oo-ratchet.goal]` tables, config-shape and exit-code
-decisions become "high".
-
-1. **Per-target enforce.** The brief asks whether enforce is set per check or
-   once for the whole goal. Recommend: per check, so a repository can enforce "no
-   layer violations" and advise on the rest. Concretely,
-   one mode per check table, with `design` split into `design` (gate-capable
-   rules) and `design-advisory`. Alternative: one mode for the whole goal.
-   Cost to reverse: high after release (the config schema, with unknown keys as
-   errors).
-
-2. **Refuse enforce on advisory rules.** Recommend: `mode = "enforce"` on
-   `design-advisory` is a config error, because those rules are right 10% to 67%
-   of the time. Alternative: allow it and let adopters accept the noise.
-   Evidence: precision table `DESIGN.md` 290-310; `enforcement/output.py` 43-51
-   already blocks only gate-capable keys. Cost to reverse: low (delete one
-   validation).
-
-3. **Distance ignores baselines.** Recommend: a baselined violation still counts
-   as a gap, since the baseline is a guard and the goal is a destination.
-   Alternative: count only gaps not in the baseline, which makes "done" equal
-   "no regression" and defeats the brief. Evidence: baselines are per gate and
-   shrink-only (`docs/LAYERS.md` 34-37). Cost to reverse: medium (changes
-   reported distance for adopters with baselines).
-
-4. **Config home and shape.** Recommend: `[tool.oo-ratchet.goal.<check>]` tables
-   in `pyproject.toml`, validated with unknown keys as errors. Alternatives: a
-   separate file, a named profile. Evidence: `coupling/config.py` 66-69,
-   `layer_config.py` 23-25; no reader validates the parent table
-   (`sources.py:142`, `telemetry_settings.py:6,52`). Cost to reverse: high after
-   release.
-
-5. **How `/oo-ratchet:improve` is delivered.** Recommend: an `oo-ratchet` Claude
-   Code plugin whose command runs `oo-ratchet goal --guide` and follows it, so
-   the instructions live in the tool and match its flags. The plugin standard
-   gives every command a plugin prefix, which a per-repository stub cannot
-   have. Alternatives: a stub per repository, an MCP tool, text written into
-   `CLAUDE.md` (forbidden by `tool-enable-disable.md` 2.1). Cost to reverse:
-   low.
-
-6. **The model never ranks.** Recommend: ranking is deterministic and model-free;
-   the model only proposes a plan for the cause the ranking picked.
-   Alternative: let the model choose what to work on. Cost to reverse: low to
-   medium (the `Planner` Protocol allows it later, at the price of golden tests).
-
-7. **Plan form and scope.** Recommend: the model returns an ordered list of
-   steps (file, change, reason) as JSON; the tool prints it as a numbered list,
-   writes no files and never commits; `--propose` needs no clean work tree.
-   Alternatives: a model-written unified diff, which fails often on hunk
-   positions; whole-file replacements applied in a scratch checkout, which ruling
-   R17 drops. Cost to reverse: low.
-
-8. **What "accepted" means.** Recommend: cause cleared, the ordered accept
-    test passes (the first tier whose total changed went down, and the new
-    lower-tier gaps are within `trade-cap`, default 5) and the repository's own
-    checks pass. The agent applies this test to its own change. Alternatives:
-    accept when the total fell, which allows trading a Tier 0 gap for fifty
-    Tier 1 findings; accept only when no count rose, which forbids every
-    trade. Cost to reverse: low.
-
-9. **Goalpost guard.** Recommend: add it in the last unit as a warning, not a
-    failure, so an agent that loosens `allow` is visible. Alternative: skip it
-    and rely on review. Needs a merge base, so it is optional. Cost to reverse:
-    low.
-
-10. **Ranking order.** Recommend: enforce-mode causes first, then tier, then
-    gaps cleared, then fewest modules touched. Alternative: tier first
-    regardless of mode. Evidence: the base-commit verdict is tier-ordered
-    (`DESIGN.md` 256-264). Cost to reverse: low.
-
-Recommendation for proceeding: unless Jim answers otherwise, implementation
-starts with Unit 1 once these are ratified; none of it needs a gate to wait
-longer than that unit's hour.
-
 ## Criteria map
 
 | Requirement | Section |
@@ -1623,6 +1592,6 @@ longer than that unit's hour.
 | Build order with a first step a user would notice and its test | "Build order" |
 | Test plan: golden ranking, fake planner, verification loop | "Test plan" |
 | Failure modes and what fails closed | "Failure modes" |
-| Numbered decisions for Jim, recommendation first, evidence, cost to reverse | "Open decisions" |
+| Decisions with recommendation, evidence and cost to reverse | Rulings R21 to R30 |
 | Every command, current and proposed, with its spelling under the command-line standard | "Command glossary" |
 | Terms in plain words; which docs and code were read | "Terms in plain words"; "What this document covers and what was read" |

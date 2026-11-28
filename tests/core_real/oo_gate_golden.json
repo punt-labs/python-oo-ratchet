@@ -176,8 +176,8 @@
   }
  },
  "test_check_neutral_change_needs_the_flag#0": {
-  "code": 1,
-  "out": "\nFile                                     Metric                       Baseline    Current    Delta     Status\n------------------------------------------------------------------------------------------------------------\n  (all metrics unchanged)\nFAIL: no metric improved on any touched file\n",
+  "code": 0,
+  "out": "\nFile                                     Metric                       Baseline    Current    Delta     Status\n------------------------------------------------------------------------------------------------------------\n  (all metrics unchanged)\nPASS: all touched files at target, no regressions\n",
   "state": {
    ".oo-audit.jsonl": null,
    ".oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
@@ -185,7 +185,7 @@
  },
  "test_check_neutral_change_needs_the_flag#1": {
   "code": 0,
-  "out": "\nFile                                     Metric                       Baseline    Current    Delta     Status\n------------------------------------------------------------------------------------------------------------\n  (all metrics unchanged)\nPASS: no regressions (must-improve gate waived)\n",
+  "out": "\nFile                                     Metric                       Baseline    Current    Delta     Status\n------------------------------------------------------------------------------------------------------------\n  (all metrics unchanged)\nPASS: all touched files at target, no regressions\n",
   "state": {
    ".oo-audit.jsonl": null,
    ".oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
@@ -249,7 +249,7 @@
  },
  "test_check_relax_waives#1": {
   "code": 0,
-  "out": "\nFile                                     Metric                       Baseline    Current    Delta     Status\n------------------------------------------------------------------------------------------------------------\nsub/w.py                                 max_complexity                  1.000      3.000   +2.000    RELAXED\nsub/w.py                                 avg_complexity                  1.000      2.000   +1.000       PASS\nsub/w.py                                 module_size                     9.000     13.000   +4.000       PASS\nPASS: at least one metric improved, no regressions\n",
+  "out": "\nFile                                     Metric                       Baseline    Current    Delta     Status\n------------------------------------------------------------------------------------------------------------\nsub/w.py                                 max_complexity                  1.000      3.000   +2.000    RELAXED\nsub/w.py                                 avg_complexity                  1.000      2.000   +1.000       PASS\nsub/w.py                                 module_size                     9.000     13.000   +4.000       PASS\nPASS: no regressions (waived regression satisfies must-improve)\n",
   "state": {
    ".oo-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"C\",\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":1,\"verdict\":\"relaxed\",\"reason\":\"debt\",\"deltas\":{\"sub/w.py\":{\"max_complexity\":[1.0,3.0]}},\"removed\":[]}\n",
    ".oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 3.0,\n    \"avg_complexity\": 2.0,\n    \"module_size\": 13.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"

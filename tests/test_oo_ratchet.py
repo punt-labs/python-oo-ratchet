@@ -77,6 +77,11 @@ BROKEN = "def oops(:\n    pass\n"
 # exercising the metric-neutral case).
 assert 'return "pos"' in GOOD, "GOOD fixture drifted; GOOD_VARIANT target missing"
 GOOD_VARIANT = GOOD.replace('return "pos"', 'return "neg"')
+# Off target on future_annotations: no metric can be at target, so a neutral
+# change must still improve something.
+OFF_TARGET = GOOD.replace("from __future__ import annotations\n", "")
+OFF_TARGET_VARIANT = OFF_TARGET.replace('return "pos"', 'return "neg"')
+assert OFF_TARGET != GOOD and OFF_TARGET_VARIANT != OFF_TARGET
 
 
 class GitFixture:
@@ -248,10 +253,10 @@ class TestAllowNoImprovement:
     def test_flag_passes_no_improvement_no_regression(self, fx: GitFixture) -> None:
         # A metric-neutral change (version bump) touches the file but neither
         # improves nor regresses: the flag lets it pass.
-        fx.write("sub/w.py", GOOD)
+        fx.write("sub/w.py", OFF_TARGET)
         fx.snapshot("sub")
         base = fx.commit("base")
-        fx.write("sub/w.py", GOOD_VARIANT)
+        fx.write("sub/w.py", OFF_TARGET_VARIANT)
         fx.snapshot("sub")  # in-tree baseline == current, locked
         fx.commit("metric-neutral change")
         outcome = fx.ratchet().check(
@@ -262,7 +267,7 @@ class TestAllowNoImprovement:
 
     def test_flag_still_fails_regression(self, fx: GitFixture) -> None:
         # The flag never launders a regression.
-        fx.write("sub/w.py", GOOD)
+        fx.write("sub/w.py", OFF_TARGET)
         fx.snapshot("sub")
         base = fx.commit("base")
         fx.write("sub/w.py", WORSE)
@@ -277,10 +282,10 @@ class TestAllowNoImprovement:
     def test_default_still_fails_no_improvement(self, fx: GitFixture) -> None:
         # Without the flag, a metric-neutral change fails the must-improve gate
         # exactly as before -- the default is unchanged.
-        fx.write("sub/w.py", GOOD)
+        fx.write("sub/w.py", OFF_TARGET)
         fx.snapshot("sub")
         base = fx.commit("base")
-        fx.write("sub/w.py", GOOD_VARIANT)
+        fx.write("sub/w.py", OFF_TARGET_VARIANT)
         fx.snapshot("sub")
         fx.commit("metric-neutral change")
         outcome = fx.ratchet().check(fx.scorer(), base_ref=base, require_base=True)

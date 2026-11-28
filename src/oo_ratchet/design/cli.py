@@ -36,8 +36,9 @@ class DesignCli:
         parser.add_argument(
             "--base-ref",
             metavar="REF",
-            help="scan the base commit and report only findings the change "
-            "adds; advisory unless --enforce",
+            help="scan the merge base of REF and HEAD; report the findings "
+            "the change adds and removes and the per-file metric deltas; "
+            "advisory unless --enforce",
         )
         parser.add_argument(
             "--enforce",

@@ -10,14 +10,17 @@ worktree; nothing was run inside the originals. The new version ran as
 Adopter commits tested: vox `60baa52`, quarry `60bfe37`, z-spec `6545a90`,
 lux `bae8d6d3` (the local HEAD of each checkout).
 
+This record keeps the flag spelling the adopters used at the time,
+`design --shadow-check`. The flag is now `design --base-ref`.
+
 ## Adopter setup today
 
 | Adopter | Pin | State files | Source passed to the gates | CI form |
 | --- | --- | --- | --- | --- |
-| vox | `punt-oo-ratchet==0.4.0` | `.oo-*`, `.oo-coupling-*`, `.suppression-*`, `.suppression-relax.json` | `src/punt_vox/` | `make check-oo/coupling/suppressions` with `--base-ref <merge-base> --require-base` on PRs; on main `HEAD~1 --require-base`, and `--allow-no-improvement` on the OO gate. `design --base-ref origin/<base>` |
-| quarry | `==0.4.0` | same three sets | `src/quarry/` | PR as vox. Main: `check-oo HEAD~1 --require-base` (no `--allow-no-improvement`), coupling adds `--tripwire`. Also `oo --audit-completeness`. `design --base-ref` |
-| z-spec | `==0.4.0` | same three sets | `src/punt_zspec/` | PR as vox. Main: OO gate with `--allow-no-improvement`. `design --base-ref ... --json` |
-| lux | `==0.6.0` | same three sets, plus its own `.layer-baseline.json` from `tools/layer_contract.py` | two source sets: `--namespace punt_lux src/punt_lux packages/punt-lux-client/src/punt_lux` and `--namespace punt_service packages/punt-service/src/punt_service` | `ratchets.yml`: `make check-oo BASE_REF=<before-sha>` (no `--allow-no-improvement` on the lux set), `check-coupling`, own `check-layers`. `design --base-ref` |
+| vox | `punt-oo-ratchet==0.4.0` | `.oo-*`, `.oo-coupling-*`, `.suppression-*`, `.suppression-relax.json` | `src/punt_vox/` | `make check-oo/coupling/suppressions` with `--base-ref <merge-base> --require-base` on PRs; on main `HEAD~1 --require-base`, and `--allow-no-improvement` on the OO gate. `design --shadow-check origin/<base>` |
+| quarry | `==0.4.0` | same three sets | `src/quarry/` | PR as vox. Main: `check-oo HEAD~1 --require-base` (no `--allow-no-improvement`), coupling adds `--tripwire`. Also `oo --audit-completeness`. `design --shadow-check` |
+| z-spec | `==0.4.0` | same three sets | `src/punt_zspec/` | PR as vox. Main: OO gate with `--allow-no-improvement`. `design --shadow-check ... --json` |
+| lux | `==0.6.0` | same three sets, plus its own `.layer-baseline.json` from `tools/layer_contract.py` | two source sets: `--namespace punt_lux src/punt_lux packages/punt-lux-client/src/punt_lux` and `--namespace punt_service packages/punt-service/src/punt_service` | `ratchets.yml`: `make check-oo BASE_REF=<before-sha>` (no `--allow-no-improvement` on the lux set), `check-coupling`, own `check-layers`. `design --shadow-check` |
 
 All four have a `[tool.oo-ratchet.layers]` table in `pyproject.toml` (fixed
 four-ring form). None has an `.oo-layers-baseline.json` yet. Lux also has
@@ -195,7 +198,7 @@ Lux already runs its own layer gate (`tools/layer_contract.py`,
 `.layer-baseline.json`, `make check-layers`). Adopting `oo-ratchet layers`
 there means retiring or running beside that tool.
 
-## (d) `design --base-ref REF --enforce`
+## (d) `design --shadow-check REF --enforce`
 
 Exit status, enforce / plain (plain always 0):
 
@@ -207,9 +210,9 @@ Exit status, enforce / plain (plain always 0):
 | lux | 0 | **1** | HEAD~8: 4 `layer-import` findings (`hub.display_peripheral_port`: `DialRef`, `DisplayRequests`, `WriteSeat`; `hub.peripherals`: `ClientRegistry`) |
 
 These are real new layer imports in recent adopter commits, so `--enforce`
-would have refused them. Also checked: `--base-ref origin/main --enforce`
-(vox) exits 0; `--enforce` without `--base-ref` exits 2 with
-`--enforce needs --base-ref`; z-spec's `--base-ref REF --json` form,
+would have refused them. Also checked: `--shadow-check origin/main --enforce`
+(vox) exits 0; `--enforce` without `--shadow-check` exits 2 with
+`--enforce needs --shadow-check`; z-spec's `--shadow-check REF --json` form,
 with and without `--enforce`, exits 0 and emits valid JSON.
 
 ## Demo (docs/WORKFLOW.md form): vox modules failing a target

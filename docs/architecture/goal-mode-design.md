@@ -36,6 +36,9 @@ Rulings that bind this design:
   extra, `oo-ratchet[propose]`. DSPy is not used.
 - R8. OpenAI's Decisions API is a second narrow port, used to evaluate results
   and not by the helper at first.
+- R9. The `design` command's `--shadow-check REF` flag is renamed
+  `--base-ref REF`, matching the other gates. `--shadow-check` stays as a
+  deprecated alias for one release, and `--enforce` needs `--base-ref`.
 
 Read:
 
@@ -115,7 +118,7 @@ and Design 8 give the details.
 
 | Theory | Adopted | Rejected | Where it lives |
 |--------|---------|----------|----------------|
-| Goal-based agent (an agent picks actions by whether they bring the world nearer a goal test) | The tool is the goal test and the measure of nearness. The coding agent is the actor. The tool never edits code on its own. | A utility-based agent that trades goals off with a weighted score: the repo's own shadow check rejects weighted sums (`DESIGN.md` 256-271). | `GoalSpec.met`, `Distance` |
+| Goal-based agent (an agent picks actions by whether they bring the world nearer a goal test) | The tool is the goal test and the measure of nearness. The coding agent is the actor. The tool never edits code on its own. | A utility-based agent that trades goals off with a weighted score: the design check with `--base-ref` (it scans the base commit and reports only findings the change adds) rejects weighted sums (`DESIGN.md` 256-271). | `GoalSpec.met`, `Distance` |
 | Means-ends analysis (GPS: find the difference between state and goal, pick the biggest, apply an operator that reduces it) | The ranking picks the difference that blocks the most important target first, then the one that removes the most gaps. Each remedy is an operator chosen by the kind of difference. | GPS's recursive sub-goals ("to apply this operator first achieve its precondition"). The coding agent handles preconditions; the tool re-measures after each step instead. | `Ranking`, `Remedies` |
 | STRIPS operators (precondition, add list, delete list) | Each step states its delete list (the gap keys it must remove) and the add list it must keep empty (no new gaps). Verification checks that postcondition by measuring. | Searching over operator sequences. The effects of a code change cannot be written down in advance; they can only be measured. | `Step.clears`, `Proposals` verification |
 | BDI (beliefs, desires, intentions; keep an intention until done or failed) | Beliefs are the latest measurement, rebuilt on every call and never cached. Desires are the declared targets. The intention is the chosen cause, kept by its stable id until it is cleared or has failed three attempts. | A stored intention, deliberation cycles and multi-agent commitment. The tool stays stateless so an adopter changes no state file. The agent holds the id. | `Snapshot`, `--cause ID` |
@@ -240,7 +243,7 @@ detail do not count, and a repeated key is repeated work.
 | Check | Read from | One gap is | `rule` / `module` / `symbol` | Tier |
 |-------|-----------|------------|------------------------------|------|
 | `layers` | `LayerScan.violations`, `.io_edges`, `.unassigned`, unresolvable imports (`layers/scan.py` 104-131) | one violating import edge, one domain IO edge, one module no layer claims | `layer-edge` or `io-edge` or `unassigned-module` / source module / target module (empty for unassigned) | 0 |
-| `design` | `DesignScanner(...).result.findings` (`design/scan.py`), modules keyed with `DesignScanner.module_key` as the shadow check does | one finding of a counted rule | the finding's rule / module / symbol | 0 for `size-cap`, `layer-import`, `domain-io`; else 1 |
+| `design` | `DesignScanner(...).result.findings` (`design/scan.py`), modules keyed with `DesignScanner.module_key` as the `--base-ref` scan does | one finding of a counted rule | the finding's rule / module / symbol | 0 for `size-cap`, `layer-import`, `domain-io`; else 1 |
 | `design-advisory` | same scan | same | same | 0 or 1 by the same set |
 | `oo` | scores vs `GatePolicy(OO_METRICS.items)` (`oo/thresholds.py`), `Metric.meets` | one (file, metric) pair missing its absolute target | metric name / repo-relative path / "" | 2 |
 | `coupling` | `GateInput.measurement` and `.policy` (`coupling/gateinput.py` 30-57), per-path caps applied by `GatePolicy.for_path` | one (file, metric) pair missing its target | metric / path / "" | 2 |
@@ -286,14 +289,14 @@ Rejected alternatives.
 - A percentage or health score. It hides zero, and it is not tied to work:
   adding code changes the denominator.
 - Distance as change from the baseline or the merge base. That is what the
-  ratchets and `--shadow-check` already report. A goal is absolute.
+  ratchets and `design --base-ref` already report. A goal is absolute.
 - Counting magnitude (how far over a limit a metric is). It is used only to
   break ties in ranking (Design 6), never in distance, so distance is zero
   exactly when the target is met.
 - One shared gap list for the design check's keys and layers edges merged by
   matching names. A design `layer-import` key names an imported symbol and a
   layers edge names a module pair; the two do not map one to one (`DESIGN.md`
-  284-289 says the same of the shadow check).
+  284-289 says the same of the `--base-ref` scan).
 
 Tier ownership. The Tier 0 set lives today in `KeyChanges.TIER0`
 (`design/shadow_keys.py` line 24). New core modules may not import `design`
@@ -338,7 +341,7 @@ or enforce. Inside goal mode that holds from Unit 1. The four existing gates
 separate build unit (Unit 13). It adds a `mode` key to each gate's own table,
 defaulting to today's `enforce`, so no adopter's exit code moves until the
 adopter sets `mode = "advise"`. `design` already advises unless
-`--shadow-check --enforce`. Open decision 14 records the recommendation.
+`--base-ref REF --enforce`. Open decision 14 records the recommendation.
 
 Rejected alternatives.
 
@@ -617,7 +620,7 @@ per check and tier after each round, which cause was worked and whether the
 change was kept, the net change, and any trades. The source is git, because
 the design has no state file. `oo-ratchet goal --summary --since SHA` measures
 the tree at the starting commit and at each later commit in a scratch checkout
-(the same mechanism as the design check's shadow scan). Each round is one
+(the same mechanism as the design check's `--base-ref` scan). Each round is one
 commit, so the table can be checked against history and the agent cannot
 misreport a count. Alternatives: counts the agent carries itself, which trusts
 the agent, or a log the tool writes, which breaks the no-state-file rule
@@ -656,7 +659,7 @@ Ranking key, ascending, all parts total so equal keys cannot occur:
 1. mode: causes of enforce-mode targets before advise-mode ones (what blocks a
    build comes first);
 2. tier of the cause's worst gap, lowest first (Tier 0 before 1 before 2, the
-   order of the shadow verdict, `DESIGN.md` 256-264);
+   order of the base-commit verdict, `DESIGN.md` 256-264);
 3. gaps cleared, most first (greedy yield);
 4. distinct modules touched, fewest first (cheapest first);
 5. the id string.
@@ -1008,8 +1011,8 @@ needs the same key variable, and `enabled = false` forbids it too.
 1. Refuse (exit 2) if the work tree is dirty. The patch is built on `HEAD`, so
    verification is exact and `--apply` is a clean fast path.
 2. Open a `ScratchTree`: a detached `git worktree` of `HEAD` in a private
-   temporary directory, removed afterwards (the shadow check already does this
-   for its base scan, `DESIGN.md` 237-239).
+   temporary directory, removed afterwards (the design check's `--base-ref` scan
+   already does this, `DESIGN.md` 237-239).
 3. Measure the baseline distance in the scratch tree with `GaugeSet.at(root)`.
    Run every `verify` command there with a scrubbed environment. If any fails
    on the unpatched tree, refuse (exit 2): a failure afterwards could not be
@@ -1023,7 +1026,7 @@ needs the same key variable, and `enabled = false` forbids it too.
    tier whose total changed went down, and the new lower-tier gaps are within
    the trade cap); no per-file OO or coupling
    metric of a touched file got worse (`TouchedMetrics.before` and `.after`,
-   which `goal/gateinput.py` implements over the shadow comparison,
+   which `goal/gateinput.py` implements over the base-commit comparison,
    `design/comparison.py` 12-47, on `HEAD` and the scratch tree); and every
    `verify` command exits 0.
 7. On accept, print the diff the tool computed. With `--apply`, write the files
@@ -1453,7 +1456,11 @@ modifier flags.
 | `coupling` | Scores how modules import each other and how cohesive classes are. Regression-only. | `--check` `--update` `--rebaseline` `--threshold` `--relax FILE` `--rebaseline-files PATHS` | `--log` `--json` `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-ci-write` `--source` `--namespace` |
 | `suppressions` | Counts lint and type-ignore comments. The total may not rise. | `--check` `--update` `--rebaseline` `--threshold` `--relax FILE` | `--json` `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-ci-write` `--source` `--namespace` |
 | `layers` | Checks that modules import only inward across the architecture's layers, against a baseline that can only shrink. | `--check` `--update` `--suggest` | `--json` `--base-ref` `--require-base` `--tripwire` `--allow-config-change` `--allow-ci-write` `--source` `--namespace` |
-| `design` | Reports design smells. Advisory: findings never fail the run, except with `--enforce`. | none; reports by default | `--json` `--layers FILE` `--shadow-check REF` `--enforce` (needs `--shadow-check`) `--namespace` |
+| `design` | Reports design smells. Advisory: findings never fail the run, except with `--enforce`. | none; reports by default | `--json` `--layers FILE` `--base-ref REF` (scans the base commit and reports only findings the change adds) `--shadow-check REF` (deprecated alias of `--base-ref`, kept for one release) `--enforce` (needs `--base-ref`) `--namespace` |
+
+The `design` command's `--base-ref REF` scans the base commit and reports only
+findings the change adds. `--shadow-check REF` is a deprecated alias of it,
+kept for one release (ruling R9), and behaves as `--base-ref`.
 
 Flags that appear in several commands mean the same thing in each:
 
@@ -1461,7 +1468,8 @@ Flags that appear in several commands mean the same thing in each:
   if it got worse.
 - `--update`: record the current scores as the baseline. It never loosens one.
 - `--base-ref REF` and `--require-base`: compare against a git commit, and fail
-  if it cannot be found.
+  if it cannot be found. On `design`, `--base-ref` reports only the findings
+  the change adds.
 - `--tripwire`: the mode for the run after a merge to the main branch.
 - `--namespace NS`: scan several directories as one package.
 - `--json`: print the result as one JSON value.
@@ -1499,7 +1507,7 @@ a flag. The right-hand column shows the spelling the standard prefers.
 | `oo-ratchet oo SRC --update` | `oo-ratchet oo update SRC` |
 | `oo-ratchet oo SRC --relax FILE --justify TEXT` | `oo-ratchet oo relax FILE --justify TEXT` |
 | `oo-ratchet layers SRC --suggest` | `oo-ratchet layers suggest SRC` |
-| `oo-ratchet design SRC --shadow-check REF` | `oo-ratchet design shadow-check SRC --ref REF` |
+| `oo-ratchet design SRC --base-ref REF` | `oo-ratchet design check SRC --base-ref REF` |
 | `oo-ratchet goal SRC` | `oo-ratchet goal show SRC` |
 | `oo-ratchet goal SRC --summary --since SHA` | `oo-ratchet goal summary SRC --since SHA` |
 | `oo-ratchet goal SRC --propose` | `oo-ratchet goal propose SRC` |
@@ -1522,7 +1530,7 @@ decisions become "high".
 1. **Exit code in advise mode.** Recommend: advise exits 0 even when the goal is
    not met and says `NOT MET`; only an enforce-mode target exits 1. JSON carries
    `met`. Alternative: exit 1 whenever unmet, which makes advise fail builds.
-   Evidence: findings and `--shadow-check` exit 0 and `--enforce` is the opt-in
+   Evidence: findings and `design --base-ref` exit 0 and `--enforce` is the opt-in
    (`DESIGN.md` 226-228, 279-281). Cost to reverse: low before release; high
    after, because adopter CI reads the code.
 
@@ -1622,7 +1630,7 @@ decisions become "high".
 
 15. **Ranking order.** Recommend: enforce-mode causes first, then tier, then
     gaps cleared, then fewest modules touched. Alternative: tier first
-    regardless of mode. Evidence: the shadow verdict is tier-ordered
+    regardless of mode. Evidence: the base-commit verdict is tier-ordered
     (`DESIGN.md` 256-264). Cost to reverse: low.
 
 16. **Which result evaluation uses the Decisions API first.** Ruling R8 says the

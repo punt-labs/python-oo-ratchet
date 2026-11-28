@@ -25,7 +25,11 @@
   `io.BytesIO` and an unused `import io` are no longer reported; any other use
   of `io` (`io.open`, `io.FileIO`, `getattr(io, ...)`) and any `from io import`
   of a name that is not an in-memory member (`*`, `open`, `_io`) still is;
-  `import _io` is an IO import too. A literal `importlib.import_module("io")` still is an edge. Output formats and the Tier 0 and Tier 1
+  `import _io` is an IO import too. The abstract bases `io.IOBase`,
+  `io.RawIOBase`, `io.BufferedIOBase` and `io.TextIOBase` are not in-memory
+  members, so even an annotation-only or `isinstance` use is reported, as is a
+  dunder read on an `io` expression (`io.StringIO.__mro__`) and an `import io`
+  in a module that calls `globals`, `vars` or `locals`. A literal `importlib.import_module("io")` still is an edge. Output formats and the Tier 0 and Tier 1
   keys are unchanged, but `design --shadow-check` and `--enforce` compare
   findings against the merge base, so adopters will see these findings as
   removed (and a layers baseline holding an `-> io` edge from in-memory use

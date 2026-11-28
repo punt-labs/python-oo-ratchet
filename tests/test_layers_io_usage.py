@@ -20,6 +20,14 @@ FILE_IO = [
     "from io import _io\n_io.open('x')",
     "import _io\n_io.open('x')",
     "import io\nf = io.RawIOBase.__subclasses__()",
+    "import io\nio.StringIO.__mro__[-2]",
+    "from io import BytesIO\nBytesIO.__base__.__base__",
+    "import io\ntype(io.StringIO()).__mro__",
+    "import io\nio.text_encoding.__self__.open('x')",
+    "from io import text_encoding\ntext_encoding.__self__",
+    "import io\nglobals()['io'].open('x')",
+    "import io\nvars()['io'].open('x')",
+    "import io\nlocals()",
 ]
 MEMORY = [
     "import io\nb = io.StringIO()",

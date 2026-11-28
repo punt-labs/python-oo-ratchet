@@ -43,18 +43,26 @@ No table means no layer findings; an empty table marks every module unlayered.
   pathlib, io, tempfile or glob. Findings are import-based, once per
   imported module per import statement, keyed by that module; `TYPE_CHECKING`
   imports are exempt. Even `os.path.join` or `PurePath` usage triggers the rule.
-  The one exception is `io`, which the module's usage decides: `io.StringIO`,
-  `io.BytesIO`, `io.TextIOWrapper`, the `Buffered*` wrappers and a few constants are not file
-  IO. An `io` import is reported unless every use of the name is an attribute
-  access to such a member; the abstract bases (`io.RawIOBase` and kin, whose
-  `__subclasses__()` reaches `FileIO`), `io.open`, `io.FileIO`, `io.open_code`, an unknown
-  attribute, `getattr(io, ...)`, passing `io` on or aliasing it (`stream = io`)
-  all report. A `from io import` reports unless every imported name is an
-  in-memory member, so `open`, `FileIO`, `open_code`, `_io` and `*` report
-  while `from io import StringIO, BytesIO` does not. `_io` (the C module behind
-  `io`) is an IO module itself: `import _io` reports. An `import io` with no use
-  is not reported. A literal
-  `importlib.import_module("io")` still counts as IO in the layers gate.
+  The one exception is `io`, which the module's usage decides. The in-memory
+  members, an exact list, are `StringIO`, `BytesIO`, `TextIOWrapper`,
+  `BufferedReader`, `BufferedWriter`, `BufferedRandom`, `BufferedRWPair`,
+  `IncrementalNewlineDecoder`, `UnsupportedOperation`, `BlockingIOError`,
+  `DEFAULT_BUFFER_SIZE`, `SEEK_SET`, `SEEK_CUR` and `SEEK_END`. An `import io`
+  is reported unless every read of the name is an attribute access to one of
+  them. Everything else reports: `io.open`, `io.FileIO`, `io.open_code`, any
+  other attribute (including the abstract bases `io.IOBase`, `io.RawIOBase`,
+  `io.BufferedIOBase` and `io.TextIOBase`, even when used only in an
+  annotation or `isinstance`, because their `__subclasses__()` reaches
+  `FileIO`), `getattr(io, ...)`, passing `io` on, aliasing it (`stream = io`),
+  a dunder read on an expression that names `io` or an imported member
+  (`io.StringIO.__mro__`), and an `import io` in a module that calls
+  `globals`, `vars` or `locals`. A `from io import` reports unless every
+  imported name is an in-memory member and none is read with a dunder
+  attribute, so `open`, `FileIO`, `_io` and `*` report while
+  `from io import StringIO, BytesIO` does not. `_io` (the C module behind `io`)
+  is an IO module itself: `import _io` reports. An `import io` with no use is
+  not reported. A literal `importlib.import_module("io")` still counts as IO in
+  the layers gate.
   Domain code reaches the filesystem and environment through an injected port.
   Bare `open(...)` calls also fire, but any binding of `open` anywhere in the
   module (including parameters, nested definitions and pattern captures)
@@ -65,6 +73,13 @@ No table means no layer findings; an empty table marks every module unlayered.
 - `unlayered-module`: matches no declared glob.
 - `thick-entry`: an entry function/method exceeds cyclomatic complexity 4,
   using the same scope-aware computation as the OO metrics.
+
+Threat model. `domain-io` and the layers `io` edges catch accidental IO in domain
+code. They do not stop code written to evade them: general object reflection
+(`(1).__class__.__base__.__subclasses__()` reaches `FileIO` with no import at
+all) cannot be closed by a static rule, so evasion through reflection is out of
+scope. The `io` allow-list above is fail-closed for ordinary spellings, not a
+proof of purity.
 
 Path file IO. A `TYPE_CHECKING`-only `from pathlib import Path` hides the
 import, so a domain module can take a `Path` parameter and call

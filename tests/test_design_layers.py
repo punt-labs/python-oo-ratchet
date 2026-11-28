@@ -401,6 +401,14 @@ def test_io_for_in_memory_buffers_is_not_file_io(tmp_path: Path, source: str) ->
         "from io import _io\n_io.open('x')",
         "import io\nf = io.RawIOBase.__subclasses__()",
         "from io import RawIOBase\nRawIOBase.__subclasses__()[0]('x')",
+        "import io\nio.StringIO.__mro__[-2]",
+        "from io import BytesIO\nBytesIO.__base__.__base__",
+        "import io\ntype(io.StringIO()).__mro__",
+        "import io\nio.text_encoding.__self__.open('x')",
+        "from io import text_encoding\ntext_encoding.__self__",
+        "import io\nglobals()['io'].open('x')",
+        "import io\nvars()['io'].open('x')",
+        "import io\nlocals()",
     ],
 )
 def test_io_used_for_files_is_reported(tmp_path: Path, source: str) -> None:
@@ -410,3 +418,17 @@ def test_io_used_for_files_is_reported(tmp_path: Path, source: str) -> None:
 def test_underscore_io_import_is_reported(tmp_path: Path) -> None:
     root = package(tmp_path, "import _io\n_io.open('x')")
     assert keys(root) == {(Rules.DOMAIN_IO, "domain.py", "_io")}
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import io\nb = io.StringIO()\nb.write('x')\nb.getvalue()",
+        "from io import StringIO\nb = StringIO()\nb.seek(0)",
+        "import io\nx = self.__class__\nb = io.BytesIO()",
+    ],
+)
+def test_in_memory_use_with_unrelated_dunders_is_not_reported(
+    tmp_path: Path, source: str
+) -> None:
+    assert keys(package(tmp_path, source)) == set()

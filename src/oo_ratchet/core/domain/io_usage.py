@@ -16,7 +16,9 @@ class IoUsage:
     ``io.TextIOWrapper`` ...). ``io.open``, ``io.FileIO``, ``io.open_code``, an
     unknown attribute, ``getattr(io, ...)``, passing ``io`` on or aliasing it
     all count, and so does ``from io import`` of anything but an in-memory
-    member. An unused
+    member. A dunder read on an expression that names ``io`` or an imported
+    member (``io.StringIO.__mro__``) counts, and so does an ``import io`` in a
+    module that calls ``globals``, ``vars`` or ``locals``. An unused
     ``import io`` does not.
     """
 
@@ -37,16 +39,16 @@ class IoUsage:
             "SEEK_SET",
             "SEEK_CUR",
             "SEEK_END",
-            "text_encoding",
         }
     )
-    _tree: ast.Module
     _leaked: frozenset[str]
+    _dunder: frozenset[str]
 
     def __new__(cls, tree: ast.Module) -> Self:
         self = super().__new__(cls)
-        self._tree = tree
-        self._leaked = cls._leaks(tree)
+        reflective = {"*"} if cls._reflects(tree) else set()
+        self._leaked = cls._leaks(tree) | reflective
+        self._dunder = cls._dunder_names(tree)
         return self
 
     @staticmethod
@@ -55,17 +57,47 @@ class IoUsage:
         return BuiltinOpen(tree).calls()
 
     def counts(self, node: ast.Import | ast.ImportFrom, name: str) -> bool:
-        """Return whether the IO import ``name`` made by ``node`` is file IO."""
-        return name != self.MODULE or self.opens_files(node)
+        """Return whether the IO import ``name`` made by ``node`` is file IO.
 
-    def opens_files(self, node: ast.Import | ast.ImportFrom) -> bool:
-        """Return whether the ``io`` import ``node`` is used to open files."""
+        Every IO name counts but ``io``, which counts when the module uses it for
+        more than in-memory members.
+        """
+        if name != self.MODULE:
+            return True
         if isinstance(node, ast.ImportFrom):
-            return any(a.name not in self.MEMORY for a in node.names)
+            return any(self._member_leaks(a, self._dunder) for a in node.names)
+        unsafe = self._leaked | self._dunder
+        return any(self._module_leaks(a, unsafe) for a in node.names)
+
+    @classmethod
+    def _member_leaks(cls, alias: ast.alias, dunder: frozenset[str]) -> bool:
+        return alias.name not in cls.MEMORY or (alias.asname or alias.name) in dunder
+
+    @classmethod
+    def _module_leaks(cls, alias: ast.alias, unsafe: frozenset[str]) -> bool:
+        if alias.name != cls.MODULE:
+            return False
+        return "*" in unsafe or (alias.asname or alias.name) in unsafe
+
+    @staticmethod
+    def _dunder_names(tree: ast.Module) -> frozenset[str]:
+        """Return the names inside the object of a dunder attribute read."""
+        return frozenset(
+            m.id
+            for n in ast.walk(tree)
+            if isinstance(n, ast.Attribute) and n.attr.startswith("__")
+            for m in ast.walk(n.value)
+            if isinstance(m, ast.Name)
+        )
+
+    @staticmethod
+    def _reflects(tree: ast.Module) -> bool:
+        """Return whether the module calls ``globals``, ``vars`` or ``locals``."""
         return any(
-            (a.asname or a.name) in self._leaked
-            for a in node.names
-            if a.name == self.MODULE
+            isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Name)
+            and n.func.id in {"globals", "vars", "locals"}
+            for n in ast.walk(tree)
         )
 
     @classmethod

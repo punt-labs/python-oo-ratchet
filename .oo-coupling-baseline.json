@@ -1120,11 +1120,25 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/goal/gateinput.py": {
-    "efferent_coupling": 6.0,
+    "efferent_coupling": 7.0,
+    "public_names": 3.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.472,
+    "avg_lcom": 0.446
+  },
+  "src/oo_ratchet/goal/metricgauge.py": {
+    "efferent_coupling": 9.0,
     "public_names": 4.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.5,
-    "avg_lcom": 0.48
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/oo_ratchet/goal/metricscan.py": {
+    "efferent_coupling": 2.0,
+    "public_names": 2.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/oo_ratchet/layers/__init__.py": {
     "efferent_coupling": 0.0,

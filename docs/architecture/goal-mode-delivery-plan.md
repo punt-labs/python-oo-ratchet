@@ -66,7 +66,7 @@ tests, docs or CI touch none.
 | 1. `goal show` for the layers target | PL-1795 | none | 0 | `goal-unit-01-goal-show` | `core/domain/goalspec.py`, `gaps.py`, `distance.py`; `core/application/goalcheck.py`, `goalports.py`; `core/adapters/goalsettings.py`, `goalview.py`; `goal/gateinput.py` (layers gauge); `goal/cli.py`; `gates.py`, `__main__.py`; `tests/goal/test_goal_cli.py`, golden text file | `test_goal_show_layers_prints_goal_and_position`; `goal show` prints the goal and "Where you are", exit 0 advise, 1 enforce, 2 on bad input | all four; new modules meet the eight targets | 60 | 1 |
 | 1b. `--json` and this repo's layers target | PL-1796 | 1 | A | `goal-unit-01b-json-and-self-target` | `core/adapters/goalview.py` (JSON), `pyproject.toml`, `tests/goal/test_goal_json.py`, `tests/goal/test_ring_classification.py` | `test_goal_show_json_golden`; `--json` output | all four | 60 | 2 |
 | 2. design and design-advisory gauges | PL-1797 | 1 | A | `goal-unit-02-design-gauges` | `goal/gateinput.py` (design gauges), `core/domain/findings.py` and `design/shadow_keys.py` (TIER0 move), `core/domain/goalspec.py`, `tests/goal/test_goal_spec.py` | `test_enforce_on_design_advisory_is_config_error`; the config error and exit 2 | all four | 180 | 3 |
-| 3. oo and coupling gauges | PL-1798 | 1; merges after 2 | A | `goal-unit-03-oo-coupling-gauges` | `goal/gateinput.py` (oo and coupling gauges), `core/domain/goalspec.py`, `tests/goal/test_goal_oo_gauge.py` | `test_goal_oo_gauge_counts_metrics_over_target`; the `oo` key stops being rejected | all four | 180 | 4 |
+| 3. oo and coupling gauges | PL-1798 | 1; merges after 2 | A | `goal-unit-03-oo-coupling-gauges` | `goal/metricgauge.py` (oo and coupling gauges; a new module, named in the `adapters` layer in `pyproject.toml`), `goal/gateinput.py` (one `GaugeSet` method), `core/domain/goalspec.py`, `core/domain/errors.py`, `tests/goal/test_goal_oo_gauge.py` | `test_goal_oo_gauge_counts_metrics_over_target`; the `oo` key stops being rejected | all four | 180 | 4 |
 | 4. suppressions gauge | PL-1799 | 1; merges after 3 | A | `goal-unit-04-suppressions-gauge` | `goal/gateinput.py` (suppressions gauge), `core/domain/goalspec.py`, `tests/goal/test_goal_suppressions_gauge.py` | `test_goal_suppressions_allow_count`; the `suppressions` key works | all four | 60 | 5 |
 | 5. causes, ranking, fix list | PL-1800 | 1 | A | `goal-unit-05-causes-ranking` | `core/domain/causes.py`, `ranking.py`, `remedies.py`, `distance.py`; `core/application/goalplanner.py`; `goal/cli.py`; `tests/goal/test_ranking.py` | `test_ranking_golden`; `goal show --next 3` lists ranked fixes | all four | 180 | 6 |
 | 6. improve guide and session summary | PL-1801 | 5 | B | `goal-unit-06-guide-summary` | `goal/improve.md`; `core/adapters/scratchtree.py`; `core/application/goalsummary.py`; `goal/cli.py`; `README.md`, `docs/CONFIGURING.md`, `tests/goal/test_goal_summary.py` | `test_goal_summary_since_sha_counts_gaps_closed`; `goal summary SRC --since SHA` | all four | 180 | 7 |
@@ -170,10 +170,12 @@ demo is `oo-ratchet oo SRC --check` in both modes.
    reserves its last 15 minutes for `make update-oo` and
    `make update-coupling`. Parallel units rewrite the same baseline files, so
    the second to merge rebases and re-runs both.
-4. **Parallel edits to shared files.** Every gauge class lives in
-   `goal/gateinput.py`: the design's ring table puts the gauges there, and the
-   layer pattern `*.gateinput` claims that one module. Units 2, 3 and 4 add
-   their classes to it and their keys to `core/domain/goalspec.py`. They are
+4. **Parallel edits to shared files.** `goal/gateinput.py` holds the layers
+   and design gauges and `GaugeSet`; the layer pattern `*.gateinput` claims that
+   one module, and growing it regresses its own coupling baseline. Unit 3's
+   gauges are in `goal/metricgauge.py` (listed by name in the `adapters` layer),
+   and a later gauge module is listed the same way. Units 2, 3 and 4 add one
+   method to `GaugeSet` and their keys to `core/domain/goalspec.py`. They are
    built in parallel, each in its own worktree, but they merge in the order 2,
    3, 4. Each rebases onto `main` after the previous one merges. The conflicts
    are appends of one class and one import, plus one validated key, and the

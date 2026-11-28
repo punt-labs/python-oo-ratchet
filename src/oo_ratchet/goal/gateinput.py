@@ -12,6 +12,9 @@ from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.layers.package_edges import PackageEdges
 from oo_ratchet.layers.scan import LayerScan
 
+from .metricscan import MetricGauges
+from .metricscan import UnscannableSourceError as UnscannableSourceError
+
 if TYPE_CHECKING:
     from oo_ratchet.core.application.goalcheck import Gauge
     from oo_ratchet.core.application.sourceports import SourceTree
@@ -102,10 +105,6 @@ class LayersGauge:
         )
 
 
-class UnscannableSourceError(Exception):
-    """A source file could not be parsed, so a scan would understate the gaps."""
-
-
 class DesignGauge:
     """The design check as gaps: one per finding of a rule the target counts."""
 
@@ -161,7 +160,7 @@ class GaugeSet:
 
     def gauges(self) -> tuple[tuple[Target, Gauge], ...]:
         """Return each declared target with the gauge that measures it."""
-        return (*self._layers(), *self._design())
+        return (*self._layers(), *self._design(), *self._metrics())
 
     def _layers(self) -> tuple[tuple[Target, Gauge], ...]:
         target = self._spec.layers
@@ -176,3 +175,7 @@ class GaugeSet:
             return ()
         scanner = DesignScanner(self._selection)
         return tuple((t, DesignGauge(check, t.rules, scanner)) for check, t in targets)
+
+    def _metrics(self) -> tuple[tuple[Target, Gauge], ...]:
+        spec = self._spec
+        return MetricGauges(spec.oo, spec.coupling, self._selection).gauges()

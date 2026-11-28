@@ -149,14 +149,16 @@ class DesignTargets:
 
 @dataclass(frozen=True, slots=True)
 class GoalSpec:
-    """The declared target: its layers, design and design-advisory checks."""
+    """The declared target: one ``Target`` for each check the repository names."""
 
     layers: Target | None = None
     design: Target | None = None
     design_advisory: Target | None = None
+    oo: Target | None = None
+    coupling: Target | None = None
 
-    SUPPORTED = frozenset({"layers", "design", "design-advisory"})
-    PLANNED = frozenset({"oo", "coupling", "suppressions", "llm"})
+    SUPPORTED = frozenset({"layers", "design", "design-advisory", "oo", "coupling"})
+    PLANNED = frozenset({"suppressions", "llm"})
 
     @classmethod
     def from_table(cls, table: dict[str, object]) -> Self:
@@ -174,7 +176,19 @@ class GoalSpec:
         design, advisory = DesignTargets(
             checks, mode, layers=layers is not None
         ).resolve()
-        return cls(layers, design, advisory)
+        return cls(
+            layers,
+            design,
+            advisory,
+            cls._target(checks, "oo", mode),
+            cls._target(checks, "coupling", mode),
+        )
+
+    @staticmethod
+    def _target(checks: dict[str, object], name: str, mode: Mode) -> Target | None:
+        if name not in checks:
+            return None
+        return Target.from_table(name, checks[name], mode)
 
     def targets(self) -> tuple[tuple[str, Target], ...]:
         """Return each declared check's name and target, in report order."""
@@ -182,6 +196,8 @@ class GoalSpec:
             ("layers", self.layers),
             ("design", self.design),
             ("design-advisory", self.design_advisory),
+            ("oo", self.oo),
+            ("coupling", self.coupling),
         )
         return tuple((name, t) for name, t in every if t is not None)
 

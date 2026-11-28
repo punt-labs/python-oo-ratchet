@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 
 import pytest
@@ -490,3 +491,156 @@ class TestASingleFileTarget:
         base = _regressed(git_sandbox, monkeypatch, gate, '"advise"', in_base=False)
         argv = ["src/pkg/m.py", "--check", "--base-ref", base, "--require-base"]
         assert GATES[gate](argv) == 1
+
+
+def _passing(
+    sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch, gate: str, mode: str | None
+) -> str:
+    """Commit a package whose ``--check`` passes; return the base to check against."""
+    monkeypatch.chdir(sandbox.root)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    sandbox.write("pyproject.toml", _pyproject(gate, mode))
+    sandbox.write("src/pkg/__init__.py", "")
+    if gate == "layers":
+        sandbox.write("src/pkg/a.py", "")
+        sandbox.write("src/pkg/b.py", "import pkg.a\n")
+        return sandbox.commit("clean")
+    sandbox.write("src/pkg/m.py", BEFORE[gate])
+    sandbox.commit("source")
+    assert GATES[gate](["src/pkg", "--update"]) == 0
+    return sandbox.commit("baseline")
+
+
+@pytest.mark.parametrize("base_mode", [None, '"advise"'])
+@pytest.mark.parametrize("gate", list(GATES))
+class TestAnUnreadableConfigIsReported:
+    """A pyproject that cannot be read fails the check, in enforce and advise.
+
+    ``oo`` reads no pyproject itself, so the mode lookup reports it (exit 2).
+    The other gates read it too and report it themselves (exit 1)."""
+
+    def test_malformed_pyproject_exits_two_naming_the_file(
+        self,
+        gate: str,
+        base_mode: str | None,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        base = _passing(git_sandbox, monkeypatch, gate, base_mode)
+        assert GATES[gate](_argv(gate, base)) == 0
+        git_sandbox.write("pyproject.toml", "[[[ not toml")
+        git_sandbox.commit("break")
+        capsys.readouterr()
+        assert GATES[gate](_argv(gate, base)) == (2 if gate == "oo" else 1)
+        out = capsys.readouterr()
+        assert "pyproject.toml" in out.err + out.out
+
+    def test_unreadable_pyproject_exits_two(
+        self,
+        gate: str,
+        base_mode: str | None,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        if os.geteuid() == 0:
+            pytest.skip("root reads every file")
+        base = _passing(git_sandbox, monkeypatch, gate, base_mode)
+        path = git_sandbox.root / "pyproject.toml"
+        path.chmod(0)
+        try:
+            capsys.readouterr()
+            assert GATES[gate](_argv(gate, base)) == (2 if gate == "oo" else 1)
+            out = capsys.readouterr()
+            assert "pyproject.toml" in out.err + out.out
+        finally:
+            path.chmod(0o644)
+
+
+@pytest.mark.parametrize("gate", ["oo", "coupling", "suppressions"])
+def test_a_nested_pyproject_the_gate_does_not_read_is_not_an_error(
+    gate: str,
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """These gates read the root's pyproject; a broken nested one is not theirs."""
+    base = _passing(git_sandbox, monkeypatch, gate, None)
+    git_sandbox.write("src/pkg/pyproject.toml", "[[[ not toml")
+    git_sandbox.commit("nested")
+    assert GATES[gate](_argv(gate, base)) == 0
+
+
+NS_RINGS = 'domain = ["ns.a1"]\nentry = ["ns.b1"]\n'
+
+
+def _namespace_repo(
+    sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    root: tuple[str | None, str | None],
+    pkgs: str | None,
+) -> list[str]:
+    """A configured namespace whose source anchor differs from its config anchor.
+
+    The project (config anchor) is the repository root; the roots' common
+    ancestor, the source anchor, is ``pkgs/``. Both hold a pyproject with the
+    same rings and a ``mode`` of their own. ``root`` is the root's mode in the
+    base and in the head. Returns the layers argv with the base to check.
+    """
+    monkeypatch.chdir(sandbox.root)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    config = '[tool.oo-ratchet]\nnamespace = "ns"\nroots = ["pkgs/a/ns", "pkgs/b/ns"]\n'
+
+    def table(mode: str | None) -> str:
+        return f"[tool.oo-ratchet.layers]\n{NS_RINGS}{_set(mode)}"
+
+    sandbox.write("pyproject.toml", config + table(root[0]))
+    sandbox.write("pkgs/pyproject.toml", table(pkgs))
+    sandbox.write("pkgs/a/ns/a1.py", "import ns.b1\n")
+    sandbox.write("pkgs/b/ns/b1.py", "")
+    base = sandbox.commit("base")
+    sandbox.write("pyproject.toml", config + table(root[1]))
+    sandbox.write("NOTES.md", "head\n")
+    sandbox.commit("head")
+    return ["--namespace", "ns", "--check", "--base-ref", base]
+
+
+@pytest.mark.parametrize("flag_roots", [True, False])
+class TestANamespaceReadsItsConfigAnchor:
+    """The layers mode comes from the project (config anchor), not the source anchor."""
+
+    @staticmethod
+    def _run(flag_roots: bool, argv: list[str]) -> int:
+        roots = ["pkgs/a/ns", "pkgs/b/ns"] if flag_roots else []
+        return layers_main([*roots, *argv])
+
+    def test_the_project_advises_and_the_source_anchor_does_not(
+        self, flag_roots: bool, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        argv = _namespace_repo(
+            git_sandbox, monkeypatch, root=('"advise"', '"advise"'), pkgs=None
+        )
+        assert self._run(flag_roots, argv) == 0
+
+    def test_the_source_anchor_advises_and_the_project_does_not(
+        self, flag_roots: bool, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        argv = _namespace_repo(
+            git_sandbox, monkeypatch, root=(None, None), pkgs='"advise"'
+        )
+        assert self._run(flag_roots, argv) == 1
+
+    def test_the_projects_advise_waits_for_the_base(
+        self,
+        flag_roots: bool,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        argv = _namespace_repo(
+            git_sandbox, monkeypatch, root=(None, '"advise"'), pkgs=None
+        )
+        capsys.readouterr()
+        assert self._run(flag_roots, argv) == 1
+        assert HELD in capsys.readouterr().out

@@ -12,6 +12,11 @@ from oo_ratchet.source_set import Source, SourceSelection
 
 from .gitrepo import GitRepo
 
+# The gates that read the same pyproject for their own settings and fail with
+# their own message when it is unreadable; ``oo`` reads none, so the mode lookup
+# is the only reader and reports it.
+READS_OWN_CONFIG = frozenset({"coupling", "suppressions", "layers"})
+
 # The gates whose table holds nothing but ``mode``: any other key is a typo.
 # ``coupling`` and ``layers`` validate their own tables.
 MODE_ONLY = frozenset({"oo", "suppressions"})
@@ -84,15 +89,20 @@ class GateMode:
 
     @staticmethod
     def _head(config: Config, gate: str, *, check: bool) -> Mode:
-        """Return the working tree's mode; an unreadable pyproject sets none.
+        """Return the working tree's mode.
 
-        On a ``--check``, a pyproject that is a symlink, or lies outside the
-        repository, is never trusted to set ``advise``: the run is enforced.
+        On a ``--check`` of a gate that reads no pyproject itself (``oo``), a file
+        that cannot be read or parsed is an error (``ModeError``), in every mode;
+        the other gates fail with their own message. A pyproject that is a symlink,
+        or lies outside the repository, is never trusted to set ``advise``: the
+        run is enforced.
         """
         try:
             document = GateMode._document(config, check=check)
-        except (OSError, UnicodeError, tomllib.TOMLDecodeError):
-            return Mode.ENFORCE
+        except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+            if gate in READS_OWN_CONFIG or not check:
+                return Mode.ENFORCE  # the gate reports it, or nothing is decided
+            raise ModeError(f"{config.head}: cannot read its mode: {exc}") from exc
         if document is None:
             return Mode.ENFORCE
         return GateMode._declared(document, gate)

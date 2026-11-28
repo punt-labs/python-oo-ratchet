@@ -9,10 +9,32 @@ until the build steps' tests run.
 
 ## What this document covers and what was read
 
-The document decides five things the brief left open: how a repository declares
+The document settles five things the brief left open: how a repository declares
 its target, how distance is computed, how work is grouped and ranked, how the
 command behaves, and how an optional LLM helper is called and checked. It ends
-with a build order, a test plan, failure modes and the decisions Jim must make.
+with a build order, a test plan, failure modes and the open decisions Jim must rule on.
+
+Rulings that bind this design:
+
+- The goal is one opinion: object-oriented Python built to Clean Architecture.
+  The tiers (layers first, then design smells, then file-level metrics and
+  suppressions) and the four-ring layer table are that opinion written as
+  checks. Other kinds of goal are out of scope.
+- The tool is something an agent pursues toward a target, not only a guard that
+  stops regressions. Every check, existing or new, can advise or enforce.
+- Rounds commit and never open a pull request.
+- Trades are allowed, worked from the large structure down, with a cap
+  (`trade-cap`, default 5). The stop rule is "the only fix hurts a
+  higher-priority count".
+- The command's text output and the slash command's prompt are written as
+  prompts.
+- The slash command is `/oo-ratchet:improve`, shipped in an `oo-ratchet`
+  Claude Code plugin.
+- The model helper codes directly against the OpenAI SDK through one narrow
+  port. The design does not abstract the whole API. The SDK is an optional
+  extra, `oo-ratchet[propose]`. DSPy is not used.
+- OpenAI's Decisions API is a second narrow port, used to evaluate results and
+  not by the helper at first.
 
 Read in full, in this worktree:
 
@@ -48,13 +70,18 @@ Read in full, in this worktree:
   `providers/openai.py`, and the `pyproject.toml` of `langlearn`,
   `langlearn-anki`, `langlearn-types`, `langlearn-imagegen` and
   `langlearn-tts`.
+- OpenAI's Responses API and Decisions API behaviour comes from OpenAI's
+  published documentation, including the Decisions guide at
+  https://developers.openai.com/api/docs/guides/decisions. None of it has been
+  run against the live API; the OpenAI adapters' integration test must
+  confirm it.
 - Goal-driven agent theory was consulted from general knowledge of the
   literature (goal-based agents, GPS and means-ends analysis, STRIPS, BDI,
   heuristic search), not from a file in the workspace. No page citations are
   given.
 
 Two things were executed, not just read, and their output is quoted where
-used: a search for DSPy across the Punt Labs tree (Decision 8) and a script
+used: a search for DSPy across the Punt Labs tree (Design 8) and a script
 that classified the proposed module names with this repository's own
 `LayerConfig` and `pyproject.toml` layers table (ring placement section).
 
@@ -71,6 +98,11 @@ that classified the proposed module names with this repository's own
 | Step | The cause the tool names as the next piece of work, with a reason and advice. |
 | Advise / enforce | Advise reports and never fails. Enforce exits 1 when the target is not met. |
 | Planner | The part that turns a cause into a step: advice text, and optionally a proposed patch. |
+| Round | One pass of the loop: fix one cause, check the result, and commit. |
+| Agent | A language-model coding assistant, such as Claude Code, that edits the code and runs the tool. |
+| Trade | A change that removes a higher-level gap and adds some lower-level gaps. |
+| Trade cap | The most new lower-level gaps one round may add and still be kept. Config key `trade-cap`, default 5. |
+| Helper | The optional feature in which the tool asks a model to propose a patch for one cause (Design 8). |
 | Patch | A set of whole-file replacements a model proposes for one cause. |
 | Scratch tree | A throwaway checkout of `HEAD` where a proposed patch is tried. Nothing in it reaches the real work tree unless the user asks. |
 | Ring | One of the four layers `entry`, `adapters`, `application`, `domain` (`docs/LAYERS.md`). |
@@ -83,16 +115,18 @@ that classified the proposed module names with this repository's own
 | Means-ends analysis (GPS: find the difference between state and goal, pick the biggest, apply an operator that reduces it) | The ranking picks the difference that blocks the most important target first, then the one that removes the most gaps. Each remedy is an operator chosen by the kind of difference. | GPS's recursive sub-goals ("to apply this operator first achieve its precondition"). The coding agent handles preconditions; the tool re-measures after each step instead. | `Ranking`, `Remedies` |
 | STRIPS operators (precondition, add list, delete list) | Each step states its delete list (the gap keys it must remove) and the add list it must keep empty (no new gaps). Verification checks that postcondition by measuring. | Searching over operator sequences. The effects of a code change cannot be written down in advance; they can only be measured. | `Step.clears`, `Proposals` verification |
 | BDI (beliefs, desires, intentions; keep an intention until done or failed) | Beliefs are the latest measurement, rebuilt on every call and never cached. Desires are the declared targets. The intention is the chosen cause, kept by its stable id until it is cleared or has failed three attempts. | A stored intention, deliberation cycles and multi-agent commitment. The tool stays stateless so an adopter changes no state file. The agent holds the id. | `Snapshot`, `--cause ID` |
-| Heuristic search (greedy best-first, hill climbing, A*) | Greedy best-first on a fixed priority key, and hill climbing with a strict accept test: a move is kept only if no check's count rose and the targeted check's count fell. | A*, because no admissible cost model exists for "effort to refactor". Backtracking beyond discarding a rejected patch. | `Ranking`, `Distance.dominates` |
+| Heuristic search (greedy best-first, hill climbing, A*) | Greedy best-first on a fixed priority key, and hill climbing with a strict, ordered accept test: a move is kept only if the highest level whose count changed went down and the new lower-level gaps stay within the trade cap (Design 2). | A*, because no admissible cost model exists for "effort to refactor". Backtracking beyond discarding a rejected patch. | `Ranking`, `Distance.improves` |
 
-The known weakness of hill climbing applies. A cause whose only fix raises
-another check's count (a trade) is a plateau. The design does not hide it: the
-pursue guide tells the agent to stop and ask Jim at that point, which is the
-"real design fork" the brief names.
+The known weakness of hill climbing applies. A cause whose only fix makes a
+higher-priority count worse is a plateau. The design does not hide it: the
+improve prompt tells the agent to stop and ask a person at that point, which is
+the "real design fork" the brief names. A fix that trades a higher-level gap for
+a few lower-level ones is not a plateau; the accept test allows it, up to the
+trade cap.
 
-## Decision 1: the target and how a repository declares it
+## Design 1: the target and how a repository declares it
 
-Decision. A repository declares its target in `pyproject.toml`, in one table
+Choice. A repository declares its target in `pyproject.toml`, in one table
 per check under `[tool.oo-ratchet.goal]`. The presence of a check's table is
 the declaration that the check is part of the target. Example (this
 repository's intended target):
@@ -100,6 +134,7 @@ repository's intended target):
 ```toml
 [tool.oo-ratchet.goal]
 mode = "advise"                 # default mode for every target below
+trade-cap = 5                   # most new lower-level gaps one round may add; 5 when unset
 
 [tool.oo-ratchet.goal.layers]   # layer edges, IO edges, unassigned modules
 mode = "enforce"
@@ -124,8 +159,8 @@ allow = 0
 mode = "enforce"
 allow = 19                      # the count the repo holds today
 
-[tool.oo-ratchet.goal.llm]      # optional; Decision 8
-enabled = false
+[tool.oo-ratchet.goal.llm]      # optional; Design 8. Omit it to use every default.
+enabled = false                 # forbids the model helper in this repository
 ```
 
 Keys, all validated, none guessed:
@@ -133,20 +168,25 @@ Keys, all validated, none guessed:
 | Table | Key | Type | Default | Meaning |
 |-------|-----|------|---------|---------|
 | `goal` | `mode` | `"advise"` or `"enforce"` | `"advise"` | Mode of every target that sets none. |
+| `goal` | `trade-cap` | integer, 0 or more | 5 | Most new lower-level gaps one round may add and still be kept (Design 2). 0 forbids trades. The prompt and the command's output print the configured value. |
 | each check | `mode` | same | the `goal` mode | Mode of this target. |
 | each check | `allow` | integer, 0 or more | 0 | Gaps the target tolerates. Met when the count is at most `allow`. |
 | `design` | `rules` | list of rule names | the gate-capable rules not counted by `layers` | Which design rules count. |
 | `design-advisory` | `rules` | list of rule names | every non-gate-capable rule | Which advisory rules count. |
-| `goal.llm` | see Decision 8 | | | |
+| `goal.llm` | see Design 8 | | | |
 
 Validation. A `GoalSpec.from_table` classmethod, in the same style as
 `CouplingConfig.from_table` (`coupling/config.py` lines 62-76), raises
 `GoalConfigError` for: an unknown check table, an unknown key (the message
 names the keys, as `unknown [tool.oo-ratchet.coupling] keys: [...]` does), a
-wrong type, a negative `allow`, an unknown rule name, a rule listed in two
-targets, a rule that `layers` already counts (see Decision 2), `mode =
-"enforce"` on a target holding any advisory rule (Decision 3), and no check
-table at all. `goal` exits 2 on any of them (Decision 4).
+wrong type, a negative `allow` or `trade-cap`, an unknown rule name, a rule listed in two
+targets, a rule that `layers` already counts (see Design 2), `mode =
+"enforce"` on a target holding any advisory rule (Design 3), and no check
+table at all. `goal` exits 2 on any of them (Design 4).
+
+The target is one opinion. The tiers and the four-ring layer table are fixed
+by the tool, not configured; a repository chooses only how many gaps each check
+may have, which checks enforce, and the trade cap.
 
 Why nothing existing breaks. No existing reader validates the whole
 `[tool.oo-ratchet]` table. Each reads its own sub-table:
@@ -172,9 +212,9 @@ Rejected alternatives.
   measured precision runs from 100% to 10% (`DESIGN.md` 290-310). Splitting
   into `design` and `design-advisory` makes the mode follow the precision.
 
-## Decision 2: the distance function
+## Design 2: the distance function
 
-Decision. Distance is an absolute count of gaps over the working tree, per
+Choice. Distance is an absolute count of gaps over the working tree, per
 check, with the existing tier of each gap. It is a vector of integers, not a
 score. Each check's reader returns a list of `Gap` values:
 
@@ -219,15 +259,21 @@ Rules:
 3. Baselines are ignored. A violation held in `.oo-layers-baseline.json` is
    still a gap. The baseline is the guard (the ratchet), the target is the
    destination; this repository's layers baseline is empty, so the difference
-   shows only in adopters. Decision 4 in the list for Jim asks whether to keep
+   shows only in adopters. Open decision 4 asks whether to keep
    this.
 4. A file the scanners cannot parse is not a gap. `goal` exits 2 and lists the
    files, as `design` does ("rather than presenting an incomplete scan as an
    improvement", `DESIGN.md` 275-277).
-5. Comparing two distances for "did it fall" uses dominance, not a sum and not
-   a lexicographic order: `after.dominates(before)` is true when no target's
-   count is higher and at least one is lower. A lexicographic test would
-   accept "Tier 0 down by one, Tier 1 up by fifty".
+5. Comparing two distances for "did it improve" works from the large structure
+   down to the details. `after.improves(before, trade_cap)` compares the Tier 0
+   totals, then Tier 1, then Tier 2. The first tier whose total changed must
+   have gone down. The new gaps the change added at lower tiers than that one
+   must not exceed `trade_cap` (the `trade-cap` key, default 5; 0 forbids
+   trades). A change may therefore trade a big problem for a few small ones,
+   never the reverse. The cap stops one Tier 0 gap being traded for fifty
+   Tier 1 gaps, which a bare lexicographic test would accept. When no tier's
+   total changed, the change does not improve. A sum is never used. A kept
+   trade is named in the commit message and in the session summary.
 
 Rejected alternatives.
 
@@ -238,7 +284,7 @@ Rejected alternatives.
 - Distance as change from the baseline or the merge base. That is what the
   ratchets and `--shadow-check` already report. A goal is absolute.
 - Counting magnitude (how far over a limit a metric is). It is used only to
-  break ties in ranking (Decision 6), never in distance, so distance is zero
+  break ties in ranking (Design 6), never in distance, so distance is zero
   exactly when the target is met.
 - One shared gap list for the design check's keys and layers edges merged by
   matching names. A design `layer-import` key names an imported symbol and a
@@ -251,9 +297,9 @@ Tier ownership. The Tier 0 set lives today in `KeyChanges.TIER0`
 `Rules.TIER0` beside `Rules.GATE_CAPABLE` (`core/domain/findings.py` line 70)
 and makes `KeyChanges` read it. One source of truth.
 
-## Decision 3: advise and enforce
+## Design 3: advise and enforce
 
-Decision. One `Mode` value (`ADVISE`, `ENFORCE`) is defined once, in the domain
+Choice. One `Mode` value (`ADVISE`, `ENFORCE`) is defined once, in the domain
 ring, and every goal target carries one. Resolution: the target's `mode`, else
 the `goal` table's `mode`, else `advise`.
 
@@ -278,12 +324,13 @@ fail a build on a rule that is wrong more than a third of the time. `layers`,
 Answer to the open product question. Enforce is per target, as above. A
 repository can enforce `layers` while advising on everything else.
 
-What this does not do. The four existing gates (`oo`, `coupling`,
-`suppressions`, `layers`) still enforce only; `design` advises unless
-`--shadow-check --enforce`. The brief's rule, "every check can advise or
-enforce", is met inside goal mode here. Giving the existing commands their own
-`mode` key is a separate change because it alters the exit behaviour adopters'
-CI relies on; Decision 14 in the list asks Jim.
+The existing commands. Jim ruled that every check, existing or new, can advise
+or enforce. Inside goal mode that holds from Unit 1. The four existing gates
+(`oo`, `coupling`, `suppressions`, `layers`) get their own advise mode as a
+separate build unit (Unit 13). It adds a `mode` key to each gate's own table,
+defaulting to today's `enforce`, so no adopter's exit code moves until the
+adopter sets `mode = "advise"`. `design` already advises unless
+`--shadow-check --enforce`. Open decision 14 records the recommendation.
 
 Rejected alternatives.
 
@@ -298,9 +345,9 @@ Rejected alternatives.
   invites a command line that disagrees with the reviewed file. It can be added
   later at the cost of one flag.
 
-## Decision 4: command line and exit codes
+## Design 4: command line and exit codes
 
-Decision. A sixth gate name, `goal`, in the `GATES` dictionary
+Choice. A sixth gate name, `goal`, in the `GATES` dictionary
 (`gates.py` 13-19) and in `Dispatcher.USAGE` (`__main__.py` 24-27). That gives
 it the existing diagnostic log and the `oo-ratchet.cli.goal` usage event for
 free, because `Usage` declares one event per `GATES` key (`usage.py` 73-83).
@@ -308,20 +355,23 @@ The command is built on the shared `GateSpec` and `GateCommand`
 (`gate_options.py` 88, 192), as the other gates are.
 
 ```text
-oo-ratchet goal [SRC ...] [--namespace NS]            # report: distance and next step
-    [--json]                                          # one JSON value on stdout
-    [--all]                                           # list every cause, not the top 5
-    [--cause ID]                                      # status and advice for one cause
-    [--propose [--apply] [--dry-run-prompt]]          # Decision 8
-    [--guide]                                         # print the pursue instructions
+oo-ratchet goal [SRC ...] [--namespace NS]   # report: distance and the next fixes, as a prompt
+    [--next N]                               # how many fixes to list (default 3)
+    [--json]                                 # one JSON value on stdout
+    [--all]                                  # list every cause
+    [--cause ID]                             # status and advice for one cause
+    [--summary --since SHA]                  # how the code moved since a commit
+    [--propose [--apply] [--dry-run-prompt]] # Design 8
+    [--guide]                                # print the slash command's prompt
 ```
 
-`--propose` and `--guide` are actions (mutually exclusive); the rest are
-modifiers. `--apply` and `--dry-run-prompt` need `--propose`; the existing
-`Needs` rule type states that (`gate_options.py` 71-86). Six new fields join
-`GateOptions` (`propose`, `guide`, `apply`, `dry_run_prompt`, `all`, `cause`),
-taking it from 21 to 27 fields. That growth is the price of the repo's
-"one option set" decision (`docs/clean-architecture-plan.md` 412-418).
+`--summary`, `--propose` and `--guide` are actions (mutually exclusive); the
+rest are modifiers. `--since` needs `--summary`; `--apply` and
+`--dry-run-prompt` need `--propose`; the existing `Needs` rule type states that
+(`gate_options.py` 71-86). Nine new fields join `GateOptions` (`propose`,
+`guide`, `apply`, `dry_run_prompt`, `all`, `cause`, `next`, `summary` and
+`since`), taking it from 21 to 30 fields. That growth is the price of the
+repo's "one option set" decision (`docs/clean-architecture-plan.md` 412-418).
 
 Exit codes, for the report:
 
@@ -338,47 +388,77 @@ question was answered and the answer is no". A crash or an unanswerable
 question must not look the same, because an agent loops on exit 1. This
 matches the design check, which exits 2 for invalid input or configuration
 (`design/output.py` 33-52). It differs from the other gates, which exit 1
-with `FAIL:` for a bad config (`docs/CONFIGURING.md` 118-122). An unexpected
-exception still ends in a traceback and Python's exit 1, as for every gate
-today (`__main__.py` 57-65); `--json` consumers treat missing JSON as an error.
+with `FAIL:` for a bad config (`docs/CONFIGURING.md` 118-122). The `goal`
+entry catches any unexpected exception, logs it at ERROR with its traceback to
+the diagnostic log, prints a one-line message on stderr (and the `{"error":
+...}` object under `--json`), and exits 2. The other gates still end an
+unexpected exception in Python's traceback and exit 1 (`__main__.py` 57-65);
+`goal` differs because an agent loops on exit 1.
 
 For `--propose`: 0 means a verified patch was produced, 1 means no patch
 passed verification, 2 means the request was invalid (dirty tree, key variable
-unset, LLM not enabled, unknown provider, verification commands fail on the
-unpatched tree).
+unset, helper disabled by `enabled = false`, the `oo-ratchet[propose]` extra not
+installed, verification commands fail on the unpatched tree).
 
-Text output (the golden form; `next` is always shown, listed causes are the
-top 5 unless `--all`):
+Text output. An agent reads this text, so it is written as a prompt, not a
+table. It states the goal, says where things stand in plain sentences, lists
+the next fixes in order with a reason for each, and gives the steps and stop
+rules. Every number and cause id appears in the text. The code is first
+described by how far it is from the target; "met" is the rare end state, shown
+only when it is true. This is the golden form for a fixture, not a measurement
+of any repository. `--next N` sets how many fixes are listed (default 3);
+`--all` lists every cause.
 
 ```text
-goal: NOT MET (distance 9; tier 0: 3, tier 1: 4, tier 2: 2)
-  layers            enforce   allow 0   count 3   excess 3   NOT MET
-  design            enforce   allow 0   count 2   excess 2   NOT MET
-  design-advisory   advise    allow 0   count 2   excess 2   NOT MET
-  oo                enforce   allow 0   count 2   excess 2   NOT MET
-  coupling          enforce   allow 0   count 0   excess 0   met
-  suppressions      enforce   allow 19  count 19  excess 0   met
-next: layers:edge:oo_ratchet.source_set  (tier 0, clears 3, touches 3 modules)
-  why: 3 domain modules import oo_ratchet.source_set, an adapters module
-  advice: move what they use behind a Protocol in the application ring and
-          implement it in an adapter; see docs/LAYERS.md
-other causes: 4 (--all lists them)
+Goal: bring this Python package to the target declared in the
+[tool.oo-ratchet.goal] tables of pyproject.toml. A "gap" is one problem a
+check found. The target says how many gaps each check may have.
+
+Where you are: 9 gaps remain (tier 0: 3, tier 1: 4, tier 2: 2). The layers
+check has 3 and the design check has 2; both are enforced. Two advisory design
+findings and 2 file metrics are also over their limits. Suppressions are at 19
+of 19 allowed, which is fine.
+
+Fix these next, in this order:
+1. Three domain modules import oo_ratchet.source_set, an adapters module.
+   Move what they use behind a Protocol in the application ring and
+   implement it in an adapter. Clears 3 gaps in 3 modules.
+   (cause: layers:edge:oo_ratchet.source_set)
+2. oo_ratchet/layers/scan.py is over a size limit. Split it by what it
+   does. Clears 1 gap.
+   (cause: design:size-cap:oo_ratchet.layers.scan)
+3. oo_ratchet/gate_options.py has an entry function that is too complex.
+   Move the branching into a class. Clears 1 gap.
+   (cause: design:thick-entry:oo_ratchet.gate_options)
+2 more causes are not shown; run with --all to list them.
+
+Work on number 1. When it is done, run the repository's checks and run this
+command again. Work from the large structure down to the details. Keep the
+change if the highest level whose count changed went down, and it added no
+more new gaps at lower levels than the trade cap (5 here); if it traded, say
+so in the commit message. Do not open a pull request. Stop and ask a person
+if the same fix fails three times, or if the only fix makes a higher-priority
+count worse.
 ```
 
-JSON output (one object, keys sorted, byte-identical across runs on the same
-tree):
+The trade cap in the text is the configured `trade-cap`, not a literal 5. When
+the goal is met the text says so in one sentence and lists no fixes.
+
+JSON output, for programs (one object, keys sorted, byte-identical across runs
+on the same tree). It carries the same facts as the text:
 
 ```json
 {
   "version": 1,
   "met": false,
+  "trade_cap": 5,
   "distance": {"total": 9, "tiers": {"0": 3, "1": 4, "2": 2}},
   "targets": [
     {"check": "layers", "mode": "enforce", "allow": 0, "count": 3,
      "excess": 3, "met": false}
   ],
-  "next": {"id": "layers:edge:oo_ratchet.source_set", "check": "layers",
-           "tier": 0, "clears": 3, "modules": 3, "why": "...", "advice": "..."},
+  "next": [{"id": "layers:edge:oo_ratchet.source_set", "check": "layers",
+            "tier": 0, "clears": 3, "modules": 3, "why": "...", "advice": "..."}],
   "causes": [{"id": "...", "gaps": [{"rule": "layer-edge", "module": "...",
               "symbol": "..."}]}]
 }
@@ -390,55 +470,143 @@ and stderr only.
 
 Rejected alternatives.
 
-- `oo-ratchet goal status` and `oo-ratchet goal pursue` (noun, verb). The
+- `oo-ratchet goal show` and `oo-ratchet goal improve` (noun, verb). The
   standard prefers noun-verb (CLI-2), but every existing command here is
-  `oo-ratchet <gate>`, and a pursue verb would be a command that edits code.
+  `oo-ratchet <gate>`, and an improve verb would be a command that edits code.
   The standard also requires Jim to approve the command map (CLI-4); this is
-  Decision 6 in the list.
+  open decision 6.
 - Exit 1 for crash and unmet alike. See above.
+- A table as the default text. An agent has to turn a table into a plan; the
+  prompt form hands it the plan.
 - Printing the whole cause list by default. With hundreds of gaps this is the
   noise the brief wants to remove ("an agent does not have to choose among
   hundreds of findings").
 
-## Decision 5: the pursue command
+## Design 5: the improve command and the session summary
 
-Decision. `/pursue` is a Claude Code slash command whose instructions live in
-the tool, not in the adopter's repository. The package ships the instructions
-as a data file, `src/oo_ratchet/goal/pursue.md`, and `oo-ratchet goal --guide`
-prints it. This repository's `.claude/commands/pursue.md` is a stub of three
-lines: run `oo-ratchet goal --guide` and follow it. The instructions therefore
-change with the installed version and cannot drift from the command's flags.
+Choice. `/oo-ratchet:improve` is a Claude Code slash command. It ships in an
+`oo-ratchet` Claude Code plugin, because the team's plugin and naming standards
+give every command the plugin's name as a prefix and allow no unprefixed
+commands. The plugin is a thin wrapper. Its instructions are written by the
+tool, not by the adopter's repository: the package ships them as a data file,
+`src/oo_ratchet/goal/improve.md`, and `oo-ratchet goal --guide` prints it. The
+command file in the plugin tells the agent to run `oo-ratchet goal --guide` and
+follow it, so the instructions change with the installed version and cannot
+drift from the command's flags. A new build unit creates the plugin (Unit 7).
 
-The instructions the guide holds, in order:
+The command takes `--rounds N`, a cap on how many causes get worked. The agent
+keeps its own budget; the command adds the cap and the record. If `N` is not
+given the agent asks the person how many rounds.
 
-1. Run `oo-ratchet goal <src> --json`. If `met` is true, stop and say so.
-2. Take `next`. Remember its `id`: that is the intention. Keep working on it
-   until `oo-ratchet goal --cause <id> --json` reports `cleared` (the cause no
-   longer exists) or three attempts have failed.
-3. Make the change the advice describes. If the repository enabled the LLM
-   helper, `--propose` may supply a verified patch; review it, then `--apply`.
-4. Run the repository's own checks. Run `goal` again. Keep the change only if no
-   target's count rose. Otherwise revert it.
-5. Commit one cause per commit. Repeat from 1.
-6. Stop and ask a person only at a real design fork: the cause failed three
-   attempts, the only fix raises another check's count (a trade), or the
+The prompt. It is written to stand alone: an agent that has seen nothing else
+should be able to follow it. The text `goal --guide` prints:
+
+```text
+You are a coding agent improving the architecture and design of a
+Python package, one fix at a time, using the oo-ratchet tool.
+
+GOAL
+Move the package toward the target declared in the [tool.oo-ratchet.goal]
+tables of its pyproject.toml. A target says, for each check, how many
+problems ("gaps") are allowed. Reaching it completely is rare. Ending the
+session with the code measurably closer to it is a good result.
+
+BUDGET
+Work for at most N rounds. N is given to you; if it is not, ask the person
+how many. One round fixes one cause and ends in one commit.
+
+EACH ROUND
+1. Run: oo-ratchet goal SOURCE_DIR --next 3
+   It prints where the code stands and the next fixes in order. Take the
+   first one.
+2. Make the change its advice describes, and only that change.
+3. Run the repository's own checks, then run the goal command again.
+4. Decide whether to keep the change. Compare the counts from the highest
+   level (Tier 0) down to the lowest (Tier 2). The first level whose count
+   changed must have gone down. A change may add new gaps at lower levels,
+   up to the trade cap that the goal command reports (5 unless the
+   repository sets another number); more than that, revert it.
+5. If you keep it, commit it. Say in the message which cause you fixed and,
+   if the change traded one problem for others, what it traded.
+   If you do not keep it, revert it and try another way. Give up on a cause
+   after three tries.
+6. Start the next round.
+
+RULES
+- Work from the large structure to the details.
+- Never edit the [tool.oo-ratchet.goal] tables, a baseline file, or an audit
+  file to reach the target.
+- Never add a suppression comment to hide a finding.
+- Never open a pull request during the session.
+
+STOP AND ASK A PERSON WHEN
+- the same cause has failed three times,
+- the only fix makes a higher-priority count worse, or
+- the target itself looks wrong.
+
+IF A COMMAND FAILS
+oo-ratchet exits 2 when it could not answer (bad config, a file that does
+not parse). Read its message and fix that problem. Do not guess.
+
+WHEN YOU STOP, REPLY WITH
+- Why you stopped: target met, rounds used up, or a person is needed (and
+  what you need).
+- A table with one row per round: the cause, kept or reverted, and the
+  counts by level after the round. oo-ratchet goal --summary --since START
+  prints it from git.
+- The net change from the first round to the last.
+- Each trade you made and what it exchanged.
+```
+
+The loop, in order:
+
+1. Run `oo-ratchet goal <src> --next 3`. If the goal is met, stop and say so.
+2. Take the first fix. Remember its cause id: that is the intention. Keep
+   working on it until `oo-ratchet goal --cause <id>` reports it cleared (the
+   cause no longer exists) or three attempts have failed.
+3. Make the change the advice describes. If the helper is available,
+   `--propose` may supply a verified patch (Design 8); review it, then
+   `--apply`.
+4. Run the repository's own checks. Run `goal` again. Apply the accept test of
+   Design 2: the first tier whose total changed went down, and the new
+   lower-tier gaps are within the trade cap. Otherwise revert.
+5. Commit one cause per commit, naming any trade. Never open a pull request: a
+   pull request costs too much time inside the loop. A person can open one
+   pull request after the loop stops, from the session's commits.
+6. Repeat until the target is met, the rounds are used up, or a person is
+   needed. Stop and ask a person only at a real design fork: the cause failed
+   three attempts, the only fix makes a higher-priority count worse, or the
    target itself looks wrong. Never edit `[tool.oo-ratchet.goal]`, a baseline
    or an audit file to reach the target.
 
+The loop ends in one of three ways, and the summary names which: the target was
+met, the rounds were used up, or a person was needed.
+
+The session summary. At the end the tool prints how the code moved: the counts
+per check and tier after each round, which cause was worked and whether the
+change was kept, the net change, and any trades. The source is git, because
+the design has no state file. `oo-ratchet goal --summary --since SHA` measures
+the tree at the starting commit and at each later commit in a scratch checkout
+(the same mechanism as the design check's shadow scan). Each round is one
+commit, so the table can be checked against history and the agent cannot
+misreport a count. Alternatives: counts the agent carries itself, which trusts
+the agent, or a log the tool writes, which breaks the no-state-file rule
+(open decision 17).
+
 Rejected alternatives.
 
-- A plugin or a skill package. This repository ships a PyPI command line, not a
-  plugin; a plugin needs its own distribution and version.
+- A per-repository stub command (`.claude/commands/improve.md` in each
+  adopter). It carries no plugin prefix, so it breaks the naming standard, and
+  every adopter must install and update it.
 - An MCP tool. Projection rules (`cli.md` CLI-9) are about product
-  capabilities; "pursue" is an instruction to an agent, not a capability.
+  capabilities; "improve" is an instruction to an agent, not a capability.
 - Writing the instructions into each adopter's `CLAUDE.md`. The standard
   forbids a tool managing text inside `CLAUDE.md` (`tool-enable-disable.md`
-  2.1). A future `enable` verb could deposit the stub; that is out of scope
-  here.
+  2.1).
 
-## Decision 6: causes and the next-step ranking
+## Design 6: causes and the next-step ranking
 
-Decision. Gaps are grouped into causes by fixed rules and ranked by a fixed key.
+Choice. Gaps are grouped into causes by fixed rules and ranked by a fixed key.
 No model takes part, so the output is deterministic and testable. Identity is
 derived from gap keys, never from line numbers, so an id survives edits that do
 not change the cause.
@@ -486,9 +654,9 @@ Rejected alternatives.
   evidence from the worked example.
 - A persisted plan. It adds a state file and goes stale on the first edit.
 
-## Decision 7: the planner Protocol
+## Design 7: the planner Protocol
 
-Decision. The planner is a `Protocol` in the application ring. It turns the
+Choice. The planner is a `Protocol` in the application ring. It turns the
 cause the ranking chose into a step. A model-free default and a model-backed
 implementation both satisfy it:
 
@@ -506,9 +674,9 @@ class Step:
 
 - `DefaultPlanner` (application ring): returns the step with `Remedies` advice
   and no patch. This is what runs with no configuration.
-- `ModelPlanner` (application ring): holds a `ChatModel` port, builds the prompt
+- `ModelPlanner` (application ring): holds a `TextModel` port, builds the prompt
   from the cause and the cause's files, calls the model, parses the reply into a
-  `Patch`. It contains no network code, so a fake `ChatModel` tests it.
+  `Patch`. It contains no network code, so a fake `TextModel` tests it.
 
 The ranking is not part of the planner. `Ranking` is domain logic over gaps
 and runs before any planner. The planner decides how to fix a chosen cause,
@@ -525,8 +693,13 @@ class Gauge(Protocol):
 class GaugeSet(Protocol):
     def at(self, root: Path) -> tuple[Gauge, ...]: ...   # the same gauges over another tree
 
-class ChatModel(Protocol):
-    def complete(self, request: ChatRequest) -> ChatReply: ...
+class TextModel(Protocol):
+    """The helper's whole need from a model: give it a prompt, get text back."""
+    def complete(self, prompt: str) -> str: ...      # raises ModelError
+
+class Judge(Protocol):
+    """Evaluates a result with named questions (Design 8, "Judging results")."""
+    def decide(self, text: str, questions: Sequence[Question]) -> Verdicts: ...  # raises ModelError
 
 class Scratch(Protocol):
     def write(self, files: Mapping[str, str]) -> None: ...
@@ -546,12 +719,12 @@ Rejected alternatives.
 
 - A planner that also ranks. It would let a model choose what the goal is.
 - Putting `ModelPlanner` in the adapters ring. It does no input or output once
-  `ChatModel` is a port, and the prompt and reply parsing are logic worth unit
+  `TextModel` is a port, and the prompt and reply parsing are logic worth unit
   tests in the same place as the other application code.
 - One `Planner` per check. The causes differ by check but the planner's job is
   the same; the difference is data in `Remedies` and in the prompt.
 
-## Decision 8: the LLM adapter
+## Design 8: the LLM adapter
 
 ### What the study found
 
@@ -586,7 +759,8 @@ What was found instead, and what it shows:
   `ImageProvider` Protocol. `langlearn-imagegen/pyproject.toml` lines 12-19
   depend on `openai>=1.0.0` and `httpx`; `langlearn-tts` lists `openai`.
   So the Punt Labs pattern is: Protocol, provider id, registry, SDK imported
-  lazily inside the adapter.
+  lazily inside the adapter. This design takes the Protocol and the lazy
+  import and drops the registry, because it has one provider.
 - `cryptd/internal/inference/client.go` is an OpenAI-compatible chat client
   in Go, 188 lines. Shape worth keeping: a `Message` of role and content
   (lines 22-32), `Options` of temperature and max tokens (35-41), a base URL,
@@ -597,35 +771,134 @@ What was found instead, and what it shows:
   key lives in the client struct as a plain field, and it has no retry or
   logging, which Python code here must add under the logging standard.
 
-### Decision: plain HTTP, behind a provider-neutral Protocol
+### Choice: the OpenAI SDK, behind two narrow ports
 
-Decision. `ChatModel` is the provider-neutral Protocol. The first
-implementation, `OpenAiChat`, speaks OpenAI's chat completions endpoint
-(`POST {base}/v1/chat/completions`) with the standard library's
-`http.client.HTTPSConnection`. A small registry maps a provider name to a
-factory, as in `langlearn-imagegen`; only `"openai"` exists. An unknown name is
-a config error (exit 2).
+Choice. The helper codes directly against the OpenAI Python SDK, in one adapter
+per port, and does not abstract the whole API. Layers and Clean Architecture
+hold. The application ring owns two small Protocols that hold only what the
+tool needs:
 
-| Option | Dependency weight | Determinism | Testability | Offline | Verdict |
-|--------|-------------------|-------------|-------------|---------|---------|
-| Plain HTTP (`http.client`) | none; the project has one dependency, `punt-observe` (`pyproject.toml` line 9) | full control of request and retry; model output still varies, so temperature 0 and a recorded `seed` | a local loopback test server stands in for the API | no network unless `--propose` | chosen |
-| OpenAI SDK | adds `openai` and its tree (httpx, pydantic, anyio and more) to every adopter's dev environment, where version clashes are likely | SDK retries are hidden behaviour | fake the client class | same | rejected for now; fits as an optional extra later, with the lazy import `langlearn-imagegen` uses |
-| DSPy | a large tree (an LLM routing layer and more), for prompt compilation and optimisation | optimisation is nondeterministic by design | hard | needs an LM at import of programs | rejected: not used anywhere in the workspace, and this task needs one fixed prompt and a strict parser, not prompt search |
+- `TextModel.complete(prompt) -> text`, for the helper. Its adapter,
+  `OpenAiText` in the adapters ring, calls the Responses API
+  (`client.responses.create`).
+- `Judge.decide(text, questions) -> Verdicts`, for evaluating results. Its
+  adapter, `OpenAiDecisions`, calls the Decisions API
+  (`client.decisions.create`). The helper does not use it at first (see
+  "Judging results").
 
-`http.client` also avoids ruff's `S310` (URL-open scheme audit), which `urllib`
-would raise; this repo counts every suppression and refuses a net increase
-(`CLAUDE.md`, "check-suppressions"), so the choice keeps the count unchanged.
-That is a prediction from the rule's description, to be confirmed by `make lint`
-in the build step.
+Everything OpenAI-specific stays in the adapters: the SDK import, request
+parameters, model profiles, retries and error mapping to `ModelError`, a domain
+error that carries a status and a short reason, never a response body. There is
+no provider registry and there are no provider-neutral chat types: a
+`ChatRequest`, `ChatReply` and message list would model an API the helper does
+not use. Another provider follows later as another adapter behind the same
+`TextModel`; nothing above the port changes.
 
-Cost to reverse: one module. Everything above `ChatModel` is unchanged if the
-adapter later wraps the SDK.
+The SDK is an optional extra, `oo-ratchet[propose]`, imported only inside the
+adapter's constructor, the lazy pattern `langlearn-imagegen` uses. The base
+install keeps its one dependency (`punt-observe`, `pyproject.toml` line 9), so
+the repositories that only run the checks do not install the SDK and its tree
+(httpx, pydantic, anyio and more). If `--propose` runs without the extra, the
+tool exits 2 with a message that names `pip install 'oo-ratchet[propose]'`.
 
-Endpoint choice. Chat completions, not OpenAI's newer Responses API: it is the
-lingua franca of OpenAI-compatible servers (`cryptd` targets llama.cpp and
-ollama with the same call), so a second provider that speaks it needs a base URL
-and no new adapter. This is a high-confidence recommendation, not a verified
-claim about every server.
+| Option | Dependency weight | Testability | Verdict |
+|--------|-------------------|-------------|---------|
+| OpenAI SDK, optional extra | none in the base install; the extra adds `openai` and its tree | fake the port in unit tests; the adapter is tested against a fake SDK client class | chosen |
+| Plain HTTP (`http.client`) | none | a loopback test server | rejected: it re-implements retries, error types and request shapes the SDK keeps current, for both endpoints |
+| DSPy | a large tree for prompt compilation and optimisation | hard; optimisation is nondeterministic by design | rejected: not used anywhere in the workspace, and the jobs here need either one fixed prompt with a strict parser (patches) or OpenAI's own Decisions API (judgments), both through the OpenAI SDK |
+
+Cost to reverse: one module per port. Everything above the ports is unchanged.
+
+Endpoint choice. OpenAI recommends its Responses API for new projects, so
+`OpenAiText` uses it. Chat Completions is the lingua franca of
+OpenAI-compatible servers such as llama.cpp and ollama (`cryptd` targets them
+with that call). A server of that kind is a second adapter behind `TextModel`,
+`OpenAiChatCompletions`, built when someone needs it; the same SDK reaches it
+through a base URL. It is not in the first build. These two points come from
+OpenAI's current documentation and have not been run against the live API; the
+adapter's integration test must confirm them.
+
+Request rules for `OpenAiText` (each is a test):
+
+1. Every request sets `store: false`. OpenAI stores Responses by default, and
+   this tool sends source code.
+2. `temperature` and `response_format` are optional per model. Some OpenAI
+   models reject them. A small `ModelProfile` table in the adapter records, per
+   model id, which parameters the model accepts. A parameter the profile does
+   not list is not sent. The default profile sends neither; the prompt demands
+   one JSON object and the parser is strict, so determinism comes from the
+   scratch-tree verification, not from sampling parameters. An unknown model
+   uses the default profile.
+3. The key is read when the request is sent and held in a private field whose
+   `repr` is masked.
+
+### Judging results (the Decisions API)
+
+Some questions are not "write this code" but a judgment with a fixed set of
+answers. OpenAI's Decisions API is built for these
+(https://developers.openai.com/api/docs/guides/decisions). It is a separate
+endpoint from the Responses API: `POST /v1/decisions`, called from the same SDK
+as `client.decisions.create(model, input, questions)`. The guide says it is
+generally available and about ten times faster than the Responses API. It
+supports one model, `gpt-6-luna`, and charges $0.10 per million input tokens
+with no charge for output.
+
+A request carries the text to judge and up to 400 named questions. Each
+question has one of three types:
+
+- `predicate`: a yes/no condition; it returns a probability from 0 to 1.
+- `choice`: picks one of the options you supply; it returns the probability of
+  each plus a confidence.
+- `score`: rates against 2 to 10 ordered levels you describe; it returns a
+  probability-weighted score plus a confidence.
+
+The helper does not use it at first. Its first use is evaluating results, after
+the helper or a person has made a change. Examples: did this change keep the
+code's behavior (predicate), is the new class's name accurate (predicate),
+which cause does a remaining finding belong to (choice), how clear is the new
+docstring (score). The guide's own advice fits: set thresholds from labeled
+examples, include an "other" choice and send those to a person, and use
+separate requests for dependent questions. The guide does not describe grading
+model output; that use is this design's inference.
+
+The `Judge` port is separate from `TextModel`: different request shape, and a
+different failure meaning (a probability, not text). Its adapter is coded
+directly against `client.decisions.create` and uses the same optional extra, so
+it adds no dependency. The setting for its model is a fixed model name,
+`gpt-6-luna`, not a tier, because the guide supports only that one. Sending a
+diff to it is egress of source code and needs the same consent as the helper
+(the API key variable and an explicit flag on that run). Whether the endpoint
+retains requests is not stated in the guide; the adapter's integration test
+confirms it before the first use is wired. DSPy has a similar experimental
+feature, and it is not needed once OpenAI offers this one.
+
+The recommended first use (open decision 16) is one yes/no check after each
+trade, "did this change keep behavior?", with an "ask a person" path when the
+probability is near 0.5.
+
+### Purpose, roles and the model setting
+
+The helper exists so that the main agent can be a cheaper, more mechanical
+model. A strong model does the planning: it works out the change for one
+cause. The cheaper agent that runs the loop does the implementing, and the
+tool's scratch checkout checks the result, which is what lets the cheaper agent
+trust it. The tool configures only the helper's model. The implementing agent
+is whichever agent runs the loop, and its model is the user's own choice.
+
+The `model` setting takes a tier (`low`, `medium`, `high`) or an exact model
+id. The tool maps each tier to a current model id in one small table in the
+domain ring (`MODEL_TIERS`), which each release updates, so the tier is the
+stable contract and a retired model name does not break a first run.
+Resolution: an exact id in config, then the environment variable
+`OO_RATCHET_MODEL`, then the default tier, `high`, because the helper is the
+strong planning model. One point is unverified: OpenAI's low, medium and high
+may be a reasoning-effort setting on one model, not a choice of model. If so,
+the design needs two independent settings, `model` and `effort`. The adapter's
+integration test must confirm which.
+
+What the helper hands the cheaper agent is a verified patch when it can produce
+one that passes the scratch checkout, and a step-by-step plan otherwise (open
+decision 19).
 
 ### What the model is asked to do
 
@@ -633,44 +906,50 @@ The model gets one cause, not the goal. The prompt holds: the cause's gaps
 (rule, module, symbol), the `Remedies` advice, the text of the files named by
 those gaps (capped, with `exclude` globs applied), the ring table, and an
 instruction to reply with one JSON object `{"files": {"<path>": "<new full
-content>"}, "summary": "<one sentence>"}` and nothing else. The request sets
-`temperature` 0 and `response_format` `json_object`. Whole-file replacement,
+content>"}, "summary": "<one sentence>"}` and nothing else. Request parameters
+follow the model's profile (see "Request rules"). Whole-file replacement,
 not a unified diff: models place diff hunks badly, and the tool can compute the
 diff itself from the old and new text.
 
-Limits (all in `[tool.oo-ratchet.goal.llm]`, all with defaults):
+Settings (all in `[tool.oo-ratchet.goal.llm]`, every one with a default, so a
+first run needs only the API key variable and `--propose`; the table itself may
+be absent):
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `enabled` | `false` | master switch; off means no call can happen |
-| `provider` | `"openai"` | registry key |
-| `model` | required when enabled | no default, because a shipped default goes stale |
+| `enabled` | `true` | `false` forbids the helper in this repository: no call can happen and `--propose` exits 2 |
+| `model` | `"high"` | a tier (`low`, `medium`, `high`) or an exact model id; see "Purpose, roles and the model setting" |
 | `api-key-env` | `"OPENAI_API_KEY"` | the name of the environment variable holding the key; the key itself is never in a file |
 | `timeout-seconds` | 60 | per request |
 | `max-prompt-bytes` | 60000 | refuse to send more |
-| `max-reply-bytes` | 1048576 | response cap, as `cryptd` |
+| `max-reply-bytes` | 1048576 | cap on the reply text the tool will parse, as `cryptd` |
 | `max-files` | 8 | files a patch may write |
 | `attempts` | 2 | calls for one cause, retrying only an unparseable reply |
 | `exclude` | `["**/.env*", "**/*.pem", "**/*.key", "**/*secret*"]` | files never sent |
 | `protected` | pyproject.toml, `.oo-*`, `.suppression-*`, `Makefile`, `.github/**` | files a patch may never write |
-| `verify` | `[]` | repository checks as argv lists, for example `[["make", "check"]]` |
+| `verify` | `[]` | repository checks as argv lists, for example `[["make", "check"]]`; run with a scrubbed environment (see the verification loop) |
 
 The base URL is not a repository setting. It is read from the environment
-variable `OO_RATCHET_LLM_BASE_URL`, default `https://api.openai.com`. A setting
-in a repository file could be changed by a pull request to send the API key and
-the source to another host; an environment variable is the user's own.
+variable `OO_RATCHET_LLM_BASE_URL`, default `https://api.openai.com`, and the
+adapter always passes it to the SDK explicitly. A setting in a repository file
+could be changed by a pull request to send the API key and the source to
+another host; an environment variable is the user's own.
 
-### Opt-in, egress and the three consents
+### Opt-in and egress: two steps
 
-No source leaves the machine unless all three hold:
+No source leaves the machine unless both hold:
 
-1. `[tool.oo-ratchet.goal.llm] enabled = true` in the repository;
-2. the user (or the agent) passes `--propose` on that run;
-3. the key variable named by `api-key-env` is set in the environment.
+1. the key variable named by `api-key-env` (`OPENAI_API_KEY` by default) is set
+   in the environment;
+2. the user (or the agent) passes `--propose` on that run.
+
+There is no per-repository switch to turn on. A repository that wants to forbid
+the helper sets `enabled = false`, and `--propose` then exits 2 before any
+network use. The base URL comes only from the environment. A plain `goal` run
+never opens a socket.
 
 `oo-ratchet goal --propose --dry-run-prompt` prints the exact request body and
-its byte count and sends nothing, so the user sees what would leave. A plain
-`goal` run never opens a socket.
+its byte count and sends nothing, so the user sees what would leave.
 
 ### The verification loop (fails closed)
 
@@ -682,14 +961,17 @@ its byte count and sends nothing, so the user sees what would leave. A plain
    temporary directory, removed afterwards (the shadow check already does this
    for its base scan, `DESIGN.md` 237-239).
 3. Measure the baseline distance in the scratch tree with `GaugeSet.at(root)`.
-   Run every `verify` command there. If any fails on the unpatched tree, refuse
-   (exit 2): a failure afterwards could not be attributed.
+   Run every `verify` command there with a scrubbed environment. If any fails
+   on the unpatched tree, refuse (exit 2): a failure afterwards could not be
+   attributed.
 4. Call the planner. Reject at once, without writing, a patch that names a
    path outside the repository, a protected path, more than `max-files` files,
    a non-UTF-8 reply, or a deletion of a test file.
 5. Write the files into the scratch tree. Measure again.
 6. Accept only if all hold: the cause's own gaps are gone from the cause's check;
-   `after.dominates(before)` (no target's count rose); no per-file OO or coupling
+   `after.improves(before, trade_cap)` (the accept test of Design 2: the first
+   tier whose total changed went down, and the new lower-tier gaps are within
+   the trade cap); no per-file OO or coupling
    metric of a touched file got worse (the shadow comparison,
    `design/comparison.py` 12-47, over the scratch tree and `HEAD`); and every
    `verify` command exits 0.
@@ -703,6 +985,18 @@ Every unexpected condition (HTTP error, timeout, oversize reply, invalid JSON,
 a scratch-tree failure, a timed-out command) is a rejection with a named reason,
 never an accepted patch.
 
+Scrubbed environment for `verify` commands. The `verify` argv lists come from
+repository config, so a pull request can add one. The tool runs each command
+with an environment built from an allowlist, never a copy of its own: `PATH`,
+`HOME`, `LANG`, `LC_*`, `TERM`, `TMPDIR` (set to the scratch directory),
+`VIRTUAL_ENV` and `UV_*`. The API key variable, `OO_RATCHET_LLM_BASE_URL`,
+`OO_RATCHET_MODEL` and every other variable are absent, so a command added by a
+pull request cannot read the key from its environment. A test sets a sentinel
+key, runs a `verify` command that prints its environment, and asserts the
+sentinel is absent. A `verify` command still runs arbitrary repository code on
+the user's machine, with the same trust as `make check`; the scrub closes the
+key, not the machine.
+
 ### Logging and telemetry
 
 Logging follows `logging.md` and `python-logging.md`. The module logger is
@@ -711,7 +1005,7 @@ the existing `DiagnosticLog` and `punt-observe`.
 
 | Standard | What the adapter does |
 |----------|-----------------------|
-| LOG-2: never log prompts, source, keys | Logs counts and sizes only: provider, model name, prompt bytes, files named, reply bytes, status code. The prompt, the file text and the reply text are never passed to a logger. |
+| LOG-2: never log prompts, source, keys | Logs counts and sizes only: provider, model name, prompt bytes, files named, reply bytes, status code, and the `store: false` setting. The prompt, the file text and the reply text are never passed to a logger. |
 | LOG-3, LOG-13: decisions and boundary crosses, symmetric outcomes | One INFO line per call at the boundary ("Asked openai for a patch for 1 cause: 4 files, 18432 bytes") and one for the result ("Proposal accepted" or "Proposal rejected: distance-rose"). |
 | LOG-14: escape untrusted values | Provider error text is logged with `%r` after taking only the status and the `error.type` token; the body is never logged. An OpenAI 401 body can echo a partial key, so the body is not trusted. |
 | LOG-15: security events at WARNING | A refused protected path, a key variable that is unset, and a patch that names a path outside the repository log at WARNING with the reason kind only. |
@@ -754,27 +1048,31 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 |--------|------|-------|
 | `core/domain/goalspec.py` | domain | `GoalSpec`, `Target`, `Mode`, `LlmSpec`, `GoalConfigError`, `GoalSpec.from_table` |
 | `core/domain/gaps.py` | domain | `Gap`, `GapKey` |
-| `core/domain/distance.py` | domain | `Distance`, `dominates`, `met`, tier totals |
+| `core/domain/distance.py` | domain | `Distance`, `improves(before, trade_cap)`, `met`, tier totals |
 | `core/domain/causes.py` | domain | `Cause`, `Causes.group` (the grouping table) |
 | `core/domain/ranking.py` | domain | `Ranking`, the ranking key |
 | `core/domain/remedies.py` | domain | `Remedies`, the rule to advice table |
 | `core/domain/patches.py` | domain | `Patch`, `PatchLimits`, `PatchRefusal` (path and size rules) |
-| `core/domain/chat.py` | domain | `ChatMessage`, `ChatRequest`, `ChatReply`, `ChatError` |
-| `core/application/goalports.py` | application | the Protocols in Decision 7 |
+| `core/domain/modelerror.py` | domain | `ModelError` (status and short reason, never a body) |
+| `core/domain/judgments.py` | domain | `Question` (`predicate`, `choice`, `score`), `Verdicts` |
+| `core/domain/modeltiers.py` | domain | `MODEL_TIERS`, the tier to model id table updated each release; `ModelChoice` resolution |
+| `core/application/goalports.py` | application | the Protocols in Design 7 |
 | `core/application/goalcheck.py` | application | `GoalCheck`: gauges to `Snapshot`; `--cause` status |
 | `core/application/goalplanner.py` | application | `Planner`, `Step`, `DefaultPlanner` |
-| `core/application/prompts.py` | application | `Prompt`: builds a `ChatRequest` and its byte count |
-| `core/application/modelplanner.py` | application | `ModelPlanner` over `ChatModel` |
+| `core/application/prompts.py` | application | `Prompt`: builds the prompt text and its byte count |
+| `core/application/modelplanner.py` | application | `ModelPlanner` over `TextModel` |
 | `core/application/proposals.py` | application | `Proposals`: the verification loop |
 | `core/adapters/goalsettings.py` | adapters | reads `[tool.oo-ratchet.goal]` through `PyprojectConfig` into `GoalSpec` |
 | `core/adapters/goalview.py` | adapters | `GoalView`: text and JSON rendering |
-| `core/adapters/openaichat.py` | adapters | `OpenAiChat`, the provider registry |
+| `core/adapters/openaitext.py` | adapters | `OpenAiText`: `TextModel` over the OpenAI SDK's Responses API, `ModelProfile` |
+| `core/adapters/openaidecisions.py` | adapters | `OpenAiDecisions`: `Judge` over `client.decisions.create` |
+| `core/adapters/envscrub.py` | adapters | the allowlist environment for `verify` commands |
 | `core/adapters/scratchtree.py` | adapters | `GitScratchTree`, command runner with timeout and process-group kill |
 | `core/adapters/goalevents.py` | adapters | `EventSink` over `punt_observe.telemetry` |
 | `goal/__init__.py` | entry | empty package marker |
 | `goal/cli.py` | entry | `SPEC`, `GoalRun`, `main` (matches `oo_ratchet.*.cli`) |
 | `goal/gateinput.py` | adapters | the four gauge classes over the existing scanners (matches `oo_ratchet.*.gateinput`) |
-| `goal/pursue.md` | data | the guide text |
+| `goal/improve.md` | data | the slash command's prompt, printed by `goal --guide` |
 
 Why the gauges are in `goal/`, not `core/`: they call `design.scan`,
 `layers.scan` and the gate inputs, and `core` may not import `design`
@@ -783,23 +1081,25 @@ plays this role for its gate (`coupling/gateinput.py`); `goal/gateinput.py`
 follows that pattern.
 
 Edits to existing modules: `gates.py` (one entry), `__main__.py` (usage text),
-`gate_options.py` (six fields and the goal `GateSpec`), `usage.py` (accept extra
+`gate_options.py` (nine fields and the goal `GateSpec`), `usage.py` (accept extra
 schemas), `core/domain/findings.py` and `design/shadow_keys.py` (move `TIER0`),
-`pyproject.toml` (one row, `"oo_ratchet.goal"`, in `entry`, plus this
-repository's own goal tables). Nothing else.
+`pyproject.toml` (one row, `"oo_ratchet.goal"`, in `entry`; the optional
+extra `propose = ["openai"]` under `[project.optional-dependencies]`; plus
+this repository's own goal tables). The plugin directory is new and holds no
+Python. Nothing else.
 
 Executed check. I classified the proposed module names with `LayerConfig` built
 from this repository's `pyproject.toml` layers table (the `LayerConfig` class,
 `core/domain/layer_config.py`). Result, for the final names in the table
-above: all 19 `core/` modules landed in the ring named (8 domain, 6
-application, 5 adapters, 0 mismatches), `oo_ratchet.goal.cli` is `entry`,
+above: all 23 `core/` modules landed in the ring named (10 domain, 6
+application, 7 adapters, 0 mismatches), `oo_ratchet.goal.cli` is `entry`,
 `oo_ratchet.goal.gateinput` is `adapters`, and `oo_ratchet.goal` and
 `oo_ratchet.goal.guide` match no ring (`None`). That is why one `entry` row,
-`"oo_ratchet.goal"`, is added to the table, and why the guide is a data file,
+`"oo_ratchet.goal"`, is added to the table, and why the prompt is a data file,
 not a Python module. The same run showed the trap the naming avoids:
 `oo_ratchet.core.domain.report` classifies as `adapters` and
 `oo_ratchet.core.domain.apply` as `application`, because the outer-ring
-patterns win. Build step 1 repeats the classification as a test.
+patterns win. Unit 1b repeats the classification as a test.
 
 Dependency direction. Domain imports only domain. Application imports domain
 (and itself). Adapters import application and domain, and
@@ -808,22 +1108,22 @@ Dependency direction. Domain imports only domain. Application imports domain
 scorers) or adapters (`coupling.gateinput`): all inward or sideways within the
 adapters ring, which `DESIGN.md` 135-139 treats as allowed. Entry wires
 everything. HTTP, subprocess, `git` and file writes appear only in
-`openaichat.py`, `scratchtree.py`, `goalsettings.py` and `goalevents.py`,
-all adapters, so the domain-purity edges stay at zero.
+`openaitext.py`, `openaidecisions.py`, `envscrub.py`, `scratchtree.py`,
+`goalsettings.py` and `goalevents.py`, all adapters, so the domain-purity edges stay at zero.
 
 OO targets. Data is frozen slotted dataclasses (no `__init__` to declare);
 behaviour classes use `__new__` with private, class-level-annotated fields
-(`Planner` implementations, `Proposals`, `GoalCheck`, `OpenAiChat`,
+(`Planner` implementations, `Proposals`, `GoalCheck`, `OpenAiText`, `OpenAiDecisions`,
 `GitScratchTree`, `GoalView`, the gauges). Every module starts with
 `from __future__ import annotations`. Modules stay well under 400 code lines;
 the largest, `goal/gateinput.py` with four gauges, is estimated at 250. No
 public attribute assignment: results are returned, not stored. `thick-entry`
-(complexity at most 4): `GoalRun.run` routes among three actions, report,
-propose and guide, and each does its work in a class built by the wiring, so its
-complexity is 3. Each new class name is unique, so `SINGLE_OWNER` style tests
-need no change; build step 1 adds the new names to that test's list.
+(complexity at most 4): `GoalRun.run` routes among four actions, report,
+summary, propose and guide, and each does its work in a class built by the
+wiring, so its complexity is 4. Each new class name is unique, so `SINGLE_OWNER` style tests
+need no change; Unit 1b adds the new names to that test's list.
 
-Existing limits on the design. `GateOptions` grows to 27 fields. That is a
+Existing limits on the design. `GateOptions` grows to 30 fields. That is a
 data record, so the OO metrics do not charge it, but `envied-data` could flag it
 if several functions read many of its fields together. If it does, the fix is a
 second options record for goal; the cost is one module.
@@ -835,16 +1135,22 @@ notice, with its test, and independent units run in parallel worktrees. Every
 unit has a time box (60 minutes for T3, 180 for T2) and its first commit within
 30 minutes.
 
-Unit 1, the first commit, is the one step everything else waits for. It takes
-under an hour.
+Unit 1, the first commit, is the one step everything else waits for. The
+workflow allows a gating step at most an hour, so Unit 1 is cut to the smallest
+slice a user would notice, and the rest of what was once in it runs in
+parallel as Unit 1b. If Unit 1 has no commit at 30 minutes, the mission stops it
+and respawns it narrower (for example, the `goal` gate and exit codes first,
+the prompt-form text second).
 
 | Unit | What the user sees | Test first (fails on `main`) |
 |------|--------------------|------------------------------|
-| 1 | `oo-ratchet goal src/oo_ratchet/` prints `goal: met` for the `layers` target and exits 0; on a fixture package with two forbidden imports it prints the distance, exits 0 in advise mode, 1 in enforce mode and 2 on an unknown key. This repository's `pyproject.toml` gains `[tool.oo-ratchet.goal.layers]`. | On `main`, `oo-ratchet goal ...` prints `unknown gate 'goal'` and exits 2. The test runs the real entry point `oo_ratchet.__main__.main(["goal", ...])` and a subprocess `uv run oo-ratchet goal`, and compares text and JSON with golden files. The same unit adds the ring-classification test of the module names. |
+| 1 (60 minutes) | `oo-ratchet goal src/oo_ratchet/` for the `layers` target prints the goal sentence and "Where you are" (how many gaps, or that the target is met) in prompt form and exits 0; on a fixture package with two forbidden imports it exits 0 in advise mode, 1 in enforce mode and 2 on an unknown key or an unexpected exception. | On `main`, `oo-ratchet goal ...` prints `unknown gate 'goal'` and exits 2. The test runs the real entry point `oo_ratchet.__main__.main(["goal", ...])` and a subprocess `uv run oo-ratchet goal`, and compares the text with a golden file. |
+| 1b (parallel, after Unit 1) | `--json`; this repository's `pyproject.toml` gains `[tool.oo-ratchet.goal.layers]`; the ring-classification test of the module names. | The JSON golden file; the classification test fails on a module name no ring claims. |
 
 Contents of Unit 1: `GoalSpec` (layers table only), `Gap`, `Distance`, the layers
-gauge, `GoalCheck`, `GoalView`, `goal/cli.py`, the `GATES` and usage edits, the
-one `pyproject.toml` row. The `design`, `oo`, `coupling` and `suppressions` keys
+gauge, `GoalCheck`, a first `GoalView` (text), `goal/cli.py` with the
+exception-to-exit-2 wrapper, the `GATES` and usage edits, the one
+`pyproject.toml` row. The `design`, `oo`, `coupling` and `suppressions` keys
 are rejected as "not yet supported" until their unit lands, so an adopter cannot
 write a target the tool silently ignores.
 
@@ -855,35 +1161,58 @@ to the validated keys):
   gate-capable-only enforce rule, the layers/design overlap rule.
 - Unit 3: `oo` and `coupling` gauges, with `GatePolicy.for_path` caps.
 - Unit 4: `suppressions` gauge and the `allow` count.
-- Unit 5: `Causes`, `Ranking`, `Remedies`, `Step`, `DefaultPlanner`, the `next`
-  block, `--cause` and `--all`. Needs only `Gap`; it can use hand-built gaps.
+- Unit 5: `Causes`, `Ranking`, `Remedies`, `Step`, `DefaultPlanner`, the fix
+  list with `--next N`, `--cause` and `--all`, the ordered accept test
+  `Distance.improves` and the `trade-cap` key. Needs only `Gap`; it can use
+  hand-built gaps.
+- Unit 13: advise mode for the four existing checks. A `mode` key in each
+  gate's own table, defaulting to today's `enforce`, so no exit code moves. It
+  does not depend on goal mode and runs from the start.
 
 Wave B, parallel, after Wave A units it touches have merged:
 
-- Unit 6: `pursue.md`, `--guide`, the `.claude/commands/pursue.md` stub, the
-  README and `docs/CONFIGURING.md` section.
-- Unit 7: this repository's full target, `make check-goal`, and a CI step in
+- Unit 6: `improve.md`, `--guide`, `--summary --since SHA` (the session summary
+  measured from git), the README and `docs/CONFIGURING.md` section.
+- Unit 7: the `oo-ratchet` Claude Code plugin with the `/oo-ratchet:improve`
+  command and its `--rounds N` option. It follows the team's plugin and naming
+  standards; the unit reads them first and records the plugin layout.
+- Unit 8: this repository's full target, `make check-goal`, and a CI step in
   advise mode (the worked example the brief names; then switch the enforce
   targets on in a following change, as `docs/CONFIGURING.md` 475-485 does for
   the design gate).
 
 Wave C, the optional helper, parallel, none touches the network in tests:
 
-- Unit 8: chat types, `ChatModel`, `Prompt`, `ModelPlanner`, a fake `ChatModel`.
-- Unit 9: `OpenAiChat` and the registry, tested against a loopback server.
-- Unit 10: `GitScratchTree` and `Proposals` (the verification loop), tested with
-  the fake model on a real git repository (`GitSandbox` in `tests/conftest.py`).
-- Unit 11: wiring: the `llm` keys, `--propose`, `--apply`, `--dry-run-prompt`,
-  the telemetry schema, the privacy tests. Joins 8, 9 and 10.
+- Unit 9: `TextModel`, `ModelError`, `MODEL_TIERS` and `ModelChoice`, `Prompt`,
+  `ModelPlanner`, a fake `TextModel`.
+- Unit 10: `OpenAiText` (the Responses API, `store: false`, the `ModelProfile`
+  table) and the `propose` extra, tested against a fake SDK client class. One
+  opt-in live integration test confirms the points marked unverified in
+  Design 8.
+- Unit 11: `GitScratchTree`, `envscrub` and `Proposals` (the verification
+  loop), tested with the fake model on a real git repository (`GitSandbox` in
+  `tests/conftest.py`).
+- Unit 12: wiring: the `llm` keys, `--propose`, `--apply`, `--dry-run-prompt`,
+  the telemetry schema, the privacy tests. Joins 9, 10 and 11.
+- Unit 14: the `Judge` port, `Question`, `Verdicts` and `OpenAiDecisions`,
+  tested against a fake SDK client class, with the first use wired: a yes/no
+  "did this change keep behavior?" after a trade. Independent of Units 9 to 12.
+- Unit 16: the first measurement, once Units 9 to 12 have merged. Run the same
+  causes with a cheaper agent working alone, with the helper's plans or
+  patches, and with the strong model working alone. Record cost and success
+  rate for each. The helper keeps its place only if the cheaper agent with the
+  helper costs less overall than the strong model alone at a comparable success
+  rate; the measurement decides.
 
-Wave D: Unit 12, the goalpost guard (below), and the release notes naming
+Wave D: Unit 15, the goalpost guard (below), and the release notes naming
 adopter repos as `docs/WORKFLOW.md` requires for any change an adopter sees.
 
-Goalpost guard (Unit 12). If `[tool.oo-ratchet.goal]` at the merge base loosened
-(an `allow` rose, a target was removed, an enforce mode became advise), `goal`
-prints `WARNING: target changed since <sha>` and sets `target_changed` in JSON.
-It never fails the run. It exists because an agent that cannot reach the target
-could edit the target. It needs a base ref, so it is optional and last.
+Goalpost guard (Unit 15). If `[tool.oo-ratchet.goal]` at the merge base loosened
+(an `allow` rose, a target was removed, an enforce mode became advise, the
+`trade-cap` rose), `goal` prints `WARNING: target changed since <sha>` and sets
+`target_changed` in JSON. It never fails the run. It exists because an agent
+that cannot reach the target could edit the target. It needs a base ref, so it
+is optional and last.
 
 ## Test plan
 
@@ -903,7 +1232,7 @@ Golden outputs for ranking (`tests/goal/`):
   with a table; golden text and JSON. The `good` variants are met, the `bad`
   ones are not, with the expected counts.
 
-Config tests (`tests/goal/test_goal_spec.py`): one test per rule in Decision 1,
+Config tests (`tests/goal/test_goal_spec.py`): one test per rule in Design 1,
 each asserting the exact `GoalConfigError` text and exit 2 through the CLI:
 unknown check table, unknown key, wrong type, negative `allow`, unknown rule, a
 rule in two targets, a rule `layers` covers, `enforce` on `design-advisory`, no
@@ -911,11 +1240,13 @@ target at all. A test that an adopter pyproject with a `goal` table leaves
 `oo-ratchet oo --check` output unchanged.
 
 Distance and mode: `test_met_iff_every_allow_holds`;
-`test_dominates_rejects_a_trade`; `test_advise_never_fails`;
+`test_improves_accepts_a_trade_within_the_cap`;
+`test_improves_rejects_a_trade_over_the_cap`;
+`test_improves_rejects_a_higher_tier_that_rose`; `test_advise_never_fails`;
 `test_enforce_fails_only_enforced_targets`; exit codes 0, 1 and 2 through `main`.
 
 The fake planner and the verification loop (`tests/goal/test_proposals.py`), a
-scripted `ChatModel` and a real throwaway git repository:
+scripted `TextModel` and a real throwaway git repository:
 
 - a valid patch that clears the cause is accepted and the printed diff equals
   the tool's own diff;
@@ -933,17 +1264,37 @@ scripted `ChatModel` and a real throwaway git repository:
   accept without `--apply`; the scratch directory no longer exists;
 - a dirty tree exits 2; `--apply` refuses if `HEAD` moved.
 
-The OpenAI adapter (`tests/goal/test_openaichat.py`): a loopback
-`http.server` serves `/v1/chat/completions`. Assert the bearer header is built
-from the named environment variable; a 429, a 500 and a timeout become
-`ChatError`; a reply over the cap is refused; the base URL comes only from
-`OO_RATCHET_LLM_BASE_URL`. One opt-in live test, marked `integration` and
-skipped without `OPENAI_API_KEY`, never run in CI.
+The OpenAI adapters (`tests/goal/test_openaitext.py` and
+`tests/goal/test_openaidecisions.py`), against a fake SDK client class:
+
+- every `OpenAiText` request carries `store: false`;
+- `temperature` and `response_format` are sent only for a model whose profile
+  lists them, and a model the profile does not know receives neither;
+- a rate-limit error, a server error and a timeout become `ModelError`, with
+  no response body in the message; a reply over the cap is refused;
+- the base URL passed to the SDK comes only from `OO_RATCHET_LLM_BASE_URL`,
+  even when `OPENAI_BASE_URL` is set;
+- a missing `openai` package makes `--propose` exit 2 with a message that names
+  the `oo-ratchet[propose]` extra, and the base install imports without it;
+- `OpenAiDecisions` sends `predicate`, `choice` and `score` questions and maps
+  the returned probabilities and confidence into `Verdicts`.
+
+One opt-in live test, marked `integration` and skipped without
+`OPENAI_API_KEY`, never runs in CI. It confirms the points marked unverified:
+`store: false` is accepted, the Responses API and `client.decisions.create`
+answer as documented, whether the Decisions API retains requests, which models
+reject `temperature` and `response_format`, and whether the tiers are models or
+reasoning-effort settings.
+
+Scrubbed environment (`tests/goal/test_envscrub.py`): a sentinel value in the
+key variable, `OO_RATCHET_LLM_BASE_URL` and an unrelated variable is absent
+from the environment a `verify` command receives; `PATH` and the allowlisted
+variables are present.
 
 Privacy and observability (`tests/goal/test_goal_privacy.py`):
 
-- with the helper off, and with `--propose` absent, a full `goal` run opens no
-  socket (`socket.socket.connect` patched to fail the test);
+- with `enabled = false`, and with `--propose` absent, a full `goal` run opens
+  no socket (`socket.socket.connect` patched to fail the test);
 - a unique sentinel string placed in a source file and in the fake key never
   appears in the diagnostic log file, the telemetry database, or any stderr
   line, on accept, reject and error paths (the existing log tests,
@@ -953,7 +1304,7 @@ Privacy and observability (`tests/goal/test_goal_privacy.py`):
 - `--dry-run-prompt` prints the body and sends nothing.
 
 The repo's own gates: `make check` runs lint, type, test and the five gates on
-the new modules. Unit 1's test classifies the new module names against the
+the new modules. Unit 1b's test classifies the new module names against the
 layers table (the executed check above, as a test). `tests/test_gate_boundaries.py`
 gets the new class names.
 
@@ -968,34 +1319,115 @@ gets the new class names.
 | A source file does not parse | lists the files; no partial distance | 2 |
 | Source path is not a package directory | message | 2 |
 | `--propose`, tree dirty | message | 2 |
-| `--propose`, helper not enabled, or key variable unset, or unknown provider | refused before any network | 2 |
+| `--propose`, `enabled = false`, or key variable unset | refused before any network | 2 |
 | `verify` command fails on the unpatched tree | refused, names the command | 2 |
 | Model HTTP error, timeout, oversize or invalid reply | proposal rejected with a reason, logged at WARNING | 1 |
 | Patch names a protected or outside path, too many files, deletes a test | rejected before writing | 1 |
-| Patch raises any target's count, or worsens a touched file's metric | rejected | 1 |
+| Patch fails the accept test (a higher tier did not go down, or new lower-tier gaps exceed the trade cap), or worsens a touched file's metric | rejected | 1 |
 | A `verify` command fails or times out on the patched tree | rejected; the process group is killed | 1 |
 | Scratch tree cannot be created or removed | creation failure rejects; removal failure logs WARNING and the path | 1 / 0 |
 | `HEAD` moved or tree dirty at `--apply` | refused, nothing written | 2 |
 | Telemetry or log write fails | ignored; never changes the result (TEL-10) | unchanged |
-| Unexpected exception | logged at ERROR with traceback, then Python's traceback | 1 |
+| Unexpected exception in `goal` | logged at ERROR with traceback; one-line message (or the `{"error"}` object under `--json`) | 2 |
+| `--propose` without the `oo-ratchet[propose]` extra installed | refused before any network, names the extra | 2 |
 
 What fails closed: any condition that stops the tool knowing the answer exits
 2, never 0 and never 1; any condition that stops it vouching for a patch
 rejects the patch. The only paths to an accepted patch are all of: cause
-cleared, no count up, no touched-file metric worse, every `verify` command
-passing, no protected path.
+cleared, the accept test passes, no touched-file metric worse, every `verify`
+command passing, no protected path.
 
 Residual failure modes the design does not close:
 
 - A flaky `verify` command rejects a good patch (the safe direction).
 - A patch that passes every check and is still wrong. Review stays the gate.
-- A cause whose fix is a trade (a plateau). The tool reports; the agent asks.
+- A cause whose only fix makes a higher-priority count worse (a plateau). The
+  tool reports; the agent asks.
+- A trade within the cap still adds lower-level gaps. The cap bounds the
+  damage per round; it does not bound it across many rounds.
 - Grouping that is too coarse (one huge cause) or too fine (many tiny ones).
   The ids and the key are data; revisit with the worked example's results.
-- The existing gap: a bare crash exits 1, the same code as "not met". JSON
-  consumers check for the object.
+- A `verify` command added by a pull request runs repository code on the
+  user's machine. The scrubbed environment keeps the key from it; it does not
+  sandbox the command.
 
-## Decisions for Jim
+## Command glossary
+
+This section lists every command oo-ratchet has today and every command this
+design proposes, so the spelling decision (open decision 6) is made against the
+whole set. The current commands were read from the tool's own help output at
+version 0.7.0 plus the changes merged since. The tool is run as
+`oo-ratchet <command> SRC [flags]`, where `SRC` is a package directory.
+Running `oo-ratchet --help` prints the usage line only.
+
+### Current commands
+
+Each command takes one action flag (they exclude one another) and any number of
+modifier flags.
+
+| Command | What it does | Action flags | Modifier flags |
+|---------|--------------|--------------|----------------|
+| `oo` | Scores each file on object-oriented design metrics. Must improve: no metric may get worse on a touched file, and at least one must improve. | `--check` `--update` `--reconcile` `--rebaseline` `--threshold` `--audit-completeness` `--relax FILE` `--rebaseline-files PATHS` `--log` `--json` | `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-no-improvement` `--allow-ci-write` `--source` `--namespace` |
+| `coupling` | Scores how modules import each other and how cohesive classes are. Regression-only. | `--check` `--update` `--rebaseline` `--threshold` `--relax FILE` `--rebaseline-files PATHS` `--log` `--json` | `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-ci-write` `--source` `--namespace` |
+| `suppressions` | Counts lint and type-ignore comments. The total may not rise. | `--check` `--update` `--rebaseline` `--threshold` `--relax FILE` `--json` | `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-ci-write` `--source` `--namespace` |
+| `layers` | Checks that modules import only inward across the architecture's layers, against a baseline that can only shrink. | `--check` `--update` `--suggest` `--json` | `--base-ref` `--require-base` `--tripwire` `--allow-config-change` `--allow-ci-write` `--source` `--namespace` |
+| `design` | Reports design smells. Advisory: findings never fail the run, except with `--enforce`. | none; reports by default | `--json` `--layers FILE` `--shadow-check REF` `--enforce` (needs `--shadow-check`) `--namespace` |
+
+Flags that appear in several commands mean the same thing in each:
+
+- `--check`: compare the code with the baseline or the base commit, and exit 1
+  if it got worse.
+- `--update`: record the current scores as the baseline. It never loosens one.
+- `--base-ref REF` and `--require-base`: compare against a git commit, and fail
+  if it cannot be found.
+- `--tripwire`: the mode for the run after a merge to the main branch.
+- `--namespace NS`: scan several directories as one package.
+- `--json`: print the result as one JSON value.
+
+### Proposed commands
+
+| Command | What it does | Flags |
+|---------|--------------|-------|
+| `goal` | Reports how far the code is from the declared target and prints the next fixes as a prompt. Exit 0, 1 or 2 (Design 4). | `--next N` (how many fixes to list) `--all` (list every cause) `--cause ID` (follow one cause) `--json` `--namespace NS` |
+| `goal --summary` | Prints how the code moved across a session, measured from git at a starting commit and at each later commit. | `--since SHA` |
+| `goal --guide` | Prints the slash command's prompt. | none |
+| `goal --propose` | Optional. Asks a model to propose a patch for the first cause, tries it in a scratch checkout, and prints the diff if it passes. | `--apply` (write the patch to the work tree) `--dry-run-prompt` (show what would be sent, send nothing) |
+| `/oo-ratchet:improve` | A Claude Code slash command, shipped in the `oo-ratchet` plugin, that gives an agent the loop prompt. | `--rounds N` (cap on how many causes get worked) |
+
+Settings and environment, not commands: the goal tables in `pyproject.toml`
+(`mode`, `allow`, `trade-cap` (default 5), `rules` for each check; `enabled`,
+`model`, `exclude`, `protected` and `verify` for the model helper), the API key
+variable (`OPENAI_API_KEY` by default), `OO_RATCHET_LLM_BASE_URL`, and
+`OO_RATCHET_MODEL` for the helper's default model.
+
+### The same commands under the noun-then-verb standard
+
+The team's command-line standard says commands default to
+`<tool> <noun> <verb>`, that each operation has one spelling and old spellings
+are not kept as aliases, and that Jim approves a tool's command map before it
+changes. Exceptions need a recorded reason. oo-ratchet today puts the action in
+a flag. The right-hand column shows the spelling the standard prefers.
+
+| Today or proposed | Noun-then-verb |
+|-------------------|----------------|
+| `oo-ratchet oo SRC --check` | `oo-ratchet oo check SRC` |
+| `oo-ratchet oo SRC --update` | `oo-ratchet oo update SRC` |
+| `oo-ratchet oo SRC --relax FILE --justify TEXT` | `oo-ratchet oo relax FILE --justify TEXT` |
+| `oo-ratchet layers SRC --suggest` | `oo-ratchet layers suggest SRC` |
+| `oo-ratchet design SRC --shadow-check REF` | `oo-ratchet design shadow-check SRC --ref REF` |
+| `oo-ratchet goal SRC` | `oo-ratchet goal show SRC` |
+| `oo-ratchet goal SRC --summary --since SHA` | `oo-ratchet goal summary SRC --since SHA` |
+| `oo-ratchet goal SRC --propose` | `oo-ratchet goal propose SRC` |
+
+The cost of the noun-then-verb spelling is that it breaks every existing
+caller, with no alias to ease the move. The four repositories that adopt
+oo-ratchet (vox, quarry, lux and z-spec) call `oo-ratchet oo ... --check` in
+their Makefiles and CI. The recommendation is to keep today's spelling for the
+existing commands, spell the new one `oo-ratchet goal` to match them, and
+record the exception: oo-ratchet is a single-noun tool whose checks are its
+commands and whose actions are flags.
+
+## Open decisions
 
 Each has a recommendation first, evidence where code constrains it, and the cost
 to reverse. "Low" means one module or one function and no adopter has seen it.
@@ -1037,63 +1469,104 @@ decisions become "high".
    release.
 
 6. **Command spelling.** Recommend: `oo-ratchet goal` as a sixth gate name,
-   matching every existing command, with `--guide` for the pursue text.
-   Alternative: noun-verb (`goal status`, `goal pursue`). The CLI standard asks
-   for noun-verb (CLI-2) and requires your approval of the command map (CLI-4),
-   and forbids keeping old spellings as aliases (CLI-3). Cost to reverse: low
-   before release, a breaking rename after.
+   matching every existing command, with `--summary`, `--guide` and `--propose`
+   as actions and the exception recorded (see the command glossary). Alternative:
+   noun-verb (`goal show`, `goal summary`, `goal propose`), which moves the
+   existing five commands too. The CLI standard asks for noun-verb (CLI-2),
+   requires your approval of the command map (CLI-4), and forbids keeping old
+   spellings as aliases (CLI-3), so the move would break the four adopter
+   repositories. Cost to reverse: low before release, a breaking rename after.
 
-7. **How `/pursue` is delivered.** Recommend: instructions packaged in the tool
-   and printed by `goal --guide`, with a three-line `.claude/commands/pursue.md`
-   stub in each repo. Alternatives: a Claude plugin, an MCP tool, text written
-   into `CLAUDE.md` (forbidden by `tool-enable-disable.md` 2.1). A future
-   `enable` verb could deposit the stub. Cost to reverse: low.
+7. **How `/oo-ratchet:improve` is delivered.** Recommend: an `oo-ratchet` Claude
+   Code plugin whose command runs `oo-ratchet goal --guide` and follows it, so
+   the instructions live in the tool and match its flags. The plugin standard
+   gives every command a plugin prefix, which a per-repository stub cannot
+   have. Alternatives: a stub per repository, an MCP tool, text written into
+   `CLAUDE.md` (forbidden by `tool-enable-disable.md` 2.1). Cost to reverse:
+   low.
 
 8. **The model never ranks.** Recommend: ranking is deterministic and model-free;
    the model only proposes a patch for the cause the ranking picked.
    Alternative: let the model choose what to work on. Cost to reverse: low to
    medium (the `Planner` Protocol allows it later, at the price of golden tests).
 
-9. **LLM transport.** Recommend: plain HTTP with `http.client` against the chat
-   completions endpoint, behind `ChatModel`. Alternatives: the OpenAI SDK as an
-   optional extra (the `langlearn-imagegen` pattern), DSPy. DSPy is not used
-   anywhere in the Punt Labs tree (Decision 8 lists exactly what was searched).
-   Evidence: one runtime dependency today (`pyproject.toml` line 9); adopters
-   install this as a dev dependency. Cost to reverse: low, one adapter.
+9. **Model SDK: hard dependency or optional extra.** Jim has ruled that the
+   helper uses the OpenAI SDK, coded directly through one narrow port, with no
+   abstraction of the whole API. Recommend an optional extra,
+   `oo-ratchet[propose]`, imported only when the helper runs, so the four
+   repositories that only run the checks do not install it. Alternatives: a
+   hard dependency; plain HTTP. DSPy is not used anywhere in the Punt Labs tree
+   (Design 8 lists exactly what was searched). Evidence: one runtime dependency
+   today (`pyproject.toml` line 9); adopters install this as a dev dependency;
+   `langlearn-imagegen` loads its SDK lazily. Cost to reverse: low, one adapter.
 
-10. **Egress controls.** Recommend: three consents (`enabled` in config,
-    `--propose`, key variable set), the base URL only from an environment
-    variable, `exclude` globs, `--dry-run-prompt`. Alternative: allow `base-url`
-    in the repository for convenience, which lets a pull request redirect the key
-    and the source. Cost to reverse: low.
+10. **Egress controls.** Recommend: the whole opt-in is the API key variable
+    plus `--propose` on that run, with no per-repository switch to turn on; a
+    repository can forbid the helper with `enabled = false`; the base URL only
+    from an environment variable; `exclude` globs; `--dry-run-prompt`; `verify`
+    commands run with a scrubbed environment. Alternative: a per-repository
+    `enabled = true`, or `base-url` in the repository, which lets a pull request
+    redirect the key and the source. Cost to reverse: low.
 
 11. **Patch form and scope.** Recommend: the model returns whole files; the tool
     computes the diff; `--propose` needs a clean tree and never commits;
     `--apply` writes the work tree only. Alternative: a model-written unified
     diff, which fails often on hunk positions. Cost to reverse: low.
 
-12. **What "accepted" means.** Recommend: cause cleared, no target count up
-    (dominance, not a sum), no touched-file metric worse, repository `verify`
-    commands pass, no protected path. Alternative: accept when the total fell,
-    which allows trading a Tier 0 for fifty Tier 1 findings. Cost to reverse:
-    low.
+12. **What "accepted" means.** Recommend: cause cleared, the ordered accept
+    test passes (the first tier whose total changed went down, and the new
+    lower-tier gaps are within `trade-cap`, default 5), no touched-file metric
+    worse, repository `verify` commands pass, no protected path. Alternatives:
+    accept when the total fell, which allows trading a Tier 0 gap for fifty
+    Tier 1 findings; accept only when no count rose, which forbids every
+    trade. Cost to reverse: low.
 
 13. **Goalpost guard.** Recommend: add it in the last unit as a warning, not a
     failure, so an agent that loosens `allow` is visible. Alternative: skip it
     and rely on review. Needs a merge base, so it is optional. Cost to reverse:
     low.
 
-14. **Advise mode on the four existing gates.** Recommend: do not add it in this
-    work. Goal mode satisfies "every check advises or enforces" inside the
-    goal; add a `mode` key to `oo`, `coupling`, `suppressions` and `layers` as a
-    separate change, defaulting to today's enforce so no adopter's exit codes
-    move. The brief's rule says every check, so this is the one place the design
-    delivers less than the wording on day one. Cost to reverse: low.
+14. **Advise mode on the four existing gates.** Recommend: add a `mode` key to
+    `oo`, `coupling`, `suppressions` and `layers` as its own build unit (Unit
+    13), defaulting to today's enforce so no adopter's exit code moves. Jim ruled
+    that every check can advise or enforce; inside goal mode that holds from
+    Unit 1, and the unit extends it to the existing commands. Alternative: leave
+    the four gates enforce-only. Cost to reverse: low.
 
 15. **Ranking order.** Recommend: enforce-mode causes first, then tier, then
     gaps cleared, then fewest modules touched. Alternative: tier first
     regardless of mode. Evidence: the shadow verdict is tier-ordered
     (`DESIGN.md` 256-264). Cost to reverse: low.
+
+16. **Which result evaluation uses the Decisions API first.** Jim ruled that
+    the helper does not use it at first and that it is for evaluating results.
+    Recommend one first use: a yes/no check after each trade, "did this change
+    keep behavior?", with an "ask a person" path when the probability is near
+    0.5. The guide supports only the model `gpt-6-luna`, so the setting for it
+    is a fixed model name, not a tier. Alternatives: judge every kept change; a
+    choice question that classifies the remaining findings. Cost to reverse:
+    low, one adapter and one call site.
+
+17. **Where the session summary comes from.** Recommend: derive it from git with
+    `goal --summary --since SHA`, measuring each round's commit in a scratch
+    checkout. Alternatives: counts the agent carries itself, which trusts the
+    agent; a log the tool writes, which breaks the no-state-file rule. Cost to
+    reverse: low.
+
+18. **The helper's model and its default.** A pinned model name is brittle:
+    names are retired or renamed, and a pinned default would fail on a first
+    run. Recommend that `model` accepts a tier (`low`, `medium`, `high`) or an
+    exact model id, with a tier table in the tool that each release updates. An
+    exact id in config wins, then `OO_RATCHET_MODEL`, then the default tier,
+    `high`, because the helper is the strong planning model. Unverified:
+    OpenAI's low, medium and high may be a reasoning-effort setting on one
+    model, in which case the design needs two settings, `model` and `effort`;
+    the adapter's integration test must confirm which. Cost to reverse: low.
+
+19. **What the helper hands the cheaper agent.** Recommend a verified patch when
+    the helper can produce one that passes the scratch checkout, and a
+    step-by-step plan otherwise. Alternatives: always a patch; always a plan.
+    Cost to reverse: low.
 
 Recommendation for proceeding: unless Jim answers otherwise, implementation
 starts with Unit 1 once these are ratified; none of it needs a gate to wait
@@ -1104,17 +1577,18 @@ longer than that unit's hour.
 | Contract criterion | Section |
 |--------------------|---------|
 | One design document, no code, only this file | the whole file; nothing outside `docs/architecture/goal-mode-design.md` changed |
-| Design to the product brief | all sections; the brief's five user outcomes map to Decisions 1, 2, 4, 5, 6 and 8 |
-| (1) Target and declaration in `[tool.oo-ratchet]`, unknown keys are errors | Decision 1 |
-| (2) Distance over existing gates and `(rule, module, symbol)` keys, tiers, advise/enforce | Decisions 2 and 3 |
-| (3) Command line, exit codes 0/1/2, text and `--json`, the pursue command | Decisions 4 and 5 |
-| (4) Grouping into causes and deterministic ranking | Decision 6 |
-| (5) Planner Protocol in the application ring, model-free default, LLM adapter | Decisions 7 and 8 |
-| LLM adapter: OpenAI first, provider-neutral Protocol, cryptd and langlearn study, DSPy confirmed or refuted, DSPy/SDK/HTTP tradeoffs, verification loop, opt-in, logging and telemetry standards | Decision 8 |
+| Design to the product brief | all sections; the brief's five user outcomes map to Designs 1, 2, 4, 5, 6 and 8 |
+| (1) Target and declaration in `[tool.oo-ratchet]`, unknown keys are errors | Design 1 |
+| (2) Distance over existing gates and `(rule, module, symbol)` keys, tiers, advise/enforce | Designs 2 and 3 |
+| (3) Command line, exit codes 0/1/2, text and `--json`, the improve command and session summary | Designs 4 and 5 |
+| (4) Grouping into causes and deterministic ranking | Design 6 |
+| (5) Planner Protocol in the application ring, model-free default, LLM adapter | Designs 7 and 8 |
+| LLM adapter: OpenAI first, narrow ports, cryptd and langlearn study, DSPy confirmed or refuted, DSPy/SDK/HTTP tradeoffs, the Decisions API, verification loop, opt-in, logging and telemetry standards | Design 8 |
 | Classical theory, adopted and rejected, mapped to classes | "Goal-driven agent theory" |
 | Ring placement for every new module, passes the repo's own gates | "Ring placement and the repo's own gates" |
 | Build order with a first step a user would notice and its test | "Build order" |
 | Test plan: golden ranking, fake planner, verification loop | "Test plan" |
 | Failure modes and what fails closed | "Failure modes" |
-| Numbered decisions for Jim, recommendation first, evidence, cost to reverse | "Decisions for Jim" |
+| Numbered decisions for Jim, recommendation first, evidence, cost to reverse | "Open decisions" |
+| Every command, current and proposed, with its spelling under the command-line standard | "Command glossary" |
 | Terms in plain words; which docs and code were read | "Terms in plain words"; "What this document covers and what was read" |

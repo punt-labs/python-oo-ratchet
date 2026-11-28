@@ -12,7 +12,7 @@ command are design intent until the build steps' tests run.
 
 The document settles five things the brief left open: how a repository declares
 its target, how distance is computed, how work is grouped and ranked, how the
-command behaves, and how an optional LLM helper is called and checked. It ends
+command behaves, and how an optional advisor (a language model) is called and checked. It ends
 with a build order, a test plan, failure modes and the open decisions Jim must rule on.
 
 Rulings that bind this design:
@@ -31,11 +31,11 @@ Rulings that bind this design:
   prompts.
 - R6. The slash command is `/oo-ratchet:improve`, shipped in an `oo-ratchet`
   Claude Code plugin.
-- R7. The model helper codes directly against the OpenAI SDK through one narrow
+- R7. The advisor calls the OpenAI SDK directly, through one narrow
   port. The design does not abstract the whole API. The SDK is a plain
   dependency of oo-ratchet. DSPy is not used.
 - R8. OpenAI's Decisions API is a second narrow port, used to evaluate results
-  and not by the helper at first.
+  and not by the advisor at first.
 - R9. The `design` command's `--shadow-check REF` flag is replaced by
   `--base-ref REF`, matching the other gates. There is no alias and no
   deprecation period, and `--enforce` needs `--base-ref`.
@@ -54,11 +54,11 @@ Rulings that bind this design:
   extra. The adapters import it at module level; the domain and application
   rings never do. The cost is that vox, quarry, lux, z-spec and punt-kit
   install the SDK too.
-- R14. The helper's whole opt-in is the API key variable plus `--propose` on
+- R14. The advisor's whole opt-in is the API key variable plus `--propose` on
   that run. There is no per-repository switch to turn it on, and the base URL
-  comes only from the environment. A repository can still forbid the helper,
+  comes only from the environment. A repository can still forbid the advisor,
   and `--judge`, with `enabled = false`.
-- R15. The helper's `model` setting takes a tier (`low`, `medium`, `high`) or
+- R15. The advisor's `model` setting takes a tier (`low`, `medium`, `high`) or
   an exact model id. The tool maps tiers to current model ids in one table that
   each release updates, and `high` is the default tier. The whole concept
   depends on what the SDK supports. The SDK's actual model and effort support
@@ -67,9 +67,12 @@ Rulings that bind this design:
 - R16. The session summary is derived from git with `goal summary --since SHA`
   (the noun-then-verb spelling of `--summary --since SHA`). There is no state
   file and no log the tool writes; each round's commit is the record.
-- R17. The helper hands the cheaper agent a step-by-step plan. The tool prints
+- R17. The advisor hands the cheaper agent a step-by-step plan. The tool prints
   the plan and writes no files. A verified patch, written into a scratch
   checkout and applied with `--apply`, is not part of the design.
+- R20. The advisor does not code. It only plans, as a step-by-step plan
+  (R17), and the main agent implements. The advisor never writes code, files or
+  patches.
 - R18. The four existing checks (`oo`, `coupling`, `suppressions`, `layers`)
   get a `mode` key that defaults to today's enforce. It is built as its own
   unit (Unit 13).
@@ -147,7 +150,7 @@ and Design 8 give the details.
 | Agent | A language-model coding assistant, such as Claude Code, that edits the code and runs the tool. |
 | Trade | A change that removes a higher-level gap and adds some lower-level gaps. |
 | Trade cap | The most new lower-level gaps one round may add and still be kept. Config key `trade-cap`, default 5. |
-| Helper | The optional feature in which the tool asks a model for a step-by-step plan for one cause (Design 8). |
+| Advisor | The optional language model the tool asks for a step-by-step plan for one cause (Design 8). It plans; it does not write code. |
 | Plan | An ordered list of steps (file, change, reason) a model proposes for one cause. The tool prints it; the agent carries it out. |
 | Scratch tree | A throwaway checkout of one commit, used by `goal summary` to measure past rounds. Nothing in it reaches the real work tree. |
 | Ring | One of the four layers `entry`, `adapters`, `application`, `domain` (`docs/LAYERS.md`). |
@@ -205,7 +208,7 @@ mode = "enforce"
 allow = 19                      # the count the repo holds today
 
 [tool.oo-ratchet.goal.llm]      # optional; Design 8. Omit it to use every default.
-enabled = false                 # forbids the model helper in this repository
+enabled = false                 # forbids the advisor in this repository
 ```
 
 Keys, all validated, none guessed:
@@ -425,7 +428,7 @@ rule type states that (`gate_options.py` 71-86). Nine new fields join
 The block shows the report in its flag form. Under the approved noun-then-verb
 spelling (ruling R12 and the command glossary) the report is
 `oo-ratchet goal show SRC`, the summary is `goal summary SRC --since SHA`, the
-prompt is `goal guide`, and the helper's plan is `goal propose SRC`. The modifiers
+prompt is `goal guide`, and the advisor's plan is `goal propose SRC`. The modifiers
 (`--next`, `--all`, `--cause`, `--json`, `--judge`, `--dry-run-prompt`) keep
 their spelling.
 
@@ -466,8 +469,8 @@ Other actions and modifiers:
 | `--cause ID` | the cause is cleared: the id is well formed, names a declared check and a module or path the tree has, and no gaps remain; or the cause exists and is reported | the cause exists and its target is enforce-mode and not met | the id is unknown: malformed, an undeclared check, or a module or path the tree does not have; or the answer was not possible |
 | `--summary --since SHA` | the table was printed | an enforce-mode target is not met at the last commit | the SHA does not resolve, is not an ancestor of `HEAD`, or the scratch checkout failed |
 | `--guide` | the prompt was printed | never | never |
-| `--propose` | a plan was printed | no usable plan: the model call failed, or the reply did not parse within `attempts` | the request was invalid: key variable unset, helper disabled by `enabled = false`, prompt over `max-prompt-bytes` |
-| `--propose --dry-run-prompt` | the request body was printed and nothing was sent | never | the key variable is unset or the helper is disabled |
+| `--propose` | a plan was printed | no usable plan: the model call failed, or the reply did not parse within `attempts` | the request was invalid: key variable unset, advisor disabled by `enabled = false`, prompt over `max-prompt-bytes` |
+| `--propose --dry-run-prompt` | the request body was printed and nothing was sent | never | the key variable is unset or the advisor is disabled |
 | `--judge` | the verdicts were printed | as for the underlying `--cause` or `--summary` | the key variable is unset, `enabled = false`, or the model call failed |
 
 Text output. An agent reads this text, so it is written as a prompt, not a
@@ -640,7 +643,7 @@ The loop, in order:
    tool keeps no record of attempts, so `--next` offers the same cause again
    after a failure; the agent counts the three tries and then stops and asks a
    person.
-3. Make the change the advice describes. If the helper is available,
+3. Make the change the advice describes. If the advisor is available,
    `--propose` may supply a step-by-step plan (Design 8); the agent
    follows it and makes the change itself.
 4. Run the repository's own checks. Run `goal` again. Apply the accept test of
@@ -774,7 +777,7 @@ class GaugeSet(Protocol):
     def at(self, root: Path) -> tuple[Gauge, ...]: ...   # the same gauges over another tree
 
 class TextModel(Protocol):
-    """The helper's whole need from a model: give it a prompt, get text back."""
+    """The advisor's whole need from a model: give it a prompt, get text back."""
     def complete(self, prompt: str) -> str: ...      # raises ModelError
 
 class Judge(Protocol):
@@ -856,24 +859,24 @@ What was found instead, and what it shows:
 
 ### Choice: the OpenAI SDK, behind two narrow ports
 
-Choice. The helper codes directly against the OpenAI Python SDK, in one adapter
+Choice. The advisor's adapters are written directly against the OpenAI Python SDK, one adapter
 per port, and does not abstract the whole API. Layers and Clean Architecture
 hold. The application ring owns two small Protocols that hold only what the
 tool needs:
 
-- `TextModel.complete(prompt) -> text`, for the helper. Its adapter,
+- `TextModel.complete(prompt) -> text`, for the advisor. Its adapter,
   `OpenAiText` in the adapters ring, calls the Responses API
   (`client.responses.create`).
 - `Judge.decide(text, questions) -> Verdicts`, for evaluating results. Its
   adapter, `OpenAiDecisions`, calls the Decisions API
-  (`client.decisions.create`). The helper does not use it at first (see
+  (`client.decisions.create`). The advisor does not use it at first (see
   "Judging results").
 
 Everything OpenAI-specific stays in the adapters: the SDK import, request
 parameters, model profiles, retries and error mapping to `ModelError`, a domain
 error that carries a status and a short reason, never a response body. There is
 no provider registry and there are no provider-neutral chat types: a
-`ChatRequest`, `ChatReply` and message list would model an API the helper does
+`ChatRequest`, `ChatReply` and message list would model an API the advisor does
 not use. Another provider follows later as another adapter behind the same
 `TextModel`; nothing above the port changes.
 
@@ -918,7 +921,7 @@ Request rules for `OpenAiText` (each is a test):
 
 ### Judging results (the Decisions API)
 
-Some questions are not "write this code" but a judgment with a fixed set of
+Some questions are not "plan this change" but a judgment with a fixed set of
 answers. OpenAI's Decisions API is built for these
 (https://developers.openai.com/api/docs/guides/decisions). It is a separate
 endpoint from the Responses API: `POST /v1/decisions`, called from the same SDK
@@ -938,8 +941,8 @@ them to the endpoint's `predicate`, `choice` and `score`:
 - `score` (domain kind `rate`): rates against 2 to 10 ordered levels you
   describe; it returns a probability-weighted score plus a confidence.
 
-The helper does not use it at first. It is for evaluating results, after the
-helper or a person has made a change (ruling R8). Its first use is not chosen
+The advisor does not use it at first. It is for evaluating results, after the
+advisor or a person has made a change (ruling R8). Its first use is not chosen
 (ruling R19). Examples of questions it could answer: did this change keep the
 code's behavior (predicate), is the new class's name accurate (predicate),
 which cause does a remaining finding belong to (choice), how clear is the new
@@ -953,7 +956,7 @@ different failure meaning (a probability, not text). Its adapter is coded
 directly against `client.decisions.create` and uses the same SDK, so
 it adds no dependency. The setting for its model is a fixed model name,
 `gpt-6-luna`, not a tier, because the guide supports only that one. Sending a
-diff to it is egress of source code and needs the same consent as the helper:
+diff to it is egress of source code and needs the same consent as the advisor:
 the API key variable and the explicit `--judge` flag on that run
 (Design 4). `enabled = false` forbids it, and a plain `goal` run never calls
 it. Whether the endpoint
@@ -963,18 +966,18 @@ feature, and it is not needed once OpenAI offers this one.
 
 ### Purpose, roles and the model setting
 
-The helper exists so that the main agent can be a cheaper, more mechanical
-model. A strong model does the planning: it works out the change for one
+The advisor exists so that the main agent can be a cheaper, more mechanical
+model. A strong model does the planning: it works out the steps for one
 cause. The cheaper agent that runs the loop does the implementing. The tool
 prints the plan and writes no files. The change the agent makes is checked the
-usual way: the repository's own checks and the accept test of Design 2. The tool configures only the helper's model. The implementing agent
+usual way: the repository's own checks and the accept test of Design 2. The tool configures only the advisor's model. The implementing agent
 is whichever agent runs the loop, and its model is the user's own choice.
 
-Two hypotheses justify the helper:
+Two hypotheses justify the advisor:
 
 1. Cost. A strong planner plus a cheaper implementer costs less overall than
    the strong model working alone.
-2. Fewer human interventions. The helper reduces the human direction and
+2. Fewer human interventions. The advisor reduces the human direction and
    course correction a session needs.
 
 The `model` setting takes a tier (`low`, `medium`, `high`) or an exact model
@@ -983,13 +986,13 @@ id (ruling R15). The tool maps each tier to a current model id in one small tabl
 the ids are OpenAI-specific. Each release updates the table, so the tier is the
 stable contract and a retired model name does not break a first run.
 Resolution, by `ModelChoice` in the same module: an exact id in config, then
-the environment variable `OO_RATCHET_MODEL`, then the default tier, `high`, because the helper is the
+the environment variable `OO_RATCHET_MODEL`, then the default tier, `high`, because the advisor is the
 strong planning model. The final shape depends on what the SDK supports (ruling R15). OpenAI's low,
 medium and high may be a reasoning-effort setting on one model, not a choice of
 model. If so, the design needs two independent settings, `model` and `effort`. The adapter's
 integration test confirms which before the tier table is built.
 
-What the helper hands the cheaper agent is a step-by-step plan (ruling R17).
+What the advisor hands the cheaper agent is a step-by-step plan (ruling R17).
 The tool prints it and writes no files. It does not verify the plan: only the
 change the agent makes is measured.
 
@@ -1011,7 +1014,7 @@ be absent):
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `enabled` | `true` | `false` forbids the helper and `--judge` in this repository (ruling R14): no call can happen and `--propose` exits 2 |
+| `enabled` | `true` | `false` forbids the advisor and `--judge` in this repository (ruling R14): no call can happen and `--propose` exits 2 |
 | `model` | `"high"` | a tier (`low`, `medium`, `high`) or an exact model id; see "Purpose, roles and the model setting" |
 | `api-key-env` | `"OPENAI_API_KEY"` | the name of the environment variable holding the key; the key itself is never in a file |
 | `timeout-seconds` | 60 | per request |
@@ -1039,7 +1042,7 @@ No source leaves the machine unless both hold:
 2. the user (or the agent) passes `--propose` on that run.
 
 There is no per-repository switch to turn on. A repository that wants to forbid
-the helper sets `enabled = false`, and `--propose` then exits 2 before any
+the advisor sets `enabled = false`, and `--propose` then exits 2 before any
 network use. The base URL comes only from the environment. A plain `goal` run
 never opens a socket.
 
@@ -1081,7 +1084,7 @@ the existing `DiagnosticLog` and `punt-observe`.
 
 Telemetry follows `telemetry.md` through `punt_observe.telemetry` only (TEL-2).
 The `goal` command's usage event (`oo-ratchet.cli.goal`, schema 1: `outcome`
-and `duration_ms`) comes for free from `GATES`. The helper adds one event,
+and `duration_ms`) comes for free from `GATES`. The advisor adds one event,
 `oo-ratchet.goal.proposal` schema 1, an allowlist of typed attributes (TEL-3):
 `outcome` as a closed enum (`planned`, `rejected-protected`, `rejected-reply`,
 `model-error`), `provider` as a closed enum (`openai`), `duration_ms`,
@@ -1096,7 +1099,7 @@ call site.
 Telemetry failure never changes the result (TEL-10); off switches are the
 existing ones (TEL-9).
 
-### Residual risks of the helper
+### Residual risks of the advisor
 
 - A model-written plan can be wrong or can steer the agent badly. The design
   narrows this (protected paths, a strict parser, no file written by the tool)
@@ -1254,7 +1257,7 @@ Wave B, parallel, after Wave A units it touches have merged:
   targets on in a following change, as `docs/CONFIGURING.md` 475-485 does for
   the design gate).
 
-Wave C, the optional helper, parallel. No unit's tests touch the network in CI;
+Wave C, the optional advisor, parallel. No unit's tests touch the network in CI;
 Unit 10's live integration test is opt-in:
 
 - Unit 9: `TextModel`, `SourceFiles`, `ModelError`, `Prompt`, `ModelPlanner`, a
@@ -1276,12 +1279,12 @@ Unit 10's live integration test is opt-in:
   fake SDK client class. No first use is wired (ruling R19). Independent of
   Units 9 to 12.
 - Unit 16: the first measurement, once Units 9 to 12 have merged. Run the same
-  causes with a cheaper agent working alone, with the helper's plans,
+  causes with a cheaper agent working alone, with the advisor's plans,
   and with the strong model working alone. Record, for each, cost,
   success rate and human interventions per session. Interventions are
   stop-and-ask events, rounds a person redirected, and manual edits before the
   final commit; all are countable from git history and `goal summary`. The
-  measurement runs the helper at the default `high` tier (ruling R15) and tests
+  measurement runs the advisor at the default `high` tier (ruling R15) and tests
   both hypotheses in Design 8: lower cost with a comparable
   success rate, and fewer interventions.
 
@@ -1485,11 +1488,11 @@ Flags that appear in several commands mean the same thing in each:
 
 Settings and environment, not commands: the goal tables in `pyproject.toml`
 (`mode`, `allow`, `trade-cap` (default 5); `rules` for `design` and
-`design-advisory`; and the ten helper keys `enabled`, `model`, `api-key-env`,
+`design-advisory`; and the ten advisor keys `enabled`, `model`, `api-key-env`,
 `timeout-seconds`, `max-prompt-bytes`, `max-reply-bytes`, `max-steps`,
 `attempts`, `exclude` and `protected`), the API key
 variable (`OPENAI_API_KEY` by default), `OO_RATCHET_LLM_BASE_URL`, and
-`OO_RATCHET_MODEL` for the helper's default model.
+`OO_RATCHET_MODEL` for the advisor's default model.
 
 ### The command map: noun then verb
 

@@ -63,12 +63,12 @@ class LayersGauge:
 
     def _climbing(self) -> tuple[Gap, ...]:
         return tuple(
-            Gap(self.CHECK, "unresolvable-import", module, "", 0, site)
-            for module, site in self._unresolvable()
+            Gap(self.CHECK, "unresolvable-import", module, target, 0, site)
+            for module, site, target in self._unresolvable()
         )
 
-    def _unresolvable(self) -> list[tuple[str, str]]:
-        """Return ``(module, path:line)`` of imports climbing past the root.
+    def _unresolvable(self) -> list[tuple[str, str, str]]:
+        """Return ``(module, path:line, target)`` of imports climbing past the root.
 
         LayerScan keeps only the sites, not the importing module, and may not
         grow another accessor (its cohesion is at its cap), so the gauge asks

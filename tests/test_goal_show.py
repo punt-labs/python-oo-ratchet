@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Self
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
+from oo_ratchet.goal.gateinput import LayersGauge
 from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.source_set import SourceSelection
 from tests.layers_repo import PYPROJECT, LayersRepo
@@ -112,6 +113,18 @@ class TestEveryLayersProblemIsAGap:
         assert code == 1
         assert "2 gaps remain" in out
 
+    def test_each_climbing_import_is_its_own_gap_with_its_own_key(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        repo.edit("kernel", CLIMBING + "from ...other import thing\n")
+        repo.write("pyproject.toml", PYPROJECT + _target(0))
+        src = repo.root / "src" / "app"
+        selection = SourceSelection(src)
+        gaps = LayersGauge(LayerScan(selection), selection).gaps()
+        assert len(gaps) == 2
+        assert len({g.key for g in gaps}) == 2
+        assert all(":" not in g.symbol for g in gaps)
+
     def test_gap_count_equals_the_layers_problem_count(
         self, goal: GoalRunner, repo: LayersRepo
     ) -> None:
@@ -128,6 +141,25 @@ class TestEveryLayersProblemIsAGap:
 
 def _target(allow: int) -> str:
     return f'\n[tool.oo-ratchet.goal.layers]\nmode = "enforce"\nallow = {allow}\n'
+
+
+class TestArgumentParsing:
+    def test_help_prints_usage_and_exits_0(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        with pytest.raises(SystemExit) as stop:
+            dispatch(["goal", "show", "--help"])
+        assert stop.value.code == 0
+        assert "usage: oo-ratchet goal show" in capsys.readouterr().out
+
+    def test_invalid_argument_is_explained_by_argparse(
+        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        goal.target(ADVISE)
+        with pytest.raises(SystemExit) as stop:
+            dispatch(["goal", "show", "--bogus-flag"])
+        assert stop.value.code == 2
+        assert "unrecognized arguments: --bogus-flag" in capsys.readouterr().err
 
 
 class TestBadInput:

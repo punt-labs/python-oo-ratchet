@@ -55,14 +55,14 @@ class Target:
 
 @dataclass(frozen=True, slots=True)
 class GoalSpec:
-    """The declared target. Only the ``layers`` check is supported so far."""
+    """The declared target: one ``Target`` for each check the repository names."""
 
-    layers: Target
+    layers: Target | None = None
+    oo: Target | None = None
+    coupling: Target | None = None
 
-    SUPPORTED = frozenset({"layers"})
-    PLANNED = frozenset(
-        {"design", "design-advisory", "oo", "coupling", "suppressions", "llm"}
-    )
+    SUPPORTED = frozenset({"layers", "oo", "coupling"})
+    PLANNED = frozenset({"design", "design-advisory", "suppressions", "llm"})
 
     @classmethod
     def from_table(cls, table: dict[str, object]) -> Self:
@@ -71,10 +71,21 @@ class GoalSpec:
         checks = {name: raw for name, raw in table.items() if name != "mode"}
         for name in checks:
             cls._require_supported(name)
-        if "layers" not in checks:
-            msg = "no [tool.oo-ratchet.goal.layers] table: declare the layers target"
+        if not checks:
+            msg = "no [tool.oo-ratchet.goal.<check>] table: declare a target"
             raise GoalConfigError(msg)
-        return cls(layers=Target.from_table("layers", checks["layers"], mode))
+        return cls(
+            **{name: Target.from_table(name, raw, mode) for name, raw in checks.items()}
+        )
+
+    def declared(self) -> tuple[tuple[str, Target], ...]:
+        """Return the declared ``(check, target)`` pairs, in a fixed order."""
+        pairs = (
+            ("layers", self.layers),
+            ("oo", self.oo),
+            ("coupling", self.coupling),
+        )
+        return tuple((name, t) for name, t in pairs if t is not None)
 
     @classmethod
     def _require_supported(cls, name: str) -> None:

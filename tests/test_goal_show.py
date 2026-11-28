@@ -189,11 +189,11 @@ class TestBadInput:
     def test_unsupported_check_exits_2_not_silently_ignored(
         self, goal: GoalRunner
     ) -> None:
-        goal.target(ADVISE + "[tool.oo-ratchet.goal.oo]\nallow = 0\n")
+        goal.target(ADVISE + "[tool.oo-ratchet.goal.suppressions]\nallow = 0\n")
         code, _, err = goal.show()
         assert code == 2
         assert "not yet supported" in err
-        assert "oo" in err
+        assert "suppressions" in err
 
     def test_unknown_check_table_exits_2(self, goal: GoalRunner) -> None:
         goal.target(ADVISE + "[tool.oo-ratchet.goal.speling]\nallow = 0\n")

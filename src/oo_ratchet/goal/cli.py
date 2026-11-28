@@ -4,24 +4,30 @@ from __future__ import annotations
 
 import logging
 import sys
+from pathlib import Path
 from typing import Self
 
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
 from oo_ratchet.core.adapters.goalview import GoalView
-from oo_ratchet.core.application.goalcheck import GoalCheck
+from oo_ratchet.core.application.goalcheck import Gauge, GoalCheck
 from oo_ratchet.core.domain.goalspec import GoalConfigError
+from oo_ratchet.coupling.config import CouplingConfigError
 from oo_ratchet.gate_options import GateCommand, GateOptions, GateSpec, Report
 from oo_ratchet.layers.failures import FAILURES
 from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.source_set import SourceSelection
 
-from .gateinput import LayersGauge
+from .gateinput import CouplingGauge, LayersGauge, OoGauge
 
 logger = logging.getLogger(__name__)
 
 USAGE = "usage: oo-ratchet goal show [SRC ...] [--namespace NS]"
 VERBS = ("show",)
-UNANSWERABLE: tuple[type[Exception], ...] = (*FAILURES, GoalConfigError)
+UNANSWERABLE: tuple[type[Exception], ...] = (
+    *FAILURES,
+    GoalConfigError,
+    CouplingConfigError,
+)
 
 SPEC = GateSpec(
     prog="oo-ratchet goal show",
@@ -59,9 +65,19 @@ class GoalRun:
         selection = SourceSelection(self._opts.src)
         pyproject = selection.layer_settings(parse=False).path
         spec = GoalSettings(pyproject).spec()
-        check = GoalCheck(spec.layers, LayersGauge(LayerScan(selection), selection))
-        standing = check.standing()
-        return GoalView(standing).lines(), standing.exit_code
+        root = pyproject.parent if pyproject is not None else Path.cwd()
+        standings = tuple(
+            GoalCheck(target, self._gauge(name, selection, root)).standing()
+            for name, target in spec.declared()
+        )
+        return GoalView(standings).lines(), max(s.exit_code for s in standings)
+
+    def _gauge(self, name: str, selection: SourceSelection, root: Path) -> Gauge:
+        if name == "oo":
+            return OoGauge(self._opts.src, root)
+        if name == "coupling":
+            return CouplingGauge(self._opts.src, root)
+        return LayersGauge(LayerScan(selection), selection)
 
 
 class _GoalCommand:

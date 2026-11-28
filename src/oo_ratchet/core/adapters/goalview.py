@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.domain.distance import TIERS
 from oo_ratchet.core.domain.goalspec import Mode
 
 if TYPE_CHECKING:
@@ -17,29 +18,44 @@ GOAL = (
 
 
 class GoalView:
-    """The goal text for one target: how far off it is, or that it is met."""
+    """The goal text for the declared targets: how far off, or that all are met."""
 
-    _standing: Standing
+    _standings: tuple[Standing, ...]
 
-    def __new__(cls, standing: Standing) -> Self:
+    def __new__(cls, standings: tuple[Standing, ...]) -> Self:
         self = super().__new__(cls)
-        self._standing = standing
+        self._standings = standings
         return self
 
     def lines(self) -> list[str]:
         """Return the report lines."""
-        s = self._standing
-        allowed = f"{s.target.allow} allowed"
-        if s.met:
-            met = f"The goal is met: the {s.check} check has "
-            return [met + f"{s.distance.count} gaps, {allowed}."]
-        tiers = ", ".join(f"tier {t}: {n}" for t, n in s.distance.tier_totals().items())
-        count = s.distance.count
+        if all(s.met for s in self._standings):
+            return [self._met(s) for s in self._standings]
+        count = sum(s.distance.count for s in self._standings)
         noun = "gap remains" if count == 1 else "gaps remain"
-        stance = "enforced" if s.target.mode is Mode.ENFORCE else "advisory"
         return [
             *GOAL.splitlines(),
             "",
-            f"Where you are: the goal is NOT MET. {count} {noun} ({tiers}).",
-            f"The {s.check} check has {count} ({allowed}); it is {stance}.",
+            f"Where you are: the goal is NOT MET. {count} {noun} ({self._tiers()}).",
+            *(self._unmet(s) for s in self._standings),
         ]
+
+    def _tiers(self) -> str:
+        totals = {t: 0 for t in TIERS}
+        for s in self._standings:
+            for tier, n in s.distance.tier_totals().items():
+                totals[tier] += n
+        return ", ".join(f"tier {t}: {n}" for t, n in totals.items())
+
+    @staticmethod
+    def _met(s: Standing) -> str:
+        met = f"The goal is met: the {s.check} check has "
+        return met + f"{s.distance.count} gaps, {s.target.allow} allowed."
+
+    @staticmethod
+    def _unmet(s: Standing) -> str:
+        stance = "enforced" if s.target.mode is Mode.ENFORCE else "advisory"
+        return (
+            f"The {s.check} check has {s.distance.count} "
+            f"({s.target.allow} allowed); it is {stance}."
+        )

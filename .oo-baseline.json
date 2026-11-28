@@ -140,7 +140,7 @@
     "avg_params": 1.88,
     "max_complexity": 6.0,
     "avg_complexity": 1.88,
-    "module_size": 61.0,
+    "module_size": 65.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -311,16 +311,6 @@
     "max_complexity": 10.0,
     "avg_complexity": 3.83,
     "module_size": 65.0,
-    "init_violations": 0.0,
-    "public_attr_violations": 0.0,
-    "future_annotations": 1.0
-  },
-  "src/oo_ratchet/core/adapters/sourcetree.py": {
-    "encapsulation_ratio": 1.0,
-    "avg_params": 1.0,
-    "max_complexity": 2.0,
-    "avg_complexity": 1.25,
-    "module_size": 23.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -540,7 +530,7 @@
     "avg_params": 2.43,
     "max_complexity": 5.0,
     "avg_complexity": 2.57,
-    "module_size": 98.0,
+    "module_size": 100.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -747,10 +737,10 @@
   },
   "src/oo_ratchet/core/domain/layer_table.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.5,
+    "avg_params": 1.33,
     "max_complexity": 4.0,
     "avg_complexity": 2.83,
-    "module_size": 50.0,
+    "module_size": 55.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1110,10 +1100,10 @@
   },
   "src/oo_ratchet/coupling/thresholds.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.25,
+    "avg_params": 1.4,
     "max_complexity": 4.0,
-    "avg_complexity": 2.75,
-    "module_size": 44.0,
+    "avg_complexity": 2.6,
+    "module_size": 51.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1549,10 +1539,10 @@
   },
   "src/oo_ratchet/layers/export_chain.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.0,
-    "max_complexity": 7.0,
-    "avg_complexity": 4.0,
-    "module_size": 41.0,
+    "avg_params": 1.67,
+    "max_complexity": 6.0,
+    "avg_complexity": 4.33,
+    "module_size": 42.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

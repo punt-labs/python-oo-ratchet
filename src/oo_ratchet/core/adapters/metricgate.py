@@ -13,7 +13,7 @@ from oo_ratchet.core.application.policy import GatePolicy
 from oo_ratchet.core.application.update import Update
 from oo_ratchet.core.application.waive import Rebaseline, RebaselineFiles, Relax
 from oo_ratchet.core.domain.scores import Measurement
-from oo_ratchet.core.domain.verdicts import Verdict
+from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .auditview import AuditView
 from .couplingformats import CouplingAuditFormat
@@ -145,7 +145,7 @@ class MetricGate:
         if blocked is not None:
             return blocked
         if not request.reason.strip():
-            return Verdict.refused("blank-reason")
+            return Verdict.refused(Failure("blank-reason"))
         policy, ports = self._bound()
         loaded = BlessBase.load(
             ports.history, request.base_ref, require_base=request.require_base

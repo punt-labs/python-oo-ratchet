@@ -109,18 +109,35 @@ class TestPathCaps:
 
     def test_cap_applies_to_exact_path_only(self) -> None:
         targets = CouplingTargets(_HUB_CAPS)
-        assert targets.metric("efferent_coupling", "pkg/hub.py").meets(12)
-        assert not targets.metric("efferent_coupling", "other/pkg/hub.py").meets(12)
-        assert not targets.metric("efferent_coupling", "pkg/hub.py").meets(21)
-        capped = targets.metric("efferent_coupling", "pkg/hub.py")
+        assert targets.for_path("pkg/hub.py").metric("efferent_coupling").meets(12)
+        assert (
+            not targets.for_path("other/pkg/hub.py")
+            .metric("efferent_coupling")
+            .meets(12)
+        )
+        assert not targets.for_path("pkg/hub.py").metric("efferent_coupling").meets(21)
+        capped = targets.for_path("pkg/hub.py").metric("efferent_coupling")
         assert (capped.op, capped.target) == ("<=", 20.0)
 
     def test_equality_metric_cap_is_an_upper_bound(self) -> None:
         caps = {"pkg/hub.py": {"circular_imports": 1.0}}
-        assert CouplingTargets(caps).metric("circular_imports", "pkg/hub.py").meets(0)
-        assert CouplingTargets(caps).metric("circular_imports", "pkg/hub.py").meets(1)
         assert (
-            not CouplingTargets(caps).metric("circular_imports", "pkg/hub.py").meets(2)
+            CouplingTargets(caps)
+            .for_path("pkg/hub.py")
+            .metric("circular_imports")
+            .meets(0)
+        )
+        assert (
+            CouplingTargets(caps)
+            .for_path("pkg/hub.py")
+            .metric("circular_imports")
+            .meets(1)
+        )
+        assert (
+            not CouplingTargets(caps)
+            .for_path("pkg/hub.py")
+            .metric("circular_imports")
+            .meets(2)
         )
 
     def test_per_file_report_honors_cap(self, fx: GitFixture) -> None:

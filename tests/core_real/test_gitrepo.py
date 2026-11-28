@@ -8,7 +8,7 @@ import pytest
 
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.jsonstore import AuditFile, JsonBaselineStore
-from oo_ratchet.core.adapters.sourcetree import SourceTree
+from oo_ratchet.core.adapters.scoredtree import ScoredTree
 from oo_ratchet.core.application.check import Check
 from oo_ratchet.core.application.operation import Ports
 from oo_ratchet.core.domain.errors import GitError, StateError
@@ -92,7 +92,7 @@ def test_outside_a_repo_degrades_to_none() -> None:
 def test_new_adapters_check_a_real_repository(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """GitRepo, JsonBaselineStore, AuditFile and SourceTree wired into Check."""
+    """GitRepo, JsonBaselineStore, AuditFile and ScoredTree wired into Check."""
     monkeypatch.chdir(tmp_path)
     fx = GitFixture(tmp_path)
     fx.write("sub/w.py", GOOD)
@@ -114,7 +114,7 @@ def test_new_adapters_check_a_real_repository(
         GitRepo(fx.root, BASELINE, AUDIT),
         JsonBaselineStore(fx.root / BASELINE),
         AuditFile(fx.root / AUDIT),
-        SourceTree(fx.root, scan),
+        ScoredTree(fx.root, scan()),
     )
     check = Check(oo_policy(), ports)
     verdict = check.run(base_ref=base, require_base=True)

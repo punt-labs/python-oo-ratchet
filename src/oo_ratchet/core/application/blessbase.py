@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Self
 
 from oo_ratchet.core.domain.scores import Rows
-from oo_ratchet.core.domain.verdicts import Verdict
+from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .ports import History
 
@@ -45,11 +45,11 @@ class BlessBase:
         base = history.resolve(base_ref)
         if base is None:
             if base_ref is not None:
-                return Verdict.refused("bless-bad-ref", base_ref)
+                return Verdict.refused(Failure("bless-bad-ref", (base_ref,)))
             if require_base:
-                return Verdict.refused("base-unresolvable")
+                return Verdict.refused(Failure("base-unresolvable"))
             return None
         reference = history.baseline_at(base)
         if not reference and require_base:
-            return Verdict.refused("bless-no-base-baseline")
+            return Verdict.refused(Failure("bless-no-base-baseline"))
         return cls(reference or {}, dict(history.changes_since(base).renames))

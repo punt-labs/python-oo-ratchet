@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from oo_ratchet.core.domain.verdicts import Verdict
+from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .operation import Operation
 from .update import PlanApplier, UpdatePlan
@@ -22,7 +22,7 @@ class Reconcile(Operation):
         measured = self._source.measure()
         renames = self._renames()
         if renames is None:
-            return Verdict.refused("reconcile-no-base")
+            return Verdict.refused(Failure("reconcile-no-base"))
         plan = UpdatePlan.reconciling(measured, self._store.rows(), renames)
         return PlanApplier(self._policy, self._ports).apply(plan, source)
 

@@ -39,7 +39,7 @@ class StrictViolations(LayerViolations):
         rows = super().targets(module)
         for node, symbol, target in list(rows):
             rows.extend(
-                (node, symbol, hop) for hop in self._chain.follow(target, symbol)
+                (node, symbol, hop) for hop in self._chain.follow((target, symbol))
             )
         rows.extend(DynamicImports(module.tree, self._by_name).targets())
         return rows

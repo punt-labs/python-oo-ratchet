@@ -25,7 +25,7 @@ class TallyOperation:
 
     @staticmethod
     def _refused(kind: str, *subjects: str) -> TallyVerdict:
-        return TallyVerdict(Verdict.refused(kind, *subjects))
+        return TallyVerdict(Verdict.refused(Failure(kind, subjects)))
 
     @staticmethod
     def _written(path: str, record: TallyRecord) -> TallyVerdict:
@@ -69,7 +69,9 @@ class TallyUpdate(TallyOperation):
         store = self._ports.store
         if store.exists() and tally.total > store.total():
             review = TotalReview(store.total(), tally.total)
-            return TallyVerdict(Verdict.refused("raise-refused"), totals=review)
+            return TallyVerdict(
+                Verdict.refused(Failure("raise-refused")), totals=review
+            )
         store.save(tally)
         record = TallyRecord("update", tally.total, tally.by_category)
         self._ports.audit.append(record)

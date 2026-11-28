@@ -24,7 +24,7 @@ class EdgeOperation:
 
     @staticmethod
     def _refused(kind: str, *subjects: str) -> EdgeVerdict:
-        return EdgeVerdict(Verdict.refused(kind, *subjects))
+        return EdgeVerdict(Verdict.refused(Failure(kind, subjects)))
 
 
 class EdgeCheck(EdgeOperation):

@@ -1,0 +1,75 @@
+id: DES-001
+title: 'Goal mode: one opinion, pursued by an agent'
+status: settled
+created_at: "2026-11-28T00:00:00Z"
+updated_at: "2026-11-28T00:00:00Z"
+author: jfreeman
+context: |
+  Status: Accepted, 2026-11-28. Decider: Jim Freeman.
+  Design: docs/architecture/goal-mode-design.md, rulings R1 to R5, R11, R16, R18 (PL-1791).
+
+  The four ratchets (oo, coupling, suppressions, layers) stop quality getting worse. None says
+  what done looks like, so an agent cannot use them to improve a package. The design check
+  advises only. Adopters (vox, quarry, lux, z-spec) need a destination, not only a guard.
+decision: |
+  Goal mode adds a sixth command, `goal`, that an agent pursues toward a declared target.
+
+  The goal is one opinion (R1). It is object-oriented Python built to Clean Architecture. The
+  tiers (layers, then design smells, then file metrics and suppressions) and the four-ring layer
+  table are that opinion written as checks. Other kinds of goal are out of scope.
+
+  The tool is something an agent pursues, not only a guard (R2). Every check, existing or new,
+  can advise or enforce. The four existing checks get a `mode` key that defaults to today's
+  enforce, built as its own unit (R18), so no adopter's exit code moves until it opts in.
+
+  Advise or enforce is set per check, not once for the goal (R11). Advise exits 0 even when the
+  goal is unmet. Only an enforce-mode target exits 1. Exit 2 means no answer was possible: bad
+  config, a file that does not parse, an unknown cause. JSON carries `met`, so an agent decides
+  "done" from `met`, never from the exit code. The `design` target holds only gate-capable rules
+  (measured right at least 90% of the time). The `design-advisory` target holds the rest and
+  cannot be enforced.
+
+  Distance is an absolute count of gaps over the working tree, per check and per tier. It is a
+  vector of integers, not a score. A target is met when its count is at most `allow`.
+  Baselines are ignored, so a baselined violation is still a gap.
+
+  The accept test is ordered, from the large structure down (R4). A round is kept only if the
+  highest tier whose total changed went down, and the new lower-tier gaps stay within
+  `trade-cap` (default 5; 0 forbids trades). A change may trade a big problem for a few small
+  ones, never the reverse. If the only fix hurts a higher-priority count, the agent stops and
+  asks a person.
+
+  Rounds commit and never open a pull request (R3). One cause per commit, naming any trade.
+  A person may open one pull request after the loop stops.
+
+  The session summary is derived from git (R16): `goal summary --since SHA` measures the tree at
+  the starting commit and at each later commit in a scratch checkout. The tool keeps no state
+  file and writes no log. Each round's commit is the record.
+
+  The command's text output is written as a prompt for an agent (R5). Failures under `--json` are
+  one `{"error": ...}` object with exit 2.
+
+  Alternatives rejected.
+  - One mode for the whole goal. It cannot say "enforce no layer violations, advise on the rest".
+  - A mode per design rule. It adds 17 keys and does not follow a natural boundary; precision does.
+  - Exit 1 whenever the goal is unmet. It breaks the rule that advise never fails, and an agent
+    loops on exit 1, so a crash must not look like "not met".
+  - A weighted score or percentage. The weights are arbitrary, a percentage hides zero, and the
+    design check already refuses weighted sums.
+  - A bare lexicographic accept test with no cap. It accepts trading one Tier 0 gap for fifty
+    Tier 1 gaps.
+  - Distance as change from the baseline. That is what the ratchets report. A goal is absolute.
+  - A state file or a log the tool writes for the summary. It adds a file adopters must manage
+    and goes stale. Git already records each round.
+  - A pull request per round. It costs too much time inside the loop.
+  - A target defined as the best state ever reached, a named profile, a separate goal file, or
+    command-line flags only. Each hides what done means or cannot be reviewed in a pull request.
+
+  Consequences.
+  - Adopters add `[tool.oo-ratchet.goal]` tables to `pyproject.toml`. No existing check result or
+    state file changes, because each existing reader reads only its own sub-table.
+  - `goal` exits 2 where the other gates exit 1 for bad config. Agents can tell "answered no"
+    from "could not answer".
+  - Hill climbing has a plateau: a cause whose only fix worsens a higher tier. The prompt tells
+    the agent to stop and ask a person there.
+  - `GateOptions` grows from 21 to 30 fields.

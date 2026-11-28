@@ -1,0 +1,56 @@
+id: DES-006
+title: 'Delivery as the /oo-ratchet:improve plugin command, with a tool-printed guide'
+status: settled
+created_at: "2026-11-28T00:00:00Z"
+updated_at: "2026-11-28T00:00:00Z"
+author: jfreeman
+context: |
+  Status: Accepted, 2026-11-28. Decider: Jim Freeman.
+  Design: docs/architecture/goal-mode-design.md, Design 5, rulings R5 and R6.
+
+  An agent needs a way to start the improve loop and instructions it can follow with no other
+  context. The team's plugin and naming standards give every command the plugin's name as a
+  prefix and allow no unprefixed commands. The tool's package changes with each release, so
+  instructions kept outside it drift from the command's flags.
+decision: |
+  The slash command is `/oo-ratchet:improve`, shipped in an `oo-ratchet` Claude Code plugin (R6).
+  The plugin is a thin wrapper that holds no Python. Its command file tells the agent to run
+  `oo-ratchet goal guide` and follow the output.
+
+  The instructions are written by the tool, not by the adopter's repository. The package ships
+  them as a data file, `src/oo_ratchet/goal/improve.md`, and `goal guide` prints it. They change
+  with the installed version and cannot drift from the command's flags.
+
+  The command takes `--rounds N`, a cap on how many causes are worked. If `N` is not given, the
+  agent asks the person how many rounds.
+
+  The command's text output and the guide are written as prompts (R5). The guide stands alone,
+  so an agent that has seen nothing else can follow it. It states:
+  - the goal and the budget;
+  - the steps of each round: run `goal`, take the first fix, change only that, run the
+    repository's checks, run `goal` again, apply the accept test, then commit or revert;
+  - the rules: work from the large structure to the details; never edit the
+    `[tool.oo-ratchet.goal]` tables, a baseline file or an audit file to reach the target; never
+    add a suppression comment to hide a finding; never open a pull request;
+  - when to stop and ask a person: the same cause fails three times, the only fix makes a
+    higher-priority count worse, or the target looks wrong;
+  - that exit 2 means the tool could not answer, so the agent reads the message and fixes that;
+  - what to report at the end: why it stopped, one table row per round, the net change, and each
+    trade made.
+
+  The tool keeps no record of attempts, so the agent counts the three tries per cause.
+
+  Alternatives rejected.
+  - A per-repository stub command such as `.claude/commands/improve.md` in each adopter. It has
+    no plugin prefix, which breaks the naming standard, and every adopter must install and update it.
+  - An MCP tool. Projection rules cover product capabilities. "Improve" is an instruction to an
+    agent, not a capability.
+  - Writing the instructions into each adopter's `CLAUDE.md`. The standard forbids a tool
+    managing text inside `CLAUDE.md`.
+  - A table as the default text output. The agent would have to turn a table into a plan. The
+    prompt form hands it the plan.
+
+  Consequences.
+  - A new plugin directory is built as its own unit. It holds no Python.
+  - The guide text is part of the package, so it is tested and released with it.
+  - Adopters install one plugin and get one command. The guide updates when oo-ratchet does.

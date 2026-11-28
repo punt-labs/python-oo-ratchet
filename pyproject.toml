@@ -168,10 +168,10 @@ application = [
   "oo_ratchet.*.shadow_scan",
   "oo_ratchet.*.shadow_report",
 ]
-# These packages hold pure per-gate computation, so they are domain. A module
-# in one that does IO is reported by the domain-io rule. The package root and
-# its root-level modules are named in the rows above; a root-level module that
-# is in no row is unlayered.
+# The core package roots and the per-gate packages are domain; the per-gate
+# packages hold pure computation. A module in one that does IO is reported by
+# the domain-io rule. The package root and its root-level modules are named in
+# the rows above; a root-level module that is in no row is unlayered.
 domain = [
   "oo_ratchet.core",
   "oo_ratchet.core.adapters",

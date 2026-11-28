@@ -56,7 +56,7 @@ class TestNoCatchAllRing:
         assert counts["unlayered-module"] == 0, counts
 
 
-class TestRingsUnchangedByRemovingCatchAll:
+class TestTableAloneCoversEveryModule:
     """Dropping ``oo_ratchet.*`` from domain moves no module of the package."""
 
     @staticmethod
@@ -69,7 +69,7 @@ class TestRingsUnchangedByRemovingCatchAll:
             names.append(".".join(parts))
         return names
 
-    def test_every_module_keeps_the_ring_the_catch_all_gave_it(self) -> None:
+    def test_the_table_alone_assigns_every_module_a_ring(self) -> None:
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         new = LayerTable.from_text(text, "pyproject.toml").config()
         old_text = text.replace(

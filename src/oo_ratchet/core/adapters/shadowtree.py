@@ -39,7 +39,7 @@ class ShadowTree:
         commit = self._git.resolve(ref)
         out = self._git.run(["merge-base", commit, "HEAD"]) if commit else None
         if not out or not out.strip():
-            raise GitError("--shadow-check ref has no resolvable merge base with HEAD")
+            raise GitError("--base-ref has no resolvable merge base with HEAD")
         return out.strip()
 
     def renames(self, base: str) -> dict[str, str]:
@@ -51,14 +51,14 @@ class ShadowTree:
         """Yield the detached base tree without touching the caller's checkout."""
         root = self._git.root
         if root is None:
-            raise GitError("shadow checking requires a git repository")
+            raise GitError("--base-ref requires a git repository")
         temporary = TemporaryDirectory(prefix="oo-shadow-")
         tree = Path(temporary.name) / root.name
         try:
             with temporary:
                 args = ["worktree", "add", "--quiet", "--detach", str(tree), base]
                 if self._git.run(args, _CHECKOUT_TIMEOUT) is None:
-                    raise GitError("cannot check out the shadow merge base")
+                    raise GitError("--base-ref cannot check out the merge base")
                 yield tree
         finally:
             self._unregister(tree)
@@ -66,7 +66,7 @@ class ShadowTree:
     def _unregister(self, tree: Path) -> None:
         listing = self._git.run(["worktree", "list", "--porcelain", "-z"])
         if listing is None:
-            raise GitError("cannot inspect shadow merge-base worktrees")
+            raise GitError("--base-ref cannot inspect merge-base worktrees")
         record = next(
             (
                 r
@@ -81,6 +81,6 @@ class ShadowTree:
             f == "locked" or f.startswith("locked ") for f in record.split("\0")
         )
         if locked and self._git.run(["worktree", "unlock", str(tree)]) is None:
-            raise GitError("cannot unlock the shadow merge-base worktree")
+            raise GitError("--base-ref cannot unlock the merge-base worktree")
         if self._git.run(["worktree", "remove", str(tree)]) is None:
-            raise GitError("cannot unregister the shadow merge-base worktree")
+            raise GitError("--base-ref cannot unregister the merge-base worktree")

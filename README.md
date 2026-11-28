@@ -129,7 +129,7 @@ folder that holds `__init__.py`.
 | `coupling` | Regression-only: import counts, cycles and cohesion must not get worse | `--check`, `--update`, `--rebaseline-files --reason`, `--json` |
 | `suppressions` | Regression-only: the total of lint and type-ignore comments must not rise | `--check`, `--update`, `--rebaseline --reason`, `--relax FILE --justify` |
 | `layers` | A baseline of imports that break the layer rules; it may only shrink | `--check`, `--update`, `--suggest`, `--json`, `--allow-config-change` |
-| `design` | Advisory report of design smells; exits 1 only with `--enforce` | `--shadow-check REF`, `--enforce`, `--layers FILE`, `--json` |
+| `design` | Advisory report of design smells; exits 1 only with `--enforce` | `--base-ref REF`, `--enforce`, `--layers FILE`, `--json` |
 
 Flags that apply to most gates:
 
@@ -142,7 +142,7 @@ Flags that apply to most gates:
 - `--namespace NAME` scans several directories as one package.
 
 A ring is a named layer of the package: `entry`, `adapters`, `application` or
-`domain`. A shadow check scans the code at the merge base and again at the
+`domain`. `design --base-ref REF` scans the code at the merge base and again at the
 working tree, then reports which findings were added or removed.
 `oo-ratchet <gate> --help` lists every flag.
 

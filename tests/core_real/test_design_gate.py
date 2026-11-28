@@ -41,7 +41,7 @@ def side_branch(repo: Path) -> list[str]:
     git(repo, "add", "pkg/model.py")
     git(repo, "commit", "-qm", "side debt")
     git(repo, "checkout", "-q", "main")
-    return ["--shadow-check", "side"]
+    return ["--base-ref", "side"]
 
 
 def unrelated(repo: Path) -> list[str]:
@@ -49,20 +49,20 @@ def unrelated(repo: Path) -> list[str]:
     git(repo, "checkout", "--orphan", "unrelated")
     git(repo, "commit", "-qm", "unrelated root")
     git(repo, "checkout", "-q", "main")
-    return ["--shadow-check", "unrelated"]
+    return ["--base-ref", "unrelated"]
 
 
 def renamed(repo: Path) -> list[str]:
     seed(repo, {"old.py": "def f(a,b): return a\n"})
     (repo / "pkg/old.py").rename(repo / "pkg/new.py")
-    return ["--shadow-check", "base"]
+    return ["--base-ref", "base"]
 
 
 def shadow(before: str, after: str, *extra: str) -> Build:
     def build(repo: Path) -> list[str]:
         seed(repo, {"model.py": before})
         write(repo, {"model.py": after})
-        flags = ["--shadow-check", "base"]
+        flags = ["--base-ref", "base"]
         if "--layers" in extra:
             (repo / "layers.toml").write_text(DOMAIN)
             flags += ["--layers", str(repo / "layers.toml")]
@@ -79,8 +79,8 @@ def broken(kind: str) -> Build:
         if kind == "encoding":
             (repo / "pkg/model.py").write_bytes(b"\xff")
         if kind == "layers":
-            return ["--shadow-check", "base", "--layers", str(repo / "missing.toml")]
-        return ["--shadow-check", "missing-ref" if kind == "ref" else "base"]
+            return ["--base-ref", "base", "--layers", str(repo / "missing.toml")]
+        return ["--base-ref", "missing-ref" if kind == "ref" else "base"]
 
     return build
 

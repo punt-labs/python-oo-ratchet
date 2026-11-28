@@ -1,4 +1,4 @@
-"""``design --shadow-check --enforce`` blocks only on gate-capable rules (B4)."""
+"""``design --base-ref --enforce`` blocks only on gate-capable rules (B4)."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ WRAPPED = (
 )
 LONG = "x = 0\n" * 401
 PRIMITIVE = "def pair(a: int, b: int) -> int:\n    return a + b\n"
-ARGS = ("--shadow-check", "base")
+ARGS = ("--base-ref", "base")
 
 
 def run(repo: Path, *flags: str) -> int:
@@ -73,14 +73,12 @@ def test_enforce_passes_when_nothing_is_added(
     assert not capsys.readouterr().err
 
 
-def test_enforce_needs_shadow_check(
-    repo: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_enforce_needs_base_ref(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
     seed(repo, {"model.py": WRAPPED})
     assert main(["design", str(repo / "pkg"), "--enforce"]) == 2
     output = capsys.readouterr()
     assert not output.out
-    assert "--enforce needs --shadow-check" in output.err
+    assert "--enforce needs --base-ref" in output.err
 
 
 def test_gate_capable_rules_are_documented_design_rules() -> None:

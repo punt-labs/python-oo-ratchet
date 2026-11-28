@@ -47,7 +47,7 @@ def seed(repo: Path, files: dict[str, str]) -> None:
 
 
 def scan(repo: Path, capsys: pytest.CaptureFixture[str], *args: str) -> str:
-    assert main(["design", str(repo / "pkg"), "--shadow-check", "base", *args]) == 0
+    assert main(["design", str(repo / "pkg"), "--base-ref", "base", *args]) == 0
     output = capsys.readouterr()
     assert not output.err
     return output.out
@@ -70,7 +70,7 @@ def test_symlink_package_spelling_matches_layers_in_both_snapshots(
     args = [
         "design",
         source,
-        "--shadow-check",
+        "--base-ref",
         "base",
         "--layers",
         str(config),
@@ -315,7 +315,7 @@ def test_repeat_output_is_byte_identical(
         payload = json.loads(first)
         assert payload["tier1"] == {"added": [], "removed": []}
     else:
-        assert first.startswith("neutral (shadow; advisory)\n")
+        assert first.startswith("neutral (base-ref; advisory)\n")
         assert (
             first.index("tier0 added")
             < first.index("tier1 added")
@@ -332,7 +332,7 @@ def test_divergent_ref_uses_merge_base(
     git(repo, "add", "pkg/model.py")
     git(repo, "commit", "-qm", "side debt")
     git(repo, "checkout", "-q", "main")
-    assert main(["design", str(repo / "pkg"), "--shadow-check", "side", "--json"]) == 0
+    assert main(["design", str(repo / "pkg"), "--base-ref", "side", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["base"] == git(repo, "rev-parse", "base")
     assert payload["verdict"] == "neutral"
@@ -390,7 +390,7 @@ def test_input_errors_exit_two(
 ) -> None:
     seed(repo, {"model.py": "def _f(): return 1\n"})
     ref = "missing-ref" if bad == "ref" else "base"
-    args = ["design", str(repo / "pkg"), "--shadow-check", ref]
+    args = ["design", str(repo / "pkg"), "--base-ref", ref]
     if bad == "layers":
         args.extend(["--layers", str(repo / "missing.toml")])
     if bad == "syntax":
@@ -410,7 +410,7 @@ def test_non_git_input_exits_two(
     # pytest's temp root may itself sit inside a git checkout; stop git from
     # discovering a repository above the test directory.
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
-    assert main(["design", str(tmp_path), "--shadow-check", "HEAD"]) == 2
+    assert main(["design", str(tmp_path), "--base-ref", "HEAD"]) == 2
     assert "requires a git repository" in capsys.readouterr().err
 
 
@@ -421,5 +421,5 @@ def test_unrelated_history_is_an_input_error(
     git(repo, "checkout", "--orphan", "unrelated")
     git(repo, "commit", "-qm", "unrelated root")
     git(repo, "checkout", "-q", "main")
-    assert main(["design", str(repo / "pkg"), "--shadow-check", "unrelated"]) == 2
+    assert main(["design", str(repo / "pkg"), "--base-ref", "unrelated"]) == 2
     assert "merge base" in capsys.readouterr().err

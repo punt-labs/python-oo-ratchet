@@ -51,7 +51,7 @@ wrapped in stateless classes. The advisory `design` check reports those shapes
 directly (`stateless-single-method`, `stateless-function-bag`), along with
 responsibility problems such as `envied-data` and `feature-envy`. Those
 findings measure design better than module size or shape does. Their precision
-on adopter repositories is measured (see [Shadow Design Ratchet](DESIGN.md#shadow-design-ratchet)): only
+on adopter repositories is measured (see [Base-ref Design Ratchet](DESIGN.md#base-ref-design-ratchet)): only
 `stateless-single-method` is gate-capable; `stateless-function-bag` is 67%.
 Three rules are scoped by evidence so they do not report what the architecture
 allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an
@@ -318,7 +318,7 @@ oo-ratchet coupling --namespace punt_lux \
   packages/lux-kernel/src/punt_lux packages/lux-hub/src/punt_lux --check
 oo-ratchet design --namespace punt_lux \
   packages/lux-kernel/src/punt_lux packages/lux-hub/src/punt_lux \
-  --shadow-check origin/main
+  --base-ref origin/main
 ```
 
 Each root is the namespace directory itself, not its parent `src` directory
@@ -349,8 +349,8 @@ fully qualified names. Existing module-name declarations therefore need **no
 rekey**. Physical-path configuration (coupling caps, suppression waivers),
 baselines and audit rows retain actual repository-relative file paths. Moving
 a file changes its physical key as before; `--base-ref` uses Git rename
-detection to pair its old and new keys, including historical shadow and
-suppression scans. List all portions of the namespace when moving a monolith
+detection to pair its old and new keys, including the base-commit scans of
+the design and suppression checks. List all portions of the namespace when moving a monolith
 into a workspace so its before/after graph scopes are equivalent.
 
 Historical root globs are constrained to the selected namespace name and retain
@@ -361,7 +361,7 @@ scans retain both the selected project's configuration and repository-root Ruff
 ignores.
 
 The usual `--check`, `--update`, `--base-ref` and `--require-base` flags apply
-to the baseline gates; design retains its advisory `--shadow-check REF`.
+to the baseline gates; design retains its advisory `--base-ref REF`.
 
 ## Diagnostics and Usage Telemetry
 

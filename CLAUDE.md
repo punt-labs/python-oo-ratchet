@@ -21,9 +21,9 @@ quality got worse:
   `.oo-layers-baseline.json`, `.oo-layers-audit.jsonl`. The four-ring table
   (entry/adapters/application/domain) is `[tool.oo-ratchet.layers]` in
   `pyproject.toml`; `make check-layers` runs the gate.
-- `design`: advisory; findings exit 0, bad input exits 2. `--shadow-check REF`
-  compares findings against the merge base; with `--enforce` an added finding
-  of a gate-capable rule exits 1. `make check-design` runs it on this package.
+- `design`: advisory; findings exit 0, bad input exits 2. `--base-ref REF`
+  compares findings at the merge base of REF and HEAD with the working tree;
+  with `--enforce` an added finding of a gate-capable rule exits 1. `make check-design` runs it on this package.
   No state files.
 
 All state files live at the repository root.
@@ -84,7 +84,7 @@ make check-oo OO_BASE="--base-ref <sha> --require-base"
 make check-coupling COUPLING_BASE="--base-ref <sha> --require-base"
 make check-suppressions SUPPRESSION_BASE="--base-ref <sha> --require-base"
 make check-layers LAYERS_BASE="--base-ref <sha> --require-base"
-make check-design DESIGN_BASE="--shadow-check <sha>"
+make check-design DESIGN_BASE="--base-ref <sha>"
 ```
 
 Consequences for any change under `src/oo_ratchet/`:
@@ -97,12 +97,12 @@ Consequences for any change under `src/oo_ratchet/`:
   same `--base-ref`) and commit the rewritten baseline and audit files with
   the source change. `--check` requires the in-tree baseline to equal the current
   scores.
-- `check-design` runs `design --shadow-check <base> --enforce` and exits 1 when
+- `check-design` runs `design --base-ref <base> --enforce` and exits 1 when
   the change adds a finding of `layer-import`, `unlayered-module`,
   `thick-entry`, `size-cap` or `stateless-single-method` (the last fires only
   outside the adapters and entry rings). Existing findings do not fail. The
   default base is `origin/main`; CI uses the merge base on a PR and `HEAD~1`
-  on main. The shadow scan reads the working tree, so uncommitted files count.
+  on main. The `--base-ref` scan reads the working tree, so uncommitted files count.
 - `check-layers` fails on a layer-import edge not in `.oo-layers-baseline.json`
   (the four-ring table is `[tool.oo-ratchet.layers]` in `pyproject.toml`; the
   baseline holds 106 edges at adoption). `make update-layers` only drops
@@ -163,7 +163,7 @@ pattern.
   `middle_man.py`, `tag_switch.py`, `misplaced_rule.py`, `domain_io.py`,
   `layer_*`) emit findings over a syntactic project-class index
   (`project_types.py`, `receiver_*`); `shadow*.py` implements
-  `--shadow-check` by scanning the merge base in a detached temporary worktree
+  `--base-ref` by scanning the merge base in a detached temporary worktree
   and comparing finding multisets keyed by `(rule, module, symbol)`.
 - `layers/` turns `design`'s layer rules into a baselined gate; it imports
   `design/layer_config.py`, `layer_table.py`, `layer_edges.py`,

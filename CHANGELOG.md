@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `design --shadow-check REF` is now `design --base-ref REF`, the spelling the
+  other gates use. It compares findings at the merge base of REF and HEAD with
+  the working tree, and with `--enforce` only an added finding fails.
+  `--shadow-check` is removed: it exits 2 as an unrecognized argument.
+  `--enforce` needs `--base-ref`, and the text report heading reads
+  `(base-ref; advisory)`. punt-kit, vox, quarry, lux and z-spec call the old
+  flag in their Makefiles, tools and CI; each changes `DESIGN_BASE` (or the
+  flag) when it bumps to this version.
+
 ### Added
 
 - `telemetry = false` under `[tool.oo-ratchet]` turns usage capture off for a
@@ -21,7 +32,7 @@
   class, so a Protocol would add a factory without removing the coupling.
   Same-ring imports in `application`, outward and unlayered imports, the
   declared-layers form and every run without the four-ring table report as
-  before. Adopters see these findings removed under `--shadow-check` and
+  before. Adopters see these findings removed under `--base-ref` and
   `--enforce`; the rule is advisory and not gate-capable, so nothing newly
   blocks. On this repository, 19 findings became 0.
 - `concrete-cross-package-import` no longer reports a domain module importing
@@ -30,7 +41,7 @@
   imports in `adapters` or `application`, outward imports, unlayered targets
   and importers, the declared-layers form and every run without the table
   report as before. Adopters see the
-  domain-to-domain findings removed under `--shadow-check` and `--enforce`;
+  domain-to-domain findings removed under `--base-ref` and `--enforce`;
   the rule is advisory and not gate-capable, so nothing newly blocks. On this
   repository, 56 of 76 findings were domain-to-domain.
 - `feature-envy` no longer reports a function whose envied parameter is typed
@@ -44,7 +55,7 @@
   decorator are still reported, like every concrete class. Also still
   reported: a `metaclass=ABCMeta` class, a class abstract only through a
   project base, and a Protocol re-exported through a relative import. The rule stays advisory (not gate-capable). Output formats
-  are unchanged, but `design --shadow-check` and `--enforce` compare findings
+  are unchanged, but `design --base-ref` and `--enforce` compare findings
   against the merge base, so adopters will see these findings as removed. On
   this repository, 4 `feature-envy` findings (`BlessBase.load`,
   `EdgeCheck._review`, `EdgeUpdate.run`, `EdgeUpdate._refusal`) became 0. The
@@ -68,7 +79,7 @@
   `__init__` or `__new__`) and an `import io` in a module that calls
   `globals()`, or `locals()` or `vars()` with no argument at module level or in
   a function that imports `io`. `vars(obj)` is not reflection on `io`. A literal `importlib.import_module("io")` still is an edge. Output formats and the Tier 0 and Tier 1
-  keys are unchanged, but `design --shadow-check` and `--enforce` compare
+  keys are unchanged, but `design --base-ref` and `--enforce` compare
   findings against the merge base, so adopters will see these findings as
   removed (and a layers baseline holding an `-> io` edge from in-memory use
   now needs `layers --update`; `--check` reports the stale entry). On this

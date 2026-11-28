@@ -1176,7 +1176,7 @@
     "avg_params": 0.4,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 43.0,
+    "module_size": 46.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1266,10 +1266,10 @@
   },
   "src/oo_ratchet/design/enforcement/output.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.5,
-    "max_complexity": 5.0,
-    "avg_complexity": 3.25,
-    "module_size": 48.0,
+    "avg_params": 1.33,
+    "max_complexity": 3.0,
+    "avg_complexity": 2.5,
+    "module_size": 55.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

@@ -34,14 +34,16 @@ class DesignCli:
         parser.add_argument("--json", action="store_true", help="emit JSON")
         parser.add_argument("--layers", help="TOML layer configuration override")
         parser.add_argument(
-            "--shadow-check",
-            metavar="GIT_REF",
-            help="compare merge-base debt, advisory unless --enforce",
+            "--base-ref",
+            metavar="REF",
+            help="scan the merge base of REF and HEAD; report the findings "
+            "the change adds and removes and the per-file metric deltas; "
+            "advisory unless --enforce",
         )
         parser.add_argument(
             "--enforce",
             action="store_true",
-            help="with --shadow-check, exit 1 on an added finding of a "
+            help="with --base-ref, exit 1 on an added finding of a "
             "gate-capable rule (layer-import, size-cap, thick-entry, "
             "unlayered-module, stateless-single-method)",
         )
@@ -50,8 +52,9 @@ class DesignCli:
     @staticmethod
     def _description() -> str:
         return (
-            "Advisory OO design and optional layer checks. Findings never fail; "
-            "invalid paths or layer configuration exit 2."
+            "Advisory OO design and optional layer checks. Findings exit 0 "
+            "unless --base-ref REF --enforce adds a gate-capable finding "
+            "(exit 1); invalid paths, refs or layer configuration exit 2."
         )
 
 

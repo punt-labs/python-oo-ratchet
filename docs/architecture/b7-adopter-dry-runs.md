@@ -10,6 +10,9 @@ worktree; nothing was run inside the originals. The new version ran as
 Adopter commits tested: vox `60baa52`, quarry `60bfe37`, z-spec `6545a90`,
 lux `bae8d6d3` (the local HEAD of each checkout).
 
+This record keeps the flag spelling the adopters used at the time,
+`design --shadow-check`. The flag is now `design --base-ref`.
+
 ## Adopter setup today
 
 | Adopter | Pin | State files | Source passed to the gates | CI form |

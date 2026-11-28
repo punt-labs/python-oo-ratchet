@@ -30,7 +30,7 @@ clean `main` the gates see no touched files and pass. To check a branch the
 way CI does, pass the merge-base SHA to every gate:
 
 ```bash
-make check OO_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" COUPLING_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" SUPPRESSION_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" LAYERS_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" DESIGN_BASE="--shadow-check $(git merge-base origin/main HEAD)"
+make check OO_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" COUPLING_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" SUPPRESSION_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" LAYERS_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" DESIGN_BASE="--base-ref $(git merge-base origin/main HEAD)"
 ```
 
 After a change under `src/oo_ratchet/`, rewrite the baselines and commit them

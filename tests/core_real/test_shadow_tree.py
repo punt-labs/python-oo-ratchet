@@ -76,7 +76,7 @@ def test_checkout_outside_a_repository_is_a_git_error(
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
     shadow = ShadowTree(tmp_path)
     with pytest.raises(GitError, match="requires a git repository"):
-        shadow.root_over([], "--shadow-check requires a git repository")
+        shadow.root_over([], "--base-ref requires a git repository")
     with (
         pytest.raises(GitError, match="requires a git repository"),
         shadow.checkout("HEAD"),

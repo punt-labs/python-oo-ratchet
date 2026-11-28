@@ -210,7 +210,7 @@ def test_an_enforced_design_finding_logs_one_info_line_with_the_count(
         repo.root,
         "design",
         "pkg",
-        "--shadow-check",
+        "--base-ref",
         base,
         "--enforce",
         monkeypatch=monkeypatch,
@@ -230,7 +230,7 @@ def test_a_design_scan_error_logs_one_warning_without_the_message(
         repo.root,
         "design",
         "pkg",
-        "--shadow-check",
+        "--base-ref",
         "SECRET-REF",
         monkeypatch=monkeypatch,
     )

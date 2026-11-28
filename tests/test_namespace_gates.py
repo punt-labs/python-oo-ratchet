@@ -120,7 +120,7 @@ def test_shadow_joins_roots_and_pairs_renamed_metrics(
     base = repo.commit("source")
     roots = move(repo)
     assert (
-        main(["design", "--namespace", "app", *roots, "--shadow-check", base, "--json"])
+        main(["design", "--namespace", "app", *roots, "--base-ref", base, "--json"])
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
@@ -298,7 +298,7 @@ def test_shadow_preserves_nested_project_layer_configuration(
                 "--namespace",
                 "app",
                 "src/app",
-                "--shadow-check",
+                "--base-ref",
                 base,
                 "--json",
             ]

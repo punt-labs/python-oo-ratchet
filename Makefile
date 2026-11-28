@@ -6,7 +6,7 @@ COUPLING_BASE ?=
 SUPPRESSION_BASE ?=
 LAYERS_BASE ?=
 LAYERS_UPDATE ?=
-DESIGN_BASE ?= --shadow-check origin/main
+DESIGN_BASE ?= --base-ref origin/main
 EVAL_VARIANTS := $(wildcard evals/design/*/bad evals/design/*/good)
 EVAL_TYPE_TARGETS := $(addprefix type-,$(EVAL_VARIANTS))
 

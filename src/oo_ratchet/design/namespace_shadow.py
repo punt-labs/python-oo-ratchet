@@ -25,7 +25,7 @@ class NamespaceShadow:
         git = ShadowTree(source.anchor)
         root = git.root_over(
             list(source.roots),
-            "namespace shadow roots must be inside one git repository",
+            "--base-ref namespace roots must be inside one git repository",
         )
         base = git.fork_point(ref)
         renames = git.renames(base)

@@ -371,7 +371,7 @@ both state files are unchanged.
   `LayersCommand` / `LayersOptions`; one option set and one command class
   for all four are in the A4 section below.
   `tests/test_gate_boundaries.py` enforces it.
-- **The design `--shadow-check`** reads git through the core `GitRepo` and
+- **The design `--base-ref`** reads git through the core `GitRepo` and
   compares through `GatePolicy.review`. `ShadowMetrics` lives in
   `design/comparison.py`, a name the application ring owns, so the module
   adds no violating edge. `Scorer.rows` replaces `Baseline.metrics_by_file`.

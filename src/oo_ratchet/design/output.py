@@ -22,7 +22,7 @@ class DesignOutput:
     _root: Source
     _json: bool
     _layers: Path | None
-    _shadow_ref: str | None
+    _base_ref: str | None
     _enforce: bool
 
     def __new__(cls, args: argparse.Namespace) -> Self:
@@ -30,7 +30,7 @@ class DesignOutput:
         self._root = args.src
         self._json = bool(args.json)
         self._layers = Path(args.layers) if args.layers else None
-        self._shadow_ref = args.shadow_check
+        self._base_ref = args.base_ref
         self._enforce = bool(args.enforce)
         return self
 
@@ -42,7 +42,7 @@ class DesignOutput:
             return 2
         try:
             design = DesignRun(
-                self._root, self._layers, self._shadow_ref, enforce=self._enforce
+                self._root, self._layers, self._base_ref, enforce=self._enforce
             )
             sys.stdout.write(design.render(as_json=self._json))
             return design.status()

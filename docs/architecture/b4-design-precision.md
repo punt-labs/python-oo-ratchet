@@ -63,9 +63,9 @@ Cells are true/sampled. Finding counts per repository (vox, quarry, lux, z-spec)
 
 ## What it decides
 
-"Gate" means: `oo-ratchet design --shadow-check REF --enforce` exits 1 when the
+"Gate" means: `oo-ratchet design --base-ref REF --enforce` exits 1 when the
 comparison against the merge base adds a finding of a gate-capable rule. It is
-off by default; without `--enforce` the shadow check exits 0 as before. The
+off by default; without `--enforce` the `--base-ref` check (which compares findings at the merge base with the working tree) exits 0 as before. The
 gate-capable list is `Rules.GATE_CAPABLE` in `src/oo_ratchet/core/domain/findings.py`:
 
 - `layer-import`, `unlayered-module`, `thick-entry`, `size-cap`: 100%, every
@@ -77,7 +77,7 @@ gate-capable list is `Rules.GATE_CAPABLE` in `src/oo_ratchet/core/domain/finding
 to call it measured, so it stays advisory. Every other rule is under 70% and
 stays advisory; `docs/DESIGN.md` states each number.
 
-`domain-io` is 36% and is nevertheless in Tier 0 of the shadow verdict
+`domain-io` is 36% and is nevertheless in Tier 0 of the `--base-ref` verdict
 (`would-fail: tier0`). Those tier labels are unchanged here; the 36% is the
 measured reason to move it, and it is not gate-capable.
 

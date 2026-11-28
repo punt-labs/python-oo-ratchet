@@ -25,3 +25,7 @@ class Gap:
     def key(self) -> tuple[str, str, str, str]:
         """Return the identity of the gap: check, rule, module and symbol."""
         return (self.check, self.rule, self.module, self.symbol)
+
+    def rank(self) -> tuple[int, tuple[str, str, str, str]]:
+        """Return the sort key that puts the most important gaps first."""
+        return (self.tier, self.key)

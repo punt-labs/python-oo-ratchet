@@ -1,4 +1,4 @@
-"""``oo-ratchet goal show SRC``: how far the layers check is from its target."""
+"""``oo-ratchet goal show SRC``: how far the package is from its declared goal."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from oo_ratchet.core.adapters.goalsettings import GoalSettings
 from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.goalspec import GoalConfigError
+from oo_ratchet.core.domain.standings import Standings
 from oo_ratchet.gate_options import (
     Flag,
     GateCommand,
@@ -21,16 +22,19 @@ from oo_ratchet.gate_options import (
     Report,
 )
 from oo_ratchet.layers.failures import FAILURES
-from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.source_set import SourceSelection
 
-from .gateinput import LayersGauge
+from .gateinput import GaugeSet, UnscannableSourceError
 
 logger = logging.getLogger(__name__)
 
 USAGE = "usage: oo-ratchet goal show [SRC ...] [--namespace NS] [--json]"
 VERBS = ("show",)
-UNANSWERABLE: tuple[type[Exception], ...] = (*FAILURES, GoalConfigError)
+UNANSWERABLE: tuple[type[Exception], ...] = (
+    *FAILURES,
+    GoalConfigError,
+    UnscannableSourceError,
+)
 
 SPEC = GateSpec(
     prog="oo-ratchet goal show",
@@ -45,7 +49,7 @@ class GoalInputError(Exception):
 
 
 class GoalRun:
-    """Measure the layers target of one package and render where it stands."""
+    """Measure every declared target of one package and render where it stands."""
 
     _opts: GateOptions
 
@@ -64,15 +68,24 @@ class GoalRun:
         except UNANSWERABLE as exc:
             raise GoalInputError(str(exc)) from exc
 
+    @staticmethod
+    def _require_directories(selection: SourceSelection) -> None:
+        """Refuse a source that is not a directory: a file would be scanned alone."""
+        for root in selection.roots:
+            if not root.is_dir():
+                msg = f"Not a package directory: {root}"
+                raise GoalInputError(msg)
+
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)
+        self._require_directories(selection)
         pyproject = selection.layer_settings(parse=False).path
         spec = GoalSettings(pyproject).spec()
-        check = GoalCheck(spec.layers, LayersGauge(LayerScan(selection), selection))
-        standing = check.standing()
-        view = GoalView(standing)
+        checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]
+        standings = Standings(tuple(c.standing() for c in checks))
+        view = GoalView(standings)
         lines = [view.json_text()] if self._opts.json else view.lines()
-        return lines, standing.exit_code
+        return lines, standings.exit_code
 
 
 class _GoalCommand:

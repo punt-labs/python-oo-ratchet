@@ -52,6 +52,7 @@ class JsonTallyStore:
         """Replace the file with ``tally``'s counts."""
         text = TallyFormat.encode(tally, _now("%Y-%m-%dT%H:%M:%SZ"))
         self._path.write_text(text)
+        self._entries = TallyFormat.decode(text, str(self._path))
         logger.info("Wrote suppression baseline %s: %d total", self._path, tally.total)
 
     def _load(self) -> dict[str, object]:

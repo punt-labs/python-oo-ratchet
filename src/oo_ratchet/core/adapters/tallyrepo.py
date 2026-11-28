@@ -78,7 +78,7 @@ class TallyRepo:
         archive = SourceArchive(
             self._git,
             lambda target, root: self._scan(SourceSelection(target), root),
-            Tally.rebased,
+            lambda tally, old, new: tally.rebased(Tally.Reroot(old, new)),
         )
         return SourceSelection(self._target).select(
             lambda path: self._single(ref, path),
@@ -109,7 +109,7 @@ class TallyRepo:
                 # Rebase whole segments; a "." target keys files as "pkg/a.py".
                 old += "/"
                 new = "" if new == "." else new.rstrip("/") + "/"
-            return scanned.rebased(old, new)
+            return scanned.rebased(Tally.Reroot(old, new))
 
     def _relpath(self, path: Source) -> str:
         """Return ``path`` as a POSIX path relative to the repository root.

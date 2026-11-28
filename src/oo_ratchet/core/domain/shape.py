@@ -109,6 +109,12 @@ class ClassShape:
             and not self._is_property(m)
         ]
 
+    def namespace_methods(self) -> list[str]:
+        """Return the public methods of a stateless class with no base, else none."""
+        if not self._methods or self.is_subclass or self.has_state:
+            return []
+        return self.public_methods()
+
     def accessors(self) -> list[str]:
         """Return public properties and ``get_*`` methods that only read a field."""
         return [

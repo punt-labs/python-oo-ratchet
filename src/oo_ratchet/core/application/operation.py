@@ -24,17 +24,25 @@ class Operation:
 
     _policy: GatePolicy
     _ports: Ports
-    _history: History
-    _store: BaselineStore
-    _audit: AuditSink
-    _source: SourceReader
 
     def __new__(cls, policy: GatePolicy, ports: Ports) -> Self:
         self = super().__new__(cls)
         self._policy = policy
         self._ports = ports
-        self._history = ports.history
-        self._store = ports.store
-        self._audit = ports.audit
-        self._source = ports.source
         return self
+
+    @property
+    def _history(self) -> History:
+        return self._ports.history
+
+    @property
+    def _store(self) -> BaselineStore:
+        return self._ports.store
+
+    @property
+    def _audit(self) -> AuditSink:
+        return self._ports.audit
+
+    @property
+    def _source(self) -> SourceReader:
+        return self._ports.source

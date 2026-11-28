@@ -6,7 +6,7 @@ import ast
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
-from .findings import Finding
+from .findings import Finding, Rules
 from .shape import ClassShape
 
 if TYPE_CHECKING:
@@ -31,9 +31,9 @@ class Module:
         """Return whether the file is a package ``__init__``."""
         return self.path.name == "__init__.py"
 
-    def finding(self, rule: str, line: int, symbol: str, detail: str) -> Finding:
-        """Return a ``rule`` finding at ``line`` of this file."""
-        return Finding(rule, str(self.path), line, symbol, detail)
+    def finding(self, rule: Rules, site: Finding.Site, detail: str) -> Finding:
+        """Return a ``rule`` finding at ``site`` of this file."""
+        return Finding.at(rule, self.path, site, detail)
 
     def import_froms(self) -> list[ast.ImportFrom]:
         """Return every ``from ... import`` statement, wherever it sits."""

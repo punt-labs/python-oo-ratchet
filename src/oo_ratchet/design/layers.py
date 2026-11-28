@@ -107,7 +107,9 @@ class LayerCheck:
         if self._config.EXEMPTS_ROOT and "." not in name:
             return []
         detail = "module matches no layer glob"
-        return [module.finding(Rules.UNLAYERED_MODULE, 1, "<module>", detail)]
+        return [
+            module.finding(Rules.UNLAYERED_MODULE, Finding.Site(1, "<module>"), detail)
+        ]
 
     def _shape(self, module: Module, layer: str) -> list[Finding]:
         if not self._config.ORDERED:
@@ -121,8 +123,7 @@ class LayerCheck:
         return [
             module.finding(
                 Rules.LAYER_IMPORT,
-                node.lineno,
-                symbol,
+                Finding.Site(node.lineno, symbol),
                 f"{layer} imports {way}{imported} module {target}",
             )
             for node, symbol, target, imported in self._found.refused(module, layer)
@@ -140,8 +141,7 @@ class LayerCheck:
                     out.append(
                         module.finding(
                             Rules.THICK_ENTRY,
-                            node.lineno,
-                            name[:-1],
+                            Finding.Site(node.lineno, name[:-1]),
                             f"entry complexity {complexity} > 4",
                         )
                     )

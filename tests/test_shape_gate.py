@@ -16,6 +16,7 @@ from typing import ClassVar
 import pytest
 
 from oo_ratchet.core.application.update import PlanApplier, UpdatePlan
+from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.oo.cli import POLICY
 from oo_ratchet.oo.thresholds import OO_METRICS
 from tests.core.doubles import World
@@ -84,22 +85,32 @@ class TestThresholdTable:
 
     def test_growth_under_ceiling_is_not_a_regression(self) -> None:
         # The lux case: a 29-line composition root grew to 39 lines.
-        assert OO_METRICS.metric("module_size").better_or_equal(39, 29)
-        assert not OO_METRICS.metric("module_size").strictly_better(29, 39)
+        assert OO_METRICS.metric("module_size").better_or_equal(Metric.Change(39, 29))
+        assert not OO_METRICS.metric("module_size").strictly_better(
+            Metric.Change(29, 39)
+        )
 
     def test_growth_over_ceiling_is_a_regression(self) -> None:
-        assert not OO_METRICS.metric("module_size").better_or_equal(451, 450)
-        assert not OO_METRICS.metric("module_size").better_or_equal(401, 380)
+        assert not OO_METRICS.metric("module_size").better_or_equal(
+            Metric.Change(451, 450)
+        )
+        assert not OO_METRICS.metric("module_size").better_or_equal(
+            Metric.Change(401, 380)
+        )
 
     def test_shrinking_an_over_ceiling_module_is_an_improvement(self) -> None:
-        assert OO_METRICS.metric("module_size").strictly_better(420, 450)
-        assert OO_METRICS.metric("module_size").strictly_better(390, 450)
+        assert OO_METRICS.metric("module_size").strictly_better(Metric.Change(420, 450))
+        assert OO_METRICS.metric("module_size").strictly_better(Metric.Change(390, 450))
 
     def test_ceiling_boundary(self) -> None:
-        assert OO_METRICS.metric("module_size").better_or_equal(400, 300)
-        assert not OO_METRICS.metric("module_size").strictly_better(400, 300)
-        assert OO_METRICS.metric("module_size").strictly_better(400, 401)
-        assert not OO_METRICS.metric("module_size").better_or_equal(401, 400)
+        assert OO_METRICS.metric("module_size").better_or_equal(Metric.Change(400, 300))
+        assert not OO_METRICS.metric("module_size").strictly_better(
+            Metric.Change(400, 300)
+        )
+        assert OO_METRICS.metric("module_size").strictly_better(Metric.Change(400, 401))
+        assert not OO_METRICS.metric("module_size").better_or_equal(
+            Metric.Change(401, 400)
+        )
 
 
 class TestUpdateRecords:

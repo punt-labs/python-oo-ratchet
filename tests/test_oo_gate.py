@@ -16,6 +16,7 @@ import pytest
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.domain.changes import Diff
 from oo_ratchet.core.domain.errors import StateError
+from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.oo.cli import main as oo_main
 from oo_ratchet.oo.metrics import ModuleMetrics
 from oo_ratchet.oo.thresholds import OO_METRICS
@@ -73,30 +74,60 @@ class TestThresholds:
 
     def test_better_or_equal_ge(self) -> None:
         assert (
-            OO_METRICS.metric("encapsulation_ratio").better_or_equal(0.9, 0.8) is True
+            OO_METRICS.metric("encapsulation_ratio").better_or_equal(
+                Metric.Change(0.9, 0.8)
+            )
+            is True
         )
         assert (
-            OO_METRICS.metric("encapsulation_ratio").better_or_equal(0.7, 0.8) is False
+            OO_METRICS.metric("encapsulation_ratio").better_or_equal(
+                Metric.Change(0.7, 0.8)
+            )
+            is False
         )
 
     def test_better_or_equal_le(self) -> None:
-        assert OO_METRICS.metric("max_complexity").better_or_equal(3.0, 3.0) is True
-        assert OO_METRICS.metric("max_complexity").better_or_equal(3.5, 3.0) is False
+        assert (
+            OO_METRICS.metric("max_complexity").better_or_equal(Metric.Change(3.0, 3.0))
+            is True
+        )
+        assert (
+            OO_METRICS.metric("max_complexity").better_or_equal(Metric.Change(3.5, 3.0))
+            is False
+        )
 
     def test_module_size_is_a_ceiling(self) -> None:
         # Under 400 code lines, growth is not a regression (PL-1685);
         # over it, any growth is.
-        assert OO_METRICS.metric("module_size").better_or_equal(101, 100) is True
-        assert OO_METRICS.metric("module_size").better_or_equal(451, 450) is False
+        assert (
+            OO_METRICS.metric("module_size").better_or_equal(Metric.Change(101, 100))
+            is True
+        )
+        assert (
+            OO_METRICS.metric("module_size").better_or_equal(Metric.Change(451, 450))
+            is False
+        )
 
     def test_better_or_equal_eq_is_distance_to_target(self) -> None:
         # future_annotations target is 1; 1 is as good as 1, 0 is worse.
-        assert OO_METRICS.metric("future_annotations").better_or_equal(1, 1) is True
-        assert OO_METRICS.metric("future_annotations").better_or_equal(0, 1) is False
+        assert (
+            OO_METRICS.metric("future_annotations").better_or_equal(Metric.Change(1, 1))
+            is True
+        )
+        assert (
+            OO_METRICS.metric("future_annotations").better_or_equal(Metric.Change(0, 1))
+            is False
+        )
 
     def test_strictly_better(self) -> None:
-        assert OO_METRICS.metric("max_complexity").strictly_better(5, 6) is True
-        assert OO_METRICS.metric("max_complexity").strictly_better(6, 6) is False
+        assert (
+            OO_METRICS.metric("max_complexity").strictly_better(Metric.Change(5, 6))
+            is True
+        )
+        assert (
+            OO_METRICS.metric("max_complexity").strictly_better(Metric.Change(6, 6))
+            is False
+        )
 
 
 class TestModuleMetrics:

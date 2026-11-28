@@ -41,16 +41,20 @@ class ClassRules:
             if shape.is_exempt or shape.is_abstract:
                 continue
             for rule, detail in (self._stateless(shape), self._getters(shape)):
-                if rule and not self._skips(module, rule):
-                    out.append(module.finding(rule, shape.line, shape.name, detail))
+                if rule is not None and not self._skips(module, rule):
+                    out.append(
+                        module.finding(
+                            rule, Finding.Site(shape.line, shape.name), detail
+                        )
+                    )
         return out
 
-    def _stateless(self, shape: ClassShape) -> tuple[str, str]:
-        methods = shape.public_methods()
-        if not methods or shape.is_subclass or shape.has_state:
-            return "", ""
+    def _stateless(self, shape: ClassShape) -> tuple[Rules | None, str]:
+        methods = shape.namespace_methods()
+        if not methods:
+            return None, ""
         if any(iface.issuperset(methods) for iface in self._interfaces):
-            return "", ""
+            return None, ""
         listed = self._listed(methods)
         if len(methods) == 1:
             return Rules.STATELESS_SINGLE, f"only public method: {listed}"
@@ -60,11 +64,11 @@ class ClassRules:
     def _listed(methods: list[str]) -> str:
         return ", ".join(methods[:4]) + (", ..." if len(methods) > 4 else "")
 
-    def _getters(self, shape: ClassShape) -> tuple[str, str]:
+    def _getters(self, shape: ClassShape) -> tuple[Rules | None, str]:
         getters = shape.accessors()
         members = shape.public_members()
         if len(getters) < self.GETTER_MIN or len(getters) < members * self.GETTER_SHARE:
-            return "", ""
+            return None, ""
         return Rules.GETTER_HEAVY, (
             f"{len(getters)} of {members} public members only return a field"
         )

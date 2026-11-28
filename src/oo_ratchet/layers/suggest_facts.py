@@ -16,7 +16,7 @@ from oo_ratchet.core.domain.targets import ImportTargets
 
 from .io_sites import IoSites
 from .package_edges import PackageEdges
-from .suggest_model import ModuleFacts
+from .suggest_values import ModuleFacts
 
 ENTRY_LIBRARIES = ("argparse", "typer")
 _NAME = r"[^\W\d]\w*"

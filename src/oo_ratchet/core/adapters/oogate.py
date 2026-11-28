@@ -131,7 +131,10 @@ class OoGate:
             allow_no_improvement=req.allow_no_improvement,
             tripwire=req.tripwire,
         )
-        return self._views.check(verdict), self._views.exit_code(verdict)
+        return (
+            self._views.check(verdict),
+            self._views.exit_code(verdict, advise=req.advise),
+        )
 
     def _write(self, operation: _Write, ports: Ports) -> Report:
         """Run a baseline write unless CI forbids it."""

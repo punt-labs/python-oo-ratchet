@@ -86,13 +86,18 @@ class MetricGate:
         self._run = (policy, Ports(self._git, store, audit, tree))
 
     def check(
-        self, *, base_ref: str | None, require_base: bool, tripwire: bool
+        self,
+        *,
+        base_ref: str | None,
+        require_base: bool,
+        tripwire: bool,
+        advise: bool = False,
     ) -> Report:
         """Compare the touched files with the baseline at the base."""
         verdict = Check(*self._bound()).run(
             base_ref=base_ref, require_base=require_base, tripwire=tripwire
         )
-        return self._view.check(verdict), self._code(verdict)
+        return self._view.check(verdict), GateCli.exit_code(verdict, advise=advise)
 
     def update(
         self,

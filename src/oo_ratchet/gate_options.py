@@ -133,6 +133,7 @@ class GateOptions:
     allow_ci_write: bool = False
     allow_config_change: bool = False
     source: str | None = None
+    advise: bool = False
 
     @property
     def anchor(self) -> Path:

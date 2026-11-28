@@ -131,12 +131,23 @@ takes a `mode` in its own table, `advise` or `enforce`. With none, the mode is
 mode = "advise"
 ```
 
-In `advise` mode `--check` prints the same report and exits 0 even when the
-gate would fail. The report ends with
-`advise mode: exit 0; enforce mode would exit 1`. Writes (`--update`,
-`--relax`, `--rebaseline`) are not softened: a refused write still exits 1.
-Any other value, such as `mode = "warn"`, prints an error naming the value
-and exits 2 without running the gate. The `layers` mode sits in the same
+In `advise` mode `--check` prints the same report and exits 0 when the
+failure is a measured one: a regression, no improvement, a suppression
+increase, a new or stale layer violation, or a baseline row out of date. A
+run that could not reach a verdict still exits 1: an unresolvable or empty
+base, an unreadable or corrupt baseline, a parse error, a refused write.
+Writes (`--update`, `--relax`, `--rebaseline`) are never softened.
+
+The mode that binds a `--check` is the stricter of the working tree's and the
+base commit's (`--base-ref`, else the merge base with `origin/main`). A change
+that adds `mode = "advise"` is still enforced until it is on the base; the
+report then ends with
+`mode advise in this change is not effective until it is on the base`.
+
+Any other value, such as `mode = "warn"`, exits 2 with an error naming the
+value, before the gate runs. So does an unknown key beside `mode` in the `oo`
+or `suppressions` table (`mdoe = "advise"`), and a `mode` directly under
+`[tool.oo-ratchet]`. The `layers` mode sits in the same
 `[tool.oo-ratchet.layers]` table as the rings; it is not a ring. `design`
 has no `mode`: it advises unless run with `--enforce`.
 

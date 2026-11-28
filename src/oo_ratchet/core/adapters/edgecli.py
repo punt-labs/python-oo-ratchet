@@ -60,10 +60,10 @@ class EdgeCli:
     )
 
     @staticmethod
-    def exit_code(result: EdgeVerdict) -> int:
-        """Return 0 for a passing verdict, 1 for a failing one; log a refusal."""
+    def exit_code(result: EdgeVerdict, *, advise: bool = False) -> int:
+        """Return the verdict's exit code, softening measured failures if ``advise``."""
         OutcomeLog(result.failures).refused()
-        return 0 if result.passed else 1
+        return Failure.exit_code(result.failures, advise=advise)
 
     def text(self, result: EdgeVerdict) -> list[str]:
         """Return the report lines."""

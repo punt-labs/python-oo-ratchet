@@ -134,6 +134,7 @@ class LayersRun:
                 require_base=opts.require_base,
                 tripwire=opts.tripwire,
                 allow_config_change=opts.allow_config_change,
+                advise=opts.advise,
             )
         return gate.update(
             allow_ci_write=opts.allow_ci_write,

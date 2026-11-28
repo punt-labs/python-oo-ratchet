@@ -62,6 +62,7 @@ class EdgeGate:
         require_base: bool,
         tripwire: bool,
         allow_config_change: bool,
+        advise: bool = False,
     ) -> Report:
         """Compare the scan with the baseline and the base."""
         check = EdgeCheck(self._open())
@@ -72,7 +73,8 @@ class EdgeGate:
                 require_base=require_base,
                 tripwire=tripwire,
                 allow_config_change=allow_config_change,
-            )
+            ),
+            advise=advise,
         )
 
     def update(
@@ -96,8 +98,8 @@ class EdgeGate:
         audit = EdgeAuditFile(root / self.AUDIT)
         return EdgePorts(history, store, audit, tree or _NoTree())
 
-    def _report(self, result: EdgeVerdict) -> Report:
-        return self._views.text(result), self._views.exit_code(result)
+    def _report(self, result: EdgeVerdict, *, advise: bool = False) -> Report:
+        return self._views.text(result), self._views.exit_code(result, advise=advise)
 
 
 class _NoTree:

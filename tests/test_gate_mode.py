@@ -50,8 +50,21 @@ def _argv(gate: str, base: str) -> list[str]:
     return ["src/pkg", "--check", "--base-ref", base, "--require-base"]
 
 
+BASELINES = {
+    "oo": ".oo-baseline.json",
+    "coupling": ".oo-coupling-baseline.json",
+    "suppressions": ".suppression-baseline.json",
+    "layers": ".oo-layers-baseline.json",
+}
+
+
 def _regressed(
-    sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch, gate: str, mode: str | None
+    sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    gate: str,
+    mode: str | None,
+    *,
+    in_base: bool = True,
 ) -> str:
     """Commit a baseline, then a regression ``gate --check`` fails; return the base."""
     monkeypatch.chdir(sandbox.root)
@@ -62,7 +75,7 @@ def _regressed(
         sandbox.write("src/pkg/a.py", "import pkg.b\n")
         sandbox.write("src/pkg/b.py", "")
         return sandbox.commit("violation")
-    sandbox.write("pyproject.toml", _pyproject(gate, None))
+    sandbox.write("pyproject.toml", _pyproject(gate, mode if in_base else None))
     sandbox.write("src/pkg/m.py", BEFORE[gate])
     sandbox.commit("source")
     assert GATES[gate](["src/pkg", "--update"]) == 0
@@ -116,7 +129,7 @@ class TestMode:
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        base = _regressed(git_sandbox, monkeypatch, gate, bad)
+        base = _regressed(git_sandbox, monkeypatch, gate, bad, in_base=False)
         capsys.readouterr()
         assert GATES[gate](_argv(gate, base)) == 2
         assert "mode" in capsys.readouterr().err
@@ -128,3 +141,93 @@ def test_advise_does_not_soften_a_refused_write(
     """A refused write still exits 1: advise only softens a ``--check`` verdict."""
     _regressed(git_sandbox, monkeypatch, "suppressions", '"advise"')
     assert suppression_main(["src/pkg", "--update"]) == 1
+
+
+@pytest.mark.parametrize("gate", list(GATES))
+class TestAdviseNeverHidesAMissingAnswer:
+    """Advise softens a measured verdict, never a run that could not decide."""
+
+    def test_corrupt_baseline_still_fails(
+        self, gate: str, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        base = _regressed(git_sandbox, monkeypatch, gate, '"advise"')
+        git_sandbox.write(BASELINES[gate], "{not json")
+        git_sandbox.commit("corrupt")
+        assert GATES[gate](_argv(gate, base)) == 1
+
+    def test_unresolvable_required_base_still_fails(
+        self, gate: str, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _regressed(git_sandbox, monkeypatch, gate, '"advise"')
+        argv = ["src/pkg", "--check", "--base-ref", "nope", "--require-base"]
+        assert GATES[gate](argv) == 1
+
+
+@pytest.mark.parametrize("gate", list(GATES))
+class TestAChangeCannotSwitchItsOwnGateOff:
+    """The mode of the base commit binds; the head's advise waits for the merge."""
+
+    def test_advise_added_with_the_regression_still_fails(
+        self,
+        gate: str,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        if gate == "layers":
+            monkeypatch.chdir(git_sandbox.root)
+            git_sandbox.write("src/pkg/__init__.py", "")
+            git_sandbox.write("src/pkg/a.py", "")
+            git_sandbox.write("src/pkg/b.py", "")
+            git_sandbox.write("pyproject.toml", _pyproject(gate, None))
+            base = git_sandbox.commit("base")
+            git_sandbox.write("src/pkg/a.py", "import pkg.b\n")
+            git_sandbox.write("pyproject.toml", _pyproject(gate, '"advise"'))
+            git_sandbox.commit("head")
+            argv = ["src/pkg", "--check", "--base-ref", base]
+        else:
+            base = _regressed(git_sandbox, monkeypatch, gate, '"advise"', in_base=False)
+            argv = _argv(gate, base)
+        capsys.readouterr()
+        assert GATES[gate](argv) == 1
+        assert "not effective until it is on the base" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("gate", ["oo", "suppressions"])
+@pytest.mark.parametrize("key", ["mdoe", "Mode", "modes"])
+def test_a_misspelled_mode_key_is_an_error(
+    gate: str,
+    key: str,
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(git_sandbox.root)
+    git_sandbox.write("pyproject.toml", f'[tool.oo-ratchet.{gate}]\n{key} = "advise"\n')
+    git_sandbox.write("src/pkg/__init__.py", "")
+    git_sandbox.commit("init")
+    assert GATES[gate](["src/pkg", "--check"]) == 2
+    assert key in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("gate", list(GATES))
+def test_mode_under_the_top_level_table_is_an_error(
+    gate: str,
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(git_sandbox.root)
+    git_sandbox.write("pyproject.toml", '[tool.oo-ratchet]\nmode = "advise"\n')
+    git_sandbox.write("src/pkg/__init__.py", "")
+    git_sandbox.commit("init")
+    assert GATES[gate](["src/pkg", "--check"]) == 2
+    assert f"[tool.oo-ratchet.{gate}]" in capsys.readouterr().err
+
+
+def test_goal_and_the_gates_share_one_mode() -> None:
+    from oo_ratchet.core.domain import goalspec, mode
+
+    assert goalspec.parse_mode("advise", "x") is mode.Mode.ADVISE
+    with pytest.raises(goalspec.GoalConfigError, match="mode must be"):
+        goalspec.parse_mode("warn", "[tool.oo-ratchet.goal]")

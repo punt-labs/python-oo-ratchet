@@ -26,11 +26,12 @@ class Mode(Enum):
         names = " or ".join(f'"{mode.value}"' for mode in cls)
         raise ModeError(f"{where}: mode must be {names}, not {raw!r}")
 
-    def apply(
-        self, report: tuple[list[str], int], *, check: bool
-    ) -> tuple[list[str], int]:
-        """Return ``report`` as this mode reports it: advise never fails a check."""
-        lines, code = report
-        if self is Mode.ENFORCE or not check or code == 0:
-            return report
-        return [*lines, f"advise mode: exit 0; enforce mode would exit {code}"], 0
+    @property
+    def advises(self) -> bool:
+        """Return whether a measured failure is reported but does not fail the run."""
+        return self is Mode.ADVISE
+
+    @property
+    def enforces(self) -> bool:
+        """Return whether a failing verdict fails the run."""
+        return self is Mode.ENFORCE

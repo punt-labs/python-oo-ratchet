@@ -8,9 +8,10 @@ from __future__ import annotations
 import logging
 import sys
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Protocol, Self
 
-from oo_ratchet.core.adapters.gatemode import GateMode
+from oo_ratchet.core.adapters.gatemode import Chosen, GateMode
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.mode import Mode, ModeError
 
@@ -43,7 +44,7 @@ class GateCommand:
 
     Locating the repository root can fail while a gate is built; that is a
     failing report, never a traceback. A gate whose project sets
-    ``mode = "advise"`` prints the same report from ``--check`` but exits 0.
+    ``mode = "advise"`` exits 0 from ``--check`` on a measured failure only.
     """
 
     _spec: GateSpec
@@ -59,18 +60,22 @@ class GateCommand:
         """Parse ``argv``, run the gate and return its exit code."""
         options = GateOptions.parse(self._spec, argv)
         try:
-            mode = self._mode(options)
+            chosen = self._mode(options)
         except ModeError as exc:
             sys.stderr.write(f"{self._spec.prog}: error: {exc}\n")
             return 2
-        lines, code = mode.apply(self._run(options), check=options.check)
+        lines, code = self._run(replace(options, advise=chosen.mode.advises))
+        if chosen.held_back:
+            lines = [*lines, GateMode.HELD_BACK]
         sys.stdout.writelines(line + "\n" for line in lines)
         return code
 
-    def _mode(self, options: GateOptions) -> Mode:
+    def _mode(self, options: GateOptions) -> Chosen:
         if not self._spec.name:
-            return Mode.ENFORCE
-        return GateMode.read(options.anchor, self._spec.name)
+            return Chosen(Mode.ENFORCE, held_back=False)
+        return GateMode.choose(
+            options.anchor, self._spec.name, options.base_ref, check=options.check
+        )
 
     def _run(self, options: GateOptions) -> Report:
         try:

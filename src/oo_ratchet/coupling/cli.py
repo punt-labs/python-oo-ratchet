@@ -121,6 +121,7 @@ class CouplingRun:
                 base_ref=opts.base_ref,
                 require_base=opts.require_base,
                 tripwire=opts.tripwire,
+                advise=opts.advise,
             )
         if opts.log:
             return self._gate.log()

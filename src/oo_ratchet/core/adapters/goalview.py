@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.domain.goalspec import Mode
-
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.distance import Standing
 
@@ -36,7 +34,7 @@ class GoalView:
         tiers = ", ".join(f"tier {t}: {n}" for t, n in s.distance.tier_totals().items())
         count = s.distance.count
         noun = "gap remains" if count == 1 else "gaps remain"
-        stance = "enforced" if s.target.mode is Mode.ENFORCE else "advisory"
+        stance = "enforced" if s.target.mode.enforces else "advisory"
         return [
             *GOAL.splitlines(),
             "",

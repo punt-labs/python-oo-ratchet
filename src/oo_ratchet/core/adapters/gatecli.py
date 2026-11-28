@@ -56,10 +56,10 @@ class GateCli:
         return self
 
     @staticmethod
-    def exit_code(verdict: Verdict) -> int:
-        """Return 0 for a passing verdict, 1 for a failing one; log a refusal."""
+    def exit_code(verdict: Verdict, *, advise: bool = False) -> int:
+        """Return the verdict's exit code, softening measured failures if ``advise``."""
         OutcomeLog(verdict.failures).refused()
-        return 0 if verdict.passed else 1
+        return Failure.exit_code(verdict.failures, advise=advise)
 
     def text(self, verdict: Verdict) -> list[str]:
         """Return the report lines."""

@@ -87,9 +87,9 @@
   },
   "src/oo_ratchet/core/adapters/edgecli.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.5,
+    "avg_params": 1.75,
     "max_complexity": 6.0,
-    "avg_complexity": 3.75,
+    "avg_complexity": 3.5,
     "module_size": 83.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
@@ -117,10 +117,10 @@
   },
   "src/oo_ratchet/core/adapters/edgegate.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.0,
+    "avg_params": 2.29,
     "max_complexity": 2.0,
     "avg_complexity": 1.57,
-    "module_size": 78.0,
+    "module_size": 80.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -157,9 +157,9 @@
   },
   "src/oo_ratchet/core/adapters/gatecli.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.0,
+    "avg_params": 1.14,
     "max_complexity": 9.0,
-    "avg_complexity": 2.86,
+    "avg_complexity": 2.71,
     "module_size": 81.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
@@ -167,10 +167,10 @@
   },
   "src/oo_ratchet/core/adapters/gatemode.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.0,
+    "avg_params": 2.4,
     "max_complexity": 7.0,
-    "avg_complexity": 4.5,
-    "module_size": 26.0,
+    "avg_complexity": 5.0,
+    "module_size": 72.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -200,7 +200,7 @@
     "avg_params": 0.5,
     "max_complexity": 5.0,
     "avg_complexity": 3.0,
-    "module_size": 32.0,
+    "module_size": 31.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -227,10 +227,10 @@
   },
   "src/oo_ratchet/core/adapters/metricgate.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.67,
+    "avg_params": 1.75,
     "max_complexity": 4.0,
     "avg_complexity": 1.67,
-    "module_size": 123.0,
+    "module_size": 128.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -247,9 +247,9 @@
   },
   "src/oo_ratchet/core/adapters/oocli.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.43,
+    "avg_params": 1.5,
     "max_complexity": 8.0,
-    "avg_complexity": 3.79,
+    "avg_complexity": 3.71,
     "module_size": 199.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
@@ -260,7 +260,7 @@
     "avg_params": 1.19,
     "max_complexity": 9.0,
     "avg_complexity": 2.81,
-    "module_size": 162.0,
+    "module_size": 165.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -270,7 +270,7 @@
     "avg_params": 0.0,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 42.0,
+    "module_size": 44.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -347,9 +347,9 @@
   },
   "src/oo_ratchet/core/adapters/tallycli.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.29,
+    "avg_params": 1.43,
     "max_complexity": 6.0,
-    "avg_complexity": 3.14,
+    "avg_complexity": 3.0,
     "module_size": 128.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
@@ -377,10 +377,10 @@
   },
   "src/oo_ratchet/core/adapters/tallygate.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.0,
+    "avg_params": 2.2,
     "max_complexity": 2.0,
     "avg_complexity": 1.6,
-    "module_size": 115.0,
+    "module_size": 122.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -749,8 +749,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 1.75,
     "max_complexity": 7.0,
-    "avg_complexity": 4.75,
-    "module_size": 59.0,
+    "avg_complexity": 4.25,
+    "module_size": 54.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -857,10 +857,10 @@
   },
   "src/oo_ratchet/core/domain/mode.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.0,
+    "avg_params": 0.67,
     "max_complexity": 5.0,
-    "avg_complexity": 4.5,
-    "module_size": 22.0,
+    "avg_complexity": 2.33,
+    "module_size": 21.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1027,10 +1027,10 @@
   },
   "src/oo_ratchet/core/domain/verdicts.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.29,
+    "avg_params": 0.39,
     "max_complexity": 4.0,
-    "avg_complexity": 2.1,
-    "module_size": 118.0,
+    "avg_complexity": 2.13,
+    "module_size": 143.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1070,7 +1070,7 @@
     "avg_params": 0.5,
     "max_complexity": 4.0,
     "avg_complexity": 3.25,
-    "module_size": 156.0,
+    "module_size": 157.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1557,9 +1557,9 @@
   "src/oo_ratchet/gate_command.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 1.0,
-    "max_complexity": 3.0,
-    "avg_complexity": 1.8,
-    "module_size": 53.0,
+    "max_complexity": 4.0,
+    "avg_complexity": 2.0,
+    "module_size": 58.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1569,7 +1569,7 @@
     "avg_params": 0.91,
     "max_complexity": 4.0,
     "avg_complexity": 2.36,
-    "module_size": 127.0,
+    "module_size": 128.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1629,7 +1629,7 @@
     "avg_params": 0.75,
     "max_complexity": 4.0,
     "avg_complexity": 2.25,
-    "module_size": 125.0,
+    "module_size": 126.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2001,7 +2001,7 @@
     "avg_params": 0.75,
     "max_complexity": 3.0,
     "avg_complexity": 2.12,
-    "module_size": 119.0,
+    "module_size": 120.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

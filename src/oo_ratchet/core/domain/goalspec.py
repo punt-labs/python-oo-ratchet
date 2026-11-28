@@ -3,28 +3,21 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
 from typing import Self
+
+from .mode import Mode, ModeError
 
 
 class GoalConfigError(Exception):
     """``[tool.oo-ratchet.goal]`` is missing or malformed."""
 
 
-class Mode(Enum):
-    """Whether an unmet target only reports (advise) or fails the run (enforce)."""
-
-    ADVISE = "advise"
-    ENFORCE = "enforce"
-
-    @classmethod
-    def parse(cls, raw: object, where: str) -> Self:
-        """Return the mode ``raw`` names, or raise naming ``where``."""
-        for mode in cls:
-            if raw == mode.value:
-                return mode
-        msg = f"{where}: mode must be one of {[m.value for m in cls]}, not {raw!r}"
-        raise GoalConfigError(msg)
+def parse_mode(raw: object, where: str) -> Mode:
+    """Return the mode ``raw`` names, or raise ``GoalConfigError`` naming ``where``."""
+    try:
+        return Mode.parse(raw, where)
+    except ModeError as exc:
+        raise GoalConfigError(str(exc)) from exc
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +43,7 @@ class Target:
             msg = f"{where}: allow must be an integer of 0 or more, not {allow!r}"
             raise GoalConfigError(msg)
         raw = table.get("mode")
-        return cls(default if raw is None else Mode.parse(raw, where), allow)
+        return cls(default if raw is None else parse_mode(raw, where), allow)
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,7 +60,7 @@ class GoalSpec:
     @classmethod
     def from_table(cls, table: dict[str, object]) -> Self:
         """Validate a parsed ``[tool.oo-ratchet.goal]`` table."""
-        mode = Mode.parse(table.get("mode", "advise"), "[tool.oo-ratchet.goal]")
+        mode = parse_mode(table.get("mode", "advise"), "[tool.oo-ratchet.goal]")
         checks = {name: raw for name, raw in table.items() if name != "mode"}
         for name in checks:
             cls._require_supported(name)

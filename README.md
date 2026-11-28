@@ -145,8 +145,10 @@ Flags that apply to most gates:
 
 A gate runs in `enforce` mode unless its table says otherwise. With
 `mode = "advise"` in `[tool.oo-ratchet.oo]`, `coupling`, `suppressions` or
-`layers`, `--check` prints its report and exits 0 even when it would fail.
-Any other value exits 2.
+`layers`, `--check` exits 0 on a measured failure and still exits 1 when it
+could not decide (an unresolvable base, a corrupt baseline). The mode on the
+base commit binds, so a change cannot turn its own gate off. Any other value
+exits 2.
 
 A ring is a named layer of the package: `entry`, `adapters`, `application` or
 `domain`. `design --base-ref REF` scans the code at the merge base and again at the

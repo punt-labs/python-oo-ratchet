@@ -108,6 +108,7 @@ class SuppressionRun:
                 base_ref=opts.base_ref,
                 require_base=opts.require_base,
                 tripwire=opts.tripwire,
+                advise=opts.advise,
             )
         return self._write(tally) if self._writes else self._view(report)
 

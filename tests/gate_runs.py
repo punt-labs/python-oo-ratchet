@@ -49,6 +49,7 @@ class Request:
     tripwire: bool = False
     allow_ci_write: bool = False
     source: str | None = None
+    advise: bool = False
 
 
 class Scored(Scorer):

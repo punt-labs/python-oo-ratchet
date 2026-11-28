@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import NamedTuple, Self
+from typing import ClassVar, NamedTuple, Self
 
 
 class Waiver(NamedTuple):
@@ -173,8 +174,39 @@ class Review:
 class Failure:
     """One reason a verdict failed, naming what it concerns."""
 
+    MEASURED: ClassVar[frozenset[str]] = frozenset(
+        {
+            "regression",
+            "no-improvement",
+            "suppression-increase",
+            "new-violations",
+            "stale-entries",
+            "missing-row",
+            "stale-row",
+        }
+    )
+    """The kinds that say a measured target is not met; advise may soften only these.
+
+    Any other failure (unresolvable base, unreadable state, a parse error, a
+    refused write) means the gate did not learn the answer, so it always fails.
+    """
+
     kind: str
     subjects: tuple[str, ...] = ()
+
+    @classmethod
+    def exit_code(cls, failures: Iterable[Failure], *, advise: bool = False) -> int:
+        """Return the exit code for a verdict's failures: 0 only for none, or when
+        ``advise`` is set and every failure is a measured one.
+        """
+        found = tuple(failures)
+        if advise and cls._all_measured(found):
+            return 0
+        return int(bool(found))
+
+    @classmethod
+    def _all_measured(cls, found: tuple[Failure, ...]) -> bool:
+        return all(f.kind in cls.MEASURED for f in found)
 
 
 @dataclass(frozen=True, slots=True)

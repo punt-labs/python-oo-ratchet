@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.application.goalplanner import DefaultPlanner
+from oo_ratchet.core.domain.causes import Causes
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 
 if TYPE_CHECKING:
@@ -46,6 +47,9 @@ class FixRequest:
 
         Raises GoalConfigError for a count below 1.
         """
+        if self.all and self.next is not None:
+            msg = "--next and --all cannot be combined"
+            raise GoalConfigError(msg)
         if self.all:
             return None
         if self.next is None:
@@ -105,17 +109,22 @@ class CauseStatus:
 
     _cause_id: str
     _step: Step | None
+    _gone: str | None
 
-    def __new__(cls, cause_id: str, step: Step | None) -> Self:
+    def __new__(cls, cause_id: str, step: Step | None, gone: str | None) -> Self:
         self = super().__new__(cls)
         self._cause_id = cause_id
         self._step = step
+        self._gone = gone
         return self
 
     def lines(self) -> list[str]:
         """Return the report lines for the cause."""
         if self._step is None:
-            return [f"Cause {self._cause_id} is cleared: no gaps remain."]
+            cleared = f"Cause {self._cause_id} is cleared: no gaps remain."
+            if self._gone is None:
+                return [cleared]
+            return [cleared, f"The module {self._gone} is no longer in the tree."]
         cause = self._step.cause
         gaps = _plural(cause.clears, "gap", "gaps")
         modules = _plural(cause.modules, "module", "modules")
@@ -160,4 +169,11 @@ class GoalAnswer:
         self._request.check_alone()
         step = DefaultPlanner().step(self._standing, cause_id)
         code = 0 if step is None else self._standing.exit_code
-        return CauseStatus(cause_id, step).lines(), code
+        gone = self._gone(cause_id) if step is None else None
+        return CauseStatus(cause_id, step, gone).lines(), code
+
+    def _gone(self, cause_id: str) -> str | None:
+        """Return the module the cause named when the tree no longer has it."""
+        module = Causes(self._standing.rings).module_of(cause_id)
+        known = self._standing.modules
+        return module if module is not None and known and module not in known else None

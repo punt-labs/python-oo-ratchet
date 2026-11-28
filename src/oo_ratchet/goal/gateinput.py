@@ -45,6 +45,10 @@ class LayersGauge:
         """Return the layer of each module a layer claims."""
         return {m: r for m, r in self._scan.rings().items() if r is not None}
 
+    def modules(self) -> frozenset[str]:
+        """Return every scanned module."""
+        return frozenset(self._scan.modules)
+
     def _edges(self) -> tuple[Gap, ...]:
         io = self._scan.io_edges
         return tuple(

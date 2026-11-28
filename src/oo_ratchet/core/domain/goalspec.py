@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Self
+from typing import ClassVar, Self
 
 
 class GoalConfigError(Exception):
@@ -58,7 +58,8 @@ class GoalSpec:
     """The declared target. Only the ``layers`` check is supported so far."""
 
     layers: Target
-    trade_cap: int = 5
+    DEFAULT_TRADE_CAP: ClassVar[int] = 5
+    trade_cap: int = DEFAULT_TRADE_CAP
 
     SETTINGS = frozenset({"mode", "trade-cap"})
     SUPPORTED = frozenset({"layers"})
@@ -78,7 +79,7 @@ class GoalSpec:
             raise GoalConfigError(msg)
         return cls(
             layers=Target.from_table("layers", checks["layers"], mode),
-            trade_cap=cls._trade_cap(table.get("trade-cap", 5)),
+            trade_cap=cls._trade_cap(table.get("trade-cap", cls.DEFAULT_TRADE_CAP)),
         )
 
     @staticmethod

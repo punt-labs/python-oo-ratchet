@@ -130,6 +130,21 @@ class TestCause:
         code, out, _ = show(broken, capsys, "--cause", "layers:edge:kernel:app.gone")
         assert code == 0
         assert "cleared" in out
+        assert "The module app.gone is no longer in the tree." in out
+
+    def test_cleared_cause_of_a_module_that_exists_does_not_say_it_is_gone(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _, out, _ = show(broken, capsys, "--cause", "layers:edge:kernel:app.kernel")
+        assert "cleared" in out
+        assert "no longer in the tree" not in out
+
+    def test_next_and_all_together_are_refused(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        code, out, err = show(broken, capsys, "--next", "2", "--all")
+        assert (code, out) == (2, "")
+        assert "--next and --all cannot be combined" in err
 
     @pytest.mark.parametrize(
         "cause",

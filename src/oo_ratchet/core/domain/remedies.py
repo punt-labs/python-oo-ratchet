@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from .causes import Cause
+from .gaps import Gap
 
 ADVICE = {
     "layer-edge": (
@@ -35,32 +36,64 @@ class Remedies:
     table: Mapping[str, str] = field(default_factory=lambda: dict(ADVICE))
 
     def why(self, cause: Cause) -> str:
-        """Return one sentence naming the problem in plain words."""
-        first = cause.gaps[0]
-        count = cause.modules
-        modules = "module" if count == 1 else "modules"
-        verb = "imports" if count == 1 else "import"
-        if first.rule == "layer-edge":
-            ring = cause.id.split(":")[2]
-            who = (
-                f"{first.module} ({ring})"
-                if count == 1
-                else f"{count} {ring} {modules}"
-            )
-            return f"{who} {verb} {first.symbol}, which {ring} may not."
-        if first.rule == "io-edge":
-            return f"{first.module} imports {first.symbol}, which does IO."
-        if first.rule == "unmatched-layer":
-            return f"The layer {first.module!r} claims no module."
-        if first.rule == "unassigned-module":
-            return f"{count} {modules} belong to no layer."
-        if first.rule == "unresolvable-import":
-            return f"{first.module} imports past the package root."
-        return f"{cause.clears} {first.rule} gap(s) in {first.module}."
+        """Return the problem in plain words: one reason for each rule in the cause."""
+        return " ".join(
+            self._reason(cause, rule, gaps) for rule, gaps in self._by_rule(cause)
+        )
 
     def advice(self, cause: Cause) -> str:
-        """Return the fixed advice for the rule of the cause's first gap."""
-        first = cause.gaps[0]
-        return self.table.get(
-            first.rule, f"Run the {first.check} check and fix what it reports."
+        """Return the fixed advice for each rule in the cause, in rule order."""
+        return " ".join(
+            self.table.get(
+                rule, f"Run the {gaps[0].check} check and fix what it reports."
+            )
+            for rule, gaps in self._by_rule(cause)
         )
+
+    @staticmethod
+    def _by_rule(cause: Cause) -> list[tuple[str, list[Gap]]]:
+        rules: dict[str, list[Gap]] = {}
+        for gap in cause.gaps:
+            rules.setdefault(gap.rule, []).append(gap)
+        return sorted(rules.items())
+
+    def _reason(self, cause: Cause, rule: str, gaps: list[Gap]) -> str:
+        name = "_reason_" + rule.replace("-", "_")
+        make = getattr(self, name, self._reason_other)
+        return str(make(cause, gaps))
+
+    @staticmethod
+    def _reason_layer_edge(cause: Cause, gaps: list[Gap]) -> str:
+        count = len({g.module for g in gaps})
+        ring, target = cause.id.split(":")[2], gaps[0].symbol
+        if count == 1:
+            return f"{gaps[0].module} ({ring}) imports {target}, which {ring} may not."
+        return f"{count} {ring} modules import {target}, which {ring} may not."
+
+    @staticmethod
+    def _reason_io_edge(_: Cause, gaps: list[Gap]) -> str:
+        names = ", ".join(sorted({g.symbol for g in gaps}))
+        return f"{gaps[0].module} imports {names}, which do IO."
+
+    @staticmethod
+    def _reason_unmatched_layer(_: Cause, gaps: list[Gap]) -> str:
+        return f"The layer {gaps[0].module!r} claims no module."
+
+    @staticmethod
+    def _reason_unassigned_module(_: Cause, gaps: list[Gap]) -> str:
+        count = len({g.module for g in gaps})
+        return (
+            "1 module belongs to no layer."
+            if count == 1
+            else f"{count} modules belong to no layer."
+        )
+
+    @staticmethod
+    def _reason_unresolvable_import(_: Cause, gaps: list[Gap]) -> str:
+        count = len({g.module for g in gaps})
+        who = "1 module imports" if count == 1 else f"{count} modules import"
+        return f"{who} past the package root."
+
+    @staticmethod
+    def _reason_other(_: Cause, gaps: list[Gap]) -> str:
+        return f"{len(gaps)} {gaps[0].rule} gap(s) in {gaps[0].module}."

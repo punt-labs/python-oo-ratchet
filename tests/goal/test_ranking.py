@@ -2,15 +2,24 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 from typing import ClassVar
 
 import pytest
 
+from oo_ratchet.core.adapters.goalfixes import FixList
+from oo_ratchet.core.application.goalcheck import GoalCheck
+from oo_ratchet.core.application.goalplanner import DefaultPlanner
 from oo_ratchet.core.domain.causes import Causes, UnknownCauseError
-from oo_ratchet.core.domain.distance import Distance
+from oo_ratchet.core.domain.distance import Distance, Standing
 from oo_ratchet.core.domain.gaps import Gap
-from oo_ratchet.core.domain.goalspec import GoalConfigError, GoalSpec, Mode
+from oo_ratchet.core.domain.goalspec import (
+    GoalConfigError,
+    GoalSpec,
+    Mode,
+    Target,
+)
 from oo_ratchet.core.domain.ranking import Ranker
 
 GOLDEN = Path(__file__).with_name("golden_ranking.txt")
@@ -223,3 +232,65 @@ class TestTradeCapKey:
     def test_bad_values_are_config_errors(self, bad: object) -> None:
         with pytest.raises(GoalConfigError, match="trade-cap"):
             GoalSpec.from_table({**self.LAYERS, "trade-cap": bad})
+
+
+def fix_lines(gaps: list[Gap]) -> list[str]:
+    """Return the full fix list a standing over ``gaps`` prints."""
+    standing = Standing("layers", Target(Mode.ENFORCE, 0), Distance(tuple(gaps)), RINGS)
+    return FixList(DefaultPlanner().steps(standing), None, 5).lines()
+
+
+class TestAdviceIsStable:
+    def test_fix_list_is_the_same_for_every_input_order(self) -> None:
+        gaps = [*MIXED, gap("io-edge", "a.d1", "sys"), gap("io-edge", "a.d1", "re")]
+        want = fix_lines(gaps)
+        for seed in range(50):
+            shuffled = sorted(
+                gaps, key=lambda g: hashlib.sha256(f"{seed}{g}".encode()).digest()
+            )
+            assert fix_lines(shuffled) == want
+
+    def test_io_cause_names_every_imported_module(self) -> None:
+        gaps = [gap("io-edge", "a.d1", "sys"), gap("io-edge", "a.d1", "os")]
+        assert "imports os, sys," in " ".join(" ".join(fix_lines(gaps)).split())
+
+    def test_mixed_rule_cause_counts_and_advises_each_rule(self) -> None:
+        gaps = [
+            gap("unresolvable-import", "a.pkg.y", "x"),
+            gap("unassigned-module", "a.pkg.x"),
+        ]
+        for order in (gaps, gaps[::-1]):
+            text = " ".join(" ".join(fix_lines(order)).split())
+            assert "1 module belongs to no layer" in text
+            assert "1 module imports past the package root" in text
+            assert "Add the module to a layer" in text
+            assert "relative import stay inside" in text
+
+
+class TestFailClosed:
+    def test_a_missing_ring_is_an_error(self) -> None:
+        with pytest.raises(GoalConfigError, match=r"a\.nowhere"):
+            Causes(RINGS).id_of(gap("layer-edge", "a.nowhere", "a.src"))
+
+    def test_an_unknown_layers_rule_is_an_error(self) -> None:
+        with pytest.raises(GoalConfigError, match="mystery"):
+            Causes(RINGS).id_of(gap("mystery", "a.d1"))
+
+
+def test_default_trade_cap_is_the_one_constant() -> None:
+    assert GoalSpec.DEFAULT_TRADE_CAP == 5
+    assert GoalSpec.from_table({"layers": {}}).trade_cap == GoalSpec.DEFAULT_TRADE_CAP
+
+
+class _BareGauge:
+    """A gauge that does not know rings: Units 2 to 4 gauges need not."""
+
+    check = "layers"
+
+    def gaps(self) -> tuple[Gap, ...]:
+        return ()
+
+
+def test_a_gauge_without_rings_still_measures() -> None:
+    standing = GoalCheck(Target(Mode.ADVISE, 0), _BareGauge()).standing()
+    assert standing.rings == {}

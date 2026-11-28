@@ -2,30 +2,15 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, Self
+from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.domain.distance import Distance, Standing
+from .goalports import measure
 
 if TYPE_CHECKING:
-    from oo_ratchet.core.domain.gaps import Gap
+    from oo_ratchet.core.domain.distance import Standing
     from oo_ratchet.core.domain.goalspec import Target
 
-
-class Gauge(Protocol):
-    """Reads one check's gaps from the working tree."""
-
-    @property
-    def check(self) -> str:
-        """Return the name of the check this gauge reads."""
-        ...
-
-    def gaps(self) -> tuple[Gap, ...]:
-        """Return every gap the check finds."""
-        ...
-
-    def rings(self) -> dict[str, str]:
-        """Return the layer of each module the check knows one for."""
-        ...
+    from .goalports import Gauge
 
 
 class GoalCheck:
@@ -42,6 +27,4 @@ class GoalCheck:
 
     def standing(self) -> Standing:
         """Measure the tree and return where the target stands."""
-        distance = Distance(tuple(self._gauge.gaps()))
-        rings = self._gauge.rings()
-        return Standing(self._gauge.check, self._target, distance, rings)
+        return measure(self._target, self._gauge)

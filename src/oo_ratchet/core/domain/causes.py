@@ -70,7 +70,18 @@ class Causes:
         by_id: dict[str, list[Gap]] = {}
         for gap in gaps:
             by_id.setdefault(self.id_of(gap), []).append(gap)
-        return tuple(Cause(i, tuple(by_id[i])) for i in sorted(by_id))
+        return tuple(Cause(i, self._ordered(by_id[i])) for i in sorted(by_id))
+
+    @staticmethod
+    def _ordered(gaps: list[Gap]) -> tuple[Gap, ...]:
+        return tuple(sorted(gaps, key=lambda g: (g.key, g.detail)))
+
+    def module_of(self, cause_id: str) -> str | None:
+        """Return the module a layers cause is about, ``None`` when it has none."""
+        parts = cause_id.split(":")
+        if parts[:2] == ["layers", "edge"]:
+            return parts[3]
+        return parts[2] if parts[:2] == ["layers", "io"] else None
 
     def id_of(self, gap: Gap) -> str:
         """Return the id of the cause ``gap`` belongs to."""
@@ -95,12 +106,21 @@ class Causes:
     def _layers_body(self, gap: Gap) -> str:
         module = gap.module
         if gap.rule == "layer-edge":
-            return f"edge:{self.rings.get(module, 'unplaced')}:{gap.symbol}"
+            return f"edge:{self._ring(module)}:{gap.symbol}"
         if gap.rule == "io-edge":
             return f"io:{module}"
         if gap.rule == "unmatched-layer":
             return f"layer:{module}"
-        return f"unassigned:{module.rpartition('.')[0] or module}"
+        if gap.rule in ("unassigned-module", "unresolvable-import"):
+            return f"unassigned:{module.rpartition('.')[0] or module}"
+        msg = f"no cause is defined for the layers rule {gap.rule!r}"
+        raise GoalConfigError(msg)
+
+    def _ring(self, module: str) -> str:
+        if module not in self.rings:
+            msg = f"no layer claims {module}, so its import edge has no source ring"
+            raise GoalConfigError(msg)
+        return self.rings[module]
 
     @staticmethod
     def _design_body(gap: Gap) -> str:

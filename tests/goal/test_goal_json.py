@@ -1,0 +1,88 @@
+"""``oo-ratchet goal show --json``: one sorted JSON object, and one for errors."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from tests.layers_repo import LayersRepo
+from tests.test_goal_show import ADVISE, ENFORCE, FIXED_KERNEL, GoalRunner
+
+UNMET_GOLDEN = (
+    '{"distance": {"tiers": {"0": 1, "1": 0, "2": 0}, "total": 1}, '
+    '"met": false, "targets": [{"allow": 0, "check": "layers", "count": 1, '
+    '"excess": 1, "met": false, "mode": "enforce"}], "version": 1}\n'
+)
+
+
+@pytest.fixture
+def goal(repo: LayersRepo, capsys: pytest.CaptureFixture[str]) -> GoalRunner:
+    """Return a runner over the sandbox repo, whose kernel breaks the layers."""
+    return GoalRunner(repo, capsys)
+
+
+def test_goal_show_json_golden(goal: GoalRunner) -> None:
+    goal.target(ENFORCE)
+    code, out, err = goal.show("--json")
+    assert code == 1
+    assert out == UNMET_GOLDEN
+    assert err == ""
+
+
+def test_json_is_byte_identical_across_runs(goal: GoalRunner) -> None:
+    goal.target(ENFORCE)
+    assert goal.show("--json")[1] == goal.show("--json")[1]
+
+
+def test_met_target_reports_met_true_and_exits_0(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    repo.edit("kernel", FIXED_KERNEL)
+    goal.target(ENFORCE)
+    code, out, _ = goal.show("--json")
+    body = json.loads(out)
+    assert code == 0
+    assert body["met"] is True
+    assert body["distance"]["total"] == 0
+    assert body["targets"][0]["excess"] == 0
+
+
+def test_advise_target_exits_0_but_reports_unmet(goal: GoalRunner) -> None:
+    goal.target(ADVISE)
+    code, out, _ = goal.show("--json")
+    body = json.loads(out)
+    assert code == 0
+    assert body["met"] is False
+    assert body["targets"][0]["mode"] == "advise"
+
+
+def test_text_output_is_unchanged_without_the_flag(goal: GoalRunner) -> None:
+    goal.target(ENFORCE)
+    _, out, _ = goal.show()
+    assert not out.startswith("{")
+    assert "NOT MET" in out
+
+
+class TestErrorsAreOneJsonObject:
+    def test_config_error_prints_error_object_on_stdout_and_exits_2(
+        self, goal: GoalRunner
+    ) -> None:
+        goal.target("[tool.oo-ratchet.goal.layers]\nbogus = 1\n")
+        code, out, _ = goal.show("--json")
+        assert code == 2
+        assert list(json.loads(out)) == ["error"]
+        assert "bogus" in json.loads(out)["error"]
+
+    def test_missing_source_prints_error_object(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        goal.target(ENFORCE)
+        code, out, _ = goal.show("--json", src=repo.root / "nowhere")
+        assert code == 2
+        assert "Not found" in json.loads(out)["error"]
+
+    def test_no_goal_table_prints_error_object(self, goal: GoalRunner) -> None:
+        code, out, _ = goal.show("--json")
+        assert code == 2
+        assert "[tool.oo-ratchet.goal]" in json.loads(out)["error"]

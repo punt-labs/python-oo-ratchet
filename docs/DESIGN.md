@@ -131,10 +131,13 @@ With the fixed four-ring table, two class and import rules are scoped by ring
   lets an outer ring depend on the entities of an inner one, so an adapter or
   use case importing a domain class is not a leak. A domain module importing
   a class of another top-level package that is also in `domain` is not
-  reported either: domain entities legitimately refer to each other. It still
-  fires when the imported module is in the same `adapters` or `application`
-  ring (in another top-level package; a Protocol would decouple them) or an
-  outer ring, or matches no ring, and for imports made by unlayered modules.
+  reported either: domain entities legitimately refer to each other. The same
+  holds for an `adapters` module importing a class of another top-level
+  package in `adapters`: adapters compose each other, and building the
+  sibling adapter is the wiring, so a Protocol would only add a factory. It
+  still fires when the imported module is in the same `application` ring (in
+  another top-level package; a Protocol would decouple them) or an outer
+  ring, or matches no ring, and for imports made by unlayered modules.
   The rule is advisory and not gate-capable, so under `--shadow-check` and
   `--enforce` adopters see these findings removed from the added set, and
   nothing new can block.

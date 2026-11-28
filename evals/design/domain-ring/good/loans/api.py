@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from .adapters.flat import FlatSource
 from .adapters.store import FeeStore
 from .domain.policy import Policy
+from .pricing.none import NoDiscount
+from .service.quote import Quoter
 
 
 def quote(days: int) -> int:
-    return FeeStore(FlatSource()).charge(Policy().fee(days))
+    return Quoter(NoDiscount()).total(FeeStore().charge(Policy().fee(days)))

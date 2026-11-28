@@ -60,8 +60,8 @@ because behavior cannot move onto an interface (a `metaclass=ABCMeta` class, a
 class abstract only through a project base, and a Protocol re-exported through
 a relative import are still reported);
 `concrete-cross-package-import` skips a concrete class imported from a
-strictly inner ring of the fixed four-ring table, or, in a `domain` module,
-from another top-level package of the `domain` ring, and `domain-io` reports `io`
+strictly inner ring of the fixed four-ring table, or, in a `domain` or
+`adapters` module, from another top-level package of the same ring, and `domain-io` reports `io`
 only when the module opens files with it, not for `io.StringIO` or
 `io.BytesIO` (see [DESIGN.md](DESIGN.md)).
 

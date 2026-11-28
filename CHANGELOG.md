@@ -15,6 +15,15 @@
 
 ### Fixed
 
+- `concrete-cross-package-import` no longer reports an `adapters` module
+  importing a concrete class of another top-level package in the `adapters`
+  ring: adapters compose each other, and the importers construct or call the
+  class, so a Protocol would add a factory without removing the coupling.
+  Same-ring imports in `application`, outward and unlayered imports, the
+  declared-layers form and every run without the four-ring table report as
+  before. Adopters see these findings removed under `--shadow-check` and
+  `--enforce`; the rule is advisory and not gate-capable, so nothing newly
+  blocks. On this repository, 19 findings became 0.
 - `concrete-cross-package-import` no longer reports a domain module importing
   a concrete class of another top-level package in the `domain` ring (domain
   entities refer to each other). With the fixed four-ring table, same-ring

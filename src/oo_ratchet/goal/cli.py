@@ -11,7 +11,6 @@ from typing import Self
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
 from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.application.goalcheck import GoalCheck
-from oo_ratchet.core.domain.errors import UnscannableSourceError
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.core.domain.standings import Standings
 from oo_ratchet.gate_options import (
@@ -25,7 +24,7 @@ from oo_ratchet.gate_options import (
 from oo_ratchet.layers.failures import FAILURES
 from oo_ratchet.source_set import SourceSelection
 
-from .gateinput import GaugeSet
+from .gateinput import GaugeSet, UnscannableSourceError
 
 logger = logging.getLogger(__name__)
 

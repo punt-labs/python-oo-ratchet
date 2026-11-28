@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.domain.errors import UnscannableSourceError
 from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.modules import ModuleIndex
@@ -13,7 +12,14 @@ from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.layers.package_edges import PackageEdges
 from oo_ratchet.layers.scan import LayerScan
 
-from .metricgauge import CouplingGauge, OoGauge, RepoRoot
+from .metricgauge import (
+    CouplingGauge,
+    OoGauge,
+    RepoRoot,
+)
+from .metricgauge import (
+    UnscannableSourceError as UnscannableSourceError,
+)
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.goalcheck import Gauge
@@ -178,7 +184,7 @@ class GaugeSet:
 
     def _metrics(self) -> tuple[tuple[Target, Gauge], ...]:
         root = RepoRoot.of_cwd()
-        src = self._selection.target
+        src = self._selection
         pairs = (
             (self._spec.oo, OoGauge),
             (self._spec.coupling, CouplingGauge),

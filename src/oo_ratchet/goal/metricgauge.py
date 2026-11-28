@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Self
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.ootree import OoTree
 from oo_ratchet.core.application.policy import GatePolicy
-from oo_ratchet.core.domain.errors import UnscannableSourceError
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
@@ -21,6 +20,10 @@ if TYPE_CHECKING:
     from oo_ratchet.core.domain.metrics import Metric
     from oo_ratchet.core.domain.scores import Measurement
     from oo_ratchet.source_set import Source
+
+
+class UnscannableSourceError(Exception):
+    """A source file could not be parsed, so a scan would understate the gaps."""
 
 
 class RepoRoot:

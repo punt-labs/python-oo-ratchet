@@ -38,12 +38,17 @@ Rulings that bind this design:
 - R8. OpenAI's Decisions API is a second narrow port, used to evaluate results
   and not by the advisor at first.
 - R9. The `design` command's `--shadow-check REF` flag is replaced by
-  `--base-ref REF`, matching the other gates. There is no alias and no
-  deprecation period, and `--enforce` needs `--base-ref`.
+  `--base-ref REF`, matching the other gates. REF names a ref; the comparison
+  base is its merge base with HEAD. There is no alias and no deprecation
+  period, and `--enforce` needs `--base-ref`.
 - R10. The tools are not public and every adopter is an internal client, so
   breaking callers costs nothing. The four adopters update their Makefiles and
   CI in one coordinated change. PR 79 (merged, 40e8af5) shipped the
-  `--base-ref` rename of R9.
+  `--base-ref` rename of R9. The release workflow does publish `punt-oo-ratchet`
+  to PyPI, and the README quick start teaches the old syntax. Jim ruled the
+  audience internal, so copies installed independently of the four adopters are
+  not supported. Unit 17 updates the README quick start and the CHANGELOG to
+  say so and to show the new spellings.
 - R11. Advise mode exits 0 even when the goal is unmet, and only an
   enforce-mode target exits 1. Enforce is set per check, not once for the whole
   goal. JSON carries `met` so an agent decides "done" from it, not from the
@@ -206,7 +211,7 @@ and Design 8 give the details.
 
 | Theory | Adopted | Rejected | Where it lives |
 |--------|---------|----------|----------------|
-| Goal-based agent (an agent picks actions by whether they bring the world nearer a goal test) | The tool is the goal test and the measure of nearness. The coding agent is the actor. The tool never edits code on its own. | A utility-based agent that trades goals off with a weighted score: the design check with `--base-ref` (it scans the base commit and reports only findings the change adds) rejects weighted sums (`DESIGN.md` 256-271). | `GoalSpec.met`, `Distance` |
+| Goal-based agent (an agent picks actions by whether they bring the world nearer a goal test) | The tool is the goal test and the measure of nearness. The coding agent is the actor. The tool never edits code on its own. | A utility-based agent that trades goals off with a weighted score: the design check with `--base-ref` (it compares the merge base of REF and HEAD with the working tree) rejects weighted sums (`DESIGN.md` 256-271). | `GoalSpec.met`, `Distance` |
 | Means-ends analysis (GPS: find the difference between state and goal, pick the biggest, apply an operator that reduces it) | The ranking picks the difference that blocks the most important target first, then the one that removes the most gaps. Each remedy is an operator chosen by the kind of difference. | GPS's recursive sub-goals ("to apply this operator first achieve its precondition"). The coding agent handles preconditions; the tool re-measures after each step instead. | `Ranking`, `Remedies` |
 | STRIPS operators (precondition, add list, delete list) | Each step states its delete list (the gap keys it must remove) and the add list it must keep empty (no new gaps). Verification checks that postcondition by measuring. | Searching over operator sequences. The effects of a code change cannot be written down in advance; they can only be measured. | `Step.clears`, the loop's accept test |
 | BDI (beliefs, desires, intentions; keep an intention until done or failed) | Beliefs are the latest measurement, rebuilt on every call and never cached. Desires are the declared targets. The intention is the chosen cause, kept by its stable id until it is cleared or has failed three attempts. | A stored intention, deliberation cycles and multi-agent commitment. The tool stays stateless so an adopter changes no state file. The agent holds the id. | `Snapshot`, `--cause ID` |
@@ -330,7 +335,7 @@ detail do not count, and a repeated key is repeated work.
 
 | Check | Read from | One gap is | `rule` / `module` / `symbol` | Tier |
 |-------|-----------|------------|------------------------------|------|
-| `layers` | `LayerScan.violations`, `.io_edges`, `.unassigned`, unresolvable imports (`layers/scan.py` 104-131) | one violating import edge, one domain IO edge, one module no layer claims | `layer-edge` or `io-edge` or `unassigned-module` / source module / target module (empty for unassigned) | 0 |
+| `layers` | `LayerScan.violations`, `.io_edges`, `.unassigned`, `.problems` (unresolvable imports and layers that claim no module; `layers/scan.py` 104-162) | one violating import edge, one domain IO edge, one module no layer claims, one layer that claims no module | `layer-edge`, `io-edge`, `unassigned-module` or `unmatched-layer` / source module (the layer name for `unmatched-layer`) / target module (empty for the last two) | 0 |
 | `design` | `DesignScanner(...).result.findings` (`design/scan.py`), modules keyed with `DesignScanner.module_key` as the `--base-ref` scan does | one finding of a counted rule | the finding's rule / module / symbol | 0 for `size-cap`, `layer-import`, `domain-io`; else 1 |
 | `design-advisory` | same scan | same | same | 0 or 1 by the same set |
 | `oo` | scores vs `GatePolicy(OO_METRICS.items)` (`oo/thresholds.py`), `Metric.meets` | one (file, metric) pair missing its absolute target | metric name / repo-relative path / "" | 2 |
@@ -481,10 +486,14 @@ their spelling.
 
 `--judge` is the one entry point of the `Judge` port (Design 8, "Judging
 results"). With `--cause ID` or `--summary` it sends the result to the Judge.
-Which questions it asks is not chosen yet (ruling R19). It prints each verdict
-as a probability beside the round it judges and marks a verdict near 0.5
-"ask a person". It is a modifier, never an action, and it never
-changes the exit code. It needs the same two consents as `--propose` (the key
+The question set is empty until the first use is chosen (ruling R19). With no
+questions configured, `--judge` sends nothing and exits 2 with the message "no
+judgment configured". Once questions exist, it prints each verdict as a
+probability beside the round it judges and marks a verdict near 0.5 "ask a
+person". It is a modifier, never an action. A successful judgment does not
+change the exit code. A judgment refused before any call, with no questions
+configured, or failed after the call exits 2, because the answer the user asked
+for is missing; the report is still printed first. It needs the same two consents as `--propose` (the key
 variable and the flag itself), and `enabled = false` forbids it.
 
 Exit codes, for the report (ruling R11):
@@ -513,12 +522,12 @@ Other actions and modifiers:
 
 | Invocation | 0 | 1 | 2 |
 |------------|---|---|---|
-| `--cause ID` | the cause is cleared: the id is well formed, names a declared check and a module or path the tree has, and no gaps remain; or the cause exists and is reported | the cause exists and its target is enforce-mode and not met | the id is unknown: malformed, an undeclared check, or a module or path the tree does not have; or the answer was not possible |
+| `--cause ID` | the cause is cleared: the id is well formed, names a declared check, and no gaps remain, whether or not the module still exists; or the cause exists and is reported | the cause exists and its target is enforce-mode and not met | the id is unknown: malformed or naming an undeclared check; or the answer was not possible |
 | `--summary --since SHA` | the table was printed | an enforce-mode target is not met at the last commit | the SHA does not resolve, is not an ancestor of `HEAD`, or the scratch checkout failed |
 | `--guide` | the prompt was printed | never | never |
 | `--propose` | a plan was printed | no usable plan: the model call failed, or the reply did not parse within `attempts` | the request was invalid: key variable unset, advisor disabled by `enabled = false`, prompt over `max-prompt-bytes` |
-| `--propose --dry-run-prompt` | the request body was printed and nothing was sent | never | the key variable is unset or the advisor is disabled |
-| `--judge` | the verdicts were printed | as for the underlying `--cause` or `--summary` | the key variable is unset, `enabled = false`, or the model call failed |
+| `--propose --dry-run-prompt` | the request body was printed and nothing was sent | never | the key variable is unset, the advisor is disabled, or the prompt is over `max-prompt-bytes` (the message gives the byte count and the limit, and the body is not printed) |
+| `--judge` | the verdicts were printed; the report's own status is kept | the report's own status (an enforce-mode target is unmet) | no questions are configured ("no judgment configured"), the key variable is unset, `enabled = false`, or the model call failed |
 
 Text output. An agent reads this text, so it is written as a prompt, not a
 table. It states the goal, says where things stand in plain sentences, lists
@@ -544,7 +553,7 @@ Fix these next, in this order:
 1. Three domain modules import oo_ratchet.source_set, an adapters module.
    Move what they use behind a Protocol in the application ring and
    implement it in an adapter. Clears 3 gaps in 3 modules.
-   (cause: layers:edge:oo_ratchet.source_set)
+   (cause: layers:edge:domain:oo_ratchet.source_set)
 2. oo_ratchet/layers/scan.py is over a size limit. Split it by what it
    does. Clears 1 gap.
    (cause: design:size-cap:oo_ratchet.layers.scan)
@@ -555,9 +564,10 @@ Fix these next, in this order:
 
 Work on number 1. When it is done, run the repository's checks and run this
 command again. Work from the large structure down to the details. Keep the
-change if the highest level whose count changed went down, and it added no
-more new gaps at lower levels than the trade cap (5 here); if it traded, say
-so in the commit message. Do not open a pull request. If the same fix fails
+change only if cause number 1 is cleared (or it is a trade), the highest level
+whose count changed went down, it added no more new gaps at lower levels than
+the trade cap (5 here), and the repository's checks pass. If it traded, say so
+in the commit message. Do not open a pull request. If the same fix fails
 three times, stop and ask a person. Also stop and ask if the only fix makes a
 higher-priority count worse.
 ```
@@ -578,7 +588,7 @@ on the same tree). It carries the same facts as the text:
     {"check": "layers", "mode": "enforce", "allow": 0, "count": 3,
      "excess": 3, "met": false}
   ],
-  "next": [{"id": "layers:edge:oo_ratchet.source_set", "check": "layers",
+  "next": [{"id": "layers:edge:domain:oo_ratchet.source_set", "check": "layers",
             "tier": 0, "clears": 3, "modules": 3, "why": "...", "advice": "..."}],
   "causes": [{"id": "...", "gaps": [{"rule": "layer-edge", "module": "...",
               "symbol": "..."}]}]
@@ -612,8 +622,8 @@ Choice. `/oo-ratchet:improve` is a Claude Code slash command. It ships in an
 give every command the plugin's name as a prefix and allow no unprefixed
 commands. The plugin is a thin wrapper. Its instructions are written by the
 tool, not by the adopter's repository: the package ships them as a data file,
-`src/oo_ratchet/goal/improve.md`, and `oo-ratchet goal --guide` prints it. The
-command file in the plugin tells the agent to run `oo-ratchet goal --guide` and
+`src/oo_ratchet/goal/improve.md`, and `oo-ratchet goal guide` prints it. The
+command file in the plugin tells the agent to run `oo-ratchet goal guide` and
 follow it, so the instructions change with the installed version and cannot
 drift from the command's flags. A new build unit creates the plugin (Unit 7).
 
@@ -622,7 +632,7 @@ keeps its own budget; the command adds the cap and the record. If `N` is not
 given the agent asks the person how many rounds.
 
 The prompt. It is written to stand alone: an agent that has seen nothing else
-should be able to follow it. The text `goal --guide` prints:
+should be able to follow it. The text `goal guide` prints:
 
 ```text
 You are a coding agent improving the architecture and design of a
@@ -639,16 +649,20 @@ Work for at most N rounds. N is given to you; if it is not, ask the person
 how many. One round fixes one cause and ends in one commit.
 
 EACH ROUND
-1. Run: oo-ratchet goal SOURCE_DIR --next 3
+1. Run: oo-ratchet goal show SOURCE_DIR --next 3
    It prints where the code stands and the next fixes in order. Take the
    first one.
 2. Make the change its advice describes, and only that change.
-3. Run the repository's own checks, then run the goal command again.
-4. Decide whether to keep the change. Compare the counts from the highest
-   level (Tier 0) down to the lowest (Tier 2). The first level whose count
-   changed must have gone down. A change may add new gaps at lower levels,
-   up to the trade cap that the goal command reports (5 unless the
-   repository sets another number); more than that, revert it.
+3. Run the repository's own checks, then run oo-ratchet goal show again.
+4. Decide whether to keep the change. Keep it only if all of these hold:
+   - the cause you selected is cleared, or the change is a trade within the
+     cap (it removed a higher-level gap and added no more lower-level gaps
+     than the trade cap the goal command reports, 5 unless the repository sets
+     another number);
+   - compared from the highest level (Tier 0) down to the lowest (Tier 2),
+     the first level whose count changed went down;
+   - the repository's own checks pass.
+   Otherwise revert it.
 5. If you keep it, commit it. Say in the message which cause you fixed and,
    if the change traded one problem for others, what it traded.
    If you do not keep it, revert it and try another way. If the same cause
@@ -674,28 +688,32 @@ not parse). Read its message and fix that problem. Do not guess.
 WHEN YOU STOP, REPLY WITH
 - Why you stopped: target met, rounds used up, or a person is needed (and
   what you need).
-- A table with one row per round: the cause, kept or reverted, and the
-  counts by level after the round. oo-ratchet goal --summary --since START
-  prints it from git.
+- A table with one row per kept round: the cause and the counts by level
+  after the round. oo-ratchet goal summary SOURCE_DIR --since START prints it
+  from git.
+- A list of the reverted rounds: the cause and why you reverted it.
 - The net change from the first round to the last.
 - Each trade you made and what it exchanged.
 ```
 
 The loop, in order:
 
-1. Run `oo-ratchet goal <src> --next 3`. If the goal is met, stop and say so.
+1. Run `oo-ratchet goal show <src> --next 3`. If the goal is met, stop and say so.
 2. Take the first fix. Remember its cause id: that is the intention. Keep
-   working on it until `oo-ratchet goal --cause <id>` reports it cleared (the
-   id is well formed and no gaps remain) or three attempts have failed. The
+   working on it until `oo-ratchet goal show <src> --cause <id>` reports it cleared (the
+   id is well formed and no gaps remain, even if the refactor deleted the
+   module) or three attempts have failed. The
    tool keeps no record of attempts, so `--next` offers the same cause again
    after a failure; the agent counts the three tries and then stops and asks a
    person.
 3. Make the change the advice describes. If the advisor is available,
    `--propose` may supply a step-by-step plan (Design 8); the agent
    follows it and makes the change itself.
-4. Run the repository's own checks. Run `goal` again. Apply the accept test of
-   Design 2: the first tier whose total changed went down, and the new
-   lower-tier gaps are within the trade cap. Otherwise revert.
+4. Run the repository's own checks. Run `goal show` again. Keep the change only
+   if the selected cause is cleared or the change is a trade within the cap,
+   the accept test of Design 2 passes (the first tier whose total changed went
+   down, and the new lower-tier gaps are within the trade cap), and the
+   repository's own checks pass. Otherwise revert.
 5. Commit one cause per commit, naming any trade. Never open a pull request: a
    pull request costs too much time inside the loop. A person can open one
    pull request after the loop stops, from the session's commits.
@@ -709,10 +727,11 @@ The loop ends in one of three ways, and the summary names which: the target was
 met, the rounds were used up, or a person was needed.
 
 The session summary. At the end the tool prints how the code moved: the counts
-per check and tier after each round, which cause was worked and whether the
-change was kept, the net change, and any trades. The source is git, because
-the design has no state file. `oo-ratchet goal --summary --since SHA` (`goal summary --since SHA` under the
-approved command map) measures
+per check and tier after each kept round, which cause each commit worked, the
+net change, and any trades. A reverted round leaves no commit, so git holds no
+record of it. The agent lists its reverted rounds (cause and the reason) in its
+final reply, from its own notes; the tool does not derive them. The source is git, because
+the design has no state file. `oo-ratchet goal summary <src> --since SHA` measures
 the tree at the starting commit and at each later commit in a scratch checkout
 (the same mechanism as the design check's `--base-ref` scan). Each round is one
 commit, so the table can be checked against history. Alternatives: counts the
@@ -739,9 +758,10 @@ not change the cause.
 
 | Gaps | Grouped by | Cause id |
 |------|-----------|----------|
-| `layer-edge` | imported (target) module and the ring pair | `layers:edge:<target module>` |
+| `layer-edge` | importing (source) ring and imported (target) module | `layers:edge:<source ring>:<target module>` |
 | `io-edge` | importing module | `layers:io:<module>` |
 | `unassigned-module`, unresolvable imports | the module's parent package | `layers:unassigned:<package>` |
+| `unmatched-layer` | the layer name | `layers:layer:<name>` |
 | design rule gaps | rule and module | `design:<rule>:<module>` |
 | `data-clump` | the shared name set in `detail` | `design:data-clump:<first 8 hex of sha256(detail)>` |
 | `oo` and `coupling` metrics | file | `oo:<path>`, `coupling:<path>` |
@@ -989,7 +1009,8 @@ them to the endpoint's `predicate`, `choice` and `score`:
   describe; it returns a probability-weighted score plus a confidence.
 
 The advisor does not use it at first. It is for evaluating results, after the
-advisor or a person has made a change (ruling R8). Its first use is not chosen
+implementing agent or a person has made a change (rulings R8 and R20). The
+advisor only plans, so it never makes the edits the Judge evaluates. Its first use is not chosen
 (ruling R19). Examples of questions it could answer: did this change keep the
 code's behavior (predicate), is the new class's name accurate (predicate),
 which cause does a remaining finding belong to (choice), how clear is the new
@@ -1032,9 +1053,11 @@ id (ruling R15). The tool maps each tier to a current model id in one small tabl
 `MODEL_TIERS`, in `core/adapters/openaitext.py` beside `ModelProfile`, because
 the ids are OpenAI-specific. Each release updates the table, so the tier is the
 stable contract and a retired model name does not break a first run.
-Resolution, by `ModelChoice` in the same module: an exact id in config, then
-the environment variable `OO_RATCHET_MODEL`, then the default tier, `high`, because the advisor is the
-strong planning model. The final shape depends on what the SDK supports (ruling R15). OpenAI's low,
+Resolution, by `ModelChoice` in the same module: the `model` value in config,
+whether a tier or an exact id; else the environment variable `OO_RATCHET_MODEL`
+(also a tier or an id); else the default tier, `high`, because the advisor is
+the strong planning model. A tier from config is mapped through `MODEL_TIERS`,
+as is a tier from the environment. The final shape depends on what the SDK supports (ruling R15). OpenAI's low,
 medium and high may be a reasoning-effort setting on one model, not a choice of
 model. If so, the design needs two independent settings, `model` and `effort`. The adapter's
 integration test confirms which before the tier table is built.
@@ -1193,7 +1216,7 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `goal/__init__.py` | entry | empty package marker |
 | `goal/cli.py` | entry | `SPEC`, `GoalRun`, `main` (matches `oo_ratchet.*.cli`) |
 | `goal/gateinput.py` | adapters | the five gauge classes over the existing scanners (matches `oo_ratchet.*.gateinput`) |
-| `goal/improve.md` | data | the slash command's prompt, printed by `goal --guide` |
+| `goal/improve.md` | data | the slash command's prompt, printed by `goal guide` |
 
 Why the gauges are in `goal/`, not `core/`: they call `design.scan`,
 `layers.scan` and the gate inputs, and `core` may not import `design`
@@ -1323,8 +1346,10 @@ Unit 10's live integration test is opt-in:
   as a numbered list (ruling R17).
 - Unit 14: the `Judge` port, `Question`, `Verdicts`, `OpenAiDecisions`, the
   `--judge` modifier, its telemetry event and privacy test, tested against a
-  fake SDK client class. No first use is wired (ruling R19). Independent of
-  Units 9 to 12.
+  fake SDK client class. No questions and no first use are wired (ruling R19),
+  so `--judge` exits 2 with "no judgment configured". It needs Unit 10, which
+  adds the `openai` dependency its module-level import requires; it is
+  otherwise independent of Units 9, 11 and 12.
 - Unit 16: the first measurement, once Units 9 to 12 have merged. Run the same
   causes with a cheaper agent working alone, with the advisor's plans,
   and with the strong model working alone. Record, for each, cost,
@@ -1335,7 +1360,8 @@ Unit 10's live integration test is opt-in:
   both hypotheses in Design 8: lower cost with a comparable
   success rate, and fewer interventions.
 
-Wave D: Unit 15, the goalpost guard (below), and the release notes naming
+Wave D: Unit 15, the goalpost guard (below); Unit 17, the README quick start and
+CHANGELOG rewritten for the noun-then-verb spellings and the break, naming the
 adopter repos as `docs/WORKFLOW.md` requires for any change an adopter sees.
 
 Goalpost guard (Unit 15). If `[tool.oo-ratchet.goal]` at the merge base loosened
@@ -1424,7 +1450,7 @@ Privacy and observability (`tests/goal/test_goal_privacy.py`):
   attribute is dropped by the schema, as TEL-3 requires;
 - `--dry-run-prompt` prints the body and sends nothing;
 - without `--judge`, and with `enabled = false` or the key variable unset, a
-  full `goal --cause` and `goal --summary` run opens no socket, and a `--judge`
+  full `goal show --cause` and `goal summary` run opens no socket, and a `--judge`
   run in those states exits 2 before any call;
 - the emitted judgment event carries only the allowlisted attributes.
 
@@ -1451,16 +1477,17 @@ gets the new class names.
 | A source file does not parse | lists the files; no partial distance | 2 |
 | Source path is not a package directory | message | 2 |
 | `--propose`, `enabled = false`, or key variable unset | refused before any network | 2 |
-| `--propose`, prompt over `max-prompt-bytes` | refused before any network | 2 |
+| `--propose` or `--propose --dry-run-prompt`, prompt over `max-prompt-bytes` | refused before any network, with the byte count and the limit | 2 |
 | Model HTTP error, timeout, oversize or invalid reply | no plan, with a reason, logged at WARNING | 1 |
 | Plan names a protected or outside path, or holds too many steps | rejected, no plan printed | 1 |
 | `goal summary` scratch checkout cannot be removed | logs WARNING and the path | 0 |
 | `--propose --dry-run-prompt` with the key variable unset, `enabled = false` | refused before any network | 2 |
-| `--cause ID` for a well-formed id with no gaps left | reported as cleared | 0 |
-| `--cause ID` for an id that is malformed, names an undeclared check, or names a module the tree lacks | message "unknown cause" | 2 |
+| `--cause ID` for a well-formed id with no gaps left | reported as cleared; if the module is not in the tree the message says so | 0 |
+| `--cause ID` for an id that is malformed or names an undeclared check | message "unknown cause" | 2 |
 | `--summary --since SHA` with a SHA that does not resolve or is not an ancestor of `HEAD` | message names the SHA | 2 |
 | `--summary` cannot create its scratch checkout | message | 2 |
 | `--judge` without `--cause` or `--summary` | usage error | 2 |
+| `--judge` with no questions configured | message "no judgment configured"; nothing sent | 2 |
 | `--judge` with the key variable unset or `enabled = false` | refused before any network | 2 |
 | `--judge`, the Decisions API call fails or times out | message, logged at WARNING; no verdict printed | 2 |
 | `--judge`, a probability near 0.5 | the verdict is marked "ask a person"; not an error | unchanged |
@@ -1496,19 +1523,25 @@ Running `oo-ratchet --help` prints the usage line only.
 ### Current commands
 
 Each command takes one action flag (they exclude one another) and any number of
-modifier flags.
+modifier flags. On `oo`, `coupling`, `suppressions` and `layers`, `--json` is an
+action, and so is `--log` on `oo` and `coupling`: `GateSpec` rejects either
+alongside `--check`. On `design`, `--json` is a modifier.
 
 | Command | What it does | Action flags | Modifier flags |
 |---------|--------------|--------------|----------------|
-| `oo` | Scores each file on object-oriented design metrics. Must improve: no metric may get worse on a touched file, and at least one must improve. | `--check` `--update` `--reconcile` `--rebaseline` `--threshold` `--audit-completeness` `--relax FILE` `--rebaseline-files PATHS` | `--log` `--json` `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-no-improvement` `--allow-ci-write` `--source` `--namespace` |
-| `coupling` | Scores how modules import each other and how cohesive classes are. Regression-only. | `--check` `--update` `--rebaseline` `--threshold` `--relax FILE` `--rebaseline-files PATHS` | `--log` `--json` `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-ci-write` `--source` `--namespace` |
-| `suppressions` | Counts lint and type-ignore comments. The total may not rise. | `--check` `--update` `--rebaseline` `--threshold` `--relax FILE` | `--json` `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-ci-write` `--source` `--namespace` |
-| `layers` | Checks that modules import only inward across the architecture's layers, against a baseline that can only shrink. | `--check` `--update` `--suggest` | `--json` `--base-ref` `--require-base` `--tripwire` `--allow-config-change` `--allow-ci-write` `--source` `--namespace` |
-| `design` | Reports design smells. Advisory: findings never fail the run, except with `--enforce`. | none; reports by default | `--json` `--layers FILE` `--base-ref REF` (scans the base commit and reports only findings the change adds; it replaces the former `--shadow-check REF`) `--enforce` (needs `--base-ref`) `--namespace` |
+| `oo` | Scores each file on object-oriented design metrics. Must improve: no metric may get worse on a touched file, and at least one must improve. | `--check` `--update` `--reconcile` `--rebaseline` `--threshold` `--audit-completeness` `--relax FILE` `--rebaseline-files PATHS` `--log` `--json` | `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-no-improvement` `--allow-ci-write` `--source` `--namespace` |
+| `coupling` | Scores how modules import each other and how cohesive classes are. Regression-only. | `--check` `--update` `--rebaseline` `--threshold` `--relax FILE` `--rebaseline-files PATHS` `--log` `--json` | `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-ci-write` `--source` `--namespace` |
+| `suppressions` | Counts lint and type-ignore comments. The total may not rise. | `--check` `--update` `--rebaseline` `--threshold` `--relax FILE` `--json` | `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-ci-write` `--source` `--namespace` |
+| `layers` | Checks that modules import only inward across the architecture's layers, against a baseline that can only shrink. | `--check` `--update` `--suggest` `--json` | `--base-ref` `--require-base` `--tripwire` `--allow-config-change` `--allow-ci-write` `--source` `--namespace` |
+| `design` | Reports design smells. Advisory: findings never fail the run, except with `--enforce`. | none; reports by default | `--json` `--layers FILE` `--base-ref REF` (compares the merge base of REF and HEAD with the working tree; it replaces the former `--shadow-check REF`) `--enforce` (needs `--base-ref`) `--namespace` |
 
-The `design` command's `--base-ref REF` scans the base commit and reports only
-findings the change adds. It replaces the former `--shadow-check REF`; there is
-no alias (ruling R9).
+The `design` command's `--base-ref REF` scans the merge base of REF and HEAD,
+not REF itself, so the baseline is the commit where the branch diverged. It
+reports what the change adds and removes in design findings, and the OO metric
+changes, as the former `--shadow-check REF` did (`ShadowReport`,
+`design/shadow_report.py`; `fork_point` in `core/adapters/shadowtree.py`). With
+`--enforce`, only an added gate-capable finding exits 1. It replaces
+`--shadow-check REF`; there is no alias (ruling R9).
 
 Flags that appear in several commands mean the same thing in each:
 
@@ -1516,8 +1549,8 @@ Flags that appear in several commands mean the same thing in each:
   if it got worse.
 - `--update`: record the current scores as the baseline. It never loosens one.
 - `--base-ref REF` and `--require-base`: compare against a git commit, and fail
-  if it cannot be found. On `design`, `--base-ref` reports only the findings
-  the change adds.
+  if it cannot be found. On `design`, `--base-ref` compares the merge base of REF
+  and HEAD with the working tree.
 - `--tripwire`: the mode for the run after a merge to the main branch.
 - `--namespace NS`: scan several directories as one package.
 - `--json`: print the result as one JSON value.
@@ -1554,7 +1587,7 @@ The right-hand column is the command map, approved by Jim (ruling R12).
 |-------------------|----------------|
 | `oo-ratchet oo SRC --check` | `oo-ratchet oo check SRC` |
 | `oo-ratchet oo SRC --update` | `oo-ratchet oo update SRC` |
-| `oo-ratchet oo SRC --relax FILE --justify TEXT` | `oo-ratchet oo relax FILE --justify TEXT` |
+| `oo-ratchet oo SRC --relax FILE --justify TEXT` | `oo-ratchet oo relax SRC FILE --justify TEXT` |
 | `oo-ratchet coupling SRC --check` | `oo-ratchet coupling check SRC` |
 | `oo-ratchet coupling SRC --update` | `oo-ratchet coupling update SRC` |
 | `oo-ratchet suppressions SRC --check` | `oo-ratchet suppressions check SRC` |
@@ -1571,7 +1604,8 @@ The right-hand column is the command map, approved by Jim (ruling R12).
 
 The same applies to the other action flags in the current-commands table
 (`--reconcile`, `--rebaseline`, `--threshold`, `--audit-completeness`,
-`--rebaseline-files`): each becomes a verb after the check's name. Flags that
+`--rebaseline-files`): each becomes a verb after the check's name. The report actions `--log` and
+`--json` become `log` and `report`, as in `oo-ratchet oo report SRC --json`. Flags that
 modify an action keep their spelling. The four repositories that adopt
 oo-ratchet (vox, quarry, lux and z-spec) update their Makefiles and CI in one
 coordinated change (ruling R10).

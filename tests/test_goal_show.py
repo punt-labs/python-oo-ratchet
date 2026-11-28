@@ -261,7 +261,9 @@ class TestLogging:
         def boom(*_: object) -> None:
             raise RuntimeError("injected failure")
 
-        monkeypatch.setattr("oo_ratchet.goal.cli.GoalCheck.standing", boom)
+        monkeypatch.setattr(
+            "oo_ratchet.core.application.goalcheck.GoalCheck.standing", boom
+        )
         code, _, _ = goal.show()
         assert code == 2
         errors = [r for r in records if r.levelno == logging.ERROR]
@@ -289,7 +291,9 @@ class TestUnexpectedException:
         def boom(*_: object) -> None:
             raise RuntimeError("injected failure")
 
-        monkeypatch.setattr("oo_ratchet.goal.cli.GoalCheck.standing", boom)
+        monkeypatch.setattr(
+            "oo_ratchet.core.application.goalcheck.GoalCheck.standing", boom
+        )
         code, out, err = goal.show()
         assert (code, out) == (2, "")
         assert "injected failure" in err

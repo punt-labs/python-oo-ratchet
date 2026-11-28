@@ -55,14 +55,13 @@ class Target:
 
 @dataclass(frozen=True, slots=True)
 class GoalSpec:
-    """The declared target. Only the ``layers`` check is supported so far."""
+    """The declared targets. ``layers`` and ``suppressions`` are supported so far."""
 
-    layers: Target
+    layers: Target | None = None
+    suppressions: Target | None = None
 
-    SUPPORTED = frozenset({"layers"})
-    PLANNED = frozenset(
-        {"design", "design-advisory", "oo", "coupling", "suppressions", "llm"}
-    )
+    SUPPORTED = frozenset({"layers", "suppressions"})
+    PLANNED = frozenset({"design", "design-advisory", "oo", "coupling", "llm"})
 
     @classmethod
     def from_table(cls, table: dict[str, object]) -> Self:
@@ -71,10 +70,21 @@ class GoalSpec:
         checks = {name: raw for name, raw in table.items() if name != "mode"}
         for name in checks:
             cls._require_supported(name)
-        if "layers" not in checks:
-            msg = "no [tool.oo-ratchet.goal.layers] table: declare the layers target"
+        if not checks:
+            msg = (
+                "no check table in [tool.oo-ratchet.goal]: declare at least one target"
+            )
             raise GoalConfigError(msg)
-        return cls(layers=Target.from_table("layers", checks["layers"], mode))
+        return cls(
+            layers=cls._target("layers", checks, mode),
+            suppressions=cls._target("suppressions", checks, mode),
+        )
+
+    @classmethod
+    def _target(cls, name: str, checks: dict[str, object], mode: Mode) -> Target | None:
+        if name not in checks:
+            return None
+        return Target.from_table(name, checks[name], mode)
 
     @classmethod
     def _require_supported(cls, name: str) -> None:

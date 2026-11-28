@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.modules import ModuleIndex
 from oo_ratchet.layers.package_edges import PackageEdges
+from oo_ratchet.layers.scan import LayerScan
+from oo_ratchet.suppression.gateinput import Scanner
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.sourceports import SourceTree
-    from oo_ratchet.layers.scan import LayerScan
+    from oo_ratchet.core.domain.goalspec import GoalSpec
+    from oo_ratchet.core.domain.tallies import Tally
+    from oo_ratchet.source_set import Source, SourceSelection
 
 
 class LayersGauge:
@@ -93,3 +99,66 @@ class LayersGauge:
             )
             for name in self._unmatched()
         )
+
+
+class SuppressionsGauge:
+    """The suppressions check as gaps: one per suppression comment or ignore."""
+
+    CHECK = "suppressions"
+    TIER = 2
+
+    _tally: Tally
+
+    def __new__(cls, tally: Tally) -> Self:
+        self = super().__new__(cls)
+        self._tally = tally
+        return self
+
+    @property
+    def check(self) -> str:
+        """Return the name of the check this gauge reads."""
+        return self.CHECK
+
+    def gaps(self) -> tuple[Gap, ...]:
+        """Return one gap per counted suppression, repeated by its count."""
+        return tuple(
+            gap for path in sorted(self._tally.paths()) for gap in self._file(path)
+        )
+
+    def _file(self, path: str) -> list[Gap]:
+        counts = self._tally.by_file[path]
+        return [
+            Gap(self.CHECK, category, path, "", self.TIER, f"{category} in {path}")
+            for category, count in sorted(counts.items())
+            for _ in range(count)
+        ]
+
+
+class GoalChecks:
+    """Build one GoalCheck for every target the goal declares."""
+
+    _spec: GoalSpec
+    _src: Source
+    _selection: SourceSelection
+
+    def __new__(cls, spec: GoalSpec, src: Source, selection: SourceSelection) -> Self:
+        self = super().__new__(cls)
+        self._spec = spec
+        self._src = src
+        self._selection = selection
+        return self
+
+    def declared(self) -> list[GoalCheck]:
+        """Return the checks in the order layers, suppressions."""
+        checks: list[GoalCheck] = []
+        if self._spec.layers is not None:
+            gauge = LayersGauge(LayerScan(self._selection), self._selection)
+            checks.append(GoalCheck(self._spec.layers, gauge))
+        if self._spec.suppressions is not None:
+            checks.append(GoalCheck(self._spec.suppressions, self._suppressions()))
+        return checks
+
+    def _suppressions(self) -> SuppressionsGauge:
+        pyproject = self._selection.layer_settings(parse=False).path
+        root = pyproject.parent if pyproject else Path.cwd()
+        return SuppressionsGauge(Scanner(self._src, root).report.tally)

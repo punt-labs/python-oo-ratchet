@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 import sys
@@ -101,27 +102,48 @@ class _GoalCommand:
         if self._args[:1] not in [[verb] for verb in VERBS]:
             sys.stderr.write(f"oo-ratchet goal: expected a verb\n{USAGE}\n")
             return 2
-        return self._guarded()
+        return self._parsed()
+
+    def _parsed(self) -> int:
+        try:
+            return self._guarded()
+        except SystemExit as exc:
+            # argparse exits 2 on a bad command line; --help exits 0 and is left alone.
+            if exc.code not in (0, None):
+                self._refuse_json(self._args, "invalid arguments; see stderr")
+            raise
 
     def _guarded(self) -> int:
         try:
             return GateCommand(SPEC, GoalRun).main(self._args[1:])
         except GoalInputError as exc:
             sys.stderr.write(f"oo-ratchet goal: {exc}\n")
-            self._refuse_json(str(exc))
+            self._refuse_json(self._args, str(exc))
             return 2
         except Exception as exc:
             # The traceback goes to the log file only (INFO is below the
             # stderr echo level, WARNING); the ERROR record carries the message.
             logger.info("goal show traceback", exc_info=True)
             logger.error("goal show failed unexpectedly: %s", exc)
-            self._refuse_json(str(exc))
+            self._refuse_json(self._args, str(exc))
             return 2
 
-    def _refuse_json(self, message: str) -> None:
+    @staticmethod
+    def _refuse_json(args: list[str], message: str) -> None:
         """Under --json, also say why there is no answer as one error object."""
-        if "--json" in self._args:
+        if _GoalCommand._json_requested(args):
             sys.stdout.write(json.dumps({"error": message}) + "\n")
+
+    @staticmethod
+    def _json_requested(args: list[str]) -> bool:
+        """Return whether argparse reads the arguments as asking for JSON.
+
+        A lone ``--json`` probe uses argparse's own prefix matching, so ``--js``
+        counts here exactly as it does in the real parser.
+        """
+        probe = argparse.ArgumentParser(add_help=False)
+        probe.add_argument("--json", action="store_true")
+        return bool(probe.parse_known_args(args[1:])[0].json)
 
 
 def main(argv: list[str] | None = None) -> int:

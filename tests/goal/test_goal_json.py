@@ -6,6 +6,7 @@ import json
 
 import pytest
 
+from oo_ratchet.__main__ import main as dispatch
 from tests.layers_repo import LayersRepo
 from tests.test_goal_show import ADVISE, ENFORCE, FIXED_KERNEL, GoalRunner
 
@@ -20,6 +21,12 @@ UNMET_GOLDEN = (
 def goal(repo: LayersRepo, capsys: pytest.CaptureFixture[str]) -> GoalRunner:
     """Return a runner over the sandbox repo, whose kernel breaks the layers."""
     return GoalRunner(repo, capsys)
+
+
+def _error_of(out: str) -> str:
+    body = json.loads(out)
+    assert list(body) == ["error"]
+    return str(body["error"])
 
 
 def test_goal_show_json_golden(goal: GoalRunner) -> None:
@@ -69,20 +76,90 @@ class TestErrorsAreOneJsonObject:
         self, goal: GoalRunner
     ) -> None:
         goal.target("[tool.oo-ratchet.goal.layers]\nbogus = 1\n")
-        code, out, _ = goal.show("--json")
+        code, out, err = goal.show("--json")
         assert code == 2
-        assert list(json.loads(out)) == ["error"]
-        assert "bogus" in json.loads(out)["error"]
+        assert "bogus" in _error_of(out)
+        assert "bogus" in err
 
     def test_missing_source_prints_error_object(
         self, goal: GoalRunner, repo: LayersRepo
     ) -> None:
         goal.target(ENFORCE)
-        code, out, _ = goal.show("--json", src=repo.root / "nowhere")
+        code, out, err = goal.show("--json", src=repo.root / "nowhere")
         assert code == 2
-        assert "Not found" in json.loads(out)["error"]
+        assert "Not found" in _error_of(out)
+        assert "Not found" in err
 
     def test_no_goal_table_prints_error_object(self, goal: GoalRunner) -> None:
-        code, out, _ = goal.show("--json")
+        code, out, err = goal.show("--json")
         assert code == 2
-        assert "[tool.oo-ratchet.goal]" in json.loads(out)["error"]
+        assert "[tool.oo-ratchet.goal]" in _error_of(out)
+        assert "[tool.oo-ratchet.goal]" in err
+
+
+class TestArgumentErrorsAreOneJsonObject:
+    def test_unknown_flag_under_json_prints_error_object(
+        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        goal.target(ENFORCE)
+        capsys.readouterr()
+        with pytest.raises(SystemExit) as stop:
+            dispatch(["goal", "show", "--json", "--bogus"])
+        assert stop.value.code == 2
+        captured = capsys.readouterr()
+        assert _error_of(captured.out)
+        assert "unrecognized arguments" in captured.err
+
+    def test_two_roots_without_namespace_prints_error_object(
+        self,
+        goal: GoalRunner,
+        repo: LayersRepo,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        goal.target(ENFORCE)
+        capsys.readouterr()
+        src = str(repo.root / "src" / "app")
+        with pytest.raises(SystemExit) as stop:
+            dispatch(["goal", "show", src, src, "--json"])
+        assert stop.value.code == 2
+        assert _error_of(capsys.readouterr().out)
+
+    def test_abbreviated_json_flag_is_honored_for_errors(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        goal.target(ENFORCE)
+        code, out, _ = goal.show("--js", src=repo.root / "nowhere")
+        assert code == 2
+        assert "Not found" in _error_of(out)
+
+    def test_abbreviated_json_flag_prints_the_json_report(
+        self, goal: GoalRunner
+    ) -> None:
+        goal.target(ENFORCE)
+        assert goal.show("--js")[1] == UNMET_GOLDEN
+
+    def test_help_under_json_exits_0_with_no_error_object(
+        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        capsys.readouterr()
+        with pytest.raises(SystemExit) as stop:
+            dispatch(["goal", "show", "--json", "--help"])
+        assert stop.value.code == 0
+        assert '"error"' not in capsys.readouterr().out
+
+
+class TestUnexpectedExceptionUnderJson:
+    def test_prints_error_object_and_the_error_line(
+        self, goal: GoalRunner, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        goal.target(ENFORCE)
+
+        def boom(*_: object) -> None:
+            raise RuntimeError("injected failure")
+
+        monkeypatch.setattr("oo_ratchet.goal.cli.GoalCheck.standing", boom)
+        code, out, err = goal.show("--json")
+        assert code == 2
+        assert json.loads(out) == {"error": "injected failure"}
+        assert "ERROR" in err
+        assert "injected failure" in err

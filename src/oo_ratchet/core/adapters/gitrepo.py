@@ -54,6 +54,14 @@ class GitRepo:
         """Return the repository root, or ``None`` outside a repo."""
         return self._root
 
+    def project_root(self) -> Path:
+        """Return the suppression project root: the repository root, else the cwd.
+
+        The suppressions gate and ``goal show`` both read ``pyproject.toml``
+        here, so they cannot count different per-file-ignores.
+        """
+        return self._root or Path.cwd()
+
     def run(self, args: list[str], timeout: float = TIMEOUT) -> str | None:
         """Run one git command in the repository: stdout, or ``None`` on failure."""
         if self._root is None:

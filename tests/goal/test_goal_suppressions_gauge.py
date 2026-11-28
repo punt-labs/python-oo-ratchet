@@ -9,6 +9,7 @@ import pytest
 from oo_ratchet.__main__ import main as dispatch
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.goal.gateinput import SuppressionsGauge
+from oo_ratchet.suppression.gateinput import Scanner
 from tests.layers_repo import PYPROJECT, LayersRepo
 
 SUPPRESSED = (
@@ -153,8 +154,55 @@ class TestGauge:
         code, out, _ = goal.show()
         assert code == 1
         assert "2 gaps remain" in out
+        tally = Scanner(repo.root / "src" / "app", repo.root).report.tally
+        keys = [g.key for g in SuppressionsGauge(tally).gaps()]
+        assert keys == [("suppressions", "per_file_ignores", "tests/*", "")] * 2
 
     def test_an_empty_tally_has_no_gaps_and_names_its_check(self) -> None:
         gauge = SuppressionsGauge(Tally({}, {}))
         assert gauge.gaps() == ()
         assert gauge.check == "suppressions"
+
+
+class TestProjectRoot:
+    """The goal counts what ``suppressions`` counts: root is the git root."""
+
+    IGNORES = '[tool.ruff.lint.per-file-ignores]\n"tests/*" = ["S101", "D"]\n'
+
+    def _nested(self, repo: LayersRepo, root_toml: str, nested_toml: str) -> None:
+        repo.write("pyproject.toml", root_toml)
+        repo.write("pkg/pyproject.toml", nested_toml)
+        repo.write("pkg/src/app/__init__.py", "")
+
+    def _show(self, out: pytest.CaptureFixture[str]) -> tuple[int, str]:
+        out.readouterr()
+        code = dispatch(["goal", "show", "pkg/src/app"])
+        return code, out.readouterr().out
+
+    def test_root_per_file_ignores_count_for_a_nested_package(
+        self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        self._nested(repo, self.IGNORES, _suppressions(0))
+        code, text = self._show(capsys)
+        assert code == 1
+        assert "2 gaps remain" in text
+
+    def test_nested_only_per_file_ignores_do_not_count(
+        self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        self._nested(repo, "", self.IGNORES + _suppressions(0))
+        code, text = self._show(capsys)
+        assert code == 0
+        assert "0 gaps" in text
+
+
+class TestMalformedIgnores:
+    def test_non_list_per_file_ignore_exits_2_as_bad_input(
+        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        bad = '[tool.ruff.lint.per-file-ignores]\n"tests/*" = "S101"\n'
+        goal.target(bad + _suppressions(0), layers=False)
+        code, out, err = goal.show()
+        assert (code, out) == (2, "")
+        assert err.startswith("oo-ratchet goal:")
+        assert "unexpectedly" not in err

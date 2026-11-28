@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.modules import ModuleIndex
@@ -159,6 +160,5 @@ class GoalChecks:
         return checks
 
     def _suppressions(self) -> SuppressionsGauge:
-        pyproject = self._selection.layer_settings(parse=False).path
-        root = pyproject.parent if pyproject else Path.cwd()
+        root = GitRepo(Path.cwd(), "", "").project_root()
         return SuppressionsGauge(Scanner(self._src, root).report.tally)

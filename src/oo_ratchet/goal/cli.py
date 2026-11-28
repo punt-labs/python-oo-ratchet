@@ -12,6 +12,7 @@ from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.gate_options import GateCommand, GateOptions, GateSpec, Report
 from oo_ratchet.layers.failures import FAILURES
 from oo_ratchet.source_set import SourceSelection
+from oo_ratchet.suppression.pyproject import PyprojectError
 
 from .gateinput import GoalChecks
 
@@ -19,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 USAGE = "usage: oo-ratchet goal show [SRC ...] [--namespace NS]"
 VERBS = ("show",)
-UNANSWERABLE: tuple[type[Exception], ...] = (*FAILURES, GoalConfigError)
+UNANSWERABLE: tuple[type[Exception], ...] = (*FAILURES, GoalConfigError, PyprojectError)
 
 SPEC = GateSpec(
     prog="oo-ratchet goal show",
@@ -34,7 +35,7 @@ class GoalInputError(Exception):
 
 
 class GoalRun:
-    """Measure the layers target of one package and render where it stands."""
+    """Measure every declared target of one package and render where each stands."""
 
     _opts: GateOptions
 

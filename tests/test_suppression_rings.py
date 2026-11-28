@@ -9,13 +9,13 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
-from oo_ratchet.design.scan import DesignScanner
+from tests.design_runs import design_json
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def _findings_for(*suffixes: str) -> list[dict[str, object]]:
-    doc = json.loads(DesignScanner(ROOT / "src" / "oo_ratchet").report.to_json())
+    doc = json.loads(design_json(ROOT / "src" / "oo_ratchet"))
     return [
         f
         for f in doc["findings"]

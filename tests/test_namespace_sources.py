@@ -13,13 +13,13 @@ from oo_ratchet.coupling.cli import SPEC as COUPLING
 from oo_ratchet.coupling.config import CouplingConfig
 from oo_ratchet.coupling.tree import CouplingTree
 from oo_ratchet.coupling.trees import TreeScan, score_path
-from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.gate_options import GateOptions
 from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.oo.tree import Scorer
 from oo_ratchet.source_history import SourceHistory
 from oo_ratchet.source_set import SourceSelection
 from oo_ratchet.suppression.gateinput import Scanner
+from tests.design_runs import design_json
 
 HEADER = "from __future__ import annotations\n"
 CONFIG = """[tool.oo-ratchet.layers.a]
@@ -91,15 +91,15 @@ def test_split_matches_entire_graph_cycles_metrics_and_layers(
     assert old.packages == new.packages
     assert (
         LayerScan(SourceSelection.from_roots((single,), "app")).edges
-        == LayerScan(split).edges
+        == LayerScan(SourceSelection(split)).edges
     )
-    assert {str(e) for e in LayerScan(split).edges} == {
+    assert {str(e) for e in LayerScan(SourceSelection(split)).edges} == {
         "app.a.core -> app.b.core",
         "app.b.core -> app.a.core",
     }
-    assert LayerScan(split).problems == ()
-    left = json.loads(DesignScanner(single).report.to_json())
-    right = json.loads(DesignScanner(split).report.to_json())
+    assert LayerScan(SourceSelection(split)).problems == ()
+    left = json.loads(design_json(single))
+    right = json.loads(design_json(split))
     assert left["files_scanned"] == right["files_scanned"]
     assert left["counts"] == right["counts"]
 

@@ -9,7 +9,7 @@ import pytest
 
 from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.design.cli import main
-from oo_ratchet.design.scan import DesignScanner
+from tests.design_runs import design_json
 
 RINGS = """[tool.oo-ratchet.layers]
 entry = ["pkg", "pkg.entry"]
@@ -53,7 +53,7 @@ def tree(tmp_path: Path, files: dict[str, str], config: str | None) -> Path:
 
 
 def reported(root: Path, rule: str) -> set[str]:
-    doc = json.loads(DesignScanner(root).report.to_json())
+    doc = json.loads(design_json(root))
     return {
         Path(r["path"]).relative_to(root).as_posix()
         for r in doc["findings"]

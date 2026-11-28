@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.design.scan import DesignScanner
+from tests.design_runs import design_json
 
 RULES = {"primitive-params", "tag-switch", "middle-man", "split-cohesion", "size-cap"}
 
@@ -22,7 +22,7 @@ def scan(tmp_path: Path, source: str, layer: str = "") -> list[dict[str, object]
         (tmp_path / "pyproject.toml").write_text(
             f'[tool.oo-ratchet.layers]\n{key} = ["{glob}"]\n'
         )
-    doc = json.loads(DesignScanner(root).report.to_json())
+    doc = json.loads(design_json(root))
     return [row for row in doc["findings"] if row["rule"] in RULES]
 
 
@@ -594,6 +594,6 @@ def test_declared_layers_leave_shape_rules_as_with_no_config(tmp_path: Path) -> 
     (tmp_path / "pyproject.toml").write_text(
         '[tool.oo-ratchet.layers.application]\nprefixes = ["model"]\nimports = []\n'
     )
-    doc = json.loads(DesignScanner(root).report.to_json())
+    doc = json.loads(design_json(root))
     rows = [row for row in doc["findings"] if row["rule"] in RULES]
     assert symbols(rows, "primitive-params") == {"f"}

@@ -54,6 +54,10 @@ Rulings that bind this design:
   extra. The adapters import it at module level; the domain and application
   rings never do. The cost is that vox, quarry, lux, z-spec and punt-kit
   install the SDK too.
+- R14. The helper's whole opt-in is the API key variable plus `--propose` on
+  that run. There is no per-repository switch to turn it on, and the base URL
+  comes only from the environment. A repository can still forbid the helper,
+  and `--judge`, with `enabled = false`.
 
 Read:
 
@@ -355,7 +359,7 @@ or enforce. Inside goal mode that holds from Unit 1. The four existing gates
 separate build unit (Unit 13). It adds a `mode` key to each gate's own table,
 defaulting to today's `enforce`, so no adopter's exit code moves until the
 adopter sets `mode = "advise"`. `design` already advises unless
-`--base-ref REF --enforce`. Open decision 11 records the recommendation.
+`--base-ref REF --enforce`. Open decision 10 records the recommendation.
 
 Rejected alternatives.
 
@@ -645,7 +649,7 @@ the tree at the starting commit and at each later commit in a scratch checkout
 (the same mechanism as the design check's `--base-ref` scan). Each round is one
 commit, so the table can be checked against history. Alternatives: counts the
 agent carries itself, or a log the tool writes, which breaks the no-state-file rule
-(open decision 14).
+(open decision 13).
 
 Rejected alternatives.
 
@@ -949,7 +953,7 @@ retains requests is not stated in the guide; the adapter's integration test
 confirms it before the first use is wired. DSPy has a similar experimental
 feature, and it is not needed once OpenAI offers this one.
 
-The recommended first use (open decision 13) is one yes/no check after each
+The recommended first use (open decision 12) is one yes/no check after each
 trade, "did this change keep behavior?", with an "ask a person" path when the
 probability is near 0.5.
 
@@ -1002,7 +1006,7 @@ be absent):
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `enabled` | `true` | `false` forbids the helper in this repository: no call can happen and `--propose` exits 2 |
+| `enabled` | `true` | `false` forbids the helper and `--judge` in this repository (ruling R14): no call can happen and `--propose` exits 2 |
 | `model` | `"high"` | a tier (`low`, `medium`, `high`) or an exact model id; see "Purpose, roles and the model setting" |
 | `api-key-env` | `"OPENAI_API_KEY"` | the name of the environment variable holding the key; the key itself is never in a file |
 | `timeout-seconds` | 60 | per request |
@@ -1014,13 +1018,15 @@ be absent):
 | `protected` | pyproject.toml, `.oo-*`, `.suppression-*`, `Makefile`, `.github/**` | files a patch may never write |
 | `verify` | `[]` | repository checks as argv lists, for example `[["make", "check"]]`; run with a scrubbed environment (see the verification loop) |
 
-The base URL is not a repository setting. It is read from the environment
+The base URL is not a repository setting (ruling R14). It is read from the environment
 variable `OO_RATCHET_LLM_BASE_URL`, default `https://api.openai.com`, and the
 adapter always passes it to the SDK explicitly. A setting in a repository file
 could be changed by a pull request to send the API key and the source to
 another host; an environment variable is the user's own.
 
 ### Opt-in and egress: two steps
+
+Ruling R14 sets the opt-in.
 
 No source leaves the machine unless both hold:
 
@@ -1611,20 +1617,12 @@ decisions become "high".
    Alternative: let the model choose what to work on. Cost to reverse: low to
    medium (the `Planner` Protocol allows it later, at the price of golden tests).
 
-7. **Egress controls.** Recommend: the whole opt-in is the API key variable
-    plus `--propose` on that run, with no per-repository switch to turn on; a
-    repository can forbid the helper with `enabled = false`; the base URL only
-    from an environment variable; `exclude` globs; `--dry-run-prompt`; `verify`
-    commands run with a scrubbed environment. Alternative: a per-repository
-    `enabled = true`, or `base-url` in the repository, which lets a pull request
-    redirect the key and the source. Cost to reverse: low.
-
-8. **Patch form and scope.** Recommend: the model returns whole files; the tool
+7. **Patch form and scope.** Recommend: the model returns whole files; the tool
     computes the diff; `--propose` needs a clean tree and never commits;
     `--apply` writes the work tree only. Alternative: a model-written unified
     diff, which fails often on hunk positions. Cost to reverse: low.
 
-9. **What "accepted" means.** Recommend: cause cleared, the ordered accept
+8. **What "accepted" means.** Recommend: cause cleared, the ordered accept
     test passes (the first tier whose total changed went down, and the new
     lower-tier gaps are within `trade-cap`, default 5), no touched-file metric
     worse, repository `verify` commands pass, no protected path. Alternatives:
@@ -1632,24 +1630,24 @@ decisions become "high".
     Tier 1 findings; accept only when no count rose, which forbids every
     trade. Cost to reverse: low.
 
-10. **Goalpost guard.** Recommend: add it in the last unit as a warning, not a
+9. **Goalpost guard.** Recommend: add it in the last unit as a warning, not a
     failure, so an agent that loosens `allow` is visible. Alternative: skip it
     and rely on review. Needs a merge base, so it is optional. Cost to reverse:
     low.
 
-11. **Advise mode on the four existing gates.** Recommend: add a `mode` key to
+10. **Advise mode on the four existing gates.** Recommend: add a `mode` key to
     `oo`, `coupling`, `suppressions` and `layers` as its own build unit (Unit
     13), defaulting to today's enforce so no adopter's exit code moves. Ruling R2
     says every check can advise or enforce; inside goal mode that holds from
     Unit 1, and the unit extends it to the existing commands. Alternative: leave
     the four gates enforce-only. Cost to reverse: low.
 
-12. **Ranking order.** Recommend: enforce-mode causes first, then tier, then
+11. **Ranking order.** Recommend: enforce-mode causes first, then tier, then
     gaps cleared, then fewest modules touched. Alternative: tier first
     regardless of mode. Evidence: the base-commit verdict is tier-ordered
     (`DESIGN.md` 256-264). Cost to reverse: low.
 
-13. **Which result evaluation uses the Decisions API first.** Ruling R8 says the
+12. **Which result evaluation uses the Decisions API first.** Ruling R8 says the
     helper does not use it at first and that it is for evaluating results.
     Recommend one first use: a yes/no check after each trade, "did this change
     keep behavior?", run by `--judge`, with an "ask a person" path when the
@@ -1658,13 +1656,13 @@ decisions become "high".
     choice question that classifies the remaining findings. Cost to reverse:
     low, one adapter and one call site.
 
-14. **Where the session summary comes from.** Recommend: derive it from git with
+13. **Where the session summary comes from.** Recommend: derive it from git with
     `goal --summary --since SHA`, measuring each round's commit in a scratch
     checkout. Alternatives: counts the agent carries itself, which trusts the
     agent; a log the tool writes, which breaks the no-state-file rule. Cost to
     reverse: low.
 
-15. **The helper's model and its default.** A pinned model name is brittle:
+14. **The helper's model and its default.** A pinned model name is brittle:
     names are retired or renamed, and a pinned default would fail on a first
     run. Recommend that `model` accepts a tier (`low`, `medium`, `high`) or an
     exact model id, with a tier table in the tool that each release updates. An
@@ -1674,7 +1672,7 @@ decisions become "high".
     model, in which case the design needs two settings, `model` and `effort`;
     the adapter's integration test must confirm which. Cost to reverse: low.
 
-16. **What the helper hands the cheaper agent.** Recommend a verified patch when
+15. **What the helper hands the cheaper agent.** Recommend a verified patch when
     the helper can produce one that passes the scratch checkout, and a
     step-by-step plan otherwise. Alternatives: always a patch; always a plan.
     Cost to reverse: low.

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from oo_ratchet.__main__ import main as cli_main
 from oo_ratchet.core.domain.findings import Finding, Rules
-from oo_ratchet.design.scan import DesignScanner
+from tests.design_runs import design_json
 
 if TYPE_CHECKING:
     import pytest
@@ -338,7 +338,7 @@ def _tree(tmp_path: Path, files: dict[str, str]) -> Path:
 
 
 def _findings(root: Path) -> list[Finding]:
-    return _json_findings(DesignScanner(root).report.to_json())
+    return _json_findings(design_json(root))
 
 
 def _json_findings(text: str) -> list[Finding]:

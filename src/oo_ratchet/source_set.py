@@ -47,14 +47,14 @@ class SourceSelection:
         target = self._target
         return namespace(target) if isinstance(target, Sources) else legacy(target)
 
-    @staticmethod
-    def layer_table(
-        anchor: Path, override: Path | None = None, *, parse: bool = True
+    def layer_settings(
+        self, override: Path | None = None, *, parse: bool = True
     ) -> LayerRead:
-        """Read ``override`` or the nearest pyproject above ``anchor``.
+        """Read ``override`` or the nearest pyproject above the config anchor.
 
         With ``parse=False`` only the file is located; its table is empty.
         """
+        anchor = self.project or Sources.path(self._target)
         return LayerTableFile.read(anchor, override, parse=parse)
 
     @property

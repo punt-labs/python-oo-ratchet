@@ -14,7 +14,7 @@ from typing import TypedDict, cast
 import pytest
 
 from oo_ratchet.core.domain.findings import Rules
-from oo_ratchet.design.scan import DesignScanner
+from tests.design_runs import design_json
 
 type Key = tuple[str, str, str]
 
@@ -52,9 +52,7 @@ def _scan(root: Path) -> set[Key]:
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch) / root.name
         shutil.copytree(root, copy)
-        doc = json.loads(
-            DesignScanner(copy, layers if layers.is_file() else None).report.to_json()
-        )
+        doc = json.loads(design_json(copy, layers if layers.is_file() else None))
     assert doc["skipped"] == []
     return {
         (row["rule"], Path(row["path"]).relative_to(copy).as_posix(), row["symbol"])

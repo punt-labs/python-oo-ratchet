@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.core.domain.findings import Rules
-from oo_ratchet.design.scan import DesignScanner
+from tests.design_runs import design_json
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "src" / "oo_ratchet"
@@ -33,8 +33,8 @@ class TestOwnLayerImports:
     """The design scan of this package reports none of the inversions fixed here."""
 
     def test_no_layer_import_from_inits_scanner_or_strict(self) -> None:
-        report = DesignScanner(PACKAGE, ROOT / "pyproject.toml").report
-        findings = json.loads(report.to_json())["findings"]
+        report = design_json(PACKAGE, ROOT / "pyproject.toml")
+        findings = json.loads(report)["findings"]
         watched = (
             *(f"{name}/__init__.py" for name in GATE_PACKAGES),
             "layers/strict.py",

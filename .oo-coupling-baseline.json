@@ -363,6 +363,13 @@
     "max_lcom": 0.5,
     "avg_lcom": 0.5
   },
+  "src/oo_ratchet/core/application/sourceports.py": {
+    "efferent_coupling": 1.0,
+    "public_names": 3.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
   "src/oo_ratchet/core/application/tallyops.py": {
     "efferent_coupling": 6.0,
     "public_names": 5.0,
@@ -425,6 +432,13 @@
     "circular_imports": 0.0,
     "max_lcom": 0.333,
     "avg_lcom": 0.333
+  },
+  "src/oo_ratchet/core/domain/design_result.py": {
+    "efferent_coupling": 1.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/domain/domain_io.py": {
     "efferent_coupling": 5.0,
@@ -854,7 +868,7 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/design/enforcement/output.py": {
-    "efferent_coupling": 4.0,
+    "efferent_coupling": 3.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.333,
@@ -862,6 +876,13 @@
   },
   "src/oo_ratchet/design/envy_rules.py": {
     "efferent_coupling": 7.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/oo_ratchet/design/gateinput.py": {
+    "efferent_coupling": 5.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -931,18 +952,11 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/design/scan.py": {
-    "efferent_coupling": 8.0,
+    "efferent_coupling": 7.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.333,
     "avg_lcom": 0.333
-  },
-  "src/oo_ratchet/design/shadow.py": {
-    "efferent_coupling": 4.0,
-    "public_names": 1.0,
-    "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
   },
   "src/oo_ratchet/design/shadow_keys.py": {
     "efferent_coupling": 1.0,
@@ -959,7 +973,7 @@
     "avg_lcom": 0.1
   },
   "src/oo_ratchet/design/shadow_scan.py": {
-    "efferent_coupling": 5.0,
+    "efferent_coupling": 3.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.333,
@@ -993,7 +1007,7 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
-  "src/oo_ratchet/design/tree.py": {
+  "src/oo_ratchet/design/trees.py": {
     "efferent_coupling": 3.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
@@ -1106,7 +1120,7 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/layers/scan.py": {
-    "efferent_coupling": 7.0,
+    "efferent_coupling": 6.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.67,
@@ -1249,8 +1263,8 @@
     "efferent_coupling": 2.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.468,
-    "avg_lcom": 0.468
+    "max_lcom": 0.448,
+    "avg_lcom": 0.448
   },
   "src/oo_ratchet/sources.py": {
     "efferent_coupling": 0.0,

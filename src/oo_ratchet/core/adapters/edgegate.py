@@ -99,7 +99,11 @@ class EdgeGate:
         return EdgePorts(history, store, audit, tree or _NoTree())
 
     def _report(self, result: EdgeVerdict, *, advise: bool = False) -> Report:
-        return self._views.text(result), self._views.exit_code(result, advise=advise)
+        lines = [
+            *self._views.text(result),
+            *self._views.advice(result.failures, advise=advise),
+        ]
+        return lines, self._views.exit_code(result, advise=advise)
 
 
 class _NoTree:

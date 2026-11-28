@@ -155,4 +155,8 @@ class TallyGate:
         return None if refusal is None else self._report(TallyVerdict(refusal))
 
     def _report(self, result: TallyVerdict, *, advise: bool = False) -> Report:
-        return self._views.text(result), self._views.exit_code(result, advise=advise)
+        lines = [
+            *self._views.text(result),
+            *self._views.advice(result.failures, advise=advise),
+        ]
+        return lines, self._views.exit_code(result, advise=advise)

@@ -36,7 +36,8 @@ class GateMode:
         The mode is the working tree's. A ``--check`` also reads the mode at the
         base commit and the stricter of the two wins, so a change cannot switch
         its own gate off: ``advise`` takes effect once it is on the base. With
-        no resolvable base there is nothing earlier to hold the change to.
+        no resolvable base the change is enforced: a base that cannot be read
+        cannot vouch for ``advise``.
         """
         head = GateMode._head(anchor, gate, check=check)
         if head is Mode.ENFORCE or not check:
@@ -96,8 +97,8 @@ class GateMode:
         return not path.is_symlink() and path.resolve().is_relative_to(root.resolve())
 
     @staticmethod
-    def _base(anchor: Path, gate: str, base_ref: str | None) -> Mode | None:
-        """Return the mode at the base commit; ``None`` when there is no base.
+    def _base(anchor: Path, gate: str, base_ref: str | None) -> Mode:
+        """Return the mode at the base commit; enforce when there is no readable base.
 
         The base's pyproject is found by walking the anchor's repository-relative
         directories in the base tree, never from the working tree's files.
@@ -105,7 +106,7 @@ class GateMode:
         repo = GitRepo.stateless(anchor)
         ref = repo.resolve(base_ref)
         if ref is None or repo.root is None:
-            return None
+            return Mode.ENFORCE  # a base that cannot be read cannot vouch for advise
         try:
             here = anchor if anchor.is_dir() else anchor.parent
             text = GateMode._text(

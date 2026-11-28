@@ -191,6 +191,8 @@ class Failure:
     refused write) means the gate did not learn the answer, so it always fails.
     """
 
+    ADVISED: ClassVar[str] = "advise mode: exit 0; enforce mode would exit 1"
+
     kind: str
     subjects: tuple[str, ...] = ()
 
@@ -203,6 +205,13 @@ class Failure:
         if advise and cls._all_measured(found):
             return 0
         return int(bool(found))
+
+    @classmethod
+    def advice(cls, failures: Iterable[Failure], *, advise: bool = False) -> list[str]:
+        """Return the report line that marks a run advise mode softened to exit 0."""
+        found = tuple(failures)
+        softened = bool(found) and cls.exit_code(found, advise=advise) == 0
+        return [cls.ADVISED] if softened else []
 
     @classmethod
     def _all_measured(cls, found: tuple[Failure, ...]) -> bool:

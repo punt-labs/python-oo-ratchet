@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 from typing import ClassVar, Self
 
@@ -87,6 +88,11 @@ class OoCli:
         self = super().__new__(cls)
         self._baseline = baseline
         return self
+
+    @staticmethod
+    def advice(failures: Iterable[Failure], *, advise: bool) -> list[str]:
+        """Return the line marking a failure that advise mode softened."""
+        return Failure.advice(failures, advise=advise)
 
     @staticmethod
     def exit_code(verdict: Verdict, *, advise: bool = False) -> int:

@@ -142,7 +142,12 @@ The mode that binds a `--check` is the stricter of the working tree's and the
 base commit's (`--base-ref`, else the merge base with `origin/main`). A change
 that adds `mode = "advise"` is still enforced until it is on the base; the
 report then ends with
-`mode advise in this change is not effective until it is on the base`.
+`mode advise in this change is not effective until it is on the base`. A
+`--check` whose base cannot be resolved or read is enforced too: a base that
+cannot be read cannot vouch for `advise`. When advise softens a failure to exit
+0, the report ends with `advise mode: exit 0; enforce mode would exit 1`.
+Under advise a stale baseline row looser than the real score becomes the base
+later, so a later switch to `enforce` protects less.
 
 Any other value, such as `mode = "warn"`, exits 2 with an error naming the
 value, before the gate runs. So does an unknown key beside `mode` in the `oo`

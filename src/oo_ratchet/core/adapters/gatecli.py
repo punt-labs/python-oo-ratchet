@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Iterable
 from dataclasses import asdict
 from typing import ClassVar, Self
 
@@ -54,6 +55,11 @@ class GateCli:
         self = super().__new__(cls)
         self._fix = fix
         return self
+
+    @staticmethod
+    def advice(failures: Iterable[Failure], *, advise: bool) -> list[str]:
+        """Return the line marking a failure that advise mode softened."""
+        return Failure.advice(failures, advise=advise)
 
     @staticmethod
     def exit_code(verdict: Verdict, *, advise: bool = False) -> int:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import ClassVar
 
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
@@ -58,6 +59,11 @@ class EdgeCli:
         "implemented in an adapter; or accept the edge once with "
         "`oo-ratchet layers --update --allow-config-change --source <ref>`"
     )
+
+    @staticmethod
+    def advice(failures: Iterable[Failure], *, advise: bool) -> list[str]:
+        """Return the line marking a failure that advise mode softened."""
+        return Failure.advice(failures, advise=advise)
 
     @staticmethod
     def exit_code(result: EdgeVerdict, *, advise: bool = False) -> int:

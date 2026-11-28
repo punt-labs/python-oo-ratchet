@@ -46,7 +46,7 @@ def _pyproject(gate: str, mode: str | None) -> str:
 
 def _argv(gate: str, base: str) -> list[str]:
     if gate == "layers":
-        return ["src/pkg", "--check"]
+        return ["src/pkg", "--check", "--base-ref", base]
     return ["src/pkg", "--check", "--base-ref", base, "--require-base"]
 
 
@@ -287,3 +287,75 @@ def test_a_different_base_pyproject_in_the_subdirectory_binds(
     base = _subdir_repo(git_sandbox, monkeypatch, "[tool.oo-ratchet.oo]\n")
     code = oo_main(["sub/pkg", "--check", "--base-ref", base, "--require-base"])
     assert code == 1
+
+
+ADVISED = "advise mode: exit 0; enforce mode would exit 1"
+HELD = "not effective until it is on the base"
+
+
+def _layers_head_advises(sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Base: no mode. Head: mode = advise and a layer violation."""
+    monkeypatch.chdir(sandbox.root)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    sandbox.write("src/pkg/__init__.py", "")
+    sandbox.write("src/pkg/a.py", "")
+    sandbox.write("src/pkg/b.py", "")
+    sandbox.write("pyproject.toml", _pyproject("layers", None))
+    sandbox.commit("base")
+    sandbox.write("src/pkg/a.py", "import pkg.b\n")
+    sandbox.write("pyproject.toml", _pyproject("layers", '"advise"'))
+    sandbox.commit("head")
+
+
+@pytest.mark.parametrize("flags", [[], ["--base-ref", "nope"]])
+def test_an_unresolvable_base_cannot_vouch_for_advise(
+    flags: list[str],
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _layers_head_advises(git_sandbox, monkeypatch)
+    capsys.readouterr()
+    assert layers_main(["src/pkg", "--check", *flags]) == 1
+    assert HELD in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("gate", list(GATES))
+class TestTheReportSaysWhenItWasSoftened:
+    def test_a_softened_failure_is_marked(
+        self,
+        gate: str,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        base = _regressed(git_sandbox, monkeypatch, gate, '"advise"')
+        capsys.readouterr()
+        assert GATES[gate](_argv(gate, base)) == 0
+        assert ADVISED in capsys.readouterr().out
+
+    def test_enforce_is_not_marked(
+        self,
+        gate: str,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        base = _regressed(git_sandbox, monkeypatch, gate, '"enforce"')
+        capsys.readouterr()
+        assert GATES[gate](_argv(gate, base)) == 1
+        assert ADVISED not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("gate", ["oo", "coupling", "suppressions"])
+def test_a_pass_under_advise_is_not_marked(
+    gate: str,
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _regressed(git_sandbox, monkeypatch, gate, '"advise"')
+    head = git_sandbox.run_git("rev-parse", "HEAD").strip()
+    capsys.readouterr()
+    assert GATES[gate](_argv(gate, head)) == 0
+    assert ADVISED not in capsys.readouterr().out

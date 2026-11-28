@@ -132,7 +132,10 @@ class OoGate:
             tripwire=req.tripwire,
         )
         return (
-            self._views.check(verdict),
+            [
+                *self._views.check(verdict),
+                *self._views.advice(verdict.failures, advise=req.advise),
+            ],
             self._views.exit_code(verdict, advise=req.advise),
         )
 

@@ -97,7 +97,11 @@ class MetricGate:
         verdict = Check(*self._bound()).run(
             base_ref=base_ref, require_base=require_base, tripwire=tripwire
         )
-        return self._view.check(verdict), GateCli.exit_code(verdict, advise=advise)
+        lines = [
+            *self._view.check(verdict),
+            *GateCli.advice(verdict.failures, advise=advise),
+        ]
+        return lines, GateCli.exit_code(verdict, advise=advise)
 
     def update(
         self,

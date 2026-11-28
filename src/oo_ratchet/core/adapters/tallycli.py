@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import ClassVar, Self
 
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
@@ -69,6 +70,11 @@ class TallyCli:
         self = super().__new__(cls)
         self._ledger = ledger
         return self
+
+    @staticmethod
+    def advice(failures: Iterable[Failure], *, advise: bool) -> list[str]:
+        """Return the line marking a failure that advise mode softened."""
+        return Failure.advice(failures, advise=advise)
 
     @staticmethod
     def exit_code(verdict: TallyVerdict, *, advise: bool = False) -> int:

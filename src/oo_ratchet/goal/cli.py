@@ -13,7 +13,7 @@ from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.core.domain.standings import Standings
-from oo_ratchet.gate_options import (
+from oo_ratchet.gate_command import (
     Flag,
     GateCommand,
     GateOptions,

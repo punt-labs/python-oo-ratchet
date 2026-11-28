@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import ClassVar
 
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
@@ -60,10 +61,15 @@ class EdgeCli:
     )
 
     @staticmethod
-    def exit_code(result: EdgeVerdict) -> int:
-        """Return 0 for a passing verdict, 1 for a failing one; log a refusal."""
+    def advice(failures: Iterable[Failure], *, advise: bool) -> list[str]:
+        """Return the line marking a failure that advise mode softened."""
+        return Failure.advice(failures, advise=advise)
+
+    @staticmethod
+    def exit_code(result: EdgeVerdict, *, advise: bool = False) -> int:
+        """Return the verdict's exit code, softening measured failures if ``advise``."""
         OutcomeLog(result.failures).refused()
-        return 0 if result.passed else 1
+        return Failure.exit_code(result.failures, advise=advise)
 
     def text(self, result: EdgeVerdict) -> list[str]:
         """Return the report lines."""

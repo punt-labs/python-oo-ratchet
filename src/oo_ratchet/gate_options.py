@@ -1,17 +1,13 @@
-"""The one command line every ratchet gate parses, runs and prints."""
+"""The one command line every ratchet gate parses."""
 
 from __future__ import annotations
 
 import argparse
-import logging
-import sys
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path
-from typing import Any, Protocol, Self
-
-from oo_ratchet.core.domain.errors import StateError
+from typing import Any, Self
 
 from .source_set import Source, SourceSelection
 from .sources import Sources
@@ -93,6 +89,8 @@ class GateSpec:
     actions: tuple[Flag, ...]
     modifiers: tuple[Flag, ...]
     needs: tuple[Needs, ...] = ()
+    name: str = ""
+    """The gate's name: its ``[tool.oo-ratchet.<name>]`` table holds its mode."""
 
     def parser(self) -> argparse.ArgumentParser:
         """Build the gate's parser; the actions are mutually exclusive."""
@@ -135,6 +133,7 @@ class GateOptions:
     allow_ci_write: bool = False
     allow_config_change: bool = False
     source: str | None = None
+    advise: bool = False
 
     @property
     def anchor(self) -> Path:
@@ -177,44 +176,3 @@ class GateOptions:
         if isinstance(ns.src, Sources):
             ns.src = SourceSelection(ns.src)
         return ns
-
-
-type Report = tuple[list[str], int]
-
-
-class Gate(Protocol):
-    """What one gate does with its parsed options: report lines and an exit code."""
-
-    def run(self) -> Report:
-        """Execute the requested operation."""
-        ...
-
-
-class GateCommand:
-    """Parse one gate's command line, run the gate and print its report.
-
-    Locating the repository root can fail while a gate is built; that is a
-    failing report, never a traceback.
-    """
-
-    _spec: GateSpec
-    _build: Callable[[GateOptions], Gate]
-
-    def __new__(cls, spec: GateSpec, build: Callable[[GateOptions], Gate]) -> Self:
-        self = super().__new__(cls)
-        self._spec = spec
-        self._build = build
-        return self
-
-    def main(self, argv: list[str] | None = None) -> int:
-        """Parse ``argv``, run the gate and return its exit code."""
-        options = GateOptions.parse(self._spec, argv)
-        try:
-            lines, code = self._build(options).run()
-        except StateError as exc:
-            logging.getLogger(__name__).warning(
-                "Gate state unreadable (%s): %r", type(exc).__name__, str(exc)
-            )
-            lines, code = [f"FAIL: {exc}"], 1
-        sys.stdout.writelines(line + "\n" for line in lines)
-        return code

@@ -69,3 +69,6 @@ class Requested(Protocol):
 
     @property
     def source(self) -> str | None: ...
+
+    @property
+    def advise(self) -> bool: ...

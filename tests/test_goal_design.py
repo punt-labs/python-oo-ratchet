@@ -12,7 +12,8 @@ from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.domain.distance import Distance, Standing
 from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.gaps import Gap
-from oo_ratchet.core.domain.goalspec import Mode, Target
+from oo_ratchet.core.domain.goalspec import Target
+from oo_ratchet.core.domain.mode import Mode
 from oo_ratchet.core.domain.standings import Standings
 from oo_ratchet.design.shadow_keys import KeyChanges
 from tests.layers_repo import PYPROJECT, LayersRepo

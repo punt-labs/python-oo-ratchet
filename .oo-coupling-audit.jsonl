@@ -322,3 +322,12 @@
 {"ts":"2026-11-28T22:09:53Z","commit":"df04d75","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-11-28T22:13:48Z","commit":"c343b8b","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-11-28T22:20:52Z","commit":"481a006","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-11-28T22:05:01Z","commit":"7f6b834","source":null,"files_scored":201,"files_improved":0,"files_regressed":2,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-11-28T22:05:11Z","commit":"7f6b834","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-11-28T22:28:02Z","commit":"e85ff47","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-11-28T22:32:09Z","commit":"9490949","source":null,"files_scored":201,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-11-28T22:32:26Z","commit":"9490949","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-11-28T22:33:59Z","commit":"99b3f24","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-11-28T22:39:44Z","commit":"4ea3af1","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-11-28T22:45:36Z","commit":"515a38e","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-11-28T22:45:44Z","commit":"515a38e","source":null,"files_scored":201,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}

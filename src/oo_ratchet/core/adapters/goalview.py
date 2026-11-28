@@ -7,7 +7,8 @@ from typing import TYPE_CHECKING, Self
 from oo_ratchet.core.domain.goalspec import Mode
 
 if TYPE_CHECKING:
-    from oo_ratchet.core.domain.distance import Standing, Standings
+    from oo_ratchet.core.domain.distance import Standing
+    from oo_ratchet.core.domain.standings import Standings
 
 GOAL = (
     "Goal: bring this Python package to the target declared in the\n"
@@ -28,9 +29,12 @@ class GoalView:
 
     def lines(self) -> list[str]:
         """Return the report lines."""
+        if self._standings.met:
+            return [self._met(s) for s in self._standings.each]
+        return self._unmet()
+
+    def _unmet(self) -> list[str]:
         every = self._standings
-        if every.met:
-            return [self._met(s) for s in every.each]
         tiers = ", ".join(f"tier {t}: {n}" for t, n in every.tier_totals().items())
         noun = "gap remains" if every.count == 1 else "gaps remain"
         return [

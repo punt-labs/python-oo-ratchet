@@ -15,6 +15,7 @@ from oo_ratchet.layers.scan import LayerScan
 if TYPE_CHECKING:
     from oo_ratchet.core.application.goalcheck import Gauge
     from oo_ratchet.core.application.sourceports import SourceTree
+    from oo_ratchet.core.domain.findings import Finding
     from oo_ratchet.core.domain.goalspec import GoalSpec, Target
     from oo_ratchet.source_set import SourceSelection
 
@@ -125,27 +126,25 @@ class DesignGauge:
         return self._check
 
     def gaps(self) -> tuple[Gap, ...]:
-        """Return a gap for each finding of a counted rule.
+        """Return a gap for each finding of a counted rule."""
+        self._require_scannable()
+        return tuple(self._gap(f) for f in self._counted())
 
-        Tier 0 is a rule in ``Rules.TIER0``, tier 1 any other.
-        """
-        result = self._scanner.result
-        if result.skipped:
-            names = ", ".join(sorted(str(p) for p in result.skipped))
+    def _counted(self) -> tuple[Finding, ...]:
+        return tuple(f for f in self._scanner.result.findings if f.rule in self._rules)
+
+    def _require_scannable(self) -> None:
+        skipped = self._scanner.result.skipped
+        if skipped:
+            names = ", ".join(sorted(str(p) for p in skipped))
             msg = f"cannot parse {names}: the design scan would be incomplete"
             raise UnscannableSourceError(msg)
-        return tuple(
-            Gap(
-                self._check,
-                f.rule,
-                self._scanner.module_key(Path(f.path)),
-                f.symbol,
-                0 if f.rule in Rules.TIER0 else 1,
-                f.detail,
-            )
-            for f in result.findings
-            if f.rule in self._rules
-        )
+
+    def _gap(self, f: Finding) -> Gap:
+        """Return the gap of one finding: tier 0 for a ``Rules.TIER0`` rule, else 1."""
+        tier = 0 if f.rule in Rules.TIER0 else 1
+        module = self._scanner.module_key(Path(f.path))
+        return Gap(self._check, f.rule, module, f.symbol, tier, f.detail)
 
 
 class GaugeSet:
@@ -162,18 +161,23 @@ class GaugeSet:
 
     def gauges(self) -> tuple[tuple[Target, Gauge], ...]:
         """Return each declared target with the gauge that measures it."""
-        spec, sel = self._spec, self._selection
-        built: list[tuple[Target, Gauge]] = []
-        if spec.layers is not None:
-            built.append((spec.layers, LayersGauge(LayerScan(sel), sel)))
-        scanner = DesignScanner(sel) if spec.design or spec.design_advisory else None
-        if scanner is not None and spec.design is not None:
-            built.append((spec.design, self._design("design", spec.design, scanner)))
-        if scanner is not None and spec.design_advisory is not None:
-            advisory = spec.design_advisory
-            built.append((advisory, self._design("design-advisory", advisory, scanner)))
-        return tuple(built)
+        return (*self._layers(), *self._design())
 
-    @staticmethod
-    def _design(check: str, target: Target, scanner: DesignScanner) -> DesignGauge:
-        return DesignGauge(check, target.rules, scanner)
+    def _layers(self) -> tuple[tuple[Target, Gauge], ...]:
+        target = self._spec.layers
+        if target is None:
+            return ()
+        sel = self._selection
+        return ((target, LayersGauge(LayerScan(sel), sel)),)
+
+    def _design(self) -> tuple[tuple[Target, Gauge], ...]:
+        targets = self._design_targets()
+        if not targets:
+            return ()
+        scanner = DesignScanner(self._selection)
+        return tuple((t, DesignGauge(check, t.rules, scanner)) for check, t in targets)
+
+    def _design_targets(self) -> tuple[tuple[str, Target], ...]:
+        return tuple(
+            (name, t) for name, t in self._spec.targets() if name.startswith("design")
+        )

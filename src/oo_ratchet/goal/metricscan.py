@@ -64,9 +64,6 @@ class MetricGauges:
         return tuple((t, gauge(self._selection, root)) for t, gauge in wanted)
 
     def _require_complete(self) -> None:
-        if not self._selection.files():
-            msg = f"no Python files under {self._selection}"
-            raise UnscannableSourceError(msg)
         unlistable: list[str] = []
         for root in self._selection.roots:
             for _ in os.walk(
@@ -78,4 +75,7 @@ class MetricGauges:
                 f"cannot read {', '.join(sorted(unlistable))}: "
                 "the scan would be incomplete"
             )
+            raise UnscannableSourceError(msg)
+        if not self._selection.files():
+            msg = f"no Python files under {self._selection}"
             raise UnscannableSourceError(msg)

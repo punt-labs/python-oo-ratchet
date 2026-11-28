@@ -218,6 +218,27 @@ class TestIncompleteScan:
         assert "locked" in err
         assert "incomplete" in err
 
+    @pytest.mark.parametrize("toml", [OO_ENFORCE, COUPLING])
+    @pytest.mark.skipif(
+        os.name == "nt" or os.geteuid() == 0, reason="permissions are not enforced"
+    )
+    def test_unreadable_only_python_directory_is_named_not_called_empty(
+        self, scratch: Scratch, capsys: pytest.CaptureFixture[str], toml: str
+    ) -> None:
+        scratch.write("only/locked/inner.py", CLEAN)
+        scratch.target(toml)
+        hidden = scratch.root / "only" / "locked"
+        hidden.chmod(0)
+        try:
+            capsys.readouterr()
+            code = dispatch(["goal", "show", str(scratch.root / "only")])
+            out = capsys.readouterr()
+        finally:
+            hidden.chmod(0o755)
+        assert (code, out.out) == (2, "")
+        assert "locked" in out.err
+        assert "incomplete" in out.err
+
     def test_layers_only_goal_starts_no_git_process(
         self,
         scratch: Scratch,

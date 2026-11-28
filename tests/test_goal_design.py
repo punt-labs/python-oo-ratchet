@@ -305,9 +305,17 @@ class TestAllowanceCoversTheLeastImportantGaps:
         assert standings.tier_totals() == {0: 2, 1: 0, 2: 0}
 
     def test_allowance_is_spent_on_the_highest_tier_first(self) -> None:
-        gaps = (_gap("a", 0), _gap("d", 1), _gap("e", 1))
+        # The most important gap arrives last: only a ranking keeps it.
+        gaps = (_gap("e", 1), _gap("d", 1), _gap("a", 0))
         standing = Standing("design", Target(Mode.ADVISE, 2), Distance(gaps))
         assert Standings((standing,)).tier_totals() == {0: 1, 1: 0, 2: 0}
+
+    def test_remaining_gaps_are_the_lowest_tiers_whatever_the_input_order(
+        self,
+    ) -> None:
+        gaps = (_gap("x", 2), _gap("b", 0), _gap("c", 1), _gap("a", 0))
+        standing = Standing("design", Target(Mode.ADVISE, 1), Distance(gaps))
+        assert Standings((standing,)).tier_totals() == {0: 2, 1: 1, 2: 0}
 
     def test_text_header_tiers_sum_to_the_gaps_that_remain(self) -> None:
         out = "\n".join(GoalView(self._standings()).lines())

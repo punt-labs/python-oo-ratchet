@@ -58,6 +58,12 @@ Rulings that bind this design:
   that run. There is no per-repository switch to turn it on, and the base URL
   comes only from the environment. A repository can still forbid the helper,
   and `--judge`, with `enabled = false`.
+- R15. The helper's `model` setting takes a tier (`low`, `medium`, `high`) or
+  an exact model id. The tool maps tiers to current model ids in one table that
+  each release updates, and `high` is the default tier. The whole concept
+  depends on what the SDK supports. The SDK's actual model and effort support
+  decides the final shape, either one `model` setting or `model` plus `effort`.
+  The adapter's integration test settles it before the tier table is built.
 
 Read:
 
@@ -974,16 +980,16 @@ Two hypotheses justify the helper:
    course correction a session needs.
 
 The `model` setting takes a tier (`low`, `medium`, `high`) or an exact model
-id. The tool maps each tier to a current model id in one small table,
+id (ruling R15). The tool maps each tier to a current model id in one small table,
 `MODEL_TIERS`, in `core/adapters/openaitext.py` beside `ModelProfile`, because
 the ids are OpenAI-specific. Each release updates the table, so the tier is the
 stable contract and a retired model name does not break a first run.
 Resolution, by `ModelChoice` in the same module: an exact id in config, then
 the environment variable `OO_RATCHET_MODEL`, then the default tier, `high`, because the helper is the
-strong planning model. One point is unverified: OpenAI's low, medium and high
-may be a reasoning-effort setting on one model, not a choice of model. If so,
-the design needs two independent settings, `model` and `effort`. The adapter's
-integration test must confirm which.
+strong planning model. The final shape depends on what the SDK supports (ruling R15). OpenAI's low,
+medium and high may be a reasoning-effort setting on one model, not a choice of
+model. If so, the design needs two independent settings, `model` and `effort`. The adapter's
+integration test confirms which before the tier table is built.
 
 What the helper hands the cheaper agent is a verified patch when it can produce
 one that passes the scratch checkout, and a step-by-step plan otherwise (open
@@ -1286,11 +1292,14 @@ Wave C, the optional helper, parallel. No unit's tests touch the network in CI;
 Unit 10's live integration test is opt-in:
 
 - Unit 9: `TextModel`, `SourceFiles`, `ModelError`, `Prompt`, `ModelPlanner`, a
-  fake `TextModel`.
+  fake `TextModel`. Nothing here depends on the model setting's final shape
+  (ruling R15).
 - Unit 10: `OpenAiText` (the Responses API, `store: false`, the `ModelProfile`
-  table, `MODEL_TIERS` and `ModelChoice`) and the `openai` dependency, tested against a fake SDK client class. One
-  opt-in live integration test confirms the points marked unverified in
-  Design 8.
+  table, `MODEL_TIERS` and `ModelChoice`) and the `openai` dependency, tested
+  against a fake SDK client class. One opt-in live integration test confirms
+  the points marked unverified in Design 8. It runs first and settles whether
+  the setting is `model` alone or `model` plus `effort` (ruling R15); only then
+  is the tier table built.
 - Unit 11: `GitScratchTree`, `envscrub` and `Proposals` (the verification
   loop), tested with the fake model on a real git repository (`GitSandbox` in
   `tests/conftest.py`).
@@ -1306,7 +1315,8 @@ Unit 10's live integration test is opt-in:
   success rate and human interventions per session. Interventions are
   stop-and-ask events, rounds a person redirected, and manual edits before the
   final commit; all are countable from git history and `goal summary`. The
-  measurement tests both hypotheses in Design 8: lower cost with a comparable
+  measurement runs the helper at the default `high` tier (ruling R15) and tests
+  both hypotheses in Design 8: lower cost with a comparable
   success rate, and fewer interventions.
 
 Wave D: Unit 15, the goalpost guard (below), and the release notes naming
@@ -1662,17 +1672,7 @@ decisions become "high".
     agent; a log the tool writes, which breaks the no-state-file rule. Cost to
     reverse: low.
 
-14. **The helper's model and its default.** A pinned model name is brittle:
-    names are retired or renamed, and a pinned default would fail on a first
-    run. Recommend that `model` accepts a tier (`low`, `medium`, `high`) or an
-    exact model id, with a tier table in the tool that each release updates. An
-    exact id in config wins, then `OO_RATCHET_MODEL`, then the default tier,
-    `high`, because the helper is the strong planning model. Unverified:
-    OpenAI's low, medium and high may be a reasoning-effort setting on one
-    model, in which case the design needs two settings, `model` and `effort`;
-    the adapter's integration test must confirm which. Cost to reverse: low.
-
-15. **What the helper hands the cheaper agent.** Recommend a verified patch when
+14. **What the helper hands the cheaper agent.** Recommend a verified patch when
     the helper can produce one that passes the scratch checkout, and a
     step-by-step plan otherwise. Alternatives: always a patch; always a plan.
     Cost to reverse: low.

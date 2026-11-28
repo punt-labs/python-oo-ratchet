@@ -23,3 +23,8 @@ class Declaration:
     def finding(self, rule: str, detail: str) -> Finding:
         """Attach a rule result to this declaration."""
         return self.module.finding(rule, self.node.lineno, self.symbol, detail)
+
+    @property
+    def key(self) -> tuple[str, str]:
+        """Return the module key and dotted symbol that name this declaration."""
+        return self.module.key, self.symbol

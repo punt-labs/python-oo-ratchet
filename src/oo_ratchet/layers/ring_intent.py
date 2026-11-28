@@ -84,8 +84,6 @@ class RingIntent:
         return self._names.intent(fact, package)
 
     def _declared(self, fact: ModuleFacts) -> Intent | None:
-        if fact.marker_problem:
-            return Intent(None, fact.marker_problem)
         marker = fact.marker_intent()
         tabled = self._table.layer(fact.name) if self._table else None
         if marker and marker.ring is None:

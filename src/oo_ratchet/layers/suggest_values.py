@@ -59,7 +59,12 @@ class ModuleFacts:
         return self.name.split(".")[1:]
 
     def marker_intent(self) -> Intent | None:
-        """Return the intent a module-level ``__ring__`` constant states."""
+        """Return the intent a module-level ``__ring__`` constant states, or why not."""
+        if self.marker_problem:
+            return Intent(None, self.marker_problem)
+        return self._stated_marker()
+
+    def _stated_marker(self) -> Intent | None:
         if self.marker is None:
             return None
         if self.marker not in RINGS:

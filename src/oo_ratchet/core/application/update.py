@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Self
 
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Measurement, Rows
@@ -11,6 +12,44 @@ from oo_ratchet.core.domain.verdicts import Failure, Verdict
 from .operation import Operation
 
 Deltas = dict[str, dict[str, list[float]]]
+
+
+class _Reconciliation:
+    """A measured tree set against the stored rows and the renames since the base.
+
+    A stored row is stale when its file is neither present nor the source of a
+    rename whose target is present. Present means scored or unparseable.
+    """
+
+    _measured: Measurement
+    _stored: Rows
+    _renames: dict[str, str]
+
+    def __new__(
+        cls, measured: Measurement, stored: Rows, renames: dict[str, str]
+    ) -> Self:
+        self = super().__new__(cls)
+        self._measured = measured
+        self._stored = stored
+        self._renames = renames
+        return self
+
+    def rows(self) -> Rows:
+        """Return the rows of every scored file."""
+        return self._measured.metrics()
+
+    def unparsed(self) -> frozenset[str]:
+        """Return the files that failed to parse; their rows are kept."""
+        return self._measured.parse_errors
+
+    def touched(self) -> frozenset[str]:
+        """Return the scored files and the stale rows, which a rewrite drops."""
+        return self._measured.paths | self._stale()
+
+    def _stale(self) -> set[str]:
+        present = self._measured.paths | self._measured.parse_errors
+        kept = present | {o for n, o in self._renames.items() if n in present}
+        return {path for path in self._stored if path not in kept}
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,15 +78,8 @@ class UpdatePlan:
         A stored row is stale when its file is neither present nor the source
         of a rename whose target is present.
         """
-        present = measured.paths | measured.parse_errors
-        kept = present | {old for new, old in renames.items() if new in present}
-        stale = {path for path in stored if path not in kept}
-        return cls(
-            measured.metrics(),
-            measured.paths | stale,
-            renames,
-            parse_errors=measured.parse_errors,
-        )
+        plan = _Reconciliation(measured, stored, renames)
+        return cls(plan.rows(), plan.touched(), renames, parse_errors=plan.unparsed())
 
 
 class Update(Operation):

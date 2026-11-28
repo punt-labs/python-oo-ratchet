@@ -8,6 +8,12 @@ from oo_ratchet.core.domain.findings import Rules
 from tests.test_hollow_classes import own_findings
 
 CLEARED = [
+    (Rules.FEATURE_ENVY, "Operation.__new__"),
+    (Rules.FEATURE_ENVY, "UpdatePlan.reconciling"),
+    (Rules.FEATURE_ENVY, "ClassRules._stateless"),
+    (Rules.FEATURE_ENVY, "ClumpOwners._parent"),
+    (Rules.FEATURE_ENVY, "PlanApplier.apply"),
+    (Rules.FEATURE_ENVY, "RingIntent._declared"),
     (Rules.ENVIED_DATA, "ModuleFacts"),
     (Rules.PRIMITIVE_PARAMS, "NameConvention.intent"),
 ]

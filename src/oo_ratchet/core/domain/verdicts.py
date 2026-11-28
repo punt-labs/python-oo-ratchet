@@ -166,6 +166,6 @@ class Verdict:
         return cls(note=note, written=written)
 
     @classmethod
-    def refused(cls, kind: str, *subjects: str) -> Self:
-        """Return a failing verdict with one failure."""
-        return cls(failures=(Failure(kind, subjects),))
+    def refused(cls, failure: Failure) -> Self:
+        """Return a failing verdict with the one ``failure``."""
+        return cls(failures=(failure,))

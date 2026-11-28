@@ -10,7 +10,7 @@ from oo_ratchet.core.adapters.formats import AuditFormat, BaselineFormat
 from oo_ratchet.core.adapters.gatecli import GateCli
 from oo_ratchet.core.adapters.jsonstore import AuditFile, JsonBaselineStore
 from oo_ratchet.core.adapters.pyprojectconfig import PyprojectConfig
-from oo_ratchet.core.adapters.sourcetree import SourceTree
+from oo_ratchet.core.adapters.scoredtree import ScoredTree
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Measurement, Score
@@ -101,10 +101,10 @@ def test_pyproject_table(tmp_path: Path) -> None:
         PyprojectConfig(path)
 
 
-def test_source_tree_keys_and_existence(tmp_path: Path) -> None:
+def test_scored_tree_keys_and_existence(tmp_path: Path) -> None:
     (tmp_path / "a.py").write_text("")
     scan = Measurement((Score("a.py", {"m": 1.0}),))
-    tree = SourceTree(tmp_path, lambda: scan)
+    tree = ScoredTree(tmp_path, scan)
     assert tree.measure() is scan
     assert tree.exists("a.py")
     assert not tree.exists("b.py")

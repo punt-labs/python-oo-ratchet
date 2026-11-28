@@ -77,13 +77,13 @@ class CouplingScorer:
     def _passes(self, metric: str, value: float) -> bool:
         targets = self.targets
         capped, rest = self._split_capped(metric)
-        if not all(targets.metric(metric, f).meets(v) for f, v in capped):
+        if not all(targets.for_path(f).metric(metric).meets(v) for f, v in capped):
             return False
         if metric in MAX_AGGREGATED:
-            return all(targets.metric(metric, f).meets(v) for f, v in rest)
+            return all(targets.for_path(f).metric(metric).meets(v) for f, v in rest)
         if capped and rest:
             value = round(sum(v for _, v in rest) / len(rest), 3)
-        return not rest or targets.metric(metric).meets(value)
+        return not rest or targets.for_path("").metric(metric).meets(value)
 
     def _split_capped(
         self, metric: str

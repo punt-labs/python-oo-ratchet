@@ -84,7 +84,7 @@ class GateCli:
     def write_blocked(*, allow_ci_write: bool) -> Verdict | None:
         """Refuse a baseline write under GitHub Actions without an opt-in."""
         if os.environ.get("GITHUB_ACTIONS") == "true" and not allow_ci_write:
-            return Verdict.refused("ci-write")
+            return Verdict.refused(Failure("ci-write"))
         return None
 
     def _failure(self, failure: Failure) -> str:

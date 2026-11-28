@@ -61,10 +61,10 @@ def test_rules_are_an_enum_that_describe_themselves() -> None:
 
 def test_layer_table_holds_the_table_it_reads() -> None:
     text = '[tool.oo-ratchet.layers]\ndomain = ["pkg.*"]\n'
-    config = LayerTable.from_text(text, "t").config()
+    config = LayerTable.from_text(LayerTable.Text(text, "t")).config()
     assert isinstance(config, LayerConfig)
     assert config.layer("pkg.a") == "domain"
-    assert LayerTable.from_text("", "t").config() is None
+    assert LayerTable.from_text(LayerTable.Text("", "t")).config() is None
 
 
 def test_layer_table_reads_the_nearest_pyproject(tmp_path: Path) -> None:

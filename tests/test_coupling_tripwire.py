@@ -35,11 +35,15 @@ class TestThresholds:
 
     def test_efferent_strict_for_regular_module(self) -> None:
         assert (
-            CouplingTargets().metric("efferent_coupling", "src/pkg/core.py").meets(10)
+            CouplingTargets()
+            .for_path("src/pkg/core.py")
+            .metric("efferent_coupling")
+            .meets(10)
         )
         assert (
             not CouplingTargets()
-            .metric("efferent_coupling", "src/pkg/core.py")
+            .for_path("src/pkg/core.py")
+            .metric("efferent_coupling")
             .meets(11)
         )
 
@@ -47,18 +51,30 @@ class TestThresholds:
         # __main__.py legitimately wires many modules — relaxed to <= 15.
         assert (
             CouplingTargets()
-            .metric("efferent_coupling", "src/pkg/__main__.py")
+            .for_path("src/pkg/__main__.py")
+            .metric("efferent_coupling")
             .meets(12)
         )
         assert (
             not CouplingTargets()
-            .metric("efferent_coupling", "src/pkg/__main__.py")
+            .for_path("src/pkg/__main__.py")
+            .metric("efferent_coupling")
             .meets(16)
         )
 
     def test_public_names_relaxed_for_main(self) -> None:
-        assert CouplingTargets().metric("public_names", "src/pkg/__main__.py").meets(90)
-        assert not CouplingTargets().metric("public_names", "src/pkg/core.py").meets(90)
+        assert (
+            CouplingTargets()
+            .for_path("src/pkg/__main__.py")
+            .metric("public_names")
+            .meets(90)
+        )
+        assert (
+            not CouplingTargets()
+            .for_path("src/pkg/core.py")
+            .metric("public_names")
+            .meets(90)
+        )
 
     def test_better_or_equal_and_strictly_better(self) -> None:
         assert COUPLING_METRICS.metric("efferent_coupling").better_or_equal(

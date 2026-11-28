@@ -68,7 +68,7 @@ class CouplingReport:
             for k, v in r.items():
                 if k == "file" or k not in COUPLING_METRICS:
                     continue
-                passed = targets.metric(k, fpath).meets(float(v))
+                passed = targets.for_path(fpath).metric(k).meets(float(v))
                 grade = "PASS" if passed else "FAIL"
                 lines.append(f"    {k:<26} {v:>8} {grade}")
         return lines

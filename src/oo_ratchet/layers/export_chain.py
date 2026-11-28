@@ -35,11 +35,11 @@ class ExportChain:
         self._trees = {name: m.tree for name, m in modules.items()}
         return self
 
-    def follow(self, target: str, symbol: str) -> list[str]:
-        """Return the modules reached by following ``symbol`` out of ``target``."""
+    def follow(self, start: Origin) -> list[str]:
+        """Return the modules reached by following the ``start`` name onward."""
         reached: list[str] = []
         seen: set[Origin] = set()
-        frontier = [(target, symbol)]
+        frontier = [start]
         while frontier:
             fresh = (
                 origin

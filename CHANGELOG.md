@@ -23,8 +23,9 @@
   four-ring table, report as before. The `domain-io` rule and the layers `io`
   edges from static imports now treat `io` by usage: `io.StringIO`,
   `io.BytesIO` and an unused `import io` are no longer reported; any other use
-  of `io` (`io.open`, `io.FileIO`, `getattr(io, ...)`, `from io import *`)
-  still is, and a literal `importlib.import_module("io")` still is an edge. Output formats and the Tier 0 and Tier 1
+  of `io` (`io.open`, `io.FileIO`, `getattr(io, ...)`) and any `from io import`
+  of a name that is not an in-memory member (`*`, `open`, `_io`) still is;
+  `import _io` is an IO import too. A literal `importlib.import_module("io")` still is an edge. Output formats and the Tier 0 and Tier 1
   keys are unchanged, but `design --shadow-check` and `--enforce` compare
   findings against the merge base, so adopters will see these findings as
   removed (and a layers baseline holding an `-> io` edge from in-memory use

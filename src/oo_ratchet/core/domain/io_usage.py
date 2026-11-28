@@ -15,12 +15,12 @@ class IoUsage:
     to a known in-memory member (``io.StringIO``, ``io.BytesIO``,
     ``io.TextIOWrapper`` ...). ``io.open``, ``io.FileIO``, ``io.open_code``, an
     unknown attribute, ``getattr(io, ...)``, passing ``io`` on or aliasing it
-    all count, and so does ``from io import`` of an opener or ``*``. An unused
+    all count, and so does ``from io import`` of anything but an in-memory
+    member. An unused
     ``import io`` does not.
     """
 
     MODULE: ClassVar[str] = "io"
-    OPENERS: ClassVar[frozenset[str]] = frozenset({"open", "FileIO", "open_code"})
     MEMORY: ClassVar[frozenset[str]] = frozenset(
         {
             "StringIO",
@@ -30,10 +30,6 @@ class IoUsage:
             "BufferedWriter",
             "BufferedRandom",
             "BufferedRWPair",
-            "IOBase",
-            "RawIOBase",
-            "BufferedIOBase",
-            "TextIOBase",
             "IncrementalNewlineDecoder",
             "UnsupportedOperation",
             "BlockingIOError",
@@ -65,7 +61,7 @@ class IoUsage:
     def opens_files(self, node: ast.Import | ast.ImportFrom) -> bool:
         """Return whether the ``io`` import ``node`` is used to open files."""
         if isinstance(node, ast.ImportFrom):
-            return any(a.name == "*" or a.name in self.OPENERS for a in node.names)
+            return any(a.name not in self.MEMORY for a in node.names)
         return any(
             (a.asname or a.name) in self._leaked
             for a in node.names

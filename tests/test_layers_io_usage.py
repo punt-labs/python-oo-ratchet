@@ -16,6 +16,10 @@ FILE_IO = [
     "from io import *\nf = open_code('x')",
     "import io\nf = getattr(io, 'open')('x')",
     "import io\nstream = io\nf = stream.open('x')",
+    "from io import _io\nf = _io.FileIO('x')",
+    "from io import _io\n_io.open('x')",
+    "import _io\n_io.open('x')",
+    "import io\nf = io.RawIOBase.__subclasses__()",
 ]
 MEMORY = [
     "import io\nb = io.StringIO()",

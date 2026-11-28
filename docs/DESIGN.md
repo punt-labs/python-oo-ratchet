@@ -44,12 +44,16 @@ No table means no layer findings; an empty table marks every module unlayered.
   imported module per import statement, keyed by that module; `TYPE_CHECKING`
   imports are exempt. Even `os.path.join` or `PurePath` usage triggers the rule.
   The one exception is `io`, which the module's usage decides: `io.StringIO`,
-  `io.BytesIO`, `io.TextIOWrapper` and the other in-memory members are not file
+  `io.BytesIO`, `io.TextIOWrapper`, the `Buffered*` wrappers and a few constants are not file
   IO. An `io` import is reported unless every use of the name is an attribute
-  access to such a member; `io.open`, `io.FileIO`, `io.open_code`, an unknown
+  access to such a member; the abstract bases (`io.RawIOBase` and kin, whose
+  `__subclasses__()` reaches `FileIO`), `io.open`, `io.FileIO`, `io.open_code`, an unknown
   attribute, `getattr(io, ...)`, passing `io` on or aliasing it (`stream = io`)
-  all report, as do `from io import open`, `FileIO`, `open_code` and `*`. An
-  `import io` with no use is not reported. A literal
+  all report. A `from io import` reports unless every imported name is an
+  in-memory member, so `open`, `FileIO`, `open_code`, `_io` and `*` report
+  while `from io import StringIO, BytesIO` does not. `_io` (the C module behind
+  `io`) is an IO module itself: `import _io` reports. An `import io` with no use
+  is not reported. A literal
   `importlib.import_module("io")` still counts as IO in the layers gate.
   Domain code reaches the filesystem and environment through an injected port.
   Bare `open(...)` calls also fire, but any binding of `open` anywhere in the

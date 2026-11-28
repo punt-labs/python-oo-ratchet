@@ -397,7 +397,16 @@ def test_io_for_in_memory_buffers_is_not_file_io(tmp_path: Path, source: str) ->
         "import io\nf = getattr(io, 'open')('x')",
         "import io\nstream = io\nf = stream.open('x')",
         "import io\nuse(io)",
+        "from io import _io\nf = _io.FileIO('x')",
+        "from io import _io\n_io.open('x')",
+        "import io\nf = io.RawIOBase.__subclasses__()",
+        "from io import RawIOBase\nRawIOBase.__subclasses__()[0]('x')",
     ],
 )
 def test_io_used_for_files_is_reported(tmp_path: Path, source: str) -> None:
     assert keys(package(tmp_path, source)) == {(Rules.DOMAIN_IO, "domain.py", "io")}
+
+
+def test_underscore_io_import_is_reported(tmp_path: Path) -> None:
+    root = package(tmp_path, "import _io\n_io.open('x')")
+    assert keys(root) == {(Rules.DOMAIN_IO, "domain.py", "_io")}

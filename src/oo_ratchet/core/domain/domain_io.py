@@ -15,9 +15,10 @@ from .targets import ImportTargets
 class DomainIO:
     """Keep domain modules independent of IO libraries.
 
-    Every IO library import counts, except ``io``, which counts only when the
-    module uses it to open files (``io.open``, ``io.FileIO``, ``io.open_code``):
-    ``io.StringIO`` and ``io.BytesIO`` are in-memory buffers.
+    Every IO library import counts, except ``io``: it is reported unless every
+    use of it is an in-memory member (``io.StringIO``, ``io.BytesIO`` ...), so
+    ``io.open``, ``io.FileIO``, ``getattr(io, ...)``, aliasing and any
+    ``from io import`` of a non-member are reported.
     """
 
     IO: ClassVar[tuple[str, ...]] = (
@@ -38,6 +39,7 @@ class DomainIO:
         "os.path",
         "pathlib",
         "io",
+        "_io",
         "tempfile",
         "glob",
     )

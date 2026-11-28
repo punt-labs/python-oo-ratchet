@@ -53,8 +53,13 @@ responsibility problems such as `envied-data` and `feature-envy`. Those
 findings measure design better than module size or shape does. Their precision
 on adopter repositories is measured (see [Shadow Design Ratchet](DESIGN.md#shadow-design-ratchet)): only
 `stateless-single-method` is gate-capable; `stateless-function-bag` is 67%.
-Two rules are scoped by evidence so they do not report what the architecture
-allows: `concrete-cross-package-import` skips a concrete class imported from a
+Three rules are scoped by evidence so they do not report what the architecture
+allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an
+`abc.ABC` class declaring an abstract-method decorator, defined in the project,
+because behavior cannot move onto an interface (a `metaclass=ABCMeta` class, a
+class abstract only through a project base, and a Protocol re-exported through
+a relative import are still reported);
+`concrete-cross-package-import` skips a concrete class imported from a
 strictly inner ring of the fixed four-ring table or from another top-level
 package of the `domain` ring, and `domain-io` reports `io`
 only when the module opens files with it, not for `io.StringIO` or

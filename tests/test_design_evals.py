@@ -84,6 +84,7 @@ def test_eval_catalogue() -> None:
         "decoys",
         "ring-precision",
         "domain-ring",
+        "protocol-envy",
     }
     for pair in PAIRS:
         for variant in VARIANTS:

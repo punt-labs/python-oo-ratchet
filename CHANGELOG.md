@@ -23,6 +23,24 @@
   domain-to-domain findings removed under `--shadow-check` and `--enforce`;
   the rule is advisory and not gate-capable, so nothing newly blocks. On this
   repository, 56 of 76 findings were domain-to-domain.
+- `feature-envy` no longer reports a function whose envied parameter is typed
+  as a `typing.Protocol` class, or an `abc.ABC` class declaring
+  `abstractmethod`, `abstractproperty`, `abstractclassmethod` or
+  `abstractstaticmethod`, defined in the project: behavior cannot move onto an
+  interface. Bases and decorators are resolved through imports (aliases and a
+  Protocol imported in a `try`/`except ImportError` or `sys.version_info`
+  fallback included), so a `Protocol` from
+  `asyncio` or Twisted, an ABC with no abstract method and a look-alike
+  decorator are still reported, like every concrete class. Also still
+  reported: a `metaclass=ABCMeta` class, a class abstract only through a
+  project base, and a Protocol re-exported through a relative import. The rule stays advisory (not gate-capable). Output formats
+  are unchanged, but `design --shadow-check` and `--enforce` compare findings
+  against the merge base, so adopters will see these findings as removed. On
+  this repository, 4 `feature-envy` findings (`BlessBase.load`,
+  `EdgeCheck._review`, `EdgeUpdate.run`, `EdgeUpdate._refusal`) became 0. The
+  `middle-man` rule shares the Protocol import resolution, so it now also
+  treats a Protocol imported in such a fallback as a Protocol: a forwarding
+  class declared that way is no longer reported.
 - The design check is more precise in two rules. With the fixed four-ring
   `[tool.oo-ratchet.layers]` table, `concrete-cross-package-import` no longer
   reports a concrete class imported from a strictly inner ring (adapters or

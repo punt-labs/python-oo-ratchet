@@ -165,7 +165,6 @@ application = [
   "oo_ratchet.*.comparison",
   "oo_ratchet.*.delta",
   "oo_ratchet.*.scan",
-  "oo_ratchet.*.shadow",
   "oo_ratchet.*.shadow_scan",
   "oo_ratchet.*.shadow_report",
 ]

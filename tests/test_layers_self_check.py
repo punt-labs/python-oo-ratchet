@@ -34,11 +34,7 @@ class TestNoCatchAllRing:
 
     PROBES = (
         "oo_ratchet.zz_probe",
-        "oo_ratchet.design.zz_probe",
-        "oo_ratchet.layers.zz_probe",
-        "oo_ratchet.coupling.zz_probe",
-        "oo_ratchet.oo.zz_probe",
-        "oo_ratchet.suppression.zz_probe",
+        "oo_ratchet.newpkg.zz_probe",
         "oo_ratchet.core.zz_probe",
     )
 
@@ -58,3 +54,37 @@ class TestNoCatchAllRing:
         dispatch(["design", "src/oo_ratchet/", "--json"])
         counts = json.loads(capsys.readouterr().out)["counts"]
         assert counts["unlayered-module"] == 0, counts
+
+
+class TestRingsUnchangedByRemovingCatchAll:
+    """Dropping ``oo_ratchet.*`` from domain moves no module of the package."""
+
+    @staticmethod
+    def _modules() -> list[str]:
+        names: list[str] = []
+        for path in sorted((ROOT / "src" / "oo_ratchet").rglob("*.py")):
+            parts = list(path.with_suffix("").relative_to(ROOT / "src").parts)
+            if parts[-1] == "__init__":
+                parts.pop()
+            names.append(".".join(parts))
+        return names
+
+    def test_every_module_keeps_the_ring_the_catch_all_gave_it(self) -> None:
+        text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        new = LayerTable.from_text(text, "pyproject.toml").config()
+        old_text = text.replace(
+            '  "oo_ratchet.suppression.*",\n]',
+            '  "oo_ratchet.suppression.*",\n  "oo_ratchet.*",\n]',
+        )
+        assert old_text != text
+        old = LayerTable.from_text(old_text, "pyproject.toml").config()
+        assert new is not None and old is not None
+        modules = self._modules()
+        assert len(modules) > 150
+        changed = {
+            m: (old.layer(m), new.layer(m))
+            for m in modules
+            if old.layer(m) != new.layer(m)
+        }
+        assert changed == {}, changed
+        assert all(new.layer(m) is not None for m in modules)

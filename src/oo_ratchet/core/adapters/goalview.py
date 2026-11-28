@@ -36,11 +36,11 @@ class GoalView:
     def _unmet(self) -> list[str]:
         every = self._standings
         tiers = ", ".join(f"tier {t}: {n}" for t, n in every.tier_totals().items())
-        noun = "gap remains" if every.count == 1 else "gaps remain"
+        noun = "gap remains" if every.excess == 1 else "gaps remain"
         return [
             *GOAL.splitlines(),
             "",
-            f"Where you are: the goal is NOT MET. {every.count} {noun} ({tiers}).",
+            f"Where you are: the goal is NOT MET. {every.excess} {noun} ({tiers}).",
             *(self._stand(s) for s in every.each),
         ]
 

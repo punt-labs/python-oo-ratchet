@@ -84,7 +84,8 @@ class DesignTargets:
     def resolve(self) -> tuple[Target | None, Target | None]:
         """Return the validated ``design`` and ``design-advisory`` targets."""
         design = self._target("design", self._mode, self.GATE)
-        advisory = self._target("design-advisory", Mode.ADVISE, self.ADVISORY)
+        listed = design.rules if design is not None else frozenset()
+        advisory = self._target("design-advisory", Mode.ADVISE, self.ADVISORY - listed)
         if advisory is not None and advisory.mode is Mode.ENFORCE:
             msg = (
                 "[tool.oo-ratchet.goal.design-advisory]: mode 'enforce' is refused: "
@@ -113,6 +114,7 @@ class DesignTargets:
         return replace(target, rules=builtin - self._taken if rules is None else rules)
 
     def _rules(self, where: str, raw: object) -> frozenset[str]:
+        self._require_nonempty(where, raw)
         if not isinstance(raw, list) or not all(isinstance(r, str) for r in raw):
             msg = f"{where}: rules must be a list of rule names, not {raw!r}"
             raise GoalConfigError(msg)
@@ -126,6 +128,15 @@ class DesignTargets:
             msg = f"{where}: rules {covered} are counted by the layers target"
             raise GoalConfigError(msg)
         return frozenset(raw)
+
+    @staticmethod
+    def _require_nonempty(where: str, raw: object) -> None:
+        if isinstance(raw, list) and not raw:
+            msg = (
+                f"{where}: rules must name at least one rule; "
+                "omit the key for the default set"
+            )
+            raise GoalConfigError(msg)
 
     def _require_enforceable(self, design: Target) -> None:
         loose = sorted(design.rules - self.GATE)
@@ -181,6 +192,10 @@ class GoalSpec:
             ("design-advisory", self.design_advisory),
         )
         return tuple((name, t) for name, t in every if t is not None)
+
+    def design_targets(self) -> tuple[tuple[str, Target], ...]:
+        """Return the declared design and design-advisory targets."""
+        return tuple((n, t) for n, t in self.targets() if n in DesignTargets.NAMES)
 
     @classmethod
     def _require_supported(cls, name: str) -> None:

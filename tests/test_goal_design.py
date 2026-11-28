@@ -117,6 +117,19 @@ class TestDesignGauge:
         assert "design check has 1" in out
         assert "design-advisory check has 1" in out
 
+    def test_met_target_beside_unmet_one_counts_only_the_excess(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target(
+            "[tool.oo-ratchet.goal.design]\nallow = 1\n"
+            "[tool.oo-ratchet.goal.design-advisory]\nallow = 0\n" + LAYERS
+        )
+        code, out, _ = goal.show()
+        assert code == 0
+        assert "NOT MET. 1 gap remains" in out
+        assert "tier 1: 1" in out
+        assert "design check has 1 (1 allowed)" in out
+
     def test_allow_makes_design_met(self, goal: DesignRunner) -> None:
         goal.target('[tool.oo-ratchet.goal.design]\nmode = "enforce"\nallow = 1\n')
         code, out, _ = goal.show()
@@ -191,6 +204,21 @@ class TestBadDesignConfig:
         code, _, err = goal.show()
         assert code == 2
         assert "rules" in err
+
+    def test_empty_rules_list_exits_2(self, goal: DesignRunner) -> None:
+        goal.target(DESIGN + "rules = []\n")
+        code, _, err = goal.show()
+        assert code == 2
+        assert "at least one rule" in err
+
+    def test_rule_listed_once_in_design_is_not_also_in_default_advisory(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target(DESIGN + 'rules = ["tag-switch"]\n' + ADVISORY + LAYERS)
+        code, out, err = goal.show()
+        assert code == 0, err
+        assert "design-advisory check has 1" in out
+        assert "design check has 0" in out
 
     def test_rules_key_is_refused_on_layers(self, goal: DesignRunner) -> None:
         goal.target(LAYERS + 'rules = ["size-cap"]\n')

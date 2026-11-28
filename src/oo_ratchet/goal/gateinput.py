@@ -171,13 +171,8 @@ class GaugeSet:
         return ((target, LayersGauge(LayerScan(sel), sel)),)
 
     def _design(self) -> tuple[tuple[Target, Gauge], ...]:
-        targets = self._design_targets()
+        targets = self._spec.design_targets()
         if not targets:
             return ()
         scanner = DesignScanner(self._selection)
         return tuple((t, DesignGauge(check, t.rules, scanner)) for check, t in targets)
-
-    def _design_targets(self) -> tuple[tuple[str, Target], ...]:
-        return tuple(
-            (name, t) for name, t in self._spec.targets() if name.startswith("design")
-        )

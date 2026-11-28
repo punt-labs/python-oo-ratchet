@@ -41,7 +41,12 @@ Rulings that bind this design:
   deprecation period, and `--enforce` needs `--base-ref`.
 - R10. The tools are not public and every adopter is an internal client, so
   breaking callers costs nothing. The four adopters update their Makefiles and
-  CI in one coordinated change.
+  CI in one coordinated change. PR 79 (merged, 40e8af5) shipped the
+  `--base-ref` rename of R9.
+- R11. Advise mode exits 0 even when the goal is unmet, and only an
+  enforce-mode target exits 1. Enforce is set per check, not once for the whole
+  goal. JSON carries `met` so an agent decides "done" from it, not from the
+  exit code.
 
 Read:
 
@@ -179,7 +184,7 @@ Keys, all validated, none guessed:
 |-------|-----|------|---------|---------|
 | `goal` | `mode` | `"advise"` or `"enforce"` | `"advise"` | Mode of every target that sets none. |
 | `goal` | `trade-cap` | integer, 0 or more | 5 | Most new lower-level gaps one round may add and still be kept (Design 2). 0 forbids trades. The prompt and the command's output print the configured value. |
-| each check | `mode` | same | the `goal` mode | Mode of this target. |
+| each check | `mode` | same | the `goal` mode | Mode of this target; enforce is set per check (ruling R11). |
 | each check | `allow` | integer, 0 or more | 0 | Gaps the target tolerates. Met when the count is at most `allow`. |
 | `design` | `rules` | list of rule names | the gate-capable rules not counted by `layers` | Which design rules count. |
 | `design-advisory` | `rules` | list of rule names | every non-gate-capable rule | Which advisory rules count. |
@@ -269,7 +274,7 @@ Rules:
 3. Baselines are ignored. A violation held in `.oo-layers-baseline.json` is
    still a gap. The baseline is the guard (the ratchet), the target is the
    destination; this repository's layers baseline is empty, so the difference
-   shows only in adopters. Open decision 4 asks whether to keep
+   shows only in adopters. Open decision 3 asks whether to keep
    this.
 4. A file the scanners cannot parse is not a gap. `goal` exits 2 and lists the
    files, as `design` does ("rather than presenting an incomplete scan as an
@@ -314,7 +319,7 @@ the `goal` table's `mode`, else `advise`.
 
 Behaviour:
 
-- Advise: the report states the distance and the next step. The exit code is 0
+- Advise (ruling R11): the report states the distance and the next step. The exit code is 0
   whether or not the target is met.
 - Enforce: the exit code is 1 when the target is not met.
 - Overall: exit 1 when any enforce-mode target is not met, else 0.
@@ -343,7 +348,7 @@ or enforce. Inside goal mode that holds from Unit 1. The four existing gates
 separate build unit (Unit 13). It adds a `mode` key to each gate's own table,
 defaulting to today's `enforce`, so no adopter's exit code moves until the
 adopter sets `mode = "advise"`. `design` already advises unless
-`--base-ref REF --enforce`. Open decision 14 records the recommendation.
+`--base-ref REF --enforce`. Open decision 13 records the recommendation.
 
 Rejected alternatives.
 
@@ -388,7 +393,7 @@ fields join `GateOptions` (`propose`, `guide`, `apply`, `dry_run_prompt`, `all`,
 fields.
 
 The block shows the report in its flag form. Under the recommended noun-then-verb
-spelling (open decision 6 and the command glossary) the report is
+spelling (open decision 5 and the command glossary) the report is
 `oo-ratchet goal show SRC`, the summary is `goal summary SRC --since SHA`, the
 prompt is `goal guide`, and the helper is `goal propose SRC`. The modifiers
 (`--next`, `--all`, `--cause`, `--json`, `--judge`, `--apply`,
@@ -404,7 +409,7 @@ variable and the flag itself), `enabled = false` forbids it, and without the
 `oo-ratchet[propose]` extra it exits 2. That growth is the price of the
 repo's "one option set" decision (`docs/clean-architecture-plan.md` 412-418).
 
-Exit codes, for the report:
+Exit codes, for the report (ruling R11):
 
 | Code | Meaning |
 |------|---------|
@@ -512,7 +517,7 @@ Rejected alternatives.
 - `oo-ratchet goal SRC` with actions as flags, matching today's five commands.
   The standard prefers noun-verb (CLI-2), allows no old spellings as aliases
   (CLI-3), and requires Jim to approve the command map (CLI-4). Under ruling
-  R10 nothing argues for keeping the flag form; this is open decision 6.
+  R10 nothing argues for keeping the flag form; this is open decision 5.
 - An `improve` verb on the tool (`oo-ratchet goal improve`). It would be a
   command that edits code. Improvement is the agent's work, started by the
   slash command.
@@ -634,7 +639,7 @@ the tree at the starting commit and at each later commit in a scratch checkout
 (the same mechanism as the design check's `--base-ref` scan). Each round is one
 commit, so the table can be checked against history. Alternatives: counts the
 agent carries itself, or a log the tool writes, which breaks the no-state-file rule
-(open decision 17).
+(open decision 16).
 
 Rejected alternatives.
 
@@ -937,7 +942,7 @@ retains requests is not stated in the guide; the adapter's integration test
 confirms it before the first use is wired. DSPy has a similar experimental
 feature, and it is not needed once OpenAI offers this one.
 
-The recommended first use (open decision 16) is one yes/no check after each
+The recommended first use (open decision 15) is one yes/no check after each
 trade, "did this change keep behavior?", with an "ask a person" path when the
 probability is near 0.5.
 
@@ -1462,7 +1467,7 @@ Residual failure modes the design does not close:
 ## Command glossary
 
 This section lists every command oo-ratchet has today and every command this
-design proposes, so the command map (open decision 6) is approved against the
+design proposes, so the command map (open decision 5) is approved against the
 whole set. The current commands were read from the tool's own help output at
 version 0.7.0 plus the changes merged since. The tool is run as
 `oo-ratchet <command> SRC [flags]`, where `SRC` is a package directory.
@@ -1558,14 +1563,7 @@ to reverse. "Low" means one module or one function and no adopter has seen it.
 Once adopters write `[tool.oo-ratchet.goal]` tables, config-shape and exit-code
 decisions become "high".
 
-1. **Exit code in advise mode.** Recommend: advise exits 0 even when the goal is
-   not met and says `NOT MET`; only an enforce-mode target exits 1. JSON carries
-   `met`. Alternative: exit 1 whenever unmet, which makes advise fail builds.
-   Evidence: findings and `design --base-ref` exit 0 and `--enforce` is the opt-in
-   (`DESIGN.md` 226-228, 279-281). Cost to reverse: low before release; high
-   after, because adopter CI reads the code.
-
-2. **Per-target enforce.** The brief asks whether enforce is set per check or
+1. **Per-target enforce.** The brief asks whether enforce is set per check or
    once for the whole goal. Recommend: per check, so a repository can enforce "no
    layer violations" and advise on the rest. Concretely,
    one mode per check table, with `design` split into `design` (gate-capable
@@ -1573,28 +1571,28 @@ decisions become "high".
    Cost to reverse: high after release (the config schema, with unknown keys as
    errors).
 
-3. **Refuse enforce on advisory rules.** Recommend: `mode = "enforce"` on
+2. **Refuse enforce on advisory rules.** Recommend: `mode = "enforce"` on
    `design-advisory` is a config error, because those rules are right 10% to 67%
    of the time. Alternative: allow it and let adopters accept the noise.
    Evidence: precision table `DESIGN.md` 290-310; `enforcement/output.py` 43-51
    already blocks only gate-capable keys. Cost to reverse: low (delete one
    validation).
 
-4. **Distance ignores baselines.** Recommend: a baselined violation still counts
+3. **Distance ignores baselines.** Recommend: a baselined violation still counts
    as a gap, since the baseline is a guard and the goal is a destination.
    Alternative: count only gaps not in the baseline, which makes "done" equal
    "no regression" and defeats the brief. Evidence: baselines are per gate and
    shrink-only (`docs/LAYERS.md` 34-37). Cost to reverse: medium (changes
    reported distance for adopters with baselines).
 
-5. **Config home and shape.** Recommend: `[tool.oo-ratchet.goal.<check>]` tables
+4. **Config home and shape.** Recommend: `[tool.oo-ratchet.goal.<check>]` tables
    in `pyproject.toml`, validated with unknown keys as errors. Alternatives: a
    separate file, a named profile. Evidence: `coupling/config.py` 66-69,
    `layer_config.py` 23-25; no reader validates the parent table
    (`sources.py:142`, `telemetry_settings.py:6,52`). Cost to reverse: high after
    release.
 
-6. **Approve this command map.** Recommend: the noun-then-verb spelling for all
+5. **Approve this command map.** Recommend: the noun-then-verb spelling for all
    six commands, as in the command glossary's recommended map, with no aliases
    and no recorded exception. The CLI standard asks for noun-verb (CLI-2),
    forbids old spellings as aliases (CLI-3), and requires Jim's approval of the
@@ -1603,7 +1601,7 @@ decisions become "high".
    Alternative: keep today's flag spelling and add `goal` to match, which needs a
    recorded exception. Cost to reverse: low before release, a rename after.
 
-7. **How `/oo-ratchet:improve` is delivered.** Recommend: an `oo-ratchet` Claude
+6. **How `/oo-ratchet:improve` is delivered.** Recommend: an `oo-ratchet` Claude
    Code plugin whose command runs `oo-ratchet goal --guide` and follows it, so
    the instructions live in the tool and match its flags. The plugin standard
    gives every command a plugin prefix, which a per-repository stub cannot
@@ -1611,12 +1609,12 @@ decisions become "high".
    `CLAUDE.md` (forbidden by `tool-enable-disable.md` 2.1). Cost to reverse:
    low.
 
-8. **The model never ranks.** Recommend: ranking is deterministic and model-free;
+7. **The model never ranks.** Recommend: ranking is deterministic and model-free;
    the model only proposes a patch for the cause the ranking picked.
    Alternative: let the model choose what to work on. Cost to reverse: low to
    medium (the `Planner` Protocol allows it later, at the price of golden tests).
 
-9. **Model SDK: hard dependency or optional extra.** Ruling R7 says the
+8. **Model SDK: hard dependency or optional extra.** Ruling R7 says the
    helper uses the OpenAI SDK, coded directly through one narrow port, with no
    abstraction of the whole API. Recommend an optional extra,
    `oo-ratchet[propose]`, imported only when the helper runs, so the four
@@ -1626,7 +1624,7 @@ decisions become "high".
    today (`pyproject.toml` line 9); adopters install this as a dev dependency;
    `langlearn-imagegen` loads its SDK lazily. Cost to reverse: low, one adapter.
 
-10. **Egress controls.** Recommend: the whole opt-in is the API key variable
+9. **Egress controls.** Recommend: the whole opt-in is the API key variable
     plus `--propose` on that run, with no per-repository switch to turn on; a
     repository can forbid the helper with `enabled = false`; the base URL only
     from an environment variable; `exclude` globs; `--dry-run-prompt`; `verify`
@@ -1634,12 +1632,12 @@ decisions become "high".
     `enabled = true`, or `base-url` in the repository, which lets a pull request
     redirect the key and the source. Cost to reverse: low.
 
-11. **Patch form and scope.** Recommend: the model returns whole files; the tool
+10. **Patch form and scope.** Recommend: the model returns whole files; the tool
     computes the diff; `--propose` needs a clean tree and never commits;
     `--apply` writes the work tree only. Alternative: a model-written unified
     diff, which fails often on hunk positions. Cost to reverse: low.
 
-12. **What "accepted" means.** Recommend: cause cleared, the ordered accept
+11. **What "accepted" means.** Recommend: cause cleared, the ordered accept
     test passes (the first tier whose total changed went down, and the new
     lower-tier gaps are within `trade-cap`, default 5), no touched-file metric
     worse, repository `verify` commands pass, no protected path. Alternatives:
@@ -1647,24 +1645,24 @@ decisions become "high".
     Tier 1 findings; accept only when no count rose, which forbids every
     trade. Cost to reverse: low.
 
-13. **Goalpost guard.** Recommend: add it in the last unit as a warning, not a
+12. **Goalpost guard.** Recommend: add it in the last unit as a warning, not a
     failure, so an agent that loosens `allow` is visible. Alternative: skip it
     and rely on review. Needs a merge base, so it is optional. Cost to reverse:
     low.
 
-14. **Advise mode on the four existing gates.** Recommend: add a `mode` key to
+13. **Advise mode on the four existing gates.** Recommend: add a `mode` key to
     `oo`, `coupling`, `suppressions` and `layers` as its own build unit (Unit
     13), defaulting to today's enforce so no adopter's exit code moves. Ruling R2
     says every check can advise or enforce; inside goal mode that holds from
     Unit 1, and the unit extends it to the existing commands. Alternative: leave
     the four gates enforce-only. Cost to reverse: low.
 
-15. **Ranking order.** Recommend: enforce-mode causes first, then tier, then
+14. **Ranking order.** Recommend: enforce-mode causes first, then tier, then
     gaps cleared, then fewest modules touched. Alternative: tier first
     regardless of mode. Evidence: the base-commit verdict is tier-ordered
     (`DESIGN.md` 256-264). Cost to reverse: low.
 
-16. **Which result evaluation uses the Decisions API first.** Ruling R8 says the
+15. **Which result evaluation uses the Decisions API first.** Ruling R8 says the
     helper does not use it at first and that it is for evaluating results.
     Recommend one first use: a yes/no check after each trade, "did this change
     keep behavior?", run by `--judge`, with an "ask a person" path when the
@@ -1673,13 +1671,13 @@ decisions become "high".
     choice question that classifies the remaining findings. Cost to reverse:
     low, one adapter and one call site.
 
-17. **Where the session summary comes from.** Recommend: derive it from git with
+16. **Where the session summary comes from.** Recommend: derive it from git with
     `goal --summary --since SHA`, measuring each round's commit in a scratch
     checkout. Alternatives: counts the agent carries itself, which trusts the
     agent; a log the tool writes, which breaks the no-state-file rule. Cost to
     reverse: low.
 
-18. **The helper's model and its default.** A pinned model name is brittle:
+17. **The helper's model and its default.** A pinned model name is brittle:
     names are retired or renamed, and a pinned default would fail on a first
     run. Recommend that `model` accepts a tier (`low`, `medium`, `high`) or an
     exact model id, with a tier table in the tool that each release updates. An
@@ -1689,7 +1687,7 @@ decisions become "high".
     model, in which case the design needs two settings, `model` and `effort`;
     the adapter's integration test must confirm which. Cost to reverse: low.
 
-19. **What the helper hands the cheaper agent.** Recommend a verified patch when
+18. **What the helper hands the cheaper agent.** Recommend a verified patch when
     the helper can produce one that passes the scratch checkout, and a
     step-by-step plan otherwise. Alternatives: always a patch; always a plan.
     Cost to reverse: low.

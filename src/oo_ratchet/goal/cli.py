@@ -68,8 +68,17 @@ class GoalRun:
         except UNANSWERABLE as exc:
             raise GoalInputError(str(exc)) from exc
 
+    @staticmethod
+    def _require_directories(selection: SourceSelection) -> None:
+        """Refuse a source that is not a directory: a file would be scanned alone."""
+        for root in selection.roots:
+            if not root.is_dir():
+                msg = f"Not a package directory: {root}"
+                raise GoalInputError(msg)
+
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)
+        self._require_directories(selection)
         pyproject = selection.layer_settings(parse=False).path
         spec = GoalSettings(pyproject).spec()
         checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]

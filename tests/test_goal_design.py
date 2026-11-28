@@ -8,7 +8,12 @@ from typing import TYPE_CHECKING, Self
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
+from oo_ratchet.core.adapters.goalview import GoalView
+from oo_ratchet.core.domain.distance import Distance, Standing
 from oo_ratchet.core.domain.findings import Rules
+from oo_ratchet.core.domain.gaps import Gap
+from oo_ratchet.core.domain.goalspec import Mode, Target
+from oo_ratchet.core.domain.standings import Standings
 from oo_ratchet.design.shadow_keys import KeyChanges
 from tests.layers_repo import PYPROJECT, LayersRepo
 
@@ -46,6 +51,10 @@ class DesignRunner:
     def target(self, goal_toml: str) -> None:
         """Write the pyproject with ``goal_toml`` appended."""
         self._repo.write("pyproject.toml", PYPROJECT + "\n" + goal_toml)
+
+    def target_alone(self, goal_toml: str) -> None:
+        """Write a pyproject holding only ``goal_toml``: no layers table."""
+        self._repo.write("pyproject.toml", goal_toml)
 
     def show(self, *args: str, src: Path | None = None) -> tuple[int, str, str]:
         """Return the exit code, stdout and stderr of ``goal show``."""
@@ -275,3 +284,72 @@ class TestJson:
         assert code == 2
         assert list(body) == ["error"]
         assert "design-advisory" in body["error"]
+
+
+def _gap(rule: str, tier: int) -> Gap:
+    return Gap("design", rule, f"m_{rule}", "", tier, "")
+
+
+class TestAllowanceCoversTheLeastImportantGaps:
+    """An unmet target's tier counts sum to its excess: the allowance is spent on
+    the highest-numbered tier first, so what remains is the most important."""
+
+    def _standings(self) -> Standings:
+        gaps = (_gap("a", 0), _gap("b", 0), _gap("c", 0), _gap("d", 1))
+        standing = Standing("design", Target(Mode.ADVISE, 2), Distance(gaps))
+        return Standings((standing,))
+
+    def test_tier_totals_sum_to_the_excess(self) -> None:
+        standings = self._standings()
+        assert standings.excess == 2
+        assert standings.tier_totals() == {0: 2, 1: 0, 2: 0}
+
+    def test_allowance_is_spent_on_the_highest_tier_first(self) -> None:
+        gaps = (_gap("a", 0), _gap("d", 1), _gap("e", 1))
+        standing = Standing("design", Target(Mode.ADVISE, 2), Distance(gaps))
+        assert Standings((standing,)).tier_totals() == {0: 1, 1: 0, 2: 0}
+
+    def test_text_header_tiers_sum_to_the_gaps_that_remain(self) -> None:
+        out = "\n".join(GoalView(self._standings()).lines())
+        assert "2 gaps remain (tier 0: 2, tier 1: 0, tier 2: 0)" in out
+
+    def test_json_tiers_sum_to_the_total(self) -> None:
+        body = json.loads(GoalView(self._standings()).json_text())
+        assert body["distance"] == {"total": 2, "tiers": {"0": 2, "1": 0, "2": 0}}
+
+
+class TestSourceMustBeAPackageDirectory:
+    def test_design_only_goal_on_a_file_exits_2(
+        self, goal: DesignRunner, repo: LayersRepo
+    ) -> None:
+        goal.target_alone(DESIGN)
+        code, out, err = goal.show(src=repo.root / "src" / "app" / "service.py")
+        assert (code, out) == (2, "")
+        assert "service.py" in err
+
+    def test_layers_goal_on_a_file_exits_2(
+        self, goal: DesignRunner, repo: LayersRepo
+    ) -> None:
+        goal.target(LAYERS)
+        code, _, err = goal.show(src=repo.root / "src" / "app" / "service.py")
+        assert code == 2
+        assert "service.py" in err
+
+    def test_json_names_the_file_in_the_error_object(
+        self, goal: DesignRunner, repo: LayersRepo
+    ) -> None:
+        goal.target_alone(DESIGN)
+        code, out, _ = goal.show("--json", src=repo.root / "src" / "app" / "cli.py")
+        assert code == 2
+        assert "cli.py" in json.loads(out)["error"]
+
+
+class TestDesignOnlyScans:
+    def test_unparseable_file_exits_2_without_a_layers_target(
+        self, goal: DesignRunner, repo: LayersRepo
+    ) -> None:
+        repo.edit("broken", "def (:\n")
+        goal.target_alone(DESIGN)
+        code, _, err = goal.show()
+        assert code == 2
+        assert "broken" in err

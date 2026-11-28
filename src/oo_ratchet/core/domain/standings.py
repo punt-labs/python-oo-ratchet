@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
+from operator import methodcaller
+from typing import TYPE_CHECKING
 
 from .distance import TIERS, Standing
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,8 +35,20 @@ class Standings:
         return max((s.exit_code for s in self.each), default=0)
 
     def tier_totals(self) -> dict[int, int]:
-        """Return the gap count of each tier over the targets that are not met."""
-        return {tier: self._unmet_in(tier) for tier in TIERS}
+        """Return the gap count of each tier among the gaps that remain.
 
-    def _unmet_in(self, tier: int) -> int:
-        return sum(s.distance.tier_totals()[tier] for s in self.each if not s.met)
+        A target's allowance covers its least important gaps first: the highest
+        tier number, then the last in key order. The gaps left are the most
+        important ones, so the tier counts sum to ``excess``.
+        """
+        left = Counter(self._left())
+        return {tier: left[tier] for tier in TIERS}
+
+    def _left(self) -> Iterator[int]:
+        for standing in self.each:
+            yield from self._remaining(standing)
+
+    @staticmethod
+    def _remaining(standing: Standing) -> Iterator[int]:
+        ranked = sorted(standing.distance.gaps, key=methodcaller("rank"))
+        return (g.tier for g in ranked[: standing.excess])

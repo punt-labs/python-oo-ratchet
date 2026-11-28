@@ -40,7 +40,7 @@ starts at once.
 | Wave | Units | Starts when |
 |------|-------|-------------|
 | 0 | 1, 13 | now |
-| A | 1b, 2, 3, 4, 5 | Unit 1 merged |
+| A | 1b, 2, 3, 4, 5 | Unit 1 merged. Units 2, 3 and 4 are built in parallel but merge in the order 2, 3, 4 (see risk 4) |
 | B | 6, 7, 8 | the Wave A units each one needs have merged |
 | C | 9, 10, 11, 12, 14, 16 | Unit 1 merged (9, 10); Units 5 and 9 (11); Units 5, 9, 10, 11 (12); Units 6 and 10 (14); Units 6 and 12 (16) |
 | D | 15 | Units 2, 3, 4 and 5 merged |
@@ -66,8 +66,8 @@ tests, docs or CI touch none.
 | 1. `goal show` for the layers target | PL-1795 | none | 0 | `goal-unit-01-goal-show` | `core/domain/goalspec.py`, `gaps.py`, `distance.py`; `core/application/goalcheck.py`, `goalports.py`; `core/adapters/goalsettings.py`, `goalview.py`; `goal/gateinput.py` (layers gauge); `goal/cli.py`; `gates.py`, `__main__.py`; `tests/goal/test_goal_cli.py`, golden text file | `test_goal_show_layers_prints_goal_and_position`; `goal show` prints the goal and "Where you are", exit 0 advise, 1 enforce, 2 on bad input | all four; new modules meet the eight targets | 60 | 1 |
 | 1b. `--json` and this repo's layers target | PL-1796 | 1 | A | `goal-unit-01b-json-and-self-target` | `core/adapters/goalview.py` (JSON), `pyproject.toml`, `tests/goal/test_goal_json.py`, `tests/goal/test_ring_classification.py` | `test_goal_show_json_golden`; `--json` output | all four | 60 | 2 |
 | 2. design and design-advisory gauges | PL-1797 | 1 | A | `goal-unit-02-design-gauges` | `goal/gateinput.py` (design gauges), `core/domain/findings.py` and `design/shadow_keys.py` (TIER0 move), `core/domain/goalspec.py`, `tests/goal/test_goal_spec.py` | `test_enforce_on_design_advisory_is_config_error`; the config error and exit 2 | all four | 180 | 4 |
-| 3. oo and coupling gauges | PL-1798 | 1 | A | `goal-unit-03-oo-coupling-gauges` | `goal/gateinput.py` (oo and coupling gauges), `core/domain/goalspec.py`, `tests/goal/test_goal_oo_gauge.py` | `test_goal_oo_gauge_counts_metrics_over_target`; the `oo` key stops being rejected | all four | 180 | 4 |
-| 4. suppressions gauge | PL-1799 | 1 | A | `goal-unit-04-suppressions-gauge` | `goal/gateinput.py` (suppressions gauge), `core/domain/goalspec.py`, `tests/goal/test_goal_suppressions_gauge.py` | `test_goal_suppressions_allow_count`; the `suppressions` key works | all four | 60 | 4 |
+| 3. oo and coupling gauges | PL-1798 | 1; merges after 2 | A | `goal-unit-03-oo-coupling-gauges` | `goal/gateinput.py` (oo and coupling gauges), `core/domain/goalspec.py`, `tests/goal/test_goal_oo_gauge.py` | `test_goal_oo_gauge_counts_metrics_over_target`; the `oo` key stops being rejected | all four | 180 | 4 |
+| 4. suppressions gauge | PL-1799 | 1; merges after 3 | A | `goal-unit-04-suppressions-gauge` | `goal/gateinput.py` (suppressions gauge), `core/domain/goalspec.py`, `tests/goal/test_goal_suppressions_gauge.py` | `test_goal_suppressions_allow_count`; the `suppressions` key works | all four | 60 | 4 |
 | 5. causes, ranking, fix list | PL-1800 | 1 | A | `goal-unit-05-causes-ranking` | `core/domain/causes.py`, `ranking.py`, `remedies.py`, `distance.py`; `core/application/goalplanner.py`; `goal/cli.py`; `tests/goal/test_ranking.py` | `test_ranking_golden`; `goal show --next 3` lists ranked fixes | all four | 180 | 3 |
 | 6. improve guide and session summary | PL-1801 | 5 | B | `goal-unit-06-guide-summary` | `goal/improve.md`; `core/adapters/scratchtree.py`; `core/application/goalsummary.py`; `goal/cli.py`; `README.md`, `docs/CONFIGURING.md`, `tests/goal/test_goal_summary.py` | `test_goal_summary_since_sha_counts_gaps_closed`; `goal summary SRC --since SHA` | all four | 180 | 6 |
 | 7. Claude Code plugin | PL-1802 | 5, 6 | B | `goal-unit-07-plugin` | plugin directory (layout recorded by the unit), `tests/test_plugin_layout.py` | `test_plugin_manifest_declares_improve_command`; `/oo-ratchet:improve` exists | none | 180 | 8 |
@@ -127,7 +127,8 @@ which is the merge order:
    (the Makefile variables are `OO_BASE`, `COUPLING_BASE`, `SUPPRESSION_BASE`,
    `LAYERS_BASE` and `DESIGN_BASE`), then
    `make update-oo` and `make update-coupling` as the change requires, with the
-   rewritten files in the same commit.
+   rewritten files in the same commit. The design CLI accepts `--base-ref` on
+   `main` since PR 79; a branch cut before PR 79 uses the old flag on `design`.
 5. The demo runs and the PR gets a "demo confirmed: <sha>" comment.
 6. Merge only on green CI on the exact head commit, after Devin Review has
    reported or 30 minutes have passed, with every finding fixed or answered and
@@ -153,9 +154,15 @@ which is the merge order:
    reserves its last 15 minutes for `make update-oo` and
    `make update-coupling`. Parallel units rewrite the same baseline files, so
    the second to merge rebases and re-runs both.
-4. **Parallel edits to shared files.** Units 2 to 5 all edit `goal/spec.py` and
-   `goal/cli.py`. Unit 1 splits them so each gauge adds its own module and one
-   line to the validated keys. A merge conflict is resolved by the later unit.
+4. **Parallel edits to shared files.** Every gauge class lives in
+   `goal/gateinput.py`: the design's ring table puts the gauges there, and the
+   layer pattern `*.gateinput` claims that one module. Units 2, 3 and 4 add
+   their classes to it and their keys to `core/domain/goalspec.py`. They are
+   built in parallel, each in its own worktree, but they merge in the order 2,
+   3, 4. Each rebases onto `main` after the previous one merges. The conflicts
+   are appends of one class and one import, plus one validated key, and the
+   later unit resolves them. Unit 5 edits `goal/cli.py` and the cause modules
+   and merges in any order.
 5. **Adopter pyproject files.** The `[tool.oo-ratchet.goal]` table is a new
    config schema with unknown keys as errors. A test proves a pyproject with a
    `goal` table leaves `oo --check` output unchanged.

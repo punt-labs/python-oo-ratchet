@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.ootree import OoTree
 from oo_ratchet.core.application.policy import GatePolicy
 from oo_ratchet.core.domain.gaps import Gap
@@ -17,6 +15,8 @@ from oo_ratchet.oo.thresholds import OO_METRICS
 from oo_ratchet.oo.tree import Scorer
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from oo_ratchet.core.domain.metrics import Metric
     from oo_ratchet.core.domain.scores import Measurement
     from oo_ratchet.source_set import Source
@@ -24,15 +24,6 @@ if TYPE_CHECKING:
 
 class UnscannableSourceError(Exception):
     """A source file could not be parsed, so a scan would understate the gaps."""
-
-
-class RepoRoot:
-    """The root the gates use: the git top level of the working directory."""
-
-    @staticmethod
-    def of_cwd() -> Path:
-        """Return the git top level of the cwd, else the cwd."""
-        return GitRepo.stateless(Path.cwd()).root or Path.cwd()
 
 
 class MetricGauge:

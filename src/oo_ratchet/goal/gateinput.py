@@ -12,14 +12,8 @@ from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.layers.package_edges import PackageEdges
 from oo_ratchet.layers.scan import LayerScan
 
-from .metricgauge import (
-    CouplingGauge,
-    OoGauge,
-    RepoRoot,
-)
-from .metricgauge import (
-    UnscannableSourceError as UnscannableSourceError,
-)
+from .metricscan import MetricGauges
+from .metricscan import UnscannableSourceError as UnscannableSourceError
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.goalcheck import Gauge
@@ -183,10 +177,5 @@ class GaugeSet:
         return tuple((t, DesignGauge(check, t.rules, scanner)) for check, t in targets)
 
     def _metrics(self) -> tuple[tuple[Target, Gauge], ...]:
-        root = RepoRoot.of_cwd()
-        src = self._selection
-        pairs = (
-            (self._spec.oo, OoGauge),
-            (self._spec.coupling, CouplingGauge),
-        )
-        return tuple((t, gauge(src, root)) for t, gauge in pairs if t is not None)
+        spec = self._spec
+        return MetricGauges(spec.oo, spec.coupling, self._selection).gauges()

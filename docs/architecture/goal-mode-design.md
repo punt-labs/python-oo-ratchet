@@ -1231,7 +1231,8 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `goal/__init__.py` | entry | the package docstring only; the exact name `oo_ratchet.goal` is a row of the `entry` layer |
 | `goal/cli.py` | entry | `SPEC`, `GoalRun`, `main` (matches `oo_ratchet.*.cli`) |
 | `goal/gateinput.py` | adapters | `LayersGauge`, `DesignGauge` and `GaugeSet` (matches `oo_ratchet.*.gateinput`); `GaugeSet.gauges()` returns each declared target with its gauge |
-| `goal/metricgauge.py` | adapters | `MetricGauge`, `OoGauge`, `CouplingGauge` and `RepoRoot`: the per-file metric checks. Listed by name in the `adapters` layer, because the `*.gateinput` pattern claims one module. A file that does not parse raises `UnscannableSourceError` (`core/domain/errors.py`), exit 2. The root for scoring and for `[tool.oo-ratchet.coupling]` is the gates' root: the git top level of the working directory, else the working directory |
+| `goal/metricscan.py` | adapters | `MetricGauges` builds the declared oo and coupling gauges; `RepoRoot` is the git top level of the working directory. It starts no git process unless an oo or coupling target is declared, and raises `UnscannableSourceError` (exit 2) for a selection with no Python file or a directory that cannot be listed. Listed by name in the `adapters` layer |
+| `goal/metricgauge.py` | adapters | `MetricGauge`, `OoGauge` and `CouplingGauge`: the per-file metric checks. Listed by name in the `adapters` layer, because the `*.gateinput` pattern claims one module. A file that does not parse raises `UnscannableSourceError`, defined in `goal/metricgauge.py` and re-exported from `goal/gateinput.py`, exit 2. The root for scoring and for `[tool.oo-ratchet.coupling]` is the gates' root: the git top level of the working directory, else the working directory |
 | `goal/improve.md` | data | the slash command's prompt, printed by `goal guide` |
 
 Why the gauges are in `goal/`, not `core/`: they call `design.scan`,

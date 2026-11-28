@@ -194,7 +194,7 @@ class TestBadInput:
         code, _, err = goal.show()
         assert code == 2
         assert "not yet supported" in err
-        assert "oo" in err
+        assert "'suppressions'" in err
 
     def test_unknown_check_table_exits_2(self, goal: GoalRunner) -> None:
         goal.target(ADVISE + "[tool.oo-ratchet.goal.speling]\nallow = 0\n")

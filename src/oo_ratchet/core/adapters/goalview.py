@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Self
+import json
+from typing import TYPE_CHECKING, Any, Self
 
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.distance import Standing
@@ -23,6 +24,30 @@ class GoalView:
         self = super().__new__(cls)
         self._standing = standing
         return self
+
+    def json_text(self) -> str:
+        """Return the report as one JSON object with sorted keys."""
+        s = self._standing
+        totals = s.distance.tier_totals()
+        document: dict[str, Any] = {
+            "version": 1,
+            "met": s.met,
+            "distance": {
+                "total": s.distance.count,
+                "tiers": {str(tier): n for tier, n in totals.items()},
+            },
+            "targets": [
+                {
+                    "check": s.check,
+                    "mode": s.target.mode.value,
+                    "allow": s.target.allow,
+                    "count": s.distance.count,
+                    "excess": s.excess,
+                    "met": s.met,
+                }
+            ],
+        }
+        return json.dumps(document, sort_keys=True)
 
     def lines(self) -> list[str]:
         """Return the report lines."""

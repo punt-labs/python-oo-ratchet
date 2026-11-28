@@ -38,7 +38,7 @@ class GateMode:
         its own gate off: ``advise`` takes effect once it is on the base. With
         no resolvable base there is nothing earlier to hold the change to.
         """
-        head = GateMode._head(anchor, gate)
+        head = GateMode._head(anchor, gate, check=check)
         if head is Mode.ENFORCE or not check:
             return Chosen(head, held_back=False)
         base = GateMode._base(anchor, gate, base_ref)
@@ -47,13 +47,33 @@ class GateMode:
         return Chosen(head, held_back=False)
 
     @staticmethod
-    def _head(anchor: Path, gate: str) -> Mode:
-        """Return the working tree's mode; an unreadable pyproject sets none."""
+    def _head(anchor: Path, gate: str, *, check: bool) -> Mode:
+        """Return the working tree's mode; an unreadable pyproject sets none.
+
+        On a ``--check``, a pyproject that is a symlink, or lies outside the
+        repository, is never trusted to set ``advise``: the run is enforced.
+        """
         try:
-            path = LayerTableFile.nearest(anchor)
-            document = tomllib.loads(path.read_text(encoding="utf-8")) if path else {}
+            document = GateMode._document(anchor, check=check)
         except (OSError, UnicodeError, tomllib.TOMLDecodeError):
             return Mode.ENFORCE
+        if document is None:
+            return Mode.ENFORCE
+        return GateMode._declared(document, gate)
+
+    @staticmethod
+    def _document(anchor: Path, *, check: bool) -> dict[str, object] | None:
+        """Return the parsed nearest pyproject; ``None`` when it is not trusted."""
+        path = LayerTableFile.nearest(anchor)
+        if path is None:
+            return {}
+        if check and not GateMode._trusted(anchor, path):
+            return None
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+
+    @staticmethod
+    def _declared(document: dict[str, object], gate: str) -> Mode:
+        """Return the mode the working tree's pyproject declares for ``gate``."""
         top = GateMode._section(document, "tool", "oo-ratchet")
         if "mode" in top:
             raise ModeError(
@@ -68,21 +88,43 @@ class GateMode:
         return Mode.parse(table["mode"], f"[tool.oo-ratchet.{gate}]")
 
     @staticmethod
+    def _trusted(anchor: Path, path: Path) -> bool:
+        """Return whether ``path`` is a regular file inside the repository."""
+        root = GitRepo.stateless(anchor).root
+        if root is None:
+            return True  # no repository: nothing to hold the file to
+        return not path.is_symlink() and path.resolve().is_relative_to(root.resolve())
+
+    @staticmethod
     def _base(anchor: Path, gate: str, base_ref: str | None) -> Mode | None:
-        """Return the mode at the base commit; ``None`` when there is no base."""
+        """Return the mode at the base commit; ``None`` when there is no base.
+
+        The base's pyproject is found by walking the anchor's repository-relative
+        directories in the base tree, never from the working tree's files.
+        """
         repo = GitRepo.stateless(anchor)
         ref = repo.resolve(base_ref)
-        path = LayerTableFile.nearest(anchor)
-        if ref is None or repo.root is None or path is None:
+        if ref is None or repo.root is None:
             return None
         try:
-            relative = path.resolve().relative_to(repo.root.resolve()).as_posix()
-            text = repo.show(ref, relative)
+            here = anchor if anchor.is_dir() else anchor.parent
+            text = GateMode._text(
+                repo, ref, here.resolve().relative_to(repo.root.resolve())
+            )
         except ValueError:
-            return None
+            return Mode.ENFORCE  # outside the repository: never trusted
         except GitError:
             return Mode.ENFORCE  # a failed git call never loosens the gate
         return GateMode._in_text(text, gate)
+
+    @staticmethod
+    def _text(repo: GitRepo, ref: str, rel: Path) -> str | None:
+        """Return the nearest pyproject at ``ref``, from ``rel`` up to the root."""
+        for directory in (rel, *rel.parents):
+            found = repo.show(ref, (directory / "pyproject.toml").as_posix())
+            if found is not None:
+                return found
+        return None
 
     @staticmethod
     def _in_text(text: str | None, gate: str) -> Mode:

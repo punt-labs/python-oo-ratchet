@@ -231,3 +231,59 @@ def test_goal_and_the_gates_share_one_mode() -> None:
     assert goalspec.parse_mode("advise", "x") is mode.Mode.ADVISE
     with pytest.raises(goalspec.GoalConfigError, match="mode must be"):
         goalspec.parse_mode("warn", "[tool.oo-ratchet.goal]")
+
+
+@pytest.mark.parametrize("gate", list(GATES))
+def test_a_symlinked_pyproject_cannot_switch_the_gate_off(
+    gate: str,
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    """A head pyproject that links outside the repo is enforced, not trusted."""
+    base = _regressed(git_sandbox, monkeypatch, gate, None)
+    outside = tmp_path_factory.mktemp("outside") / "pyproject.toml"
+    outside.write_text(_pyproject(gate, '"advise"'))
+    (git_sandbox.root / "pyproject.toml").unlink()
+    (git_sandbox.root / "pyproject.toml").symlink_to(outside)
+    git_sandbox.commit("link")
+    assert GATES[gate](_argv(gate, base)) == 1
+
+
+def _subdir_repo(
+    sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch, base_sub: str
+) -> str:
+    """Commit a baseline for ``sub/pkg``; return the base. The root says advise."""
+    monkeypatch.chdir(sandbox.root)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    advise = _pyproject("oo", '"advise"')
+    sandbox.write("pyproject.toml", advise)
+    if base_sub:
+        sandbox.write("sub/pyproject.toml", base_sub)
+    sandbox.write("sub/pkg/__init__.py", "")
+    sandbox.write("sub/pkg/m.py", BEFORE["oo"])
+    sandbox.commit("source")
+    assert oo_main(["sub/pkg", "--update"]) == 0
+    base = sandbox.commit("baseline")
+    sandbox.write("sub/pyproject.toml", advise)
+    sandbox.write("sub/pkg/m.py", AFTER["oo"])
+    sandbox.commit("regress")
+    return base
+
+
+def test_base_mode_is_found_by_walking_up_the_base_tree(
+    git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No pyproject in the base's subdirectory: the base's root one (advise) binds."""
+    base = _subdir_repo(git_sandbox, monkeypatch, "")
+    code = oo_main(["sub/pkg", "--check", "--base-ref", base, "--require-base"])
+    assert code == 0
+
+
+def test_a_different_base_pyproject_in_the_subdirectory_binds(
+    git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The base's own subdirectory pyproject says enforce; the head's advise waits."""
+    base = _subdir_repo(git_sandbox, monkeypatch, "[tool.oo-ratchet.oo]\n")
+    code = oo_main(["sub/pkg", "--check", "--base-ref", base, "--require-base"])
+    assert code == 1

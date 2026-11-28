@@ -68,6 +68,8 @@ class GateCommand:
         return code
 
     def _mode(self, options: GateOptions) -> Mode:
+        if not self._spec.name:
+            return Mode.ENFORCE
         return GateMode.read(options.anchor, self._spec.name)
 
     def _run(self, options: GateOptions) -> Report:

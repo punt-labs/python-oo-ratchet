@@ -10,7 +10,8 @@ source against a committed baseline (or a base-commit scan) and fails if
 quality got worse:
 
 - `oo`: must-improve. No OO metric regresses on a touched file and at least
-  one improves. State: `.oo-baseline.json`, `.oo-audit.jsonl`.
+  one improves, unless every touched file already meets all eight targets and
+  nothing regressed. State: `.oo-baseline.json`, `.oo-audit.jsonl`.
 - `coupling`: regression-only. State: `.oo-coupling-baseline.json`,
   `.oo-coupling-audit.jsonl`.
 - `suppressions`: regression-only on the total `noqa` / `type: ignore` /
@@ -91,7 +92,8 @@ Consequences for any change under `src/oo_ratchet/`:
 
 - No OO metric may regress on any touched file, and at least one metric must
   improve on at least one touched, already-baselined file (other touched files
-  may stay level). New files must meet the targets below; a change that only
+  may stay level), unless every touched file already meets all eight targets
+  and nothing regressed. New files must meet the targets below; a change that only
   adds files passes by meeting them, with no improvement needed elsewhere.
   After editing, run `make update-oo` and `make update-coupling` (with the
   same `--base-ref`) and commit the rewritten baseline and audit files with

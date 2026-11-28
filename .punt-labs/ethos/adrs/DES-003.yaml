@@ -1,0 +1,65 @@
+id: DES-003
+title: 'The advisor: an optional model that plans and does not code'
+status: settled
+created_at: "2026-11-28T00:00:00Z"
+updated_at: "2026-11-28T00:00:00Z"
+author: jfreeman
+context: |
+  Status: Accepted, 2026-11-28. Decider: Jim Freeman.
+  Design: docs/architecture/goal-mode-design.md, Design 7 and Design 8, rulings R14, R15, R17, R20, R26, R27.
+
+  The agent that runs the goal loop may be a cheaper, more mechanical model. Choosing a good
+  fix for a cause is the harder part. A strong model can plan it. Sending source code to a
+  model is egress, so the opt-in must be explicit and the model must not be able to change
+  files. The ranking of causes must stay deterministic.
+decision: |
+  The advisor is an optional model component that plans and does not code (R17, R20). For one
+  cause it returns a step-by-step plan: a list of steps, each with a file, a change and a
+  reason. The tool prints the plan and writes no files. The advisor never writes code, files or
+  patches. The agent carries out the plan. The tool does not verify the plan. Only the change
+  the agent makes is measured, by the repository's checks and the accept test.
+
+  The advisor only decides how to fix a cause the deterministic ranking already chose. It never
+  chooses which cause comes next (R26). The plan is an ordered list of steps (file, change,
+  reason) as JSON, which the tool prints as a numbered list (R27).
+
+  Opt-in is the API key variable plus `--propose` on that run (R14). There is no per-repository
+  switch to turn it on. The base URL comes only from the environment variable
+  `OO_RATCHET_LLM_BASE_URL`, never from a repository file, because a pull request could change a
+  file to send the key and source to another host. A repository can forbid the advisor, and
+  `--judge`, with `enabled = false` in `[tool.oo-ratchet.goal.llm]`. Then `--propose` exits 2
+  before any network use. `--propose --dry-run-prompt` prints the exact request and sends
+  nothing. A plain `goal` run never opens a socket.
+
+  The `model` setting takes a tier (`low`, `medium`, `high`) or an exact model id (R15). The
+  tool maps tiers to current model ids in one table, updated each release. The default tier is
+  `high`, because the advisor is the strong planning model. The SDK's real model and effort
+  support decides the final shape: one `model` setting, or `model` plus `effort`. The adapter's
+  integration test settles it before the tier table is built.
+
+  Purpose and two hypotheses. A strong planner plus a cheaper implementer exists so that:
+  1. Cost: the pair costs less overall than the strong model working alone.
+  2. Fewer human interventions: the advisor reduces the direction and course correction a
+     session needs.
+  Both are hypotheses. Eval runs on the same repository, agent and round budget measure them.
+
+  The plan loop fails closed. A reply that is not valid JSON, lacks `steps`, exceeds
+  `max-steps`, or names a path outside the repository or a protected path is rejected with a
+  named reason, never shown as a plan. Only an unparseable reply is retried.
+
+  Alternatives rejected.
+  - An advisor that writes a verified patch into a scratch checkout, applied with `--apply`. It
+    adds file writes and a clean-tree requirement. It is not part of the design.
+  - A planner that also ranks causes. A model would then choose what the goal is, and the next
+    step would stop being reproducible.
+  - A per-repository switch that turns the advisor on, or a base URL in repository config. A
+    pull request could change either and send source code and the key elsewhere.
+  - One fixed model name. A retired name would break a first run. Tiers keep the contract stable.
+
+  Consequences.
+  - Source code leaves the machine only when both the key variable is set and `--propose` is
+    passed. The dry run shows what would leave.
+  - A model-written plan can still be wrong. The existing checks and review process stay the gate.
+  - File-name `exclude` globs cannot catch a secret inside ordinary code. `--dry-run-prompt`
+    is the user's check.
+  - The tier table needs one edit per release.

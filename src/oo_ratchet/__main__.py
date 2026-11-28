@@ -22,7 +22,8 @@ class Dispatcher:
 
     GATES: ClassVar[dict[str, Callable[[list[str] | None], int]]] = REGISTRY
     USAGE: ClassVar[str] = (
-        "usage: oo-ratchet {oo,coupling,suppressions,design,layers} <src> [flags]\n"
+        "usage: oo-ratchet {oo,coupling,suppressions,design,layers,goal}"
+        " <src> [flags]\n"
         "       oo-ratchet <gate> --help for that gate's flags"
     )
 
@@ -35,18 +36,19 @@ class Dispatcher:
 
     def run(self) -> int:
         """Run the named gate, or answer ``--help``/``--version`` itself."""
-        if not self._args or self._args[0] in {"-h", "--help"}:
+        if self._args[:1] in ([], ["-h"], ["--help"]):
             return self._usage()
         if self._args[0] == "--version":
             sys.stdout.write(f"oo-ratchet {__version__}\n")
             return 0
-        return self._dispatch(self._args[0])
+        return self._dispatch()
 
     def _usage(self) -> int:
         sys.stdout.write(self.USAGE + "\n")
         return 0 if self._args else 2
 
-    def _dispatch(self, name: str) -> int:
+    def _dispatch(self) -> int:
+        name = self._args[0]
         gate = self.GATES.get(name)
         if gate is None:
             sys.stderr.write(f"oo-ratchet: unknown gate {name!r}\n{self.USAGE}\n")

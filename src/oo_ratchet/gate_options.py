@@ -96,9 +96,10 @@ class GateSpec:
         """Build the gate's parser; the actions are mutually exclusive."""
         parser = argparse.ArgumentParser(prog=self.prog, description=self.description)
         GateOptions.add_source(parser)
-        group = parser.add_mutually_exclusive_group()
-        for flag in self.actions:
-            group.add_argument(flag.name, **flag.arguments())
+        if self.actions:  # argparse 3.13 rejects an empty exclusive group
+            group = parser.add_mutually_exclusive_group()
+            for flag in self.actions:
+                group.add_argument(flag.name, **flag.arguments())
         for flag in self.modifiers:
             parser.add_argument(flag.name, **flag.arguments())
         return parser

@@ -48,11 +48,12 @@ class PackageEdges:
         names = (self._found.name(m) for m in self._index.modules())
         return sorted(n for n in names if "." in n and self._config.layer(n) is None)
 
-    def unresolvable(self) -> list[str]:
-        """Return ``path:line`` for each relative import that climbs past the root."""
-        found: list[str] = []
+    def unresolvable(self) -> list[tuple[str, str, str]]:
+        """Return ``(module, path:line, target)`` per import climbing past the root."""
+        found: list[tuple[str, str, str]] = []
         for module in self._index.modules():
-            parts = self._found.name(module).split(".")
+            name = self._found.name(module)
+            parts = name.split(".")
             depth = len(parts) if module.is_package else len(parts) - 1
-            found.extend(module.climbing(depth))
+            found.extend((name, site, to) for site, to in module.climbing(depth))
         return sorted(found)

@@ -118,6 +118,7 @@ entry = [
   "oo_ratchet.gate_command",
   "oo_ratchet.gate_options",
   "oo_ratchet.design.output",
+  "oo_ratchet.goal",
 ]
 adapters = [
   "oo_ratchet.*.gitio",

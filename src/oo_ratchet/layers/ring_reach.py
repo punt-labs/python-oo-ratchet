@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import deque
 from typing import Self
 
-from .suggest_model import ModuleFacts
+from .suggest_values import ModuleFacts
 
 OPEN_CALL = "open()"
 BUILTIN_OPEN = "builtins.open"

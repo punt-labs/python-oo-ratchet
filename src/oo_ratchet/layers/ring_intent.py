@@ -2,26 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import ClassVar, Self
 
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 
-from .suggest_model import ModuleFacts
-
-RINGS = ("entry", "adapters", "application", "domain")
-
-
-@dataclass(frozen=True, slots=True)
-class Intent:
-    """A ring someone declared or named, and the source that says so.
-
-    ``ring`` is ``None`` when the source could not be used; ``source`` then
-    says why.
-    """
-
-    ring: str | None
-    source: str
+from .suggest_values import Intent, ModuleFacts
 
 
 class NameConvention:
@@ -60,9 +45,9 @@ class NameConvention:
             found[key] = tuple(value)
         return found
 
-    def intent(self, module: str, package: str) -> Intent | None:
+    def intent(self, fact: ModuleFacts, package: str) -> Intent | None:
         """Return the ring the module's package names suggest, if any."""
-        below = module.split(".")[1:] if module.startswith(package + ".") else []
+        below = fact.segments_below(package)
         hits = {
             (ring, seg)
             for seg in below
@@ -96,12 +81,12 @@ class RingIntent:
         declared = self._declared(fact)
         if declared is not None:
             return declared
-        return self._names.intent(fact.name, package)
+        return self._names.intent(fact, package)
 
     def _declared(self, fact: ModuleFacts) -> Intent | None:
         if fact.marker_problem:
             return Intent(None, fact.marker_problem)
-        marker = self._marker(fact)
+        marker = fact.marker_intent()
         tabled = self._table.layer(fact.name) if self._table else None
         if marker and marker.ring is None:
             return marker
@@ -111,12 +96,3 @@ class RingIntent:
         if marker:
             return marker
         return Intent(tabled, "[tool.oo-ratchet.layers]") if tabled else None
-
-    @staticmethod
-    def _marker(fact: ModuleFacts) -> Intent | None:
-        if fact.marker is None:
-            return None
-        if fact.marker not in RINGS:
-            named = ", ".join(RINGS)
-            return Intent(None, f"__ring__ {fact.marker!r} is not one of {named}")
-        return Intent(fact.marker, "__ring__ marker")

@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Self
 
-from .suggest_model import Verdict
 from .suggest_text import SafeText
+from .suggest_values import Verdict
 
 HEADER = (
     "# oo-ratchet layers --suggest {package}: a starting point, never applied.",

@@ -30,13 +30,9 @@ class GoalView:
 
     def json_text(self) -> str:
         """Return the report as one JSON object with sorted keys."""
-        return json.dumps(self.document(), sort_keys=True)
-
-    def document(self) -> dict[str, Any]:
-        """Return the report as a JSON-ready dictionary."""
         every = self._standings
         totals = every.tier_totals()
-        return {
+        document: dict[str, Any] = {
             "version": 1,
             "met": every.met,
             "distance": {
@@ -45,6 +41,7 @@ class GoalView:
             },
             "targets": [self._target(s) for s in every.each],
         }
+        return json.dumps(document, sort_keys=True)
 
     @staticmethod
     def _target(s: Standing) -> dict[str, Any]:

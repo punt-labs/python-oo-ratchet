@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import textwrap
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Any, Self
 
 from oo_ratchet.core.adapters.goalfixjson import FixDocument
 from oo_ratchet.core.adapters.goalview import GoalView
@@ -165,7 +165,7 @@ class GoalAnswer:
         steps = DefaultPlanner().steps(self._standings)
         view = GoalView(self._standings)
         if self._request.json:
-            document = view.document()
+            document = self._base()
             document.update(FixDocument(self._trade_cap).fields(steps, shown))
             return [json.dumps(document, sort_keys=True)], self._standings.exit_code
         lines = view.lines()
@@ -173,12 +173,17 @@ class GoalAnswer:
             lines += FixList(steps, shown, self._trade_cap).lines()
         return lines, self._standings.exit_code
 
+    def _base(self) -> dict[str, Any]:
+        """Return the report of the targets themselves, as a JSON-ready dictionary."""
+        document: dict[str, Any] = json.loads(GoalView(self._standings).json_text())
+        return document
+
     def _cause(self, cause_id: str) -> tuple[list[str], int]:
         self._request.check_alone()
         step = DefaultPlanner().step(self._standings, cause_id)
         code = 0 if step is None else self._code(step)
         if self._request.json:
-            document = GoalView(self._standings).document()
+            document = self._base()
             document.update(FixDocument(self._trade_cap).status(cause_id, step))
             return [json.dumps(document, sort_keys=True)], code
         gone = self._gone(cause_id) if step is None else None

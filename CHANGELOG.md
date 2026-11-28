@@ -6,7 +6,8 @@
 
 - The `oo` gate no longer fails "no metric improved on any touched file" when
   every touched, already-baselined file meets all eight targets and nothing
-  regressed: no metric can improve there, so a correct change was refused.
+  regressed: the only metric left that can still improve there is
+  `max_complexity` under its ceiling, so a correct change was refused.
   It now passes and prints `PASS: all touched files at target, no
   regressions`. A regression still fails, and one touched file off target on
   any metric still needs an improvement somewhere. `--allow-no-improvement`

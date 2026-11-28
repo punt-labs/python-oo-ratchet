@@ -110,6 +110,16 @@ def test_audited_waiver_forgives_a_locked_regression() -> None:
     assert v.review.has_waiver
 
 
+def test_waived_regression_without_improvement_does_not_claim_one() -> None:
+    w = world(WORSE)
+    w.audit.append(
+        AuditRecord(verdict="relaxed", deltas={"a.py": {"max_complexity": [10, 12]}})
+    )
+    v = check(w)
+    assert v.passed
+    assert v.note == "no regressions (waived regression satisfies must-improve)"
+
+
 def test_waiver_already_in_the_base_log_is_history() -> None:
     w = world(WORSE)
     record = AuditRecord(

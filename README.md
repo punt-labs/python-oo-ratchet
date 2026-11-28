@@ -72,8 +72,8 @@ and `layers`.
   complexity, module size and a few conventions, and fails when any score
   gets worse on a touched file or when no score improves anywhere in the change
   (a change that only adds files meeting the targets passes, and so does a
-  change whose touched files already meet every target, since nothing can
-  improve)
+  change whose touched files already meet every target, since there is
+  almost nothing left to improve)
 - **Coupling and cohesion** --- counts imports between modules, import
   cycles and how little the methods of a class share their fields, and fails
   on any regression

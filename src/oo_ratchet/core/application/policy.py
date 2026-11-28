@@ -17,7 +17,9 @@ Row = Mapping[str, float]
 class GatePolicy:
     """Which metrics a gate tracks and how two scores compare.
 
-    ``must_improve``: a change must improve a metric on a touched file.
+    ``must_improve``: a change must improve a metric on a touched file, unless a
+    waiver applies or every touched file already meets every target with no
+    regression.
     ``absolute_targets``: a new file, and a metric missing from a base row, is
     judged by the metric's target; otherwise it is only informational.
     ``lock_rows``: the in-tree baseline must equal the scores of every touched

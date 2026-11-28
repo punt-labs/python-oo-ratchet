@@ -130,4 +130,6 @@ class Check(Operation):
             return "no regressions (must-improve gate waived)"
         if review.at_target_only:
             return "all touched files at target, no regressions"
+        if review.has_waiver and not any(r.improved for r in review.files):
+            return "no regressions (waived regression satisfies must-improve)"
         return "at least one metric improved, no regressions"

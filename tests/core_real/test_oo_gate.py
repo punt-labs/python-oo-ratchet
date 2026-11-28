@@ -156,7 +156,7 @@ def test_check_improvement(fx: GitFixture, capsys: pytest.CaptureFixture[str]) -
 def test_check_neutral_change_needs_the_flag(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Every metric is at target, so nothing can improve: the change passes.
+    # Every metric is at target, so the gate demands no improvement: the change passes.
     base = start(fx, GOOD)
     change(fx, GOOD_VARIANT)
     both(

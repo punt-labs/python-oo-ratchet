@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tomllib
+from dataclasses import dataclass
 from typing import Self
 
 from .declared_layers import DeclaredLayers
@@ -11,6 +12,13 @@ from .layer_config import LayerConfig, LayerConfigError
 
 class LayerTable:
     """One parsed pyproject and the layers table it may hold."""
+
+    @dataclass(frozen=True, slots=True)
+    class Text:
+        """A pyproject's text and the name it goes by in error messages."""
+
+        body: str
+        label: str
 
     _document: object
     _label: str
@@ -24,13 +32,13 @@ class LayerTable:
         return self
 
     @classmethod
-    def from_text(cls, text: str, label: str) -> Self:
+    def from_text(cls, text: LayerTable.Text) -> Self:
         """Read the pyproject ``text``, which may hold no layers table."""
         try:
-            document: object = tomllib.loads(text)
+            document: object = tomllib.loads(text.body)
         except tomllib.TOMLDecodeError as exc:
-            raise LayerConfigError(f"cannot read {label}: {exc}") from exc
-        return cls(document, label)
+            raise LayerConfigError(f"cannot read {text.label}: {exc}") from exc
+        return cls(document, text.label)
 
     def config(self) -> LayerConfig | None:
         """Return the config the table describes; ``None`` when it has none."""

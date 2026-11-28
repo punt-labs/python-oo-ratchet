@@ -54,14 +54,22 @@ class CouplingTargets:
             for path, caps in self._caps.items()
         }
 
-    def metric(self, name: str, filepath: str = "") -> Metric:
-        """Return the metric as ``filepath`` is judged by it."""
-        strict = COUPLING_METRICS.metric(name)
+    def for_path(self, filepath: str) -> MetricSet:
+        """Return the metrics as ``filepath`` is judged by them."""
         capped = self._caps.get(filepath, {})
-        if name in capped:
-            return self._capped(name, capped[name])
-        if filepath.endswith("__main__.py") and name in MAIN_METRICS:
-            return MAIN_METRICS.metric(name)
+        relaxed = filepath.endswith("__main__.py")
+        return MetricSet(
+            tuple(
+                self._judged(m, capped, relaxed=relaxed) for m in COUPLING_METRICS.items
+            )
+        )
+
+    @staticmethod
+    def _judged(strict: Metric, capped: dict[str, float], *, relaxed: bool) -> Metric:
+        if strict.name in capped:
+            return CouplingTargets._capped(strict.name, capped[strict.name])
+        if relaxed and strict.name in MAIN_METRICS:
+            return MAIN_METRICS.metric(strict.name)
         return strict
 
     @staticmethod

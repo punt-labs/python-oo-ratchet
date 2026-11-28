@@ -31,7 +31,7 @@ CELLS: dict[tuple[str, str], list[str]] = {
     ("entry", "shared"): ["Dispatcher (__main__)", "gate registry: builds each", "gate from its adapters"],
     ("adapters", "shared"): [
         "GitRepo  -> History", "JsonBaselineStore", "  -> BaselineStore",
-        "AuditFile -> AuditSink", "SourceTree -> SourceReader", "PyprojectConfig",
+        "AuditFile -> AuditSink", "ScoredTree -> SourceReader", "PyprojectConfig",
         "GateCli, text/--json report", "DiagnosticLog, Usage",
     ],
     ("adapters", "oo"): ["OO baseline format", "OO report rows"],

@@ -45,18 +45,18 @@ class Relax(Operation):
     def run(self, path: str, *, justify: str, source: str | None) -> Verdict:
         """Record ``path``'s scores and a waiver for each metric they loosen."""
         if not justify.strip():
-            return Verdict.refused("blank-justification")
+            return Verdict.refused(Failure("blank-justification"))
         measured = self._source.measure()
         current = measured.metrics()
         entry = current.get(path)
         if entry is None:
-            return Verdict.refused("not-scored", path)
+            return Verdict.refused(Failure("not-scored", (path,)))
         recorded = self._store.rows().get(path)
         if recorded is None:
-            return Verdict.refused("no-row", path)
+            return Verdict.refused(Failure("no-row", (path,)))
         loosened = self._policy.loosened(entry, recorded)
         if not loosened:
-            return Verdict.refused("nothing-to-relax", path)
+            return Verdict.refused(Failure("nothing-to-relax", (path,)))
         rows = dict(self._store.rows())
         rows[path] = entry
         self._store.save(rows)
@@ -130,7 +130,7 @@ class RebaselineFiles(Operation):
         is dropped.
         """
         if not reason.strip():
-            return Verdict.refused("blank-reason")
+            return Verdict.refused(Failure("blank-reason"))
         current = self._source.measure().metrics()
         stored = self._store.rows()
         base = base or BlessBase(stored)

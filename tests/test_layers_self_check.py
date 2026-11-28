@@ -40,7 +40,9 @@ class TestNoCatchAllRing:
 
     def test_no_ring_glob_claims_a_module_nobody_assigned(self) -> None:
         table = LayerTable.from_text(
-            (ROOT / "pyproject.toml").read_text(encoding="utf-8"), "pyproject.toml"
+            LayerTable.Text(
+                (ROOT / "pyproject.toml").read_text(encoding="utf-8"), "pyproject.toml"
+            )
         )
         config = table.config()
         assert config is not None
@@ -71,13 +73,13 @@ class TestTableAloneCoversEveryModule:
 
     def test_the_table_alone_assigns_every_module_a_ring(self) -> None:
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        new = LayerTable.from_text(text, "pyproject.toml").config()
+        new = LayerTable.from_text(LayerTable.Text(text, "pyproject.toml")).config()
         old_text = text.replace(
             '  "oo_ratchet.suppression.*",\n]',
             '  "oo_ratchet.suppression.*",\n  "oo_ratchet.*",\n]',
         )
         assert old_text != text
-        old = LayerTable.from_text(old_text, "pyproject.toml").config()
+        old = LayerTable.from_text(LayerTable.Text(old_text, "pyproject.toml")).config()
         assert new is not None and old is not None
         modules = self._modules()
         assert len(modules) > 150

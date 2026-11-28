@@ -8,7 +8,7 @@ import pytest
 
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import BaselineRow, Score
-from oo_ratchet.core.domain.verdicts import FileReview, Review, Verdict, Waiver
+from oo_ratchet.core.domain.verdicts import Failure, FileReview, Review, Verdict, Waiver
 
 
 def test_score_becomes_baseline_row() -> None:
@@ -44,7 +44,7 @@ def test_review_reports_regressions() -> None:
 
 def test_verdict_passes_only_without_failures() -> None:
     assert Verdict.ok("fine").passed
-    assert not Verdict.refused("regression", "a.py").passed
+    assert not Verdict.refused(Failure("regression", ("a.py",))).passed
 
 
 def test_waivable_audit_record_yields_waivers() -> None:

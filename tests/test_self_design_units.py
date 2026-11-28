@@ -39,6 +39,11 @@ CLEARED = [
     (Rules.FEATURE_ENVY, "RingIntent._declared"),
     (Rules.ENVIED_DATA, "ModuleFacts"),
     (Rules.PRIMITIVE_PARAMS, "NameConvention.intent"),
+    (Rules.SPLIT_COHESION, "SourceTree"),
+    (Rules.PRIMITIVE_PARAMS, "LayerTable.from_text"),
+    (Rules.PRIMITIVE_PARAMS, "Verdict.refused"),
+    (Rules.PRIMITIVE_PARAMS, "CouplingTargets.metric"),
+    (Rules.PRIMITIVE_PARAMS, "ExportChain.follow"),
 ]
 
 
@@ -56,7 +61,7 @@ def test_held_edges_under_the_scan_own_config_equals_a_rescan(tmp_path: Path) ->
     (pkg / "__init__.py").write_text("")
     (pkg / "cli.py").write_text("X = 1\n")
     (pkg / "domain.py").write_text("from app import cli\n")
-    config = LayerTable.from_text(LAYERS, "t").config()
+    config = LayerTable.from_text(LayerTable.Text(LAYERS, "t")).config()
     assert config is not None
     scan = LayerScan(SourceSelection(pkg), config)
     held = scan.held_edges(config, scan.modules, [])

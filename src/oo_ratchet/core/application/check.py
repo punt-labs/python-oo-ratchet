@@ -34,7 +34,7 @@ class Check(Operation):
         if base_rows is None:
             return bases.undocumented(tripwire=tripwire)
         if not base_rows and require_base:
-            return Verdict.refused("base-empty")
+            return Verdict.refused(Failure("base-empty"))
         return self._judge(base, base_rows, allow_no_improvement=allow_no_improvement)
 
     def _judge(

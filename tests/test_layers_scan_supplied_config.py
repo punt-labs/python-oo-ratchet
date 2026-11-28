@@ -21,7 +21,7 @@ def test_supplied_config_ignores_a_malformed_pyproject(tmp_path: Path) -> None:
     (pkg / "domain.py").write_text("X = 1\n")
     (pkg / "cli.py").write_text("")
     (tmp_path / "pyproject.toml").write_text("this is [not toml\n")
-    config = LayerTable.from_text(LAYERS, "t").config()
+    config = LayerTable.from_text(LayerTable.Text(LAYERS, "t")).config()
     assert config is not None
     scan = LayerScan(SourceSelection(pkg), config)
     assert scan.config_path == tmp_path / "pyproject.toml"

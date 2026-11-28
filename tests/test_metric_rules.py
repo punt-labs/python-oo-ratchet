@@ -61,16 +61,23 @@ class TestCouplingTargets:
 
     def test_strict_target(self) -> None:
         targets = CouplingTargets()
-        assert targets.metric("efferent_coupling", "src/p/core.py").meets(10)
-        assert not targets.metric("efferent_coupling", "src/p/core.py").meets(11)
+        assert targets.for_path("src/p/core.py").metric("efferent_coupling").meets(10)
+        assert (
+            not targets.for_path("src/p/core.py").metric("efferent_coupling").meets(11)
+        )
 
     def test_main_is_relaxed(self) -> None:
-        assert CouplingTargets().metric("public_names", "src/p/__main__.py").meets(90)
+        assert (
+            CouplingTargets()
+            .for_path("src/p/__main__.py")
+            .metric("public_names")
+            .meets(90)
+        )
 
     def test_cap_widens_equality_to_a_ceiling(self) -> None:
         targets = CouplingTargets({"p/hub.py": {"circular_imports": 1.0}})
-        assert targets.metric("circular_imports", "p/hub.py").meets(1)
-        assert not targets.metric("circular_imports", "p/hub.py").meets(2)
+        assert targets.for_path("p/hub.py").metric("circular_imports").meets(1)
+        assert not targets.for_path("p/hub.py").metric("circular_imports").meets(2)
 
     def test_set_is_a_metric_set(self) -> None:
         assert isinstance(COUPLING_METRICS, MetricSet)

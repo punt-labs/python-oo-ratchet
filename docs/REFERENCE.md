@@ -55,7 +55,8 @@ on adopter repositories is measured (see [Shadow Design Ratchet](DESIGN.md#shado
 `stateless-single-method` is gate-capable; `stateless-function-bag` is 67%.
 Two rules are scoped by evidence so they do not report what the architecture
 allows: `concrete-cross-package-import` skips a concrete class imported from a
-strictly inner ring of the fixed four-ring table, and `domain-io` reports `io`
+strictly inner ring of the fixed four-ring table or from another top-level
+package of the `domain` ring, and `domain-io` reports `io`
 only when the module opens files with it, not for `io.StringIO` or
 `io.BytesIO` (see [DESIGN.md](DESIGN.md)).
 

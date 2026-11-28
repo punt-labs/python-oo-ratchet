@@ -276,3 +276,4 @@
 {"ts":"2026-11-28T17:11:34Z","commit":"9367172","source":null,"files_scored":192,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-11-28T17:15:32Z","commit":"857df32","source":null,"files_scored":191,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{},"removed":["src/oo_ratchet/core/adapters/sourcetree.py"]}
 {"ts":"2026-11-28T17:15:52Z","commit":"857df32","source":null,"files_scored":191,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{},"removed":["src/oo_ratchet/core/adapters/sourcetree.py"]}
+{"ts":"2026-11-28T17:32:22Z","commit":"dc4a269","source":null,"files_scored":191,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/design/layers.py":{"max_lcom":[0.25,0.2],"avg_lcom":[0.25,0.2]}}}

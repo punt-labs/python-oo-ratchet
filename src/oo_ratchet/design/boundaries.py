@@ -22,7 +22,8 @@ class BoundaryCheck:
     or through one ``__init__`` re-export, to a class defined in the tree that
     is neither a value shape nor an interface. With the fixed four rings, an
     import that points at a strictly inner ring is the Dependency Rule's allowed
-    direction and is not reported. Imports under
+    direction, and a domain-to-domain import is between entities; neither is
+    reported. Imports under
     ``if TYPE_CHECKING:`` are still reported, marked type-only.
     """
 

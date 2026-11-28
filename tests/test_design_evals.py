@@ -83,6 +83,7 @@ def test_eval_catalogue() -> None:
         "god-class",
         "decoys",
         "ring-precision",
+        "domain-ring",
     }
     for pair in PAIRS:
         for variant in VARIANTS:

@@ -45,11 +45,17 @@ class DesignReport:
             ),
         ]
         for rule, count in result.counts().items():
-            lines.append(f"\n{rule} ({count}): {Rules(rule).description}")
-            lines.extend(
-                f"  {f.path}:{f.line}  {f.symbol}  -- {f.detail}"
-                for f in result.findings
-                if f.rule == rule
-            )
+            lines.extend(self._section(rule, count))
         lines.extend(f"\nskipped (unparseable): {p}" for p in result.skipped)
         return "\n".join(lines) + "\n"
+
+    def _section(self, rule: str, count: int) -> list[str]:
+        """Return the heading and finding lines of one rule."""
+        return [
+            f"\n{rule} ({count}): {Rules(rule).description}",
+            *(
+                f"  {f.path}:{f.line}  {f.symbol}  -- {f.detail}"
+                for f in self._result.findings
+                if f.rule == rule
+            ),
+        ]

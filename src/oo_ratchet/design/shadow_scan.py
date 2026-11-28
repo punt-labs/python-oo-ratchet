@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.layer_config import LayerConfigError
 
-from .scanner import DesignScanner
+from .scan import DesignScanner
 from .shadow_keys import DesignKey
 
 if TYPE_CHECKING:

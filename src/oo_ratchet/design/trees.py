@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from oo_ratchet.oo.scorer import Scorer
+from oo_ratchet.oo.tree import Scorer
 from oo_ratchet.source_set import SourceSelection
 
 from .shadow_scan import ShadowScan

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from oo_ratchet.design.report import DesignReport
-from oo_ratchet.design.scanner import DesignScanner
+from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.source_set import SourceSelection
 
 if TYPE_CHECKING:

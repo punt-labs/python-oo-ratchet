@@ -9,7 +9,7 @@ from oo_ratchet.source_set import SourceSelection
 from .legacy_shadow import LegacyShadow
 from .namespace_shadow import NamespaceShadow
 from .report import DesignReport
-from .scanner import DesignScanner
+from .scan import DesignScanner
 
 if TYPE_CHECKING:
     from pathlib import Path

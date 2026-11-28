@@ -577,6 +577,7 @@ RULES
 - Work from the large structure to the details.
 - Never edit the [tool.oo-ratchet.goal] tables, a baseline file, or an audit
   file to reach the target.
+- Never add a suppression comment to hide a finding.
 - Never open a pull request during the session.
 
 STOP AND ASK A PERSON WHEN

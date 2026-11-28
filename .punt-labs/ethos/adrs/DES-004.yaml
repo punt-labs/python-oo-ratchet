@@ -1,0 +1,57 @@
+id: DES-004
+title: 'OpenAI SDK used directly behind narrow ports; DSPy not used'
+status: settled
+created_at: "2026-11-28T00:00:00Z"
+updated_at: "2026-11-28T00:00:00Z"
+author: jfreeman
+context: |
+  Status: Accepted, 2026-11-28. Decider: Jim Freeman.
+  Design: docs/architecture/goal-mode-design.md, Design 8, rulings R7 and R13.
+
+  The advisor (DES-003) needs a model client. The workspace study found a pattern in
+  langlearn: a Protocol per capability, a provider registry with lazy factories, and the OpenAI
+  SDK wrapped in an adapter. A Go client in cryptd shows the shape of a minimal
+  OpenAI-compatible chat client. DSPy was searched for in every Python, TOML, lock, Markdown and
+  text file of the workspace, three lock files, the git history of three repositories on every
+  ref, and their virtual environments. It appears nowhere.
+decision: |
+  The advisor calls the OpenAI Python SDK directly, through one narrow port (R7). The
+  application ring owns `TextModel.complete(prompt) -> text`. The adapter `OpenAiText` in the
+  adapters ring calls the Responses API. The design does not abstract the whole API. There are
+  no provider-neutral chat types, because they would model an API the advisor does not use.
+  There is no provider registry, because there is one provider.
+
+  The SDK is a plain dependency of oo-ratchet, not an optional extra (R13). The adapters import
+  it at module level. The domain and application rings never import it, so the ring rules do
+  not change. Another provider later is another adapter behind the same `TextModel`. Nothing
+  above the port changes. Cost to reverse: one module per port.
+
+  Everything OpenAI-specific stays in the adapters: the SDK import, request parameters, a
+  per-model parameter profile, retries and the mapping of errors to `ModelError`. `ModelError`
+  carries a status and a short reason, never a response body. Every request sets `store: false`,
+  because the tool sends source code. The key is read when the request is sent and held in a
+  private field whose `repr` is masked.
+
+  DSPy is not used, for two reasons. First, it appears nowhere in the Punt Labs workspace, so
+  there is no existing practice to follow. Second, the jobs here are one fixed prompt with a
+  strict parser (plans) and OpenAI's own Decisions API (judgments), both reachable through the
+  OpenAI SDK. DSPy would add a large dependency tree for prompt compilation and optimisation,
+  and optimisation is nondeterministic, which makes tests hard.
+
+  Alternatives rejected.
+  - Plain HTTP with `http.client`. It has no dependency cost, but it re-implements retries, error
+    types and request shapes the SDK keeps current, for both endpoints.
+  - An optional extra with a lazy import, as in langlearn. R13 chose a plain dependency: the
+    adapters import at module level, and one install path is simpler to test.
+  - A provider registry and neutral chat types. One provider does not need them.
+  - Chat Completions as the first endpoint. OpenAI recommends the Responses API for new
+    projects. A Chat Completions adapter for servers such as llama.cpp and ollama can follow
+    behind `TextModel` when someone needs it.
+
+  Consequences.
+  - The base install grows from one dependency (`punt-observe`) to include the SDK and its tree
+    (httpx, pydantic, anyio and more). vox, quarry, lux, z-spec and punt-kit install it too.
+  - The adapter's behaviour has not been run against the live API. Its integration test must
+    confirm the Responses API and the model profile rules before use.
+  - Logging records counts and sizes only. Prompts, source text, keys and reply text never
+    reach a logger.

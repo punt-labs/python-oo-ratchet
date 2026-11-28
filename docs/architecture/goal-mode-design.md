@@ -32,8 +32,8 @@ Rulings that bind this design:
 - R6. The slash command is `/oo-ratchet:improve`, shipped in an `oo-ratchet`
   Claude Code plugin.
 - R7. The model helper codes directly against the OpenAI SDK through one narrow
-  port. The design does not abstract the whole API. The SDK is an optional
-  extra, `oo-ratchet[propose]`. DSPy is not used.
+  port. The design does not abstract the whole API. The SDK is a plain
+  dependency of oo-ratchet. DSPy is not used.
 - R8. OpenAI's Decisions API is a second narrow port, used to evaluate results
   and not by the helper at first.
 - R9. The `design` command's `--shadow-check REF` flag is replaced by
@@ -50,6 +50,10 @@ Rulings that bind this design:
 - R12. The command map is noun-then-verb for all six commands (the five
   existing ones and `goal`), with no aliases and no recorded exception. Jim
   approved it.
+- R13. The OpenAI SDK is a plain dependency of oo-ratchet, not an optional
+  extra. The adapters import it at module level; the domain and application
+  rings never do. The cost is that vox, quarry, lux, z-spec and punt-kit
+  install the SDK too.
 
 Read:
 
@@ -351,7 +355,7 @@ or enforce. Inside goal mode that holds from Unit 1. The four existing gates
 separate build unit (Unit 13). It adds a `mode` key to each gate's own table,
 defaulting to today's `enforce`, so no adopter's exit code moves until the
 adopter sets `mode = "advise"`. `design` already advises unless
-`--base-ref REF --enforce`. Open decision 12 records the recommendation.
+`--base-ref REF --enforce`. Open decision 11 records the recommendation.
 
 Rejected alternatives.
 
@@ -393,7 +397,8 @@ rest are modifiers. `--since` needs `--summary`; `--apply` and
 the existing `Needs` rule type states that (`gate_options.py` 71-86). Ten new
 fields join `GateOptions` (`propose`, `guide`, `apply`, `dry_run_prompt`, `all`,
 `cause`, `next`, `summary`, `since` and `judge`), taking it from 21 to 31
-fields.
+fields. That growth is the price of the repo's "one option set" decision
+(`docs/clean-architecture-plan.md` 412-418).
 
 The block shows the report in its flag form. Under the approved noun-then-verb
 spelling (ruling R12 and the command glossary) the report is
@@ -408,9 +413,7 @@ with `--summary` it asks the same of each kept trade in the session. It prints
 each verdict as a probability beside the round it judges and marks a verdict
 near 0.5 "ask a person". It is a modifier, never an action, and it never
 changes the exit code. It needs the same two consents as `--propose` (the key
-variable and the flag itself), `enabled = false` forbids it, and without the
-`oo-ratchet[propose]` extra it exits 2. That growth is the price of the
-repo's "one option set" decision (`docs/clean-architecture-plan.md` 412-418).
+variable and the flag itself), and `enabled = false` forbids it.
 
 Exit codes, for the report (ruling R11):
 
@@ -441,10 +444,10 @@ Other actions and modifiers:
 | `--cause ID` | the cause is cleared: the id is well formed, names a declared check and a module or path the tree has, and no gaps remain; or the cause exists and is reported | the cause exists and its target is enforce-mode and not met | the id is unknown: malformed, an undeclared check, or a module or path the tree does not have; or the answer was not possible |
 | `--summary --since SHA` | the table was printed | an enforce-mode target is not met at the last commit | the SHA does not resolve, is not an ancestor of `HEAD`, or the scratch checkout failed |
 | `--guide` | the prompt was printed | never | never |
-| `--propose` | a verified patch was produced | no patch passed verification | the request was invalid: dirty tree, key variable unset, helper disabled by `enabled = false`, the `oo-ratchet[propose]` extra not installed, verification commands fail on the unpatched tree |
-| `--propose --dry-run-prompt` | the request body was printed and nothing was sent | never | the key variable is unset, the helper is disabled, or the extra is missing |
+| `--propose` | a verified patch was produced | no patch passed verification | the request was invalid: dirty tree, key variable unset, helper disabled by `enabled = false`, verification commands fail on the unpatched tree |
+| `--propose --dry-run-prompt` | the request body was printed and nothing was sent | never | the key variable is unset or the helper is disabled |
 | `--propose --apply` | the verified patch was written to the work tree | no patch passed verification | `HEAD` moved or the work tree is dirty at the write; nothing is written |
-| `--judge` | the verdicts were printed | as for the underlying `--cause` or `--summary` | the key variable is unset, `enabled = false`, the extra is missing, or the model call failed |
+| `--judge` | the verdicts were printed | as for the underlying `--cause` or `--summary` | the key variable is unset, `enabled = false`, or the model call failed |
 
 Text output. An agent reads this text, so it is written as a prompt, not a
 table. It states the goal, says where things stand in plain sentences, lists
@@ -642,7 +645,7 @@ the tree at the starting commit and at each later commit in a scratch checkout
 (the same mechanism as the design check's `--base-ref` scan). Each round is one
 commit, so the table can be checked against history. Alternatives: counts the
 agent carries itself, or a log the tool writes, which breaks the no-state-file rule
-(open decision 15).
+(open decision 14).
 
 Rejected alternatives.
 
@@ -828,8 +831,8 @@ What was found instead, and what it shows:
   `ImageProvider` Protocol. `langlearn-imagegen/pyproject.toml` lines 12-19
   depend on `openai>=1.0.0` and `httpx`; `langlearn-tts` lists `openai`.
   So the Punt Labs pattern is: Protocol, provider id, registry, SDK imported
-  lazily inside the adapter. This design takes the Protocol and the lazy
-  import and drops the registry, because it has one provider.
+  lazily inside the adapter. This design takes the Protocol and drops the
+  registry, because it has one provider, and drops the lazy import (ruling R13).
 - `cryptd/internal/inference/client.go` is an OpenAI-compatible chat client
   in Go, 188 lines. Shape worth keeping: a `Message` of role and content
   (lines 22-32), `Options` of temperature and max tokens (35-41), a base URL,
@@ -863,16 +866,17 @@ no provider registry and there are no provider-neutral chat types: a
 not use. Another provider follows later as another adapter behind the same
 `TextModel`; nothing above the port changes.
 
-The SDK is an optional extra, `oo-ratchet[propose]`, imported only inside the
-adapter's constructor, the lazy pattern `langlearn-imagegen` uses. The base
-install keeps its one dependency (`punt-observe`, `pyproject.toml` line 9), so
-the repositories that only run the checks do not install the SDK and its tree
-(httpx, pydantic, anyio and more). If `--propose` runs without the extra, the
-tool exits 2 with a message that names `pip install 'oo-ratchet[propose]'`.
+The SDK is a plain dependency of oo-ratchet (ruling R13), declared in
+`dependencies` in `pyproject.toml`. The adapters import it at module level.
+That import is allowed in the adapters only; the domain and application rings
+never import it, so the ring rules are unchanged. The base install grows from
+one dependency (`punt-observe`, `pyproject.toml` line 9) to include the SDK and
+its tree (httpx, pydantic, anyio and more). The cost is paid once: vox, quarry,
+lux, z-spec and punt-kit, which install oo-ratchet, install the SDK too.
 
 | Option | Dependency weight | Testability | Verdict |
 |--------|-------------------|-------------|---------|
-| OpenAI SDK, optional extra | none in the base install; the extra adds `openai` and its tree | fake the port in unit tests; the adapter is tested against a fake SDK client class | chosen |
+| OpenAI SDK, plain dependency | adds `openai` and its tree to every install | fake the port in unit tests; the adapter is tested against a fake SDK client class | chosen |
 | Plain HTTP (`http.client`) | none | a loopback test server | rejected: it re-implements retries, error types and request shapes the SDK keeps current, for both endpoints |
 | DSPy | a large tree for prompt compilation and optimisation | hard; optimisation is nondeterministic by design | rejected: not used anywhere in the workspace, and the jobs here need either one fixed prompt with a strict parser (patches) or OpenAI's own Decisions API (judgments), both through the OpenAI SDK |
 
@@ -934,7 +938,7 @@ model output; that use is this design's inference.
 
 The `Judge` port is separate from `TextModel`: different request shape, and a
 different failure meaning (a probability, not text). Its adapter is coded
-directly against `client.decisions.create` and uses the same optional extra, so
+directly against `client.decisions.create` and uses the same SDK, so
 it adds no dependency. The setting for its model is a fixed model name,
 `gpt-6-luna`, not a tier, because the guide supports only that one. Sending a
 diff to it is egress of source code and needs the same consent as the helper:
@@ -945,7 +949,7 @@ retains requests is not stated in the guide; the adapter's integration test
 confirms it before the first use is wired. DSPy has a similar experimental
 feature, and it is not needed once OpenAI offers this one.
 
-The recommended first use (open decision 14) is one yes/no check after each
+The recommended first use (open decision 13) is one yes/no check after each
 trade, "did this change keep behavior?", with an "ask a person" path when the
 probability is near 0.5.
 
@@ -1171,8 +1175,8 @@ follows that pattern.
 Edits to existing modules: `gates.py` (one entry), `__main__.py` (usage text),
 `gate_options.py` (ten fields and the goal `GateSpec`), `usage.py` (accept extra
 schemas), `core/domain/findings.py` and `design/shadow_keys.py` (move `TIER0`),
-`pyproject.toml` (one row, `"oo_ratchet.goal"`, in `entry`; the optional
-extra `propose = ["openai"]` under `[project.optional-dependencies]`; plus
+`pyproject.toml` (one row, `"oo_ratchet.goal"`, in `entry`; `openai` added to
+`dependencies`; plus
 this repository's own goal tables). The plugin directory is new and holds no
 Python. Nothing else.
 
@@ -1278,7 +1282,7 @@ Unit 10's live integration test is opt-in:
 - Unit 9: `TextModel`, `SourceFiles`, `ModelError`, `Prompt`, `ModelPlanner`, a
   fake `TextModel`.
 - Unit 10: `OpenAiText` (the Responses API, `store: false`, the `ModelProfile`
-  table, `MODEL_TIERS` and `ModelChoice`) and the `propose` extra, tested against a fake SDK client class. One
+  table, `MODEL_TIERS` and `ModelChoice`) and the `openai` dependency, tested against a fake SDK client class. One
   opt-in live integration test confirms the points marked unverified in
   Design 8.
 - Unit 11: `GitScratchTree`, `envscrub` and `Proposals` (the verification
@@ -1370,8 +1374,8 @@ The OpenAI adapters (`tests/goal/test_openaitext.py` and
   no response body in the message; a reply over the cap is refused;
 - the base URL passed to the SDK comes only from `OO_RATCHET_LLM_BASE_URL`,
   even when `OPENAI_BASE_URL` is set;
-- a missing `openai` package makes `--propose` exit 2 with a message that names
-  the `oo-ratchet[propose]` extra, and the base install imports without it;
+- the domain and application rings import without the `openai` package
+  present, which keeps the SDK import inside the adapters;
 - `OpenAiDecisions` sends `predicate`, `choice` and `score` questions and maps
   the returned probabilities and confidence into `Verdicts`.
 
@@ -1434,18 +1438,17 @@ gets the new class names.
 | A `verify` command fails or times out on the patched tree | rejected; the process group is killed | 1 |
 | Scratch tree cannot be created or removed | creation failure rejects; removal failure logs WARNING and the path | 1 / 0 |
 | `HEAD` moved or tree dirty at `--apply` | refused, nothing written | 2 |
-| `--propose --dry-run-prompt` with the key variable unset, `enabled = false`, or the extra missing | refused before any network | 2 |
+| `--propose --dry-run-prompt` with the key variable unset, `enabled = false` | refused before any network | 2 |
 | `--cause ID` for a well-formed id with no gaps left | reported as cleared | 0 |
 | `--cause ID` for an id that is malformed, names an undeclared check, or names a module the tree lacks | message "unknown cause" | 2 |
 | `--summary --since SHA` with a SHA that does not resolve or is not an ancestor of `HEAD` | message names the SHA | 2 |
 | `--summary` cannot create its scratch checkout | message | 2 |
 | `--judge` without `--cause` or `--summary` | usage error | 2 |
-| `--judge` with the key variable unset, `enabled = false`, or the extra missing | refused before any network | 2 |
+| `--judge` with the key variable unset or `enabled = false` | refused before any network | 2 |
 | `--judge`, the Decisions API call fails or times out | message, logged at WARNING; no verdict printed | 2 |
 | `--judge`, a probability near 0.5 | the verdict is marked "ask a person"; not an error | unchanged |
 | Telemetry or log write fails | ignored; never changes the result (TEL-10) | unchanged |
 | Unexpected exception in `goal` | logged at ERROR with traceback; one-line message (or the `{"error"}` object under `--json`) | 2 |
-| `--propose` without the `oo-ratchet[propose]` extra installed | refused before any network, names the extra | 2 |
 
 What fails closed: any condition that stops the tool knowing the answer exits
 2, never 0 and never 1; any condition that stops it vouching for a patch
@@ -1608,17 +1611,7 @@ decisions become "high".
    Alternative: let the model choose what to work on. Cost to reverse: low to
    medium (the `Planner` Protocol allows it later, at the price of golden tests).
 
-7. **Model SDK: hard dependency or optional extra.** Ruling R7 says the
-   helper uses the OpenAI SDK, coded directly through one narrow port, with no
-   abstraction of the whole API. Recommend an optional extra,
-   `oo-ratchet[propose]`, imported only when the helper runs, so the four
-   repositories that only run the checks do not install it. Alternatives: a
-   hard dependency; plain HTTP. DSPy is not used anywhere in the Punt Labs tree
-   (Design 8 lists exactly what was searched). Evidence: one runtime dependency
-   today (`pyproject.toml` line 9); adopters install this as a dev dependency;
-   `langlearn-imagegen` loads its SDK lazily. Cost to reverse: low, one adapter.
-
-8. **Egress controls.** Recommend: the whole opt-in is the API key variable
+7. **Egress controls.** Recommend: the whole opt-in is the API key variable
     plus `--propose` on that run, with no per-repository switch to turn on; a
     repository can forbid the helper with `enabled = false`; the base URL only
     from an environment variable; `exclude` globs; `--dry-run-prompt`; `verify`
@@ -1626,12 +1619,12 @@ decisions become "high".
     `enabled = true`, or `base-url` in the repository, which lets a pull request
     redirect the key and the source. Cost to reverse: low.
 
-9. **Patch form and scope.** Recommend: the model returns whole files; the tool
+8. **Patch form and scope.** Recommend: the model returns whole files; the tool
     computes the diff; `--propose` needs a clean tree and never commits;
     `--apply` writes the work tree only. Alternative: a model-written unified
     diff, which fails often on hunk positions. Cost to reverse: low.
 
-10. **What "accepted" means.** Recommend: cause cleared, the ordered accept
+9. **What "accepted" means.** Recommend: cause cleared, the ordered accept
     test passes (the first tier whose total changed went down, and the new
     lower-tier gaps are within `trade-cap`, default 5), no touched-file metric
     worse, repository `verify` commands pass, no protected path. Alternatives:
@@ -1639,24 +1632,24 @@ decisions become "high".
     Tier 1 findings; accept only when no count rose, which forbids every
     trade. Cost to reverse: low.
 
-11. **Goalpost guard.** Recommend: add it in the last unit as a warning, not a
+10. **Goalpost guard.** Recommend: add it in the last unit as a warning, not a
     failure, so an agent that loosens `allow` is visible. Alternative: skip it
     and rely on review. Needs a merge base, so it is optional. Cost to reverse:
     low.
 
-12. **Advise mode on the four existing gates.** Recommend: add a `mode` key to
+11. **Advise mode on the four existing gates.** Recommend: add a `mode` key to
     `oo`, `coupling`, `suppressions` and `layers` as its own build unit (Unit
     13), defaulting to today's enforce so no adopter's exit code moves. Ruling R2
     says every check can advise or enforce; inside goal mode that holds from
     Unit 1, and the unit extends it to the existing commands. Alternative: leave
     the four gates enforce-only. Cost to reverse: low.
 
-13. **Ranking order.** Recommend: enforce-mode causes first, then tier, then
+12. **Ranking order.** Recommend: enforce-mode causes first, then tier, then
     gaps cleared, then fewest modules touched. Alternative: tier first
     regardless of mode. Evidence: the base-commit verdict is tier-ordered
     (`DESIGN.md` 256-264). Cost to reverse: low.
 
-14. **Which result evaluation uses the Decisions API first.** Ruling R8 says the
+13. **Which result evaluation uses the Decisions API first.** Ruling R8 says the
     helper does not use it at first and that it is for evaluating results.
     Recommend one first use: a yes/no check after each trade, "did this change
     keep behavior?", run by `--judge`, with an "ask a person" path when the
@@ -1665,13 +1658,13 @@ decisions become "high".
     choice question that classifies the remaining findings. Cost to reverse:
     low, one adapter and one call site.
 
-15. **Where the session summary comes from.** Recommend: derive it from git with
+14. **Where the session summary comes from.** Recommend: derive it from git with
     `goal --summary --since SHA`, measuring each round's commit in a scratch
     checkout. Alternatives: counts the agent carries itself, which trusts the
     agent; a log the tool writes, which breaks the no-state-file rule. Cost to
     reverse: low.
 
-16. **The helper's model and its default.** A pinned model name is brittle:
+15. **The helper's model and its default.** A pinned model name is brittle:
     names are retired or renamed, and a pinned default would fail on a first
     run. Recommend that `model` accepts a tier (`low`, `medium`, `high`) or an
     exact model id, with a tier table in the tool that each release updates. An
@@ -1681,7 +1674,7 @@ decisions become "high".
     model, in which case the design needs two settings, `model` and `effort`;
     the adapter's integration test must confirm which. Cost to reverse: low.
 
-17. **What the helper hands the cheaper agent.** Recommend a verified patch when
+16. **What the helper hands the cheaper agent.** Recommend a verified patch when
     the helper can produce one that passes the scratch checkout, and a
     step-by-step plan otherwise. Alternatives: always a patch; always a plan.
     Cost to reverse: low.

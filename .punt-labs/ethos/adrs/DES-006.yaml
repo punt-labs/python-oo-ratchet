@@ -6,14 +6,15 @@ updated_at: "2026-11-28T00:00:00Z"
 author: jfreeman
 context: |
   Status: Accepted, 2026-11-28. Decider: Jim Freeman.
-  Design: docs/architecture/goal-mode-design.md, Design 5, rulings R5 and R6.
+  Design: docs/architecture/goal-mode-design.md, Design 5, rulings R5, R6, R25 and R28.
 
   An agent needs a way to start the improve loop and instructions it can follow with no other
   context. The team's plugin and naming standards give every command the plugin's name as a
   prefix and allow no unprefixed commands. The tool's package changes with each release, so
   instructions kept outside it drift from the command's flags.
 decision: |
-  The slash command is `/oo-ratchet:improve`, shipped in an `oo-ratchet` Claude Code plugin (R6).
+  The slash command is `/oo-ratchet:improve`, shipped in an `oo-ratchet` Claude Code plugin (R6,
+  R25).
   The plugin is a thin wrapper that holds no Python. Its command file tells the agent to run
   `oo-ratchet goal guide` and follow the output.
 
@@ -28,15 +29,17 @@ decision: |
   so an agent that has seen nothing else can follow it. It states:
   - the goal and the budget;
   - the steps of each round: run `goal`, take the first fix, change only that, run the
-    repository's checks, run `goal` again, apply the accept test, then commit or revert;
+    repository's checks, run `goal show` again, then keep the change only if the selected cause
+    is cleared or the change is a trade within the cap, the accept test passes (R28), and the
+    repository's checks pass; otherwise revert;
   - the rules: work from the large structure to the details; never edit the
     `[tool.oo-ratchet.goal]` tables, a baseline file or an audit file to reach the target; never
     add a suppression comment to hide a finding; never open a pull request;
   - when to stop and ask a person: the same cause fails three times, the only fix makes a
     higher-priority count worse, or the target looks wrong;
   - that exit 2 means the tool could not answer, so the agent reads the message and fixes that;
-  - what to report at the end: why it stopped, one table row per round, the net change, and each
-    trade made.
+  - what to report at the end: why it stopped, one table row per kept round, the reverted rounds
+    with their cause and reason, the net change, and each trade made.
 
   The tool keeps no record of attempts, so the agent counts the three tries per cause.
 

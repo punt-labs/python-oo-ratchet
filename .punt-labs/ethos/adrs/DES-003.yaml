@@ -6,7 +6,7 @@ updated_at: "2026-11-28T00:00:00Z"
 author: jfreeman
 context: |
   Status: Accepted, 2026-11-28. Decider: Jim Freeman.
-  Design: docs/architecture/goal-mode-design.md, Design 7 and Design 8, rulings R14, R15, R17, R20.
+  Design: docs/architecture/goal-mode-design.md, Design 7 and Design 8, rulings R14, R15, R17, R20, R26, R27.
 
   The agent that runs the goal loop may be a cheaper, more mechanical model. Choosing a good
   fix for a cause is the harder part. A strong model can plan it. Sending source code to a
@@ -20,7 +20,8 @@ decision: |
   the agent makes is measured, by the repository's checks and the accept test.
 
   The advisor only decides how to fix a cause the deterministic ranking already chose. It never
-  chooses which cause comes next.
+  chooses which cause comes next (R26). The plan is an ordered list of steps (file, change,
+  reason) as JSON, which the tool prints as a numbered list (R27).
 
   Opt-in is the API key variable plus `--propose` on that run (R14). There is no per-repository
   switch to turn it on. The base URL comes only from the environment variable

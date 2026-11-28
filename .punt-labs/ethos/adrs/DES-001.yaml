@@ -6,7 +6,7 @@ updated_at: "2026-11-28T00:00:00Z"
 author: jfreeman
 context: |
   Status: Accepted, 2026-11-28. Decider: Jim Freeman.
-  Design: docs/architecture/goal-mode-design.md, rulings R1 to R5, R11, R16, R18 (PL-1791).
+  Design: docs/architecture/goal-mode-design.md, rulings R1 to R5, R11, R16, R18, R21 to R24, R28 and R30 (PL-1791).
 
   The four ratchets (oo, coupling, suppressions, layers) stop quality getting worse. None says
   what done looks like, so an agent cannot use them to improve a package. The design check
@@ -22,18 +22,19 @@ decision: |
   can advise or enforce. The four existing checks get a `mode` key that defaults to today's
   enforce, built as its own unit (R18), so no adopter's exit code moves until it opts in.
 
-  Advise or enforce is set per check, not once for the goal (R11). Advise exits 0 even when the
+  Advise or enforce is set per check, not once for the goal (R11, R21). Advise exits 0 even when the
   goal is unmet. Only an enforce-mode target exits 1. Exit 2 means no answer was possible: bad
   config, a file that does not parse, an unknown cause. JSON carries `met`, so an agent decides
   "done" from `met`, never from the exit code. The `design` target holds only gate-capable rules
   (measured right at least 90% of the time). The `design-advisory` target holds the rest and
-  cannot be enforced.
+  cannot be enforced (R22).
 
   Distance is an absolute count of gaps over the working tree, per check and per tier. It is a
   vector of integers, not a score. A target is met when its count is at most `allow`.
-  Baselines are ignored, so a baselined violation is still a gap.
+  Baselines are ignored, so a baselined violation is still a gap (R23).
 
-  The accept test is ordered, from the large structure down (R4). A round is kept only if the
+  The accept test is ordered, from the large structure down (R4, R28). Causes are ranked
+  enforce-mode first, then by tier, then by gaps cleared, then by fewest modules touched (R30). A round is kept only if the
   highest tier whose total changed went down, and the new lower-tier gaps stay within
   `trade-cap` (default 5; 0 forbids trades). A change may trade a big problem for a few small
   ones, never the reverse. If the only fix hurts a higher-priority count, the agent stops and
@@ -66,7 +67,7 @@ decision: |
     command-line flags only. Each hides what done means or cannot be reviewed in a pull request.
 
   Consequences.
-  - Adopters add `[tool.oo-ratchet.goal]` tables to `pyproject.toml`. No existing check result or
+  - Adopters add `[tool.oo-ratchet.goal]` tables to `pyproject.toml` (R24). No existing check result or
     state file changes, because each existing reader reads only its own sub-table.
   - `goal` exits 2 where the other gates exit 1 for bad config. Agents can tell "answered no"
     from "could not answer".

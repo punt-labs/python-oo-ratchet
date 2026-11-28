@@ -42,13 +42,13 @@ Rulings that bind this design:
   base is its merge base with HEAD. There is no alias and no deprecation
   period, and `--enforce` needs `--base-ref`.
 - R10. The tools are not public and every adopter is an internal client, so
-  breaking callers costs nothing. The four adopters update their Makefiles and
-  CI in one coordinated change. PR 79 (merged, 40e8af5) shipped the
+  breaking callers costs nothing. The five callers (vox, quarry, lux, z-spec and
+  punt-kit) update their Makefiles and CI in one coordinated change. PR 79 (merged, 40e8af5) shipped the
   `--base-ref` rename of R9. The release workflow does publish `punt-oo-ratchet`
   to PyPI, and the README quick start teaches the old syntax. Jim ruled the
-  audience internal, so copies installed independently of the four adopters are
-  not supported. Unit 17 updates the README quick start and the CHANGELOG to
-  say so and to show the new spellings.
+  audience internal, so copies installed independently of the five callers are
+  not supported. Unit 17 renames the commands and updates the docs that teach
+  them, and the CHANGELOG says so.
 - R11. Advise mode exits 0 even when the goal is unmet, and only an
   enforce-mode target exits 1. Enforce is set per check, not once for the whole
   goal. JSON carries `met` so an agent decides "done" from it, not from the
@@ -1300,6 +1300,9 @@ exception-to-exit-2 wrapper, the `GATES` and usage edits, the one
 are rejected as "not yet supported" until their unit lands, so an adopter cannot
 write a target the tool silently ignores.
 
+Wave 0 starts now: Unit 1, and Unit 13, which needs nothing. Wave A starts when
+Unit 1 has merged. The units below name what each depends on.
+
 Wave A, after Unit 1, in parallel (each touches its own gauge and adds its check
 to the validated keys):
 
@@ -1311,18 +1314,19 @@ to the validated keys):
   list with `--next N`, `--cause` and `--all`, the ordered accept test
   `Distance.improves` and the `trade-cap` key. From this unit the JSON carries `trade_cap`, `next` and `causes`. Needs only `Gap`; it can use
   hand-built gaps.
-- Unit 13 (ruling R18): advise mode for the four existing checks. A `mode` key in each
-  gate's own table, defaulting to today's `enforce`, so no exit code moves. It
-  does not depend on goal mode and runs from the start.
+- Unit 13 (ruling R18; wave 0, depends on nothing): advise mode for the four
+  existing checks. A `mode` key in each gate's own table, defaulting to today's
+  `enforce`, so no exit code moves. It does not depend on goal mode and runs
+  from the start.
 
-Wave B, parallel, after Wave A units it touches have merged:
+Wave B, parallel, after the Wave A units each one needs have merged:
 
-- Unit 6: `improve.md`, `--guide`, `GitScratchTree` and `--summary --since SHA`
+- Unit 6 (depends on Unit 5): `improve.md`, `--guide`, `GitScratchTree` and `--summary --since SHA`
   (the session summary measured from git, ruling R16), the README and `docs/CONFIGURING.md` section.
-- Unit 7: the `oo-ratchet` Claude Code plugin with the `/oo-ratchet:improve`
+- Unit 7 (depends on Units 5 and 6): the `oo-ratchet` Claude Code plugin with the `/oo-ratchet:improve`
   command and its `--rounds N` option. It follows the team's plugin and naming
   standards; the unit reads them first and records the plugin layout.
-- Unit 8: this repository's full target, `make check-goal`, and a CI step in
+- Unit 8 (depends on Units 2, 3 and 4): this repository's full target, `make check-goal`, and a CI step in
   advise mode (the worked example the brief names, this repository reaching its own target; then switch the enforce
   targets on in a following change, as `docs/CONFIGURING.md` 475-485 does for
   the design gate).
@@ -1330,27 +1334,28 @@ Wave B, parallel, after Wave A units it touches have merged:
 Wave C, the optional advisor, parallel. No unit's tests touch the network in CI;
 Unit 10's live integration test is opt-in:
 
-- Unit 9: `TextModel`, `SourceFiles`, `ModelError`, `Prompt`, `ModelPlanner`, a
+- Unit 9 (depends on Unit 1; it takes the `Cause` and `Step` types from Unit 5, or
+  hand-built ones): `TextModel`, `SourceFiles`, `ModelError`, `Prompt`, `ModelPlanner`, a
   fake `TextModel`. Nothing here depends on the model setting's final shape
   (ruling R15).
-- Unit 10: `OpenAiText` (the Responses API, `store: false`, the `ModelProfile`
+- Unit 10 (depends on Unit 1): `OpenAiText` (the Responses API, `store: false`, the `ModelProfile`
   table, `MODEL_TIERS` and `ModelChoice`) and the `openai` dependency, tested
   against a fake SDK client class. One opt-in live integration test confirms
   the points marked unverified in Design 8. It runs first and settles whether
   the setting is `model` alone or `model` plus `effort` (ruling R15); only then
   is the tier table built.
-- Unit 11: `Proposals` (the plan loop: prompt, call, strict parse, limits,
+- Unit 11 (depends on Units 5 and 9): `Proposals` (the plan loop: prompt, call, strict parse, limits,
   print), tested with the fake model. It opens no scratch checkout.
-- Unit 12: wiring: the `llm` keys, `--propose`, `--dry-run-prompt`, the
-  telemetry schemas, the privacy tests. Joins 9, 10 and 11. It prints the plan
+- Unit 12 (depends on Units 5, 9, 10 and 11): wiring: the `llm` keys, `--propose`, `--dry-run-prompt`, the
+  telemetry schemas, the privacy tests. It prints the plan
   as a numbered list (ruling R17).
-- Unit 14: the `Judge` port, `Question`, `Verdicts`, `OpenAiDecisions`, the
+- Unit 14 (depends on Unit 10): the `Judge` port, `Question`, `Verdicts`, `OpenAiDecisions`, the
   `--judge` modifier, its telemetry event and privacy test, tested against a
   fake SDK client class. No questions and no first use are wired (ruling R19),
   so `--judge` exits 2 with "no judgment configured". It needs Unit 10, which
   adds the `openai` dependency its module-level import requires; it is
   otherwise independent of Units 9, 11 and 12.
-- Unit 16: the first measurement, once Units 9 to 12 have merged. Run the same
+- Unit 16 (depends on Units 6 and 12): the first measurement. Run the same
   causes with a cheaper agent working alone, with the advisor's plans,
   and with the strong model working alone. Record, for each, cost,
   success rate and human interventions per session. Interventions are
@@ -1360,9 +1365,14 @@ Unit 10's live integration test is opt-in:
   both hypotheses in Design 8: lower cost with a comparable
   success rate, and fewer interventions.
 
-Wave D: Unit 15, the goalpost guard (below); Unit 17, the README quick start and
-CHANGELOG rewritten for the noun-then-verb spellings and the break, naming the
-adopter repos as `docs/WORKFLOW.md` requires for any change an adopter sees.
+Wave D: Unit 15 (depends on Units 2, 3, 4 and 5), the goalpost guard (below).
+
+Rollout: Unit 17 (depends on Unit 13 and on Jim saying "rollout"). It is the
+command-map rename of the existing five commands and the docs that teach them
+(README quick start, CHANGELOG, plugin text), coordinated with the five callers
+(vox, quarry, lux, z-spec and punt-kit) in one change. It names those callers
+and the version each pins, as `docs/WORKFLOW.md` requires for any change an
+adopter sees. Nothing before it changes an existing command or exit code.
 
 Goalpost guard (Unit 15). If `[tool.oo-ratchet.goal]` at the merge base loosened
 (an `allow` rose, a target was removed, an enforce mode became advise, the
@@ -1606,9 +1616,9 @@ The same applies to the other action flags in the current-commands table
 (`--reconcile`, `--rebaseline`, `--threshold`, `--audit-completeness`,
 `--rebaseline-files`): each becomes a verb after the check's name. The report actions `--log` and
 `--json` become `log` and `report`, as in `oo-ratchet oo report SRC --json`. Flags that
-modify an action keep their spelling. The four repositories that adopt
-oo-ratchet (vox, quarry, lux and z-spec) update their Makefiles and CI in one
-coordinated change (ruling R10).
+modify an action keep their spelling. The five callers (vox,
+quarry, lux, z-spec and punt-kit) update their Makefiles and CI in one
+coordinated change, after Jim says "rollout" (ruling R10, Unit 17).
 
 ## Criteria map
 

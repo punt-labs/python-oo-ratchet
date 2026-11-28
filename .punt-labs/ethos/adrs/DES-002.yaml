@@ -27,20 +27,22 @@ decision: |
   `--base-ref`.
 
   Breaking callers costs nothing, because the tools are not public and every adopter is an
-  internal client (R10). The four adopters update their Makefiles and CI in one coordinated
-  change. PR 79 shipped the `--base-ref` rename.
+  internal client (R10). The five callers (vox, quarry, lux, z-spec and punt-kit) update
+  their Makefiles and CI in one coordinated change, after Jim says "rollout" (Unit 17). PR 79
+  shipped the `--base-ref` rename.
 
   Alternatives rejected.
   - `oo-ratchet goal SRC` with actions as flags, matching today's five commands. CLI-2 prefers
     noun then verb, and under R10 nothing argues for keeping the flag form.
   - Keeping `--shadow-check` as an alias of `--base-ref`. CLI-3 allows no aliases, and a
-    deprecation period costs more than one coordinated update of four internal clients.
+    deprecation period costs more than one coordinated update of five internal callers.
   - Making `goal` the single exception to noun then verb. A recorded exception leaves two
     spellings in one tool.
   - An `improve` verb on the tool. It would be a command that edits code. Improvement is the
     agent's work, started by the slash command (DES-006).
 
   Consequences.
-  - Every adopter's Makefile and CI changes once, from `--shadow-check` to `--base-ref`.
+  - Every caller's Makefile and CI changes once: `--shadow-check` becomes `--base-ref`, and
+    the five existing commands take the noun-then-verb spellings (Unit 17).
   - One spelling rule covers all six commands, so documentation and the guide use one form.
   - Old invocations fail instead of silently working. Callers find the break at once.

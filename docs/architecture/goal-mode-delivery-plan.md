@@ -42,7 +42,7 @@ starts at once.
 | 0 | 1, 13 | now |
 | A | 1b, 2, 3, 4, 5 | Unit 1 merged |
 | B | 6, 7, 8 | the Wave A units each one needs have merged |
-| C | 9, 10, 11, 12, 14, 16 | Unit 1 merged (9, 10, 14); Units 5 and 9 (11); Units 5, 9, 10, 11 (12); Units 12 and 6 (16) |
+| C | 9, 10, 11, 12, 14, 16 | Unit 1 merged (9, 10); Units 5 and 9 (11); Units 5, 9, 10, 11 (12); Unit 10 (14); Units 6 and 12 (16) |
 | D | 15 | Units 2, 3, 4 and 5 merged |
 | Rollout | 17 | Jim says "rollout", Unit 13 merged |
 
@@ -69,15 +69,15 @@ tests, docs or CI touch none.
 | 3. oo and coupling gauges | PL-1798 | 1 | A | `goal-unit-03-oo-coupling-gauges` | `goal/gauges/oo.py`, `goal/gauges/coupling.py`, `goal/spec.py`, `tests/goal/test_goal_oo_gauge.py` | `test_goal_oo_gauge_counts_metrics_over_target`; the `oo` key stops being rejected | all four | 180 | 4 |
 | 4. suppressions gauge | PL-1799 | 1 | A | `goal-unit-04-suppressions-gauge` | `goal/gauges/suppressions.py`, `goal/spec.py`, `tests/goal/test_goal_suppressions_gauge.py` | `test_goal_suppressions_allow_count`; the `suppressions` key works | all four | 60 | 4 |
 | 5. causes, ranking, fix list | PL-1800 | 1 | A | `goal-unit-05-causes-ranking` | `goal/causes.py`, `ranking.py`, `remedies.py`, `planner.py`, `distance.py`, `goal/cli.py`, `tests/goal/test_ranking.py` | `test_ranking_golden`; `goal show --next 3` lists ranked fixes | all four | 180 | 3 |
-| 6. improve guide and session summary | PL-1801 | 5 | B | `goal-unit-06-guide-summary` | `goal/improve.md`, `goal/scratch_tree.py`, `goal/summary.py`, `README.md`, `docs/CONFIGURING.md`, `tests/goal/test_goal_summary.py` | `test_goal_summary_since_sha_counts_gaps_closed`; `--summary --since SHA` | all four | 180 | 6 |
+| 6. improve guide and session summary | PL-1801 | 5 | B | `goal-unit-06-guide-summary` | `goal/improve.md`, `goal/scratch_tree.py`, `goal/summary.py`, `README.md`, `docs/CONFIGURING.md`, `tests/goal/test_goal_summary.py` | `test_goal_summary_since_sha_counts_gaps_closed`; `goal summary SRC --since SHA` | all four | 180 | 6 |
 | 7. Claude Code plugin | PL-1802 | 5, 6 | B | `goal-unit-07-plugin` | plugin directory (layout recorded by the unit), `tests/test_plugin_layout.py` | `test_plugin_manifest_declares_improve_command`; `/oo-ratchet:improve` exists | none | 180 | 8 |
 | 8. this repo's full target and CI | PL-1803 | 2, 3, 4 | B | `goal-unit-08-self-target` | `pyproject.toml`, `Makefile`, `.github/workflows/`, `tests/test_goal_self_target.py` | `test_make_check_goal_target_exists_and_passes`; `make check-goal` | none | 60 | 7 |
 | 9. text model port and planner | PL-1804 | 1 (types from 5) | C | `goal-unit-09-model-port` | `goal/ports/text_model.py`, `goal/model_planner.py`, `goal/prompt.py`, fake model, `tests/goal/test_model_planner.py` | `test_model_planner_builds_prompt_from_fake_model`; the fake-model plan | all four | 180 | 5 |
 | 10. OpenAI adapter and live test | PL-1805 | 1 | C | `goal-unit-10-openai-adapter` | `goal/adapters/openai_text.py`, `pyproject.toml` (`openai`), `uv.lock`, `tests/goal/test_openai_text.py`, one integration test | `test_openai_text_sends_store_false`; adapter against a fake SDK client | all four | 180 | 5 |
 | 11. proposals plan loop | PL-1806 | 5, 9 | C | `goal-unit-11-proposals` | `goal/proposals.py`, `tests/goal/test_proposals.py` | `test_proposals_rejects_malformed_model_reply`; strict parse | all four | 60 | 9 |
-| 12. advisor wiring | PL-1807 | 5, 9, 10, 11 | C | `goal-unit-12-advisor-wiring` | `goal/cli.py`, `goal/spec.py` (`llm` keys), telemetry schemas, `tests/goal/test_goal_privacy.py` | `test_goal_without_propose_opens_no_socket`; `--propose`, `--dry-run-prompt` | all four | 180 | 10 |
+| 12. advisor wiring | PL-1807 | 5, 9, 10, 11 | C | `goal-unit-12-advisor-wiring` | `goal/cli.py`, `goal/spec.py` (`llm` keys), telemetry schemas, `tests/goal/test_goal_privacy.py` | `test_goal_without_propose_opens_no_socket`; `goal propose SRC`, `--dry-run-prompt` | all four | 180 | 10 |
 | 13. advise mode for the four existing checks | PL-1808 | none | 0 | `goal-unit-13-advise-mode` | each gate's `cli.py` and options, `tests/test_advise_mode.py` | `test_oo_check_advise_mode_exits_zero_on_regression`; `mode = "advise"` exits 0 | all four | 180 | 1 |
-| 14. judge port and decisions adapter | PL-1809 | 1 | C | `goal-unit-14-judge` | `goal/ports/judge.py`, `goal/adapters/openai_decisions.py`, `tests/goal/test_judge.py` | `test_openai_decisions_maps_probabilities_to_verdicts`; `--judge` | all four | 180 | 5 |
+| 14. judge port and decisions adapter | PL-1809 | 10 | C | `goal-unit-14-judge` | `goal/ports/judge.py`, `goal/adapters/openai_decisions.py`, `tests/goal/test_judge.py` | `test_openai_decisions_maps_probabilities_to_verdicts`; `--judge` exits 2 with "no judgment configured" | all four | 180 | 5 |
 | 15. goalpost guard and release notes | PL-1810 | 2, 3, 4, 5 | D | `goal-unit-15-goalpost-guard` | `goal/guard.py`, `CHANGELOG.md`, `tests/goal/test_goalpost_guard.py` | `test_goalpost_guard_warns_when_allow_rises`; the warning line | all four | 60 | 11 |
 | 16. first measurement of the advisor | PL-1811 | 6, 12 | C | `goal-unit-16-measurement` | `evals/goal-measurement/`, report command, `tests/goal/test_measurement_report.py` | `test_measurement_report_has_three_arms`; the report | none | 180 | 12 |
 | 17. command-map rename | PL-1812 | Jim says "rollout"; 13 | Rollout | `goal-unit-17-command-map` | each gate's `cli.py`, `__main__.py` usage, `README.md`, `docs/CONFIGURING.md`, `Makefile`, CI, `tests/test_command_map.py`; plus the five callers' Makefiles and CI | `test_oo_check_verb_replaces_check_flag`; `oo-ratchet oo check SRC` works, the flag form exits 2 | all four | 180 | 13 |
@@ -96,15 +96,15 @@ which is the merge order:
 4. Units 2, 3 and 4 (any order). `goal show` on `evals/design/bad` and `good`;
    `enforce` on `design-advisory` (refused); an `oo` target; a suppressions
    `allow` count.
-5. Units 9, 10 and 14 (any order). The fake-model plan; the adapter against a
-   fake client; the judge against a fake client. Unit 10 also runs its live
+5. Units 9, 10 and 14 (Unit 14 after Unit 10). The fake-model plan; the adapter
+   against a fake client; `--judge` exits 2 with "no judgment configured". Unit 10 also runs its live
    test by hand once and pastes the output.
-6. Unit 6. `goal show --summary --since SHA` in a throwaway git repository.
+6. Unit 6. `goal summary SRC --since SHA` in a throwaway git repository.
 7. Unit 8. `make check-goal`.
 8. Unit 7. `/oo-ratchet:improve` from a Claude Code session.
 9. Unit 11. A proposal with a malformed model reply (refused).
-10. Unit 12. `goal show --dry-run-prompt`; a run without `--propose` opens no
-    socket.
+10. Unit 12. `goal propose SRC --dry-run-prompt`; a run without `--propose`
+    opens no socket.
 11. Unit 15. A pull request that raises `allow` prints the warning.
 12. Unit 16. The three-arm measurement report.
 13. Unit 17, after "rollout". The new spelling works; the old flag form exits 2.

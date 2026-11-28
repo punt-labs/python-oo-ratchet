@@ -29,8 +29,10 @@ decision: |
   probability that is unclear, not missing text. The model setting is a fixed name,
   `gpt-6-luna`, not a tier, because the guide supports only that model (R19).
 
-  `--judge` is a modifier on `--cause` or `--summary`, never an action. It never changes the
-  exit code. It needs the same two consents as `--propose`: the key variable and the flag on
+  `--judge` is a modifier on `--cause` or `--summary`, never an action. A successful judgment
+  does not change the exit code. With no questions configured, which is the case until a first
+  use is chosen, it sends nothing and exits 2 with "no judgment configured". A refused or
+  failed judgment also exits 2. It needs the same two consents as `--propose`: the key variable and the flag on
   that run. `enabled = false` forbids it. A plain `goal` run never calls it. A verdict near 0.5
   is marked "ask a person".
 
@@ -53,4 +55,4 @@ decision: |
     advisor.
   - The adapter's integration test must confirm whether the endpoint retains requests before
     any use is wired.
-  - The port exists with no caller until a first use is chosen.
+  - The port exists with no questions until a first use is chosen, so `--judge` exits 2.

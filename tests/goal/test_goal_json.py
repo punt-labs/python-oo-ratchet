@@ -7,8 +7,16 @@ import json
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
-from tests.layers_repo import LayersRepo
-from tests.test_goal_show import ADVISE, ENFORCE, FIXED_KERNEL, GoalRunner
+from tests.layers_repo import PYPROJECT, LayersRepo
+from tests.test_goal_show import (
+    ADVISE,
+    CLIMBING,
+    ENFORCE,
+    FIXED_KERNEL,
+    GHOST,
+    GoalRunner,
+    _target,
+)
 
 UNMET_GOLDEN = (
     '{"distance": {"tiers": {"0": 1, "1": 0, "2": 0}, "total": 1}, '
@@ -163,3 +171,79 @@ class TestUnexpectedExceptionUnderJson:
         assert json.loads(out) == {"error": "injected failure"}
         assert "ERROR" in err
         assert "injected failure" in err
+
+
+class TestCountIsNotExcess:
+    """``count`` is every gap; ``excess`` is only what is over the allowance."""
+
+    def _four_gaps(self, repo: LayersRepo, allow: int) -> None:
+        repo.edit("kernel", CLIMBING)
+        repo.write("pyproject.toml", PYPROJECT + GHOST + _target(allow))
+        repo.edit("extra_a", "")
+        repo.edit("extra_b", "")
+
+    def test_allow_below_count_reports_count_4_excess_2_unmet(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        self._four_gaps(repo, 2)
+        code, out, _ = goal.show("--json")
+        target = json.loads(out)["targets"][0]
+        assert code == 1
+        assert (target["count"], target["excess"], target["allow"]) == (4, 2, 2)
+        assert target["met"] is False
+        assert json.loads(out)["met"] is False
+
+    def test_allow_covering_count_reports_met_with_zero_excess(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        self._four_gaps(repo, 4)
+        code, out, _ = goal.show("--json")
+        target = json.loads(out)["targets"][0]
+        assert code == 0
+        assert (target["count"], target["excess"]) == (4, 0)
+        assert target["met"] is True
+
+
+class TestNamespaceAndVerbErrors:
+    def test_namespace_without_a_value_prints_error_object(
+        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        goal.target(ENFORCE)
+        capsys.readouterr()
+        with pytest.raises(SystemExit) as stop:
+            dispatch(["goal", "show", "--json", "--namespace"])
+        assert stop.value.code == 2
+        assert _error_of(capsys.readouterr().out)
+
+    def test_namespace_matching_nothing_prints_error_object(
+        self, goal: GoalRunner, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        goal.target(ENFORCE)
+        capsys.readouterr()
+        with pytest.raises(SystemExit) as stop:
+            dispatch(["goal", "show", "--json", "--namespace", "nosuchns"])
+        assert stop.value.code == 2
+        assert _error_of(capsys.readouterr().out)
+
+    def test_unknown_verb_under_json_prints_error_object(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        capsys.readouterr()
+        assert dispatch(["goal", "bogus", "--json"]) == 2
+        captured = capsys.readouterr()
+        assert "expected a verb" in _error_of(captured.out)
+        assert "expected a verb" in captured.err
+
+    def test_missing_verb_under_json_prints_error_object(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        capsys.readouterr()
+        assert dispatch(["goal", "--json"]) == 2
+        assert "expected a verb" in _error_of(capsys.readouterr().out)
+
+    def test_unknown_verb_without_json_prints_no_stdout(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        capsys.readouterr()
+        assert dispatch(["goal", "bogus"]) == 2
+        assert capsys.readouterr().out == ""

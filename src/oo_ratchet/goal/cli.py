@@ -101,6 +101,7 @@ class _GoalCommand:
             return 0
         if self._args[:1] not in [[verb] for verb in VERBS]:
             sys.stderr.write(f"oo-ratchet goal: expected a verb\n{USAGE}\n")
+            self._refuse_json(self._args, "expected a verb: show")
             return 2
         return self._parsed()
 
@@ -143,7 +144,7 @@ class _GoalCommand:
         """
         probe = argparse.ArgumentParser(add_help=False)
         probe.add_argument("--json", action="store_true")
-        return bool(probe.parse_known_args(args[1:])[0].json)
+        return bool(probe.parse_known_args(args)[0].json)
 
 
 def main(argv: list[str] | None = None) -> int:

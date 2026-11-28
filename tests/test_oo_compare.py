@@ -153,9 +153,21 @@ class TestFileReviewNew:
         assert review.regressed == ("max_complexity",)
 
 
+AT_TARGET = {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.0,
+    "max_complexity": 1.0,
+    "avg_complexity": 1.0,
+    "module_size": 50.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0,
+}
+
+
 def _tracked(path: str, *, improved: bool, value: float = 1.0) -> FileReview:
-    base = {"max_complexity": 3.0 if improved else value}
-    current = {"max_complexity": 1.0 if improved else value}
+    base = {**AT_TARGET, "max_complexity": 3.0 if improved else value}
+    current = {**AT_TARGET, "max_complexity": 1.0 if improved else value}
     return POLICY.review(path, current, base, current, _NONE)
 
 

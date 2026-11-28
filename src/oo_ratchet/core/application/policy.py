@@ -258,7 +258,7 @@ class GatePolicy:
         )
 
     def _at_target(self, current: Row) -> bool:
-        return all(m.meets(current[m.name]) for m in self.metrics if m.name in current)
+        return all(m.name in current and m.meets(current[m.name]) for m in self.metrics)
 
     def _worse(self, name: str, value: float, base: Row) -> bool:
         m = self.metric(name)

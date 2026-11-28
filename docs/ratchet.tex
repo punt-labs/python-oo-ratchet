@@ -477,8 +477,12 @@ improvedExisting = ztrue \iff \\
 \quad~ (\exists f : basePresent @ better(current~f, baseB~f) \neq \emptyset) \\
 newPasses = ztrue \iff \\
 \quad~ (\exists f : touched \setminus \dom baseB @ allMeet(current~f) = ztrue) \\
+allAtTarget = ztrue \iff \\
+\quad~ basePresent \neq \emptyset \land regressedP = \emptyset \\
+\quad~ \land (\forall f : touched @ allMeet(current~f) = ztrue) \\
 improvementOk = ztrue \iff \\
 \quad~ waivedP \neq \emptyset \\
+\quad~ \lor allAtTarget = ztrue \\
 \quad~ \lor (basePresent \neq \emptyset \land improvedExisting = ztrue) \\
 \quad~ \lor (basePresent = \emptyset \land newPasses = ztrue) \\
 brokenTouched \neq \emptyset \implies out! = fail \\
@@ -495,7 +499,9 @@ only the must-improve gate on top of it. That gate follows the code's S5: if any
 touched file is tracked in the base, the required improvement must come from
 such a file; a pure-add change is satisfied by a new file clearing all absolute
 thresholds; a change carrying a waiver ($\mathit{waivedP} \neq \emptyset$) is
-exempt.
+exempt. A change is also exempt when some touched file is tracked, nothing
+regressed and every touched file already meets all absolute thresholds
+($\mathit{allAtTarget}$): no metric can improve then.
 
 \section{check-coupling: The Regression-Only Ratchet}
 

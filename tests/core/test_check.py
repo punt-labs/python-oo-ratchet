@@ -11,8 +11,17 @@ from .doubles import BASE, TIP, World, coupling_policy, oo_policy
 
 WORSE = {"max_complexity": 12.0}
 BETTER = {"max_complexity": 8.0}
-BASE_ROW = {"max_complexity": 10.0}
-OFF_TARGET = {"max_complexity": 12.0}
+BASE_ROW = {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 2.0,
+    "max_complexity": 10.0,
+    "avg_complexity": 4.0,
+    "module_size": 100.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0,
+}
+OFF_TARGET = {**BASE_ROW, "max_complexity": 12.0}
 
 
 def world(
@@ -68,6 +77,11 @@ def test_off_target_file_among_at_target_files_still_needs_improvement() -> None
     w.source.scores["b.py"] = dict(BASE_ROW)
     w.store.data = {"a.py": dict(OFF_TARGET), "b.py": dict(BASE_ROW)}
     assert kinds(check(w)) == ["no-improvement"]
+
+
+def test_current_row_missing_a_metric_is_not_at_target() -> None:
+    partial = {"max_complexity": 10.0}
+    assert kinds(check(world(partial, BASE_ROW))) == ["no-improvement"]
 
 
 def test_regression_at_target_still_fails() -> None:

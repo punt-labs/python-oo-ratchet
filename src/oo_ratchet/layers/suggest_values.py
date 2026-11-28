@@ -52,12 +52,6 @@ class ModuleFacts:
         """Return whether this is a package root that can be placed."""
         return self.root and not self.forced
 
-    def segments_below(self, package: str) -> list[str]:
-        """Return the dotted name segments below the package root."""
-        if not self.name.startswith(package + "."):
-            return []
-        return self.name.split(".")[1:]
-
     def marker_intent(self) -> Intent | None:
         """Return the intent a module-level ``__ring__`` constant states, or why not."""
         if self.marker_problem:

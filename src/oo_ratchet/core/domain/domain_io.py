@@ -122,7 +122,6 @@ class DomainIO:
     def _finding(self, node: ast.stmt | ast.expr, symbol: str) -> Finding:
         return self._module.finding(
             Rules.DOMAIN_IO,
-            node.lineno,
-            symbol,
+            Finding.Site(node.lineno, symbol),
             "domain module depends on IO; use an injected port",
         )

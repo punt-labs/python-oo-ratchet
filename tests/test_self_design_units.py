@@ -8,6 +8,12 @@ from oo_ratchet.core.domain.findings import Rules
 from tests.test_hollow_classes import own_findings
 
 CLEARED = [
+    (Rules.PRIMITIVE_PARAMS, "Declaration.finding"),
+    (Rules.PRIMITIVE_PARAMS, "Module.finding"),
+    (Rules.PRIMITIVE_PARAMS, "Metric.better_or_equal"),
+    (Rules.PRIMITIVE_PARAMS, "Metric.strictly_better"),
+    (Rules.PRIMITIVE_PARAMS, "Metric.classify"),
+    (Rules.SPLIT_COHESION, "ModuleFacts"),
     (Rules.FEATURE_ENVY, "Operation.__new__"),
     (Rules.FEATURE_ENVY, "UpdatePlan.reconciling"),
     (Rules.FEATURE_ENVY, "ClassRules._stateless"),

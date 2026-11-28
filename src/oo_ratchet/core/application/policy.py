@@ -124,11 +124,18 @@ class GatePolicy:
         better: dict[str, list[float]] = {}
         for m, pair in self.deltas(entry, old).items():
             metric = self.metric(m)
-            if not metric.better_or_equal(pair[1], pair[0]):
+            if not metric.better_or_equal(Metric.Change(pair[1], pair[0])):
                 worse[m] = pair
-            elif metric.strictly_better(pair[1], pair[0]):
+            elif metric.strictly_better(Metric.Change(pair[1], pair[0])):
                 better[m] = pair
         return worse, better
+
+    def loosens(self, diff: dict[str, list[float]]) -> bool:
+        """Return whether any ``[old, new]`` metric change in ``diff`` is worse."""
+        return any(
+            not self.metric(m).better_or_equal(Metric.Change(new, old))
+            for m, (old, new) in diff.items()
+        )
 
     def over_cap_and_regressed(self, entry: Row, base: Row | None) -> list[str]:
         """Return the metrics that refuse a scoped bless.
@@ -156,13 +163,16 @@ class GatePolicy:
     def improved_count(self, deltas: Mapping[str, Mapping[str, list[float]]]) -> int:
         """Return the files with a metric strictly better than before."""
         return sum(
-            any(self.metric(m).strictly_better(new, old) for m, (old, new) in d.items())
+            any(
+                self.metric(m).strictly_better(Metric.Change(new, old))
+                for m, (old, new) in d.items()
+            )
             for d in deltas.values()
         )
 
     def strictly_better(self, metric: str, current: float, base: float) -> bool:
         """Return whether ``current`` strictly beats ``base``."""
-        return self.metric(metric).strictly_better(current, base)
+        return self.metric(metric).strictly_better(Metric.Change(current, base))
 
     def review(
         self,
@@ -216,7 +226,7 @@ class GatePolicy:
             cur = current[m.name]
             locked = intree is not None and intree.get(m.name) == cur
             waived = locked and Waiver(path, m.name) in waivers
-            status = m.classify(cur, base.get(m.name), waived=waived)
+            status = m.classify(Metric.Reading(cur, base.get(m.name)), waived=waived)
             by_status.setdefault(status, []).append(m.name)
             base_val = base.get(m.name, cur)
             delta = cur - base_val
@@ -243,7 +253,7 @@ class GatePolicy:
     def _worse(self, name: str, value: float, base: Row) -> bool:
         m = self.metric(name)
         if name in base:
-            return not m.better_or_equal(value, base[name])
+            return not m.better_or_equal(Metric.Change(value, base[name]))
         return self.absolute_targets and not m.meets(value)
 
     def unknown(self, names: Iterable[str]) -> list[str]:

@@ -45,9 +45,14 @@ class NameConvention:
             found[key] = tuple(value)
         return found
 
+    @staticmethod
+    def _below(module: str, package: str) -> list[str]:
+        """Return the dotted segments of ``module`` below the package root."""
+        return module.split(".")[1:] if module.startswith(package + ".") else []
+
     def intent(self, fact: ModuleFacts, package: str) -> Intent | None:
         """Return the ring the module's package names suggest, if any."""
-        below = fact.segments_below(package)
+        below = self._below(fact.name, package)
         hits = {
             (ring, seg)
             for seg in below

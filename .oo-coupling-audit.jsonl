@@ -222,3 +222,4 @@
 {"ts":"2026-11-28T16:08:39Z","commit":"c8167ac","source":null,"files_scored":186,"files_improved":1,"files_regressed":2,"verdict":"fail","reason":null,"deltas":{"src/oo_ratchet/core/domain/shape.py":{"max_lcom":[0.273,0.269],"avg_lcom":[0.273,0.269]}}}
 {"ts":"2026-11-28T16:09:30Z","commit":"c8167ac","source":null,"files_scored":185,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{},"removed":["src/oo_ratchet/core/domain/reconciliation.py"]}
 {"ts":"2026-11-28T16:09:34Z","commit":"c8167ac","source":null,"files_scored":185,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/core/application/update.py":{"avg_lcom":[0.334,0.222]}}}
+{"ts":"2026-11-28T16:13:46Z","commit":"02b082a","source":null,"files_scored":185,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}

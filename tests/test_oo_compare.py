@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from oo_ratchet.core.application.policy import GatePolicy
+from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.core.domain.verdicts import FileReview, Review, Waiver
 from oo_ratchet.oo.thresholds import OO_METRICS
 
@@ -16,17 +17,29 @@ class TestThresholds:
     """Direction-aware comparison for <=, >=, and == metrics."""
 
     def test_le_metric_lower_is_better(self) -> None:
-        assert OO_METRICS.metric("max_complexity").strictly_better(1.0, 3.0)
-        assert not OO_METRICS.metric("max_complexity").strictly_better(3.0, 1.0)
+        assert OO_METRICS.metric("max_complexity").strictly_better(
+            Metric.Change(1.0, 3.0)
+        )
+        assert not OO_METRICS.metric("max_complexity").strictly_better(
+            Metric.Change(3.0, 1.0)
+        )
 
     def test_ge_metric_higher_is_better(self) -> None:
-        assert OO_METRICS.metric("encapsulation_ratio").strictly_better(0.9, 0.8)
-        assert OO_METRICS.metric("encapsulation_ratio").better_or_equal(0.8, 0.8)
+        assert OO_METRICS.metric("encapsulation_ratio").strictly_better(
+            Metric.Change(0.9, 0.8)
+        )
+        assert OO_METRICS.metric("encapsulation_ratio").better_or_equal(
+            Metric.Change(0.8, 0.8)
+        )
 
     def test_eq_metric_closer_to_target_is_better(self) -> None:
         # target is 1 for future_annotations; 1 is better than 0.
-        assert OO_METRICS.metric("future_annotations").strictly_better(1.0, 0.0)
-        assert not OO_METRICS.metric("future_annotations").strictly_better(0.0, 1.0)
+        assert OO_METRICS.metric("future_annotations").strictly_better(
+            Metric.Change(1.0, 0.0)
+        )
+        assert not OO_METRICS.metric("future_annotations").strictly_better(
+            Metric.Change(0.0, 1.0)
+        )
 
     def test_meets_absolute_threshold(self) -> None:
         assert OO_METRICS.metric("module_size").meets(400.0)
@@ -35,19 +48,35 @@ class TestThresholds:
     def test_avg_complexity_under_target_is_a_ceiling(self) -> None:
         # Deleting a trivial function raises the mean (2.0 -> 3.0) while it
         # stays under the 5.0 target: not a regression, not an improvement.
-        assert OO_METRICS.metric("avg_complexity").better_or_equal(3.0, 2.0)
-        assert not OO_METRICS.metric("avg_complexity").strictly_better(2.0, 3.0)
-        assert not OO_METRICS.metric("avg_complexity").strictly_better(3.0, 2.0)
+        assert OO_METRICS.metric("avg_complexity").better_or_equal(
+            Metric.Change(3.0, 2.0)
+        )
+        assert not OO_METRICS.metric("avg_complexity").strictly_better(
+            Metric.Change(2.0, 3.0)
+        )
+        assert not OO_METRICS.metric("avg_complexity").strictly_better(
+            Metric.Change(3.0, 2.0)
+        )
 
     def test_avg_complexity_over_target_still_ratchets(self) -> None:
-        assert not OO_METRICS.metric("avg_complexity").better_or_equal(6.5, 6.0)
-        assert OO_METRICS.metric("avg_complexity").strictly_better(5.5, 6.0)
-        assert not OO_METRICS.metric("avg_complexity").better_or_equal(5.5, 4.0)
+        assert not OO_METRICS.metric("avg_complexity").better_or_equal(
+            Metric.Change(6.5, 6.0)
+        )
+        assert OO_METRICS.metric("avg_complexity").strictly_better(
+            Metric.Change(5.5, 6.0)
+        )
+        assert not OO_METRICS.metric("avg_complexity").better_or_equal(
+            Metric.Change(5.5, 4.0)
+        )
 
     def test_avg_params_under_target_is_a_ceiling(self) -> None:
-        assert OO_METRICS.metric("avg_params").better_or_equal(3.5, 1.0)
-        assert not OO_METRICS.metric("avg_params").strictly_better(1.0, 3.5)
-        assert not OO_METRICS.metric("avg_params").better_or_equal(4.5, 4.2)
+        assert OO_METRICS.metric("avg_params").better_or_equal(Metric.Change(3.5, 1.0))
+        assert not OO_METRICS.metric("avg_params").strictly_better(
+            Metric.Change(1.0, 3.5)
+        )
+        assert not OO_METRICS.metric("avg_params").better_or_equal(
+            Metric.Change(4.5, 4.2)
+        )
 
 
 class TestFileReviewTracked:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass
 
-from .findings import Finding
+from .findings import Finding, Rules
 from .modules import Module
 
 
@@ -20,9 +20,11 @@ class Declaration:
     eligible: bool = True
     """False in a module the data rules skip: the entry and adapter layers."""
 
-    def finding(self, rule: str, detail: str) -> Finding:
+    def finding(self, rule: Rules, detail: str) -> Finding:
         """Attach a rule result to this declaration."""
-        return self.module.finding(rule, self.node.lineno, self.symbol, detail)
+        return self.module.finding(
+            rule, Finding.Site(self.node.lineno, self.symbol), detail
+        )
 
     @property
     def key(self) -> tuple[str, str]:

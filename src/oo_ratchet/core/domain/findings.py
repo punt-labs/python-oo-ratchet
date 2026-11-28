@@ -16,6 +16,13 @@ class Finding:
     symbol: str
     detail: str
 
+    @dataclass(frozen=True, slots=True)
+    class Site:
+        """Where in a file a finding points: a line and the symbol found there."""
+
+        line: int
+        symbol: str
+
     def as_dict(self) -> dict[str, str | int]:
         """Return the finding as a JSON-serializable row."""
         return {

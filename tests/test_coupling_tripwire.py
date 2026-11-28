@@ -17,6 +17,7 @@ import pytest
 import oo_ratchet.coupling
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.domain.errors import StateError
+from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.coupling import CouplingScorer, CouplingTargets
 from oo_ratchet.coupling.thresholds import COUPLING_METRICS
 
@@ -60,10 +61,18 @@ class TestThresholds:
         assert not CouplingTargets().metric("public_names", "src/pkg/core.py").meets(90)
 
     def test_better_or_equal_and_strictly_better(self) -> None:
-        assert COUPLING_METRICS.metric("efferent_coupling").better_or_equal(3, 3)
-        assert not COUPLING_METRICS.metric("efferent_coupling").better_or_equal(4, 3)
-        assert COUPLING_METRICS.metric("efferent_coupling").strictly_better(2, 3)
-        assert not COUPLING_METRICS.metric("efferent_coupling").strictly_better(3, 3)
+        assert COUPLING_METRICS.metric("efferent_coupling").better_or_equal(
+            Metric.Change(3, 3)
+        )
+        assert not COUPLING_METRICS.metric("efferent_coupling").better_or_equal(
+            Metric.Change(4, 3)
+        )
+        assert COUPLING_METRICS.metric("efferent_coupling").strictly_better(
+            Metric.Change(2, 3)
+        )
+        assert not COUPLING_METRICS.metric("efferent_coupling").strictly_better(
+            Metric.Change(3, 3)
+        )
 
 
 def _seat_package(sandbox: GitSandbox, hub_imports: str) -> None:

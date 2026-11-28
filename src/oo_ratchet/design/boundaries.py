@@ -82,8 +82,7 @@ class BoundaryCheck:
         suffix = " (type-only)" if typed else ""
         return module.finding(
             Rules.CONCRETE_IMPORT,
-            node.lineno,
-            name,
+            Finding.Site(node.lineno, name),
             f"imports concrete {name} from {source} ({target}){suffix}",
         )
 

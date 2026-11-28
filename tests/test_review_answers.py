@@ -51,7 +51,7 @@ class TestMetricClassifies:
         self, current: float, base: float | None, waived: bool, status: str
     ) -> None:
         metric = Metric("max_complexity", "<=", 10)
-        assert metric.classify(current, base, waived=waived) == status
+        assert metric.classify(Metric.Reading(current, base), waived=waived) == status
 
 
 class TestLayerScanAnswers:

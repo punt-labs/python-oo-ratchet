@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.modules import ModuleIndex
+from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.layers.package_edges import PackageEdges
+from oo_ratchet.layers.scan import LayerScan
 
 if TYPE_CHECKING:
+    from oo_ratchet.core.application.goalcheck import Gauge
     from oo_ratchet.core.application.sourceports import SourceTree
-    from oo_ratchet.layers.scan import LayerScan
+    from oo_ratchet.core.domain.findings import Finding
+    from oo_ratchet.core.domain.goalspec import GoalSpec, Target
+    from oo_ratchet.source_set import SourceSelection
 
 
 class LayersGauge:
@@ -93,3 +100,79 @@ class LayersGauge:
             )
             for name in self._unmatched()
         )
+
+
+class UnscannableSourceError(Exception):
+    """A source file could not be parsed, so a scan would understate the gaps."""
+
+
+class DesignGauge:
+    """The design check as gaps: one per finding of a rule the target counts."""
+
+    _check: str
+    _rules: frozenset[str]
+    _scanner: DesignScanner
+
+    def __new__(cls, check: str, rules: frozenset[str], scanner: DesignScanner) -> Self:
+        self = super().__new__(cls)
+        self._check = check
+        self._rules = rules
+        self._scanner = scanner
+        return self
+
+    @property
+    def check(self) -> str:
+        """Return the name of the check this gauge reads."""
+        return self._check
+
+    def gaps(self) -> tuple[Gap, ...]:
+        """Return a gap for each finding of a counted rule."""
+        self._require_scannable()
+        return tuple(self._gap(f) for f in self._counted())
+
+    def _counted(self) -> tuple[Finding, ...]:
+        return tuple(f for f in self._scanner.result.findings if f.rule in self._rules)
+
+    def _require_scannable(self) -> None:
+        skipped = self._scanner.result.skipped
+        if skipped:
+            names = ", ".join(sorted(str(p) for p in skipped))
+            msg = f"cannot parse {names}: the design scan would be incomplete"
+            raise UnscannableSourceError(msg)
+
+    def _gap(self, f: Finding) -> Gap:
+        """Return the gap of one finding: tier 0 for a ``Rules.TIER0`` rule, else 1."""
+        tier = 0 if f.rule in Rules.TIER0 else 1
+        module = self._scanner.module_key(Path(f.path))
+        return Gap(self._check, f.rule, module, f.symbol, tier, f.detail)
+
+
+class GaugeSet:
+    """The gauge for each target of a goal, over one source selection."""
+
+    _spec: GoalSpec
+    _selection: SourceSelection
+
+    def __new__(cls, spec: GoalSpec, selection: SourceSelection) -> Self:
+        self = super().__new__(cls)
+        self._spec = spec
+        self._selection = selection
+        return self
+
+    def gauges(self) -> tuple[tuple[Target, Gauge], ...]:
+        """Return each declared target with the gauge that measures it."""
+        return (*self._layers(), *self._design())
+
+    def _layers(self) -> tuple[tuple[Target, Gauge], ...]:
+        target = self._spec.layers
+        if target is None:
+            return ()
+        sel = self._selection
+        return ((target, LayersGauge(LayerScan(sel), sel)),)
+
+    def _design(self) -> tuple[tuple[Target, Gauge], ...]:
+        targets = self._spec.design_targets()
+        if not targets:
+            return ()
+        scanner = DesignScanner(self._selection)
+        return tuple((t, DesignGauge(check, t.rules, scanner)) for check, t in targets)

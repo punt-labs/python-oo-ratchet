@@ -55,11 +55,7 @@ class GitRepo:
         return self._root
 
     def project_root(self) -> Path:
-        """Return the suppression project root: the repository root, else the cwd.
-
-        The suppressions gate and ``goal show`` both read ``pyproject.toml``
-        here, so they cannot count different per-file-ignores.
-        """
+        """Return the suppressions gate's root: the repository root, else the cwd."""
         return self._root or Path.cwd()
 
     def run(self, args: list[str], timeout: float = TIMEOUT) -> str | None:

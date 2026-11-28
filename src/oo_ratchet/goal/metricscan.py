@@ -1,8 +1,10 @@
-"""Build the oo and coupling gauges, refusing a scan that is not complete."""
+"""What the goal gauges need of a scan: a complete tree and one project root."""
 
 from __future__ import annotations
 
+import io
 import os
+import tokenize
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
@@ -59,11 +61,23 @@ class MetricGauges:
         wanted = [(t, g) for t, g in declared if t is not None]
         if not wanted:
             return ()
-        self._require_complete()
+        ScanCompleteness(self._selection).require()
         root = RepoRoot.of_cwd()
         return tuple((t, gauge(self._selection, root)) for t, gauge in wanted)
 
-    def _require_complete(self) -> None:
+
+class ScanCompleteness:
+    """Refuse a selection a scan would only half see."""
+
+    _selection: SourceSelection
+
+    def __new__(cls, selection: SourceSelection) -> Self:
+        self = super().__new__(cls)
+        self._selection = selection
+        return self
+
+    def require(self) -> None:
+        """Raise ``UnscannableSourceError`` for an unlistable directory or no file."""
         unlistable: list[str] = []
         for root in self._selection.roots:
             for _ in os.walk(
@@ -79,3 +93,59 @@ class MetricGauges:
         if not self._selection.files():
             msg = f"no Python files under {self._selection}"
             raise UnscannableSourceError(msg)
+
+
+class TokenizableSources:
+    """Refuse a selection holding a file the suppression scan cannot tokenize.
+
+    ``oo-ratchet suppressions`` over-counts such a file so its total can only
+    rise; the goal is stricter and gives no answer, because an allowance
+    compared with a guessed count proves nothing.
+    """
+
+    _selection: SourceSelection
+
+    def __new__(cls, selection: SourceSelection) -> Self:
+        self = super().__new__(cls)
+        self._selection = selection
+        return self
+
+    def require(self) -> None:
+        """Raise ``UnscannableSourceError`` naming every file that does not tokenize."""
+        broken = sorted(str(p) for p in self._selection.files() if not self._ok(p))
+        if broken:
+            msg = (
+                f"cannot tokenize {', '.join(broken)}: "
+                "the suppression count would be incomplete"
+            )
+            raise UnscannableSourceError(msg)
+
+    @staticmethod
+    def _ok(path: Path) -> bool:
+        try:
+            try:
+                with tokenize.open(path) as f:
+                    text = f.read()
+            except SyntaxError:
+                text = path.read_text(encoding="utf-8")
+            list(tokenize.generate_tokens(io.StringIO(text).readline))
+        except (tokenize.TokenError, SyntaxError, UnicodeDecodeError):
+            return False
+        return True
+
+
+class SourceRoot:
+    """The project root of the selected source, where its ignores and goal live."""
+
+    @staticmethod
+    def of(selection: SourceSelection) -> Path:
+        """Return the git top level of the source, else its pyproject's directory.
+
+        The goal table is read from the nearest pyproject above the source, so
+        the count and the allowance come from one project whatever the cwd is.
+        """
+        top = GitRepo.stateless(selection.anchor).root
+        if top is not None:
+            return top
+        pyproject = selection.layer_settings(parse=False).path
+        return pyproject.parent if pyproject else selection.anchor

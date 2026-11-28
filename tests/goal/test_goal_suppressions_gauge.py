@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
-from typing import Self
+import os
+import subprocess
+from typing import TYPE_CHECKING, Self
 
 import pytest
 
@@ -12,6 +14,9 @@ from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.goal.gateinput import SuppressionsGauge
 from oo_ratchet.suppression.gateinput import Scanner
 from tests.layers_repo import PYPROJECT, LayersRepo
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 SUPPRESSED = (
     'import os  # noqa: F401\nimport sys  # noqa: F401\nX: int = "a"  # type: ignore\n'
@@ -223,3 +228,133 @@ class TestMalformedIgnores:
         assert (code, out) == (2, "")
         assert err.startswith("oo-ratchet goal:")
         assert "unexpectedly" not in err
+
+
+ROOT_ONLY = pytest.mark.skipif(
+    os.name == "nt" or os.geteuid() == 0, reason="permissions are not enforced"
+)
+
+
+class TestIncompleteScan:
+    """A scan that did not see every file is no answer, never "met"."""
+
+    def test_directory_without_python_files_exits_2(
+        self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.write("empty/notes.txt", "no python here\n")
+        repo.write("pyproject.toml", _suppressions(0))
+        capsys.readouterr()
+        code = dispatch(["goal", "show", str(repo.root / "empty")])
+        out = capsys.readouterr()
+        assert (code, out.out) == (2, "")
+        assert "no Python files under" in out.err
+
+    def test_directory_without_python_files_prints_the_json_error(
+        self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.write("empty/notes.txt", "no python here\n")
+        repo.write("pyproject.toml", _suppressions(0))
+        capsys.readouterr()
+        code = dispatch(["goal", "show", str(repo.root / "empty"), "--json"])
+        body = json.loads(capsys.readouterr().out)
+        assert code == 2
+        assert list(body) == ["error"]
+        assert "no Python files under" in body["error"]
+
+    @ROOT_ONLY
+    def test_unreadable_subdirectory_exits_2_naming_it(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        repo.write("src/app/locked/inner.py", "X = 1  # noqa\n")
+        goal.target(_suppressions(0), layers=False)
+        hidden = repo.root / "src" / "app" / "locked"
+        hidden.chmod(0)
+        try:
+            code, out, err = goal.show()
+        finally:
+            hidden.chmod(0o755)
+        assert (code, out) == (2, "")
+        assert "locked" in err
+        assert "incomplete" in err
+
+    @ROOT_ONLY
+    def test_unreadable_subdirectory_prints_the_json_error(
+        self, goal: GoalRunner, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.write("src/app/locked/inner.py", "X = 1  # noqa\n")
+        goal.target(_suppressions(0), layers=False)
+        hidden = repo.root / "src" / "app" / "locked"
+        hidden.chmod(0)
+        try:
+            capsys.readouterr()
+            code = dispatch(["goal", "show", str(repo.root / "src" / "app"), "--json"])
+            body = json.loads(capsys.readouterr().out)
+        finally:
+            hidden.chmod(0o755)
+        assert code == 2
+        assert "locked" in body["error"]
+
+
+class TestInvalidPython:
+    """The gate over-counts a file it cannot tokenize; the goal refuses it."""
+
+    def test_untokenizable_file_exits_2_naming_it(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        repo.write("src/app/broken.py", 'X = """unterminated\n')
+        goal.target(_suppressions(0), layers=False)
+        code, out, err = goal.show()
+        assert (code, out) == (2, "")
+        assert "broken.py" in err
+        assert "incomplete" in err
+
+    def test_untokenizable_file_prints_the_json_error(
+        self, goal: GoalRunner, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.write("src/app/broken.py", 'X = """unterminated\n')
+        goal.target(_suppressions(0), layers=False)
+        capsys.readouterr()
+        code = dispatch(["goal", "show", str(repo.root / "src" / "app"), "--json"])
+        body = json.loads(capsys.readouterr().out)
+        assert code == 2
+        assert "broken.py" in body["error"]
+
+
+class TestSelectedCheckout:
+    """The count and the allowance come from the checkout of the source."""
+
+    def _other(self, tmp_path: Path, goal_toml: str) -> Path:
+        other = tmp_path / "other"
+        (other / "src" / "app").mkdir(parents=True)
+        (other / "src" / "app" / "__init__.py").write_text("")
+        ignores = '[tool.ruff.lint.per-file-ignores]\n"tests/*" = ["S101", "D"]\n'
+        (other / "pyproject.toml").write_text(ignores + goal_toml)
+        subprocess.run(["git", "init", "-q", str(other)], check=True)
+        return other
+
+    def test_ignores_of_the_selected_checkout_are_counted(
+        self,
+        repo: LayersRepo,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        other = self._other(tmp_path, _suppressions(0))
+        capsys.readouterr()
+        code = dispatch(["goal", "show", str(other / "src" / "app")])
+        out = capsys.readouterr().out
+        assert repo.root != other
+        assert code == 1
+        assert "2 gaps remain" in out
+
+    def test_ignores_of_the_callers_checkout_are_not_counted(
+        self,
+        repo: LayersRepo,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        repo.write("pyproject.toml", TestProjectRoot.IGNORES)
+        other = self._other(tmp_path, _suppressions(0))
+        (other / "pyproject.toml").write_text(_suppressions(0))
+        capsys.readouterr()
+        code = dispatch(["goal", "show", str(other / "src" / "app")])
+        assert code == 0

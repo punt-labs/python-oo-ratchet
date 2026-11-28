@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.modules import ModuleIndex
@@ -14,7 +13,7 @@ from oo_ratchet.layers.package_edges import PackageEdges
 from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.suppression.gateinput import Scanner
 
-from .metricscan import MetricGauges
+from .metricscan import MetricGauges, ScanCompleteness, SourceRoot, TokenizableSources
 from .metricscan import UnscannableSourceError as UnscannableSourceError
 
 if TYPE_CHECKING:
@@ -225,6 +224,8 @@ class GaugeSet:
         target = self._spec.suppressions
         if target is None:
             return ()
-        root = GitRepo(Path.cwd(), "", "").project_root()
+        ScanCompleteness(self._selection).require()
+        TokenizableSources(self._selection).require()
+        root = SourceRoot.of(self._selection)
         tally = Scanner(self._selection, root).report.tally
         return ((target, SuppressionsGauge(tally)),)

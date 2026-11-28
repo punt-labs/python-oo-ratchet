@@ -90,3 +90,29 @@ class TestTableAloneCoversEveryModule:
         }
         assert changed == {}, changed
         assert all(new.layer(m) is not None for m in modules)
+
+
+class TestArgparseModulesAreEntry:
+    """Modules that build or print command-line flags are entry, not adapters."""
+
+    MODULES = ("oo_ratchet.design.output", "oo_ratchet.gate_options")
+
+    def test_the_committed_table_puts_them_in_entry(self) -> None:
+        text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        config = LayerTable.from_text(LayerTable.Text(text, "pyproject.toml")).config()
+        assert config is not None
+        assert {m: config.layer(m) for m in self.MODULES} == dict.fromkeys(
+            self.MODULES, "entry"
+        )
+
+    def test_suggest_reports_no_conflict_for_them(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        monkeypatch.chdir(ROOT)
+        dispatch(["layers", "src/oo_ratchet/", "--suggest"])
+        conflicts = [
+            line
+            for line in capsys.readouterr().out.splitlines()
+            if "CONFLICT (" in line
+        ]
+        assert conflicts == [], conflicts

@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterator
 from typing import ClassVar, Self, TypeGuard
 
 from .builtin_open import BuiltinOpen
+
+_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
 
 
 class IoUsage:
@@ -17,8 +20,10 @@ class IoUsage:
     unknown attribute, ``getattr(io, ...)``, passing ``io`` on or aliasing it
     all count, and so does ``from io import`` of anything but an in-memory
     member. A dunder read on an expression that names ``io`` or an imported
-    member (``io.StringIO.__mro__``) counts, and so does an ``import io`` in a
-    module that calls ``globals``, ``vars`` or ``locals``. An unused
+    member (``io.StringIO.__mro__``) counts, except ``__init__`` and ``__new__``
+    of a member, and so does an ``import io`` in a module that calls
+    ``globals()``, or ``locals()`` or ``vars()`` with no argument at module level
+    or in a function that imports ``io``. An unused
     ``import io`` does not.
     """
 
@@ -79,25 +84,76 @@ class IoUsage:
             return False
         return "*" in unsafe or (alias.asname or alias.name) in unsafe
 
-    @staticmethod
-    def _dunder_names(tree: ast.Module) -> frozenset[str]:
-        """Return the names inside the object of a dunder attribute read."""
+    @classmethod
+    def _dunder_names(cls, tree: ast.Module) -> frozenset[str]:
+        """Return the names inside the object of a dunder attribute read.
+
+        ``<io member>.__init__`` and ``.__new__`` are construction, not a leak.
+        """
         return frozenset(
             m.id
-            for n in ast.walk(tree)
-            if isinstance(n, ast.Attribute) and n.attr.startswith("__")
+            for n in cls._dunder_reads(tree)
             for m in ast.walk(n.value)
             if isinstance(m, ast.Name)
         )
 
-    @staticmethod
-    def _reflects(tree: ast.Module) -> bool:
-        """Return whether the module calls ``globals``, ``vars`` or ``locals``."""
-        return any(
-            isinstance(n, ast.Call)
-            and isinstance(n.func, ast.Name)
-            and n.func.id in {"globals", "vars", "locals"}
+    @classmethod
+    def _dunder_reads(cls, tree: ast.Module) -> list[ast.Attribute]:
+        return [
+            n
             for n in ast.walk(tree)
+            if isinstance(n, ast.Attribute) and cls._is_leaking_dunder(n)
+        ]
+
+    @classmethod
+    def _is_leaking_dunder(cls, node: ast.Attribute) -> bool:
+        return node.attr.startswith("__") and not cls._constructs(node)
+
+    @classmethod
+    def _constructs(cls, node: ast.Attribute) -> bool:
+        """Return whether ``node`` is ``<member>.__init__`` or ``.__new__``."""
+        base = node.value
+        named = isinstance(base, ast.Name) and base.id in cls.MEMORY
+        return node.attr in {"__init__", "__new__"} and (
+            named or (isinstance(base, ast.Attribute) and cls._is_member(base))
+        )
+
+    @classmethod
+    def _reflects(cls, tree: ast.Module) -> bool:
+        """Return whether a namespace call can reach a module-level ``io`` name.
+
+        ``globals()`` always can. ``locals()`` and ``vars()`` with no argument
+        can at module level, or inside a function that itself imports ``io``.
+        """
+        return any(
+            cls._reflective(call, reaches=reaches)
+            for call, reaches in cls._calls(tree, reaches=True)
+        )
+
+    @classmethod
+    def _calls(cls, node: ast.AST, *, reaches: bool) -> Iterator[tuple[ast.Call, bool]]:
+        """Yield each call with whether its scope can see a module-level name."""
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.Call):
+                yield child, reaches
+            scope = isinstance(child, _SCOPES)
+            inner = cls._imports_io(child) if scope else reaches
+            yield from cls._calls(child, reaches=inner)
+
+    @staticmethod
+    def _reflective(call: ast.Call, *, reaches: bool) -> bool:
+        if not isinstance(call.func, ast.Name):
+            return False
+        if call.func.id == "globals":
+            return True
+        bare = not call.args and not call.keywords
+        return call.func.id in {"locals", "vars"} and bare and reaches
+
+    @classmethod
+    def _imports_io(cls, scope: ast.AST) -> bool:
+        return any(
+            isinstance(n, ast.Import) and any(a.name == cls.MODULE for a in n.names)
+            for n in ast.walk(scope)
         )
 
     @classmethod

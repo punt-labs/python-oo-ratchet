@@ -44,7 +44,7 @@ No table means no layer findings; an empty table marks every module unlayered.
   imported module per import statement, keyed by that module; `TYPE_CHECKING`
   imports are exempt. Even `os.path.join` or `PurePath` usage triggers the rule.
   The one exception is `io`, which the module's usage decides. The in-memory
-  members, an exact list, are `StringIO`, `BytesIO`, `TextIOWrapper`,
+  members, an exact list of 14 names, are `StringIO`, `BytesIO`, `TextIOWrapper`,
   `BufferedReader`, `BufferedWriter`, `BufferedRandom`, `BufferedRWPair`,
   `IncrementalNewlineDecoder`, `UnsupportedOperation`, `BlockingIOError`,
   `DEFAULT_BUFFER_SIZE`, `SEEK_SET`, `SEEK_CUR` and `SEEK_END`. An `import io`
@@ -55,8 +55,13 @@ No table means no layer findings; an empty table marks every module unlayered.
   annotation or `isinstance`, because their `__subclasses__()` reaches
   `FileIO`), `getattr(io, ...)`, passing `io` on, aliasing it (`stream = io`),
   a dunder read on an expression that names `io` or an imported member
-  (`io.StringIO.__mro__`), and an `import io` in a module that calls
-  `globals`, `vars` or `locals`. A `from io import` reports unless every
+  (`io.StringIO.__mro__`, `__base__`, `__self__`, `__class__`,
+  `__subclasses__`; not `<member>.__init__` or `.__new__`, so
+  `io.StringIO.__init__(self)` in a subclass is fine), and an `import io` in a
+  module that calls `globals()`, or `locals()` or `vars()` with no argument at
+  module level or inside a function that itself imports `io` (`vars(obj)` and
+  `locals()` in a function that only uses a module-level `io` are not
+  reflection on `io`). A `from io import` reports unless every
   imported name is an in-memory member and none is read with a dunder
   attribute, so `open`, `FileIO`, `_io` and `*` report while
   `from io import StringIO, BytesIO` does not. `_io` (the C module behind `io`)

@@ -28,11 +28,29 @@ FILE_IO = [
     "import io\nglobals()['io'].open('x')",
     "import io\nvars()['io'].open('x')",
     "import io\nlocals()",
+    "import io\nlocals()['io'].open('x')",
+    "import io\ndef f():\n    import io\n    locals()['io'].open('x')",
+    "import io\nio.StringIO.__init__.__self__",
+    "import io\nio.StringIO.__class__",
 ]
 MEMORY = [
     "import io\nb = io.StringIO()",
     "import io\nb = io.TextIOWrapper(io.BytesIO(b''))",
     "import io",
+    "import io\nclass A:\n def d(self):\n  b = io.StringIO()\n  return vars(self)",
+    (
+        "import io\nb = io.StringIO()\n"
+        "def f(name):\n    return '{name}'.format(**locals())"
+    ),
+    "import io\nb = io.StringIO()\ndef f():\n    log.debug('s %s', locals())",
+    (
+        "import io\nclass Buf(io.StringIO):\n"
+        "    def __init__(self):\n        io.StringIO.__init__(self)"
+    ),
+    (
+        "from io import StringIO\nclass Buf(StringIO):\n"
+        "    def __new__(cls):\n        return StringIO.__new__(cls)"
+    ),
 ]
 
 

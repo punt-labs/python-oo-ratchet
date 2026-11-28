@@ -409,6 +409,10 @@ def test_io_for_in_memory_buffers_is_not_file_io(tmp_path: Path, source: str) ->
         "import io\nglobals()['io'].open('x')",
         "import io\nvars()['io'].open('x')",
         "import io\nlocals()",
+        "import io\nlocals()['io'].open('x')",
+        "import io\ndef f():\n    import io\n    locals()['io'].open('x')",
+        "import io\nio.StringIO.__init__.__self__",
+        "import io\nio.StringIO.__class__",
     ],
 )
 def test_io_used_for_files_is_reported(tmp_path: Path, source: str) -> None:
@@ -426,6 +430,20 @@ def test_underscore_io_import_is_reported(tmp_path: Path) -> None:
         "import io\nb = io.StringIO()\nb.write('x')\nb.getvalue()",
         "from io import StringIO\nb = StringIO()\nb.seek(0)",
         "import io\nx = self.__class__\nb = io.BytesIO()",
+        "import io\nclass A:\n def d(self):\n  b = io.StringIO()\n  return vars(self)",
+        (
+            "import io\nb = io.StringIO()\n"
+            "def f(name):\n    return '{name}'.format(**locals())"
+        ),
+        "import io\nb = io.StringIO()\ndef f():\n    log.debug('s %s', locals())",
+        (
+            "import io\nclass Buf(io.StringIO):\n"
+            "    def __init__(self):\n        io.StringIO.__init__(self)"
+        ),
+        (
+            "from io import StringIO\nclass Buf(StringIO):\n"
+            "    def __new__(cls):\n        return StringIO.__new__(cls)"
+        ),
     ],
 )
 def test_in_memory_use_with_unrelated_dunders_is_not_reported(

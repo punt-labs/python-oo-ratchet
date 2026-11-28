@@ -54,18 +54,27 @@ class EnvyRules:
         ]
 
     @staticmethod
+    def _envied_parameters(
+        owner: Declaration, shape: FunctionShape, known: dict[str, Declaration]
+    ) -> list[str]:
+        """Name concrete-class parameters whose attributes dominate the body."""
+        reads = shape.reads()
+        own = len(reads.get("self", set())) if owner.kind == "method" else 0
+        parameters = {a.arg for a in shape.parameters()} - {"self", "cls"}
+        return sorted(
+            name
+            for name in parameters & known.keys()
+            if len(reads.get(name, set())) >= 3
+            and len(reads[name]) > own
+            and not DataFields(known[name]).interface()
+        )
+
+    @staticmethod
     def _feature(owner: Declaration, known: dict[str, Declaration]) -> list[Finding]:
         shape = FunctionShape(owner)
         if shape.decoder():
             return []
-        reads = shape.reads()
-        own = len(reads.get("self", set())) if owner.kind == "method" else 0
-        parameters = {a.arg for a in shape.parameters()} - {"self", "cls"}
-        candidates = sorted(
-            name
-            for name in parameters & known.keys()
-            if len(reads.get(name, set())) >= 3 and len(reads[name]) > own
-        )
+        candidates = EnvyRules._envied_parameters(owner, shape, known)
         return (
             [
                 owner.finding(

@@ -7,9 +7,9 @@ from typing import Self, cast
 
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.function_shape import FunctionShape
+from oo_ratchet.core.domain.interface_class import InterfaceClass
 from oo_ratchet.core.domain.shape import ClassShape
 from oo_ratchet.core.domain.state import StateProbe
-from oo_ratchet.core.domain.wrapper import ValueWrapper
 
 
 class DataFields:
@@ -28,7 +28,7 @@ class DataFields:
         """Return concrete field names, excluding ClassVar and Final constants."""
         return frozenset(
             self._annotations()
-            | set(ValueWrapper._slot_names(self._node) or ())
+            | ClassShape._slot_names(self._node)
             | self._attrs_fields()
             | self._instance_fields()
         )
@@ -63,6 +63,10 @@ class DataFields:
             and isinstance(n.value, ast.Name)
             and n.value.id == "self"
         }
+
+    def interface(self) -> bool:
+        """Return whether the class is a Protocol or ABC, which cannot take behavior."""
+        return InterfaceClass(self._owner.module, self._node).found
 
     def data_only(self) -> bool:
         """Return whether a data declaration exposes no public behavior."""

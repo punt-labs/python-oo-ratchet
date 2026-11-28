@@ -31,7 +31,9 @@
   exits 0 when the failure is measured (a regression, no improvement, a
   suppression increase, a new or stale layer violation, a stale baseline
   row). An unresolvable base, a corrupt baseline, a parse error and every
-  write still fail. The stricter of the working tree's and the base commit's
+  write still fail. A malformed or unreadable `pyproject.toml` makes
+  `oo --check` exit 2 naming the file; the other three gates report it with
+  their own message and exit 1. The stricter of the working tree's and the base commit's
   mode binds, so a change cannot switch its own gate off. The default is
   `enforce`, today's behavior, so no exit code moves until a repository sets
   `advise`. Any other value, an unknown key in the `oo` or `suppressions`

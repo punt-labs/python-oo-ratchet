@@ -135,7 +135,10 @@ In `advise` mode `--check` prints the same report and exits 0 when the
 failure is a measured one: a regression, no improvement, a suppression
 increase, a new or stale layer violation, or a baseline row out of date. A
 run that could not reach a verdict still exits 1: an unresolvable or empty
-base, an unreadable or corrupt baseline, a parse error, a refused write.
+base, an unreadable or corrupt baseline, a Python source file that does not
+parse, a refused write. A malformed or unreadable `pyproject.toml` is not
+softened either: `oo --check` exits 2 naming the file, and `coupling`,
+`suppressions` and `layers` report it with their own message and exit 1.
 Writes (`--update`, `--relax`, `--rebaseline`) are never softened.
 
 The `mode` is read from the pyproject the gate reads its own settings from:
@@ -596,6 +599,10 @@ The gates fail closed. A failure is never a silent pass:
   the tree, prints `FAIL: cannot resolve merge-base (origin/main unfetched or
   stale) with an in-tree baseline present; fetch origin/main or pass
   --base-ref` and exits 1.
+- A `pyproject.toml` that is malformed or cannot be read: `oo --check` exits 2
+  naming the file and the cause; `coupling`, `suppressions` and `layers`
+  report it in their own `FAIL:` line and exit 1. A Python source file that
+  does not parse keeps its existing exit (`design` exits 2, the others 1).
 - A module no layer claims, or a layer that claims no module, fails `--check`
   as unassigned, so a misspelled pattern cannot hide a package.
 - A baseline entry for an edge that no longer exists fails `--check` until

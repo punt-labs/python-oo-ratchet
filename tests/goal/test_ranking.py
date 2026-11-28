@@ -1,0 +1,225 @@
+"""Causes, ids, the ranking order, the accept test and the trade-cap key."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import ClassVar
+
+import pytest
+
+from oo_ratchet.core.domain.causes import Causes, UnknownCauseError
+from oo_ratchet.core.domain.distance import Distance
+from oo_ratchet.core.domain.gaps import Gap
+from oo_ratchet.core.domain.goalspec import GoalConfigError, GoalSpec, Mode
+from oo_ratchet.core.domain.ranking import Ranker
+
+GOLDEN = Path(__file__).with_name("golden_ranking.txt")
+RINGS = {
+    "a.d1": "domain",
+    "a.d2": "domain",
+    "a.d3": "domain",
+    "a.ad": "adapters",
+    "a.app": "application",
+}
+
+
+def gap(
+    rule: str,
+    module: str,
+    symbol: str = "",
+    tier: int = 0,
+    check: str = "layers",
+    detail: str = "",
+) -> Gap:
+    """Return a gap; the check is layers unless ``check`` says otherwise."""
+    return Gap(check, rule, module, symbol, tier, detail)
+
+
+MIXED = (
+    gap("layer-edge", "a.d1", "a.src"),
+    gap("layer-edge", "a.d2", "a.src"),
+    gap("layer-edge", "a.d3", "a.src"),
+    gap("layer-edge", "a.ad", "a.app"),
+    gap("layer-edge", "a.app", "a.ad"),
+    gap("io-edge", "a.d1", "os"),
+    gap("unassigned-module", "a.pkg.x"),
+    gap("unassigned-module", "a.pkg.y"),
+    gap("unmatched-layer", "ghost"),
+    gap("size-cap", "a.big", check="design", tier=0),
+    gap("thick-entry", "a.cli", check="design", tier=1),
+    gap("primitive-params", "a.p", check="design", tier=1),
+    gap("primitive-params", "a.q", check="design", tier=1),
+    gap("complexity", "src/a/p.py", check="oo", tier=2),
+)
+MODES = {
+    "layers": Mode.ENFORCE,
+    "design": Mode.ENFORCE,
+    "oo": Mode.ADVISE,
+}
+
+
+def render(gaps: tuple[Gap, ...], modes: dict[str, Mode]) -> str:
+    """Return the ranking as ``id tier clears modules`` lines."""
+    ranking = Ranker(modes).rank(Causes(RINGS).group(gaps))
+    return "".join(
+        f"{c.id} tier={c.tier} clears={c.clears} modules={c.modules}\n"
+        for c in ranking.causes
+    )
+
+
+def test_ranking_golden() -> None:
+    assert render(MIXED, MODES) == GOLDEN.read_text()
+
+
+def test_ranking_is_independent_of_the_order_gaps_arrive_in() -> None:
+    assert render(tuple(reversed(MIXED)), MODES) == render(MIXED, MODES)
+
+
+class TestIds:
+    def test_edge_cause_groups_by_source_ring_and_target_module(self) -> None:
+        causes = Causes(RINGS).group(MIXED[:3])
+        assert [c.id for c in causes] == ["layers:edge:domain:a.src"]
+        assert causes[0].clears == 3
+        assert causes[0].modules == 3
+
+    def test_unmatched_layer_id_names_the_layer(self) -> None:
+        cause = Causes(RINGS).group((gap("unmatched-layer", "ghost"),))[0]
+        assert cause.id == "layers:layer:ghost"
+
+    def test_io_and_unassigned_ids(self) -> None:
+        ids = [c.id for c in Causes(RINGS).group(MIXED[5:8])]
+        assert ids == ["layers:io:a.d1", "layers:unassigned:a.pkg"]
+
+    def test_id_ignores_line_detail(self) -> None:
+        one = Causes(RINGS).id_of(gap("layer-edge", "a.d1", "a.src", detail="l.3"))
+        two = Causes(RINGS).id_of(gap("layer-edge", "a.d1", "a.src", detail="l.99"))
+        assert one == two
+
+    def test_data_clump_id_is_the_hash_of_the_shared_names(self) -> None:
+        a = gap("data-clump", "a.m", check="design", tier=1, detail="x, y")
+        b = gap("data-clump", "a.n", check="design", tier=1, detail="x, y")
+        c = gap("data-clump", "a.m", check="design", tier=1, detail="x, z")
+        causes = Causes(RINGS).group((a, b, c))
+        assert len(causes) == 2
+        assert causes[0].id.startswith("design:data-clump:")
+        assert len(causes[0].id.rsplit(":", 1)[1]) == 8
+
+    @pytest.mark.parametrize(
+        ("cause_id", "check"),
+        [
+            ("layers:edge:domain:a.src", "layers"),
+            ("layers:layer:ghost", "layers"),
+            ("design:size-cap:a.big", "design"),
+            ("oo:src/a.py", "oo"),
+        ],
+    )
+    def test_well_formed_ids_name_their_check(self, cause_id: str, check: str) -> None:
+        assert Causes({}).check_of(cause_id) == check
+
+    @pytest.mark.parametrize(
+        "cause_id",
+        ["", "x", "layers", "layers:", "layers:edge:domain", "layers:zzz:a", "no:a"],
+    )
+    def test_malformed_ids_are_unknown(self, cause_id: str) -> None:
+        with pytest.raises(UnknownCauseError):
+            Causes({}).check_of(cause_id)
+
+
+class TestRankingKey:
+    def _order(self, gaps: tuple[Gap, ...], modes: dict[str, Mode]) -> list[str]:
+        return [c.id for c in Ranker(modes).rank(Causes(RINGS).group(gaps)).causes]
+
+    def test_enforced_checks_come_before_advisory_ones_whatever_the_tier(self) -> None:
+        gaps = (
+            gap("layer-edge", "a.d1", "a.x", tier=2),
+            gap("size-cap", "a.big", check="design", tier=0),
+        )
+        modes = {"layers": Mode.ENFORCE, "design": Mode.ADVISE}
+        assert self._order(gaps, modes)[0] == "layers:edge:domain:a.x"
+
+    def test_lower_tier_comes_first(self) -> None:
+        gaps = (
+            gap("thick-entry", "a.cli", check="design", tier=1),
+            gap("size-cap", "a.big", check="design", tier=0),
+        )
+        assert self._order(gaps, {})[0] == "design:size-cap:a.big"
+
+    def test_more_gaps_cleared_comes_first(self) -> None:
+        gaps = (
+            gap("layer-edge", "a.ad", "a.app"),
+            gap("layer-edge", "a.d1", "a.src"),
+            gap("layer-edge", "a.d2", "a.src"),
+        )
+        assert self._order(gaps, {})[0] == "layers:edge:domain:a.src"
+
+    def test_fewer_modules_comes_first_at_equal_clears(self) -> None:
+        one = (gap("io-edge", "a.d1", "os"), gap("io-edge", "a.d1", "sys"))
+        two = (gap("layer-edge", "a.d1", "a.s"), gap("layer-edge", "a.d2", "a.s"))
+        assert self._order((*two, *one), {})[0] == "layers:io:a.d1"
+
+    def test_id_breaks_the_last_tie(self) -> None:
+        gaps = (gap("layer-edge", "a.ad", "a.zed"), gap("layer-edge", "a.ad", "a.app"))
+        assert self._order(gaps, {}) == [
+            "layers:edge:adapters:a.app",
+            "layers:edge:adapters:a.zed",
+        ]
+
+
+def distance(*tiers: int) -> Distance:
+    """Return a distance with one distinct gap per entry, at that tier."""
+    return Distance(tuple(gap("r", f"m{i}", tier=t) for i, t in enumerate(tiers)))
+
+
+class TestImproves:
+    def test_a_lower_top_tier_total_with_no_new_gaps_improves(self) -> None:
+        before = Distance((gap("r", "a", tier=0), gap("r", "b", tier=1)))
+        after = Distance((gap("r", "b", tier=1),))
+        assert after.improves(before, trade_cap=0)
+
+    def test_no_change_is_not_an_improvement(self) -> None:
+        assert not distance(0, 1).improves(distance(0, 1), trade_cap=5)
+
+    def test_a_higher_total_at_the_first_changed_tier_is_a_regression(self) -> None:
+        assert not distance(0, 0, 1).improves(distance(0, 1), trade_cap=5)
+
+    def test_trading_a_big_problem_for_small_ones_stops_at_the_cap(self) -> None:
+        before = Distance((gap("r", "big", tier=0),))
+        after = Distance(tuple(gap("r", f"s{i}", tier=1) for i in range(5)))
+        assert after.improves(before, trade_cap=5)
+        assert not after.improves(before, trade_cap=4)
+
+    def test_cap_zero_forbids_trades(self) -> None:
+        before = Distance((gap("r", "big", tier=0),))
+        after = Distance((gap("r", "s", tier=1),))
+        assert not after.improves(before, trade_cap=0)
+
+    def test_the_reverse_trade_is_never_an_improvement(self) -> None:
+        before = Distance((gap("r", "s", tier=1),))
+        after = Distance((gap("r", "big", tier=0),))
+        assert not after.improves(before, trade_cap=99)
+
+    def test_a_new_gap_at_a_higher_tier_than_the_change_is_not_a_trade(self) -> None:
+        before = Distance((gap("r", "a", tier=1), gap("r", "b", tier=1)))
+        after = Distance((gap("r", "a", tier=1), gap("r", "new", tier=0)))
+        assert not after.improves(before, trade_cap=9)
+
+    def test_an_unchanged_gap_is_not_an_added_gap(self) -> None:
+        before = Distance((gap("r", "big", tier=0), gap("r", "keep", tier=1)))
+        after = Distance((gap("r", "keep", tier=1),))
+        assert after.improves(before, trade_cap=0)
+
+
+class TestTradeCapKey:
+    LAYERS: ClassVar[dict[str, object]] = {"layers": {"allow": 0}}
+
+    def test_default_is_5(self) -> None:
+        assert GoalSpec.from_table(dict(self.LAYERS)).trade_cap == 5
+
+    def test_the_key_sets_it_and_is_not_mistaken_for_a_check(self) -> None:
+        spec = GoalSpec.from_table({**self.LAYERS, "trade-cap": 0})
+        assert spec.trade_cap == 0
+
+    @pytest.mark.parametrize("bad", [-1, "3", True, 1.5])
+    def test_bad_values_are_config_errors(self, bad: object) -> None:
+        with pytest.raises(GoalConfigError, match="trade-cap"):
+            GoalSpec.from_table({**self.LAYERS, "trade-cap": bad})

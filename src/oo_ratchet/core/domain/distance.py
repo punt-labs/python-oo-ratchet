@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections import Counter
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from .gaps import Gap
 from .goalspec import Mode, Target
@@ -25,6 +27,31 @@ class Distance:
         """Return the gap count of each tier, zero included."""
         return {tier: sum(1 for g in self.gaps if g.tier == tier) for tier in TIERS}
 
+    def improves(self, before: Distance, trade_cap: int) -> bool:
+        """Return whether this distance is an improvement on ``before``.
+
+        Work from the large structure down: the first tier whose total changed
+        must have gone down. The gaps this distance added at lower tiers than
+        that one (new keys, repeats counted) may not exceed ``trade_cap``. When
+        no tier's total changed, it is not an improvement.
+        """
+        moved = self._first_change(before)
+        if moved is None or self.tier_totals()[moved] > before.tier_totals()[moved]:
+            return False
+        return self._added_below(before, moved) <= trade_cap
+
+    def _first_change(self, before: Distance) -> int | None:
+        now, was = self.tier_totals(), before.tier_totals()
+        return next((t for t in TIERS if now[t] != was[t]), None)
+
+    def _added_below(self, before: Distance, tier: int) -> int:
+        """Return how many new gaps sit at a lower priority than ``tier``."""
+        added = self._keyed() - before._keyed()
+        return sum(n for (_, t), n in added.items() if t > tier)
+
+    def _keyed(self) -> Counter[tuple[tuple[str, str, str, str], int]]:
+        return Counter((g.key, g.tier) for g in self.gaps)
+
 
 @dataclass(frozen=True, slots=True)
 class Standing:
@@ -33,6 +60,7 @@ class Standing:
     check: str
     target: Target
     distance: Distance
+    rings: Mapping[str, str] = field(default_factory=dict, compare=False)
 
     @property
     def met(self) -> bool:

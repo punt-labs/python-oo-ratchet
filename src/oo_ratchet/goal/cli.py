@@ -6,11 +6,18 @@ import logging
 import sys
 from typing import Self
 
+from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
-from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.goalspec import GoalConfigError
-from oo_ratchet.gate_options import GateCommand, GateOptions, GateSpec, Report
+from oo_ratchet.gate_options import (
+    Flag,
+    GateCommand,
+    GateOptions,
+    GateSpec,
+    Kind,
+    Report,
+)
 from oo_ratchet.layers.failures import FAILURES
 from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.source_set import SourceSelection
@@ -19,7 +26,10 @@ from .gateinput import LayersGauge
 
 logger = logging.getLogger(__name__)
 
-USAGE = "usage: oo-ratchet goal show [SRC ...] [--namespace NS]"
+USAGE = (
+    "usage: oo-ratchet goal show [SRC ...] [--namespace NS] "
+    "[--next N | --all | --cause ID]"
+)
 VERBS = ("show",)
 UNANSWERABLE: tuple[type[Exception], ...] = (*FAILURES, GoalConfigError)
 
@@ -27,7 +37,11 @@ SPEC = GateSpec(
     prog="oo-ratchet goal show",
     description="how far the package is from the goal declared in pyproject.toml",
     actions=(),
-    modifiers=(),
+    modifiers=(
+        Flag("--next", Kind.COUNT, "how many fixes to list (default 3)", "N"),
+        Flag("--all", Kind.SWITCH, "list every cause"),
+        Flag("--cause", Kind.OPTIONAL, "status and advice for one cause", "ID"),
+    ),
 )
 
 
@@ -61,7 +75,8 @@ class GoalRun:
         spec = GoalSettings(pyproject).spec()
         check = GoalCheck(spec.layers, LayersGauge(LayerScan(selection), selection))
         standing = check.standing()
-        return GoalView(standing).lines(), standing.exit_code
+        request = FixRequest(self._opts.next, self._opts.all, self._opts.cause)
+        return GoalAnswer(standing, spec.trade_cap, request).report()
 
 
 class _GoalCommand:

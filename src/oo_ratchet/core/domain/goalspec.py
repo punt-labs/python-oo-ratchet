@@ -58,7 +58,9 @@ class GoalSpec:
     """The declared target. Only the ``layers`` check is supported so far."""
 
     layers: Target
+    trade_cap: int = 5
 
+    SETTINGS = frozenset({"mode", "trade-cap"})
     SUPPORTED = frozenset({"layers"})
     PLANNED = frozenset(
         {"design", "design-advisory", "oo", "coupling", "suppressions", "llm"}
@@ -68,13 +70,23 @@ class GoalSpec:
     def from_table(cls, table: dict[str, object]) -> Self:
         """Validate a parsed ``[tool.oo-ratchet.goal]`` table."""
         mode = Mode.parse(table.get("mode", "advise"), "[tool.oo-ratchet.goal]")
-        checks = {name: raw for name, raw in table.items() if name != "mode"}
+        checks = {name: raw for name, raw in table.items() if name not in cls.SETTINGS}
         for name in checks:
             cls._require_supported(name)
         if "layers" not in checks:
             msg = "no [tool.oo-ratchet.goal.layers] table: declare the layers target"
             raise GoalConfigError(msg)
-        return cls(layers=Target.from_table("layers", checks["layers"], mode))
+        return cls(
+            layers=Target.from_table("layers", checks["layers"], mode),
+            trade_cap=cls._trade_cap(table.get("trade-cap", 5)),
+        )
+
+    @staticmethod
+    def _trade_cap(raw: object) -> int:
+        if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
+            msg = f"[tool.oo-ratchet.goal]: trade-cap must be 0 or more, not {raw!r}"
+            raise GoalConfigError(msg)
+        return raw
 
     @classmethod
     def _require_supported(cls, name: str) -> None:

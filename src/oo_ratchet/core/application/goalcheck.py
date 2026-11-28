@@ -23,6 +23,10 @@ class Gauge(Protocol):
         """Return every gap the check finds."""
         ...
 
+    def rings(self) -> dict[str, str]:
+        """Return the layer of each module the check knows one for."""
+        ...
+
 
 class GoalCheck:
     """One declared target and the gauge that measures it."""
@@ -39,4 +43,5 @@ class GoalCheck:
     def standing(self) -> Standing:
         """Measure the tree and return where the target stands."""
         distance = Distance(tuple(self._gauge.gaps()))
-        return Standing(self._gauge.check, self._target, distance)
+        rings = self._gauge.rings()
+        return Standing(self._gauge.check, self._target, distance, rings)

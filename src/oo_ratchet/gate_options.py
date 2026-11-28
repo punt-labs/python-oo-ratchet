@@ -23,6 +23,7 @@ class Kind(Enum):
     SWITCH = "switch"
     TEXT = "text"
     OPTIONAL = "optional"
+    COUNT = "count"
     PATHS = "paths"
 
 
@@ -36,6 +37,7 @@ _READERS: dict[Kind, Callable[[Any], Any]] = {
     Kind.SWITCH: bool,
     Kind.TEXT: lambda raw: raw or "",
     Kind.OPTIONAL: lambda raw: raw,
+    Kind.COUNT: lambda raw: raw,
     Kind.PATHS: _read_paths,
 }
 
@@ -60,6 +62,8 @@ class Flag:
             return {"action": "store_true", "help": self.help}
         if self.kind is Kind.TEXT:
             return {"default": "", "help": self.help}
+        if self.kind is Kind.COUNT:
+            return {"type": int, "metavar": self.metavar, "help": self.help}
         return {"metavar": self.metavar, "help": self.help}
 
     def read(self, ns: argparse.Namespace) -> Any:
@@ -135,6 +139,9 @@ class GateOptions:
     allow_ci_write: bool = False
     allow_config_change: bool = False
     source: str | None = None
+    next: int | None = None
+    cause: str | None = None
+    all: bool = False
 
     @property
     def anchor(self) -> Path:

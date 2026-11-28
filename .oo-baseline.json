@@ -175,6 +175,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/adapters/goalfixes.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.27,
+    "max_complexity": 4.0,
+    "avg_complexity": 2.27,
+    "module_size": 117.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/adapters/goalsettings.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 0.5,
@@ -467,10 +477,20 @@
   },
   "src/oo_ratchet/core/application/goalcheck.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.5,
+    "avg_params": 0.4,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 23.0,
+    "module_size": 26.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/core/application/goalplanner.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.33,
+    "max_complexity": 4.0,
+    "avg_complexity": 2.33,
+    "module_size": 32.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -615,6 +635,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/domain/causes.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 0.6,
+    "max_complexity": 5.0,
+    "avg_complexity": 2.3,
+    "module_size": 70.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/domain/changes.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 0.5,
@@ -657,10 +687,10 @@
   },
   "src/oo_ratchet/core/domain/distance.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.0,
+    "avg_params": 0.56,
     "max_complexity": 4.0,
-    "avg_complexity": 2.0,
-    "module_size": 27.0,
+    "avg_complexity": 2.33,
+    "module_size": 43.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -737,10 +767,10 @@
   },
   "src/oo_ratchet/core/domain/goalspec.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.75,
+    "avg_params": 1.6,
     "max_complexity": 7.0,
-    "avg_complexity": 4.75,
-    "module_size": 59.0,
+    "avg_complexity": 4.6,
+    "module_size": 70.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -905,6 +935,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/domain/ranking.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.0,
+    "max_complexity": 3.0,
+    "avg_complexity": 1.5,
+    "module_size": 20.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/domain/receiver_bindings.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 0.71,
@@ -921,6 +961,16 @@
     "max_complexity": 5.0,
     "avg_complexity": 4.25,
     "module_size": 46.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/core/domain/remedies.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.0,
+    "max_complexity": 9.0,
+    "avg_complexity": 5.0,
+    "module_size": 53.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1538,8 +1588,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 0.93,
     "max_complexity": 4.0,
-    "avg_complexity": 2.21,
-    "module_size": 151.0,
+    "avg_complexity": 2.29,
+    "module_size": 158.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1569,17 +1619,17 @@
     "avg_params": 0.43,
     "max_complexity": 4.0,
     "avg_complexity": 2.14,
-    "module_size": 71.0,
+    "module_size": 86.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/goal/gateinput.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.22,
+    "avg_params": 0.2,
     "max_complexity": 3.0,
-    "avg_complexity": 1.78,
-    "module_size": 68.0,
+    "avg_complexity": 1.9,
+    "module_size": 70.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

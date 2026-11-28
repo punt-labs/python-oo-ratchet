@@ -41,6 +41,10 @@ class LayersGauge:
             *self._empty(),
         )
 
+    def rings(self) -> dict[str, str]:
+        """Return the layer of each module a layer claims."""
+        return {m: r for m, r in self._scan.rings().items() if r is not None}
+
     def _edges(self) -> tuple[Gap, ...]:
         io = self._scan.io_edges
         return tuple(

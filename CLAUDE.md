@@ -22,8 +22,8 @@ quality got worse:
   (entry/adapters/application/domain) is `[tool.oo-ratchet.layers]` in
   `pyproject.toml`; `make check-layers` runs the gate.
 - `design`: advisory; findings exit 0, bad input exits 2. `--base-ref REF`
-  scans the base commit and reports only findings the change adds; with `--enforce` an added finding
-  of a gate-capable rule exits 1. `make check-design` runs it on this package.
+  compares findings at the merge base of REF and HEAD with the working tree;
+  with `--enforce` an added finding of a gate-capable rule exits 1. `make check-design` runs it on this package.
   No state files.
 
 All state files live at the repository root.

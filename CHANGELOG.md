@@ -5,12 +5,13 @@
 ### Changed
 
 - `design --shadow-check REF` is now `design --base-ref REF`, the spelling the
-  other gates use. It scans the base commit and reports only findings the
-  change adds. `--shadow-check` is removed: it exits 2 as an unrecognized
-  argument. `--enforce` needs `--base-ref`, and the text report heading reads
-  `(base-ref; advisory)`. vox, quarry, lux and z-spec call the old flag in
-  their Makefiles and CI; each changes `DESIGN_BASE` (or the flag) when it
-  bumps to this version.
+  other gates use. It compares findings at the merge base of REF and HEAD with
+  the working tree, and with `--enforce` only an added finding fails.
+  `--shadow-check` is removed: it exits 2 as an unrecognized argument.
+  `--enforce` needs `--base-ref`, and the text report heading reads
+  `(base-ref; advisory)`. punt-kit, vox, quarry, lux and z-spec call the old
+  flag in their Makefiles, tools and CI; each changes `DESIGN_BASE` (or the
+  flag) when it bumps to this version.
 
 ### Added
 

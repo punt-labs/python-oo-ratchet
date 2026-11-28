@@ -65,7 +65,7 @@ Cells are true/sampled. Finding counts per repository (vox, quarry, lux, z-spec)
 
 "Gate" means: `oo-ratchet design --base-ref REF --enforce` exits 1 when the
 comparison against the merge base adds a finding of a gate-capable rule. It is
-off by default; without `--enforce` the `--base-ref` check (which scans the base commit and reports only findings the change adds) exits 0 as before. The
+off by default; without `--enforce` the `--base-ref` check (which compares findings at the merge base with the working tree) exits 0 as before. The
 gate-capable list is `Rules.GATE_CAPABLE` in `src/oo_ratchet/core/domain/findings.py`:
 
 - `layer-import`, `unlayered-module`, `thick-entry`, `size-cap`: 100%, every

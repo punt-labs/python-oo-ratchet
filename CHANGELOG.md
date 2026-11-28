@@ -15,6 +15,14 @@
 
 ### Added
 
+- `mode = "advise"` or `"enforce"` under `[tool.oo-ratchet.oo]`,
+  `[tool.oo-ratchet.coupling]`, `[tool.oo-ratchet.suppressions]` and
+  `[tool.oo-ratchet.layers]`. In advise mode `--check` prints its report and
+  exits 0 even when it would fail, and ends the report with
+  `advise mode: exit 0; enforce mode would exit 1`. The default is `enforce`,
+  today's behavior, so no exit code moves until a repository sets `advise`.
+  Writes are not softened. Any other value exits 2 before the gate runs.
+  `design` is unchanged: it advises unless run with `--enforce`.
 - `telemetry = false` under `[tool.oo-ratchet]` turns usage capture off for a
   project. Retention stays the machine-wide 90-day default; the store is shared
   by every repository, so no project setting changes it. The environment switches `PUNT_TELEMETRY=off` and

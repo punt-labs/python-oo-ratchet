@@ -120,6 +120,26 @@ the strict defaults apply. An unknown key inside a table is an error, not
 ignored: a typo such as `bogus = 1` under the coupling table prints
 `FAIL: unknown [tool.oo-ratchet.coupling] keys: ['bogus']` and exits 1.
 
+### Mode Setting
+
+Each of the four baseline gates (`oo`, `coupling`, `suppressions`, `layers`)
+takes a `mode` in its own table, `advise` or `enforce`. With none, the mode is
+`enforce`, which is how the gates have always worked.
+
+```toml
+[tool.oo-ratchet.suppressions]
+mode = "advise"
+```
+
+In `advise` mode `--check` prints the same report and exits 0 even when the
+gate would fail. The report ends with
+`advise mode: exit 0; enforce mode would exit 1`. Writes (`--update`,
+`--relax`, `--rebaseline`) are not softened: a refused write still exits 1.
+Any other value, such as `mode = "warn"`, prints an error naming the value
+and exits 2 without running the gate. The `layers` mode sits in the same
+`[tool.oo-ratchet.layers]` table as the rings; it is not a ring. `design`
+has no `mode`: it advises unless run with `--enforce`.
+
 ### Coupling Settings
 
 ```toml

@@ -8,7 +8,7 @@ from oo_ratchet.core.adapters.edgegate import EdgeGate
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
 from oo_ratchet.core.domain.exits import Outcome
-from oo_ratchet.gate_options import (
+from oo_ratchet.gate_command import (
     Flag,
     GateCommand,
     GateOptions,
@@ -26,6 +26,7 @@ from .suggest import Suggestion
 
 SPEC = GateSpec(
     prog="oo-ratchet layers",
+    name="layers",
     description="package layer contract: imports only point down the layers",
     actions=(
         Flag("--check", Kind.SWITCH, "ratchet check"),

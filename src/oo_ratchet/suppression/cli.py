@@ -8,7 +8,7 @@ from oo_ratchet.core.adapters.outcomelog import OutcomeLog
 from oo_ratchet.core.adapters.tallygate import GateFiles, TallyGate
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.tallies import Tally
-from oo_ratchet.gate_options import (
+from oo_ratchet.gate_command import (
     Flag,
     GateCommand,
     GateOptions,
@@ -30,6 +30,7 @@ _FILES = GateFiles(
 
 SPEC = GateSpec(
     prog="oo-ratchet suppressions",
+    name="suppressions",
     description="count lint/type suppressions and enforce a ratchet",
     actions=(
         Flag("--check", Kind.SWITCH, "ratchet check"),

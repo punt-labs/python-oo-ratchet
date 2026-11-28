@@ -191,3 +191,8 @@ domain = [
   "oo_ratchet.suppression",
   "oo_ratchet.suppression.*",
 ]
+
+# The target "oo-ratchet goal show" measures: the layers check may have no gaps.
+[tool.oo-ratchet.goal.layers]
+mode = "enforce"
+allow = 0

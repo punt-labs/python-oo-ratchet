@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Self
 
 import pytest
@@ -46,11 +47,11 @@ class DesignRunner:
         """Write the pyproject with ``goal_toml`` appended."""
         self._repo.write("pyproject.toml", PYPROJECT + "\n" + goal_toml)
 
-    def show(self, src: Path | None = None) -> tuple[int, str, str]:
+    def show(self, *args: str, src: Path | None = None) -> tuple[int, str, str]:
         """Return the exit code, stdout and stderr of ``goal show``."""
         self._out.readouterr()
         where = src or self._repo.root / "src" / "app"
-        code = dispatch(["goal", "show", str(where)])
+        code = dispatch(["goal", "show", str(where), *args])
         captured = self._out.readouterr()
         return code, captured.out, captured.err
 
@@ -225,3 +226,52 @@ class TestBadDesignConfig:
         code, _, err = goal.show()
         assert code == 2
         assert "rules" in err
+
+
+class TestJson:
+    def test_targets_carry_count_and_excess_and_distance_uses_excess(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target(
+            "[tool.oo-ratchet.goal.design]\nallow = 1\n"
+            "[tool.oo-ratchet.goal.design-advisory]\nallow = 0\n" + LAYERS
+        )
+        code, out, _ = goal.show("--json")
+        body = json.loads(out)
+        assert code == 0
+        assert body["met"] is False
+        assert body["distance"] == {"total": 1, "tiers": {"0": 0, "1": 1, "2": 0}}
+        rows = {t["check"]: t for t in body["targets"]}
+        assert rows["design"] == {
+            "check": "design",
+            "mode": "advise",
+            "allow": 1,
+            "count": 1,
+            "excess": 0,
+            "met": True,
+        }
+        assert rows["design-advisory"]["count"] == 1
+        assert rows["design-advisory"]["excess"] == 1
+        assert rows["design-advisory"]["mode"] == "advise"
+        assert rows["layers"]["met"] is True
+
+    def test_enforced_design_exits_1_and_advisory_never_does(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target('[tool.oo-ratchet.goal.design]\nmode = "enforce"\n' + ADVISORY)
+        code, out, _ = goal.show("--json")
+        assert code == 1
+        assert {t["check"]: t["mode"] for t in json.loads(out)["targets"]} == {
+            "design": "enforce",
+            "design-advisory": "advise",
+        }
+
+    def test_bad_design_config_is_an_error_object_and_exit_2(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target('[tool.oo-ratchet.goal.design-advisory]\nmode = "enforce"\n')
+        code, out, _ = goal.show("--json")
+        body = json.loads(out)
+        assert code == 2
+        assert list(body) == ["error"]
+        assert "design-advisory" in body["error"]

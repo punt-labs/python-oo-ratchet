@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
+from itertools import takewhile
 from typing import Self
 
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
@@ -11,7 +13,14 @@ from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.core.domain.standings import Standings
-from oo_ratchet.gate_options import GateCommand, GateOptions, GateSpec, Report
+from oo_ratchet.gate_options import (
+    Flag,
+    GateCommand,
+    GateOptions,
+    GateSpec,
+    Kind,
+    Report,
+)
 from oo_ratchet.layers.failures import FAILURES
 from oo_ratchet.source_set import SourceSelection
 
@@ -19,7 +28,7 @@ from .gateinput import GaugeSet, UnscannableSourceError
 
 logger = logging.getLogger(__name__)
 
-USAGE = "usage: oo-ratchet goal show [SRC ...] [--namespace NS]"
+USAGE = "usage: oo-ratchet goal show [SRC ...] [--namespace NS] [--json]"
 VERBS = ("show",)
 UNANSWERABLE: tuple[type[Exception], ...] = (
     *FAILURES,
@@ -31,7 +40,7 @@ SPEC = GateSpec(
     prog="oo-ratchet goal show",
     description="how far the package is from the goal declared in pyproject.toml",
     actions=(),
-    modifiers=(),
+    modifiers=(Flag("--json", Kind.SWITCH, "emit one JSON object"),),
 )
 
 
@@ -65,7 +74,9 @@ class GoalRun:
         spec = GoalSettings(pyproject).spec()
         checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]
         standings = Standings(tuple(c.standing() for c in checks))
-        return GoalView(standings).lines(), standings.exit_code
+        view = GoalView(standings)
+        lines = [view.json_text()] if self._opts.json else view.lines()
+        return lines, standings.exit_code
 
 
 class _GoalCommand:
@@ -94,21 +105,50 @@ class _GoalCommand:
             return 0
         if self._args[:1] not in [[verb] for verb in VERBS]:
             sys.stderr.write(f"oo-ratchet goal: expected a verb\n{USAGE}\n")
+            self._refuse_json(self._args, "expected a verb: show")
             return 2
-        return self._guarded()
+        return self._parsed()
+
+    def _parsed(self) -> int:
+        try:
+            return self._guarded()
+        except SystemExit as exc:
+            # argparse exits 2 on a bad command line; --help exits 0 and is left alone.
+            if exc.code not in (0, None):
+                self._refuse_json(self._args, "invalid arguments; see stderr")
+            raise
 
     def _guarded(self) -> int:
         try:
             return GateCommand(SPEC, GoalRun).main(self._args[1:])
         except GoalInputError as exc:
             sys.stderr.write(f"oo-ratchet goal: {exc}\n")
+            self._refuse_json(self._args, str(exc))
             return 2
         except Exception as exc:
             # The traceback goes to the log file only (INFO is below the
             # stderr echo level, WARNING); the ERROR record carries the message.
             logger.info("goal show traceback", exc_info=True)
             logger.error("goal show failed unexpectedly: %s", exc)
+            self._refuse_json(self._args, str(exc))
             return 2
+
+    @staticmethod
+    def _refuse_json(args: list[str], message: str) -> None:
+        """Under --json, also say why there is no answer as one error object."""
+        if _GoalCommand._json_requested(args):
+            sys.stdout.write(json.dumps({"error": message}) + "\n")
+
+    @staticmethod
+    def _json_requested(args: list[str]) -> bool:
+        """Return whether a token asks for JSON: ``--json`` or an argparse prefix.
+
+        Matching tokens by hand never raises, unlike a second parser, which
+        exits on ``--json=bad`` and would hide a valid ``--json`` beside it.
+        ``--json=bad`` alone is not a request: it carries a value.
+        """
+        flags = takewhile(lambda arg: arg != "--", args)  # after "--" are paths
+        return any(len(a) >= 3 and "--json".startswith(a) for a in flags)
 
 
 def main(argv: list[str] | None = None) -> int:

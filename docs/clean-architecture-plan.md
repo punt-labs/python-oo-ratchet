@@ -217,7 +217,7 @@ named after an existing ring pattern (`audit`, `baseline`, `report`, `cli`).
   does not already carry, with verdict `relaxed` or `rebaseline-files`, matched
   by a key that ignores key order.
 - **Path spellings** for `RebaselineFiles` are normalised by
-  `SourceReader.key`, implemented by `SourceTree`.
+  `SourceReader.key`, implemented by `ScoredTree`.
 - **One `GitRepo` adapter** (`core/adapters/gitrepo.py`) is built from the two
   file names of a gate. It reads the baseline and audit blobs through
   `BaselineFormat` and `AuditFormat`.

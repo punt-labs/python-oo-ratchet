@@ -100,6 +100,10 @@ class ClassShape:
         """Return the names of every method the class body defines."""
         return [m.name for m in self._methods]
 
+    @staticmethod
+    def _slot_names(node: ast.ClassDef) -> set[str]:
+        return ValueWrapper._slot_names(node) or set()
+
     def public_methods(self) -> list[str]:
         """Return public method names (``__call__`` counts; properties do not)."""
         return [

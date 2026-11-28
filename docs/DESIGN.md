@@ -146,10 +146,12 @@ domain and unlayered modules remain eligible:
 - `feature-envy` (D2): a function reads at least three distinct attributes of
   one explicitly typed project-class parameter; in methods that must exceed
   the number read on `self`. `from_*` classmethods are exempt. A parameter
-  whose annotation resolves to a project class that is a `Protocol` or `ABC`
-  (or declares an `@abstractmethod`) is skipped: behavior cannot move onto an
-  interface, since every implementation would have to carry it. Concrete
-  classes are still reported. `feature-envy` stays advisory; it is not
+  whose annotation resolves to a project class that is a `typing.Protocol`
+  (or `typing_extensions.Protocol`) class, or an `abc.ABC` class declaring an
+  `@abstractmethod`, is skipped: behavior cannot move onto an interface, since
+  every implementation would have to carry it. Bases are resolved through the
+  module's imports, so a `Protocol` from `asyncio` or Twisted, an ABC with no
+  abstract method, and every other concrete class are still reported. `feature-envy` stays advisory; it is not
   gate-capable, so `--enforce` never fails on it.
 - `data-clump` (D3): at least four field/parameter names are shared by at least
   three class/signature owners. Names occurring in fewer than three owners are

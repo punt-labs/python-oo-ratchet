@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import ast
 from collections import Counter
-from typing import Self
+from typing import ClassVar, Self
 
 from .modules import Module
 from .project_types import ProjectTypes
@@ -13,6 +13,9 @@ from .receiver_bindings import ReceiverBindings
 
 class ProtocolImports:
     """Match import spellings, never evaluate assignments or local scopes."""
+
+    _MARKER: ClassVar[str] = "Protocol"
+    _MODULES: ClassVar[frozenset[str]] = frozenset({"typing", "typing_extensions"})
 
     _module: Module
 
@@ -38,24 +41,24 @@ class ProtocolImports:
             return cls._modules(node)
         return cls._members(node)
 
-    @staticmethod
-    def _modules(node: ast.Import) -> list[tuple[str, str]]:
+    @classmethod
+    def _modules(cls, node: ast.Import) -> list[tuple[str, str]]:
         return [
-            (a.asname or a.name, f"{a.asname or a.name}.Protocol")
+            (a.asname or a.name, f"{a.asname or a.name}.{cls._MARKER}")
             for a in node.names
-            if a.name in {"typing", "typing_extensions"}
+            if a.name in cls._MODULES
         ]
 
-    @staticmethod
-    def _members(node: ast.AST) -> list[tuple[str, str]]:
+    @classmethod
+    def _members(cls, node: ast.AST) -> list[tuple[str, str]]:
         if (
             not isinstance(node, ast.ImportFrom)
             or node.level
-            or node.module not in {"typing", "typing_extensions"}
+            or node.module not in cls._MODULES
         ):
             return []
         return [
             (a.asname or a.name, a.asname or a.name)
             for a in node.names
-            if a.name == "Protocol"
+            if a.name == cls._MARKER
         ]

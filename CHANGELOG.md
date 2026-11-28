@@ -16,9 +16,11 @@
 ### Fixed
 
 - `feature-envy` no longer reports a function whose envied parameter is typed
-  as a `Protocol` or `ABC` (or a class declaring an `@abstractmethod`) defined
-  in the project: behavior cannot move onto an interface. Concrete classes are
-  still reported. The rule stays advisory (not gate-capable). Output formats
+  as a `typing.Protocol` class, or an `abc.ABC` class declaring an
+  `@abstractmethod`, defined in the project: behavior cannot move onto an
+  interface. Bases are resolved through imports, so a `Protocol` from
+  `asyncio` or Twisted and an ABC with no abstract method are still reported,
+  like every concrete class. The rule stays advisory (not gate-capable). Output formats
   are unchanged, but `design --shadow-check` and `--enforce` compare findings
   against the merge base, so adopters will see these findings as removed. On
   this repository, 4 `feature-envy` findings (`BlessBase.load`,

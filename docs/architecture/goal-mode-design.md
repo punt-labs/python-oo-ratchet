@@ -36,9 +36,12 @@ Rulings that bind this design:
   extra, `oo-ratchet[propose]`. DSPy is not used.
 - R8. OpenAI's Decisions API is a second narrow port, used to evaluate results
   and not by the helper at first.
-- R9. The `design` command's `--shadow-check REF` flag is renamed
-  `--base-ref REF`, matching the other gates. `--shadow-check` stays as a
-  deprecated alias for one release, and `--enforce` needs `--base-ref`.
+- R9. The `design` command's `--shadow-check REF` flag is replaced by
+  `--base-ref REF`, matching the other gates. There is no alias and no
+  deprecation period, and `--enforce` needs `--base-ref`.
+- R10. The tools are not public and every adopter is an internal client, so
+  breaking callers costs nothing. The four adopters update their Makefiles and
+  CI in one coordinated change.
 
 Read:
 
@@ -385,6 +388,13 @@ fields join `GateOptions` (`propose`, `guide`, `apply`, `dry_run_prompt`, `all`,
 `cause`, `next`, `summary`, `since` and `judge`), taking it from 21 to 31
 fields.
 
+The block shows the report in its flag form. Under the recommended noun-then-verb
+spelling (open decision 6 and the command glossary) the report is
+`oo-ratchet goal show SRC`, the summary is `goal summary SRC --since SHA`, the
+prompt is `goal guide`, and the helper is `goal propose SRC`. The modifiers
+(`--next`, `--all`, `--cause`, `--json`, `--judge`, `--apply`,
+`--dry-run-prompt`) keep their spelling.
+
 `--judge` is the one entry point of the `Judge` port (Design 8, "Judging
 results"). With `--cause ID` it asks whether the cause's change kept behavior;
 with `--summary` it asks the same of each kept trade in the session. It prints
@@ -500,11 +510,13 @@ and stderr only.
 
 Rejected alternatives.
 
-- `oo-ratchet goal show` and `oo-ratchet goal improve` (noun, verb). The
-  standard prefers noun-verb (CLI-2), but every existing command here is
-  `oo-ratchet <gate>`, and an improve verb would be a command that edits code.
-  The standard also requires Jim to approve the command map (CLI-4); this is
-  open decision 6.
+- `oo-ratchet goal SRC` with actions as flags, matching today's five commands.
+  The standard prefers noun-verb (CLI-2), allows no old spellings as aliases
+  (CLI-3), and requires Jim to approve the command map (CLI-4). Under ruling
+  R10 nothing argues for keeping the flag form; this is open decision 6.
+- An `improve` verb on the tool (`oo-ratchet goal improve`). It would be a
+  command that edits code. Improvement is the agent's work, started by the
+  slash command.
 - Exit 1 for crash and unmet alike. See above.
 - A table as the default text. An agent has to turn a table into a plan; the
   prompt form hands it the plan.
@@ -1206,7 +1218,7 @@ the prompt-form text second).
 
 | Unit | What the user sees | Test first (fails on `main`) |
 |------|--------------------|------------------------------|
-| 1 (60 minutes) | `oo-ratchet goal src/oo_ratchet/` for the `layers` target prints the goal sentence and "Where you are" (how many gaps, or that the target is met) in prompt form and exits 0; on a fixture package with two forbidden imports it exits 0 in advise mode, 1 in enforce mode and 2 on an unknown key or an unexpected exception. | On `main`, `oo-ratchet goal ...` prints `unknown gate 'goal'` and exits 2. The test runs the real entry point `oo_ratchet.__main__.main(["goal", ...])` and a subprocess `uv run oo-ratchet goal`, and compares the text with a golden file. |
+| 1 (60 minutes) | `oo-ratchet goal show src/oo_ratchet/` for the `layers` target prints the goal sentence and "Where you are" (how many gaps, or that the target is met) in prompt form and exits 0; on a fixture package with two forbidden imports it exits 0 in advise mode, 1 in enforce mode and 2 on an unknown key or an unexpected exception. | On `main`, `oo-ratchet goal show ...` prints `unknown gate 'goal'` and exits 2. The test runs the real entry point `oo_ratchet.__main__.main(["goal", "show", ...])` and a subprocess `uv run oo-ratchet goal show`, and compares the text with a golden file. |
 | 1b (parallel, after Unit 1) | `--json`; this repository's `pyproject.toml` gains `[tool.oo-ratchet.goal.layers]`; the ring-classification test of the module names. Until Unit 5, the JSON omits `trade_cap`, `next` and `causes`. | The JSON golden file (without those three keys); the classification test fails on a module name no ring claims. |
 
 Contents of Unit 1: `GoalSpec` (layers table only), `Gap`, `Distance`, the layers
@@ -1439,7 +1451,7 @@ Residual failure modes the design does not close:
 ## Command glossary
 
 This section lists every command oo-ratchet has today and every command this
-design proposes, so the spelling decision (open decision 6) is made against the
+design proposes, so the command map (open decision 6) is approved against the
 whole set. The current commands were read from the tool's own help output at
 version 0.7.0 plus the changes merged since. The tool is run as
 `oo-ratchet <command> SRC [flags]`, where `SRC` is a package directory.
@@ -1456,11 +1468,11 @@ modifier flags.
 | `coupling` | Scores how modules import each other and how cohesive classes are. Regression-only. | `--check` `--update` `--rebaseline` `--threshold` `--relax FILE` `--rebaseline-files PATHS` | `--log` `--json` `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-ci-write` `--source` `--namespace` |
 | `suppressions` | Counts lint and type-ignore comments. The total may not rise. | `--check` `--update` `--rebaseline` `--threshold` `--relax FILE` | `--json` `--justify` `--reason` `--base-ref` `--require-base` `--tripwire` `--allow-ci-write` `--source` `--namespace` |
 | `layers` | Checks that modules import only inward across the architecture's layers, against a baseline that can only shrink. | `--check` `--update` `--suggest` | `--json` `--base-ref` `--require-base` `--tripwire` `--allow-config-change` `--allow-ci-write` `--source` `--namespace` |
-| `design` | Reports design smells. Advisory: findings never fail the run, except with `--enforce`. | none; reports by default | `--json` `--layers FILE` `--base-ref REF` (scans the base commit and reports only findings the change adds) `--shadow-check REF` (deprecated alias of `--base-ref`, kept for one release) `--enforce` (needs `--base-ref`) `--namespace` |
+| `design` | Reports design smells. Advisory: findings never fail the run, except with `--enforce`. | none; reports by default | `--json` `--layers FILE` `--base-ref REF` (scans the base commit and reports only findings the change adds; it replaces the former `--shadow-check REF`) `--enforce` (needs `--base-ref`) `--namespace` |
 
 The `design` command's `--base-ref REF` scans the base commit and reports only
-findings the change adds. `--shadow-check REF` is a deprecated alias of it,
-kept for one release (ruling R9), and behaves as `--base-ref`.
+findings the change adds. It replaces the former `--shadow-check REF`; there is
+no alias (ruling R9).
 
 Flags that appear in several commands mean the same thing in each:
 
@@ -1493,32 +1505,40 @@ Settings and environment, not commands: the goal tables in `pyproject.toml`
 variable (`OPENAI_API_KEY` by default), `OO_RATCHET_LLM_BASE_URL`, and
 `OO_RATCHET_MODEL` for the helper's default model.
 
-### The same commands under the noun-then-verb standard
+### The recommended command map: noun then verb
 
-The team's command-line standard says commands default to
-`<tool> <noun> <verb>`, that each operation has one spelling and old spellings
-are not kept as aliases, and that Jim approves a tool's command map before it
-changes. Exceptions need a recorded reason. oo-ratchet today puts the action in
-a flag. The right-hand column shows the spelling the standard prefers.
+The team's command-line standard says commands are `<tool> <noun> <verb>`, that
+each operation has one spelling and old spellings are not kept as aliases, and
+that Jim approves a tool's command map before it changes. oo-ratchet today puts
+the action in a flag. The recommendation is the standard's spelling for all six
+commands, the five existing ones and `goal`, with no aliases and no exception.
+The right-hand column is the proposed command map.
 
 | Today or proposed | Noun-then-verb |
 |-------------------|----------------|
 | `oo-ratchet oo SRC --check` | `oo-ratchet oo check SRC` |
 | `oo-ratchet oo SRC --update` | `oo-ratchet oo update SRC` |
 | `oo-ratchet oo SRC --relax FILE --justify TEXT` | `oo-ratchet oo relax FILE --justify TEXT` |
+| `oo-ratchet coupling SRC --check` | `oo-ratchet coupling check SRC` |
+| `oo-ratchet coupling SRC --update` | `oo-ratchet coupling update SRC` |
+| `oo-ratchet suppressions SRC --check` | `oo-ratchet suppressions check SRC` |
+| `oo-ratchet suppressions SRC --update` | `oo-ratchet suppressions update SRC` |
+| `oo-ratchet layers SRC --check` | `oo-ratchet layers check SRC` |
+| `oo-ratchet layers SRC --update` | `oo-ratchet layers update SRC` |
 | `oo-ratchet layers SRC --suggest` | `oo-ratchet layers suggest SRC` |
+| `oo-ratchet design SRC` | `oo-ratchet design report SRC` |
 | `oo-ratchet design SRC --base-ref REF` | `oo-ratchet design check SRC --base-ref REF` |
 | `oo-ratchet goal SRC` | `oo-ratchet goal show SRC` |
 | `oo-ratchet goal SRC --summary --since SHA` | `oo-ratchet goal summary SRC --since SHA` |
+| `oo-ratchet goal --guide` | `oo-ratchet goal guide` |
 | `oo-ratchet goal SRC --propose` | `oo-ratchet goal propose SRC` |
 
-The cost of the noun-then-verb spelling is that it breaks every existing
-caller, with no alias to ease the move. The four repositories that adopt
-oo-ratchet (vox, quarry, lux and z-spec) call `oo-ratchet oo ... --check` in
-their Makefiles and CI. The recommendation is to keep today's spelling for the
-existing commands, spell the new one `oo-ratchet goal` to match them, and
-record the exception: oo-ratchet is a single-noun tool whose checks are its
-commands and whose actions are flags.
+The same applies to the other action flags in the current-commands table
+(`--reconcile`, `--rebaseline`, `--threshold`, `--audit-completeness`,
+`--rebaseline-files`): each becomes a verb after the check's name. Flags that
+modify an action keep their spelling. The four repositories that adopt
+oo-ratchet (vox, quarry, lux and z-spec) update their Makefiles and CI in one
+coordinated change (ruling R10).
 
 ## Open decisions
 
@@ -1563,14 +1583,14 @@ decisions become "high".
    (`sources.py:142`, `telemetry_settings.py:6,52`). Cost to reverse: high after
    release.
 
-6. **Command spelling.** Recommend: `oo-ratchet goal` as a sixth gate name,
-   matching every existing command, with `--summary`, `--guide` and `--propose`
-   as actions and the exception recorded (see the command glossary). Alternative:
-   noun-verb (`goal show`, `goal summary`, `goal propose`), which moves the
-   existing five commands too. The CLI standard asks for noun-verb (CLI-2),
-   requires Jim's approval of the command map (CLI-4), and forbids keeping old
-   spellings as aliases (CLI-3), so the move would break the four adopter
-   repositories. Cost to reverse: low before release, a breaking rename after.
+6. **Approve this command map.** Recommend: the noun-then-verb spelling for all
+   six commands, as in the command glossary's recommended map, with no aliases
+   and no recorded exception. The CLI standard asks for noun-verb (CLI-2),
+   forbids old spellings as aliases (CLI-3), and requires Jim's approval of the
+   command map (CLI-4). Ruling R10 removes the cost of breaking callers: the
+   four adopters update their Makefiles and CI in one coordinated change.
+   Alternative: keep today's flag spelling and add `goal` to match, which needs a
+   recorded exception. Cost to reverse: low before release, a rename after.
 
 7. **How `/oo-ratchet:improve` is delivered.** Recommend: an `oo-ratchet` Claude
    Code plugin whose command runs `oo-ratchet goal --guide` and follows it, so

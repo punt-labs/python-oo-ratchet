@@ -15,6 +15,14 @@
 
 ### Fixed
 
+- `feature-envy` no longer reports a function whose envied parameter is typed
+  as a `Protocol` or `ABC` (or a class declaring an `@abstractmethod`) defined
+  in the project: behavior cannot move onto an interface. Concrete classes are
+  still reported. The rule stays advisory (not gate-capable). Output formats
+  are unchanged, but `design --shadow-check` and `--enforce` compare findings
+  against the merge base, so adopters will see these findings as removed. On
+  this repository, 4 `feature-envy` findings (`BlessBase.load`,
+  `EdgeCheck._review`, `EdgeUpdate.run`, `EdgeUpdate._refusal`) became 0.
 - The design check is more precise in two rules. With the fixed four-ring
   `[tool.oo-ratchet.layers]` table, `concrete-cross-package-import` no longer
   reports a concrete class imported from a strictly inner ring (adapters or

@@ -64,6 +64,10 @@ class DataFields:
             and n.value.id == "self"
         }
 
+    def interface(self) -> bool:
+        """Return whether the class is a Protocol or ABC, which cannot take behavior."""
+        return ClassShape(self._node).is_abstract
+
     def data_only(self) -> bool:
         """Return whether a data declaration exposes no public behavior."""
         return self._data_declaration() and not any(

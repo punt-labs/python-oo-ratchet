@@ -145,7 +145,12 @@ domain and unlayered modules remain eligible:
   read together in a function in another module. Keyed on the data class.
 - `feature-envy` (D2): a function reads at least three distinct attributes of
   one explicitly typed project-class parameter; in methods that must exceed
-  the number read on `self`. `from_*` classmethods are exempt.
+  the number read on `self`. `from_*` classmethods are exempt. A parameter
+  whose annotation resolves to a project class that is a `Protocol` or `ABC`
+  (or declares an `@abstractmethod`) is skipped: behavior cannot move onto an
+  interface, since every implementation would have to carry it. Concrete
+  classes are still reported. `feature-envy` stays advisory; it is not
+  gate-capable, so `--enforce` never fails on it.
 - `data-clump` (D3): at least four field/parameter names are shared by at least
   three class/signature owners. Names occurring in fewer than three owners are
   pruned before pairwise intersections, retaining maximal sets for each identical
@@ -286,7 +291,8 @@ findings read): `misplaced-function` 2 of 2 (too few findings to rely on),
 
 ## Design Evals
 
-**Design evals.** `evals/design/` seeds eleven library-loan bad/good pairs with
+**Design evals.** `evals/design/` seeds thirteen library-loan bad/good pairs (including `protocol-envy`: a
+concrete-class parameter is reported, a Protocol-typed one is not) with
 shared behavior checks and stable `(rule, path, symbol)` keys in `expected.toml`.
 `tests/test_design_evals.py` checks recall, precision and ordering for every seeded
 rule. Known false positives remain strict xfails, never fixture workarounds

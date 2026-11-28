@@ -22,13 +22,13 @@ def _make_dry_run(*args: str) -> str:
 
 class TestCheckDesignTarget:
     def test_target_runs_enforced_shadow_check_with_the_given_base(self) -> None:
-        out = _make_dry_run("check-design", "DESIGN_BASE=--shadow-check abc123")
+        out = _make_dry_run("check-design", "DESIGN_BASE=--base-ref abc123")
         assert "oo-ratchet design src/oo_ratchet/" in out
-        assert "--shadow-check abc123" in out
+        assert "--base-ref abc123" in out
         assert "--enforce" in out
 
     def test_check_runs_the_design_gate(self) -> None:
-        out = _make_dry_run("check", "DESIGN_BASE=--shadow-check abc123")
+        out = _make_dry_run("check", "DESIGN_BASE=--base-ref abc123")
         assert "oo-ratchet design" in out
 
     def test_ci_runs_the_design_gate_on_pull_requests_and_main(self) -> None:

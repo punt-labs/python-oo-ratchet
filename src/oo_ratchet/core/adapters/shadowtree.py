@@ -39,7 +39,7 @@ class ShadowTree:
         commit = self._git.resolve(ref)
         out = self._git.run(["merge-base", commit, "HEAD"]) if commit else None
         if not out or not out.strip():
-            raise GitError("--shadow-check ref has no resolvable merge base with HEAD")
+            raise GitError("--base-ref has no resolvable merge base with HEAD")
         return out.strip()
 
     def renames(self, base: str) -> dict[str, str]:

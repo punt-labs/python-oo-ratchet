@@ -23,7 +23,7 @@ class LegacyShadow:
         self = super().__new__(cls)
         source = Path(os.path.normpath(source.absolute()))
         git = ShadowTree(source)
-        root = git.root_over([], "--shadow-check requires a git repository")
+        root = git.root_over([], "--base-ref requires a git repository")
         relative = source.resolve().relative_to(root)
         base = git.fork_point(ref)
         override = layers.resolve() if layers is not None else None

@@ -16,7 +16,7 @@ with [Configuring a Repo](CONFIGURING.md).
 gates cannot see: stateless classes with one public method (a function wearing
 a class) or several (a namespace of free functions), getter-heavy classes, and
 stateful concrete classes imported across top-level subpackages instead of a
-Protocol/ABC. Findings exit 0 unless `--shadow-check REF --enforce` is given (below); invalid
+Protocol/ABC. Findings exit 0 unless `--base-ref REF --enforce` is given (below); invalid
 input/configuration exits 2. It has no baseline file.
 
 Optional layers come from the **nearest** `pyproject.toml` above the scanned
@@ -138,7 +138,7 @@ With the fixed four-ring table, two class and import rules are scoped by ring
   still fires when the imported module is in the same `application` ring (in
   another top-level package; a Protocol would decouple them) or an outer
   ring, or matches no ring, and for imports made by unlayered modules.
-  The rule is advisory and not gate-capable, so under `--shadow-check` and
+  The rule is advisory and not gate-capable, so under `--base-ref` and
   `--enforce` adopters see these findings removed from the added set, and
   nothing new can block.
   The ring of the imported module is that of the module the name is imported
@@ -223,15 +223,18 @@ Additional advisory shape checks run with the same syntactic project-class index
   A symbol has one finding with all exceeded measures in `detail`; module overflow
   is keyed on `<module>`. These caps apply regardless of layer.
 
-All design findings remain advisory and exit 0, unless `--shadow-check` runs with
+All design findings remain advisory and exit 0, unless `--base-ref` runs with
 `--enforce` (below). These ceilings are design signals, not new adopter ratchet
 gates or changes to existing OO/coupling thresholds.
 
 ## Shadow Design Ratchet
 
+`--base-ref REF` scans the base commit and reports only the findings the change
+adds.
+
 ```bash
-oo-ratchet design src/pkg/ --shadow-check origin/main
-oo-ratchet design src/pkg/ --shadow-check origin/main --layers layers.toml --json
+oo-ratchet design src/pkg/ --base-ref origin/main
+oo-ratchet design src/pkg/ --base-ref origin/main --layers layers.toml --json
 ```
 
 Shadow mode scans the source at the Git merge-base of the reference and `HEAD`,
@@ -276,9 +279,9 @@ unreadable Python or parse errors exit **2** rather than presenting an incomplet
 scan as an improvement. Existing adopter gates, thresholds and release behavior
 are unchanged.
 
-`--shadow-check REF --enforce` is the opt-in gate. It exits **1**, after printing
+`--base-ref REF --enforce` is the opt-in gate. It exits **1**, after printing
 the report, when the comparison adds a finding of a **gate-capable** rule, and
-writes the added keys to stderr. `--enforce` without `--shadow-check` exits 2.
+writes the added keys to stderr. `--enforce` without `--base-ref` exits 2.
 Added findings of every other rule still exit 0.
 
 Limits of the comparison: it matches findings by key (rule, module, symbol), so

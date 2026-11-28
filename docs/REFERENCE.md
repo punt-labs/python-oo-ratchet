@@ -318,7 +318,7 @@ oo-ratchet coupling --namespace punt_lux \
   packages/lux-kernel/src/punt_lux packages/lux-hub/src/punt_lux --check
 oo-ratchet design --namespace punt_lux \
   packages/lux-kernel/src/punt_lux packages/lux-hub/src/punt_lux \
-  --shadow-check origin/main
+  --base-ref origin/main
 ```
 
 Each root is the namespace directory itself, not its parent `src` directory
@@ -361,7 +361,7 @@ scans retain both the selected project's configuration and repository-root Ruff
 ignores.
 
 The usual `--check`, `--update`, `--base-ref` and `--require-base` flags apply
-to the baseline gates; design retains its advisory `--shadow-check REF`.
+to the baseline gates; design retains its advisory `--base-ref REF`.
 
 ## Diagnostics and Usage Telemetry
 

@@ -7,12 +7,12 @@
  "divergent-ref": {
   "code": 0,
   "err": "",
-  "out": "neutral (shadow; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\n"
+  "out": "neutral (base-ref; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\n"
  },
  "empty": {
   "code": 0,
   "err": "",
-  "out": "neutral (shadow; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\n"
+  "out": "neutral (base-ref; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\n"
  },
  "encoding-error": {
   "code": 2,
@@ -22,11 +22,11 @@
  "improvement": {
   "code": 0,
   "err": "",
-  "out": "good-deed (shadow; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\npkg/model.py                             max_complexity                  2.000      1.000   -1.000   IMPROVED\npkg/model.py                             avg_complexity                  2.000      1.000   -1.000       PASS\npkg/model.py                             module_size                     4.000      1.000   -3.000       PASS\n"
+  "out": "good-deed (base-ref; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\npkg/model.py                             max_complexity                  2.000      1.000   -1.000   IMPROVED\npkg/model.py                             avg_complexity                  2.000      1.000   -1.000       PASS\npkg/model.py                             module_size                     4.000      1.000   -3.000       PASS\n"
  },
  "missing-ref": {
   "code": 2,
-  "err": "oo-ratchet design: --shadow-check ref has no resolvable merge base with HEAD\n",
+  "err": "oo-ratchet design: --base-ref has no resolvable merge base with HEAD\n",
   "out": ""
  },
  "no-shadow-report": {
@@ -42,7 +42,7 @@
  "rename": {
   "code": 0,
   "err": "",
-  "out": "would-fail: tier1 (shadow; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (1):\n  (primitive-params, pkg.new, f)\ntier1 removed (1):\n  (primitive-params, pkg.old, f)\ntier2 deltas:\npkg/new.py                               encapsulation_ratio               NEW      1.000       --       PASS\npkg/new.py                               avg_params                        NEW      2.000       --       PASS\npkg/new.py                               max_complexity                    NEW      1.000       --       PASS\npkg/new.py                               avg_complexity                    NEW      1.000       --       PASS\npkg/new.py                               module_size                       NEW      1.000       --       PASS\npkg/new.py                               init_violations                   NEW      0.000       --       PASS\npkg/new.py                               public_attr_violations            NEW      0.000       --       PASS\npkg/new.py                               future_annotations                NEW      0.000       --       FAIL\n"
+  "out": "would-fail: tier1 (base-ref; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (1):\n  (primitive-params, pkg.new, f)\ntier1 removed (1):\n  (primitive-params, pkg.old, f)\ntier2 deltas:\npkg/new.py                               encapsulation_ratio               NEW      1.000       --       PASS\npkg/new.py                               avg_params                        NEW      2.000       --       PASS\npkg/new.py                               max_complexity                    NEW      1.000       --       PASS\npkg/new.py                               avg_complexity                    NEW      1.000       --       PASS\npkg/new.py                               module_size                       NEW      1.000       --       PASS\npkg/new.py                               init_violations                   NEW      0.000       --       PASS\npkg/new.py                               public_attr_violations            NEW      0.000       --       PASS\npkg/new.py                               future_annotations                NEW      0.000       --       FAIL\n"
  },
  "syntax-error": {
   "code": 2,
@@ -52,37 +52,37 @@
  "tier0-domain-io": {
   "code": 0,
   "err": "",
-  "out": "would-fail: tier0 (shadow; advisory)\nmerge-base: <SHA>\ntier0 added (1):\n  (domain-io, pkg.model, os)\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\n"
+  "out": "would-fail: tier0 (base-ref; advisory)\nmerge-base: <SHA>\ntier0 added (1):\n  (domain-io, pkg.model, os)\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\n"
  },
  "tier0-removed-neutral": {
   "code": 0,
   "err": "",
-  "out": "neutral (shadow; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (1):\n  (domain-io, pkg.model, os)\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\n"
+  "out": "neutral (base-ref; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (1):\n  (domain-io, pkg.model, os)\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\n"
  },
  "tier0-size-cap": {
   "code": 0,
   "err": "",
-  "out": "would-fail: tier0 (shadow; advisory)\nmerge-base: <SHA>\ntier0 added (1):\n  (size-cap, pkg.model, <module>)\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\npkg/model.py                             max_complexity                  1.000      0.000   -1.000   IMPROVED\npkg/model.py                             avg_complexity                  1.000      0.000   -1.000       PASS\npkg/model.py                             module_size                     1.000    401.000 +400.000  REGRESSED\n"
+  "out": "would-fail: tier0 (base-ref; advisory)\nmerge-base: <SHA>\ntier0 added (1):\n  (size-cap, pkg.model, <module>)\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\npkg/model.py                             max_complexity                  1.000      0.000   -1.000   IMPROVED\npkg/model.py                             avg_complexity                  1.000      0.000   -1.000       PASS\npkg/model.py                             module_size                     1.000    401.000 +400.000  REGRESSED\n"
  },
  "tier1-added": {
   "code": 0,
   "err": "",
-  "out": "would-fail: tier1 (shadow; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (1):\n  (primitive-params, pkg.model, f)\ntier1 removed (0):\ntier2 deltas:\n"
+  "out": "would-fail: tier1 (base-ref; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (1):\n  (primitive-params, pkg.model, f)\ntier1 removed (0):\ntier2 deltas:\n"
  },
  "tier1-trade": {
   "code": 0,
   "err": "",
-  "out": "good-deed: trade (shadow; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (1):\n  (primitive-params, pkg.model, f)\ntier2 deltas:\ntier2 accepted regressions:\n"
+  "out": "good-deed: trade (base-ref; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (1):\n  (primitive-params, pkg.model, f)\ntier2 deltas:\ntier2 accepted regressions:\n"
  },
  "tier2-regression": {
   "code": 0,
   "err": "",
-  "out": "would-fail: tier2 (shadow; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\npkg/model.py                             max_complexity                  1.000      2.000   +1.000  REGRESSED\npkg/model.py                             avg_complexity                  1.000      2.000   +1.000       PASS\npkg/model.py                             module_size                     1.000      4.000   +3.000       PASS\n"
+  "out": "would-fail: tier2 (base-ref; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\npkg/model.py                             max_complexity                  1.000      2.000   +1.000  REGRESSED\npkg/model.py                             avg_complexity                  1.000      2.000   +1.000       PASS\npkg/model.py                             module_size                     1.000      4.000   +3.000       PASS\n"
  },
  "unchanged": {
   "code": 0,
   "err": "",
-  "out": "neutral (shadow; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\n"
+  "out": "neutral (base-ref; advisory)\nmerge-base: <SHA>\ntier0 added (0):\ntier0 removed (0):\ntier1 added (0):\ntier1 removed (0):\ntier2 deltas:\n"
  },
  "unchanged-json": {
   "code": 0,
@@ -91,7 +91,7 @@
  },
  "unrelated-history": {
   "code": 2,
-  "err": "oo-ratchet design: --shadow-check ref has no resolvable merge base with HEAD\n",
+  "err": "oo-ratchet design: --base-ref has no resolvable merge base with HEAD\n",
   "out": ""
  }
 }

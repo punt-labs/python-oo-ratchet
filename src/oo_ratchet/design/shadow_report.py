@@ -57,7 +57,7 @@ class ShadowReport:
 
     def to_text(self) -> str:
         """Put the verdict first, then design-key changes and OO deltas."""
-        lines = [f"{self.verdict} (shadow; advisory)", f"merge-base: {self._base}"]
+        lines = [f"{self.verdict} (base-ref; advisory)", f"merge-base: {self._base}"]
         for tier in (0, 1):
             lines.extend(self._key_lines(tier))
         lines.append("tier2 deltas:")

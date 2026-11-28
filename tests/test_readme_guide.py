@@ -63,7 +63,7 @@ def test_guide_covers_the_adoption_path() -> None:
         "layers src/shop/ --update",
         "--allow-config-change",
         "layers src/shop/ --check",
-        "design src/shop/ --shadow-check",
+        "design src/shop/ --base-ref",
         "--enforce",
         "--tripwire",
     ):

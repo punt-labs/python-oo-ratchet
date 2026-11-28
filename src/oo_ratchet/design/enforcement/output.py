@@ -30,23 +30,32 @@ class DesignRun:
     def __new__(
         cls, source: Source, layers: Path | None, ref: str | None, *, enforce: bool
     ) -> Self:
-        if enforce and ref is None:
-            msg = "--enforce needs --shadow-check"
-            raise ValueError(msg)
         self = super().__new__(cls)
-        report = DesignInput.report(source, layers, ref)
+        report = DesignInput.report(
+            source, layers, cls._required(ref) if enforce else ref
+        )
         self._text = report.to_text()
         self._json = report.to_json()
         self._blocking = cls._added(self._json) if enforce else []
         return self
 
     @staticmethod
-    def _added(document: str) -> list[str]:
+    def _required(ref: str | None) -> str:
+        if ref is None:
+            msg = "--enforce needs --base-ref"
+            raise ValueError(msg)
+        return ref
+
+    @staticmethod
+    def _keys(document: str) -> list[dict[str, str]]:
         tiers = json.loads(document)
-        keys = [k for tier in ("tier0", "tier1") for k in tiers[tier]["added"]]
+        return [k for tier in ("tier0", "tier1") for k in tiers[tier]["added"]]
+
+    @classmethod
+    def _added(cls, document: str) -> list[str]:
         return [
             f"({k['rule']}, {k['module']}, {k['symbol']})"
-            for k in keys
+            for k in cls._keys(document)
             if k["rule"] in Rules.GATE_CAPABLE
         ]
 

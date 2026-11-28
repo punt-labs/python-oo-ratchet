@@ -439,14 +439,13 @@ uv run oo-ratchet layers src/shop/ --json
 
 ### 5. Add the Design Gate
 
-`design` finds smells the import baseline cannot. With `--shadow-check REF`
-it compares the findings of your tree against the merge base of `REF` and
-`HEAD`, and prints a verdict. A shadow check is that comparison against a
-base commit. Alone it always exits 0. With `--enforce` it exits 1 when the
+`design` finds smells the import baseline cannot. With `--base-ref REF`
+it scans the base commit (the merge base of `REF` and `HEAD`) and reports
+only the findings your change adds. Alone it always exits 0. With `--enforce` it exits 1 when the
 change adds a finding of a gate-capable rule, and prints the added keys:
 
 ```bash
-uv run oo-ratchet design src/shop/ --shadow-check origin/main --enforce
+uv run oo-ratchet design src/shop/ --base-ref origin/main --enforce
 ```
 
 For a branch that adds `shop/domain/audit.py`, importing the application
@@ -454,7 +453,7 @@ layer from `domain`, the command exited 1 and printed:
 
 ```text
 oo-ratchet design: --enforce: 1 added gate-capable finding(s): (layer-import, shop.domain.audit, checkout)
-would-fail: tier0 (shadow; advisory)
+would-fail: tier0 (base-ref; advisory)
 merge-base: 95c6232af577de122ac20a8a9cef6abf2f92d7ef
 tier0 added (1):
   (layer-import, shop.domain.audit, checkout)
@@ -468,15 +467,15 @@ The per-file OO metric rows that follow are left out. On a branch with no
 added finding it exits 0 and prints `neutral`. A change that adds an advisory
 finding, or regresses an OO metric, prints `would-fail: tier1` or `tier2` and
 still exits 0, because `--enforce` blocks only added findings of
-gate-capable rules. Without `--shadow-check`, `--enforce` exits 2
-(`--enforce needs --shadow-check`). A `REF` with no merge base with `HEAD`
+gate-capable rules. Without `--base-ref`, `--enforce` exits 2
+(`--enforce needs --base-ref`). A `REF` with no merge base with `HEAD`
 exits 2 too.
 
 The adoption change is the one exception. `design` reports layer findings only
 where a layer table exists, and the base commit has none, so every forbidden
 import the table leaves in the first baseline counts as added. On the `shop`
 adoption branch (table plus two baselined violations),
-`design src/shop/ --shadow-check <pre-adoption sha> --enforce` exited 1 and
+`design src/shop/ --base-ref <pre-adoption sha> --enforce` exited 1 and
 listed `(domain-io, shop.domain.export, json)` and
 `(layer-import, shop.domain.ledger, store)` as added. So in the adoption change
 and its `main` run, run the design step without `--enforce`. It exits 0 and
@@ -522,7 +521,7 @@ in step 5. The full Makefile and the workflow are in the next two sections.
 
 On `shop`, `make check-layers LAYERS_BASE="--base-ref origin/main --require-base"`
 printed the `PASS` line shown above, and
-`make check-design DESIGN_BASE="--shadow-check origin/main"` printed the
+`make check-design DESIGN_BASE="--base-ref origin/main"` printed the
 verdict and per-file rows.
 
 The `main` form of the layers check, run directly on `shop`:
@@ -560,7 +559,7 @@ The gates fail closed. A failure is never a silent pass:
   as unassigned, so a misspelled pattern cannot hide a package.
 - A baseline entry for an edge that no longer exists fails `--check` until
   `--update` drops it, and a baseline that gained an edge over the base fails.
-- `design --shadow-check` with a bad ref, a bad layer table or a file that
+- `design --base-ref` with a bad ref, a bad layer table or a file that
   does not parse exits 2 rather than reporting an incomplete scan as an
   improvement.
 - `--update` and the other writes refuse under `GITHUB_ACTIONS=true` without
@@ -577,7 +576,7 @@ OO_BASE ?=
 COUPLING_BASE ?=
 SUPPRESSION_BASE ?=
 LAYERS_BASE ?=
-DESIGN_BASE ?= --shadow-check origin/main
+DESIGN_BASE ?= --base-ref origin/main
 DESIGN_ENFORCE ?= --enforce
 
 check-oo:
@@ -628,7 +627,7 @@ gate without an improvement by adding `--allow-no-improvement`:
           make check-coupling COUPLING_BASE="--base-ref ${BASE} --require-base"
           make check-suppressions SUPPRESSION_BASE="--base-ref ${BASE} --require-base"
           make check-layers LAYERS_BASE="--base-ref ${BASE} --require-base"
-          make check-design DESIGN_BASE="--shadow-check ${BASE}" DESIGN_ENFORCE=
+          make check-design DESIGN_BASE="--base-ref ${BASE}" DESIGN_ENFORCE=
       - name: Ratchets (main)
         if: github.event_name == 'push'
         run: |
@@ -636,7 +635,7 @@ gate without an improvement by adding `--allow-no-improvement`:
           make check-coupling COUPLING_BASE="--base-ref HEAD~1 --require-base --tripwire"
           make check-suppressions SUPPRESSION_BASE="--base-ref HEAD~1 --require-base --tripwire"
           make check-layers LAYERS_BASE="--base-ref HEAD~1 --require-base --tripwire"
-          make check-design DESIGN_BASE="--shadow-check HEAD~1" DESIGN_ENFORCE=
+          make check-design DESIGN_BASE="--base-ref HEAD~1" DESIGN_ENFORCE=
 ```
 
 `DESIGN_ENFORCE=` (empty) turns `--enforce` off, so the design step only

@@ -25,6 +25,21 @@
 
 ### Added
 
+- `mode = "advise"` or `"enforce"` under `[tool.oo-ratchet.oo]`,
+  `[tool.oo-ratchet.coupling]`, `[tool.oo-ratchet.suppressions]` and
+  `[tool.oo-ratchet.layers]`. In advise mode `--check` prints its report and
+  exits 0 when the failure is measured (a regression, no improvement, a
+  suppression increase, a new or stale layer violation, a stale baseline
+  row). An unresolvable base, a corrupt baseline, a parse error and every
+  write still fail. A malformed or unreadable `pyproject.toml` makes
+  `oo --check` exit 2 naming the file; the other three gates report it with
+  their own message and exit 1. The stricter of the working tree's and the base commit's
+  mode binds, so a change cannot switch its own gate off. The default is
+  `enforce`, today's behavior, so no exit code moves until a repository sets
+  `advise`. Any other value, an unknown key in the `oo` or `suppressions`
+  table, or a `mode` directly under `[tool.oo-ratchet]` exits 2 before the
+  gate runs.
+  `design` is unchanged: it advises unless run with `--enforce`.
 - `telemetry = false` under `[tool.oo-ratchet]` turns usage capture off for a
   project. Retention stays the machine-wide 90-day default; the store is shared
   by every repository, so no project setting changes it. The environment switches `PUNT_TELEMETRY=off` and

@@ -3,30 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from enum import Enum
 from typing import Self
 
 from .findings import Rules
+from .mode import Mode, ModeError
 
 
 class GoalConfigError(Exception):
     """``[tool.oo-ratchet.goal]`` is missing or malformed."""
 
 
-class Mode(Enum):
-    """Whether an unmet target only reports (advise) or fails the run (enforce)."""
-
-    ADVISE = "advise"
-    ENFORCE = "enforce"
-
-    @classmethod
-    def parse(cls, raw: object, where: str) -> Self:
-        """Return the mode ``raw`` names, or raise naming ``where``."""
-        for mode in cls:
-            if raw == mode.value:
-                return mode
-        msg = f"{where}: mode must be one of {[m.value for m in cls]}, not {raw!r}"
-        raise GoalConfigError(msg)
+def parse_mode(raw: object, where: str) -> Mode:
+    """Return the mode ``raw`` names, or raise ``GoalConfigError`` naming ``where``."""
+    try:
+        return Mode.parse(raw, where)
+    except ModeError as exc:
+        raise GoalConfigError(str(exc)) from exc
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,7 +45,7 @@ class Target:
             msg = f"{where}: allow must be an integer of 0 or more, not {allow!r}"
             raise GoalConfigError(msg)
         raw = table.get("mode")
-        return cls(default if raw is None else Mode.parse(raw, where), allow)
+        return cls(default if raw is None else parse_mode(raw, where), allow)
 
 
 class DesignTargets:
@@ -157,20 +149,24 @@ class DesignTargets:
 
 @dataclass(frozen=True, slots=True)
 class GoalSpec:
-    """The declared target: its layers, design, design-advisory and suppressions."""
+    """The declared target: one ``Target`` for each check the repository names."""
 
     layers: Target | None = None
     design: Target | None = None
     design_advisory: Target | None = None
+    oo: Target | None = None
+    coupling: Target | None = None
     suppressions: Target | None = None
 
-    SUPPORTED = frozenset({"layers", "design", "design-advisory", "suppressions"})
-    PLANNED = frozenset({"oo", "coupling", "llm"})
+    SUPPORTED = frozenset(
+        {"layers", "design", "design-advisory", "oo", "coupling", "suppressions"}
+    )
+    PLANNED = frozenset({"llm"})
 
     @classmethod
     def from_table(cls, table: dict[str, object]) -> Self:
         """Validate a parsed ``[tool.oo-ratchet.goal]`` table."""
-        mode = Mode.parse(table.get("mode", "advise"), "[tool.oo-ratchet.goal]")
+        mode = parse_mode(table.get("mode", "advise"), "[tool.oo-ratchet.goal]")
         checks = {name: raw for name, raw in table.items() if name != "mode"}
         for name in checks:
             cls._require_supported(name)
@@ -183,11 +179,20 @@ class GoalSpec:
         design, advisory = DesignTargets(
             checks, mode, layers=layers is not None
         ).resolve()
-        suppressions = None
-        if "suppressions" in checks:
-            raw = checks["suppressions"]
-            suppressions = Target.from_table("suppressions", raw, mode)
-        return cls(layers, design, advisory, suppressions)
+        return cls(
+            layers,
+            design,
+            advisory,
+            cls._target(checks, "oo", mode),
+            cls._target(checks, "coupling", mode),
+            cls._target(checks, "suppressions", mode),
+        )
+
+    @staticmethod
+    def _target(checks: dict[str, object], name: str, mode: Mode) -> Target | None:
+        if name not in checks:
+            return None
+        return Target.from_table(name, checks[name], mode)
 
     def targets(self) -> tuple[tuple[str, Target], ...]:
         """Return each declared check's name and target, in report order."""
@@ -195,6 +200,8 @@ class GoalSpec:
             ("layers", self.layers),
             ("design", self.design),
             ("design-advisory", self.design_advisory),
+            ("oo", self.oo),
+            ("coupling", self.coupling),
             ("suppressions", self.suppressions),
         )
         return tuple((name, t) for name, t in every if t is not None)

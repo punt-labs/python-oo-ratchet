@@ -21,10 +21,6 @@ class Distance:
         """Return how many gaps there are."""
         return len(self.gaps)
 
-    def __add__(self, other: Distance) -> Distance:
-        """Return the gaps of both, for counting several checks as one."""
-        return Distance(self.gaps + other.gaps)
-
     def tier_totals(self) -> dict[int, int]:
         """Return the gap count of each tier, zero included."""
         return {tier: sum(1 for g in self.gaps if g.tier == tier) for tier in TIERS}

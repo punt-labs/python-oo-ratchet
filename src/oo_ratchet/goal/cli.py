@@ -1,32 +1,48 @@
-"""``oo-ratchet goal show SRC``: how far each declared target is from its goal."""
+"""``oo-ratchet goal show SRC``: how far the package is from its declared goal."""
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
+from itertools import takewhile
 from typing import Self
 
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
 from oo_ratchet.core.adapters.goalview import GoalView
+from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.goalspec import GoalConfigError
-from oo_ratchet.gate_options import GateCommand, GateOptions, GateSpec, Report
+from oo_ratchet.core.domain.standings import Standings
+from oo_ratchet.gate_options import (
+    Flag,
+    GateCommand,
+    GateOptions,
+    GateSpec,
+    Kind,
+    Report,
+)
 from oo_ratchet.layers.failures import FAILURES
 from oo_ratchet.source_set import SourceSelection
 from oo_ratchet.suppression.pyproject import PyprojectError
 
-from .gateinput import GoalChecks
+from .gateinput import GaugeSet, UnscannableSourceError
 
 logger = logging.getLogger(__name__)
 
-USAGE = "usage: oo-ratchet goal show [SRC ...] [--namespace NS]"
+USAGE = "usage: oo-ratchet goal show [SRC ...] [--namespace NS] [--json]"
 VERBS = ("show",)
-UNANSWERABLE: tuple[type[Exception], ...] = (*FAILURES, GoalConfigError, PyprojectError)
+UNANSWERABLE: tuple[type[Exception], ...] = (
+    *FAILURES,
+    GoalConfigError,
+    UnscannableSourceError,
+    PyprojectError,
+)
 
 SPEC = GateSpec(
     prog="oo-ratchet goal show",
     description="how far the package is from the goal declared in pyproject.toml",
     actions=(),
-    modifiers=(),
+    modifiers=(Flag("--json", Kind.SWITCH, "emit one JSON object"),),
 )
 
 
@@ -35,7 +51,7 @@ class GoalInputError(Exception):
 
 
 class GoalRun:
-    """Measure every declared target of one package and render where each stands."""
+    """Measure every declared target of one package and render where it stands."""
 
     _opts: GateOptions
 
@@ -54,13 +70,24 @@ class GoalRun:
         except UNANSWERABLE as exc:
             raise GoalInputError(str(exc)) from exc
 
+    @staticmethod
+    def _require_directories(selection: SourceSelection) -> None:
+        """Refuse a source that is not a directory: a file would be scanned alone."""
+        for root in selection.roots:
+            if not root.is_dir():
+                msg = f"Not a package directory: {root}"
+                raise GoalInputError(msg)
+
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)
+        self._require_directories(selection)
         pyproject = selection.layer_settings(parse=False).path
         spec = GoalSettings(pyproject).spec()
-        checks = GoalChecks(spec, self._opts.src, selection).declared()
-        standings = tuple(check.standing() for check in checks)
-        return GoalView(*standings).lines(), max(s.exit_code for s in standings)
+        checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]
+        standings = Standings(tuple(c.standing() for c in checks))
+        view = GoalView(standings)
+        lines = [view.json_text()] if self._opts.json else view.lines()
+        return lines, standings.exit_code
 
 
 class _GoalCommand:
@@ -89,21 +116,50 @@ class _GoalCommand:
             return 0
         if self._args[:1] not in [[verb] for verb in VERBS]:
             sys.stderr.write(f"oo-ratchet goal: expected a verb\n{USAGE}\n")
+            self._refuse_json(self._args, "expected a verb: show")
             return 2
-        return self._guarded()
+        return self._parsed()
+
+    def _parsed(self) -> int:
+        try:
+            return self._guarded()
+        except SystemExit as exc:
+            # argparse exits 2 on a bad command line; --help exits 0 and is left alone.
+            if exc.code not in (0, None):
+                self._refuse_json(self._args, "invalid arguments; see stderr")
+            raise
 
     def _guarded(self) -> int:
         try:
             return GateCommand(SPEC, GoalRun).main(self._args[1:])
         except GoalInputError as exc:
             sys.stderr.write(f"oo-ratchet goal: {exc}\n")
+            self._refuse_json(self._args, str(exc))
             return 2
         except Exception as exc:
             # The traceback goes to the log file only (INFO is below the
             # stderr echo level, WARNING); the ERROR record carries the message.
             logger.info("goal show traceback", exc_info=True)
             logger.error("goal show failed unexpectedly: %s", exc)
+            self._refuse_json(self._args, str(exc))
             return 2
+
+    @staticmethod
+    def _refuse_json(args: list[str], message: str) -> None:
+        """Under --json, also say why there is no answer as one error object."""
+        if _GoalCommand._json_requested(args):
+            sys.stdout.write(json.dumps({"error": message}) + "\n")
+
+    @staticmethod
+    def _json_requested(args: list[str]) -> bool:
+        """Return whether a token asks for JSON: ``--json`` or an argparse prefix.
+
+        Matching tokens by hand never raises, unlike a second parser, which
+        exits on ``--json=bad`` and would hide a valid ``--json`` beside it.
+        ``--json=bad`` alone is not a request: it carries a value.
+        """
+        flags = takewhile(lambda arg: arg != "--", args)  # after "--" are paths
+        return any(len(a) >= 3 and "--json".startswith(a) for a in flags)
 
 
 def main(argv: list[str] | None = None) -> int:

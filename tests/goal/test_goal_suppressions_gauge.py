@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Self
 
 import pytest
@@ -63,7 +64,7 @@ class TestAllowCount:
         code, out, err = goal.show()
         assert (code, err) == (1, "")
         assert "NOT MET" in out
-        assert "3 gaps remain (tier 0: 0, tier 1: 0, tier 2: 3)" in out
+        assert "1 gap remains (tier 0: 0, tier 1: 0, tier 2: 1)" in out
         assert "suppressions check has 3 (2 allowed); it is enforced." in out
 
     def test_count_within_allow_is_met_and_exits_0(self, goal: GoalRunner) -> None:
@@ -90,6 +91,22 @@ class TestAllowCount:
         assert "suppressions check has 0 gaps, 0 allowed" in out
 
 
+class TestJson:
+    def test_suppressions_render_with_count_and_excess(
+        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        goal.target(_suppressions(2), layers=False)
+        capsys.readouterr()
+        src = str(goal._repo.root / "src" / "app")
+        code = dispatch(["goal", "show", src, "--json"])
+        data = json.loads(capsys.readouterr().out)
+        assert code == 1
+        [target] = [t for t in data["targets"] if t["check"] == "suppressions"]
+        assert (target["count"], target["excess"], target["allow"]) == (3, 1, 2)
+        assert target["met"] is False
+        assert target["mode"] == "enforce"
+
+
 class TestWithLayers:
     def test_both_targets_are_reported_and_the_unmet_one_sets_the_exit(
         self, goal: GoalRunner
@@ -97,7 +114,7 @@ class TestWithLayers:
         goal.target(LAYERS + _suppressions(2))
         code, out, _ = goal.show()
         assert code == 1
-        assert "layers check has 0 gaps, 0 allowed" in out
+        assert "layers check has 0 (0 allowed)" in out
         assert "suppressions check has 3 (2 allowed)" in out
 
     def test_layers_alone_does_not_report_suppressions(self, goal: GoalRunner) -> None:

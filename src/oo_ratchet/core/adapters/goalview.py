@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any, Self
 
-from oo_ratchet.core.domain.goalspec import Mode
-
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.distance import Standing
     from oo_ratchet.core.domain.standings import Standings
@@ -78,7 +76,7 @@ class GoalView:
 
     @staticmethod
     def _stand(s: Standing) -> str:
-        stance = "enforced" if s.target.mode is Mode.ENFORCE else "advisory"
+        stance = "enforced" if s.target.mode.enforces else "advisory"
         allowed = f"{s.target.allow} allowed"
         return (
             f"The {s.check} check has {s.distance.count} ({allowed}); it is {stance}."

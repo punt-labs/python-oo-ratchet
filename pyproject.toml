@@ -115,6 +115,7 @@ entry = [
   "oo_ratchet.usage",
   "oo_ratchet.telemetry_settings",
   "oo_ratchet.*.cli",
+  "oo_ratchet.gate_command",
   "oo_ratchet.gate_options",
   "oo_ratchet.design.output",
   "oo_ratchet.goal",

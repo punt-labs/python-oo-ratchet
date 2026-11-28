@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from oo_ratchet.core.adapters.oogate import OoGate
 from oo_ratchet.core.application.policy import GatePolicy
-from oo_ratchet.gate_options import Flag, GateCommand, GateOptions, GateSpec, Kind
+from oo_ratchet.gate_command import (
+    Flag,
+    GateCommand,
+    GateOptions,
+    GateSpec,
+    Kind,
+)
 
 from .thresholds import OO_METRICS
 from .tree import Scorer
@@ -13,6 +19,7 @@ POLICY = GatePolicy(OO_METRICS.items)
 
 SPEC = GateSpec(
     prog="oo-ratchet oo",
+    name="oo",
     description="OO quality scorer and baseline ratchet",
     # Exactly one action selects the operation; passing two is an argparse
     # error, not a silent first-wins pick. --log and --json are distinct views,

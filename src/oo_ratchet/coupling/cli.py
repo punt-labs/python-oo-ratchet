@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Self
 from oo_ratchet.core.adapters.metricgate import MetricFiles, MetricGate
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
 from oo_ratchet.core.domain.errors import StateError
-from oo_ratchet.gate_options import (
+from oo_ratchet.gate_command import (
     Flag,
     GateCommand,
     GateOptions,
@@ -33,6 +33,7 @@ _GUARDS = {
 
 SPEC = GateSpec(
     prog="oo-ratchet coupling",
+    name="coupling",
     description="module coupling/cohesion scorer and regression ratchet",
     # Exactly one action selects the operation; passing two is an argparse
     # error, not a silent first-wins pick.
@@ -120,6 +121,7 @@ class CouplingRun:
                 base_ref=opts.base_ref,
                 require_base=opts.require_base,
                 tripwire=opts.tripwire,
+                advise=opts.advise,
             )
         if opts.log:
             return self._gate.log()

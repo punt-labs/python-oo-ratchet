@@ -45,7 +45,7 @@ class ExportChain:
                 origin
                 for here, name in frontier
                 for origin in self._origins(here, name)
-                if origin[0] != here and origin not in seen
+                if origin not in seen
             )
             frontier = list(dict.fromkeys(fresh))
             seen.update(frontier)
@@ -53,7 +53,9 @@ class ExportChain:
         return reached
 
     def _origins(self, target: str, symbol: str) -> frozenset[Origin]:
+        """Return where ``symbol`` of ``target`` is bound, in other modules."""
         module = self._modules.get(target)
         if module is None or not module.is_package:
             return frozenset()
-        return Reexports(module.tree, self._rows(module), self._trees).get(symbol)
+        reexports = Reexports(module.tree, self._rows(module), self._trees)
+        return frozenset(o for o in reexports.get(symbol) if o[0] != target)

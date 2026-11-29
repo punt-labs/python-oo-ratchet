@@ -36,10 +36,15 @@ marketplace delivers it by a `git-subdir` source with `path: plugin`.
 installed version. `--rounds N` caps how many causes get worked; without it the
 agent asks the person how many.
 
-`allowed-tools` grants `oo-ratchet`, local git (read, add, commit, restore,
-revert), `make` and `uv run` for the repository's own checks, and the file
-tools. It grants no `git push`, no `gh`, and no pull request tool. The command
-text never asks for a pull request.
+`allowed-tools` is an exact allowlist: `oo-ratchet`; the git subcommands
+`rev-parse`, `status`, `diff`, `log`, `add`, `commit` and `restore`; the
+repository's checks as `make check`, `make lint`, `make test` and `make type`;
+and the file tools `Read`, `Edit`, `Write`, `Glob`, `Grep`. It grants no wrapper
+that runs arbitrary commands (`uv run`, `make` without a target, a shell,
+`env`), no `git push`, `git remote`, `git config` or `git reset`, no `gh`, and
+no MCP tool. A repository whose checks run another way approves that command at
+the prompt. The command text never asks for a pull request.
+`tests/test_plugin_layout.py` parses each entry against this allowlist.
 
 ## Version and dev variant
 

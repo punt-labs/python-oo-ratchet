@@ -24,7 +24,6 @@ PLUGIN = ROOT / "plugin"
 MANIFEST = PLUGIN / ".claude-plugin" / "plugin.json"
 COMMANDS = PLUGIN / "commands"
 IMPROVE = COMMANDS / "improve.md"
-FORBIDDEN_TOOLS = ("push", "pull_request", "create_pr", "gh pr", "gh api")
 PLACEHOLDER_FLAGS = {"-h", "--help"}
 
 
@@ -113,15 +112,78 @@ def test_improve_frontmatter_documents_rounds() -> None:
     assert "--rounds N" in fields["argument-hint"]
 
 
-def test_improve_allowed_tools_have_no_push_or_pr_tools() -> None:
+ARBITRARY_EXECUTORS = {
+    "uv", "uvx", "sh", "bash", "zsh", "dash", "python", "python3", "env",
+    "xargs", "sudo", "npx", "node", "eval", "exec", "gh", "curl", "ssh",
+}  # fmt: skip
+GIT_SUBCOMMANDS = {"status", "diff", "log", "add", "commit", "restore", "rev-parse"}
+MAKE_TARGETS = {"check", "lint", "test", "type"}
+FILE_TOOLS = {"Read", "Edit", "Write", "Glob", "Grep"}
+
+
+def _bash_words(tool: str) -> list[str]:
+    """The command words of `Bash(<prefix>:*)`, or fail if it is not that shape."""
+    match = re.fullmatch(r"Bash\((.+):\*\)", tool)
+    assert match, f"Bash entry must be a `prefix:*` pattern: {tool}"
+    return match.group(1).split()
+
+
+def _assert_entry_is_allowed(tool: str) -> None:
+    if tool in FILE_TOOLS:
+        return
+    assert tool.startswith("Bash("), f"only Bash(...) and file tools: {tool}"
+    words = _bash_words(tool)
+    head = words[0]
+    assert head not in ARBITRARY_EXECUTORS, f"runs arbitrary commands: {tool}"
+    if head == "oo-ratchet":
+        assert words == ["oo-ratchet"], tool
+    elif head == "git":
+        assert len(words) == 2 and words[1] in GIT_SUBCOMMANDS, tool
+    elif head == "make":
+        assert len(words) == 2 and words[1] in MAKE_TARGETS, tool
+    else:
+        raise AssertionError(f"command not in the allowlist: {tool}")
+
+
+def test_improve_allowed_tools_are_an_exact_allowlist() -> None:
     fields, _ = _split_command(IMPROVE)
     tools = _tools(fields)
     assert "Bash(oo-ratchet:*)" in tools
     assert "Edit" in tools
     for tool in tools:
-        for banned in FORBIDDEN_TOOLS:
-            assert banned not in tool.lower(), tool
-        assert not tool.startswith("mcp__"), tool
+        _assert_entry_is_allowed(tool)
+
+
+def test_improve_allowed_tools_cannot_reach_push_or_remote() -> None:
+    fields, _ = _split_command(IMPROVE)
+    reachable = {
+        " ".join(_bash_words(t)) for t in _tools(fields) if t.startswith("Bash(")
+    }
+    for banned in ("git push", "git remote", "git config", "git reset", "gh"):
+        assert banned not in reachable, banned
+    assert not any(t.startswith("mcp__") for t in _tools(fields))
+
+
+@pytest.mark.parametrize(
+    "tool",
+    [
+        "Bash(uv run:*)",
+        "Bash(uvx:*)",
+        "Bash(make:*)",
+        "Bash(env:*)",
+        "Bash(bash:*)",
+        "Bash(python3:*)",
+        "Bash(git push:*)",
+        "Bash(git remote:*)",
+        "Bash(git -c:*)",
+        "Bash(gh pr:*)",
+        "Bash",
+        "mcp__github__create_pull_request",
+    ],
+)
+def test_allowlist_check_rejects_wrappers_and_push(tool: str) -> None:
+    with pytest.raises(AssertionError):
+        _assert_entry_is_allowed(tool)
 
 
 def test_improve_body_runs_the_guide_and_rounds_argument() -> None:

@@ -190,11 +190,11 @@ class TestBadInput:
     def test_unsupported_check_exits_2_not_silently_ignored(
         self, goal: GoalRunner
     ) -> None:
-        goal.target(ADVISE + "[tool.oo-ratchet.goal.oo]\nallow = 0\n")
+        goal.target(ADVISE + "[tool.oo-ratchet.goal.llm]\nenabled = false\n")
         code, _, err = goal.show()
         assert code == 2
         assert "not yet supported" in err
-        assert "oo" in err
+        assert "'llm'" in err
 
     def test_unknown_check_table_exits_2(self, goal: GoalRunner) -> None:
         goal.target(ADVISE + "[tool.oo-ratchet.goal.speling]\nallow = 0\n")
@@ -262,7 +262,9 @@ class TestLogging:
         def boom(*_: object) -> None:
             raise RuntimeError("injected failure")
 
-        monkeypatch.setattr("oo_ratchet.goal.cli.GoalCheck.standing", boom)
+        monkeypatch.setattr(
+            "oo_ratchet.core.application.goalcheck.GoalCheck.standing", boom
+        )
         code, _, _ = goal.show()
         assert code == 2
         errors = [r for r in records if r.levelno == logging.ERROR]
@@ -290,7 +292,9 @@ class TestUnexpectedException:
         def boom(*_: object) -> None:
             raise RuntimeError("injected failure")
 
-        monkeypatch.setattr("oo_ratchet.goal.cli.GoalCheck.standing", boom)
+        monkeypatch.setattr(
+            "oo_ratchet.core.application.goalcheck.GoalCheck.standing", boom
+        )
         code, out, err = goal.show()
         assert (code, out) == (2, "")
         assert "injected failure" in err

@@ -17,9 +17,9 @@ from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.goalspec import (
     GoalConfigError,
     GoalSpec,
-    Mode,
     Target,
 )
+from oo_ratchet.core.domain.mode import Mode
 from oo_ratchet.core.domain.ranking import Ranker
 from oo_ratchet.core.domain.standings import Standings
 

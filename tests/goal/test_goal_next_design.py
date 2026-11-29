@@ -1,0 +1,51 @@
+"""``goal show --next`` and ``--cause`` over design and design-advisory targets."""
+
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING
+
+from tests.test_goal_design import ADVISORY, LAYERS, DesignRunner, goal
+
+if TYPE_CHECKING:
+    import pytest
+
+__all__ = ["goal"]
+
+DESIGN = '[tool.oo-ratchet.goal.design]\nmode = "enforce"\nallow = 0\n'
+SINGLE_CAUSE = "design:stateless-single-method:service"
+BAG_CAUSE = "design-advisory:stateless-function-bag:cli"
+
+
+def test_design_causes_use_rule_and_module_ids_enforced_first(
+    goal: DesignRunner,
+) -> None:
+    goal.target(LAYERS + DESIGN + ADVISORY)
+    code, out, _ = goal.show("--json")
+    ids = [c["id"] for c in json.loads(out)["causes"]]
+    assert code == 1
+    assert ids == [SINGLE_CAUSE, BAG_CAUSE]
+
+
+def test_text_lists_the_design_cause_with_its_id(goal: DesignRunner) -> None:
+    goal.target(LAYERS + DESIGN + ADVISORY)
+    _, out, _ = goal.show("--next", "2")
+    assert f"(cause: {SINGLE_CAUSE})" in out
+    assert out.index(SINGLE_CAUSE) < out.index(BAG_CAUSE)
+
+
+def test_cause_of_the_advisory_target_exits_0_and_the_enforced_one_exits_1(
+    goal: DesignRunner,
+) -> None:
+    goal.target(LAYERS + DESIGN + ADVISORY)
+    assert goal.show("--cause", SINGLE_CAUSE)[0] == 1
+    assert goal.show("--cause", BAG_CAUSE)[0] == 0
+
+
+def test_cause_naming_an_undeclared_check_exits_2(
+    goal: DesignRunner, capsys: pytest.CaptureFixture[str]
+) -> None:
+    goal.target(LAYERS + DESIGN)
+    code, _, err = goal.show("--cause", BAG_CAUSE)
+    assert code == 2
+    assert "no design-advisory target is declared" in err

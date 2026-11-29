@@ -143,6 +143,13 @@ Flags that apply to most gates:
   merge, which adds the first baseline, passes.
 - `--namespace NAME` scans several directories as one package.
 
+A gate runs in `enforce` mode unless its table says otherwise. With
+`mode = "advise"` in `[tool.oo-ratchet.oo]`, `coupling`, `suppressions` or
+`layers`, `--check` exits 0 on a measured failure and still exits 1 when it
+could not decide (an unresolvable base, a corrupt baseline). The mode on the
+base commit binds, so a change cannot turn its own gate off. Any other value
+exits 2.
+
 A ring is a named layer of the package: `entry`, `adapters`, `application` or
 `domain`. `design --base-ref REF` scans the code at the merge base and again at the
 working tree, then reports which findings were added or removed.

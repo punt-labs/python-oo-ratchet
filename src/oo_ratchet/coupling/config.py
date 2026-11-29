@@ -1,5 +1,7 @@
 """Per-repository coupling settings read from ``[tool.oo-ratchet.coupling]``.
 
+``mode`` (``advise`` or ``enforce``) is read by the command, not here.
+
 Two settings let an adopting repository say what the strict defaults cannot:
 
 ``caps`` maps an exact repository-relative path to per-metric absolute caps,
@@ -63,7 +65,7 @@ class CouplingConfig:
     @classmethod
     def from_table(cls, table: dict[str, object]) -> Self:
         """Validate a parsed ``[tool.oo-ratchet.coupling]`` table."""
-        unknown = set(table) - {"caps", "stateless-values"}
+        unknown = set(table) - {"caps", "stateless-values", "mode"}
         if unknown:
             msg = f"unknown [tool.oo-ratchet.coupling] keys: {sorted(unknown)}"
             raise CouplingConfigError(msg)

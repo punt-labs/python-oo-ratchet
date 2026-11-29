@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from .gaps import Gap
-from .goalspec import Mode, Target
+from .goalspec import Target
 
 TIERS = (0, 1, 2)
 
@@ -76,4 +76,4 @@ class Standing:
     @property
     def exit_code(self) -> int:
         """Return 1 when an enforce-mode target is unmet, else 0."""
-        return 1 if self.target.mode is Mode.ENFORCE and not self.met else 0
+        return 1 if self.target.mode.enforces and not self.met else 0

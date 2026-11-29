@@ -13,7 +13,7 @@ from oo_ratchet.core.adapters.goalsettings import GoalSettings
 from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.core.domain.standings import Standings
-from oo_ratchet.gate_options import (
+from oo_ratchet.gate_command import (
     Flag,
     GateCommand,
     GateOptions,
@@ -23,6 +23,7 @@ from oo_ratchet.gate_options import (
 )
 from oo_ratchet.layers.failures import FAILURES
 from oo_ratchet.source_set import SourceSelection
+from oo_ratchet.suppression.pyproject import PyprojectError
 
 from .gateinput import GaugeSet, UnscannableSourceError
 
@@ -37,6 +38,7 @@ UNANSWERABLE: tuple[type[Exception], ...] = (
     *FAILURES,
     GoalConfigError,
     UnscannableSourceError,
+    PyprojectError,
 )
 
 SPEC = GateSpec(

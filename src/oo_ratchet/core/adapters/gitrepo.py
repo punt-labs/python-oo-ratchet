@@ -54,6 +54,10 @@ class GitRepo:
         """Return the repository root, or ``None`` outside a repo."""
         return self._root
 
+    def project_root(self) -> Path:
+        """Return the suppressions gate's root: the repository root, else the cwd."""
+        return self._root or Path.cwd()
+
     def run(self, args: list[str], timeout: float = TIMEOUT) -> str | None:
         """Run one git command in the repository: stdout, or ``None`` on failure."""
         if self._root is None:

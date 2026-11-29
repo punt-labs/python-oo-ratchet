@@ -61,7 +61,7 @@ class TallyGate:
         self._target = target
         self._scan = scan
         self._git = GitRepo(Path.cwd(), files.baseline, files.audit)
-        self._root = self._git.root or Path.cwd()
+        self._root = self._git.project_root()
         self._ports = None
         self._views = TallyCli(files.ledger)
         return self
@@ -76,14 +76,21 @@ class TallyGate:
         self._open()
 
     def check(
-        self, tally: Tally, *, base_ref: str | None, require_base: bool, tripwire: bool
+        self,
+        tally: Tally,
+        *,
+        base_ref: str | None,
+        require_base: bool,
+        tripwire: bool,
+        advise: bool = False,
     ) -> Report:
         """Compare ``tally`` with the source at the base."""
         check = TallyCheck(self._open())
         return self._report(
             check.run(
                 tally, base_ref=base_ref, require_base=require_base, tripwire=tripwire
-            )
+            ),
+            advise=advise,
         )
 
     def update(self, tally: Tally, *, allow_ci_write: bool) -> Report:
@@ -147,5 +154,9 @@ class TallyGate:
         refusal = GateCli.write_blocked(allow_ci_write=allow_ci_write)
         return None if refusal is None else self._report(TallyVerdict(refusal))
 
-    def _report(self, result: TallyVerdict) -> Report:
-        return self._views.text(result), self._views.exit_code(result)
+    def _report(self, result: TallyVerdict, *, advise: bool = False) -> Report:
+        lines = [
+            *self._views.text(result),
+            *self._views.advice(result.failures, advise=advise),
+        ]
+        return lines, self._views.exit_code(result, advise=advise)

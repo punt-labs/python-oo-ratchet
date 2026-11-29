@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from .causes import Cause
-from .goalspec import Mode
+from .mode import Mode
 
 
 @dataclass(frozen=True, slots=True)

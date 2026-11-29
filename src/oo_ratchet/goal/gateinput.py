@@ -11,12 +11,17 @@ from oo_ratchet.core.domain.modules import ModuleIndex
 from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.layers.package_edges import PackageEdges
 from oo_ratchet.layers.scan import LayerScan
+from oo_ratchet.suppression.gateinput import Scanner
+
+from .metricscan import MetricGauges, ScanCompleteness, SourceRoot, TokenizableSources
+from .metricscan import UnscannableSourceError as UnscannableSourceError
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.goalports import Gauge
     from oo_ratchet.core.application.sourceports import SourceTree
     from oo_ratchet.core.domain.findings import Finding
     from oo_ratchet.core.domain.goalspec import GoalSpec, Target
+    from oo_ratchet.core.domain.tallies import Tally
     from oo_ratchet.source_set import SourceSelection
 
 
@@ -110,10 +115,6 @@ class LayersGauge:
         )
 
 
-class UnscannableSourceError(Exception):
-    """A source file could not be parsed, so a scan would understate the gaps."""
-
-
 class DesignGauge:
     """The design check as gaps: one per finding of a rule the target counts."""
 
@@ -155,6 +156,39 @@ class DesignGauge:
         return Gap(self._check, f.rule, module, f.symbol, tier, f.detail)
 
 
+class SuppressionsGauge:
+    """The suppressions check as gaps: one per suppression comment or ignore."""
+
+    CHECK = "suppressions"
+    TIER = 2
+
+    _tally: Tally
+
+    def __new__(cls, tally: Tally) -> Self:
+        self = super().__new__(cls)
+        self._tally = tally
+        return self
+
+    @property
+    def check(self) -> str:
+        """Return the name of the check this gauge reads."""
+        return self.CHECK
+
+    def gaps(self) -> tuple[Gap, ...]:
+        """Return one gap per counted suppression, repeated by its count."""
+        return tuple(
+            gap for path in sorted(self._tally.paths()) for gap in self._file(path)
+        )
+
+    def _file(self, path: str) -> list[Gap]:
+        counts = self._tally.by_file[path]
+        return [
+            Gap(self.CHECK, category, path, "", self.TIER, f"{category} in {path}")
+            for category, count in sorted(counts.items())
+            for _ in range(count)
+        ]
+
+
 class GaugeSet:
     """The gauge for each target of a goal, over one source selection."""
 
@@ -169,7 +203,12 @@ class GaugeSet:
 
     def gauges(self) -> tuple[tuple[Target, Gauge], ...]:
         """Return each declared target with the gauge that measures it."""
-        return (*self._layers(), *self._design())
+        return (
+            *self._layers(),
+            *self._design(),
+            *self._metrics(),
+            *self._suppressions(),
+        )
 
     def _layers(self) -> tuple[tuple[Target, Gauge], ...]:
         target = self._spec.layers
@@ -184,3 +223,17 @@ class GaugeSet:
             return ()
         scanner = DesignScanner(self._selection)
         return tuple((t, DesignGauge(check, t.rules, scanner)) for check, t in targets)
+
+    def _metrics(self) -> tuple[tuple[Target, Gauge], ...]:
+        spec = self._spec
+        return MetricGauges(spec.oo, spec.coupling, self._selection).gauges()
+
+    def _suppressions(self) -> tuple[tuple[Target, Gauge], ...]:
+        target = self._spec.suppressions
+        if target is None:
+            return ()
+        ScanCompleteness(self._selection).require()
+        TokenizableSources(self._selection).require()
+        root = SourceRoot.of(self._selection)
+        tally = Scanner(self._selection, root).report.tally
+        return ((target, SuppressionsGauge(tally)),)

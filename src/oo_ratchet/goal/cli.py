@@ -11,7 +11,6 @@ from typing import Self
 
 from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
 from oo_ratchet.core.adapters.goalpost import GoalPost, GuardedReport
-from oo_ratchet.core.adapters.goalsettings import GoalSettings
 from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.standings import Standings
 from oo_ratchet.gate_command import (
@@ -87,15 +86,15 @@ class GoalRun:
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)
         self._require_directories(selection)
-        pyproject = selection.layer_settings(parse=False).path
-        spec = GoalSettings(pyproject).spec()
+        post = GoalPost(selection)
+        spec = post.spec()
         checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]
         standings = Standings(tuple(c.standing() for c in checks))
         o = self._opts
         request = FixRequest(
             o.next, o.all, o.cause, o.json, self._source_args(selection)
         )
-        guarded = GoalPost(selection).check(self._opts.base_ref, spec)
+        guarded = post.check(self._opts.base_ref, spec)
         answer = GoalAnswer(standings, spec.trade_cap, request).report()
         return GuardedReport(guarded, as_json=o.json).apply(answer)
 

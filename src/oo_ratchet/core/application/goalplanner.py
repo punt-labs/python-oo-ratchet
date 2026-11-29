@@ -67,8 +67,9 @@ class DefaultPlanner:
     ) -> None:
         """Refuse an edge cause whose ring is not a declared layer."""
         ring = Causes(rings).ring_of(cause_id)
-        declared = frozenset().union(*(s.layers for s in standings.each))
-        if ring is not None and declared and ring not in declared:
+        reported = [s.layers for s in standings.each if s.layers is not None]
+        declared = frozenset().union(*reported)
+        if ring is not None and reported and ring not in declared:
             msg = (
                 f"unknown cause id {cause_id!r}: the layer {ring!r} is not declared "
                 "(removed or misspelled); run `oo-ratchet goal show` for the "

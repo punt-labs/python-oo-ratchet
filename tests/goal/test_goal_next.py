@@ -190,3 +190,25 @@ class TestRingNames:
         _, _, err = show(broken, capsys, "--cause", "layers:edge:kernal:app.service")
         assert "not declared (removed or misspelled)" in err
         assert "oo-ratchet goal show" in err
+
+
+class TestEmptyLayerTable:
+    EMPTY = "[tool.oo-ratchet.layers]\n"
+
+    def _write(self, repo: LayersRepo) -> None:
+        repo.write("pyproject.toml", self.EMPTY + ENFORCE)
+
+    def test_any_edge_ring_is_unknown_when_no_layer_is_declared(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        self._write(broken)
+        code, out, err = show(broken, capsys, "--cause", "layers:edge:x:y")
+        assert (code, out) == (2, "")
+        assert "not declared" in err
+
+    def test_a_real_ring_with_no_gaps_is_still_cleared(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        code, out, _ = show(broken, capsys, "--cause", "layers:edge:cli:app.service")
+        assert code == 0
+        assert "cleared" in out

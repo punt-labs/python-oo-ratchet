@@ -90,3 +90,10 @@ def test_every_command_in_the_advice_names_the_source_and_runs(
         assert "<src>" not in argv
         assert argv[1].endswith("src/app")
         assert dispatch(argv) in (0, 1)
+
+
+def test_layers_cause_without_a_layers_target_is_unchanged(goal: DesignRunner) -> None:
+    goal.target(DESIGN)
+    code, _, err = goal.show("--cause", "layers:edge:x:y")
+    assert code == 2
+    assert "no layers target is declared" in err

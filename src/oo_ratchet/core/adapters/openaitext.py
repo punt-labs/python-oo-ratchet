@@ -16,11 +16,18 @@ once, at startup, before other threads read the environment. Its HTTP client
 ignores ``HTTP(S)_PROXY``, ``ALL_PROXY`` and ``SSL_CERT_FILE``.
 The base URL must be https, or http to a loopback host.
 
-The model profile table and the tier table below are provisional: the opt-in
-live test (``tests/goal/test_openai_live.py``) settles which models reject
-``temperature`` and ``response_format`` and whether a tier is a model or an
-effort setting (ruling R15). Until then the profile table is empty, so every
-model receives neither parameter, and the tier ids are a first guess.
+The live test (``tests/goal/test_openai_live.py``, run against api.openai.com on
+2026-11-29) settled these facts for ``gpt-6.1-terra``, ``gpt-6.2-sol`` and
+``gpt-6.2-astra`` (and ``gpt-6-luna``, which no tier uses). ``store: false`` is
+accepted and the reply completes with text. Each rejects ``temperature`` with a
+400 and accepts ``text.format = json_object``, so ``PROFILES`` records exactly
+that and the adapter never sends ``temperature``. It sends ``json_object`` only
+when ``OpenAiSettings.json_output`` is True and the profile allows it, and then
+the prompt must mention JSON: OpenAI answers 400 otherwise (confirmed live on
+2026-11-29), so the adapter refuses such a prompt before any request. A
+tier is a model, and ``reasoning.effort`` (low, medium, high) is a second,
+independent setting that all four accept (ruling R15). The 6.x ids are aliases
+that can change under us, so Unit 16 records the model id it ran.
 """
 
 from __future__ import annotations
@@ -50,11 +57,11 @@ DEFAULT_TIER: Final = "high"
 DEFAULT_TIMEOUT_SECONDS: Final = 60.0
 DEFAULT_MAX_REPLY_BYTES: Final = 1048576
 
-# Provisional: the live test settles whether a tier names a model or an effort.
+# Each tier id was confirmed by the live test on 2026-11-29; the ids are aliases.
 MODEL_TIERS: Final[Mapping[str, str]] = {
-    "low": "gpt-5-nano",
-    "medium": "gpt-5-mini",
-    "high": "gpt-5",
+    "low": "gpt-6.1-terra",
+    "medium": "gpt-6.2-sol",
+    "high": "gpt-6.2-astra",
 }
 
 _TOKEN = re.compile(r"^[a-z][a-z_]{0,39}$")
@@ -98,8 +105,13 @@ class ModelProfile:
         return table.get(model, cls())
 
 
-# Empty until the live test names the models that accept each parameter.
-PROFILES: Final[Mapping[str, ModelProfile]] = {}
+# The live test (2026-11-29): all three reject temperature, all accept json_object.
+_JSON_ONLY = ModelProfile(temperature=False, response_format=True)
+PROFILES: Final[Mapping[str, ModelProfile]] = {
+    "gpt-6.1-terra": _JSON_ONLY,
+    "gpt-6.2-sol": _JSON_ONLY,
+    "gpt-6.2-astra": _JSON_ONLY,
+}
 
 
 @dataclass(frozen=True)
@@ -278,6 +290,7 @@ class OpenAiSettings:
     api_key_env: str = DEFAULT_KEY_VARIABLE
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
     max_reply_bytes: int = DEFAULT_MAX_REPLY_BYTES
+    json_output: bool = False
 
 
 class OpenAiText:
@@ -285,6 +298,7 @@ class OpenAiText:
 
     _model: str
     _profile: ModelProfile
+    _json_output: bool
     _timeout: float
     _max_reply_bytes: int
     _client: _Client
@@ -301,6 +315,7 @@ class OpenAiText:
         self = super().__new__(cls)
         self._model = ModelChoice(settings.model).resolve(environment)
         self._profile = ModelProfile.lookup(self._model, profiles)
+        self._json_output = settings.json_output
         self._timeout = settings.timeout_seconds
         self._max_reply_bytes = settings.max_reply_bytes
         key = cls._read_key(environment, settings.api_key_env)
@@ -373,9 +388,17 @@ class OpenAiText:
         }
         if self._profile.temperature:
             request["temperature"] = 0.0
-        if self._profile.response_format:
+        if self._json_output and self._profile.response_format:
+            self._require_json_word(prompt)
             request["text"] = {"format": {"type": "json_object"}}
         return request
+
+    @staticmethod
+    def _require_json_word(prompt: str) -> None:
+        """Refuse a prompt that never says JSON: JSON mode answers it with a 400."""
+        if "json" not in prompt.lower():
+            logger.warning("JSON output was asked for but the prompt never says JSON")
+            raise ModelError("json_mode_needs_json_prompt")
 
     def _checked(self, text: object) -> str:
         if not isinstance(text, str) or not text.strip():

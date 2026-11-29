@@ -118,11 +118,11 @@ def test_request_holds_only_the_prompt_and_fixed_fields() -> None:
 
 def test_profile_parameters_sent_only_when_listed() -> None:
     table = {"both": ModelProfile(temperature=True, response_format=True)}
-    text, client, _ = make(model="both", profiles=table)
-    text.complete("x")
+    text, client, _ = make(model="both", profiles=table, json_output=True)
+    text.complete("a JSON object")
     assert client.responses.calls[0]["temperature"] == 0.0
     assert client.responses.calls[0]["text"] == {"format": {"type": "json_object"}}
-    other, other_client, _ = make(model="unlisted", profiles=table)
+    other, other_client, _ = make(model="unlisted", profiles=table, json_output=True)
     other.complete("x")
     assert set(other_client.responses.calls[0]) == {
         "model",
@@ -306,27 +306,59 @@ def test_domain_and_application_rings_import_without_openai() -> None:
 TIER_IDS = {"low": "gpt-6.1-terra", "medium": "gpt-6.2-sol", "high": "gpt-6.2-astra"}
 
 
-@pytest.mark.parametrize("model", list(TIER_IDS.values()))
-def test_tier_models_ask_for_json_and_never_temperature(model: str) -> None:
+def tier_call(model: str, prompt: str, **settings: Any) -> dict[str, Any]:
     client = FakeClient()
     OpenAiText(
-        OpenAiSettings(model),
+        OpenAiSettings(model, **settings),
         env={"OPENAI_API_KEY": KEY},
         client_factory=Factory(client),
-    ).complete("x")
+    ).complete(prompt)
     (call,) = client.responses.calls
+    return call
+
+
+@pytest.mark.parametrize("model", list(TIER_IDS.values()))
+def test_default_settings_never_send_json_mode_or_temperature(model: str) -> None:
+    call = tier_call(model, "hi")
+    assert "text" not in call
+    assert "temperature" not in call
+
+
+@pytest.mark.parametrize("model", list(TIER_IDS.values()))
+def test_json_output_asks_for_json_and_never_temperature(model: str) -> None:
+    call = tier_call(model, "Reply with a JSON object", json_output=True)
     assert call["text"] == {"format": {"type": "json_object"}}
     assert "temperature" not in call
 
 
-def test_unknown_model_still_sends_neither() -> None:
+def test_json_output_without_json_in_the_prompt_is_refused_before_a_request() -> None:
     client = FakeClient()
-    OpenAiText(
-        OpenAiSettings("some-other-model"),
+    text = OpenAiText(
+        OpenAiSettings(TIER_IDS["high"], json_output=True),
         env={"OPENAI_API_KEY": KEY},
         client_factory=Factory(client),
-    ).complete("x")
-    (call,) = client.responses.calls
+    )
+    with pytest.raises(ModelError) as caught:
+        text.complete(PROMPT)
+    assert caught.value.reason == "json_mode_needs_json_prompt"
+    assert PROMPT not in str(caught.value)
+    assert caught.value.__context__ is None
+    assert client.responses.calls == []
+
+
+def test_the_json_word_check_ignores_case() -> None:
+    call = tier_call(TIER_IDS["low"], "answer in Json please", json_output=True)
+    assert "text" in call
+
+
+def test_json_output_on_an_unknown_model_sends_no_json_mode() -> None:
+    call = tier_call("some-other-model", "hi", json_output=True)
+    assert "text" not in call
+    assert "temperature" not in call
+
+
+def test_unknown_model_sends_neither() -> None:
+    call = tier_call("some-other-model", "hi")
     assert "text" not in call
     assert "temperature" not in call
 

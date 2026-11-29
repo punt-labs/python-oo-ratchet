@@ -23,6 +23,7 @@ from tests.goal.test_openai_live import (
     _live_client,
     _mismatches,
     _model_facts,
+    _plain_problem,
     _probe_targets,
     _reply_problem,
 )
@@ -236,3 +237,60 @@ def test_extra_models_are_reported_but_not_asserted() -> None:
 def test_a_rejected_effort_is_named() -> None:
     (problem,) = _problems(_Live(reject_effort="medium"))
     assert problem.startswith("reasoning.effort=medium was rejected")
+
+
+def test_probe_targets_drop_repeated_extras_keeping_first_occurrence() -> None:
+    assert _probe_targets(["x-1", "x-2", "x-1", "x-2", "x-3"]) == [
+        *_probe_targets([]),
+        ("extra", "x-1"),
+        ("extra", "x-2"),
+        ("extra", "x-3"),
+    ]
+
+
+def test_probe_targets_drop_extras_equal_to_a_tier_id() -> None:
+    assert _probe_targets([MODEL_TIERS["low"]]) == _probe_targets([])
+
+
+def test_probe_targets_drop_both_kinds_of_duplicate() -> None:
+    high = MODEL_TIERS["high"]
+    assert _probe_targets(["x-1", high, "x-1", MODEL_TIERS["low"], "x-2"]) == [
+        *_probe_targets([]),
+        ("extra", "x-1"),
+        ("extra", "x-2"),
+    ]
+
+
+class _Recording:
+    def __init__(self, reply: object) -> None:
+        self.sent: list[dict[str, Any]] = []
+        self.reply = reply
+
+        def create(**kw: Any) -> object:
+            self.sent.append(kw)
+            return self.reply
+
+        self.responses = types.SimpleNamespace(create=create)
+
+
+def test_the_plain_probe_has_no_json_mode_and_no_json_in_the_prompt() -> None:
+    live = _Recording(types.SimpleNamespace(output_text="ok", status="completed"))
+    assert _plain_problem(live, HIGH) is None
+    (sent,) = live.sent
+    assert "text" not in sent
+    assert "json" not in sent["input"].lower()
+
+
+def test_a_plain_probe_with_an_empty_reply_is_a_problem() -> None:
+    live = _Recording(types.SimpleNamespace(output_text="", status="completed"))
+    assert _plain_problem(live, HIGH) == "plain-text probe: reply text is empty"
+
+
+def test_a_rejected_plain_probe_is_named() -> None:
+    def refuse(**_: Any) -> object:
+        raise _rejection()
+
+    live = types.SimpleNamespace(responses=types.SimpleNamespace(create=refuse))
+    problem = _plain_problem(live, HIGH)
+    assert problem is not None
+    assert problem.startswith("plain-text probe: rejected[")

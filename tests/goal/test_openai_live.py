@@ -63,10 +63,13 @@ def _verdict(call: Callable[[], object]) -> str:
 PROBE_MAX_OUTPUT_TOKENS = 2048
 
 
-def _create(client: openai.OpenAI, model: str, **extra: Any) -> Any:
+PLAIN_PROBE = "Reply with the single word: ok"
+
+
+def _create(client: Any, model: str, prompt: str = PROBE, **extra: Any) -> Any:
     return client.responses.create(
         model=model,
-        input=PROBE,
+        input=prompt,
         store=False,
         max_output_tokens=PROBE_MAX_OUTPUT_TOKENS,
         **extra,
@@ -111,8 +114,12 @@ def _extra_models(raw: str | None) -> list[str]:
 def _probe_targets(extra: list[str]) -> list[tuple[str, str]]:
     """List (label, model) pairs: every tier in MODEL_TIERS, then new extras."""
     targets = [(f"tier {tier}", model) for tier, model in MODEL_TIERS.items()]
-    known = {model for _, model in targets}
-    return targets + [("extra", m) for m in extra if m not in known]
+    seen = {model for _, model in targets}
+    for model in extra:
+        if model not in seen:
+            seen.add(model)
+            targets.append(("extra", model))
+    return targets
 
 
 @dataclass(frozen=True)
@@ -152,6 +159,16 @@ def _effort_verdicts(client: Any, model: str) -> dict[str, str]:
         effort: _verdict(partial(_create, client, model, reasoning={"effort": effort}))
         for effort in EFFORTS
     }
+
+
+def _plain_problem(client: Any, model: str) -> str | None:
+    """Probe the default path: no JSON mode and no JSON in the prompt."""
+    try:
+        reply = _create(client, model, PLAIN_PROBE)
+    except openai.OpenAIError as exc:
+        return f"plain-text probe: rejected[{SdkFailure.to_model_error(exc)}]"
+    problem = _reply_problem(reply)
+    return None if problem is None else f"plain-text probe: {problem}"
 
 
 def _tier_mismatches(facts: ModelFacts) -> list[str]:
@@ -214,6 +231,8 @@ def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
         f"reasoning.effort={effort} on {high}: {verdict}"
         for effort, verdict in efforts.items()
     )
+    plain = _plain_problem(client, high)
+    report.append(f"plain-text probe on {high}: {plain or 'completed with text'}")
     with capsys.disabled():
         print("\n--- live OpenAI facts (no key, no reply bodies) ---")
         print(f"base url host: {base_url.split('/')[2]}")
@@ -223,4 +242,5 @@ def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
     problem = _reply_problem(reply)
     assert problem is None, f"store=false probe: {problem}"
     wrong = _mismatches(facts, efforts)
+    wrong += [] if plain is None else [plain]
     assert not wrong, "facts differ from the adapter's profiles: " + "; ".join(wrong)

@@ -1011,6 +1011,7 @@ probed on `gpt-6.1-terra`, `gpt-6.2-sol`, `gpt-6.2-astra` and `gpt-6-luna`:
 | the tier ids exist | verified: all four exist; they are aliases, since no dated snapshot is in the account's model list |
 | `temperature` accepted | verified: rejected with a 400 on all four |
 | `text.format = json_object` accepted | verified: accepted on all four |
+| `text.format = json_object` needs JSON in the prompt | verified: a prompt that does not mention JSON gets a 400 `invalid_request_error`; a prompt that mentions it is accepted |
 | tiers are models or an effort setting | verified: tiers are models, and `reasoning.effort` low, medium and high is accepted on all four as a second setting |
 | `client.decisions.create` answers as documented, and whether it retains requests | not probed; Unit 14 confirms |
 
@@ -1027,11 +1028,16 @@ Request rules for `OpenAiText` (each is a test):
    `ModelProfile` table in the adapter records, per model id, which parameters
    the model accepts. A parameter the profile does not list is not sent. The
    table records `gpt-6.1-terra`, `gpt-6.2-sol` and `gpt-6.2-astra` as rejecting
-   `temperature` and accepting `response_format`, so those requests ask for a
-   JSON object and never send `temperature`. An unknown model uses the default
-   profile, which sends neither. The prompt demands one JSON object and the
-   parser is strict, so determinism comes from the strict parser and the loop's
-   accept test, not from sampling parameters.
+   `temperature` and accepting `response_format`, so no request sends
+   `temperature`. JSON output is a separate, explicit setting,
+   `OpenAiSettings.json_output` (default false). Only when it is true and the
+   profile accepts `response_format` does the request carry
+   `text.format = json_object`, and then the prompt must mention JSON, or the
+   adapter refuses it with `json_mode_needs_json_prompt` before any request.
+   The advisor sets it, because its prompt demands one JSON object (Unit 12). An
+   unknown model uses the default profile, which sends neither. The parser is
+   strict, so determinism comes from the strict parser and the loop's accept
+   test, not from sampling parameters.
 3. The key is read when the request is sent and held in a private field whose
    `repr` is masked.
 

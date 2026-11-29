@@ -450,7 +450,7 @@ class TestRootedSourceFiles:
     ) -> None:
         monkeypatch.delattr(os, "O_NOFOLLOW", raising=False)  # as on Windows
         plain = tmp_path / "a.py"
-        plain.write_text("print('hi')\n")
+        plain.write_bytes(b"print('hi')\n")  # bytes: no CRLF translation on Windows
         assert _excerpt(plain, "a.py", 1000).text == "print('hi')\n"
         link = tmp_path / "b.py"
         link.symlink_to(plain)

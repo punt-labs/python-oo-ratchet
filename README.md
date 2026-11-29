@@ -132,6 +132,7 @@ folder that holds `__init__.py`.
 | `suppressions` | Regression-only: the total of lint and type-ignore comments must not rise | `--check`, `--update`, `--rebaseline --reason`, `--relax FILE --justify` |
 | `layers` | A baseline of imports that break the layer rules; it may only shrink | `--check`, `--update`, `--suggest`, `--json`, `--allow-config-change` |
 | `design` | Advisory report of design smells; exits 1 only with `--enforce` | `--base-ref REF`, `--enforce`, `--layers FILE`, `--json` |
+| `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, and how it moved over a session | `show`, `summary --since SHA`, `guide`, `--json` |
 
 Flags that apply to most gates:
 
@@ -149,6 +150,28 @@ A gate runs in `enforce` mode unless its table says otherwise. With
 could not decide (an unresolvable base, a corrupt baseline). The mode on the
 base commit binds, so a change cannot turn its own gate off. Any other value
 exits 2.
+
+### Goal: Summary and Guide
+
+`oo-ratchet goal summary SRC --since SHA` reports how the code moved since the
+commit `SHA`. It checks out `SHA`, and each later commit on the path from `SHA`
+to `HEAD` (first parents only), in a throwaway directory, and measures every
+target declared in `[tool.oo-ratchet.goal]` there. It prints the gap count of
+each check, by level, after each commit; the cause each commit worked, when the
+counts show one; any trade (a commit that cleared a cause and added other
+gaps); and the net change from `SHA` to the last commit. It writes no file and
+leaves your work tree and the repository's refs unchanged. `--json` prints one
+JSON object instead.
+
+| Exit | Meaning |
+|------|---------|
+| 0 | The table was printed |
+| 1 | An enforce-mode target is not met at the last commit |
+| 2 | `SHA` does not resolve or is not an ancestor of `HEAD`, a source directory is missing at a commit, `--since` was not given, or a checkout failed; the message names the commit |
+
+`oo-ratchet goal guide` prints the instructions the `improve` slash command
+tells an agent to follow. The text ships inside the package, so it matches the
+installed version's flags. It takes no arguments and exits 0.
 
 A ring is a named layer of the package: `entry`, `adapters`, `application` or
 `domain`. `design --base-ref REF` scans the code at the merge base and again at the

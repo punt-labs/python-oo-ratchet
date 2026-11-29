@@ -31,8 +31,11 @@ quality got worse:
   `make check-goal` runs `goal show` and CI runs it. Only the enforced target
   (`layers`, 0 gaps) exits 1. An advise target over its allowance prints NOT MET
   and exits 0, so no test or CI step fails on one. The measured counts are the
-  starting allowances; raising an `allow` is forbidden and nothing detects it
-  today. No state files.
+  starting allowances. `tests/test_goal_self_target.py` pins the layers allowance
+  at 0 and pins `layers` as the only enforced target; nothing checks the advise
+  allowances (design, design-advisory, oo, coupling, suppressions) today.
+  Raising any `allow` is forbidden by the guide, and the planned goalpost guard
+  (Unit 15) will warn. No state files.
 
 All state files live at the repository root.
 

@@ -25,6 +25,15 @@ def _goal_tables() -> dict[str, dict[str, object]]:
     return goal
 
 
+def _enforcing(tables: dict[str, dict[str, object]]) -> set[str]:
+    """Return the targets that enforce; design-advisory never does."""
+    return {
+        name
+        for name, table in tables.items()
+        if name != "design-advisory" and table.get("mode") == "enforce"
+    }
+
+
 def _show(cwd: Path, *extra: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["uv", "run", "oo-ratchet", "goal", "show", "src/oo_ratchet/", *extra],
@@ -35,11 +44,19 @@ def _show(cwd: Path, *extra: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-@pytest.fixture(scope="module")
-def measured() -> dict[str, dict[str, object]]:
+@pytest.fixture
+def measured(private_home: Path) -> dict[str, dict[str, object]]:
     result = _show(ROOT, "--json")
     assert result.returncode == 0, result.stderr
     return {t["check"]: t for t in json.loads(result.stdout)["targets"]}
+
+
+class TestPrivateHome:
+    def test_cli_launch_records_land_in_the_private_home(
+        self, private_home: Path, measured: dict[str, dict[str, object]]
+    ) -> None:
+        assert measured
+        assert (private_home / ".punt-labs" / "oo-ratchet").is_dir()
 
 
 class TestMakeTarget:
@@ -91,6 +108,18 @@ class TestGoalTables:
         for name in ENFORCED:
             assert measured[name]["mode"] == "enforce"
             assert measured[name]["met"] is True, name
+
+    def test_only_layers_enforces(self) -> None:
+        enforcing = _enforcing(_goal_tables())
+        assert enforcing == set(ENFORCED), (
+            f"enforcing targets are {sorted(enforcing)}; enforcing another check "
+            "is a deliberate change made together with this test"
+        )
+
+    def test_enforcing_coupling_is_caught(self) -> None:
+        tables = _goal_tables()
+        tables["coupling"] = {**tables["coupling"], "mode": "enforce"}
+        assert _enforcing(tables) == {"layers", "coupling"}
 
     def test_every_check_is_measured(
         self, measured: dict[str, dict[str, object]]

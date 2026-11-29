@@ -119,7 +119,7 @@ class _GoalCommand:
         """Run the verb the first argument names."""
         if self._args[:1] in (["-h"], ["--help"]):
             sys.stdout.write(USAGE + "\n")
-            return 0
+            raise SystemExit(0)
         if self._args[:1] not in [[verb] for verb in VERBS]:
             sys.stderr.write(f"oo-ratchet goal: expected a verb\n{USAGE}\n")
             self._refuse_json(self._args, "expected a verb: show, summary or guide")

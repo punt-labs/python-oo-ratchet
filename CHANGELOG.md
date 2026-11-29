@@ -10,7 +10,7 @@
   removed, `enforce` became `advise`, a `design` target stopped counting a rule,
   or `trade-cap` rose), and
   `goal show --json` gains `target_changed` (always) plus `target_base` and
-  `target_changes` (when true). It is a warning: exit codes do not change.
+  `target_changes` (when true). A loosened target never fails the build; a base that cannot be read exits 2.
   `make check-goal` takes `GOAL_BASE`, and CI passes it. Without the flag
   `goal show` prints exactly what it did, apart from `"target_changed": false`
   in `--json`.

@@ -47,6 +47,8 @@ jobs:
           if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
             BASE="$(git merge-base "origin/${BASE_REF}" HEAD)"
           else
+            # A push compares only its last commit with the one before it; this
+            # needs fetch-depth 0 and a parent (a root commit exits 2).
             BASE="HEAD~1"
           fi
           make check-goal GOAL_BASE="--base-ref ${BASE}"

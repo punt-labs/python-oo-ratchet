@@ -58,7 +58,8 @@ class GuardedReport:
 
     Text gains one ``WARNING`` line per kind of loosening. JSON always gains
     ``target_changed``; when true it also gains ``target_base`` and
-    ``target_changes``. The exit code is never touched.
+    ``target_changes``. A loosened target never changes the exit code; a base
+    that cannot be read exits 2.
     """
 
     _guarded: Guarded | None

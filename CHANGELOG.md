@@ -4,6 +4,12 @@
 
 ### Added
 
+- `Proposals`, the advisor's plan loop (internal; the `--propose` flag arrives with
+  its wiring). It asks for a plan, retries only an unparseable reply (`attempts`),
+  and refuses with a fixed reason a reply with extra or missing keys, no steps,
+  more than `max-steps`, a blank or duplicate step, a path outside the repository
+  or a protected path (`pyproject.toml`, `.oo-*`, `.suppression-*`, `Makefile`,
+  `.github/**`). It writes no file and never commits.
 - A Claude Code plugin in `plugin/` ships `/oo-ratchet:improve --rounds N`. The
   command runs `oo-ratchet goal guide` and follows it, so the instructions track
   the installed version. Layout: `docs/architecture/oo-ratchet-plugin.md`.

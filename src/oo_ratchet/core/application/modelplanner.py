@@ -109,17 +109,20 @@ class ModelPlanner:
     def _parse(cls, reply: str) -> Plan:
         """Return the plan in ``reply``, a JSON object of ``steps`` and ``summary``.
 
-        Minimal and fail-closed: any other shape, NaN or Infinity, or nesting
-        too deep to parse is a ModelError. The strict checks (step count, empty
-        or duplicate steps, extra keys, ``..`` and protected paths) are Unit 11.
+        Strict and fail-closed: any other shape (a missing or extra key, at the
+        top or in a step), NaN or Infinity, or nesting too deep to parse is a
+        ModelError. The limits on the plan itself (step count, empty or
+        duplicate steps, paths) are ``PlanLimits``.
         """
         try:
             data = json.loads(reply, parse_constant=cls._refuse_constant)
         except (ValueError, RecursionError):
             raise ModelError("bad_reply") from None
-        if not isinstance(data, dict) or not isinstance(data.get("summary"), str):
+        if not isinstance(data, dict) or set(data) != {"steps", "summary"}:
             raise ModelError("bad_reply")
-        steps = data.get("steps")
+        if not isinstance(data["summary"], str):
+            raise ModelError("bad_reply")
+        steps = data["steps"]
         if not isinstance(steps, list):
             raise ModelError("bad_reply")
         return Plan(tuple(cls._step(s) for s in steps), data["summary"])
@@ -131,8 +134,10 @@ class ModelPlanner:
     @staticmethod
     def _step(raw: Any) -> PlanStep:
         keys = ("file", "change", "why")
-        if not isinstance(raw, Mapping) or not all(
-            isinstance(raw.get(k), str) for k in keys
+        if (
+            not isinstance(raw, Mapping)
+            or set(raw) != set(keys)
+            or not all(isinstance(raw[k], str) for k in keys)
         ):
             raise ModelError("bad_reply")
         return PlanStep(raw["file"], raw["change"], raw["why"])

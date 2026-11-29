@@ -51,9 +51,18 @@ def _verdict(call: Callable[[], object]) -> str:
     return "accepted"
 
 
+# A reasoning model spends output tokens on hidden reasoning before it writes
+# any text: a cap of 64 returned status "incomplete" and an empty reply on gpt-5.
+PROBE_MAX_OUTPUT_TOKENS = 2048
+
+
 def _create(client: openai.OpenAI, model: str, **extra: Any) -> Any:
     return client.responses.create(
-        model=model, input=PROBE, store=False, max_output_tokens=64, **extra
+        model=model,
+        input=PROBE,
+        store=False,
+        max_output_tokens=PROBE_MAX_OUTPUT_TOKENS,
+        **extra,
     )
 
 

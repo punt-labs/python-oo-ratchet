@@ -61,6 +61,10 @@ class LayersGauge:
         """Return every scanned module."""
         return frozenset(self._scan.modules)
 
+    def layer_names(self) -> frozenset[str]:
+        """Return the names of the declared layers."""
+        return frozenset(self._scan.config.layer_names())
+
     def _edges(self) -> tuple[Gap, ...]:
         io = self._scan.io_edges
         return tuple(

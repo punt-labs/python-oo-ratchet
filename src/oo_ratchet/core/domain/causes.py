@@ -97,6 +97,13 @@ class Causes:
             return self.unescape(parts[3])
         return self.unescape(parts[2]) if parts[:2] == ["layers", "io"] else None
 
+    def ring_of(self, cause_id: str) -> str | None:
+        """Return the source ring a layers edge cause names, else ``None``."""
+        parts = cause_id.split(":")
+        if parts[:2] == ["layers", "edge"]:
+            return self.unescape(parts[2])
+        return None
+
     def id_of(self, gap: Gap) -> str:
         """Return the id of the cause ``gap`` belongs to."""
         return f"{gap.check}:{self._body(gap)}"

@@ -57,8 +57,20 @@ class DefaultPlanner:
         if check not in {s.check for s in standings.each}:
             msg = f"unknown cause id {cause_id!r}: no {check} target is declared"
             raise UnknownCauseError(msg)
+        self._require_declared_ring(standings, rings, cause_id)
         steps = self._steps(standings.each, rings)
         return next((s for s in steps if s.cause.id == cause_id), None)
+
+    @staticmethod
+    def _require_declared_ring(
+        standings: Standings, rings: dict[str, str], cause_id: str
+    ) -> None:
+        """Refuse an edge cause whose ring is not a declared layer."""
+        ring = Causes(rings).ring_of(cause_id)
+        declared = frozenset().union(*(s.layers for s in standings.each))
+        if ring is not None and declared and ring not in declared:
+            msg = f"unknown cause id {cause_id!r}: no layer named {ring!r} is declared"
+            raise UnknownCauseError(msg)
 
     @staticmethod
     def _rings(standings: Standings) -> dict[str, str]:

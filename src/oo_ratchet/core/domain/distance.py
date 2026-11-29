@@ -62,6 +62,7 @@ class Standing:
     distance: Distance
     rings: Mapping[str, str] = field(default_factory=dict, compare=False)
     modules: frozenset[str] = field(default_factory=frozenset, compare=False)
+    layers: frozenset[str] = field(default_factory=frozenset, compare=False)
 
     @property
     def met(self) -> bool:

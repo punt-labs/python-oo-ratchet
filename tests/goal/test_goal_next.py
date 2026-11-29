@@ -164,3 +164,22 @@ class TestCause:
         code, _, err = show(broken, capsys, "--cause", CLI_EDGE, "--next", "2")
         assert code == 2
         assert "--cause" in err
+
+
+class TestRingNames:
+    def test_misspelled_ring_is_a_usage_error_not_a_cleared_cause(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        code, out, err = show(
+            broken, capsys, "--cause", "layers:edge:kernal:app.service"
+        )
+        assert (code, out) == (2, "")
+        assert "unknown cause id" in err
+        assert "kernal" in err
+
+    def test_declared_ring_with_no_gaps_is_cleared(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        code, out, _ = show(broken, capsys, "--cause", "layers:edge:cli:app.service")
+        assert code == 0
+        assert "cleared" in out

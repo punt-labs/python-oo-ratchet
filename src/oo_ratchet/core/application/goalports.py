@@ -36,10 +36,21 @@ class RingSource(Protocol):
         """Return every module in the scanned tree."""
         ...
 
+    def layer_names(self) -> frozenset[str]:
+        """Return the names of the declared layers."""
+        ...
+
 
 def measure(target: Target, gauge: Gauge) -> Standing:
     """Measure ``gauge`` against ``target``; rings and modules only if it knows them."""
     distance = Distance(tuple(gauge.gaps()))
     if not isinstance(gauge, RingSource):
         return Standing(gauge.check, target, distance)
-    return Standing(gauge.check, target, distance, gauge.rings(), gauge.modules())
+    return Standing(
+        gauge.check,
+        target,
+        distance,
+        gauge.rings(),
+        gauge.modules(),
+        gauge.layer_names(),
+    )

@@ -37,7 +37,10 @@ installed version. `--rounds N` caps how many causes get worked; without it the
 agent asks the person how many.
 
 `allowed-tools` is an exact allowlist: `oo-ratchet`; the git subcommands
-`rev-parse`, `status`, `diff`, `log`, `add`, `commit` and `restore`; the
+`rev-parse`, `status`, `diff`, `log`, `add` and `commit`, and `git restore --`
+only in its `-- PATH` form (it restores from the index and discards a round's
+uncommitted edits; `--source=REV` and `--staged` are not granted, because
+`--source` can write old content over the goal tables or a baseline); the
 repository's checks as `make check`, `make lint`, `make test` and `make type`;
 and the file tools `Read`, `Edit`, `Write`, `Glob`, `Grep`. It grants no wrapper
 that runs arbitrary commands (`uv run`, `make` without a target, a shell,

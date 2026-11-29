@@ -137,6 +137,11 @@ def _assert_entry_is_allowed(tool: str) -> None:
     assert head not in ARBITRARY_EXECUTORS, f"runs arbitrary commands: {tool}"
     if head == "oo-ratchet":
         assert words == ["oo-ratchet"], tool
+    elif head == "git" and words[1:2] == ["restore"]:
+        # `git restore -- PATH` restores from the index and discards a round's
+        # edits. Any other form (`--source=REV`, `--staged`) can write old
+        # content over the goal tables or a baseline, so it is not granted.
+        assert words == ["git", "restore", "--"], tool
     elif head == "git":
         assert len(words) == 2 and words[1] in GIT_SUBCOMMANDS, tool
     elif head == "make":
@@ -176,6 +181,9 @@ def test_improve_allowed_tools_cannot_reach_push_or_remote() -> None:
         "Bash(git push:*)",
         "Bash(git remote:*)",
         "Bash(git -c:*)",
+        "Bash(git restore:*)",
+        "Bash(git restore --source:*)",
+        "Bash(git restore --staged:*)",
         "Bash(gh pr:*)",
         "Bash",
         "mcp__github__create_pull_request",

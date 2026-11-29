@@ -61,7 +61,7 @@ class TallyGate:
         self._target = target
         self._scan = scan
         self._git = GitRepo(Path.cwd(), files.baseline, files.audit)
-        self._root = self._git.root or Path.cwd()
+        self._root = self._git.project_root()
         self._ports = None
         self._views = TallyCli(files.ledger)
         return self

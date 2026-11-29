@@ -156,9 +156,12 @@ class GoalSpec:
     design_advisory: Target | None = None
     oo: Target | None = None
     coupling: Target | None = None
+    suppressions: Target | None = None
 
-    SUPPORTED = frozenset({"layers", "design", "design-advisory", "oo", "coupling"})
-    PLANNED = frozenset({"suppressions", "llm"})
+    SUPPORTED = frozenset(
+        {"layers", "design", "design-advisory", "oo", "coupling", "suppressions"}
+    )
+    PLANNED = frozenset({"llm"})
 
     @classmethod
     def from_table(cls, table: dict[str, object]) -> Self:
@@ -182,6 +185,7 @@ class GoalSpec:
             advisory,
             cls._target(checks, "oo", mode),
             cls._target(checks, "coupling", mode),
+            cls._target(checks, "suppressions", mode),
         )
 
     @staticmethod
@@ -198,6 +202,7 @@ class GoalSpec:
             ("design-advisory", self.design_advisory),
             ("oo", self.oo),
             ("coupling", self.coupling),
+            ("suppressions", self.suppressions),
         )
         return tuple((name, t) for name, t in every if t is not None)
 

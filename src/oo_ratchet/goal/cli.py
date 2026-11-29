@@ -23,6 +23,7 @@ from oo_ratchet.gate_command import (
 )
 from oo_ratchet.layers.failures import FAILURES
 from oo_ratchet.source_set import SourceSelection
+from oo_ratchet.suppression.pyproject import PyprojectError
 
 from .gateinput import GaugeSet, UnscannableSourceError
 
@@ -34,6 +35,7 @@ UNANSWERABLE: tuple[type[Exception], ...] = (
     *FAILURES,
     GoalConfigError,
     UnscannableSourceError,
+    PyprojectError,
 )
 
 SPEC = GateSpec(

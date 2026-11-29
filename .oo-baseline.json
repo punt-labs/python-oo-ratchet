@@ -177,10 +177,10 @@
   },
   "src/oo_ratchet/core/adapters/gitrepo.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.53,
+    "avg_params": 1.44,
     "max_complexity": 6.0,
-    "avg_complexity": 2.65,
-    "module_size": 159.0,
+    "avg_complexity": 2.61,
+    "module_size": 161.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -379,7 +379,7 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 2.2,
     "max_complexity": 2.0,
-    "avg_complexity": 1.6,
+    "avg_complexity": 1.5,
     "module_size": 126.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
@@ -750,7 +750,7 @@
     "avg_params": 1.64,
     "max_complexity": 7.0,
     "avg_complexity": 4.07,
-    "module_size": 166.0,
+    "module_size": 171.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1609,7 +1609,7 @@
     "avg_params": 0.64,
     "max_complexity": 4.0,
     "avg_complexity": 2.64,
-    "module_size": 111.0,
+    "module_size": 113.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1618,8 +1618,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 0.4,
     "max_complexity": 3.0,
-    "avg_complexity": 1.8,
-    "module_size": 130.0,
+    "avg_complexity": 1.84,
+    "module_size": 168.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1636,10 +1636,10 @@
   },
   "src/oo_ratchet/goal/metricscan.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.75,
+    "avg_params": 0.88,
     "max_complexity": 5.0,
-    "avg_complexity": 3.25,
-    "module_size": 51.0,
+    "avg_complexity": 3.0,
+    "module_size": 94.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

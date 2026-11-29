@@ -392,14 +392,73 @@ def test_release_docs_name_the_plugin_manifest(doc: str) -> None:
 GUIDE = ROOT / "src" / "oo_ratchet" / "goal" / "improve.md"
 
 
+CLEAN_TREE_RULE = re.compile(
+    r"CLEAN TREE Before anything else, run: "
+    r"git status --porcelain --untracked-files=no "
+    r"If it prints anything(?: \([^)]*\))?, stop\. "
+    r"Change no file\. .*"
+)
+
+
+def _assert_clean_tree_rule(guide: str) -> None:
+    """The CLEAN TREE section comes before START and has the exact rule shape."""
+    lines = guide.splitlines()
+    assert "CLEAN TREE" in lines, "no CLEAN TREE heading"
+    start = lines.index("CLEAN TREE")
+    assert "START" in lines and start < lines.index("START"), "CLEAN TREE after START"
+    assert "EACH ROUND" in lines and start < lines.index("EACH ROUND")
+    end = next(
+        i
+        for i in range(start + 1, len(lines))
+        if re.fullmatch(r"[A-Z][A-Z ]+", lines[i])
+    )
+    section = " ".join(" ".join(lines[start:end]).split())
+    assert CLEAN_TREE_RULE.fullmatch(section), f"rule shape wrong: {section!r}"
+
+
 def test_guide_checks_for_a_clean_tree_before_anything_else() -> None:
+    _assert_clean_tree_rule(GUIDE.read_text(encoding="utf-8"))
+
+
+def _mutate(old: str, new: str) -> str:
     guide = GUIDE.read_text(encoding="utf-8")
-    check = guide.index("git status --porcelain --untracked-files=no")
-    assert check < guide.index("\nSTART\n")
-    assert check < guide.index("\nEACH ROUND\n")
-    section = guide[guide.index("CLEAN TREE") : guide.index("\nSTART\n")]
-    assert "stop" in section.lower()
-    assert "Change no file" in " ".join(section.split())
+    assert old in guide, old
+    return guide.replace(old, new)
+
+
+def _section_after_start() -> str:
+    guide = GUIDE.read_text(encoding="utf-8")
+    a = guide.index("CLEAN TREE")
+    b = guide.index("START\nBefore round 1")
+    c = guide.index("EACH ROUND")
+    return guide[:a] + guide[b:c] + guide[a:b] + guide[c:]
+
+
+@pytest.mark.parametrize(
+    "mutated",
+    [
+        _mutate(
+            "(an edit to a tracked file, staged or not), stop. Change\nno file.",
+            "Do not stop. Change no file until round 1.",
+        ),
+        _mutate("stop.", "go on."),
+        _mutate("If it prints anything", "If it prints nothing"),
+        _mutate("Change\nno file.", "Change\nthe file."),
+        _mutate("git status --porcelain --untracked-files=no", "git status"),
+        _section_after_start(),
+    ],
+    ids=[
+        "reversed",
+        "no-stop",
+        "wrong-condition",
+        "no-change-no-file",
+        "wrong-command",
+        "after-start",
+    ],
+)
+def test_clean_tree_check_rejects_a_bad_rule(mutated: str) -> None:
+    with pytest.raises(AssertionError):
+        _assert_clean_tree_rule(mutated)
 
 
 def test_design_doc_carries_the_guide_verbatim() -> None:

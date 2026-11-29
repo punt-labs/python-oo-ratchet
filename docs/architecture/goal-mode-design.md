@@ -1257,6 +1257,7 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `core/domain/modelerror.py` | domain | `ModelError` (status and short reason, never a body) |
 | `core/domain/judgments.py` | domain | `Question` (kinds `yes/no`, `pick one`, `rate`; the adapter maps them to `predicate`, `choice`, `score`), `Verdicts` |
 | `core/application/goalports.py` | application | the Protocols in Design 7 |
+| `core/application/modelports.py` | application | `TextModel` and `SourceFiles` (the advisor's ports, apart from `goalports.py` so the gauge ports stay unchanged) |
 | `core/application/goalcheck.py` | application | `GoalCheck`, `Snapshot` (gauges to one measurement); `--cause` status |
 | `core/application/goalplanner.py` | application | `Planner`, `Step`, `DefaultPlanner` |
 | `core/application/prompts.py` | application | `Prompt`: builds the prompt text and its byte count |
@@ -1407,7 +1408,11 @@ Unit 10's live integration test is opt-in:
   print), tested with the fake model. It opens no scratch checkout.
 - Unit 12 (depends on Units 5, 9, 10 and 11): wiring: the `llm` keys, `--propose`, `--dry-run-prompt`, the
   telemetry schemas, the privacy tests. It prints the plan
-  as a numbered list (ruling R17).
+  as a numbered list (ruling R17). It adds a paths argument to `ModelPlanner`
+  (the scanned paths of the source selection), and `ModelPlanner._paths` then
+  uses it instead of guessing from the dotted module: a namespace selection makes
+  module keys relative to each portion, so a dotted module cannot be mapped to a
+  file under one root.
 - Unit 14 (depends on Units 6 and 10): the `Judge` port, `Question`, `Verdicts`, `OpenAiDecisions`, the
   `--judge` modifier, its telemetry event and privacy test, tested against a
   fake SDK client class. No questions and no first use are wired (ruling R19),

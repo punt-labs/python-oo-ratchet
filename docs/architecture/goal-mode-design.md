@@ -1149,7 +1149,7 @@ be absent):
 | `max-steps` | 12 | steps a plan may hold |
 | `attempts` | 2 | calls for one cause, retrying only an unparseable reply |
 | `exclude` | `["**/.env*", "**/*.pem", "**/*.key", "**/*secret*"]` | files never sent |
-| `protected` | pyproject.toml, `.oo-*`, `.suppression-*`, `Makefile`, `.github/**` | paths a plan may not name |
+| `protected` | pyproject.toml, `.oo-*`, `.suppression-*`, `Makefile`, `.github/**`, `.git/**` | paths a plan may not name |
 
 The base URL is not a repository setting (ruling R14). It is read from the environment
 variable `OO_RATCHET_LLM_BASE_URL`, default `https://api.openai.com/v1`, and the

@@ -86,6 +86,11 @@ class GoalRun:
                 msg = f"Not a package directory: {root}"
                 raise GoalInputError(msg)
 
+    @staticmethod
+    def _source_args(selection: SourceSelection) -> str:
+        """Return the arguments that select what this run scanned."""
+        return FixRequest.arguments(selection.roots, selection.namespace)
+
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)
         self._require_directories(selection)
@@ -94,7 +99,9 @@ class GoalRun:
         checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]
         standings = Standings(tuple(c.standing() for c in checks))
         o = self._opts
-        request = FixRequest(o.next, o.all, o.cause, o.json, str(o.anchor))
+        request = FixRequest(
+            o.next, o.all, o.cause, o.json, self._source_args(selection)
+        )
         return GoalAnswer(standings, spec.trade_cap, request).report()
 
 

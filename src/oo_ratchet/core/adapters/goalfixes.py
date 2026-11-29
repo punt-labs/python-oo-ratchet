@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import re
+import shlex
 import textwrap
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Self
@@ -15,11 +17,14 @@ from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.core.domain.remedies import Remedies
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from oo_ratchet.core.application.goalplanner import Step
     from oo_ratchet.core.domain.standings import Standings
 
 DEFAULT_NEXT = 3
 WIDTH = 76
+GLUE = "\ue000"  # holds a command together while the prose around it wraps
 RULES = (
     "Work on number 1. When it is done, run the repository's checks and run "
     "this command again. Work from the large structure down to the details. "
@@ -46,6 +51,14 @@ class FixRequest:
     cause: str | None = None
     json: bool = False
     source: str = ""
+
+    @staticmethod
+    def arguments(roots: tuple[Path, ...], namespace: str | None) -> str:
+        """Return shell-ready source arguments that select exactly ``roots``."""
+        parts = [shlex.quote(str(root)) for root in roots]
+        if namespace is not None:
+            parts += ["--namespace", shlex.quote(namespace)]
+        return " ".join(parts)
 
     def shown(self) -> int | None:
         """Return how many fixes to list, ``None`` for every one.
@@ -105,14 +118,16 @@ class FixList:
         if cause.modules > 1:
             clears += f" in {cause.modules} modules"
         text = f"{number}. {step.why} {step.advice} Clears {clears}."
+        atomic = re.sub(r"`[^`]*`", lambda m: m[0].replace(" ", GLUE), text)
         wrapped = textwrap.wrap(
-            text,
+            atomic,
             WIDTH,
             subsequent_indent="   ",
             break_on_hyphens=False,
             break_long_words=False,
         )
-        return [*wrapped, f"   (cause: {cause.id})"]
+        lines = [line.replace(GLUE, " ") for line in wrapped]
+        return [*lines, f"   (cause: {cause.id})"]
 
 
 class CauseStatus:

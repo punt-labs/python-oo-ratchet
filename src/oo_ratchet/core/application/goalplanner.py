@@ -61,9 +61,8 @@ class DefaultPlanner:
         steps = self._steps(standings.each, rings)
         return next((s for s in steps if s.cause.id == cause_id), None)
 
-    @staticmethod
     def _require_declared_ring(
-        standings: Standings, rings: dict[str, str], cause_id: str
+        self, standings: Standings, rings: dict[str, str], cause_id: str
     ) -> None:
         """Refuse an edge cause whose ring is not a declared layer."""
         ring = Causes(rings).ring_of(cause_id)
@@ -72,8 +71,8 @@ class DefaultPlanner:
         if ring is not None and reported and ring not in declared:
             msg = (
                 f"unknown cause id {cause_id!r}: the layer {ring!r} is not declared "
-                "(removed or misspelled); run `oo-ratchet goal show` for the "
-                "current causes"
+                "(removed or misspelled); run "
+                f"`oo-ratchet goal show {self.remedies.source}` for the current causes"
             )
             raise UnknownCauseError(msg)
 

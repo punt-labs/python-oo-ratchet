@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import shlex
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -35,7 +34,7 @@ class Remedies:
     """The reason a cause exists and the one fix the tool suggests for it."""
 
     table: Mapping[str, str] = field(default_factory=lambda: dict(ADVICE))
-    source: str = "<src>"
+    source: str = "<src>"  # shell-ready source arguments, quoted by the caller
 
     def why(self, cause: Cause) -> str:
         """Return the problem in plain words: one reason for each rule in the cause."""
@@ -53,8 +52,7 @@ class Remedies:
     def _generic(self, check: str) -> str:
         """Return the fallback advice: a command that runs and reports this check."""
         command = check.removesuffix("-advisory")
-        where = self.source if self.source == "<src>" else shlex.quote(self.source)
-        return f"Run `oo-ratchet {command} {where}` and fix what it reports."
+        return f"Run `oo-ratchet {command} {self.source}` and fix what it reports."
 
     @staticmethod
     def _by_rule(cause: Cause) -> list[tuple[str, list[Gap]]]:

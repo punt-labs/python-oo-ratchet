@@ -239,3 +239,23 @@ def test_reply_object_is_untouched_when_fine() -> None:
     text, _, _ = make(FakeClient(reply="fine"))
     assert text.complete("x") == "fine"
     assert FakeReply("a").output_text == "a"
+
+
+def test_reply_with_a_lone_surrogate_is_a_bad_reply() -> None:
+    text, _, _ = make(FakeClient(reply="\ud800abc"))
+    with pytest.raises(ModelError) as caught:
+        text.complete("x")
+    assert caught.value.reason == "bad_reply"
+    assert caught.value.__cause__ is None
+    assert caught.value.__context__ is None
+    assert "abc" not in str(caught.value)
+
+
+def test_prompt_with_a_lone_surrogate_is_refused_not_a_crash() -> None:
+    text, client, _ = make()
+    with pytest.raises(ModelError) as caught:
+        text.complete(f"\ud800{PROMPT}")
+    assert caught.value.reason == "bad_prompt"
+    assert PROMPT not in str(caught.value)
+    assert caught.value.__context__ is None
+    assert client.responses.calls == []

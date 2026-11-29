@@ -186,6 +186,17 @@ def _without_sdk_environment() -> Iterator[None]:
         os.environ.update(hidden)
 
 
+def _utf8_size(text: str) -> int | None:
+    """Return the UTF-8 size of ``text``, or None if it cannot be encoded.
+
+    A lone surrogate cannot be sent or returned as UTF-8, so it is refused.
+    """
+    try:
+        return len(text.encode("utf-8"))
+    except UnicodeEncodeError:
+        return None
+
+
 def _quiet_sdk_loggers() -> None:
     for name in _SDK_LOGGERS:
         logging.getLogger(name).setLevel(logging.WARNING)
@@ -310,10 +321,12 @@ class OpenAiText:
 
     def complete(self, prompt: str) -> str:
         """Send ``prompt`` and return the reply text, or raise ModelError."""
+        size = _utf8_size(prompt)
+        if size is None:
+            logger.warning("Prompt is not valid UTF-8 text; no model call is made")
+            raise ModelError("bad_prompt")
         logger.info(
-            "Asked openai (%s): %d prompt bytes, store=false",
-            self._model,
-            len(prompt.encode()),
+            "Asked openai (%s): %d prompt bytes, store=false", self._model, size
         )
         outcome = self._attempt(self._client, self._request(prompt))
         if isinstance(outcome, ModelError):
@@ -355,7 +368,10 @@ class OpenAiText:
         if not isinstance(text, str) or not text.strip():
             logger.warning("Model reply was empty")
             raise ModelError("empty_reply")
-        size = len(text.encode())
+        size = _utf8_size(text)
+        if size is None:
+            logger.warning("Model reply is not valid UTF-8 text")
+            raise ModelError("bad_reply")
         if size > self._max_reply_bytes:
             logger.warning("Model reply of %d bytes is over the cap", size)
             raise ModelError("reply_too_large")

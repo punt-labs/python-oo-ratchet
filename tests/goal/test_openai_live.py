@@ -60,6 +60,17 @@ def _answer_facts(reply: Any) -> list[str]:
     ]
 
 
+def _reply_problem(reply: Any) -> str | None:
+    """Name what is wrong with the probe's reply, or None; never quotes the text."""
+    text = getattr(reply, "output_text", None)
+    if not isinstance(text, str) or not text:
+        return "reply text is empty"
+    status = getattr(reply, "status", None)
+    if status not in (None, "completed"):
+        return f"reply status is {status!r}, not 'completed'"
+    return None
+
+
 def _tier_facts(client: openai.OpenAI) -> list[str]:
     lines: list[str] = []
     json_format = {"format": {"type": "json_object"}}
@@ -92,6 +103,7 @@ def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
     )
     high = MODEL_TIERS["high"]
     report: list[str] = []
+    reply: Any = None
     try:
         reply = _create(client, high)
     except openai.OpenAIError as exc:
@@ -108,3 +120,5 @@ def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
         print("\n".join(report))
         print("--- end ---")
     assert store == "accepted", f"store=false was not accepted: {store}"
+    problem = _reply_problem(reply)
+    assert problem is None, f"store=false probe: {problem}"

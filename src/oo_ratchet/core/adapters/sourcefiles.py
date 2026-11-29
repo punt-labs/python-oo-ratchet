@@ -72,16 +72,25 @@ def _resolve(root: Path, rel: str) -> Path | None:
     return real if real.is_file() else None
 
 
+def _read_plain(real: Path, count: int) -> bytes:
+    """Return up to ``count`` bytes of ``real``, refusing a symlink (OSError).
+
+    O_NOFOLLOW (absent on Windows) makes the open fail if the checked file was
+    replaced by a symlink; the explicit check covers platforms without it.
+    """
+    if real.is_symlink():
+        raise OSError("symlink")
+    fd = os.open(real, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    with os.fdopen(fd, "rb") as handle:
+        return handle.read(count)
+
+
 def _excerpt(real: Path, rel: str, budget: int) -> SourceFile:
     """Return up to ``budget`` bytes of ``real``; a note says what was cut."""
     if budget <= 0:
         return SourceFile(rel, "", "not shown: byte budget used")
     try:
-        # O_NOFOLLOW: if the checked file is replaced by a symlink before this
-        # open, the open fails instead of reading the link's target.
-        fd = os.open(real, os.O_RDONLY | os.O_NOFOLLOW)
-        with os.fdopen(fd, "rb") as handle:
-            data = handle.read(budget + 1)
+        data = _read_plain(real, budget + 1)
     except OSError:
         msg = "cannot read a source file"
         raise PlanRefusedError(msg) from None

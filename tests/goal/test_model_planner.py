@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 import socket
 import subprocess
 import sys
@@ -443,6 +444,18 @@ class TestRootedSourceFiles:
         link.symlink_to(secret)  # what a swap between the check and the open leaves
         with pytest.raises(PlanRefusedError, match="cannot read"):
             _excerpt(link, "a.py", 1000)
+
+    def test_a_platform_without_o_nofollow_still_reads_and_still_refuses_links(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delattr(os, "O_NOFOLLOW", raising=False)  # as on Windows
+        plain = tmp_path / "a.py"
+        plain.write_text("print('hi')\n")
+        assert _excerpt(plain, "a.py", 1000).text == "print('hi')\n"
+        link = tmp_path / "b.py"
+        link.symlink_to(plain)
+        with pytest.raises(PlanRefusedError, match="cannot read"):
+            _excerpt(link, "b.py", 1000)
 
     def test_a_directory_is_skipped(self, tmp_path: Path) -> None:
         (tmp_path / "dir.py").mkdir()

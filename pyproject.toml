@@ -197,7 +197,29 @@ domain = [
   "oo_ratchet.suppression.*",
 ]
 
-# The target "oo-ratchet goal show" measures: the layers check may have no gaps.
+# The target "oo-ratchet goal show" measures. Each table names a check, its mode
+# and the gap count it allows. The layers allowance is 0 and enforced. Every
+# other allowance is the count measured on 2026-11-29 and advises; the improve
+# loop tightens each one.
 [tool.oo-ratchet.goal.layers]
 mode = "enforce"
 allow = 0
+
+[tool.oo-ratchet.goal.design]
+mode = "advise"
+allow = 0
+
+[tool.oo-ratchet.goal.design-advisory]
+allow = 8
+
+[tool.oo-ratchet.goal.oo]
+mode = "advise"
+allow = 0
+
+[tool.oo-ratchet.goal.coupling]
+mode = "advise"
+allow = 33
+
+[tool.oo-ratchet.goal.suppressions]
+mode = "advise"
+allow = 19

@@ -1,4 +1,4 @@
-.PHONY: help lint type test check build clean check-oo update-oo check-coupling update-coupling check-suppressions update-suppressions check-layers update-layers check-design
+.PHONY: help lint type test check build clean check-oo update-oo check-coupling update-coupling check-suppressions update-suppressions check-layers update-layers check-design check-goal
 
 SRC := src/oo_ratchet/
 OO_BASE ?=
@@ -29,7 +29,7 @@ $(EVAL_TYPE_TARGETS): type-%:
 test: ## full suite, including the real-git slow tier
 	uv run pytest -m ""
 
-check: lint type test check-oo check-coupling check-suppressions check-layers check-design ## all gates
+check: lint type test check-oo check-coupling check-suppressions check-layers check-design check-goal ## all gates
 
 check-oo: ## OO must-improve ratchet (dogfooded on this package)
 	uv run oo-ratchet oo $(SRC) --check $(OO_BASE)
@@ -57,6 +57,9 @@ update-layers: ## drop retired layer edges from the baseline (extra flags: LAYER
 
 check-design: ## design gate: no added layer-import/unlayered/thick-entry/size-cap/stateless finding (DESIGN_BASE)
 	uv run oo-ratchet design $(SRC) $(DESIGN_BASE) --enforce
+
+check-goal: ## goal target in pyproject.toml: every check within its allowance (enforce targets exit 1)
+	uv run oo-ratchet goal show $(SRC)
 
 build: ## wheel + sdist
 	uv build

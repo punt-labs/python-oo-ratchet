@@ -26,6 +26,16 @@ quality got worse:
   compares findings at the merge base of REF and HEAD with the working tree;
   with `--enforce` an added finding of a gate-capable rule exits 1. `make check-design` runs it on this package.
   No state files.
+- `goal`: reports how far the package is from the target in
+  `[tool.oo-ratchet.goal.*]`. This repository declares a table for every check.
+  `make check-goal` runs `goal show` and CI runs it. Only the enforced target
+  (`layers`, 0 gaps) exits 1. An advise target over its allowance prints NOT MET
+  and exits 0, so no test or CI step fails on one. The measured counts are the
+  starting allowances. `tests/test_goal_self_target.py` pins the layers allowance
+  at 0 and pins `layers` as the only enforced target; nothing checks the advise
+  allowances (design, design-advisory, oo, coupling, suppressions) today.
+  Raising any `allow` is forbidden by the guide, and the planned goalpost guard
+  (Unit 15) will warn. No state files.
 
 All state files live at the repository root.
 
@@ -53,7 +63,7 @@ Always use `make` targets; Python 3.13+, managed by `uv`.
 ```bash
 uv sync
 make check            # lint type test check-oo check-coupling check-suppressions
-                      # check-layers check-design
+                      # check-layers check-design check-goal
 make lint             # ruff check + ruff format --check (src tests evals)
 make type             # mypy --strict on src+tests, pyright on tests+evals,
                       # plus a separate mypy run per evals/design/*/{bad,good}

@@ -69,7 +69,11 @@ class DefaultPlanner:
         ring = Causes(rings).ring_of(cause_id)
         declared = frozenset().union(*(s.layers for s in standings.each))
         if ring is not None and declared and ring not in declared:
-            msg = f"unknown cause id {cause_id!r}: no layer named {ring!r} is declared"
+            msg = (
+                f"unknown cause id {cause_id!r}: the layer {ring!r} is not declared "
+                "(removed or misspelled); run `oo-ratchet goal show` for the "
+                "current causes"
+            )
             raise UnknownCauseError(msg)
 
     @staticmethod

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shlex
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -34,6 +35,7 @@ class Remedies:
     """The reason a cause exists and the one fix the tool suggests for it."""
 
     table: Mapping[str, str] = field(default_factory=lambda: dict(ADVICE))
+    source: str = "<src>"
 
     def why(self, cause: Cause) -> str:
         """Return the problem in plain words: one reason for each rule in the cause."""
@@ -48,11 +50,11 @@ class Remedies:
             for rule, gaps in self._by_rule(cause)
         )
 
-    @staticmethod
-    def _generic(check: str) -> str:
-        """Return the fallback advice: the command that reports this check."""
+    def _generic(self, check: str) -> str:
+        """Return the fallback advice: a command that runs and reports this check."""
         command = check.removesuffix("-advisory")
-        return f"Run `oo-ratchet {command}` and fix what it reports."
+        where = self.source if self.source == "<src>" else shlex.quote(self.source)
+        return f"Run `oo-ratchet {command} {where}` and fix what it reports."
 
     @staticmethod
     def _by_rule(cause: Cause) -> list[tuple[str, list[Gap]]]:
@@ -79,14 +81,14 @@ class Remedies:
     def _reason_io_edge(_: Cause, gaps: list[Gap]) -> str:
         symbols = sorted({g.symbol for g in gaps})
         calls = [
-            f"{x.removeprefix('builtins.')}()" for x in symbols if "builtins." in x
+            f"{x.removeprefix('builtins.')} ({x})" for x in symbols if "builtins." in x
         ]
         imports = [x for x in symbols if "builtins." not in x]
         what = []
         if imports:
             what.append("imports " + ", ".join(imports))
         if calls:
-            what.append("calls " + ", ".join(calls))
+            what.append("imports or calls " + ", ".join(calls))
         return f"{gaps[0].module} {' and '.join(what)}, which do IO."
 
     @staticmethod

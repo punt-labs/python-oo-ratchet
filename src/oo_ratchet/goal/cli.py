@@ -94,7 +94,7 @@ class GoalRun:
         checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]
         standings = Standings(tuple(c.standing() for c in checks))
         o = self._opts
-        request = FixRequest(o.next, o.all, o.cause, o.json)
+        request = FixRequest(o.next, o.all, o.cause, o.json, str(o.anchor))
         return GoalAnswer(standings, spec.trade_cap, request).report()
 
 

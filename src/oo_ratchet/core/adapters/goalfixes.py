@@ -12,6 +12,7 @@ from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.application.goalplanner import DefaultPlanner
 from oo_ratchet.core.domain.causes import Causes
 from oo_ratchet.core.domain.goalspec import GoalConfigError
+from oo_ratchet.core.domain.remedies import Remedies
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.goalplanner import Step
@@ -44,6 +45,7 @@ class FixRequest:
     all: bool = False
     cause: str | None = None
     json: bool = False
+    source: str = ""
 
     def shown(self) -> int | None:
         """Return how many fixes to list, ``None`` for every one.
@@ -103,7 +105,13 @@ class FixList:
         if cause.modules > 1:
             clears += f" in {cause.modules} modules"
         text = f"{number}. {step.why} {step.advice} Clears {clears}."
-        wrapped = textwrap.wrap(text, WIDTH, subsequent_indent="   ")
+        wrapped = textwrap.wrap(
+            text,
+            WIDTH,
+            subsequent_indent="   ",
+            break_on_hyphens=False,
+            break_long_words=False,
+        )
         return [*wrapped, f"   (cause: {cause.id})"]
 
 
@@ -162,17 +170,21 @@ class GoalAnswer:
         if self._request.cause is not None:
             return self._cause(self._request.cause)
         shown = self._request.shown()
-        steps = DefaultPlanner().steps(self._standings)
+        steps = self._planner().steps(self._standings)
         view = GoalView(self._standings)
         if self._request.json:
             document = self._base()
-            every = DefaultPlanner().every_cause(self._standings)
+            every = self._planner().every_cause(self._standings)
             document.update(FixDocument(self._trade_cap).fields(steps, shown, every))
             return [json.dumps(document, sort_keys=True)], self._standings.exit_code
         lines = view.lines()
         if steps:
             lines += FixList(steps, shown, self._trade_cap).lines()
         return lines, self._standings.exit_code
+
+    def _planner(self) -> DefaultPlanner:
+        source = self._request.source
+        return DefaultPlanner(Remedies(source=source) if source else Remedies())
 
     def _base(self) -> dict[str, Any]:
         """Return the report of the targets themselves, as a JSON-ready dictionary."""
@@ -181,7 +193,7 @@ class GoalAnswer:
 
     def _cause(self, cause_id: str) -> tuple[list[str], int]:
         self._request.check_alone()
-        step = DefaultPlanner().step(self._standings, cause_id)
+        step = self._planner().step(self._standings, cause_id)
         code = 0 if step is None else self._code(step)
         if self._request.json:
             document = self._base()

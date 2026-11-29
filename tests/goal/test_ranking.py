@@ -381,9 +381,35 @@ class TestReasonWording:
 
     def test_open_call_is_named_as_a_call(self) -> None:
         text = self._text([gap("io-edge", "a.d1", "builtins.open")])
-        assert "calls open()" in text
-        assert "imports builtins.open" not in text
+        assert "imports or calls open (builtins.open)" in text
+        assert "calls open()" not in text
 
     def test_imports_and_calls_are_both_named(self) -> None:
         gaps = [gap("io-edge", "a.d1", "builtins.open"), gap("io-edge", "a.d1", "os")]
-        assert "imports os and calls open(), which do IO" in self._text(gaps)
+        assert (
+            "imports os and imports or calls open (builtins.open), which do IO"
+            in self._text(gaps)
+        )
+
+
+class TestCanonicalIds:
+    @pytest.mark.parametrize(
+        "cause_id", ["oo:src/a%b.py", "oo:src/a%.py", "oo:a%2Fb", "layers:io:a%3a"]
+    )
+    def test_unescaped_percent_is_malformed(self, cause_id: str) -> None:
+        with pytest.raises(UnknownCauseError):
+            Causes({}).check_of(cause_id)
+
+    def test_escaped_percent_and_colon_are_accepted(self) -> None:
+        assert Causes({}).check_of("oo:src/a%25b%3Ac.py") == "oo"
+
+    def test_printed_id_of_a_percent_path_round_trips(self) -> None:
+        causes = Causes({})
+        cause_id = causes.id_of(gap("complexity", "src/a%b.py", check="oo", tier=2))
+        assert cause_id == "oo:src/a%25b.py"
+        assert causes.check_of(cause_id) == "oo"
+
+
+def test_generic_advice_has_a_placeholder_source_when_none_is_known() -> None:
+    text = " ".join(fix_lines([gap("mystery-rule", "m", check="oo", tier=2)]))
+    assert "oo-ratchet oo <src>" in text

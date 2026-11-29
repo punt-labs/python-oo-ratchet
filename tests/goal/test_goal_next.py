@@ -183,3 +183,10 @@ class TestRingNames:
         code, out, _ = show(broken, capsys, "--cause", "layers:edge:cli:app.service")
         assert code == 0
         assert "cleared" in out
+
+    def test_undeclared_ring_message_says_what_to_do(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _, _, err = show(broken, capsys, "--cause", "layers:edge:kernal:app.service")
+        assert "not declared (removed or misspelled)" in err
+        assert "oo-ratchet goal show" in err

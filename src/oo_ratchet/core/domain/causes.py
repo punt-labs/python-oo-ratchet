@@ -67,6 +67,7 @@ class Causes:
         "suppressions": re.compile(r"[^:]+"),
     }
     RULES: ClassVar[frozenset[str]] = frozenset(str(r) for r in Rules)
+    RAW_PERCENT: ClassVar[re.Pattern[str]] = re.compile(r"%(?!25|3A)")
     CLUMP: ClassVar[re.Pattern[str]] = re.compile(r"[0-9a-f]{8}")
 
     @staticmethod
@@ -112,10 +113,22 @@ class Causes:
         """Return the check ``cause_id`` names, or raise if it is malformed."""
         check, _, body = cause_id.partition(":")
         shape = self.SHAPES.get(check)
-        if shape is None or not shape.fullmatch(body) or not self._known(check, body):
+        if (
+            shape is None
+            or not shape.fullmatch(body)
+            or not self._canonical(check, body)
+        ):
             msg = f"unknown cause id {cause_id!r}: not the id of any check's cause"
             raise UnknownCauseError(msg)
         return check
+
+    def _canonical(self, check: str, body: str) -> bool:
+        """Return whether ``body`` is in the escaped form ``id_of`` prints.
+
+        A ``%`` that is not part of ``%25`` or ``%3A`` is raw text ``escape``
+        would have encoded, so the id could never have been printed.
+        """
+        return self.RAW_PERCENT.search(body) is None and self._known(check, body)
 
     def _known(self, check: str, body: str) -> bool:
         """Return whether a design id names a rule a design scan can report."""

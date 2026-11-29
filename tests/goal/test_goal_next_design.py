@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import re
+import shlex
 from typing import TYPE_CHECKING
 
+from oo_ratchet.__main__ import main as dispatch
 from tests.test_goal_design import ADVISORY, LAYERS, DesignRunner, goal
 
 if TYPE_CHECKING:
@@ -73,3 +76,17 @@ def test_advisory_advice_names_a_command_that_exists(goal: DesignRunner) -> None
     text = " ".join(out.split())
     assert "oo-ratchet design" in text
     assert "oo-ratchet design-advisory" not in text
+
+
+def test_every_command_in_the_advice_names_the_source_and_runs(
+    goal: DesignRunner,
+) -> None:
+    goal.target(LAYERS + DESIGN + ADVISORY)
+    _, out, _ = goal.show("--all")
+    commands = re.findall(r"`(oo-ratchet [^`]+)`", out)
+    assert commands
+    for command in commands:
+        argv = shlex.split(command)[1:]
+        assert "<src>" not in argv
+        assert argv[1].endswith("src/app")
+        assert dispatch(argv) in (0, 1)

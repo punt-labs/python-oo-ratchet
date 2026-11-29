@@ -84,4 +84,11 @@ class CheckoutSelection:
         )
 
     def _there(self, path: Path, checkout: Path) -> Path:
-        return checkout / self._paths.relative(path)
+        inside = self._paths.relative(path)
+        if inside is None:
+            msg = (
+                f"{path} is not inside the repository: name the package "
+                "directory, not a link to the repository root"
+            )
+            raise CheckoutError(msg)
+        return checkout / inside

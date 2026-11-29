@@ -13,7 +13,6 @@ UNANSWERABLE: tuple[type[Exception], ...] = (
     GoalConfigError,
     UnscannableSourceError,
     PyprojectError,
-    ValueError,
 )
 
 

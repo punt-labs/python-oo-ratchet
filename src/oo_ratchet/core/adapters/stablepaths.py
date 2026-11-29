@@ -30,16 +30,12 @@ class RepoPaths:
         self._repo = repo.resolve()
         return self
 
-    def relative(self, path: Path) -> PurePosixPath:
-        """Return ``path`` relative to the repository root."""
+    def relative(self, path: Path) -> PurePosixPath | None:
+        """Return ``path`` relative to the repository root, ``None`` if outside."""
         spelled = Path(os.path.normpath(path.absolute()))
         placed = spelled.parent.resolve() / spelled.name
         if not placed.is_relative_to(self._repo):
-            msg = (
-                f"{path} is not inside the repository {self._repo}: name the "
-                "package directory, not a link to the repository root"
-            )
-            raise ValueError(msg)
+            return None
         return PurePosixPath(placed.relative_to(self._repo).as_posix())
 
 

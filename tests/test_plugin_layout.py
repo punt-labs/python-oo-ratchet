@@ -242,20 +242,80 @@ def test_improve_body_never_asks_for_a_pull_request() -> None:
         assert banned not in lowered, banned
 
 
-def test_every_plugin_oo_ratchet_command_is_real(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    _, body = _split_command(IMPROVE)
+def _usage_by_verb(capsys: pytest.CaptureFixture[str]) -> dict[str, str]:
+    """Map each `goal` verb to its usage line, read from `goal --help`."""
+    with pytest.raises(SystemExit):
+        GATES["goal"](["--help"])
+    usage: dict[str, str] = {}
+    for line in capsys.readouterr().out.splitlines():
+        match = re.search(r"oo-ratchet goal (\w+)", line)
+        if match:
+            usage[match.group(1)] = line
+    return usage
+
+
+def _assert_commands_are_real(body: str, capsys: pytest.CaptureFixture[str]) -> None:
     commands = _commands(body)
     assert commands
     for words in commands:
         assert words[0] in GATES, words
-        with pytest.raises(SystemExit):
-            GATES[words[0]](["--help"])
-        known = _known_flags(capsys.readouterr().out)
-        for word in words[1:]:
+        if words[0] == "goal":
+            usage = _usage_by_verb(capsys)
+            assert words[1] in usage, f"unknown goal verb in {words}"
+            known = _known_flags(usage[words[1]])
+            rest = words[2:]
+        else:
+            with pytest.raises(SystemExit):
+                GATES[words[0]](["--help"])
+            known = _known_flags(capsys.readouterr().out)
+            rest = words[1:]
+        for word in rest:
             if word.startswith("-") and word not in PLACEHOLDER_FLAGS:
                 assert word in known, f"{words[0]}: unknown flag {word}"
+
+
+def test_every_plugin_oo_ratchet_command_is_real(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _, body = _split_command(IMPROVE)
+    _assert_commands_are_real(body, capsys)
+
+
+def _assert_primary_instruction(body: str) -> None:
+    assert re.search(
+        r"(?m)^Run `oo-ratchet goal guide` and read its output", body
+    ), "the primary instruction is missing"
+
+
+def test_improve_body_has_the_primary_instruction() -> None:
+    _, body = _split_command(IMPROVE)
+    _assert_primary_instruction(body)
+
+
+def test_command_check_rejects_a_misspelled_verb(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _, body = _split_command(IMPROVE)
+    with pytest.raises(AssertionError, match="unknown goal verb"):
+        _assert_commands_are_real(body.replace("goal guide", "goal guid"), capsys)
+
+
+def test_command_check_rejects_a_flag_the_verb_lacks(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    body = "Run `oo-ratchet goal guide --since x`.\n"
+    with pytest.raises(AssertionError, match="unknown flag"):
+        _assert_commands_are_real(body, capsys)
+
+
+def test_primary_check_rejects_a_body_with_only_the_failure_sentence() -> None:
+    _, body = _split_command(IMPROVE)
+    start = body.index("Run `oo-ratchet goal guide` and read")
+    end = body.index("\n\n", start)
+    with pytest.raises(AssertionError, match="primary instruction"):
+        _assert_primary_instruction(body[:start] + body[end + 2 :])
+    with pytest.raises(AssertionError, match="primary instruction"):
+        _assert_primary_instruction(body.replace("goal guide", "goal guid", 1))
 
 
 def test_plugin_is_outside_the_wheel_source() -> None:
@@ -327,3 +387,28 @@ def test_improve_tells_an_old_cli_to_upgrade() -> None:
 def test_release_docs_name_the_plugin_manifest(doc: str) -> None:
     text = (ROOT / doc).read_text(encoding="utf-8")
     assert "plugin/.claude-plugin/plugin.json" in text
+
+
+GUIDE = ROOT / "src" / "oo_ratchet" / "goal" / "improve.md"
+
+
+def test_guide_checks_for_a_clean_tree_before_anything_else() -> None:
+    guide = GUIDE.read_text(encoding="utf-8")
+    check = guide.index("git status --porcelain")
+    assert check < guide.index("\nSTART\n")
+    assert check < guide.index("\nEACH ROUND\n")
+    section = guide[guide.index("CLEAN TREE") : guide.index("\nSTART\n")]
+    assert "stop" in section.lower()
+    assert "Change no file" in section
+
+
+def test_design_doc_carries_the_guide_verbatim() -> None:
+    design = (ROOT / "docs/architecture/goal-mode-design.md").read_text("utf-8")
+    assert GUIDE.read_text(encoding="utf-8").rstrip("\n") in design
+
+
+def test_improve_command_points_at_the_clean_tree_stop() -> None:
+    _, body = _split_command(IMPROVE)
+    flat = " ".join(body.split())
+    assert "clean-tree rule" in flat
+    assert "git status --porcelain" in flat

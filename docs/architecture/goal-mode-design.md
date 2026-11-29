@@ -659,6 +659,12 @@ BUDGET
 Work for at most N rounds. N is given to you; if it is not, ask the person
 how many. One round fixes one cause and ends in one commit.
 
+CLEAN TREE
+Before anything else, run: git status --porcelain
+If it prints anything, stop. Change no file. Tell the person to use a clean
+worktree or to set their own changes aside, then to run you again. A round
+discards and commits whole files, so it must not start on someone's edits.
+
 START
 Before round 1, run: git rev-parse HEAD
 Record the result as START. The final summary is measured from it.

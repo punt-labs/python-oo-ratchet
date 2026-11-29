@@ -18,7 +18,9 @@ anything else.
 
 Run `oo-ratchet goal guide` and read its output in full. It is the
 instructions for this session, written by the installed version of the tool.
-Follow it exactly, with N set to the number of rounds above.
+Follow it exactly, with N set to the number of rounds above. Its clean-tree rule
+comes first: if `git status --porcelain` prints anything, stop without changing
+any file.
 
 If `oo-ratchet goal guide` fails because `goal` is not a known command, the
 installed CLI is older than this plugin needs. Tell the person to run

@@ -33,15 +33,30 @@ def _manifest() -> dict[str, Any]:
     return data
 
 
-def _split_command(path: Path) -> tuple[dict[str, str], str]:
-    text = path.read_text(encoding="utf-8")
+FRONTMATTER_LINE = re.compile(r"[A-Za-z][A-Za-z-]*: \S.*")
+
+
+def _parse_command(text: str) -> tuple[dict[str, str], str]:
+    """Parse a command file, accepting only single-line `key: value` scalars.
+
+    A continuation line, a duplicate key or a flow/block value would let YAML
+    read more into a field than this parser sees, so each one is an error.
+    """
     match = re.match(r"---\n(.*?)\n---\n(.*)", text, re.DOTALL)
-    assert match, f"{path} has no YAML frontmatter"
+    assert match, "no YAML frontmatter"
     fields: dict[str, str] = {}
     for line in match.group(1).splitlines():
-        key, _, value = line.partition(":")
-        fields[key.strip()] = value.strip().strip('"')
+        assert FRONTMATTER_LINE.fullmatch(line), f"not a `key: value` line: {line!r}"
+        key, _, value = line.partition(": ")
+        assert key not in fields, f"duplicate key {key}"
+        value = value.strip()
+        assert value[0] not in "[{|>&*!", f"non-scalar value for {key}: {value}"
+        fields[key] = value.strip('"')
     return fields, match.group(2)
+
+
+def _split_command(path: Path) -> tuple[dict[str, str], str]:
+    return _parse_command(path.read_text(encoding="utf-8"))
 
 
 def _tools(fields: dict[str, str]) -> list[str]:
@@ -121,31 +136,44 @@ MAKE_TARGETS = {"check", "lint", "test", "type"}
 FILE_TOOLS = {"Read", "Edit", "Write", "Glob", "Grep"}
 
 
+def _bash_entry(tool: str) -> tuple[list[str], bool]:
+    """The command words of a `Bash(...)` entry and whether it is an exact match.
+
+    `Bash(make check)` matches that command only; `Bash(git log:*)` matches the
+    prefix followed by any arguments.
+    """
+    match = re.fullmatch(r"Bash\((.+)\)", tool)
+    assert match, f"only Bash(...) and file tools: {tool}"
+    inner = match.group(1)
+    prefix = inner.endswith(":*")
+    return (inner[:-2] if prefix else inner).split(), not prefix
+
+
 def _bash_words(tool: str) -> list[str]:
-    """The command words of `Bash(<prefix>:*)`, or fail if it is not that shape."""
-    match = re.fullmatch(r"Bash\((.+):\*\)", tool)
-    assert match, f"Bash entry must be a `prefix:*` pattern: {tool}"
-    return match.group(1).split()
+    return _bash_entry(tool)[0]
 
 
 def _assert_entry_is_allowed(tool: str) -> None:
     if tool in FILE_TOOLS:
         return
-    assert tool.startswith("Bash("), f"only Bash(...) and file tools: {tool}"
-    words = _bash_words(tool)
+    words, exact = _bash_entry(tool)
+    assert words, tool
     head = words[0]
     assert head not in ARBITRARY_EXECUTORS, f"runs arbitrary commands: {tool}"
     if head == "oo-ratchet":
-        assert words == ["oo-ratchet"], tool
+        # Only the goal command: `oo oo --rebaseline` and the like rewrite the
+        # baseline and audit files the guide forbids editing.
+        assert words == ["oo-ratchet", "goal"] and not exact, tool
     elif head == "git" and words[1:2] == ["restore"]:
         # `git restore -- PATH` restores from the index and discards a round's
         # edits. Any other form (`--source=REV`, `--staged`) can write old
         # content over the goal tables or a baseline, so it is not granted.
-        assert words == ["git", "restore", "--"], tool
+        assert words == ["git", "restore", "--"] and not exact, tool
     elif head == "git":
-        assert len(words) == 2 and words[1] in GIT_SUBCOMMANDS, tool
+        assert len(words) == 2 and words[1] in GIT_SUBCOMMANDS and not exact, tool
     elif head == "make":
-        assert len(words) == 2 and words[1] in MAKE_TARGETS, tool
+        # Exact: trailing arguments (`LINTER=...`, `--eval=...`) run commands.
+        assert len(words) == 2 and words[1] in MAKE_TARGETS and exact, tool
     else:
         raise AssertionError(f"command not in the allowlist: {tool}")
 
@@ -153,7 +181,7 @@ def _assert_entry_is_allowed(tool: str) -> None:
 def test_improve_allowed_tools_are_an_exact_allowlist() -> None:
     fields, _ = _split_command(IMPROVE)
     tools = _tools(fields)
-    assert "Bash(oo-ratchet:*)" in tools
+    assert "Bash(oo-ratchet goal:*)" in tools
     assert "Edit" in tools
     for tool in tools:
         _assert_entry_is_allowed(tool)
@@ -175,6 +203,11 @@ def test_improve_allowed_tools_cannot_reach_push_or_remote() -> None:
         "Bash(uv run:*)",
         "Bash(uvx:*)",
         "Bash(make:*)",
+        "Bash(make check:*)",
+        "Bash(make lint LINTER=x)",
+        "Bash(oo-ratchet:*)",
+        "Bash(oo-ratchet oo:*)",
+        "Bash(oo-ratchet goal)",
         "Bash(env:*)",
         "Bash(bash:*)",
         "Bash(python3:*)",
@@ -238,3 +271,59 @@ def test_plugin_ships_readme_and_license() -> None:
     assert (PLUGIN / "LICENSE").read_text("utf-8") == (ROOT / "LICENSE").read_text(
         "utf-8"
     )
+
+
+IMPROVE_TEXT = IMPROVE.read_text(encoding="utf-8")
+GOOD_FRONTMATTER = IMPROVE_TEXT.split("\n---\n", 1)[0].splitlines()
+
+
+def _with_frontmatter(lines: list[str]) -> str:
+    return "\n".join([*lines, "---", "body", ""])
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        [*GOOD_FRONTMATTER, "  Bash(git push:*), Bash(gh:*)"],
+        [*GOOD_FRONTMATTER, "allowed-tools: Read"],
+        [*GOOD_FRONTMATTER[:-1], "allowed-tools: [Read, Bash(git push:*)]"],
+        [*GOOD_FRONTMATTER[:-1], "allowed-tools: >"],
+        [*GOOD_FRONTMATTER, "key:value"],
+    ],
+    ids=["continuation", "duplicate-key", "flow-list", "block-scalar", "no-space"],
+)
+def test_frontmatter_parser_rejects_ambiguous_yaml(lines: list[str]) -> None:
+    with pytest.raises(AssertionError):
+        _parse_command(_with_frontmatter(lines))
+
+
+def test_frontmatter_parser_accepts_the_real_file() -> None:
+    fields, _ = _parse_command(IMPROVE_TEXT)
+    assert set(fields) == {"description", "argument-hint", "allowed-tools"}
+
+
+def test_improve_stages_by_explicit_path_only() -> None:
+    _, body = _split_command(IMPROVE)
+    assert "`git add PATH`" in body
+    assert "`rm PATH`" in body
+    for banned in ("git add .", "git add -A", "git add --all", "git add -u"):
+        assert banned not in body, banned
+
+
+def test_improve_asks_for_a_bad_rounds_value() -> None:
+    _, body = _split_command(IMPROVE)
+    assert "is not a whole number, or is less than 1" in " ".join(body.split())
+
+
+def test_improve_tells_an_old_cli_to_upgrade() -> None:
+    _, body = _split_command(IMPROVE)
+    assert "`goal` is not a known command" in body
+    assert "`uv tool upgrade punt-oo-ratchet`" in body
+    readme = (PLUGIN / "README.md").read_text(encoding="utf-8")
+    assert "newer than 0.7.0" in readme
+
+
+@pytest.mark.parametrize("doc", ["CLAUDE.md", "docs/WORKFLOW.md"])
+def test_release_docs_name_the_plugin_manifest(doc: str) -> None:
+    text = (ROOT / doc).read_text(encoding="utf-8")
+    assert "plugin/.claude-plugin/plugin.json" in text

@@ -201,8 +201,9 @@ name `loans`, which is why `make type` runs mypy once per variant.
 
 ## Release
 
-On a `release/vX.Y.Z` branch, bump `version` in `pyproject.toml` and move the
-`CHANGELOG.md` entries under it; after that PR merges, push the `vX.Y.Z` tag.
+On a `release/vX.Y.Z` branch, bump `version` in `pyproject.toml` and the same value in
+`plugin/.claude-plugin/plugin.json` (`tests/test_plugin_layout.py` fails when
+they differ), and move the `CHANGELOG.md` entries under it; after that PR merges, push the `vX.Y.Z` tag.
 `.github/workflows/release.yml` refuses a tag that does not match
 `pyproject.toml`, then builds, publishes to TestPyPI, verifies that wheel, and
 publishes to PyPI.

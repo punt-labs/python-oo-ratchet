@@ -36,18 +36,33 @@ marketplace delivers it by a `git-subdir` source with `path: plugin`.
 installed version. `--rounds N` caps how many causes get worked; without it the
 agent asks the person how many.
 
-`allowed-tools` is an exact allowlist: `oo-ratchet`; the git subcommands
-`rev-parse`, `status`, `diff`, `log`, `add` and `commit`, and `git restore --`
-only in its `-- PATH` form (it restores from the index and discards a round's
-uncommitted edits; `--source=REV` and `--staged` are not granted, because
-`--source` can write old content over the goal tables or a baseline); the
-repository's checks as `make check`, `make lint`, `make test` and `make type`;
-and the file tools `Read`, `Edit`, `Write`, `Glob`, `Grep`. It grants no wrapper
-that runs arbitrary commands (`uv run`, `make` without a target, a shell,
-`env`), no `git push`, `git remote`, `git config` or `git reset`, no `gh`, and
-no MCP tool. A repository whose checks run another way approves that command at
-the prompt. The command text never asks for a pull request.
-`tests/test_plugin_layout.py` parses each entry against this allowlist.
+`allowed-tools` limits which commands run without a prompt. It grants:
+
+- `oo-ratchet goal` and its arguments (`show`, `summary`, `guide`), and no other
+  `oo-ratchet` gate, so `oo-ratchet oo --rebaseline`, `--relax` and `--update`,
+  which rewrite baseline and audit files, are not pre-approved.
+- The git subcommands `rev-parse`, `status`, `diff`, `log`, `add` and `commit`,
+  and `git restore --` followed by paths. `git restore --source=REV` is not
+  granted: it is one route by which old content could be written over the goal
+  tables or a baseline, and that route is closed.
+- The exact commands `make check`, `make lint`, `make test` and `make type`,
+  with no trailing arguments, because arguments such as `LINTER=...` or
+  `--eval=...` run other commands.
+- The file tools `Read`, `Edit`, `Write`, `Glob` and `Grep`.
+
+It grants no `git push`, `git remote`, `git config` or `git reset`, no `gh`, no
+MCP tool, and none of `uv run`, `make` with free arguments, a shell or `env`. A
+repository whose checks run another way approves that command at the prompt.
+
+It does not stop everything. A command allowlist cannot restrict `Edit` and
+`Write` by path, so the agent can still change the `[tool.oo-ratchet.goal]`
+tables in `pyproject.toml` or the `.oo-*.json` files. `git commit --amend` and
+`--no-verify`, and `git diff` or `git log` with `--output=FILE`, are inside the
+granted prefixes. The controls for those are the rules in the guide
+(`oo-ratchet goal guide`) and the goalpost guard planned in Unit 15. The command
+text never asks for a pull request. `tests/test_plugin_layout.py` parses each
+entry against this list, and parses the frontmatter strictly (single-line
+`key: value` scalars only) so that no tool can hide on a continuation line.
 
 ## Version and dev variant
 

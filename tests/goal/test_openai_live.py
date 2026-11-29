@@ -49,12 +49,24 @@ def _live_client(env: Mapping[str, str]) -> openai.OpenAI:
     return OpenAiText.sdk_client(env["OPENAI_API_KEY"], url, DEFAULT_TIMEOUT_SECONDS)
 
 
+def _classify(exc: openai.OpenAIError) -> str:
+    """Name a failed probe; only a 400 invalid_request_error counts as rejection.
+
+    Anything else (401, 403, 404, 429, 5xx, a timeout, a dropped connection) says
+    nothing about what the model accepts, so it is 'inconclusive'.
+    """
+    failure = SdkFailure.to_model_error(exc)
+    if failure.status == 400 and failure.reason == "invalid_request_error":
+        return "rejected[400 invalid_request_error]"
+    return f"inconclusive[{failure.status or failure.reason}]"
+
+
 def _verdict(call: Callable[[], object]) -> str:
-    """Run ``call``; return 'accepted' or the status and error token, never text."""
+    """Run ``call``; return 'accepted', 'rejected[...]' or 'inconclusive[...]'."""
     try:
         call()
     except openai.OpenAIError as exc:
-        return f"rejected[{SdkFailure.to_model_error(exc)}]"
+        return _classify(exc)
     return "accepted"
 
 
@@ -166,41 +178,77 @@ def _plain_problem(client: Any, model: str) -> str | None:
     try:
         reply = _create(client, model, PLAIN_PROBE)
     except openai.OpenAIError as exc:
-        return f"plain-text probe: rejected[{SdkFailure.to_model_error(exc)}]"
+        return f"plain-text probe: {_classify(exc)}"
     problem = _reply_problem(reply)
     return None if problem is None else f"plain-text probe: {problem}"
+
+
+def _plain_json_verdict(client: Any, model: str) -> str:
+    """Probe JSON mode with a prompt that never says JSON; OpenAI must reject it."""
+    json_format = {"format": {"type": "json_object"}}
+    return _verdict(partial(_create, client, model, PLAIN_PROBE, text=json_format))
+
+
+def _expect(who: str, fact: str, verdict: str, accepted: bool, why: str) -> str | None:
+    """Return a problem unless ``verdict`` is the wanted, conclusive result."""
+    if verdict.startswith("inconclusive"):
+        return f"{who}: {fact} is inconclusive ({verdict}), not evidence"
+    if (verdict == "accepted") != accepted:
+        return f"{who}: {fact} was {verdict}, {why}"
+    return None
 
 
 def _tier_mismatches(facts: ModelFacts) -> list[str]:
     """Name each fact that differs from PROFILES; never quotes a reply."""
     profile = ModelProfile.lookup(facts.model, PROFILES)
     who = f"{facts.label} ({facts.model})"
-    found: list[str] = []
-    if facts.lookup != "accepted":
-        found.append(f"{who}: model lookup was {facts.lookup}")
-    if (facts.json_format == "accepted") != profile.response_format:
-        found.append(
-            f"{who}: text.format=json_object was {facts.json_format}, "
-            f"PROFILES says response_format={profile.response_format}"
-        )
-    if (facts.temperature == "accepted") != profile.temperature:
-        found.append(
-            f"{who}: temperature=0 was {facts.temperature}, "
-            f"PROFILES says temperature={profile.temperature}"
-        )
-    return found
+    found = [
+        _expect(who, "model lookup", facts.lookup, True, "the model must exist"),
+        _expect(
+            who,
+            "text.format=json_object",
+            facts.json_format,
+            profile.response_format,
+            f"PROFILES says response_format={profile.response_format}",
+        ),
+        _expect(
+            who,
+            "temperature=0",
+            facts.temperature,
+            profile.temperature,
+            f"PROFILES says temperature={profile.temperature}",
+        ),
+    ]
+    return [problem for problem in found if problem is not None]
 
 
-def _mismatches(facts: list[ModelFacts], efforts: dict[str, str]) -> list[str]:
-    """List every asserted fact that failed: tiers against PROFILES, and effort."""
+def _mismatches(
+    facts: list[ModelFacts],
+    efforts: dict[str, str],
+    plain_json: tuple[str, str] | None = None,
+) -> list[str]:
+    """List every asserted fact that failed: tiers, effort and plain-prompt JSON."""
     found = [
         m for f in facts if f.label.startswith("tier") for m in _tier_mismatches(f)
     ]
     found += [
-        f"reasoning.effort={effort} was {verdict}"
+        problem
         for effort, verdict in efforts.items()
-        if verdict != "accepted"
+        if (
+            problem := _expect(
+                "effort", f"reasoning.effort={effort}", verdict, True, "it must work"
+            )
+        )
     ]
+    if plain_json is not None:
+        model, verdict = plain_json
+        revisit = (
+            "the adapter's json_mode_needs_json_prompt refusal rule needs revisiting"
+        )
+        problem = _expect(
+            model, "json_object with a plain prompt", verdict, False, revisit
+        )
+        found += [] if problem is None else [problem]
     return found
 
 
@@ -218,7 +266,7 @@ def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
     try:
         reply = _create(client, high)
     except openai.OpenAIError as exc:
-        store = f"rejected[{SdkFailure.to_model_error(exc)}]"
+        store = _classify(exc)
     else:
         store = "accepted"
         report.extend(_answer_facts(reply))
@@ -231,6 +279,8 @@ def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
         f"reasoning.effort={effort} on {high}: {verdict}"
         for effort, verdict in efforts.items()
     )
+    plain_json = _plain_json_verdict(client, high)
+    report.append(f"json_object with a plain prompt on {high}: {plain_json}")
     plain = _plain_problem(client, high)
     report.append(f"plain-text probe on {high}: {plain or 'completed with text'}")
     with capsys.disabled():
@@ -241,6 +291,6 @@ def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
     assert store == "accepted", f"store=false was not accepted: {store}"
     problem = _reply_problem(reply)
     assert problem is None, f"store=false probe: {problem}"
-    wrong = _mismatches(facts, efforts)
+    wrong = _mismatches(facts, efforts, (high, plain_json))
     wrong += [] if plain is None else [plain]
     assert not wrong, "facts differ from the adapter's profiles: " + "; ".join(wrong)

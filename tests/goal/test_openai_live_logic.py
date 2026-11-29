@@ -23,10 +23,13 @@ from tests.goal.test_openai_live import (
     _live_client,
     _mismatches,
     _model_facts,
+    _plain_json_verdict,
     _plain_problem,
     _probe_targets,
     _reply_problem,
+    _verdict,
 )
+from tests.goal.test_openai_text import status_error
 
 
 def reply(text: Any, status: Any = "completed") -> Any:
@@ -191,7 +194,7 @@ class _Live:
         )
 
 
-def _problems(live: _Live, extra: list[str] | None = None) -> list[str]:
+def _problems(live: Any, extra: list[str] | None = None) -> list[str]:
     targets = _probe_targets(extra or [])
     facts = _model_facts(live, targets)
     return _mismatches(facts, _effort_verdicts(live, MODEL_TIERS["high"]))
@@ -236,7 +239,10 @@ def test_extra_models_are_reported_but_not_asserted() -> None:
 
 def test_a_rejected_effort_is_named() -> None:
     (problem,) = _problems(_Live(reject_effort="medium"))
-    assert problem.startswith("reasoning.effort=medium was rejected")
+    assert problem == (
+        "effort: reasoning.effort=medium was rejected[400 invalid_request_error], "
+        "it must work"
+    )
 
 
 def test_probe_targets_drop_repeated_extras_keeping_first_occurrence() -> None:
@@ -294,3 +300,113 @@ def test_a_rejected_plain_probe_is_named() -> None:
     problem = _plain_problem(live, HIGH)
     assert problem is not None
     assert problem.startswith("plain-text probe: rejected[")
+
+
+def _boom(error: Exception) -> Any:
+    def call() -> None:
+        raise error
+
+    return call
+
+
+def _timeout() -> openai.APITimeoutError:
+    return openai.APITimeoutError(httpx.Request("POST", "https://x"))
+
+
+def _dropped() -> openai.APIConnectionError:
+    return openai.APIConnectionError(request=httpx.Request("POST", "https://x"))
+
+
+def test_only_a_400_invalid_request_counts_as_rejected() -> None:
+    assert _verdict(lambda: None) == "accepted"
+    assert _verdict(_boom(_rejection())) == "rejected[400 invalid_request_error]"
+
+
+@pytest.mark.parametrize(
+    ("error", "token"),
+    [
+        (status_error(openai.RateLimitError, 429), "429"),
+        (status_error(openai.AuthenticationError, 401), "401"),
+        (status_error(openai.PermissionDeniedError, 403), "403"),
+        (status_error(openai.NotFoundError, 404), "404"),
+        (status_error(openai.InternalServerError, 500), "500"),
+        (status_error(openai.InternalServerError, 503), "503"),
+        (_timeout(), "timeout"),
+        (_dropped(), "connection_error"),
+    ],
+)
+def test_every_other_failure_is_inconclusive(error: Exception, token: str) -> None:
+    assert _verdict(_boom(error)) == f"inconclusive[{token}]"
+
+
+class _Limited:
+    """A fake whose temperature probe fails with the given error."""
+
+    def __init__(self, error: Exception) -> None:
+        self.models = _Models(set())
+        self.responses = types.SimpleNamespace(create=self._create(error))
+
+    @staticmethod
+    def _create(error: Exception) -> Any:
+        def create(**kw: Any) -> object:
+            if "temperature" in kw:
+                raise error
+            return types.SimpleNamespace(output_text="x", status="completed")
+
+        return create
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        status_error(openai.RateLimitError, 429),
+        status_error(openai.AuthenticationError, 401),
+        status_error(openai.InternalServerError, 500),
+        _timeout(),
+        _dropped(),
+    ],
+)
+def test_a_failed_temperature_probe_never_passes_as_a_rejection(
+    error: Exception,
+) -> None:
+    problems = _problems(_Limited(error))
+    assert len(problems) == len(MODEL_TIERS)
+    for tier, model in MODEL_TIERS.items():
+        assert any(
+            f"tier {tier} ({model}): temperature=0 is inconclusive" in p
+            for p in problems
+        )
+
+
+class _PlainJson:
+    def __init__(self, error: Exception | None) -> None:
+        def create(**kw: Any) -> object:
+            assert "json" not in kw["input"].lower()
+            assert kw["text"] == {"format": {"type": "json_object"}}
+            if error is not None:
+                raise error
+            return types.SimpleNamespace(output_text="ok", status="completed")
+
+        self.responses = types.SimpleNamespace(create=create)
+
+
+def _plain_json_problems(error: Exception | None) -> list[str]:
+    verdict = _plain_json_verdict(_PlainJson(error), HIGH)
+    return _mismatches([], {}, (HIGH, verdict))
+
+
+def test_json_mode_with_a_plain_prompt_must_be_rejected() -> None:
+    assert _plain_json_problems(_rejection()) == []
+
+
+def test_json_mode_with_a_plain_prompt_being_accepted_fails() -> None:
+    (problem,) = _plain_json_problems(None)
+    assert HIGH in problem
+    assert "needs revisiting" in problem
+
+
+def test_a_rate_limited_plain_json_probe_is_inconclusive() -> None:
+    (problem,) = _plain_json_problems(status_error(openai.RateLimitError, 429))
+    assert (
+        "json_object with a plain prompt is inconclusive (inconclusive[429])" in problem
+    )

@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import tomllib
-from typing import Self
+from pathlib import Path
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.goalspec import GoalConfigError, GoalSpec
 
-from .gitrepo import GitRepo
+from .stablepaths import RepoPaths
+
+if TYPE_CHECKING:
+    from .gitrepo import GitRepo
 
 
 class CommittedGoal:
@@ -21,6 +25,22 @@ class CommittedGoal:
         self._git = git
         self._ref = ref
         return self
+
+    def spec_near(self, anchor: Path) -> GoalSpec:
+        """Return the goal of the nearest pyproject committed at or above ``anchor``.
+
+        The search walks the committed tree, so the work tree never decides it.
+        """
+        root = self._git.root
+        if root is None:
+            raise GoalConfigError("not inside a git repository")
+        directory = RepoPaths(root).relative(anchor)
+        for parent in (directory, *directory.parents):
+            candidate = (parent / "pyproject.toml").as_posix()
+            if self._git.show(self._ref, candidate) is not None:
+                return self.spec(candidate)
+        msg = f"no pyproject.toml at {self._ref} at or above {directory.as_posix()}"
+        raise GoalConfigError(msg)
 
     def spec(self, relpath: str) -> GoalSpec:
         """Return the validated goal of ``relpath`` at the ref.

@@ -5,14 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.application.goalcheck import GoalCheck
-from oo_ratchet.core.domain.standings import Standings
+from oo_ratchet.core.adapters.stablepaths import RepoPaths, ScratchStandings
 from oo_ratchet.source_set import SourceSelection
 
 from .gateinput import GaugeSet, UnscannableSourceError
 
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.goalspec import GoalSpec
+    from oo_ratchet.core.domain.standings import Standings
 
 
 class TreeMeasure:
@@ -41,7 +41,7 @@ class TreeMeasure:
         """
         selection = self._selection_in(sha, checkout)
         gauges = GaugeSet(self._spec, selection).gauges()
-        return Standings(tuple(GoalCheck(t, g).standing() for t, g in gauges))
+        return ScratchStandings(gauges, checkout).standings()
 
     def _selection_in(self, sha: str, checkout: Path) -> SourceSelection:
         for root in self._selection.roots:
@@ -71,4 +71,4 @@ class TreeMeasure:
         )
 
     def _there(self, path: Path, checkout: Path) -> Path:
-        return checkout / path.resolve().relative_to(self._repo)
+        return checkout / RepoPaths(self._repo).relative(path)

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import mkdtemp
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from oo_ratchet.core.domain.errors import GitError
 from oo_ratchet.core.domain.rounds import Commit
@@ -55,19 +56,21 @@ class GitScratchTree:
     @contextmanager
     def open(self, ref: str) -> Iterator[_Checkout]:
         """Yield the detached checkout of ``ref``; GitError if it cannot be made."""
+        root = self._git.root
+        if root is None:
+            raise GitError("not inside a git repository")
         top = Path(mkdtemp(prefix="oo-scratch-"))
-        tree = top / "tree"
+        tree = top / root.name  # the checkout keeps the repository's directory name
         try:
             args = ["worktree", "add", "--quiet", "--detach", str(tree), ref]
             if self._git.run(args, _CHECKOUT_TIMEOUT) is None:
                 raise GitError(f"cannot check out {ref} in a scratch directory")
             yield _Checkout(tree)
         finally:
-            self._remove(top)
+            self._remove(top, tree)
 
-    def _remove(self, top: Path) -> None:
+    def _remove(self, top: Path, tree: Path) -> None:
         """Unregister and delete only this checkout; other worktrees are left be."""
-        tree = top / "tree"
         if (
             tree.exists()
             and self._git.run(["worktree", "remove", "--force", str(tree)]) is None
@@ -85,6 +88,14 @@ class GitScratchTree:
 
 class GitCommitPath:
     """The starting commit and every commit after it on the first-parent path."""
+
+    _LOG: ClassVar[list[str]] = [
+        "log",
+        "-z",
+        "--no-show-signature",
+        "--format=%H%x00%s",
+    ]
+    _HASH: ClassVar[re.Pattern[str]] = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
     _git: GitRepo
 
@@ -111,17 +122,31 @@ class GitCommitPath:
         return (self._one(start), *self._after(start))
 
     def _one(self, sha: str) -> Commit:
-        log = self._git.run(["log", "-1", "--format=%H%x00%s", sha])
-        return self._parse(log, sha)[0]
+        log = self._git.run([*self._LOG, "-1", sha])
+        commits = self._parse(log, sha)
+        if len(commits) != 1:
+            raise GitError(f"cannot read the commit {sha}")
+        return commits[0]
 
     def _after(self, start: str) -> tuple[Commit, ...]:
-        args = ["log", "--first-parent", "--reverse", "--format=%H%x00%s"]
-        log = self._git.run([*args, f"{start}..HEAD"])
-        return self._parse(log, start)
+        args = [*self._LOG, "--first-parent", "--reverse", f"{start}..HEAD"]
+        return self._parse(self._git.run(args), start)
 
     @staticmethod
     def _parse(log: str | None, ref: str) -> tuple[Commit, ...]:
+        """Parse NUL-delimited ``hash, subject`` fields; refuse anything else."""
         if log is None:
             raise GitError(f"cannot list the commits from {ref} to HEAD")
-        pairs = (line.partition("\x00") for line in log.splitlines() if line)
-        return tuple(Commit(sha, subject) for sha, _, subject in pairs)
+        fields = log.split("\0")
+        fields.pop()  # -z ends every record with a NUL, so the last field is empty
+        return GitCommitPath._commits(fields, ref)
+
+    @staticmethod
+    def _commits(fields: list[str], ref: str) -> tuple[Commit, ...]:
+        pairs = list(zip(fields[::2], fields[1::2], strict=False))
+        well_formed = len(fields) % 2 == 0 and all(
+            GitCommitPath._HASH.fullmatch(sha) for sha, _ in pairs
+        )
+        if not well_formed:
+            raise GitError(f"unexpected git log output after {ref}")
+        return tuple(Commit(sha, subject) for sha, subject in pairs)

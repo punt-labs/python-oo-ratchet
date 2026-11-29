@@ -659,6 +659,10 @@ BUDGET
 Work for at most N rounds. N is given to you; if it is not, ask the person
 how many. One round fixes one cause and ends in one commit.
 
+START
+Before round 1, run: git rev-parse HEAD
+Record the result as START. The final summary is measured from it.
+
 EACH ROUND
 1. Run: oo-ratchet goal show SOURCE_DIR --next 3
    It prints where the code stands and the next fixes in order. Take the

@@ -174,8 +174,8 @@ JSON object instead.
 `oo-ratchet goal show SRC --base-ref REF` compares the goal tables at the merge
 base of `REF` and `HEAD` with the work tree and prints
 `WARNING: target changed since <sha>: allow rose: suppressions 0 -> 3` when an
-`allow` rose, a target was removed, `enforce` became `advise`, or `trade-cap`
-rose. `--json` adds `target_changed`. It is a warning: exit codes do not change,
+`allow` rose, a target was removed, `enforce` became `advise`, a `design`
+target stopped counting a rule, or `trade-cap` rose. `--json` adds `target_changed`. It is a warning: exit codes do not change,
 and an unresolvable `REF` exits 2. Details:
 [Goal Guard](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#goal-guard-goal-show---base-ref-ref).
 

@@ -7,7 +7,8 @@
 - `oo-ratchet goal show SRC --base-ref REF` prints
   `WARNING: target changed since <sha>: <what changed>` when the goal tables
   loosened since the merge base of REF and HEAD (an `allow` rose, a target was
-  removed, `enforce` became `advise`, or `trade-cap` rose), and
+  removed, `enforce` became `advise`, a `design` target stopped counting a rule,
+  or `trade-cap` rose), and
   `goal show --json` gains `target_changed` (always) plus `target_base` and
   `target_changes` (when true). It is a warning: exit codes do not change.
   `make check-goal` takes `GOAL_BASE`, and CI passes it. Without the flag

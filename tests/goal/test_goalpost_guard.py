@@ -28,6 +28,13 @@ def table(
     return f"{head}\n{layers}{extra}"
 
 
+def design(*rules: str) -> str:
+    """Return a ``design`` target that counts exactly ``rules``."""
+    listed = ", ".join(f'"{r}"' for r in rules)
+    head = '\n[tool.oo-ratchet.goal.design]\nmode = "advise"\nallow = 0\n'
+    return f"{head}rules = [{listed}]\n"
+
+
 def git(repo: LayersRepo, *args: str) -> str:
     """Run git in the sandbox repository and return its stdout."""
     done = subprocess.run(
@@ -76,6 +83,12 @@ LOOSENING = [
     ),
     pytest.param(table(0, cap=2), table(0, cap=3), "trade-cap rose: 2 -> 3", id="cap"),
     pytest.param(table(2), table(3), "allow rose: layers 2 -> 3", id="allow"),
+    pytest.param(
+        table(0, extra=design("size-cap", "thick-entry")),
+        table(0, extra=design("size-cap")),
+        "rules narrowed: design (thick-entry)",
+        id="rules-narrowed",
+    ),
 ]
 
 
@@ -98,6 +111,11 @@ TIGHTENING = [
     pytest.param(table(0), table(0, extra=SUPPRESSIONS), id="target-added"),
     pytest.param(table(0, "advise"), table(0, "enforce"), id="advise-to-enforce"),
     pytest.param(table(0, cap=4), table(0, cap=3), id="cap-fell"),
+    pytest.param(
+        table(0, extra=design("size-cap")),
+        table(0, extra=design("size-cap", "thick-entry")),
+        id="rules-widened",
+    ),
 ]
 
 
@@ -276,3 +294,41 @@ def test_no_scratch_checkout_is_left_behind(goal: GoalRunner, repo: LayersRepo) 
     committed(goal, repo, table(1))
     goal.show("--base-ref", base)
     assert "oo-scratch" not in git(repo, "worktree", "list")
+
+
+def test_adding_a_layers_target_is_not_a_narrowing_of_design_rules(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    """The layers target takes the layer rules from design: they are still counted."""
+    plain = '[tool.oo-ratchet.goal.design]\nmode = "advise"\nallow = 0\n'
+    base = committed(goal, repo, plain)
+    committed(goal, repo, table(0, extra="\n" + plain))
+    _, out, _ = goal.show("--base-ref", base)
+    assert WARNING not in out
+
+
+def test_a_namespace_portion_added_since_the_base_does_not_block_the_comparison(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def pyproject(allow: int) -> str:
+        return (
+            "[project]\nname = 'ws'\nversion = '0'\n\n"
+            f'[tool.oo-ratchet.goal.suppressions]\nmode = "advise"\nallow = {allow}\n'
+        )
+
+    repo.write("pyproject.toml", pyproject(0))
+    repo.write("packages/core/src/shop/a.py", "")
+    base = repo.commit()
+    repo.write("packages/extra/src/shop/b.py", "")  # a portion the base never had
+    repo.commit()
+    core = repo.root / "packages" / "core" / "src" / "shop"
+    extra = repo.root / "packages" / "extra" / "src" / "shop"
+    runner = GoalRunner(repo, capsys)
+    both = (str(extra), "--namespace", "shop", "--base-ref", base)
+    code, out, err = runner.show(*both, src=core)
+    assert (code, err) == (0, "")
+    assert WARNING not in out
+    repo.write("pyproject.toml", pyproject(2))
+    repo.commit()
+    _, out, _ = runner.show(*both, src=core)
+    assert f"{WARNING}{base[:10]}: allow rose: suppressions 0 -> 2" in out

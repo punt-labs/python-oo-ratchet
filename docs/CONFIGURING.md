@@ -283,7 +283,8 @@ An agent that cannot reach its target can edit the target. `--base-ref` makes
 that visible: `goal show` compares the goal tables at the merge base of `REF` and
 `HEAD` with the working tree, and prints
 `WARNING: target changed since <sha>: <what changed>` when an `allow` rose, a
-target was removed, an `enforce` mode became `advise`, or `trade-cap` rose. It
+target was removed, an `enforce` mode became `advise`, a `design` target stopped
+counting a rule (its `rules` list shrank), or `trade-cap` rose. It
 is a warning only: exit codes are unchanged. The base is read from the nearest
 `pyproject.toml` of the source directory (the one `goal show` uses) inside a
 scratch checkout of the merge base, so a nested project in a monorepo works.

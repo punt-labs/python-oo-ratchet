@@ -84,6 +84,16 @@ class CheckoutSelection:
             None if project is None else self._there(project, checkout),
         )
 
+    def config_path(self, checkout: Path) -> Path:
+        """Return where the project config is looked up inside ``checkout``.
+
+        The explicit project, else the selection's common ancestor, mapped into
+        the checkout. No source directory has to exist there: a namespace
+        portion added since the commit does not matter to the config.
+        """
+        sel = self._selection
+        return self._there(sel.project or sel.anchor, checkout)
+
     def _there(self, path: Path, checkout: Path) -> Path:
         inside = self._paths.relative(path)
         if inside is None:

@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, Self
 
+from oo_ratchet.core.domain.goalspec import DesignTargets
+
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.goalspec import GoalSpec, Target
 
@@ -55,7 +57,8 @@ class GoalGuard:
     """Compare the goal at the merge base with the one in the work tree.
 
     Loosened means an allowance rose, a target was removed, an enforced
-    target became advisory, or the trade cap rose. Tightening says nothing.
+    target became advisory, a design target stopped counting a rule, or the
+    trade cap rose. Tightening says nothing.
     A base that declared no goal has no target to loosen. The guard reports;
     it never decides an exit code.
     """
@@ -81,6 +84,7 @@ class GoalGuard:
             ("allow rose", GoalGuard._rose(old, new)),
             ("target removed", [name for name in old if name not in new]),
             ("enforce became advise", GoalGuard._softened(old, new)),
+            ("rules narrowed", GoalGuard._narrowed(old, new)),
             ("trade-cap rose", GoalGuard._cap(before, now)),
         )
         return tuple(TargetChange(kind, ", ".join(v)) for kind, v in found if v)
@@ -101,6 +105,20 @@ class GoalGuard:
             name
             for name, t in old.items()
             if name in new and t.mode.enforces and not new[name].mode.enforces
+        ]
+
+    @staticmethod
+    def _narrowed(old: dict[str, Target], new: dict[str, Target]) -> list[str]:
+        """Return ``check (rules)`` for each check that stopped counting a rule.
+
+        A ``layers`` target takes the layer rules from ``design``, where they are
+        still counted, so rules it took over are not a narrowing.
+        """
+        moved = DesignTargets.LAYER_RULES if "layers" in new else frozenset()
+        return [
+            f"{name} ({', '.join(sorted(gone))})"
+            for name, t in old.items()
+            if name in new and (gone := t.rules - new[name].rules - moved)
         ]
 
     @staticmethod

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import unicodedata
 from collections.abc import Sequence
 from fnmatch import fnmatchcase
@@ -76,7 +77,10 @@ def _excerpt(real: Path, rel: str, budget: int) -> SourceFile:
     if budget <= 0:
         return SourceFile(rel, "", "not shown: byte budget used")
     try:
-        with real.open("rb") as handle:
+        # O_NOFOLLOW: if the checked file is replaced by a symlink before this
+        # open, the open fails instead of reading the link's target.
+        fd = os.open(real, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as handle:
             data = handle.read(budget + 1)
     except OSError:
         msg = "cannot read a source file"

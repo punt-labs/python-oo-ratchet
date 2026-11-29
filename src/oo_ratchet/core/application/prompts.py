@@ -24,9 +24,17 @@ def _clean(text: str) -> str:
     return "".join("�" if "\ud800" <= c <= "\udfff" else c for c in text)
 
 
+_LINE_BREAKS = {0x85: "\\u0085", 0x2028: "\\u2028", 0x2029: "\\u2029"}
+
+
 def _data(fields: Mapping[str, str]) -> str:
-    """Return ``fields`` as one JSON object on one line: no string can end its line."""
-    return json.dumps({k: _clean(v) for k, v in fields.items()}, ensure_ascii=False)
+    """Return ``fields`` as one JSON object on one line: no string can end its line.
+
+    JSON escapes the C0 line breaks; it leaves NEL, LINE SEPARATOR and PARAGRAPH
+    SEPARATOR raw, and line-oriented readers split on them, so they are escaped too.
+    """
+    text = json.dumps({k: _clean(v) for k, v in fields.items()}, ensure_ascii=False)
+    return text.translate(_LINE_BREAKS)
 
 
 @dataclass(frozen=True, slots=True)

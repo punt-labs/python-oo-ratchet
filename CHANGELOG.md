@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- A Claude Code plugin in `plugin/` ships `/oo-ratchet:improve --rounds N`. The
+  command runs `oo-ratchet goal guide` and follows it, so the instructions track
+  the installed version. Layout: `docs/architecture/oo-ratchet-plugin.md`.
+
 ### Changed
 
 - The `oo` gate no longer fails "no metric improved on any touched file" when

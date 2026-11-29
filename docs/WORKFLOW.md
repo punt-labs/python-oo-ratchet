@@ -167,7 +167,7 @@ fix, a ratchet paydown or an adjacent bug fix riding along is welcome.
 ### Releases
 
 A release is its own PR on a `release/vX.Y.Z` branch: bump `version` in
-`pyproject.toml`, move the `CHANGELOG.md` entries under the new version, merge,
+`pyproject.toml` and the same value in `plugin/.claude-plugin/plugin.json`, move the `CHANGELOG.md` entries under the new version, merge,
 then push the `vX.Y.Z` tag. CI lets `release/*` and `post-release/*` branches
 pass the OO gate without a metric improvement. The release recap names the
 adopter repos that pin `punt-oo-ratchet` and the version each pins.

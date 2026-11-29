@@ -1257,6 +1257,7 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `core/domain/modelerror.py` | domain | `ModelError` (status and short reason, never a body) |
 | `core/domain/judgments.py` | domain | `Question` (kinds `yes/no`, `pick one`, `rate`; the adapter maps them to `predicate`, `choice`, `score`), `Verdicts` |
 | `core/application/goalports.py` | application | the Protocols in Design 7 |
+| `core/application/modelports.py` | application | `TextModel` and `SourceFiles` (the advisor's ports, apart from `goalports.py` so the gauge ports stay unchanged) |
 | `core/application/goalcheck.py` | application | `GoalCheck`, `Snapshot` (gauges to one measurement); `--cause` status |
 | `core/application/goalplanner.py` | application | `Planner`, `Step`, `DefaultPlanner` |
 | `core/application/prompts.py` | application | `Prompt`: builds the prompt text and its byte count |

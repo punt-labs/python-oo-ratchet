@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 import shlex
+import textwrap
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -392,73 +393,109 @@ def test_release_docs_name_the_plugin_manifest(doc: str) -> None:
 GUIDE = ROOT / "src" / "oo_ratchet" / "goal" / "improve.md"
 
 
-CLEAN_TREE_RULE = re.compile(
-    r"CLEAN TREE Before anything else, run: "
-    r"git status --porcelain --untracked-files=no "
-    r"If it prints anything(?: \([^)]*\))?, stop\. "
-    r"Change no file\. .*"
+CLEAN_TREE_SECTION = (
+    "CLEAN TREE "
+    "Before anything else, run: git status --porcelain --untracked-files=no "
+    "If it prints anything (an edit to a tracked file, staged or not), stop. "
+    "Change no file. "
+    "Tell the person to use a clean worktree or to set their own changes aside, "
+    "then to run you again. "
+    "A round discards and commits whole files, "
+    "so it must not start on someone's edits."
 )
 
 
-def _assert_clean_tree_rule(guide: str) -> None:
-    """The CLEAN TREE section comes before START and has the exact rule shape."""
-    lines = guide.splitlines()
+def _flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _section_bounds(lines: list[str]) -> tuple[int, int]:
     assert "CLEAN TREE" in lines, "no CLEAN TREE heading"
     start = lines.index("CLEAN TREE")
-    assert "START" in lines and start < lines.index("START"), "CLEAN TREE after START"
-    assert "EACH ROUND" in lines and start < lines.index("EACH ROUND")
     end = next(
         i
         for i in range(start + 1, len(lines))
         if re.fullmatch(r"[A-Z][A-Z ]+", lines[i])
     )
-    section = " ".join(" ".join(lines[start:end]).split())
-    assert CLEAN_TREE_RULE.fullmatch(section), f"rule shape wrong: {section!r}"
+    return start, end
+
+
+def _clean_tree_section(guide: str) -> str:
+    start, end = _section_bounds(guide.splitlines())
+    return _flat(" ".join(guide.splitlines()[start:end]))
+
+
+def _assert_clean_tree_placement(guide: str) -> None:
+    lines = guide.splitlines()
+    start, _ = _section_bounds(lines)
+    assert "START" in lines and start < lines.index("START"), "CLEAN TREE after START"
+    assert "EACH ROUND" in lines and start < lines.index("EACH ROUND")
+
+
+def _assert_clean_tree_text(section: str) -> None:
+    """The whole section, whitespace-normalized, is exactly the expected rule."""
+    assert _flat(section) == CLEAN_TREE_SECTION, f"rule text differs: {section!r}"
+
+
+def _assert_clean_tree_rule(guide: str) -> None:
+    _assert_clean_tree_placement(guide)
+    _assert_clean_tree_text(_clean_tree_section(guide))
 
 
 def test_guide_checks_for_a_clean_tree_before_anything_else() -> None:
     _assert_clean_tree_rule(GUIDE.read_text(encoding="utf-8"))
 
 
-def _mutate(old: str, new: str) -> str:
+def test_clean_tree_check_ignores_line_wrapping() -> None:
     guide = GUIDE.read_text(encoding="utf-8")
-    assert old in guide, old
-    return guide.replace(old, new)
+    lines = guide.splitlines()
+    start, end = _section_bounds(lines)
+    rewrapped = textwrap.wrap(
+        _flat(" ".join(lines[start + 1 : end])), width=31, break_on_hyphens=False
+    )
+    reflowed = "\n".join([*lines[: start + 1], *rewrapped, *lines[end:]]) + "\n"
+    assert reflowed != guide
+    _assert_clean_tree_rule(reflowed)
 
 
-def _section_after_start() -> str:
-    guide = GUIDE.read_text(encoding="utf-8")
-    a = guide.index("CLEAN TREE")
-    b = guide.index("START\nBefore round 1")
-    c = guide.index("EACH ROUND")
-    return guide[:a] + guide[b:c] + guide[a:b] + guide[c:]
-
-
-@pytest.mark.parametrize(
-    "mutated",
-    [
-        _mutate(
-            "(an edit to a tracked file, staged or not), stop. Change\nno file.",
-            "Do not stop. Change no file until round 1.",
+MUTATIONS = {
+    "reversed": (
+        "stop. Change no file.",
+        "Do not stop. Change no file until round 1.",
+    ),
+    "no-stop": ("stop.", "go on."),
+    "wrong-condition": ("If it prints anything", "If it prints nothing"),
+    "no-change-no-file": ("Change no file.", "Change the file."),
+    "wrong-command": ("git status --porcelain --untracked-files=no", "git status"),
+    "appended-sentence": (
+        "must not start on someone's edits.",
+        (
+            "must not start on someone's edits. "
+            "Then commit your own edits and continue with round 1."
         ),
-        _mutate("stop.", "go on."),
-        _mutate("If it prints anything", "If it prints nothing"),
-        _mutate("Change\nno file.", "Change\nthe file."),
-        _mutate("git status --porcelain --untracked-files=no", "git status"),
-        _section_after_start(),
-    ],
-    ids=[
-        "reversed",
-        "no-stop",
-        "wrong-condition",
-        "no-change-no-file",
-        "wrong-command",
-        "after-start",
-    ],
-)
-def test_clean_tree_check_rejects_a_bad_rule(mutated: str) -> None:
+    ),
+}
+
+
+@pytest.mark.parametrize("name", list(MUTATIONS))
+def test_clean_tree_check_rejects_a_bad_rule(name: str) -> None:
+    old, new = MUTATIONS[name]
+    section = _clean_tree_section(GUIDE.read_text(encoding="utf-8"))
+    assert _flat(old) in section, f"mutation {name!r} no longer applies: {old!r}"
     with pytest.raises(AssertionError):
-        _assert_clean_tree_rule(mutated)
+        _assert_clean_tree_text(section.replace(_flat(old), _flat(new)))
+
+
+def test_clean_tree_check_rejects_the_section_after_start() -> None:
+    guide = GUIDE.read_text(encoding="utf-8")
+    lines = guide.splitlines()
+    start, end = _section_bounds(lines)
+    section = lines[start:end]
+    rest = lines[:start] + lines[end:]
+    each_round = rest.index("EACH ROUND")
+    moved = "\n".join([*rest[:each_round], *section, *rest[each_round:]]) + "\n"
+    with pytest.raises(AssertionError, match="after START"):
+        _assert_clean_tree_placement(moved)
 
 
 def test_design_doc_carries_the_guide_verbatim() -> None:

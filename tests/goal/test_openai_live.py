@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from functools import partial
 from typing import Any
 
@@ -21,6 +22,8 @@ from oo_ratchet.core.adapters.openaitext import (
     DEFAULT_BASE_URL,
     DEFAULT_TIMEOUT_SECONDS,
     MODEL_TIERS,
+    PROFILES,
+    ModelProfile,
     OpenAiText,
     SdkFailure,
 )
@@ -112,25 +115,76 @@ def _probe_targets(extra: list[str]) -> list[tuple[str, str]]:
     return targets + [("extra", m) for m in extra if m not in known]
 
 
-def _tier_facts(client: openai.OpenAI, targets: list[tuple[str, str]]) -> list[str]:
-    lines: list[str] = []
+@dataclass(frozen=True)
+class ModelFacts:
+    """One model's probe results: each is 'accepted' or 'rejected[...]'."""
+
+    label: str
+    model: str
+    lookup: str
+    temperature: str
+    json_format: str
+
+    def lines(self) -> list[str]:
+        return [
+            f"{self.label} -> {self.model}: model lookup {self.lookup}",
+            f"  temperature=0: {self.temperature}",
+            f"  text.format=json_object: {self.json_format}",
+        ]
+
+
+def _model_facts(client: Any, targets: list[tuple[str, str]]) -> list[ModelFacts]:
     json_format = {"format": {"type": "json_object"}}
-    for label, model in targets:
-        exists = _verdict(partial(client.models.retrieve, model))
-        temperature = _verdict(partial(_create, client, model, temperature=0.0))
-        fmt = _verdict(partial(_create, client, model, text=json_format))
-        lines.append(f"{label} -> {model}: model lookup {exists}")
-        lines.append(f"  temperature=0: {temperature}")
-        lines.append(f"  text.format=json_object: {fmt}")
-    return lines
-
-
-def _effort_facts(client: openai.OpenAI, model: str) -> list[str]:
     return [
-        f"reasoning.effort={effort} on {model}: "
-        + _verdict(partial(_create, client, model, reasoning={"effort": effort}))
-        for effort in EFFORTS
+        ModelFacts(
+            label,
+            model,
+            _verdict(partial(client.models.retrieve, model)),
+            _verdict(partial(_create, client, model, temperature=0.0)),
+            _verdict(partial(_create, client, model, text=json_format)),
+        )
+        for label, model in targets
     ]
+
+
+def _effort_verdicts(client: Any, model: str) -> dict[str, str]:
+    return {
+        effort: _verdict(partial(_create, client, model, reasoning={"effort": effort}))
+        for effort in EFFORTS
+    }
+
+
+def _tier_mismatches(facts: ModelFacts) -> list[str]:
+    """Name each fact that differs from PROFILES; never quotes a reply."""
+    profile = ModelProfile.lookup(facts.model, PROFILES)
+    who = f"{facts.label} ({facts.model})"
+    found: list[str] = []
+    if facts.lookup != "accepted":
+        found.append(f"{who}: model lookup was {facts.lookup}")
+    if (facts.json_format == "accepted") != profile.response_format:
+        found.append(
+            f"{who}: text.format=json_object was {facts.json_format}, "
+            f"PROFILES says response_format={profile.response_format}"
+        )
+    if (facts.temperature == "accepted") != profile.temperature:
+        found.append(
+            f"{who}: temperature=0 was {facts.temperature}, "
+            f"PROFILES says temperature={profile.temperature}"
+        )
+    return found
+
+
+def _mismatches(facts: list[ModelFacts], efforts: dict[str, str]) -> list[str]:
+    """List every asserted fact that failed: tiers against PROFILES, and effort."""
+    found = [
+        m for f in facts if f.label.startswith("tier") for m in _tier_mismatches(f)
+    ]
+    found += [
+        f"reasoning.effort={effort} was {verdict}"
+        for effort, verdict in efforts.items()
+        if verdict != "accepted"
+    ]
+    return found
 
 
 @pytest.mark.skipif(
@@ -152,8 +206,14 @@ def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
         store = "accepted"
         report.extend(_answer_facts(reply))
     report.insert(0, f"store=false on {high}: {store}")
-    report.extend(_tier_facts(client, targets))
-    report.extend(_effort_facts(client, high))
+    facts = _model_facts(client, targets)
+    efforts = _effort_verdicts(client, high)
+    for model_facts in facts:
+        report.extend(model_facts.lines())
+    report.extend(
+        f"reasoning.effort={effort} on {high}: {verdict}"
+        for effort, verdict in efforts.items()
+    )
     with capsys.disabled():
         print("\n--- live OpenAI facts (no key, no reply bodies) ---")
         print(f"base url host: {base_url.split('/')[2]}")
@@ -162,3 +222,5 @@ def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
     assert store == "accepted", f"store=false was not accepted: {store}"
     problem = _reply_problem(reply)
     assert problem is None, f"store=false probe: {problem}"
+    wrong = _mismatches(facts, efforts)
+    assert not wrong, "facts differ from the adapter's profiles: " + "; ".join(wrong)

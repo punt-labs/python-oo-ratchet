@@ -8,16 +8,21 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import openai
 import pytest
 
 from oo_ratchet.core.adapters.openaitext import (
     DEFAULT_BASE_URL,
     DEFAULT_TIMEOUT_SECONDS,
+    MODEL_TIERS,
 )
 from oo_ratchet.core.domain.modelerror import ModelError
 from tests.goal.test_openai_live import (
+    _effort_verdicts,
     _extra_models,
     _live_client,
+    _mismatches,
+    _model_facts,
     _probe_targets,
     _reply_problem,
 )
@@ -130,3 +135,104 @@ def test_probe_targets_follow_the_tier_table_then_the_extras(
 
 def test_a_trailing_comma_is_ignored() -> None:
     assert _extra_models("gpt-6,") == ["gpt-6"]
+
+
+def _rejection() -> openai.BadRequestError:
+    request = httpx.Request("POST", "https://api.example/v1/responses")
+    response = httpx.Response(400, request=request)
+    return openai.BadRequestError(
+        "x", response=response, body={"type": "invalid_request_error"}
+    )
+
+
+class _Models:
+    def __init__(self, missing: set[str]) -> None:
+        self.missing = missing
+
+    def retrieve(self, model: str) -> object:
+        if model in self.missing:
+            raise _rejection()
+        return object()
+
+
+class _Responses:
+    """Rejects temperature unless allowed, and json_object when listed."""
+
+    def __init__(
+        self, allow_temperature: set[str], reject_json: set[str], reject_effort: str
+    ) -> None:
+        self.allow_temperature = allow_temperature
+        self.reject_json = reject_json
+        self.reject_effort = reject_effort
+
+    def create(self, **kw: Any) -> object:
+        model = kw["model"]
+        if "temperature" in kw and model not in self.allow_temperature:
+            raise _rejection()
+        if "text" in kw and model in self.reject_json:
+            raise _rejection()
+        if kw.get("reasoning") == {"effort": self.reject_effort}:
+            raise _rejection()
+        return types.SimpleNamespace(output_text="x", status="completed")
+
+
+class _Live:
+    def __init__(
+        self,
+        missing: set[str] | None = None,
+        allow_temperature: set[str] | None = None,
+        reject_json: set[str] | None = None,
+        reject_effort: str = "",
+    ) -> None:
+        self.models = _Models(missing or set())
+        self.responses = _Responses(
+            allow_temperature or set(), reject_json or set(), reject_effort
+        )
+
+
+def _problems(live: _Live, extra: list[str] | None = None) -> list[str]:
+    targets = _probe_targets(extra or [])
+    facts = _model_facts(live, targets)
+    return _mismatches(facts, _effort_verdicts(live, MODEL_TIERS["high"]))
+
+
+HIGH = MODEL_TIERS["high"]
+
+
+def test_facts_matching_the_profiles_have_no_mismatch() -> None:
+    assert _problems(_Live()) == []
+
+
+def test_json_object_rejected_on_a_tier_whose_profile_accepts_it_is_named() -> None:
+    (problem,) = _problems(_Live(reject_json={HIGH}))
+    assert "tier high" in problem
+    assert HIGH in problem
+    assert "text.format=json_object" in problem
+    assert "response_format=True" in problem
+
+
+def test_temperature_accepted_where_the_profile_rejects_it_is_named() -> None:
+    medium = MODEL_TIERS["medium"]
+    (problem,) = _problems(_Live(allow_temperature={medium}))
+    assert "tier medium" in problem
+    assert medium in problem
+    assert "temperature" in problem
+    assert "temperature=False" in problem
+
+
+def test_a_failed_model_lookup_is_named() -> None:
+    low = MODEL_TIERS["low"]
+    (problem,) = _problems(_Live(missing={low}))
+    assert "tier low" in problem
+    assert low in problem
+    assert "model lookup" in problem
+
+
+def test_extra_models_are_reported_but_not_asserted() -> None:
+    live = _Live(missing={"x-1"}, allow_temperature={"x-1"}, reject_json={"x-1"})
+    assert _problems(live, ["x-1"]) == []
+
+
+def test_a_rejected_effort_is_named() -> None:
+    (problem,) = _problems(_Live(reject_effort="medium"))
+    assert problem.startswith("reasoning.effort=medium was rejected")

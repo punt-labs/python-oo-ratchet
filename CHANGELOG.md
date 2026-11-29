@@ -8,7 +8,7 @@
   its wiring). It asks for a plan, retries only an unparseable reply (`attempts`),
   and refuses with a fixed reason a reply with extra or missing keys, no steps,
   more than `max-steps`, a blank or duplicate step, a path outside the repository
-  or a protected path (`pyproject.toml`, `.oo-*`, `.suppression-*`, `Makefile`,
+  or a protected path (`pyproject.toml`, `.oo-*`, `.suppression-*`, `Makefile`, `.git/**`,
   `.github/**`). It writes no file and never commits.
 - A Claude Code plugin in `plugin/` ships `/oo-ratchet:improve --rounds N`. The
   command runs `oo-ratchet goal guide` and follows it, so the instructions track

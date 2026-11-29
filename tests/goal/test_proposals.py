@@ -111,6 +111,9 @@ def test_a_model_error_is_refused_and_not_retried() -> None:
         "sub/pyproject.toml",
         ".GITHUB/workflows/ci.yml",
         "PyProject.toml",
+        ".git/hooks/pre-commit",
+        ".git",
+        "sub/.git/config",
     ],
 )
 def test_a_protected_path_is_refused_and_not_retried(path: str) -> None:
@@ -217,3 +220,8 @@ def test_the_limits_are_checked_when_they_are_built() -> None:
         PlanLimits(attempts=0)
     with pytest.raises(ValueError, match="max_steps"):
         PlanLimits(max_steps=0)
+
+
+def test_a_file_that_only_starts_with_dot_git_is_not_protected() -> None:
+    done = proposals(ScriptedModel(reply(".gitignore"))).run(CAUSE, "Split.")
+    assert done.outcome == "planned"

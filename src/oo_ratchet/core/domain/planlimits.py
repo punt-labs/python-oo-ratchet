@@ -39,13 +39,14 @@ class PlanRejectedError(Exception):
         return self._reason
 
 
-#: Paths a plan may not name: the files that define the gates themselves.
+#: Paths a plan may not name: the files that define the gates, and git's own.
 DEFAULT_PROTECTED = (
     "pyproject.toml",
     ".oo-*",
     ".suppression-*",
     "Makefile",
     ".github/**",
+    ".git/**",
 )
 
 

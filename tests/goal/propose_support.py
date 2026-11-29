@@ -42,6 +42,13 @@ class Propose:
         self._repo.write("pyproject.toml", body)
         self._repo.write("src/app/kernel.py", f"import app.service\n# {MARKER}\n")
 
+    def run_relative(self, *args: str) -> tuple[int, str, str]:
+        """Return the result of ``goal propose src/app``, typed from the repo root."""
+        self._out.readouterr()
+        code = dispatch(["goal", "propose", "src/app", *args])
+        captured = self._out.readouterr()
+        return code, captured.out, captured.err
+
     def run(self, *args: str) -> tuple[int, str, str]:
         """Return the exit code, stdout and stderr of ``goal propose``."""
         self._out.readouterr()

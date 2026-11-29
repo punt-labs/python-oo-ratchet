@@ -208,3 +208,10 @@ def test_propose_leaves_the_work_tree_byte_identical(
     before = snapshot()
     propose.run()
     assert snapshot() == before
+
+
+def test_a_relative_source_path_works(propose: Propose, fake: FakeOpenAi) -> None:
+    """The sandbox is the working directory, as it is when a user types the command."""
+    code, _, _ = propose.run_relative()
+    assert code == 0
+    assert MARKER in fake.requests[0]["input"]

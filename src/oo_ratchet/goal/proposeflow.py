@@ -64,10 +64,10 @@ class ProposeFlow:
             raise GoalInputError(msg)
         spec = GoalPost(selection).spec()
         standings = standings_of(spec, selection)
-        root = pyproject.parent
+        root = pyproject.resolve().parent
         session = ProposalSession(
             GoalConfig(pyproject).llm(),
-            [str(f.relative_to(root)) for f in selection.files()],
+            [str(f.resolve().relative_to(root)) for f in selection.files()],
             {m: r for s in standings.each for m, r in s.rings.items()},
             root,
         )

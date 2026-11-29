@@ -895,7 +895,7 @@ class ScratchTree(Protocol):
     def open(self, ref: str) -> ContextManager[Scratch]: ...   # detached checkout of ref
 
 class EventSink(Protocol):
-    def proposal(self, outcome: str, duration_ms: float, prompt_bytes: int, steps: int) -> None: ...
+    def proposal(self, outcome: str, duration_ms: float, steps: int) -> None: ...
     def judgment(self, outcome: str, kind: str, duration_ms: float, input_bytes: int, questions: int) -> None: ...
 ```
 
@@ -1214,7 +1214,7 @@ and `duration_ms`) comes for free from `GATES`. The advisor adds one event,
 `oo-ratchet.goal.proposal` schema 1, an allowlist of typed attributes (TEL-3):
 `outcome` as a closed enum (`planned`, `rejected-protected`, `rejected-reply`,
 `model-error`), `provider` as a closed enum (`openai`), `duration_ms`,
-`prompt_bytes` (a size), `steps` (a count). No path, no prompt, no model name (free text,
+`steps` (a count). No path, no prompt, no model name (free text,
 TEL-4). `--judge` adds a second event, `oo-ratchet.goal.judgment` schema 1:
 `outcome` as a closed enum (`answered`, `ask-a-person`, `model-error`),
 `provider` (`openai`), `kind` as a closed enum (`yes/no`, `pick one`, `rate`),
@@ -1406,13 +1406,16 @@ Unit 10's live integration test is opt-in:
   settled the setting as `model` plus `effort` (ruling R15).
 - Unit 11 (depends on Units 5 and 9): `Proposals` (the plan loop: prompt, call, strict parse, limits,
   print), tested with the fake model. It opens no scratch checkout.
-- Unit 12 (depends on Units 5, 9, 10 and 11): wiring: the `llm` keys, `--propose`, `--dry-run-prompt`, the
-  telemetry schemas, the privacy tests. It prints the plan
-  as a numbered list (ruling R17). It adds a paths argument to `ModelPlanner`
-  (the scanned paths of the source selection), and `ModelPlanner._paths` then
-  uses it instead of guessing from the dotted module: a namespace selection makes
-  module keys relative to each portion, so a dotted module cannot be mapped to a
-  file under one root.
+- Unit 12 (depends on Units 5, 9, 10 and 11): wiring: the `llm` keys, `goal propose` (the noun-then-verb
+  spelling of `--propose`) with `--dry-run-prompt`, the telemetry event and the privacy tests. It prints
+  the plan as a numbered list (ruling R17). It adds the `effort` key, sent as `reasoning.effort`. A
+  namespace selection makes module keys relative to each portion, so a dotted module cannot be
+  mapped to a file under one root; `ScannedFiles` (an adapter around `SourceFiles`) finds each
+  requested module among the scanned files by every dotted suffix of their paths, which keeps
+  `ModelPlanner` at five parameters. The proposal event carries `outcome`, `provider`,
+  `duration_ms` and `steps`; `prompt_bytes` is not recorded, because `Proposals` does not know the
+  size of the prompt it did not build. The `ProposalSink` protocol is
+  `proposed(outcome, steps, duration_ms)`.
 - Unit 14 (depends on Units 6 and 10): the `Judge` port, `Question`, `Verdicts`, `OpenAiDecisions`, the
   `--judge` modifier, its telemetry event and privacy test, tested against a
   fake SDK client class. No questions and no first use are wired (ruling R19),

@@ -177,7 +177,7 @@ base of `REF` and `HEAD` with the work tree and prints
 `allow` rose, a target was removed, `enforce` became `advise`, or `trade-cap`
 rose. `--json` adds `target_changed`. It is a warning: exit codes do not change,
 and an unresolvable `REF` exits 2. Details:
-[Goal Guard](docs/CONFIGURING.md#goal-guard-goal-show---base-ref-ref).
+[Goal Guard](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#goal-guard-goal-show---base-ref-ref).
 
 `oo-ratchet goal guide` prints the instructions the `improve` slash command
 tells an agent to follow. The text ships inside the package, so it matches the

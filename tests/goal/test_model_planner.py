@@ -13,8 +13,10 @@ from typing import Any
 
 import pytest
 
+from oo_ratchet.core.adapters.openaitext import OpenAiText
 from oo_ratchet.core.adapters.sourcefiles import RootedSourceFiles
 from oo_ratchet.core.application.modelplanner import ModelPlanner
+from oo_ratchet.core.application.modelports import TextModel
 from oo_ratchet.core.application.prompts import Prompt
 from oo_ratchet.core.domain.causes import Cause
 from oo_ratchet.core.domain.gaps import Gap
@@ -397,3 +399,15 @@ class TestRootedSourceFiles:
     def test_a_directory_is_skipped(self, tmp_path: Path) -> None:
         (tmp_path / "dir.py").mkdir()
         assert self.reader(tmp_path).read(["dir.py"], 1000) == SourceRead()
+
+
+def test_openai_text_satisfies_the_application_port() -> None:
+    """Checked by mypy and pyright: the adapter's model is a ``TextModel``."""
+
+    def accept(model: TextModel) -> TextModel:
+        return model
+
+    def adapt(model: OpenAiText) -> TextModel:
+        return accept(model)
+
+    assert callable(adapt)

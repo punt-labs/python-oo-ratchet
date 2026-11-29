@@ -56,7 +56,7 @@ def _verdict(call: Callable[[], object]) -> str:
 
 
 # A reasoning model spends output tokens on hidden reasoning before it writes
-# any text: a cap of 64 returned status "incomplete" and an empty reply on gpt-5.
+# any text: a cap of 64 returned status "incomplete" and an empty reply.
 PROBE_MAX_OUTPUT_TOKENS = 2048
 
 

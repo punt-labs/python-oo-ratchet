@@ -301,3 +301,54 @@ def test_domain_and_application_rings_import_without_openai() -> None:
     )
     assert done.returncode == 0, done.stderr
     assert done.stdout.strip() == "rings-ok adapter-blocked"
+
+
+TIER_IDS = {"low": "gpt-6.1-terra", "medium": "gpt-6.2-sol", "high": "gpt-6.2-astra"}
+
+
+@pytest.mark.parametrize("model", list(TIER_IDS.values()))
+def test_tier_models_ask_for_json_and_never_temperature(model: str) -> None:
+    client = FakeClient()
+    OpenAiText(
+        OpenAiSettings(model),
+        env={"OPENAI_API_KEY": KEY},
+        client_factory=Factory(client),
+    ).complete("x")
+    (call,) = client.responses.calls
+    assert call["text"] == {"format": {"type": "json_object"}}
+    assert "temperature" not in call
+
+
+def test_unknown_model_still_sends_neither() -> None:
+    client = FakeClient()
+    OpenAiText(
+        OpenAiSettings("some-other-model"),
+        env={"OPENAI_API_KEY": KEY},
+        client_factory=Factory(client),
+    ).complete("x")
+    (call,) = client.responses.calls
+    assert "text" not in call
+    assert "temperature" not in call
+
+
+def test_tiers_resolve_to_the_decided_models() -> None:
+    assert dict(MODEL_TIERS) == TIER_IDS
+    for tier, model in TIER_IDS.items():
+        assert ModelChoice(tier).resolve({}) == model
+
+
+def test_the_default_model_is_the_high_tier() -> None:
+    assert ModelChoice().resolve({}) == "gpt-6.2-astra"
+    client = FakeClient()
+    OpenAiText(env={"OPENAI_API_KEY": KEY}, client_factory=Factory(client)).complete(
+        "x"
+    )
+    assert client.responses.calls[0]["model"] == "gpt-6.2-astra"
+    for tier, model in TIER_IDS.items():
+        client = FakeClient()
+        OpenAiText(
+            OpenAiSettings(model=tier),
+            env={"OPENAI_API_KEY": KEY},
+            client_factory=Factory(client),
+        ).complete("x")
+        assert client.responses.calls[0]["model"] == model

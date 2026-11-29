@@ -66,10 +66,13 @@ Rulings that bind this design:
   and `--judge`, with `enabled = false`.
 - R15. The advisor's `model` setting takes a tier (`low`, `medium`, `high`) or
   an exact model id. The tool maps tiers to current model ids in one table that
-  each release updates, and `high` is the default tier. The whole concept
-  depends on what the SDK supports. The SDK's actual model and effort support
-  decides the final shape, either one `model` setting or `model` plus `effort`.
-  The adapter's integration test settles it before the tier table is built.
+  each release updates, and `high` is the default tier. The setting is `model`
+  plus `effort`: the live test (2026-11-29) showed that the tiers are models
+  (`low` is `gpt-6.1-terra`, `medium` is `gpt-6.2-sol`, `high` is
+  `gpt-6.2-astra`) and that `reasoning.effort` (low, medium, high) is a second,
+  independent setting that all four probed models accept. These models reject
+  `temperature`. The tier ids are aliases that can change under the tool.
+  Unit 12 adds the `effort` key.
 - R16. The session summary is derived from git with `goal summary --since SHA`
   (the noun-then-verb spelling of `--summary --since SHA`). There is no state
   file and no log the tool writes; each round's commit is the record.
@@ -169,9 +172,10 @@ Read:
   `langlearn-tts`.
 - OpenAI's Responses API and Decisions API behaviour comes from OpenAI's
   published documentation, including the Decisions guide at
-  https://developers.openai.com/api/docs/guides/decisions. None of it has been
-  run against the live API; the OpenAI adapters' integration test must
-  confirm it.
+  https://developers.openai.com/api/docs/guides/decisions. The Responses API
+  points were run against the live API on 2026-11-29 (Design 8, "Live test
+  results"); the Decisions API has not been run, and Unit 14's integration
+  test must confirm it.
 - Goal-driven agent theory was consulted from general knowledge of the
   literature (goal-based agents, GPS and means-ends analysis, STRIPS, BDI,
   heuristic search), not from a file in the workspace. No page citations are
@@ -995,21 +999,39 @@ Endpoint choice. OpenAI recommends its Responses API for new projects, so
 OpenAI-compatible servers such as llama.cpp and ollama (`cryptd` targets them
 with that call). A server of that kind is a second adapter behind `TextModel`,
 `OpenAiChatCompletions`, built when someone needs it; the same SDK reaches it
-through a base URL. It is not in the first build. These two points come from
-OpenAI's current documentation and have not been run against the live API; the
-adapter's integration test must confirm them.
+through a base URL. It is not in the first build. The Responses API points
+are confirmed by the live test below.
+
+Live test results (`tests/goal/test_openai_live.py`, api.openai.com, 2026-11-29),
+probed on `gpt-6.1-terra`, `gpt-6.2-sol`, `gpt-6.2-astra` and `gpt-6-luna`:
+
+| Fact | Result |
+|------|--------|
+| `store: false` accepted on the Responses API | verified: accepted on all four; the reply completed with text |
+| the tier ids exist | verified: all four exist; they are aliases, since no dated snapshot is in the account's model list |
+| `temperature` accepted | verified: rejected with a 400 on all four |
+| `text.format = json_object` accepted | verified: accepted on all four |
+| tiers are models or an effort setting | verified: tiers are models, and `reasoning.effort` low, medium and high is accepted on all four as a second setting |
+| `client.decisions.create` answers as documented, and whether it retains requests | not probed; Unit 14 confirms |
+
+A reasoning model spends output tokens on hidden reasoning before it writes
+text: a 64-token cap returned status `incomplete` and an empty reply on a reasoning model,
+so the probe allows 2048. The tier ids are aliases, so the tool records the model id
+each run used (Unit 16).
 
 Request rules for `OpenAiText` (each is a test):
 
 1. Every request sets `store: false`. OpenAI stores Responses by default, and
    this tool sends source code.
-2. `temperature` and `response_format` are optional per model. Some OpenAI
-   models reject them. A small `ModelProfile` table in the adapter records, per
-   model id, which parameters the model accepts. A parameter the profile does
-   not list is not sent. The default profile sends neither; the prompt demands
-   one JSON object and the parser is strict, so determinism comes from the
-   strict parser and the loop's accept test, not from sampling parameters. An unknown model
-   uses the default profile.
+2. `temperature` and `response_format` are optional per model. A small
+   `ModelProfile` table in the adapter records, per model id, which parameters
+   the model accepts. A parameter the profile does not list is not sent. The
+   table records `gpt-6.1-terra`, `gpt-6.2-sol` and `gpt-6.2-astra` as rejecting
+   `temperature` and accepting `response_format`, so those requests ask for a
+   JSON object and never send `temperature`. An unknown model uses the default
+   profile, which sends neither. The prompt demands one JSON object and the
+   parser is strict, so determinism comes from the strict parser and the loop's
+   accept test, not from sampling parameters.
 3. The key is read when the request is sent and held in a private field whose
    `repr` is masked.
 
@@ -1080,14 +1102,15 @@ id (ruling R15). The tool maps each tier to a current model id in one small tabl
 `MODEL_TIERS`, in `core/adapters/openaitext.py` beside `ModelProfile`, because
 the ids are OpenAI-specific. Each release updates the table, so the tier is the
 stable contract and a retired model name does not break a first run.
+The table maps `low` to `gpt-6.1-terra`, `medium` to `gpt-6.2-sol` and `high` to
+`gpt-6.2-astra`; the default model is therefore `gpt-6.2-astra`.
 Resolution, by `ModelChoice` in the same module: the `model` value in config,
 whether a tier or an exact id; else the environment variable `OO_RATCHET_MODEL`
 (also a tier or an id); else the default tier, `high`, because the advisor is
 the strong planning model. A tier from config is mapped through `MODEL_TIERS`,
-as is a tier from the environment. The final shape depends on what the SDK supports (ruling R15). OpenAI's low,
-medium and high may be a reasoning-effort setting on one model, not a choice of
-model. If so, the design needs two independent settings, `model` and `effort`. The adapter's
-integration test confirms which before the tier table is built.
+as is a tier from the environment. The tiers are models, and reasoning effort
+is a separate setting (ruling R15): the tool has two independent settings,
+`model` and `effort`. Unit 12 adds `effort` to `[tool.oo-ratchet.goal.llm]`.
 
 What the advisor hands the cheaper agent is a step-by-step plan (ruling R17).
 The tool prints it and writes no files. It does not verify the plan: only the
@@ -1371,10 +1394,9 @@ Unit 10's live integration test is opt-in:
   (ruling R15).
 - Unit 10 (depends on Unit 1): `OpenAiText` (the Responses API, `store: false`, the `ModelProfile`
   table, `MODEL_TIERS` and `ModelChoice`) and the `openai` dependency, tested
-  against a fake SDK client class. One opt-in live integration test confirms
-  the points marked unverified in Design 8. It runs first and settles whether
-  the setting is `model` alone or `model` plus `effort` (ruling R15); only then
-  is the tier table built.
+  against a fake SDK client class. One opt-in live integration test confirmed
+  the Responses API points on 2026-11-29 (Design 8, "Live test results") and
+  settled the setting as `model` plus `effort` (ruling R15).
 - Unit 11 (depends on Units 5 and 9): `Proposals` (the plan loop: prompt, call, strict parse, limits,
   print), tested with the fake model. It opens no scratch checkout.
 - Unit 12 (depends on Units 5, 9, 10 and 11): wiring: the `llm` keys, `--propose`, `--dry-run-prompt`, the
@@ -1474,11 +1496,11 @@ The OpenAI adapters (`tests/goal/test_openaitext.py` and
   the returned probabilities and confidence into `Verdicts`.
 
 One opt-in live test, marked `integration` and skipped without
-`OPENAI_API_KEY`, never runs in CI. It confirms the points marked unverified:
-`store: false` is accepted, the Responses API and `client.decisions.create`
-answer as documented, whether the Decisions API retains requests, which models
-reject `temperature` and `response_format`, and whether the tiers are models or
-reasoning-effort settings.
+`OPENAI_API_KEY`, never runs in CI. It confirmed on 2026-11-29 that
+`store: false` is accepted, which models reject `temperature` and
+`response_format`, and that the tiers are models with effort as a separate
+setting. Whether `client.decisions.create` answers as documented, and whether
+the Decisions API retains requests, remain for Unit 14's live test.
 
 Privacy and observability (`tests/goal/test_goal_privacy.py`):
 

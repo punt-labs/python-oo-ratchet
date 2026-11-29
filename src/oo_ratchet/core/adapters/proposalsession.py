@@ -19,6 +19,7 @@ from .sourcefiles import RootedSourceFiles
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from oo_ratchet.core.application.proposalports import ProposalSink
     from oo_ratchet.core.application.proposals import Proposal
     from oo_ratchet.core.domain.causes import Cause
     from oo_ratchet.core.domain.llmspec import LlmSpec
@@ -81,11 +82,11 @@ class ProposalSession:
             body,
         ]
 
-    def ask(self, cause: Cause, advice: str) -> Proposal:
-        """Return the proposal for ``cause``."""
+    def ask(self, cause: Cause, advice: str, sink: ProposalSink | None) -> Proposal:
+        """Return the proposal for ``cause``; ``sink`` is told how it ended."""
         planner, _ = self._built()
         try:
-            return Proposals(planner, self._llm.limits()).run(cause, advice)
+            return Proposals(planner, self._llm.limits(), sink).run(cause, advice)
         except (ModelError, PlanRefusedError) as exc:
             raise ProposalRefusedError(str(exc)) from exc
 

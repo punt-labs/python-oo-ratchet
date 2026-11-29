@@ -41,8 +41,9 @@ class Events:
         """Return each event as its outcome and step count."""
         return self._seen
 
-    def proposed(self, outcome: str, steps: int) -> None:
+    def proposed(self, outcome: str, steps: int, duration_ms: float) -> None:
         """Record one proposal."""
+        assert duration_ms >= 0
         self._seen.append((outcome, steps))
 
 
@@ -223,7 +224,7 @@ def test_a_failing_sink_does_not_change_the_result(
     error: Exception, caplog: pytest.LogCaptureFixture
 ) -> None:
     class Broken:
-        def proposed(self, outcome: str, steps: int) -> None:
+        def proposed(self, outcome: str, steps: int, duration_ms: float) -> None:
             raise error
 
     planner = ModelPlanner(ScriptedModel(reply("a/b.py")), MemoryFiles({}))

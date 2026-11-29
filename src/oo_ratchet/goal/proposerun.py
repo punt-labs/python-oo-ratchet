@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.proposalsession import ProposalRefusedError
 from oo_ratchet.gate_command import Flag, GateOptions, GateSpec, Kind, Report
@@ -10,6 +10,9 @@ from oo_ratchet.source_set import SourceSelection
 
 from .failures import UNANSWERABLE, GoalInputError
 from .proposeflow import ProposeFlow
+
+if TYPE_CHECKING:
+    from oo_ratchet.core.application.proposalports import ProposalSink
 
 REFUSALS: tuple[type[Exception], ...] = (*UNANSWERABLE, ProposalRefusedError)
 PROPOSE_SPEC = GateSpec(
@@ -32,10 +35,12 @@ class GoalProposeRun:
     """``goal propose``: every refusal is exit 2, before any network use."""
 
     _opts: GateOptions
+    _sink: ProposalSink | None
 
-    def __new__(cls, options: GateOptions) -> Self:
+    def __new__(cls, options: GateOptions, sink: ProposalSink | None = None) -> Self:
         self = super().__new__(cls)
         self._opts = options
+        self._sink = sink
         return self
 
     def run(self) -> Report:
@@ -46,6 +51,7 @@ class GoalProposeRun:
                 self._opts.cause,
                 dry_run=self._opts.dry_run_prompt,
                 as_json=self._opts.json,
+                sink=self._sink,
             ).report()
         except REFUSALS as exc:
             raise GoalInputError(str(exc)) from exc

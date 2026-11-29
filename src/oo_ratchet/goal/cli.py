@@ -7,7 +7,7 @@ import logging
 import sys
 from importlib import resources
 from itertools import takewhile
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
 from oo_ratchet.core.adapters.goalpost import GoalPost, GuardedReport
@@ -25,6 +25,9 @@ from .failures import UNANSWERABLE, GoalInputError
 from .measured import require_directories, standings_of
 from .proposerun import PROPOSE_SPEC, GoalProposeRun
 from .summaryrun import SUMMARY_SPEC, GoalSummaryRun
+
+if TYPE_CHECKING:
+    from oo_ratchet.core.application.proposalports import ProposalSink
 
 logger = logging.getLogger(__name__)
 
@@ -104,10 +107,12 @@ class _GoalCommand:
     """
 
     _args: list[str]
+    _sink: ProposalSink | None
 
-    def __new__(cls, argv: list[str] | None) -> Self:
+    def __new__(cls, argv: list[str] | None, sink: ProposalSink | None = None) -> Self:
         self = super().__new__(cls)
         self._args = sys.argv[1:] if argv is None else argv
+        self._sink = sink
         return self
 
     def run(self) -> int:
@@ -147,7 +152,7 @@ class _GoalCommand:
         if self._args[0] == "summary":
             return GateCommand(SUMMARY_SPEC, GoalSummaryRun)
         if self._args[0] == "propose":
-            return GateCommand(PROPOSE_SPEC, GoalProposeRun)
+            return GateCommand(PROPOSE_SPEC, lambda o: GoalProposeRun(o, self._sink))
         return GateCommand(SPEC, GoalRun)
 
     def _guarded(self) -> int:
@@ -183,6 +188,10 @@ class _GoalCommand:
         return any(len(a) >= 3 and "--json".startswith(a) for a in flags)
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Run ``goal <verb> ...`` and return its exit code."""
-    return _GoalCommand(argv).run()
+def main(argv: list[str] | None = None, sink: ProposalSink | None = None) -> int:
+    """Run ``goal <verb> ...`` and return its exit code.
+
+    ``sink`` is told how a ``propose`` ended; the entry point supplies the
+    telemetry one.
+    """
+    return _GoalCommand(argv, sink).run()

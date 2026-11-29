@@ -14,10 +14,10 @@
   },
   "src/oo_ratchet/__main__.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.4,
+    "avg_params": 0.83,
     "max_complexity": 3.0,
-    "avg_complexity": 2.2,
-    "module_size": 56.0,
+    "avg_complexity": 2.17,
+    "module_size": 59.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -417,10 +417,10 @@
   },
   "src/oo_ratchet/core/adapters/proposalsession.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.5,
+    "avg_params": 1.67,
     "max_complexity": 3.0,
     "avg_complexity": 2.0,
-    "module_size": 87.0,
+    "module_size": 88.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -767,7 +767,7 @@
   },
   "src/oo_ratchet/core/application/proposalports.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.0,
+    "avg_params": 2.5,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
     "module_size": 11.0,
@@ -777,10 +777,10 @@
   },
   "src/oo_ratchet/core/application/proposals.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.33,
+    "avg_params": 1.5,
     "max_complexity": 5.0,
     "avg_complexity": 2.5,
-    "module_size": 75.0,
+    "module_size": 77.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1956,10 +1956,10 @@
   },
   "src/oo_ratchet/goal/cli.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.54,
+    "avg_params": 0.69,
     "max_complexity": 4.0,
     "avg_complexity": 2.31,
-    "module_size": 135.0,
+    "module_size": 139.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2016,20 +2016,20 @@
   },
   "src/oo_ratchet/goal/proposeflow.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.67,
+    "avg_params": 2.0,
     "max_complexity": 9.0,
     "avg_complexity": 4.33,
-    "module_size": 66.0,
+    "module_size": 70.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/goal/proposerun.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.5,
+    "avg_params": 1.0,
     "max_complexity": 2.0,
     "avg_complexity": 1.5,
-    "module_size": 38.0,
+    "module_size": 43.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2504,10 +2504,10 @@
   },
   "src/oo_ratchet/usage.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.86,
+    "avg_params": 1.0,
     "max_complexity": 2.0,
-    "avg_complexity": 1.71,
-    "module_size": 94.0,
+    "avg_complexity": 1.5,
+    "module_size": 131.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

@@ -8,71 +8,14 @@ and the socket.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 from pathlib import Path
-from typing import Self
 
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
 from tests.goal.fake_openai import FakeOpenAi
+from tests.goal.propose_support import GOAL, KEY, MARKER, Propose, plan_reply
 from tests.layers_repo import PYPROJECT, LayersRepo
-
-GOAL = "[tool.oo-ratchet.goal.layers]\nallow = 0\n"
-KEY = "sk-test-not-a-real-key"
-MARKER = "KERNEL_SOURCE_MARKER_91"
-
-
-def plan_reply(*files: str) -> str:
-    """Return a model reply with one step per file."""
-    steps = [
-        {"file": f, "change": f"edit {f}", "why": "to cut the edge"} for f in files
-    ]
-    return json.dumps({"steps": steps, "summary": "cut the kernel edge"})
-
-
-class Propose:
-    """Run ``goal propose`` through the real dispatcher and capture both streams."""
-
-    _repo: LayersRepo
-    _out: pytest.CaptureFixture[str]
-
-    def __new__(cls, repo: LayersRepo, out: pytest.CaptureFixture[str]) -> Self:
-        self = super().__new__(cls)
-        self._repo = repo
-        self._out = out
-        return self
-
-    def configure(self, llm: str = "") -> None:
-        """Write a goal target and the ``llm`` table ``llm``."""
-        body = f"{PYPROJECT}\n{GOAL}\n[tool.oo-ratchet.goal.llm]\n{llm}"
-        self._repo.write("pyproject.toml", body)
-        self._repo.write("src/app/kernel.py", f"import app.service\n# {MARKER}\n")
-
-    def run(self, *args: str) -> tuple[int, str, str]:
-        """Return the exit code, stdout and stderr of ``goal propose``."""
-        self._out.readouterr()
-        code = dispatch(
-            ["goal", "propose", str(self._repo.root / "src" / "app"), *args]
-        )
-        captured = self._out.readouterr()
-        return code, captured.out, captured.err
-
-
-@pytest.fixture
-def propose(repo: LayersRepo, capsys: pytest.CaptureFixture[str]) -> Propose:
-    helper = Propose(repo, capsys)
-    helper.configure()
-    return helper
-
-
-@pytest.fixture
-def fake(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeOpenAi]:
-    server = FakeOpenAi(plan_reply("src/app/kernel.py"))
-    with server.serving():
-        monkeypatch.setenv("OPENAI_API_KEY", KEY)
-        monkeypatch.setenv("OO_RATCHET_LLM_BASE_URL", server.base_url)
-        yield server
 
 
 def test_propose_prints_a_numbered_plan_and_asks_once(

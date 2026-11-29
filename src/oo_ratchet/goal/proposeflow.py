@@ -15,6 +15,7 @@ from .measured import require_directories, standings_of
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.goalplanner import Step
+    from oo_ratchet.core.application.proposalports import ProposalSink
     from oo_ratchet.core.domain.standings import Standings
     from oo_ratchet.source_set import SourceSelection
 
@@ -31,6 +32,7 @@ class ProposeFlow:
     _cause: str | None
     _dry_run: bool
     _json: bool
+    _sink: ProposalSink | None
 
     def __new__(
         cls,
@@ -39,12 +41,14 @@ class ProposeFlow:
         *,
         dry_run: bool,
         as_json: bool,
+        sink: ProposalSink | None = None,
     ) -> Self:
         self = super().__new__(cls)
         self._selection = selection
         self._cause = cause
         self._dry_run = dry_run
         self._json = as_json
+        self._sink = sink
         return self
 
     def report(self) -> tuple[list[str], int]:
@@ -73,7 +77,7 @@ class ProposeFlow:
             return ["Nothing to propose: no gaps are left to fix."], 0
         if self._dry_run:
             return session.preview(step.cause, step.advice), 0
-        view = PlanView(step.cause.id, session.ask(step.cause, step.advice))
+        view = PlanView(step.cause.id, session.ask(step.cause, step.advice, self._sink))
         lines = [view.json_text()] if self._json else view.lines()
         return lines, view.exit_code
 

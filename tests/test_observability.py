@@ -189,7 +189,8 @@ def test_schemas_cover_every_gate() -> None:
     declared = Usage(Dispatcher.GATES).schemas
 
     assert {schema.name for schema in declared} == {
-        f"oo-ratchet.cli.{gate}" for gate in Dispatcher.GATES
+        *(f"oo-ratchet.cli.{gate}" for gate in Dispatcher.GATES),
+        "oo-ratchet.goal.proposal",
     }
     for schema in declared:
         assert schema.version == SCHEMA_VERSION

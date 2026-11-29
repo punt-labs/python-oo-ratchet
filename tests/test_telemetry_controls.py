@@ -242,7 +242,9 @@ def test_a_project_retention_setting_never_prunes_the_shared_store(
 
 
 def test_every_gate_declares_only_a_closed_outcome_and_a_duration() -> None:
-    for schema in Usage(Dispatcher.GATES).schemas:
+    gates = [s for s in Usage(Dispatcher.GATES).schemas if ".cli." in s.name]
+    assert len(gates) == len(Dispatcher.GATES)
+    for schema in gates:
         assert set(schema.attributes) == {"outcome", "duration_ms"}, schema.name
         assert isinstance(schema.attributes["outcome"], EnumAttr)
         assert isinstance(schema.attributes["duration_ms"], DurationAttr)
@@ -367,3 +369,19 @@ def test_loose_existing_log_files_and_directories_are_tightened(
     assert _mode(logs) == 0o700
     for name in ("oo-ratchet.log", "oo-ratchet.log.1", "oo-ratchet.log.5"):
         assert _mode(logs / name) == 0o600, name
+
+
+def test_the_proposal_event_declares_only_typed_attributes() -> None:
+    (schema,) = [
+        s for s in Usage(Dispatcher.GATES).schemas if s.name.endswith("goal.proposal")
+    ]
+    assert set(schema.attributes) == {"outcome", "provider", "duration_ms", "steps"}
+    assert isinstance(schema.attributes["outcome"], EnumAttr)
+    assert set(schema.attributes["outcome"].values) == {
+        "planned",
+        "rejected-protected",
+        "rejected-reply",
+        "model-error",
+    }
+    assert isinstance(schema.attributes["provider"], EnumAttr)
+    assert set(schema.attributes["provider"].values) == {"openai"}

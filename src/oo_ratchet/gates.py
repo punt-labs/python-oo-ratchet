@@ -11,7 +11,7 @@ from oo_ratchet.layers.cli import main as layers_main
 from oo_ratchet.oo.cli import main as oo_main
 from oo_ratchet.suppression.cli import main as suppression_main
 
-GATES: dict[str, Callable[[list[str] | None], int]] = {
+GATES: dict[str, Callable[..., int]] = {
     "oo": oo_main,
     "coupling": coupling_main,
     "suppressions": suppression_main,

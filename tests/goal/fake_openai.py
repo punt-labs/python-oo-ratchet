@@ -40,19 +40,19 @@ def response_body(text: str) -> dict[str, Any]:
 class FakeOpenAi:
     """Serves scripted replies at ``/v1/responses`` and records each request."""
 
-    _replies: list[str]
+    _replies: list[str | int]
     _requests: list[dict[str, Any]]
     _server: ThreadingHTTPServer | None
 
-    def __new__(cls, *replies: str) -> Self:
+    def __new__(cls, *replies: str | int) -> Self:
         self = super().__new__(cls)
         self._replies = list(replies)
         self._requests = []
         self._server = None
         return self
 
-    def script(self, *replies: str) -> None:
-        """Replace the scripted replies."""
+    def script(self, *replies: str | int) -> None:
+        """Replace the scripted replies; an int answers with that HTTP error status."""
         self._replies[:] = replies
 
     @property
@@ -73,9 +73,19 @@ class FakeOpenAi:
             def do_POST(self) -> None:
                 length = int(self.headers.get("Content-Length", "0"))
                 fake._requests.append(json.loads(self.rfile.read(length)))
-                text = fake._replies.pop(0) if fake._replies else "{}"
-                body = json.dumps(response_body(text)).encode()
-                self.send_response(200)
+                reply = fake._replies.pop(0) if fake._replies else "{}"
+                if isinstance(reply, int):
+                    echo = self.headers.get("Authorization", "")
+                    message = f"Incorrect API key provided: {echo}"
+                    error = {
+                        "error": {"message": message, "type": "invalid_request_error"}
+                    }
+                    body = json.dumps(error).encode()
+                    status = reply
+                else:
+                    body = json.dumps(response_body(reply)).encode()
+                    status = 200
+                self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()

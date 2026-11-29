@@ -112,14 +112,26 @@ class GoalGuard:
         """Return ``check (rules)`` for each check that stopped counting a rule.
 
         A ``layers`` target takes the layer rules from ``design``, where they are
-        still counted, so rules it took over are not a narrowing.
+        still counted, but only when it is at least as strict as the target they
+        left: enforced if that was, and no higher an allowance.
         """
-        moved = DesignTargets.LAYER_RULES if "layers" in new else frozenset()
         return [
             f"{name} ({', '.join(sorted(gone))})"
             for name, t in old.items()
-            if name in new and (gone := t.rules - new[name].rules - moved)
+            if name in new
+            and (gone := t.rules - new[name].rules - GoalGuard._moved(t, new))
         ]
+
+    @staticmethod
+    def _moved(old: Target, new: dict[str, Target]) -> frozenset[str]:
+        """Return the layer rules a ``layers`` target holds as strictly as ``old``."""
+        layers = new.get("layers")
+        if layers is None:
+            return frozenset()
+        strict = (layers.mode.enforces or not old.mode.enforces) and (
+            layers.allow <= old.allow
+        )
+        return DesignTargets.LAYER_RULES if strict else frozenset()
 
     @staticmethod
     def _cap(before: GoalSpec, now: GoalSpec) -> list[str]:

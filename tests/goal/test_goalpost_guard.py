@@ -307,6 +307,25 @@ def test_adding_a_layers_target_is_not_a_narrowing_of_design_rules(
     assert WARNING not in out
 
 
+@pytest.mark.parametrize(
+    ("mode", "allow", "warned"),
+    [
+        pytest.param("enforce", 0, False, id="as-strict"),
+        pytest.param("advise", 0, True, id="advisory"),
+        pytest.param("enforce", 5, True, id="higher-allowance"),
+    ],
+)
+def test_a_new_layers_target_only_takes_over_rules_when_it_is_as_strict(
+    goal: GoalRunner, repo: LayersRepo, mode: str, allow: int, warned: bool
+) -> None:
+    """Moving the layer rules to a weaker ``layers`` target loosens the goal."""
+    strict = '[tool.oo-ratchet.goal.design]\nmode = "enforce"\nallow = 0\n'
+    base = committed(goal, repo, strict)
+    committed(goal, repo, table(allow, mode, extra="\n" + strict))
+    _, out, _ = goal.show("--base-ref", base)
+    assert (f"{WARNING}{base[:10]}: rules narrowed: design (" in out) is warned
+
+
 def test_a_namespace_portion_added_since_the_base_does_not_block_the_comparison(
     repo: LayersRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:

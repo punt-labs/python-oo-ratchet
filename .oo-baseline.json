@@ -587,10 +587,10 @@
   },
   "src/oo_ratchet/core/application/goalguard.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.4,
+    "avg_params": 1.45,
     "max_complexity": 5.0,
-    "avg_complexity": 2.8,
-    "module_size": 75.0,
+    "avg_complexity": 2.91,
+    "module_size": 84.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

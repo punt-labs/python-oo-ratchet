@@ -76,13 +76,11 @@ def test_dry_prompt_reports_its_byte_count() -> None:
     assert prompt.size == len(prompt.text.encode())
 
 
-def test_files_are_read_with_the_room_the_prompt_has_left() -> None:
+def test_files_are_first_read_with_the_whole_limit() -> None:
     files = MemoryFiles({})
     planner = ModelPlanner(ScriptedModel(), files, max_prompt_bytes=777)
     planner.prompt(CAUSE, "x")
-    (paths, cap), *_ = files.asked
-    assert paths == ("a/b.py", "a/b/__init__.py")
-    assert 0 < cap < 777
+    assert files.asked == [(("a/b.py", "a/b/__init__.py"), 777)]
 
 
 @pytest.mark.parametrize(
@@ -186,6 +184,28 @@ class TestPromptBudget:
         (tmp_path / "a" / "b.py").write_text('"\n' * 2000)
         prompt = _planner(tmp_path, 2000).prompt(CAUSE, "Split it.")
         assert 0 < prompt.size <= 2000
+
+    def test_escaped_text_keeps_the_excerpt_that_fits(self, tmp_path: Path) -> None:
+        (tmp_path / "a").mkdir()
+        (tmp_path / "a" / "b.py").write_text('"\n' * 400)  # 800 raw, ~1600 escaped
+        prompt = _planner(tmp_path, 2000).prompt(CAUSE, "Split it.")
+        shown = len(prompt.files.files[0].text)
+        empty = SourceRead((SourceFile("a/b.py", ""),))
+        room = 2000 - Prompt(CAUSE, "Split it.", empty).size
+        assert prompt.size <= 2000
+        # Each raw byte here costs two escaped bytes, so about half of the room
+        # (less a truncation note) is real source; the old budget kept a few bytes.
+        assert shown >= (room - 60) // 2
+
+    def test_a_file_that_fits_exactly_is_whole_despite_a_missing_candidate(
+        self, tmp_path: Path
+    ) -> None:
+        (tmp_path / "a").mkdir()
+        (tmp_path / "a" / "b.py").write_text("x" * 300)  # a/b/__init__.py is absent
+        whole = _planner(tmp_path).prompt(CAUSE, "Split it.")
+        tight = _planner(tmp_path, whole.size).prompt(CAUSE, "Split it.")
+        assert tight.size == whole.size
+        assert "truncated" not in tight.text
 
     def test_a_file_that_fits_is_whole_and_unnoted(self, tmp_path: Path) -> None:
         (tmp_path / "a").mkdir()

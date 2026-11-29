@@ -1408,7 +1408,9 @@ Unit 10's live integration test is opt-in:
   print), tested with the fake model. It opens no scratch checkout.
 - Unit 12 (depends on Units 5, 9, 10 and 11): wiring: the `llm` keys, `--propose`, `--dry-run-prompt`, the
   telemetry schemas, the privacy tests. It prints the plan
-  as a numbered list (ruling R17).
+  as a numbered list (ruling R17). It gives `ModelPlanner` the scanned paths of
+  the source selection: a namespace selection makes module keys relative to each
+  portion, so a dotted module cannot be mapped to a file under one root.
 - Unit 14 (depends on Units 6 and 10): the `Judge` port, `Question`, `Verdicts`, `OpenAiDecisions`, the
   `--judge` modifier, its telemetry event and privacy test, tested against a
   fake SDK client class. No questions and no first use are wired (ruling R19),

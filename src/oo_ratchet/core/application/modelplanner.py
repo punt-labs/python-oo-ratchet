@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Any, Self
 
 from oo_ratchet.core.domain.modelerror import ModelError
 from oo_ratchet.core.domain.plans import Plan, PlanRefusedError, PlanStep
-from oo_ratchet.core.domain.sourcetext import SourceFile, SourceRead
 
 from .prompts import Prompt
 
@@ -53,18 +52,35 @@ class ModelPlanner:
         return self
 
     def prompt(self, cause: Cause, advice: str) -> Prompt:
-        """Return the prompt for ``cause``, its files cut to fit the limit."""
+        """Return the prompt for ``cause``, its files cut to fit the limit.
+
+        The cap is on the serialized prompt, which JSON escaping and notes make
+        larger than the raw source, so the planner measures real prompts: it
+        reads with the whole limit, and only if that is over it searches for the
+        largest raw cap whose prompt fits. A prompt whose files are all cut to
+        nothing and is still over the limit is returned as is; ``plan`` refuses it.
+        """
         modules = sorted({g.module for g in cause.gaps})
         paths = [p for m in modules for p in self._paths(m)]
-        bare = SourceRead(tuple(SourceFile(p, "") for p in paths))
-        budget = self._limit - Prompt(cause, advice, bare, self._rings).size
-        while True:
-            files = self._files.read(paths, max(budget, 0))
-            prompt = Prompt(cause, advice, files, self._rings)
-            excess = prompt.size - self._limit
-            if excess <= 0 or budget <= 0:
-                return prompt
-            budget -= excess  # JSON escaping and notes cost bytes the cap did not see
+        full = self._read(cause, advice, paths, self._limit)
+        if full.size <= self._limit:
+            return full
+        best = self._read(cause, advice, paths, 0)
+        low, high = 0, self._limit
+        while best.size <= self._limit and high - low > 1:
+            mid = (low + high) // 2
+            candidate = self._read(cause, advice, paths, mid)
+            if candidate.size <= self._limit:
+                best, low = candidate, mid
+            else:
+                high = mid
+        return best
+
+    def _read(
+        self, cause: Cause, advice: str, paths: list[str], max_bytes: int
+    ) -> Prompt:
+        files = self._files.read(paths, max_bytes)
+        return Prompt(cause, advice, files, self._rings)
 
     def plan(self, cause: Cause, advice: str) -> Plan:
         """Return the model's plan for ``cause``.

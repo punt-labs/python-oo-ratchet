@@ -39,6 +39,7 @@ addopts = "-ra -q"
 testpaths = ["tests", "docs/architecture/tools"]
 markers = [
     "slow: tests that drive real tmp git repos (run with -m slow)",
+    "integration: opt-in tests that call a live service (need OO_RATCHET_LIVE=1)",
 ]
 
 [tool.mypy]

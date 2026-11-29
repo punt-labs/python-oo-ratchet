@@ -6,6 +6,7 @@ import json
 import stat
 import subprocess
 import sys
+import tempfile
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -238,3 +239,37 @@ def test_the_guide_tells_the_agent_to_record_start_before_round_one() -> None:
     before_rounds = text.split("EACH ROUND")[0]
     assert "git rev-parse HEAD" in before_rounds
     assert "START" in before_rounds
+
+
+def test_a_historical_symlink_leaving_the_checkout_is_refused_unread(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    box = sandbox_in(tmp_path, "repo")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    outside = tmp_path / "outside.py"
+    outside.write_text("SECRET = 1  # noqa: E501\n")
+    box.write(
+        "pyproject.toml",
+        '[tool.oo-ratchet.goal.suppressions]\nmode = "enforce"\nallow = 0\n',
+    )
+    box.write("src/app/__init__.py", "")
+    (box.root / "src" / "app" / "leak.py").symlink_to(outside)
+    start = box.commit("start")
+    (box.root / "src" / "app" / "leak.py").unlink()
+    box.commit("remove the link")
+    capsys.readouterr()
+    code = dispatch(
+        ["goal", "summary", str(box.root / "src" / "app"), "--since", start, "--json"]
+    )
+    captured = capsys.readouterr()
+    assert code == 2
+    assert f"at {start}" in captured.err
+    assert "leak.py" in captured.err
+    assert "outside.py" not in captured.out
+    assert "noqa" not in captured.out
+    assert list(scratch.iterdir()) == []

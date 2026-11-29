@@ -132,7 +132,7 @@ folder that holds `__init__.py`.
 | `suppressions` | Regression-only: the total of lint and type-ignore comments must not rise | `--check`, `--update`, `--rebaseline --reason`, `--relax FILE --justify` |
 | `layers` | A baseline of imports that break the layer rules; it may only shrink | `--check`, `--update`, `--suggest`, `--json`, `--allow-config-change` |
 | `design` | Advisory report of design smells; exits 1 only with `--enforce` | `--base-ref REF`, `--enforce`, `--layers FILE`, `--json` |
-| `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, and how it moved over a session | `show`, `summary --since SHA`, `guide`, `--json` |
+| `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, and how it moved over a session | `show [--base-ref REF]`, `summary --since SHA`, `guide`, `--json` |
 
 Flags that apply to most gates:
 
@@ -168,6 +168,16 @@ JSON object instead.
 | 0 | The table was printed |
 | 1 | An enforce-mode target is not met at the last commit |
 | 2 | `SHA` does not resolve or is not on the first-parent path to `HEAD`, `HEAD` has no goal table, a source directory or `pyproject.toml` is missing at a commit, `--since` was not given, or a checkout failed; the message names the commit |
+
+### Goal: the goalpost guard
+
+`oo-ratchet goal show SRC --base-ref REF` compares the goal tables at the merge
+base of `REF` and `HEAD` with the work tree and prints
+`WARNING: target changed since <sha>: allow rose: suppressions 0 -> 3` when an
+`allow` rose, a target was removed, `enforce` became `advise`, or `trade-cap`
+rose. `--json` adds `target_changed`. It is a warning: exit codes do not change,
+and an unresolvable `REF` exits 2. Details:
+[Goal Guard](docs/CONFIGURING.md#goal-guard-goal-show---base-ref-ref).
 
 `oo-ratchet goal guide` prints the instructions the `improve` slash command
 tells an agent to follow. The text ships inside the package, so it matches the

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, Self
 
 if TYPE_CHECKING:
-    from oo_ratchet.core.domain.goalspec import GoalSpec
+    from oo_ratchet.core.domain.goalspec import GoalSpec, Target
 
 SHORT = 10
 
@@ -76,28 +76,36 @@ class GoalGuard:
 
     @staticmethod
     def _changes(before: GoalSpec, now: GoalSpec) -> tuple[TargetChange, ...]:
-        old = dict(before.targets())
-        new = dict(now.targets())
-        rose = [
-            f"{n} {t.allow} -> {new[n].allow}"
-            for n, t in old.items()
-            if n in new and new[n].allow > t.allow
-        ]
-        gone = [n for n in old if n not in new]
-        soft = [
-            n
-            for n, t in old.items()
-            if n in new and t.mode.enforces and not new[n].mode.enforces
-        ]
+        old, new = dict(before.targets()), dict(now.targets())
         found = (
-            ("allow rose", rose),
-            ("target removed", gone),
-            ("enforce became advise", soft),
-            (
-                "trade-cap rose",
-                [f"{before.trade_cap} -> {now.trade_cap}"]
-                if now.trade_cap > before.trade_cap
-                else [],
-            ),
+            ("allow rose", GoalGuard._rose(old, new)),
+            ("target removed", [name for name in old if name not in new]),
+            ("enforce became advise", GoalGuard._softened(old, new)),
+            ("trade-cap rose", GoalGuard._cap(before, now)),
         )
-        return tuple(TargetChange(k, ", ".join(v)) for k, v in found if v)
+        return tuple(TargetChange(kind, ", ".join(v)) for kind, v in found if v)
+
+    @staticmethod
+    def _rose(old: dict[str, Target], new: dict[str, Target]) -> list[str]:
+        """Return ``check before -> after`` for each allowance that went up."""
+        return [
+            f"{name} {t.allow} -> {new[name].allow}"
+            for name, t in old.items()
+            if name in new and new[name].allow > t.allow
+        ]
+
+    @staticmethod
+    def _softened(old: dict[str, Target], new: dict[str, Target]) -> list[str]:
+        """Return the checks that were enforced and no longer are."""
+        return [
+            name
+            for name, t in old.items()
+            if name in new and t.mode.enforces and not new[name].mode.enforces
+        ]
+
+    @staticmethod
+    def _cap(before: GoalSpec, now: GoalSpec) -> list[str]:
+        """Return ``before -> after`` when the trade cap went up."""
+        if now.trade_cap <= before.trade_cap:
+            return []
+        return [f"{before.trade_cap} -> {now.trade_cap}"]

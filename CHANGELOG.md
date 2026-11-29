@@ -4,6 +4,24 @@
 
 ### Added
 
+- `oo-ratchet goal show SRC --base-ref REF` prints
+  `WARNING: target changed since <sha>: <what changed>` when the goal tables
+  loosened since the merge base of REF and HEAD (an `allow` rose, a target was
+  removed, `enforce` became `advise`, or `trade-cap` rose), and
+  `goal show --json` gains `target_changed` (always) plus `target_base` and
+  `target_changes` (when true). It is a warning: exit codes do not change.
+  `make check-goal` takes `GOAL_BASE`, and CI passes it. Without the flag
+  `goal show` prints exactly what it did, apart from `"target_changed": false`
+  in `--json`.
+- Goal mode adds the `goal` gate (`goal show`, `goal summary --since SHA`,
+  `goal guide`) and the `/oo-ratchet:improve` plugin command. No existing gate,
+  flag or exit code changes. Adopters, by the `punt-oo-ratchet` version each
+  declares today: vox 0.4.0, quarry 0.4.0, z-spec 0.4.0, punt-kit 0.4.0 (its
+  `pyproject.toml` pins `==0.4.0`), lux 0.6.0. None calls `goal`, so none
+  needs a change to take this version; each may add a `[tool.oo-ratchet.goal]`
+  table and `goal show --base-ref` when it wants one.
+  (Read from each repository's `pyproject.toml` and `uv.lock` in the local
+  checkouts, not from PyPI.)
 - A Claude Code plugin in `plugin/` ships `/oo-ratchet:improve --rounds N`. The
   command runs `oo-ratchet goal guide` and follows it, so the instructions track
   the installed version. Layout: `docs/architecture/oo-ratchet-plugin.md`.

@@ -47,6 +47,8 @@ RINGS: dict[str, tuple[str, ...]] = {
         f"{CORE}.adapters.goalevents",
         f"{CORE}.adapters.summaryview",
         f"{CORE}.adapters.headgoal",
+        f"{CORE}.adapters.basegoal",
+        f"{CORE}.adapters.goalpost",
         f"{CORE}.adapters.stablepaths",
         f"{CORE}.adapters.checkoutselection",
         "oo_ratchet.goal.gateinput",

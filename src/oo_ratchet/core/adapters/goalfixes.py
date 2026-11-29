@@ -19,7 +19,6 @@ from oo_ratchet.core.domain.remedies import Remedies
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from oo_ratchet.core.application.goalguard import Guarded
     from oo_ratchet.core.application.goalplanner import Step
     from oo_ratchet.core.domain.standings import Standings
 
@@ -37,6 +36,11 @@ RULES = (
     "three times, stop and ask a person. Also stop and ask if the only fix "
     "makes a higher-priority count worse."
 )
+
+
+def _missing(module: str | None, known: frozenset[str]) -> bool:
+    """Return whether a tree that lists modules no longer lists ``module``."""
+    return module is not None and bool(known) and module not in known
 
 
 def _plural(n: int, one: str, many: str) -> str:
@@ -169,36 +173,16 @@ class GoalAnswer:
     _standings: Standings
     _trade_cap: int
     _request: FixRequest
-    _guarded: Guarded | None
 
-    def __new__(
-        cls,
-        standings: Standings,
-        trade_cap: int,
-        req: FixRequest,
-        guarded: Guarded | None = None,
-    ) -> Self:
+    def __new__(cls, standings: Standings, trade_cap: int, req: FixRequest) -> Self:
         self = super().__new__(cls)
         self._standings = standings
         self._trade_cap = trade_cap
         self._request = req
-        self._guarded = guarded
         return self
 
     def report(self) -> tuple[list[str], int]:
         """Return the report lines and the exit code.
-
-        A goal loosened since the merge base adds a ``WARNING`` line to the
-        text, or ``target_changed`` to the JSON, and never changes the code.
-        """
-        lines, code = self._answer()
-        guarded = self._guarded
-        if guarded is None or self._request.json:
-            return lines, code
-        return [*lines, *guarded.warnings()], code
-
-    def _answer(self) -> tuple[list[str], int]:
-        """Return the answer to the request, without the guard.
 
         A cleared cause exits 0 whatever the target's mode. Raises
         GoalConfigError or UnknownCauseError for a request that has no answer.
@@ -225,14 +209,6 @@ class GoalAnswer:
     def _base(self) -> dict[str, Any]:
         """Return the report of the targets themselves, as a JSON-ready dictionary."""
         document: dict[str, Any] = json.loads(GoalView(self._standings).json_text())
-        guarded = self._guarded
-        changed = guarded is not None and bool(guarded.changes)
-        document["target_changed"] = changed
-        if guarded is not None and changed:
-            document["target_base"] = guarded.base
-            document["target_changes"] = [
-                {"kind": c.kind, "detail": c.detail} for c in guarded.changes
-            ]
         return document
 
     def _cause(self, cause_id: str) -> tuple[list[str], int]:
@@ -256,4 +232,4 @@ class GoalAnswer:
         rings = {m: r for s in self._standings.each for m, r in s.rings.items()}
         module = Causes(rings).module_of(cause_id)
         known = frozenset().union(*(s.modules for s in self._standings.each))
-        return module if module is not None and known and module not in known else None
+        return module if _missing(module, known) else None

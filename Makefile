@@ -7,6 +7,7 @@ SUPPRESSION_BASE ?=
 LAYERS_BASE ?=
 LAYERS_UPDATE ?=
 DESIGN_BASE ?= --base-ref origin/main
+GOAL_BASE ?=
 EVAL_VARIANTS := $(wildcard evals/design/*/bad evals/design/*/good)
 EVAL_TYPE_TARGETS := $(addprefix type-,$(EVAL_VARIANTS))
 
@@ -58,8 +59,8 @@ update-layers: ## drop retired layer edges from the baseline (extra flags: LAYER
 check-design: ## design gate: no added layer-import/unlayered/thick-entry/size-cap/stateless finding (DESIGN_BASE)
 	uv run oo-ratchet design $(SRC) $(DESIGN_BASE) --enforce
 
-check-goal: ## goal target in pyproject.toml: every check within its allowance (enforce targets exit 1)
-	uv run oo-ratchet goal show $(SRC)
+check-goal: ## goal target in pyproject.toml: every check within its allowance (enforce targets exit 1); GOAL_BASE="--base-ref REF" warns when the target loosened
+	uv run oo-ratchet goal show $(SRC) $(GOAL_BASE)
 
 build: ## wheel + sdist
 	uv build

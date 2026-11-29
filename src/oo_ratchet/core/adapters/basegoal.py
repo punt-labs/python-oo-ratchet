@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.errors import GitError
 
-from .checkoutselection import CheckoutSelection
+from .checkoutselection import CheckoutError, CheckoutSelection
 from .gitrepo import GitRepo
 from .goalsettings import GoalSettings
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from oo_ratchet.core.application.summaryports import ScratchTree
     from oo_ratchet.core.domain.goalspec import GoalSpec
     from oo_ratchet.source_set import SourceSelection
@@ -44,10 +44,27 @@ class BaseGoal:
         """Return the merge-base commit and the goal declared there, if any."""
         sha = self._merge_base(ref)
         with self._tree.open(sha) as scratch:
-            aimed = CheckoutSelection(self._selection, self._repo)
-            pyproject = aimed.project_at(sha, scratch.root)
-            settings = GoalSettings(pyproject)
+            settings = GoalSettings(self._pyproject(sha, scratch.root))
             return sha, settings.spec() if settings.declared() else None
+
+    def _pyproject(self, sha: str, checkout: Path) -> Path | None:
+        """Return the nearest pyproject of the selection inside ``checkout``.
+
+        ``None`` when the commit has no pyproject.toml of its own, whatever
+        its source directories hold: only the project config is read. Raises
+        CheckoutError for a pyproject link that resolves outside the checkout.
+        """
+        aimed = CheckoutSelection(self._selection, self._repo).aimed(checkout)
+        found = aimed.layer_settings(parse=False).path
+        if found is None or found.resolve().is_relative_to(checkout.resolve()):
+            return found
+        lexical = Path(os.path.normpath(found.absolute()))
+        if lexical.is_relative_to(checkout.absolute()) or lexical.is_relative_to(
+            checkout.resolve()
+        ):
+            msg = f"{found.name} at {sha} resolves outside its checkout; it is not read"
+            raise CheckoutError(msg)
+        return None
 
     def _merge_base(self, ref: str) -> str:
         if ref.startswith("-"):

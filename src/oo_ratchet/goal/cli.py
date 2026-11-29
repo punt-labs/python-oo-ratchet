@@ -9,14 +9,10 @@ from importlib import resources
 from itertools import takewhile
 from typing import Self
 
-from oo_ratchet.core.adapters.basegoal import BaseGoal
-from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
+from oo_ratchet.core.adapters.goalpost import GoalPost, GuardedReport
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
-from oo_ratchet.core.adapters.scratchtree import GitScratchTree
 from oo_ratchet.core.application.goalcheck import GoalCheck
-from oo_ratchet.core.application.goalguard import GoalGuard, Guarded
-from oo_ratchet.core.domain.goalspec import GoalSpec
 from oo_ratchet.core.domain.standings import Standings
 from oo_ratchet.gate_command import (
     Flag,
@@ -99,21 +95,9 @@ class GoalRun:
         request = FixRequest(
             o.next, o.all, o.cause, o.json, self._source_args(selection)
         )
-        guarded = self._guarded(selection, spec)
-        return GoalAnswer(standings, spec.trade_cap, request, guarded).report()
-
-    def _guarded(self, selection: SourceSelection, spec: GoalSpec) -> Guarded | None:
-        """Compare the goal with the merge base of ``--base-ref``; none without it."""
-        ref = self._opts.base_ref
-        if ref is None:
-            return None
-        root = GitRepo.stateless(selection.anchor).root
-        if root is None or not selection.inside(root):
-            msg = f"--base-ref needs {selection} inside a git repository"
-            raise GoalInputError(msg)
-        return GoalGuard(BaseGoal(GitScratchTree(root), selection, root)).check(
-            ref, spec
-        )
+        guarded = GoalPost(selection).check(self._opts.base_ref, spec)
+        answer = GoalAnswer(standings, spec.trade_cap, request).report()
+        return GuardedReport(guarded, as_json=o.json).apply(answer)
 
 
 class _GoalCommand:

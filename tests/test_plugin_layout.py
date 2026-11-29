@@ -282,9 +282,9 @@ def test_every_plugin_oo_ratchet_command_is_real(
 
 
 def _assert_primary_instruction(body: str) -> None:
-    assert re.search(
-        r"(?m)^Run `oo-ratchet goal guide` and read its output", body
-    ), "the primary instruction is missing"
+    assert re.search(r"(?m)^Run `oo-ratchet goal guide` and read its output", body), (
+        "the primary instruction is missing"
+    )
 
 
 def test_improve_body_has_the_primary_instruction() -> None:
@@ -394,12 +394,12 @@ GUIDE = ROOT / "src" / "oo_ratchet" / "goal" / "improve.md"
 
 def test_guide_checks_for_a_clean_tree_before_anything_else() -> None:
     guide = GUIDE.read_text(encoding="utf-8")
-    check = guide.index("git status --porcelain")
+    check = guide.index("git status --porcelain --untracked-files=no")
     assert check < guide.index("\nSTART\n")
     assert check < guide.index("\nEACH ROUND\n")
     section = guide[guide.index("CLEAN TREE") : guide.index("\nSTART\n")]
     assert "stop" in section.lower()
-    assert "Change no file" in section
+    assert "Change no file" in " ".join(section.split())
 
 
 def test_design_doc_carries_the_guide_verbatim() -> None:
@@ -411,4 +411,4 @@ def test_improve_command_points_at_the_clean_tree_stop() -> None:
     _, body = _split_command(IMPROVE)
     flat = " ".join(body.split())
     assert "clean-tree rule" in flat
-    assert "git status --porcelain" in flat
+    assert "git status --porcelain --untracked-files=no" in flat

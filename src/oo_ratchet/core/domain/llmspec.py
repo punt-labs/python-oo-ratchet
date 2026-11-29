@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
-from typing import Self
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from typing import Any, Self
 
-from .planlimits import DEFAULT_PROTECTED
+from .planlimits import DEFAULT_PROTECTED, PlanLimits
 
 WHERE = "[tool.oo-ratchet.goal.llm]"
 EFFORTS = ("low", "medium", "high")
@@ -88,6 +89,20 @@ class LlmSpec:
     exclude: tuple[str, ...] = field(default=DEFAULT_EXCLUDE)
     protected: tuple[str, ...] = field(default=DEFAULT_PROTECTED)
 
+    def limits(self) -> PlanLimits:
+        """Return what a plan may hold under these settings."""
+        return PlanLimits(self.max_steps, self.attempts, self.protected)
+
+    def model_settings(self) -> dict[str, Any]:
+        """Return the settings the model adapter takes, by its own field names."""
+        return {
+            "model": self.model,
+            "effort": self.effort,
+            "api_key_env": self.api_key_env,
+            "timeout_seconds": self.timeout_seconds,
+            "max_reply_bytes": self.max_reply_bytes,
+        }
+
     @classmethod
     def from_table(cls, table: object) -> Self:
         """Validate a parsed ``[tool.oo-ratchet.goal.llm]`` table."""
@@ -98,11 +113,11 @@ class LlmSpec:
         for name in sorted(unknown):
             msg = f"{WHERE}: unknown key {name!r}"
             raise LlmConfigError(msg)
-        values = {_FIELDS[k]: _READERS[k](v) for k, v in table.items()}
-        return cls(**values)
+        values: dict[str, Any] = {_FIELDS[k]: _READERS[k](v) for k, v in table.items()}
+        return replace(cls(), **values)
 
 
-_READERS = {
+_READERS: dict[str, Callable[[object], object]] = {
     "enabled": _flag,
     "model": lambda raw: _text("model", raw),
     "effort": _effort,

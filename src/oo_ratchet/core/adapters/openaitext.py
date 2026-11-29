@@ -291,6 +291,7 @@ class OpenAiSettings:
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
     max_reply_bytes: int = DEFAULT_MAX_REPLY_BYTES
     json_output: bool = False
+    effort: str | None = None
 
 
 class OpenAiText:
@@ -299,6 +300,7 @@ class OpenAiText:
     _model: str
     _profile: ModelProfile
     _json_output: bool
+    _effort: str | None
     _timeout: float
     _max_reply_bytes: int
     _client: _Client
@@ -316,6 +318,7 @@ class OpenAiText:
         self._model = ModelChoice(settings.model).resolve(environment)
         self._profile = ModelProfile.lookup(self._model, profiles)
         self._json_output = settings.json_output
+        self._effort = settings.effort
         self._timeout = settings.timeout_seconds
         self._max_reply_bytes = settings.max_reply_bytes
         key = cls._read_key(environment, settings.api_key_env)
@@ -356,7 +359,7 @@ class OpenAiText:
         logger.info(
             "Asked openai (%s): %d prompt bytes, store=false", self._model, size
         )
-        outcome = self._attempt(self._client, self._request(prompt))
+        outcome = self._attempt(self._client, self.request(prompt))
         if isinstance(outcome, ModelError):
             logger.warning("Model call failed: %s", outcome)
             raise outcome
@@ -379,13 +382,16 @@ class OpenAiText:
         except (openai.OpenAIError, *_UNEXPECTED):
             return ModelError("bad_reply")
 
-    def _request(self, prompt: str) -> dict[str, Any]:
+    def request(self, prompt: str) -> dict[str, Any]:
+        """Return the request body ``complete`` sends; the key is not part of it."""
         request: dict[str, Any] = {
             "model": self._model,
             "input": prompt,
             "store": False,
             "timeout": self._timeout,
         }
+        if self._effort is not None:
+            request["reasoning"] = {"effort": self._effort}
         if self._profile.temperature:
             request["temperature"] = 0.0
         if self._json_output and self._profile.response_format:

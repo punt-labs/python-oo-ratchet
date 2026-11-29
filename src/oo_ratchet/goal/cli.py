@@ -11,8 +11,6 @@ from typing import Self
 
 from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
 from oo_ratchet.core.adapters.goalpost import GoalPost, GuardedReport
-from oo_ratchet.core.application.goalcheck import GoalCheck
-from oo_ratchet.core.domain.standings import Standings
 from oo_ratchet.gate_command import (
     Flag,
     GateCommand,
@@ -24,7 +22,8 @@ from oo_ratchet.gate_command import (
 from oo_ratchet.source_set import SourceSelection
 
 from .failures import UNANSWERABLE, GoalInputError
-from .gateinput import GaugeSet
+from .measured import require_directories, standings_of
+from .proposerun import PROPOSE_SPEC, GoalProposeRun
 from .summaryrun import SUMMARY_SPEC, GoalSummaryRun
 
 logger = logging.getLogger(__name__)
@@ -33,9 +32,11 @@ USAGE = (
     "usage: oo-ratchet goal show [SRC ...] [--namespace NS] [--json] "
     "[--next N | --all | --cause ID] [--base-ref REF]\n"
     "       oo-ratchet goal summary [SRC ...] [--namespace NS] --since SHA [--json]\n"
+    "       oo-ratchet goal propose [SRC ...] [--namespace NS] [--json] [--cause ID] "
+    "[--dry-run-prompt]\n"
     "       oo-ratchet goal guide"
 )
-VERBS = ("show", "summary", "guide")
+VERBS = ("show", "summary", "propose", "guide")
 SPEC = GateSpec(
     prog="oo-ratchet goal show",
     description="how far the package is from the goal declared in pyproject.toml",
@@ -71,25 +72,16 @@ class GoalRun:
             raise GoalInputError(str(exc)) from exc
 
     @staticmethod
-    def _require_directories(selection: SourceSelection) -> None:
-        """Refuse a source that is not a directory: a file would be scanned alone."""
-        for root in selection.roots:
-            if not root.is_dir():
-                msg = f"Not a package directory: {root}"
-                raise GoalInputError(msg)
-
-    @staticmethod
     def _source_args(selection: SourceSelection) -> str:
         """Return the arguments that select what this run scanned."""
         return FixRequest.arguments(selection.roots, selection.namespace)
 
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)
-        self._require_directories(selection)
+        require_directories(selection)
         post = GoalPost(selection)
         spec = post.spec()
-        checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]
-        standings = Standings(tuple(c.standing() for c in checks))
+        standings = standings_of(spec, selection)
         o = self._opts
         request = FixRequest(
             o.next, o.all, o.cause, o.json, self._source_args(selection)
@@ -125,7 +117,9 @@ class _GoalCommand:
             raise SystemExit(0)
         if self._args[:1] not in [[verb] for verb in VERBS]:
             sys.stderr.write(f"oo-ratchet goal: expected a verb\n{USAGE}\n")
-            self._refuse_json(self._args, "expected a verb: show, summary or guide")
+            self._refuse_json(
+                self._args, "expected a verb: show, summary, propose or guide"
+            )
             return 2
         return self._parsed()
 
@@ -152,6 +146,8 @@ class _GoalCommand:
     def _command(self) -> GateCommand:
         if self._args[0] == "summary":
             return GateCommand(SUMMARY_SPEC, GoalSummaryRun)
+        if self._args[0] == "propose":
+            return GateCommand(PROPOSE_SPEC, GoalProposeRun)
         return GateCommand(SPEC, GoalRun)
 
     def _guarded(self) -> int:

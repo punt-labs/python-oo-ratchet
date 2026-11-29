@@ -1,0 +1,115 @@
+"""One ``goal propose`` run's model, planner and plan loop, built from the settings."""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, Self
+
+from oo_ratchet.core.application.modelplanner import ModelPlanner
+from oo_ratchet.core.application.proposals import Proposals
+from oo_ratchet.core.domain.modelerror import ModelError
+from oo_ratchet.core.domain.plans import PlanRefusedError
+
+from .openaitext import OpenAiSettings, OpenAiText
+from .scannedfiles import ScannedFiles
+from .sourcefiles import RootedSourceFiles
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from oo_ratchet.core.application.proposals import Proposal
+    from oo_ratchet.core.domain.causes import Cause
+    from oo_ratchet.core.domain.llmspec import LlmSpec
+
+
+class ProposalRefusedError(Exception):
+    """The request cannot be made: no consent, an oversize prompt, a bad setup."""
+
+
+class ProposalSession:
+    """Asks a model for the plan to fix one cause, or shows what it would send.
+
+    Two consents are needed before anything is built: the advisor is enabled
+    and the key variable the settings name is set. Both are checked first, and
+    no socket is opened until a plan is asked for.
+    """
+
+    _llm: LlmSpec
+    _scanned: Sequence[str]
+    _rings: Mapping[str, str]
+    _root: Path
+
+    def __new__(
+        cls,
+        llm: LlmSpec,
+        scanned: Sequence[str],
+        rings: Mapping[str, str],
+        root: Path,
+    ) -> Self:
+        self = super().__new__(cls)
+        self._llm = llm
+        self._scanned = scanned
+        self._rings = rings
+        self._root = root
+        return self
+
+    def permit(self) -> None:
+        """Raise ProposalRefusedError unless the advisor may run."""
+        if not self._llm.enabled:
+            msg = (
+                "the advisor is disabled: enabled = false in [tool.oo-ratchet.goal.llm]"
+            )
+            raise ProposalRefusedError(msg)
+        name = self._llm.api_key_env
+        if not os.environ.get(name, "").strip():
+            msg = f"{name} is not set: the advisor sends nothing without it"
+            raise ProposalRefusedError(msg)
+
+    def preview(self, cause: Cause, advice: str) -> list[str]:
+        """Return the request that would be sent; send nothing."""
+        planner, model = self._built()
+        try:
+            prompt = planner.prompt(cause, advice)
+            self._within(prompt.size)
+            body = json.dumps(model.request(prompt.text), indent=2, sort_keys=True)
+        except (ModelError, PlanRefusedError) as exc:
+            raise ProposalRefusedError(str(exc)) from exc
+        return [
+            f"The request that would be sent ({prompt.size} prompt bytes), not sent:",
+            body,
+        ]
+
+    def ask(self, cause: Cause, advice: str) -> Proposal:
+        """Return the proposal for ``cause``."""
+        planner, _ = self._built()
+        try:
+            return Proposals(planner, self._llm.limits()).run(cause, advice)
+        except (ModelError, PlanRefusedError) as exc:
+            raise ProposalRefusedError(str(exc)) from exc
+
+    def _within(self, size: int) -> None:
+        limit = self._llm.max_prompt_bytes
+        if size > limit:
+            msg = f"prompt is {size} bytes, over the limit of {limit}"
+            raise ProposalRefusedError(msg)
+
+    def _built(self) -> tuple[ModelPlanner, OpenAiText]:
+        try:
+            model = OpenAiText(
+                OpenAiSettings(**self._llm.model_settings(), json_output=True)
+            )
+        except ModelError as exc:
+            raise ProposalRefusedError(str(exc)) from exc
+        files = ScannedFiles(
+            RootedSourceFiles(self._root, self._llm.exclude), self._scanned
+        )
+        planner = ModelPlanner(
+            model,
+            files,
+            self._llm.max_prompt_bytes,
+            self._rings,
+            self._llm.max_reply_bytes,
+        )
+        return planner, model

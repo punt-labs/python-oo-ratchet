@@ -26,6 +26,10 @@ quality got worse:
   compares findings at the merge base of REF and HEAD with the working tree;
   with `--enforce` an added finding of a gate-capable rule exits 1. `make check-design` runs it on this package.
   No state files.
+- `goal`: reports how far the package is from the target in
+  `[tool.oo-ratchet.goal.*]`. This repository declares a table for every check;
+  `layers` is enforced at 0 gaps, the rest advise at their measured counts.
+  `make check-goal` runs `goal show` and CI runs it. No state files.
 
 All state files live at the repository root.
 
@@ -53,7 +57,7 @@ Always use `make` targets; Python 3.13+, managed by `uv`.
 ```bash
 uv sync
 make check            # lint type test check-oo check-coupling check-suppressions
-                      # check-layers check-design
+                      # check-layers check-design check-goal
 make lint             # ruff check + ruff format --check (src tests evals)
 make type             # mypy --strict on src+tests, pyright on tests+evals,
                       # plus a separate mypy run per evals/design/*/{bad,good}

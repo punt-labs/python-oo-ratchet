@@ -1123,7 +1123,7 @@ be absent):
 | `protected` | pyproject.toml, `.oo-*`, `.suppression-*`, `Makefile`, `.github/**` | paths a plan may not name |
 
 The base URL is not a repository setting (ruling R14). It is read from the environment
-variable `OO_RATCHET_LLM_BASE_URL`, default `https://api.openai.com`, and the
+variable `OO_RATCHET_LLM_BASE_URL`, default `https://api.openai.com/v1`, and the
 adapter always passes it to the SDK explicitly. A setting in a repository file
 could be changed by a pull request to send the API key and the source to
 another host; an environment variable is the user's own.

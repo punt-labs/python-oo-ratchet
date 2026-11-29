@@ -256,21 +256,23 @@ oo-ratchet goal summary src/shop --since 1a2b3c4 --json
 oo-ratchet goal guide
 ```
 
-`--since` is required and names the commit a session started at. It must be an
-ancestor of `HEAD`. The summary measures that commit and each later commit on
-the first-parent path to `HEAD`, each in a detached `git worktree` under the
-system temporary directory, and removes it afterwards (a removal that fails logs
-a warning with the path). The source directory must exist at every one of those
-commits, and the repository's own `pyproject.toml` at each commit supplies any
-layer rules. The goal tables themselves are read from the working tree, so
-every commit is measured against the same targets. Uncommitted edits are not
-measured.
+`--since` is required and names the commit a session started at. It must be on
+the first-parent path to `HEAD`. The summary measures that commit and each later
+commit on that path, each in a detached `git worktree` under the system
+temporary directory, and removes it afterwards (a removal that fails logs a
+warning with the path and says that `git worktree prune` clears a leftover
+registration). The source directory must exist at every one of those commits,
+and the repository's own `pyproject.toml` at each commit supplies any layer
+rules. The goal tables themselves are read from `HEAD`'s committed
+`pyproject.toml`, so every commit is measured against the same targets.
+Uncommitted edits, including edits to the goal tables, are not measured.
 
 Exit codes: 0 the table was printed, 1 an enforce-mode target is not met at the
-last commit, 2 no answer was possible (bad or non-ancestor `SHA`, missing
-`--since`, a source directory absent at a commit, a failed checkout, an
-unparseable file). An agent that loops on exit 1 never mistakes a failure to
-measure for "not met yet".
+last commit, 2 no answer was possible (a `SHA` that does not name a commit or is
+not on the first-parent path to `HEAD`, missing `--since`, `HEAD` with no goal
+table, a source directory or `pyproject.toml` absent at a commit, a failed
+checkout, an unparseable file). An agent that loops on exit 1 never mistakes a
+failure to measure for "not met yet".
 
 `goal guide` prints the agent instructions for the `improve` slash command. It
 takes no arguments.

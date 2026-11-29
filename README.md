@@ -167,7 +167,7 @@ JSON object instead.
 |------|---------|
 | 0 | The table was printed |
 | 1 | An enforce-mode target is not met at the last commit |
-| 2 | `SHA` does not resolve or is not an ancestor of `HEAD`, a source directory is missing at a commit, `--since` was not given, or a checkout failed; the message names the commit |
+| 2 | `SHA` does not resolve or is not on the first-parent path to `HEAD`, `HEAD` has no goal table, a source directory or `pyproject.toml` is missing at a commit, `--since` was not given, or a checkout failed; the message names the commit |
 
 `oo-ratchet goal guide` prints the instructions the `improve` slash command
 tells an agent to follow. The text ships inside the package, so it matches the

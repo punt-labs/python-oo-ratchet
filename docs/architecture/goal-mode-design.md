@@ -659,6 +659,10 @@ BUDGET
 Work for at most N rounds. N is given to you; if it is not, ask the person
 how many. One round fixes one cause and ends in one commit.
 
+START
+Before round 1, run: git rev-parse HEAD
+Record the result as START. The final summary is measured from it.
+
 EACH ROUND
 1. Run: oo-ratchet goal show SOURCE_DIR --next 3
    It prints where the code stands and the next fixes in order. Take the
@@ -697,6 +701,9 @@ STOP AND ASK A PERSON WHEN
 IF A COMMAND FAILS
 oo-ratchet exits 2 when it could not answer (bad config, a file that does
 not parse). Read its message and fix that problem. Do not guess.
+Exit 1 from oo-ratchet goal show means it answered and an enforce-mode
+target is not yet met. That is not a failure; keep working. Only exit 2
+means it could not answer.
 
 WHEN YOU STOP, REPLY WITH
 - Why you stopped: target met, rounds used up, or a person is needed (and

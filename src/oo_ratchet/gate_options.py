@@ -141,6 +141,7 @@ class GateOptions:
     next: int | None = None
     cause: str | None = None
     all: bool = False
+    since: str | None = None
 
     @property
     def anchor(self) -> Path:

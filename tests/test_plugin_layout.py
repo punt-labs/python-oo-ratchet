@@ -477,13 +477,23 @@ MUTATIONS = {
 }
 
 
+def _with_section(guide: str, section: str) -> str:
+    """The guide with its CLEAN TREE section replaced by one line, `section`."""
+    lines = guide.splitlines()
+    start, end = _section_bounds(lines)
+    body = section.removeprefix("CLEAN TREE ")
+    return "\n".join([*lines[: start + 1], body, "", *lines[end:]]) + "\n"
+
+
 @pytest.mark.parametrize("name", list(MUTATIONS))
 def test_clean_tree_check_rejects_a_bad_rule(name: str) -> None:
     old, new = MUTATIONS[name]
-    section = _clean_tree_section(GUIDE.read_text(encoding="utf-8"))
+    guide = GUIDE.read_text(encoding="utf-8")
+    section = _clean_tree_section(guide)
     assert _flat(old) in section, f"mutation {name!r} no longer applies: {old!r}"
+    mutated = _with_section(guide, section.replace(_flat(old), _flat(new)))
     with pytest.raises(AssertionError):
-        _assert_clean_tree_text(section.replace(_flat(old), _flat(new)))
+        _assert_clean_tree_rule(mutated)
 
 
 def test_clean_tree_check_rejects_the_section_after_start() -> None:
@@ -495,7 +505,7 @@ def test_clean_tree_check_rejects_the_section_after_start() -> None:
     each_round = rest.index("EACH ROUND")
     moved = "\n".join([*rest[:each_round], *section, *rest[each_round:]]) + "\n"
     with pytest.raises(AssertionError, match="after START"):
-        _assert_clean_tree_placement(moved)
+        _assert_clean_tree_rule(moved)
 
 
 def test_design_doc_carries_the_guide_verbatim() -> None:

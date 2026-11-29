@@ -15,7 +15,12 @@ from oo_ratchet.core.adapters.openaitext import (
     DEFAULT_TIMEOUT_SECONDS,
 )
 from oo_ratchet.core.domain.modelerror import ModelError
-from tests.goal.test_openai_live import _live_client, _reply_problem
+from tests.goal.test_openai_live import (
+    _extra_models,
+    _live_client,
+    _probe_targets,
+    _reply_problem,
+)
 
 
 def reply(text: Any, status: Any = "completed") -> Any:
@@ -80,3 +85,48 @@ def test_design_doc_states_the_default_base_url() -> None:
     match = re.search(r"`OO_RATCHET_LLM_BASE_URL`, default `([^`]+)`", text)
     assert match is not None
     assert match.group(1) == DEFAULT_BASE_URL
+
+
+def test_no_extra_models_when_the_variable_is_unset_or_blank() -> None:
+    assert _extra_models(None) == []
+    assert _extra_models("") == []
+    assert _extra_models(" , ,") == []
+
+
+def test_extra_models_are_split_trimmed_and_kept_in_order() -> None:
+    assert _extra_models("gpt-6.2-sol, gpt-5.5-pro,gpt-6-luna") == [
+        "gpt-6.2-sol",
+        "gpt-5.5-pro",
+        "gpt-6-luna",
+    ]
+
+
+@pytest.mark.parametrize("raw", ["GPT-6", "gpt 6", "gpt_6", "gpt-6;rm", "a/b", "é"])
+def test_an_invalid_extra_model_id_is_refused(raw: str) -> None:
+    with pytest.raises(ValueError, match="OO_RATCHET_LIVE_MODELS"):
+        _extra_models(raw)
+
+
+def test_more_than_eight_extra_models_are_refused() -> None:
+    assert len(_extra_models(",".join(f"m{i}" for i in range(8)))) == 8
+    with pytest.raises(ValueError, match="at most 8"):
+        _extra_models(",".join(f"m{i}" for i in range(9)))
+
+
+def test_probe_targets_follow_the_tier_table_then_the_extras(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "tests.goal.test_openai_live.MODEL_TIERS",
+        {"low": "m-low", "medium": "m-mid", "high": "m-high"},
+    )
+    assert _probe_targets(["x-1", "m-mid"]) == [
+        ("tier low", "m-low"),
+        ("tier medium", "m-mid"),
+        ("tier high", "m-high"),
+        ("extra", "x-1"),
+    ]
+
+
+def test_a_trailing_comma_is_ignored() -> None:
+    assert _extra_models("gpt-6,") == ["gpt-6"]

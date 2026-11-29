@@ -9,6 +9,7 @@ the fixed probe string below.
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Callable, Mapping
 from functools import partial
 from typing import Any
@@ -26,6 +27,9 @@ from oo_ratchet.core.adapters.openaitext import (
 
 pytestmark = pytest.mark.integration
 
+MODELS_VARIABLE = "OO_RATCHET_LIVE_MODELS"
+MAX_EXTRA_MODELS = 8
+_MODEL_ID = re.compile(r"^[a-z0-9.-]+$")
 PROBE = 'Reply with the JSON object {"ok": true} and nothing else.'
 EFFORTS = ("low", "medium", "high")
 
@@ -90,14 +94,32 @@ def _reply_problem(reply: Any) -> str | None:
     return None
 
 
-def _tier_facts(client: openai.OpenAI) -> list[str]:
+def _extra_models(raw: str | None) -> list[str]:
+    """Parse ``OO_RATCHET_LIVE_MODELS``: comma-separated ids, at most 8."""
+    ids = [part.strip() for part in (raw or "").split(",") if part.strip()]
+    if len(ids) > MAX_EXTRA_MODELS:
+        raise ValueError(f"{MODELS_VARIABLE} holds {len(ids)} ids; at most 8 allowed")
+    for position, model in enumerate(ids, start=1):
+        if not _MODEL_ID.match(model):
+            raise ValueError(f"{MODELS_VARIABLE} id {position} is not [a-z0-9.-]+")
+    return ids
+
+
+def _probe_targets(extra: list[str]) -> list[tuple[str, str]]:
+    """List (label, model) pairs: every tier in MODEL_TIERS, then new extras."""
+    targets = [(f"tier {tier}", model) for tier, model in MODEL_TIERS.items()]
+    known = {model for _, model in targets}
+    return targets + [("extra", m) for m in extra if m not in known]
+
+
+def _tier_facts(client: openai.OpenAI, targets: list[tuple[str, str]]) -> list[str]:
     lines: list[str] = []
     json_format = {"format": {"type": "json_object"}}
-    for tier, model in MODEL_TIERS.items():
+    for label, model in targets:
         exists = _verdict(partial(client.models.retrieve, model))
         temperature = _verdict(partial(_create, client, model, temperature=0.0))
         fmt = _verdict(partial(_create, client, model, text=json_format))
-        lines.append(f"tier {tier} -> {model}: model lookup {exists}")
+        lines.append(f"{label} -> {model}: model lookup {exists}")
         lines.append(f"  temperature=0: {temperature}")
         lines.append(f"  text.format=json_object: {fmt}")
     return lines
@@ -116,6 +138,7 @@ def _effort_facts(client: openai.OpenAI, model: str) -> list[str]:
     reason="live OpenAI check: set OO_RATCHET_LIVE=1 and OPENAI_API_KEY to run",
 )
 def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
+    targets = _probe_targets(_extra_models(os.environ.get(MODELS_VARIABLE)))
     client = _live_client(os.environ)
     base_url = str(client.base_url)
     high = MODEL_TIERS["high"]
@@ -129,7 +152,7 @@ def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
         store = "accepted"
         report.extend(_answer_facts(reply))
     report.insert(0, f"store=false on {high}: {store}")
-    report.extend(_tier_facts(client))
+    report.extend(_tier_facts(client, targets))
     report.extend(_effort_facts(client, high))
     with capsys.disabled():
         print("\n--- live OpenAI facts (no key, no reply bodies) ---")

@@ -11,8 +11,10 @@ Three guards keep the prompt and key on one request to the named host. The
 construction, because at DEBUG the SDK logs the whole request body and
 ``punt_observe`` writes the root logger's DEBUG records to a file. The SDK client
 is built without the environment: its ``OPENAI_*`` variables are hidden while it
-is constructed and its HTTP client ignores ``HTTP(S)_PROXY``, ``ALL_PROXY`` and
-``SSL_CERT_FILE``. The base URL must be https, or http to a loopback host.
+is constructed, and only then. That is not thread-safe, so construct the adapter
+once, at startup, before other threads read the environment. Its HTTP client
+ignores ``HTTP(S)_PROXY``, ``ALL_PROXY`` and ``SSL_CERT_FILE``.
+The base URL must be https, or http to a loopback host.
 
 The model profile table and the tier table below are provisional: the opt-in
 live test (``tests/goal/test_openai_live.py``) settles which models reject

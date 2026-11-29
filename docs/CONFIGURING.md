@@ -302,7 +302,7 @@ The base URL is not a setting: a repository file must not choose where the key
 and the source go. It comes from the environment variable
 `OO_RATCHET_LLM_BASE_URL` (https, or http to a loopback host); the default is
 `https://api.openai.com/v1`. Every request sets `store: false`. The `llm` table
-is validated by every `goal` verb, used or not, and an unknown key exits 2.
+is validated by `goal show` and `goal propose` (the verbs that read the work tree), used or not, and an unknown key exits 2.
 `--dry-run-prompt` prints the request body and sends nothing; it needs the same
 two consents.
 

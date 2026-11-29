@@ -12,10 +12,10 @@ if TYPE_CHECKING:
 class PlanView:
     """Renders the proposal for one cause: a numbered list, or JSON."""
 
-    _cause: str
+    _cause: str | None
     _proposal: Proposal
 
-    def __new__(cls, cause: str, proposal: Proposal) -> Self:
+    def __new__(cls, cause: str | None, proposal: Proposal) -> Self:
         self = super().__new__(cls)
         self._cause = cause
         self._proposal = proposal
@@ -23,12 +23,17 @@ class PlanView:
 
     @property
     def exit_code(self) -> int:
-        """Return 0 for a plan, 1 when the advisor gave none."""
-        return 0 if self._proposal.plan else 1
+        """Return 0 for a plan or nothing to plan, 1 when the advisor gave none."""
+        ok = self._proposal.plan or self._proposal.outcome == "nothing-to-propose"
+        return 0 if ok else 1
 
     def lines(self) -> list[str]:
         """Return the numbered plan, or the reason there is none."""
         plan, cause = self._proposal.plan, self._cause
+        if self._proposal.outcome == "nothing-to-propose":
+            if cause is None:
+                return ["Nothing to propose: no gaps are left to fix."]
+            return [f"Nothing to propose for cause {cause}: it has no gaps left."]
         if plan is None:
             reason, outcome = self._proposal.reason, self._proposal.outcome
             return [f"No plan for cause {cause}: {reason} ({outcome})."]
@@ -57,3 +62,35 @@ class PlanView:
             "plan": body,
         }
         return json.dumps(document, sort_keys=True)
+
+
+class PreviewView:
+    """The request a dry run would send, as text or as one JSON object."""
+
+    _cause: str
+    _size: int
+    _request: dict[str, Any]
+
+    def __new__(cls, cause: str, size: int, request: dict[str, Any]) -> Self:
+        self = super().__new__(cls)
+        self._cause = cause
+        self._size = size
+        self._request = request
+        return self
+
+    def lines(self) -> list[str]:
+        """Return the byte count and the request body."""
+        head = f"The request that would be sent ({self._size} prompt bytes), not sent:"
+        return [head, json.dumps(self._request, indent=2, sort_keys=True)]
+
+    def json_text(self) -> str:
+        """Return one JSON object: the cause, the size, the request and ``sent``."""
+        return json.dumps(
+            {
+                "cause": self._cause,
+                "prompt_bytes": self._size,
+                "request": self._request,
+                "sent": False,
+            },
+            sort_keys=True,
+        )

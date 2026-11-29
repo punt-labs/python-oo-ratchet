@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.goalconfig import GoalConfig
 from oo_ratchet.core.adapters.goalpost import GoalPost
-from oo_ratchet.core.adapters.planview import PlanView
+from oo_ratchet.core.adapters.planview import PlanView, PreviewView
 from oo_ratchet.core.adapters.proposalsession import ProposalSession
 from oo_ratchet.core.application.goalplanner import DefaultPlanner
+from oo_ratchet.core.application.proposals import Proposal
 
 from .failures import GoalInputError
 from .measured import require_directories, standings_of
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from oo_ratchet.core.application.goalplanner import Step
     from oo_ratchet.core.application.proposalports import ProposalSink
     from oo_ratchet.core.domain.standings import Standings
@@ -64,22 +68,47 @@ class ProposeFlow:
             raise GoalInputError(msg)
         spec = GoalPost(selection).spec()
         standings = standings_of(spec, selection)
-        root = pyproject.resolve().parent
+        root = pyproject.absolute().parent
         session = ProposalSession(
             GoalConfig(pyproject).llm(),
-            [str(f.resolve().relative_to(root)) for f in selection.files()],
+            self._modules(selection, root),
             {m: r for s in standings.each for m, r in s.rings.items()},
             root,
         )
         session.permit()
         step = self._step(standings)
         if step is None:
-            return ["Nothing to propose: no gaps are left to fix."], 0
+            return self._shown(PlanView(self._cause, Proposal("nothing-to-propose")))
         if self._dry_run:
-            return session.preview(step.cause, step.advice), 0
-        view = PlanView(step.cause.id, session.ask(step.cause, step.advice, self._sink))
+            size, request = session.preview(step.cause, step.advice)
+            return self._shown(PreviewView(step.cause.id, size, request))
+        proposal = session.ask(step.cause, step.advice, self._sink)
+        view = PlanView(step.cause.id, proposal)
         lines = [view.json_text()] if self._json else view.lines()
         return lines, view.exit_code
+
+    def _shown(self, view: PlanView | PreviewView) -> tuple[list[str], int]:
+        """Return ``view`` as one JSON object under ``--json``, else as text; exit 0."""
+        return ([view.json_text()] if self._json else view.lines()), 0
+
+    @staticmethod
+    def _modules(selection: SourceSelection, root: Path) -> dict[str, list[str]]:
+        """Map each scanned module's key, bare and package-qualified, to its path.
+
+        The layers gauge names a module ``app.kernel`` while the design gauge
+        names it ``kernel``, so both spellings point at the file.
+        """
+        prefix = selection.namespace or selection.anchor.name
+        modules: dict[str, list[str]] = {}
+        for path in selection.files():
+            relative = os.path.relpath(path.absolute(), root)
+            if relative.startswith(".."):
+                continue
+            key = selection.key_for(path)
+            qualified = prefix if key == "__init__" else f"{prefix}.{key}"
+            for name in (key, qualified):
+                modules.setdefault(name, []).append(relative)
+        return modules
 
     def _step(self, standings: Standings) -> Step | None:
         planner = DefaultPlanner()

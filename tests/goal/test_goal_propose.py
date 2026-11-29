@@ -215,3 +215,58 @@ def test_a_relative_source_path_works(propose: Propose, fake: FakeOpenAi) -> Non
     code, _, _ = propose.run_relative()
     assert code == 0
     assert MARKER in fake.requests[0]["input"]
+
+
+def test_json_nothing_to_propose_is_one_object(
+    propose: Propose, fake: FakeOpenAi, repo: LayersRepo
+) -> None:
+    repo.write("src/app/kernel.py", "")
+    code, out, _ = propose.run("--json")
+    document = json.loads(out)
+    assert code == 0
+    assert (document["outcome"], document["cause"]) == ("nothing-to-propose", None)
+
+
+def test_json_dry_run_is_one_object_and_sends_nothing(
+    propose: Propose, fake: FakeOpenAi
+) -> None:
+    code, out, _ = propose.run("--dry-run-prompt", "--json")
+    document = json.loads(out)
+    assert code == 0
+    assert document["sent"] is False
+    assert document["prompt_bytes"] > 0
+    assert document["cause"] == "layers:edge:kernel:app.service"
+    assert MARKER in document["request"]["input"]
+    assert fake.requests == []
+
+
+def test_the_dry_run_shows_only_what_is_sent(
+    propose: Propose, fake: FakeOpenAi
+) -> None:
+    """``timeout`` is an SDK option, not a field of the request body."""
+    _, out, _ = propose.run("--dry-run-prompt")
+    body = json.loads(out[out.index("{") : out.rindex("}") + 1])
+    assert "timeout" not in body
+    assert set(body) == {"input", "model", "store", "text"}
+
+
+def test_a_cleared_cause_names_itself_in_the_message(
+    propose: Propose, fake: FakeOpenAi
+) -> None:
+    code, out, _ = propose.run("--cause", "layers:edge:kernel:gone")
+    assert code == 0
+    assert "layers:edge:kernel:gone" in out
+    assert fake.requests == []
+
+
+def test_a_symlinked_pyproject_keeps_the_project_directory(
+    propose: Propose, fake: FakeOpenAi, repo: LayersRepo, tmp_path: Path
+) -> None:
+    real = tmp_path / "elsewhere" / "pyproject.toml"
+    real.parent.mkdir()
+    real.write_text((repo.root / "pyproject.toml").read_text())
+    (repo.root / "pyproject.toml").unlink()
+    (repo.root / "pyproject.toml").symlink_to(real)
+    code, _, err = propose.run()
+    assert (code, err.count("Traceback")) == (0, 0)
+    assert MARKER in fake.requests[0]["input"]

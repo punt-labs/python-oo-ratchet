@@ -32,7 +32,7 @@ class GoalPost:
     def spec(self) -> GoalSpec:
         """Return the goal the work tree declares; raises when it declares none."""
         config = GoalConfig(self._selection.layer_settings(parse=False).path)
-        config.llm()  # every verb refuses a bad [goal.llm] table, used or not
+        config.llm()  # show and propose refuse a bad [goal.llm] table, used or not
         return config.spec()
 
     def check(self, ref: str | None, now: GoalSpec) -> Guarded | None:

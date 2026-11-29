@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import os
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Any, Self
 
 from oo_ratchet.core.application.modelplanner import ModelPlanner
 from oo_ratchet.core.application.proposals import Proposals
@@ -38,20 +37,20 @@ class ProposalSession:
     """
 
     _llm: LlmSpec
-    _scanned: Sequence[str]
+    _modules: Mapping[str, Sequence[str]]
     _rings: Mapping[str, str]
     _root: Path
 
     def __new__(
         cls,
         llm: LlmSpec,
-        scanned: Sequence[str],
+        modules: Mapping[str, Sequence[str]],
         rings: Mapping[str, str],
         root: Path,
     ) -> Self:
         self = super().__new__(cls)
         self._llm = llm
-        self._scanned = scanned
+        self._modules = modules
         self._rings = rings
         self._root = root
         return self
@@ -68,19 +67,20 @@ class ProposalSession:
             msg = f"{name} is not set: the advisor sends nothing without it"
             raise ProposalRefusedError(msg)
 
-    def preview(self, cause: Cause, advice: str) -> list[str]:
-        """Return the request that would be sent; send nothing."""
+    def preview(self, cause: Cause, advice: str) -> tuple[int, dict[str, Any]]:
+        """Return the prompt size and the request body that would be sent; send nothing.
+
+        ``timeout`` is an option of the SDK call, not a field of the body, so it
+        is not shown.
+        """
         planner, model = self._built()
         try:
             prompt = planner.prompt(cause, advice)
             self._within(prompt.size)
-            body = json.dumps(model.request(prompt.text), indent=2, sort_keys=True)
+            request = model.request(prompt.text)
         except (ModelError, PlanRefusedError) as exc:
             raise ProposalRefusedError(str(exc)) from exc
-        return [
-            f"The request that would be sent ({prompt.size} prompt bytes), not sent:",
-            body,
-        ]
+        return prompt.size, {k: v for k, v in request.items() if k != "timeout"}
 
     def ask(self, cause: Cause, advice: str, sink: ProposalSink | None) -> Proposal:
         """Return the proposal for ``cause``; ``sink`` is told how it ended."""
@@ -104,7 +104,7 @@ class ProposalSession:
         except ModelError as exc:
             raise ProposalRefusedError(str(exc)) from exc
         files = ScannedFiles(
-            RootedSourceFiles(self._root, self._llm.exclude), self._scanned
+            RootedSourceFiles(self._root, self._llm.exclude), self._modules
         )
         planner = ModelPlanner(
             model,

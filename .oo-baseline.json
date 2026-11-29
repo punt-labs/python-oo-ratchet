@@ -407,10 +407,10 @@
   },
   "src/oo_ratchet/core/adapters/planview.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.5,
-    "max_complexity": 3.0,
-    "avg_complexity": 2.25,
-    "module_size": 44.0,
+    "avg_params": 0.71,
+    "max_complexity": 5.0,
+    "avg_complexity": 2.14,
+    "module_size": 72.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -418,9 +418,9 @@
   "src/oo_ratchet/core/adapters/proposalsession.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 1.67,
-    "max_complexity": 3.0,
-    "avg_complexity": 2.0,
-    "module_size": 88.0,
+    "max_complexity": 4.0,
+    "avg_complexity": 2.33,
+    "module_size": 84.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -437,10 +437,10 @@
   },
   "src/oo_ratchet/core/adapters/scannedfiles.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.5,
+    "avg_params": 1.67,
     "max_complexity": 4.0,
-    "avg_complexity": 3.0,
-    "module_size": 34.0,
+    "avg_complexity": 3.33,
+    "module_size": 32.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2016,10 +2016,10 @@
   },
   "src/oo_ratchet/goal/proposeflow.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.0,
-    "max_complexity": 9.0,
-    "avg_complexity": 4.33,
-    "module_size": 70.0,
+    "avg_params": 1.8,
+    "max_complexity": 8.0,
+    "avg_complexity": 4.0,
+    "module_size": 90.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

@@ -115,7 +115,11 @@ class ModelPlanner:
         duplicate steps, paths) are ``PlanLimits``.
         """
         try:
-            data = json.loads(reply, parse_constant=cls._refuse_constant)
+            data = json.loads(
+                reply,
+                parse_constant=cls._refuse_constant,
+                object_pairs_hook=cls._unique,
+            )
         except (ValueError, RecursionError):
             raise ModelError("bad_reply") from None
         if not isinstance(data, dict) or set(data) != {"steps", "summary"}:
@@ -130,6 +134,14 @@ class ModelPlanner:
     @staticmethod
     def _refuse_constant(name: str) -> None:
         raise ValueError(name)
+
+    @staticmethod
+    def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        """Return the object, refusing a repeated key (the decoder keeps the last)."""
+        found = dict(pairs)
+        if len(found) != len(pairs):
+            raise ValueError("repeated key")
+        return found
 
     @staticmethod
     def _step(raw: Any) -> PlanStep:

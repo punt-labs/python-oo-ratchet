@@ -165,6 +165,12 @@ def test_a_plan_with_no_steps_is_refused() -> None:
     assert (done.outcome, done.reason) == ("rejected-reply", "no-steps")
 
 
+def test_a_duplicate_step_spelled_with_a_dot_is_refused() -> None:
+    done = proposals(ScriptedModel(reply("a/b.py", "a/./b.py"))).run(CAUSE, "Split.")
+    assert done.outcome == "rejected-protected"
+    assert done.reason == "outside-repo"
+
+
 def test_a_duplicate_step_is_refused() -> None:
     done = proposals(ScriptedModel(reply("a/b.py", "a/b.py"))).run(CAUSE, "Split.")
     assert (done.outcome, done.reason) == ("rejected-reply", "duplicate-step")
@@ -189,6 +195,11 @@ def test_a_blank_step_field_is_refused(field: str) -> None:
         '{"steps": [{"file": "a.py", "change": "c", "why": "w"}]}',
         "[]",
         '{"steps": "nope", "summary": "s"}',
+        '{"steps": [], "summary": 0, "summary": "s"}',
+        (
+            '{"steps": [{"file": "a.py", "file": "b.py", "change": "c", "why": "w"}],'
+            ' "summary": "s"}'
+        ),
     ],
 )
 def test_a_reply_of_the_wrong_shape_is_refused_as_unparseable(text: str) -> None:
@@ -205,14 +216,21 @@ def test_an_oversize_prompt_is_refused_before_any_call() -> None:
     assert model.prompts == ()
 
 
-def test_a_failing_sink_does_not_change_the_result() -> None:
+@pytest.mark.parametrize(
+    "error", [RuntimeError("x"), TypeError("x"), KeyError("x"), OSError("x")]
+)
+def test_a_failing_sink_does_not_change_the_result(
+    error: Exception, caplog: pytest.LogCaptureFixture
+) -> None:
     class Broken:
         def proposed(self, outcome: str, steps: int) -> None:
-            raise RuntimeError(outcome, steps)
+            raise error
 
     planner = ModelPlanner(ScriptedModel(reply("a/b.py")), MemoryFiles({}))
-    done = Proposals(planner, PlanLimits(), Broken()).run(CAUSE, "Split.")
+    with caplog.at_level(logging.WARNING):
+        done = Proposals(planner, PlanLimits(), Broken()).run(CAUSE, "Split.")
     assert done.outcome == "planned"
+    assert type(error).__name__ in caplog.text
 
 
 def test_the_limits_are_checked_when_they_are_built() -> None:

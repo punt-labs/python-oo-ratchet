@@ -17,6 +17,16 @@ if TYPE_CHECKING:
 
 LOG = logging.getLogger(__name__)
 _SECURITY = frozenset({"protected-path", "outside-repo"})
+# Every ordinary failure a sink can raise; process-control exceptions pass.
+_SINK_FAILURES = (
+    OSError,
+    ArithmeticError,
+    AttributeError,
+    LookupError,
+    RuntimeError,
+    TypeError,
+    ValueError,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,8 +59,8 @@ class Proposal:
             return
         try:
             sink.proposed(self.outcome, self.steps)
-        except (OSError, RuntimeError, ValueError):
-            LOG.warning("Proposal event not recorded")
+        except _SINK_FAILURES as err:
+            LOG.warning("Proposal event not recorded: %s", type(err).__name__)
 
 
 class Proposals:

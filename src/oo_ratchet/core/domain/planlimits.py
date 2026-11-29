@@ -62,6 +62,7 @@ def _outside(path: str) -> bool:
         or "\\" in path
         or "" in parts
         or ".." in parts
+        or "." in parts
         or ":" in parts[0]
     )
 

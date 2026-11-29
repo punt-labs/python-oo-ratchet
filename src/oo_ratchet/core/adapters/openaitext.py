@@ -202,17 +202,20 @@ def _quiet_sdk_loggers() -> None:
         logging.getLogger(name).setLevel(logging.WARNING)
 
 
-def _build_client(key: str, base_url: str, timeout: float) -> _Client:
+def _sdk_client(key: str, base_url: str, timeout: float) -> openai.OpenAI:
     http = httpx.Client(trust_env=False, timeout=timeout)
     with _without_sdk_environment():
-        client = openai.OpenAI(
+        return openai.OpenAI(
             api_key=key,
             base_url=base_url,
             timeout=timeout,
             max_retries=0,
             http_client=http,
         )
-    return cast("_Client", client)
+
+
+def _build_client(key: str, base_url: str, timeout: float) -> _Client:
+    return cast("_Client", _sdk_client(key, base_url, timeout))
 
 
 class _BaseUrl:
@@ -315,6 +318,16 @@ class OpenAiText:
             logger.warning("Key variable %r is not set; no model call is made", name)
             raise ModelError("api_key_unset")
         return _Secret(value)
+
+    @staticmethod
+    def checked_base_url(url: str) -> str:
+        """Return ``url`` if it may carry the key (https, or http to loopback)."""
+        return _BaseUrl.checked(url)
+
+    @staticmethod
+    def sdk_client(key: str, base_url: str, timeout: float) -> openai.OpenAI:
+        """Build the hardened SDK client: no ``OPENAI_*`` or proxy environment."""
+        return _sdk_client(key, base_url, timeout)
 
     def __repr__(self) -> str:
         return f"OpenAiText(model={self._model!r})"

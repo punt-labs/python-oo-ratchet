@@ -337,10 +337,10 @@
   },
   "src/oo_ratchet/core/adapters/openaitext.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.0,
+    "avg_params": 1.12,
     "max_complexity": 5.0,
-    "avg_complexity": 2.34,
-    "module_size": 256.0,
+    "avg_complexity": 2.22,
+    "module_size": 263.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

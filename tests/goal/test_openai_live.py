@@ -9,7 +9,7 @@ the fixed probe string below.
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import partial
 from typing import Any
 
@@ -18,7 +18,9 @@ import pytest
 
 from oo_ratchet.core.adapters.openaitext import (
     DEFAULT_BASE_URL,
+    DEFAULT_TIMEOUT_SECONDS,
     MODEL_TIERS,
+    OpenAiText,
     SdkFailure,
 )
 
@@ -30,6 +32,14 @@ EFFORTS = ("low", "medium", "high")
 LIVE = os.environ.get("OO_RATCHET_LIVE") == "1" and bool(
     os.environ.get("OPENAI_API_KEY")
 )
+
+
+def _live_client(env: Mapping[str, str]) -> openai.OpenAI:
+    """Build the adapter's hardened client for the checked base URL."""
+    url = OpenAiText.checked_base_url(
+        env.get("OO_RATCHET_LLM_BASE_URL") or DEFAULT_BASE_URL
+    )
+    return OpenAiText.sdk_client(env["OPENAI_API_KEY"], url, DEFAULT_TIMEOUT_SECONDS)
 
 
 def _verdict(call: Callable[[], object]) -> str:
@@ -97,10 +107,8 @@ def _effort_facts(client: openai.OpenAI, model: str) -> list[str]:
     reason="live OpenAI check: set OO_RATCHET_LIVE=1 and OPENAI_API_KEY to run",
 )
 def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
-    base_url = os.environ.get("OO_RATCHET_LLM_BASE_URL") or DEFAULT_BASE_URL
-    client = openai.OpenAI(
-        api_key=os.environ["OPENAI_API_KEY"], base_url=base_url, max_retries=0
-    )
+    client = _live_client(os.environ)
+    base_url = str(client.base_url)
     high = MODEL_TIERS["high"]
     report: list[str] = []
     reply: Any = None

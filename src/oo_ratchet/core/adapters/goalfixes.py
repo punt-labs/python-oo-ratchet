@@ -166,7 +166,8 @@ class GoalAnswer:
         view = GoalView(self._standings)
         if self._request.json:
             document = self._base()
-            document.update(FixDocument(self._trade_cap).fields(steps, shown))
+            every = DefaultPlanner().every_cause(self._standings)
+            document.update(FixDocument(self._trade_cap).fields(steps, shown, every))
             return [json.dumps(document, sort_keys=True)], self._standings.exit_code
         lines = view.lines()
         if steps:

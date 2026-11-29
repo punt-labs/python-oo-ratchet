@@ -49,3 +49,27 @@ def test_cause_naming_an_undeclared_check_exits_2(
     code, _, err = goal.show("--cause", BAG_CAUSE)
     assert code == 2
     assert "no design-advisory target is declared" in err
+
+
+def test_misspelled_design_rule_is_a_usage_error_not_a_cleared_cause(
+    goal: DesignRunner,
+) -> None:
+    goal.target(LAYERS + DESIGN + ADVISORY)
+    code, out, err = goal.show("--cause", "design:stateles-single-method:service")
+    assert (code, out) == (2, "")
+    assert "unknown cause id" in err
+
+
+def test_well_formed_design_cause_with_no_gaps_is_cleared(goal: DesignRunner) -> None:
+    goal.target(LAYERS + DESIGN + ADVISORY)
+    code, out, _ = goal.show("--cause", "design:size-cap:service")
+    assert code == 0
+    assert "cleared" in out
+
+
+def test_advisory_advice_names_a_command_that_exists(goal: DesignRunner) -> None:
+    goal.target(LAYERS + DESIGN + ADVISORY)
+    _, out, _ = goal.show("--all")
+    text = " ".join(out.split())
+    assert "oo-ratchet design" in text
+    assert "oo-ratchet design-advisory" not in text

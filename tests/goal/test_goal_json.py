@@ -28,9 +28,9 @@ UNMET_GOLDEN = (
     '"id": "layers:edge:kernel:app.service", "tier": 0}], '
     '"distance": {"tiers": {"0": 1, "1": 0, "2": 0}, "total": 1}, '
     '"met": false, "next": [{"advice": "' + ADVICE + '", "check": "layers", '
-    '"gaps": 1, "id": "layers:edge:kernel:app.service", "modules": 1, '
-    '"reason": "app.kernel (kernel) imports app.service, which kernel may not.", '
-    '"tier": 0}], '
+    '"clears": 1, "id": "layers:edge:kernel:app.service", "modules": 1, '
+    '"tier": 0, "why": "app.kernel (kernel) imports app.service, '
+    'which kernel may not."}], '
     '"targets": [{"allow": 0, "check": "layers", "count": 1, '
     '"excess": 1, "met": false, "mode": "enforce"}], "trade_cap": 5, "version": 1}\n'
 )

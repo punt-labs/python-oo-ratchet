@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import ClassVar
 
+from .findings import Rules
 from .gaps import Gap
 from .goalspec import GoalConfigError
 
@@ -56,14 +57,27 @@ class Causes:
     rings: Mapping[str, str]
 
     #: The body of a well-formed id, per check; the check name comes first.
+    #: Every part is escaped (``escape``), so a colon is always a separator.
     SHAPES: ClassVar[dict[str, re.Pattern[str]]] = {
         "layers": re.compile(r"edge:[^:]+:[^:]+|io:[^:]+|unassigned:[^:]+|layer:[^:]+"),
-        "design": re.compile(r"[^:]+:[^:]+"),
-        "design-advisory": re.compile(r"[^:]+:[^:]+"),
-        "oo": re.compile(r".+"),
-        "coupling": re.compile(r".+"),
-        "suppressions": re.compile(r".+"),
+        "design": re.compile(r"[a-z-]+:[^:]+"),
+        "design-advisory": re.compile(r"[a-z-]+:[^:]+"),
+        "oo": re.compile(r"[^:]+"),
+        "coupling": re.compile(r"[^:]+"),
+        "suppressions": re.compile(r"[^:]+"),
     }
+    RULES: ClassVar[frozenset[str]] = frozenset(str(r) for r in Rules)
+    CLUMP: ClassVar[re.Pattern[str]] = re.compile(r"[0-9a-f]{8}")
+
+    @staticmethod
+    def escape(part: str) -> str:
+        """Return ``part`` with ``%`` and ``:`` encoded, so an id splits on colons."""
+        return part.replace("%", "%25").replace(":", "%3A")
+
+    @staticmethod
+    def unescape(part: str) -> str:
+        """Return the text ``escape`` encoded."""
+        return part.replace("%3A", ":").replace("%25", "%")
 
     def group(self, gaps: tuple[Gap, ...]) -> tuple[Cause, ...]:
         """Return the causes of ``gaps``, ordered by id, gaps in first-seen order."""
@@ -80,8 +94,8 @@ class Causes:
         """Return the module a layers cause is about, ``None`` when it has none."""
         parts = cause_id.split(":")
         if parts[:2] == ["layers", "edge"]:
-            return parts[3]
-        return parts[2] if parts[:2] == ["layers", "io"] else None
+            return self.unescape(parts[3])
+        return self.unescape(parts[2]) if parts[:2] == ["layers", "io"] else None
 
     def id_of(self, gap: Gap) -> str:
         """Return the id of the cause ``gap`` belongs to."""
@@ -91,28 +105,38 @@ class Causes:
         """Return the check ``cause_id`` names, or raise if it is malformed."""
         check, _, body = cause_id.partition(":")
         shape = self.SHAPES.get(check)
-        if shape is None or not shape.fullmatch(body):
+        if shape is None or not shape.fullmatch(body) or not self._known(check, body):
             msg = f"unknown cause id {cause_id!r}: not the id of any check's cause"
             raise UnknownCauseError(msg)
         return check
+
+    def _known(self, check: str, body: str) -> bool:
+        """Return whether a design id names a rule a design scan can report."""
+        if check not in ("design", "design-advisory"):
+            return True
+        rule, _, rest = body.partition(":")
+        if rule == "data-clump":
+            return self.CLUMP.fullmatch(rest) is not None
+        return rule in self.RULES
 
     def _body(self, gap: Gap) -> str:
         if gap.check == "layers":
             return self._layers_body(gap)
         if gap.check in ("design", "design-advisory"):
             return self._design_body(gap)
-        return gap.module
+        return self.escape(gap.module)
 
     def _layers_body(self, gap: Gap) -> str:
         module = gap.module
         if gap.rule == "layer-edge":
-            return f"edge:{self._ring(module)}:{gap.symbol}"
+            ring, target = self._ring(module), self.escape(gap.symbol)
+            return f"edge:{self.escape(ring)}:{target}"
         if gap.rule == "io-edge":
-            return f"io:{module}"
+            return f"io:{self.escape(module)}"
         if gap.rule == "unmatched-layer":
-            return f"layer:{module}"
+            return f"layer:{self.escape(module)}"
         if gap.rule in ("unassigned-module", "unresolvable-import"):
-            return f"unassigned:{module.rpartition('.')[0] or module}"
+            return f"unassigned:{self.escape(module.rpartition('.')[0] or module)}"
         msg = f"no cause is defined for the layers rule {gap.rule!r}"
         raise GoalConfigError(msg)
 
@@ -122,8 +146,7 @@ class Causes:
             raise GoalConfigError(msg)
         return self.rings[module]
 
-    @staticmethod
-    def _design_body(gap: Gap) -> str:
+    def _design_body(self, gap: Gap) -> str:
         if gap.rule == "data-clump":
             return f"{gap.rule}:{hashlib.sha256(gap.detail.encode()).hexdigest()[:8]}"
-        return f"{gap.rule}:{gap.module}"
+        return f"{gap.rule}:{self.escape(gap.module)}"

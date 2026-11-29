@@ -235,9 +235,11 @@ class TestTradeCapKey:
             GoalSpec.from_table({**self.LAYERS, "trade-cap": bad})
 
 
-def fix_lines(gaps: list[Gap]) -> list[str]:
+def fix_lines(gaps: list[Gap], rings: dict[str, str] | None = None) -> list[str]:
     """Return the full fix list a standing over ``gaps`` prints."""
-    standing = Standing("layers", Target(Mode.ENFORCE, 0), Distance(tuple(gaps)), RINGS)
+    standing = Standing(
+        "layers", Target(Mode.ENFORCE, 0), Distance(tuple(gaps)), rings or RINGS
+    )
     return FixList(DefaultPlanner().steps(Standings((standing,))), None, 5).lines()
 
 
@@ -295,3 +297,93 @@ class _BareGauge:
 def test_a_gauge_without_rings_still_measures() -> None:
     standing = GoalCheck(Target(Mode.ADVISE, 0), _BareGauge()).standing()
     assert standing.rings == {}
+
+
+COLON_RINGS = {"a.x": "core:api", "a.y": "core:api", "a.z": "domain"}
+
+
+def every_kind() -> list[Gap]:
+    """Return one gap of each kind, with colons in a layer name and a path."""
+    return [
+        gap("layer-edge", "a.x", "a.t"),
+        gap("io-edge", "a.z", "builtins.open"),
+        gap("unassigned-module", "a.pkg.m"),
+        gap("unresolvable-import", "a.pkg.n", "x"),
+        gap("unmatched-layer", "core:ghost"),
+        gap("size-cap", "svc", check="design"),
+        gap("data-clump", "svc", check="design", tier=1, detail="x, y"),
+        gap("primitive-params", "svc", check="design-advisory", tier=1),
+        gap("complexity", "src/a:b.py", check="oo", tier=2),
+        gap("lcom", "src/a:b.py", check="coupling", tier=2),
+        gap("noqa", "src/a:b.py", check="suppressions", tier=2),
+    ]
+
+
+class TestEveryPrintedIdIsAccepted:
+    def test_round_trip_over_every_cause_kind_with_colon_names(self) -> None:
+        causes = Causes(COLON_RINGS)
+        for cause in causes.group(tuple(every_kind())):
+            assert causes.check_of(cause.id) == cause.check, cause.id
+
+    def test_colon_named_layer_reads_back_in_the_reason(self) -> None:
+        text = " ".join(fix_lines([gap("layer-edge", "a.x", "a.t")], COLON_RINGS))
+        assert "core:api" in text
+
+    def test_ids_with_different_colons_stay_distinct(self) -> None:
+        one = Causes({"a.x": "core:api"}).id_of(gap("layer-edge", "a.x", "a.t"))
+        two = Causes({"a.x": "core"}).id_of(gap("layer-edge", "a.x", "api:a.t"))
+        assert one != two
+
+    def test_module_of_decodes_the_module(self) -> None:
+        causes = Causes(COLON_RINGS)
+        cause_id = causes.id_of(gap("layer-edge", "a.x", "a:t"))
+        assert causes.module_of(cause_id) == "a:t"
+
+
+class TestMalformedDesignIds:
+    @pytest.mark.parametrize(
+        "cause_id",
+        [
+            "design:no-such-rule:svc",
+            "design:size-cap",
+            "design:size-cap:",
+            "design-advisory:primitive-parms:svc",
+            "design:data-clump:nothex",
+            "design:data-clump:abcdef0",
+        ],
+    )
+    def test_are_unknown(self, cause_id: str) -> None:
+        with pytest.raises(UnknownCauseError):
+            Causes({}).check_of(cause_id)
+
+    def test_known_rule_and_clump_hash_are_accepted(self) -> None:
+        assert Causes({}).check_of("design:size-cap:svc") == "design"
+        assert Causes({}).check_of("design:data-clump:0123abcd") == "design"
+
+
+class TestReasonWording:
+    @staticmethod
+    def _text(gaps: list[Gap]) -> str:
+        return " ".join(" ".join(fix_lines(gaps)).split())
+
+    def test_advice_for_other_rules_names_the_design_command(self) -> None:
+        text = self._text([gap("mystery-rule", "m", check="design-advisory", tier=1)])
+        assert "oo-ratchet design" in text
+        assert "oo-ratchet design-advisory" not in text
+
+    def test_shared_clump_names_every_module(self) -> None:
+        a = gap("data-clump", "a.m", check="design", tier=1, detail="x, y")
+        b = gap("data-clump", "a.n", check="design", tier=1, detail="x, y")
+        text = self._text([a, b])
+        assert "2 modules" in text
+        assert "a.m" in text
+        assert "a.n" in text
+
+    def test_open_call_is_named_as_a_call(self) -> None:
+        text = self._text([gap("io-edge", "a.d1", "builtins.open")])
+        assert "calls open()" in text
+        assert "imports builtins.open" not in text
+
+    def test_imports_and_calls_are_both_named(self) -> None:
+        gaps = [gap("io-edge", "a.d1", "builtins.open"), gap("io-edge", "a.d1", "os")]
+        assert "imports os and calls open(), which do IO" in self._text(gaps)

@@ -42,6 +42,10 @@ class DefaultPlanner:
         unmet = tuple(s for s in standings.each if not s.met)
         return self._steps(unmet, self._rings(standings))
 
+    def every_cause(self, standings: Standings) -> tuple[Step, ...]:
+        """Return the steps of every gap, tolerated ones included, best first."""
+        return self._steps(standings.each, self._rings(standings))
+
     def step(self, standings: Standings, cause_id: str) -> Step | None:
         """Return the step for ``cause_id``; ``None`` when no gap has it any more.
 

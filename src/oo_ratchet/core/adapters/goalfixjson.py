@@ -18,12 +18,18 @@ class FixDocument:
         self._cap = trade_cap
         return self
 
-    def fields(self, steps: tuple[Step, ...], shown: int | None) -> dict[str, Any]:
-        """Return the three keys: the cap, the first ``shown`` fixes, every cause."""
+    def fields(
+        self, steps: tuple[Step, ...], shown: int | None, every: tuple[Step, ...]
+    ) -> dict[str, Any]:
+        """Return the three keys: the cap, the first ``shown`` fixes, every cause.
+
+        ``every`` holds the causes of tolerated gaps too, so a caller can tell
+        which gaps a change added.
+        """
         return {
             "trade_cap": self._cap,
             "next": [self.step(s) for s in steps[:shown]],
-            "causes": [self.cause(s) for s in steps],
+            "causes": [self.cause(s) for s in every],
         }
 
     @staticmethod
@@ -34,9 +40,9 @@ class FixDocument:
             "id": cause.id,
             "check": cause.check,
             "tier": cause.tier,
-            "gaps": cause.clears,
+            "clears": cause.clears,
             "modules": cause.modules,
-            "reason": step.why,
+            "why": step.why,
             "advice": step.advice,
         }
 

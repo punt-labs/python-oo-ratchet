@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from .causes import Cause
+from .causes import Cause, Causes
 from .gaps import Gap
 
 ADVICE = {
@@ -44,11 +44,15 @@ class Remedies:
     def advice(self, cause: Cause) -> str:
         """Return the fixed advice for each rule in the cause, in rule order."""
         return " ".join(
-            self.table.get(
-                rule, f"Run the {gaps[0].check} check and fix what it reports."
-            )
+            self.table.get(rule, self._generic(gaps[0].check))
             for rule, gaps in self._by_rule(cause)
         )
+
+    @staticmethod
+    def _generic(check: str) -> str:
+        """Return the fallback advice: the command that reports this check."""
+        command = check.removesuffix("-advisory")
+        return f"Run `oo-ratchet {command}` and fix what it reports."
 
     @staticmethod
     def _by_rule(cause: Cause) -> list[tuple[str, list[Gap]]]:
@@ -65,15 +69,25 @@ class Remedies:
     @staticmethod
     def _reason_layer_edge(cause: Cause, gaps: list[Gap]) -> str:
         count = len({g.module for g in gaps})
-        ring, target = cause.id.split(":")[2], gaps[0].symbol
+        ring = Causes.unescape(cause.id.split(":")[2])
+        target = gaps[0].symbol
         if count == 1:
             return f"{gaps[0].module} ({ring}) imports {target}, which {ring} may not."
         return f"{count} {ring} modules import {target}, which {ring} may not."
 
     @staticmethod
     def _reason_io_edge(_: Cause, gaps: list[Gap]) -> str:
-        names = ", ".join(sorted({g.symbol for g in gaps}))
-        return f"{gaps[0].module} imports {names}, which do IO."
+        symbols = sorted({g.symbol for g in gaps})
+        calls = [
+            f"{x.removeprefix('builtins.')}()" for x in symbols if "builtins." in x
+        ]
+        imports = [x for x in symbols if "builtins." not in x]
+        what = []
+        if imports:
+            what.append("imports " + ", ".join(imports))
+        if calls:
+            what.append("calls " + ", ".join(calls))
+        return f"{gaps[0].module} {' and '.join(what)}, which do IO."
 
     @staticmethod
     def _reason_unmatched_layer(_: Cause, gaps: list[Gap]) -> str:
@@ -96,4 +110,8 @@ class Remedies:
 
     @staticmethod
     def _reason_other(_: Cause, gaps: list[Gap]) -> str:
-        return f"{len(gaps)} {gaps[0].rule} gap(s) in {gaps[0].module}."
+        names = sorted({g.module for g in gaps})
+        rule = gaps[0].rule
+        if len(names) == 1:
+            return f"{len(gaps)} {rule} gap(s) in {names[0]}."
+        return f"{len(gaps)} {rule} gaps in {len(names)} modules: {', '.join(names)}."

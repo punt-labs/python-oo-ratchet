@@ -71,7 +71,10 @@ def test_cause_status_open_and_cleared(
     code, out, _ = show(broken, capsys, "--json", "--cause", UP_EDGE)
     cause = body_of(out)["cause"]
     assert (code, cause["status"], cause["id"]) == (1, "open", UP_EDGE)
-    assert cause["gaps"] == 1
+    assert cause["clears"] == 1
+    assert "why" in cause
+    assert "gaps" not in cause
+    assert "reason" not in cause
     code, out, _ = show(broken, capsys, "--json", "--cause", "layers:io:app.zzz")
     assert code == 0
     assert body_of(out)["cause"] == {"id": "layers:io:app.zzz", "status": "cleared"}
@@ -83,3 +86,15 @@ def test_unknown_cause_is_one_error_object(
     code, out, _ = show(broken, capsys, "--json", "--cause", "bogus")
     assert code == 2
     assert list(body_of(out)) == ["error"]
+
+
+def test_causes_keeps_the_gaps_a_target_tolerates(
+    broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A caller verifying the trade cap needs every gap identity, tolerated or not."""
+    tolerant = '\n[tool.oo-ratchet.goal.layers]\nmode = "enforce"\nallow = 3\n'
+    broken.write("pyproject.toml", PYPROJECT + tolerant)
+    code, out, _ = show(broken, capsys, "--json")
+    body = body_of(out)
+    assert (code, body["met"], body["next"]) == (0, True, [])
+    assert [c["id"] for c in body["causes"]] == [CLI_EDGE, SERVICE_EDGE, UP_EDGE]

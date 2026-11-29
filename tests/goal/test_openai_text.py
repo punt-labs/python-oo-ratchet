@@ -162,7 +162,7 @@ def test_sdk_errors_become_model_error_without_leaks(
     assert PROMPT not in str(caught.value)
     assert KEY not in str(caught.value)
     assert caught.value.__cause__ is None
-    assert caught.value.__suppress_context__
+    assert caught.value.__context__ is None
 
 
 def test_unusable_token_falls_back_to_api_error() -> None:

@@ -6,6 +6,14 @@ environment variable the caller names; it is held in a masked wrapper and is
 never logged or placed in an error. Logs carry sizes and the model name only,
 never the prompt or the reply.
 
+Three guards keep the prompt and key on one request to the named host. The
+``openai``, ``httpx`` and ``httpcore`` loggers are raised to WARNING at
+construction, because at DEBUG the SDK logs the whole request body and
+``punt_observe`` writes the root logger's DEBUG records to a file. The SDK client
+is built without the environment: its ``OPENAI_*`` variables are hidden while it
+is constructed and its HTTP client ignores ``HTTP(S)_PROXY``, ``ALL_PROXY`` and
+``SSL_CERT_FILE``. The base URL must be https, or http to a loopback host.
+
 The model profile table and the tier table below are provisional: the opt-in
 live test (``tests/goal/test_openai_live.py``) settles which models reject
 ``temperature`` and ``response_format`` and whether a tier is a model or an
@@ -15,13 +23,17 @@ model receives neither parameter, and the tier ids are a first guess.
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import os
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Final, Protocol, Self, cast
+from urllib.parse import SplitResult, urlsplit
 
+import httpx
 import openai
 
 from oo_ratchet.core.domain.modelerror import ModelError
@@ -68,7 +80,7 @@ class _Client(Protocol):
     def responses(self) -> _Responses: ...
 
 
-ClientFactory = Callable[[str, str, float], _Client]
+_ClientFactory = Callable[[str, str, float], _Client]
 
 
 @dataclass(frozen=True)
@@ -148,11 +160,98 @@ class SdkFailure:
         return "api_error"
 
 
+_SDK_LOGGERS: Final = ("openai", "httpx", "httpcore")
+_UNEXPECTED: Final = (
+    ArithmeticError,
+    AttributeError,
+    LookupError,
+    OSError,
+    RuntimeError,
+    TypeError,
+    ValueError,
+)
+
+
+@contextmanager
+def _without_sdk_environment() -> Iterator[None]:
+    """Hide the ``OPENAI_*`` variables the SDK reads, then put them back."""
+    hidden = {k: v for k, v in os.environ.items() if k.startswith("OPENAI_")}
+    for name in hidden:
+        del os.environ[name]
+    try:
+        yield
+    finally:
+        os.environ.update(hidden)
+
+
+def _quiet_sdk_loggers() -> None:
+    for name in _SDK_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
+
+
 def _build_client(key: str, base_url: str, timeout: float) -> _Client:
-    client = openai.OpenAI(
-        api_key=key, base_url=base_url, timeout=timeout, max_retries=0
-    )
+    http = httpx.Client(trust_env=False, timeout=timeout)
+    with _without_sdk_environment():
+        client = openai.OpenAI(
+            api_key=key,
+            base_url=base_url,
+            timeout=timeout,
+            max_retries=0,
+            http_client=http,
+        )
     return cast("_Client", client)
+
+
+class _BaseUrl:
+    """The one place the base URL is checked: https, or http to loopback."""
+
+    @staticmethod
+    def checked(url: str) -> str:
+        """Return ``url`` if it may carry the key; else raise ModelError."""
+        if not _BaseUrl._allowed(url):
+            logger.warning("Base URL from %s was refused", BASE_URL_VARIABLE)
+            raise ModelError("base_url_refused")
+        return url
+
+    @staticmethod
+    def _allowed(url: str) -> bool:
+        parts = _BaseUrl._split(url)
+        return (
+            parts is not None
+            and _BaseUrl._plain(parts)
+            and _BaseUrl._scheme_fits(parts)
+        )
+
+    @staticmethod
+    def _split(url: str) -> SplitResult | None:
+        try:
+            parts = urlsplit(url)
+            int(parts.port or 0)  # reading the port validates it
+        except ValueError:
+            return None
+        return parts
+
+    @staticmethod
+    def _plain(parts: SplitResult) -> bool:
+        """Report a named host and no credentials in the URL."""
+        return (
+            bool(parts.hostname) and parts.username is None and parts.password is None
+        )
+
+    @staticmethod
+    def _scheme_fits(parts: SplitResult) -> bool:
+        if parts.scheme == "https":
+            return True
+        return parts.scheme == "http" and _BaseUrl._loopback(parts.hostname or "")
+
+    @staticmethod
+    def _loopback(host: str) -> bool:
+        if host == "localhost":
+            return True
+        try:
+            return ipaddress.ip_address(host).is_loopback
+        except ValueError:
+            return False
 
 
 @dataclass(frozen=True)
@@ -179,7 +278,7 @@ class OpenAiText:
         settings: OpenAiSettings = OpenAiSettings(),
         *,
         env: Mapping[str, str] | None = None,
-        client_factory: ClientFactory = _build_client,
+        client_factory: _ClientFactory = _build_client,
         profiles: Mapping[str, ModelProfile] = PROFILES,
     ) -> Self:
         environment = os.environ if env is None else env
@@ -189,7 +288,10 @@ class OpenAiText:
         self._timeout = settings.timeout_seconds
         self._max_reply_bytes = settings.max_reply_bytes
         key = cls._read_key(environment, settings.api_key_env)
-        base_url = environment.get(BASE_URL_VARIABLE) or DEFAULT_BASE_URL
+        base_url = _BaseUrl.checked(
+            environment.get(BASE_URL_VARIABLE) or DEFAULT_BASE_URL
+        )
+        _quiet_sdk_loggers()
         self._client = client_factory(key.reveal(), base_url, self._timeout)
         return self
 
@@ -211,13 +313,28 @@ class OpenAiText:
             self._model,
             len(prompt.encode()),
         )
+        outcome = self._attempt(self._client, self._request(prompt))
+        if isinstance(outcome, ModelError):
+            logger.warning("Model call failed: %s", outcome)
+            raise outcome
+        return self._checked(outcome)
+
+    @staticmethod
+    def _attempt(client: _Client, request: dict[str, Any]) -> str | ModelError:
+        """Return the reply text or the failure; raising is left to the caller.
+
+        Returning the failure keeps the SDK exception out of its ``__context__``.
+        """
         try:
-            reply = self._client.responses.create(**self._request(prompt))
+            reply = client.responses.create(**request)
         except openai.OpenAIError as exc:
-            failure = SdkFailure.to_model_error(exc)
-            logger.warning("Model call failed: %s", failure)
-            raise failure from None
-        return self._checked(reply.output_text)
+            return SdkFailure.to_model_error(exc)
+        except _UNEXPECTED:
+            return ModelError("sdk_error")
+        try:
+            return reply.output_text
+        except (openai.OpenAIError, *_UNEXPECTED):
+            return ModelError("bad_reply")
 
     def _request(self, prompt: str) -> dict[str, Any]:
         request: dict[str, Any] = {

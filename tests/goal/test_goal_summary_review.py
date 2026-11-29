@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import stat
 import subprocess
 import sys
@@ -273,3 +274,108 @@ def test_a_historical_symlink_leaving_the_checkout_is_refused_unread(
     assert "outside.py" not in captured.out
     assert "noqa" not in captured.out
     assert list(scratch.iterdir()) == []
+
+
+def agree(capsys: pytest.CaptureFixture[str], target: Path, start: str) -> None:
+    """Require ``goal show`` and a summary of HEAD to give the same answer."""
+    code_show, show = run_json(capsys, "goal", "show", str(target), "--json")
+    code_sum, summ = run_json(
+        capsys, "goal", "summary", str(target), "--since", start, "--json"
+    )
+    assert code_sum == code_show
+    assert summ["met"] == show["met"]
+    want = [(t["check"], t["count"], t["allow"]) for t in show["targets"]]
+    got = [(t["check"], t["count"], t["allow"]) for t in summ["targets"]]
+    assert got == want
+
+
+def test_a_symlink_alias_takes_its_goal_from_the_project_goal_show_uses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    box = sandbox_in(tmp_path, "repo")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    box.write("pyproject.toml", ENFORCED.replace("allow = 0", "allow = 5"))
+    box.write("lib/pyproject.toml", ENFORCED)
+    box.write("lib/realpkg/__init__.py", "")
+    box.write("lib/realpkg/kernel.py", VIOLATION.format(pkg="app"))
+    box.write("lib/realpkg/service.py", "")
+    box.write("lib/realpkg/cli.py", "")
+    (box.root / "app").symlink_to("lib/realpkg")
+    start = box.commit("start")
+    _, show = run_json(capsys, "goal", "show", str(box.root / "app"), "--json")
+    assert show["met"] is False
+    agree(capsys, box.root / "app", start)
+
+
+def test_a_committed_symlinked_pyproject_is_read_through_the_link(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    box = sandbox_in(tmp_path, "repo")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    box.write("config/real.toml", ENFORCED)
+    (box.root / "pyproject.toml").symlink_to("config/real.toml")
+    box.write("src/app/__init__.py", "")
+    box.write("src/app/kernel.py", VIOLATION.format(pkg="app"))
+    box.write("src/app/service.py", "")
+    box.write("src/app/cli.py", "")
+    start = box.commit("start")
+    agree(capsys, box.root / "src" / "app", start)
+
+
+def test_show_and_summary_agree_for_a_plain_package(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    box = sandbox_in(tmp_path, "repo")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    start = history_repo(box)
+    agree(capsys, box.root / "src" / "app", start)
+
+
+def test_a_symlink_to_the_repository_root_exits_2_naming_the_link(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    box = sandbox_in(tmp_path, "shop")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    box.write("pyproject.toml", ENFORCED)
+    box.write("__init__.py", "")
+    box.write("kernel.py", "")
+    start = box.commit("start")
+    link = tmp_path / "link"
+    link.symlink_to(box.root)
+    capsys.readouterr()
+    code = dispatch(["goal", "summary", str(link), "--since", start, "--json"])
+    err = capsys.readouterr().err
+    assert code == 2
+    assert str(link) in err
+    assert "subpath" not in err
+    assert "failed unexpectedly" not in err
+
+
+def test_a_localized_git_does_not_hide_the_root_pyproject(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    wrapper_dir = tmp_path / "bin"
+    wrapper_dir.mkdir()
+    real = subprocess.run(
+        ["which", "git"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    wrapper = wrapper_dir / "git"
+    wrapper.write_text(
+        f"#!{sys.executable}\nimport subprocess, sys\n"
+        f"r = subprocess.run([{real!r}, *sys.argv[1:]],\n"
+        "    capture_output=True, text=True)\n"
+        "sys.stdout.write(r.stdout)\n"
+        "sys.stderr.write(r.stderr.replace('does not exist in', 'nexiste pas dans')"
+        ".replace('exists on disk, but not in', 'existe sur le disque'))\n"
+        "sys.exit(r.returncode)\n"
+    )
+    wrapper.chmod(wrapper.stat().st_mode | stat.S_IXUSR)
+    monkeypatch.setenv("PATH", f"{wrapper_dir}{os.pathsep}{os.environ['PATH']}")
+    box = sandbox_in(tmp_path, "repo")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    start = history_repo(box)
+    code, summ = run_json(
+        capsys, "goal", "summary", str(box.root / "src" / "app"),
+        "--since", start, "--json",
+    )  # fmt: skip
+    assert code == 0, summ

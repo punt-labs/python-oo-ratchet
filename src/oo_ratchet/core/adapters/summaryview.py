@@ -6,6 +6,7 @@ import json
 from typing import TYPE_CHECKING, Any, Self
 
 if TYPE_CHECKING:
+    from oo_ratchet.core.domain.distance import Standing
     from oo_ratchet.core.domain.rounds import Movement, Round, Summary
 
 
@@ -27,9 +28,21 @@ class SummaryView:
             "met": s.last.standings.met,
             "start": self._round(s.start),
             "commits": [self._commit(m) for m in s.movements()],
-            "net": {c: {str(t): d for t, d in n.items()} for c, n in s.net().items()},
+            "targets": self._targets(),
+            "net": self._net_counts(),
         }
         return json.dumps(document, sort_keys=True)
+
+    def _targets(self) -> list[dict[str, Any]]:
+        return [self._target(t) for t in self._summary.last.standings.each]
+
+    def _net_counts(self) -> dict[str, dict[str, int]]:
+        net = self._summary.net()
+        return {c: {str(t): d for t, d in n.items()} for c, n in net.items()}
+
+    @staticmethod
+    def _target(t: Standing) -> dict[str, Any]:
+        return {"check": t.check, "allow": t.target.allow, "count": t.distance.count}
 
     def lines(self) -> list[str]:
         """Return the report lines."""

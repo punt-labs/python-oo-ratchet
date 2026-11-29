@@ -53,6 +53,25 @@ class CheckoutSelection:
             raise CheckoutError(msg)
         return selection
 
+    def project_at(self, sha: str, checkout: Path) -> Path | None:
+        """Return the nearest pyproject of the selection inside ``checkout``.
+
+        ``None`` when the commit has no pyproject.toml of its own, whatever
+        the source directories hold: only the project config is read. Raises
+        CheckoutError for a pyproject link that resolves outside the checkout.
+        """
+        top = checkout.resolve()
+        found = self._aimed(checkout).layer_settings(parse=False).path
+        if found is None:
+            return None
+        if found.resolve().is_relative_to(top):
+            return found
+        lexical = Path(os.path.normpath(found.absolute()))
+        if lexical.is_relative_to(checkout.absolute()) or lexical.is_relative_to(top):
+            msg = f"{found.name} at {sha} resolves outside its checkout; it is not read"
+            raise CheckoutError(msg)
+        return None
+
     def _require_inside(self, root: Path, top: Path, sha: str) -> None:
         if not root.is_dir():
             msg = f"{root.relative_to(top)} is not a directory at {sha}"

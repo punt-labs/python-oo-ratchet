@@ -9,9 +9,14 @@ from importlib import resources
 from itertools import takewhile
 from typing import Self
 
+from oo_ratchet.core.adapters.basegoal import BaseGoal
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
+from oo_ratchet.core.adapters.scratchtree import GitScratchTree
 from oo_ratchet.core.application.goalcheck import GoalCheck
+from oo_ratchet.core.application.goalguard import GoalGuard, Guarded
+from oo_ratchet.core.domain.goalspec import GoalSpec
 from oo_ratchet.core.domain.standings import Standings
 from oo_ratchet.gate_command import (
     Flag,
@@ -31,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 USAGE = (
     "usage: oo-ratchet goal show [SRC ...] [--namespace NS] [--json] "
-    "[--next N | --all | --cause ID]\n"
+    "[--next N | --all | --cause ID] [--base-ref REF]\n"
     "       oo-ratchet goal summary [SRC ...] [--namespace NS] --since SHA [--json]\n"
     "       oo-ratchet goal guide"
 )
@@ -45,6 +50,7 @@ SPEC = GateSpec(
         Flag("--next", Kind.COUNT, "how many fixes to list (default 3)", "N"),
         Flag("--all", Kind.SWITCH, "list every cause"),
         Flag("--cause", Kind.OPTIONAL, "status and advice for one cause", "ID"),
+        Flag("--base-ref", Kind.OPTIONAL, "warn if the goal loosened since REF", "REF"),
     ),
 )
 
@@ -93,7 +99,21 @@ class GoalRun:
         request = FixRequest(
             o.next, o.all, o.cause, o.json, self._source_args(selection)
         )
-        return GoalAnswer(standings, spec.trade_cap, request).report()
+        guarded = self._guarded(selection, spec)
+        return GoalAnswer(standings, spec.trade_cap, request, guarded).report()
+
+    def _guarded(self, selection: SourceSelection, spec: GoalSpec) -> Guarded | None:
+        """Compare the goal with the merge base of ``--base-ref``; none without it."""
+        ref = self._opts.base_ref
+        if ref is None:
+            return None
+        root = GitRepo.stateless(selection.anchor).root
+        if root is None or not selection.inside(root):
+            msg = f"--base-ref needs {selection} inside a git repository"
+            raise GoalInputError(msg)
+        return GoalGuard(BaseGoal(GitScratchTree(root), selection, root)).check(
+            ref, spec
+        )
 
 
 class _GoalCommand:

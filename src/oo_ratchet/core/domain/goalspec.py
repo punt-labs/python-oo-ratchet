@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Self
+from typing import ClassVar, Self
 
 from .findings import Rules
 from .mode import Mode, ModeError
@@ -157,7 +157,10 @@ class GoalSpec:
     oo: Target | None = None
     coupling: Target | None = None
     suppressions: Target | None = None
+    DEFAULT_TRADE_CAP: ClassVar[int] = 5
+    trade_cap: int = DEFAULT_TRADE_CAP
 
+    SETTINGS = frozenset({"mode", "trade-cap"})
     SUPPORTED = frozenset(
         {"layers", "design", "design-advisory", "oo", "coupling", "suppressions"}
     )
@@ -167,7 +170,7 @@ class GoalSpec:
     def from_table(cls, table: dict[str, object]) -> Self:
         """Validate a parsed ``[tool.oo-ratchet.goal]`` table."""
         mode = parse_mode(table.get("mode", "advise"), "[tool.oo-ratchet.goal]")
-        checks = {name: raw for name, raw in table.items() if name != "mode"}
+        checks = {n: raw for n, raw in table.items() if n not in cls.SETTINGS}
         for name in checks:
             cls._require_supported(name)
         if not checks:
@@ -186,7 +189,15 @@ class GoalSpec:
             cls._target(checks, "oo", mode),
             cls._target(checks, "coupling", mode),
             cls._target(checks, "suppressions", mode),
+            trade_cap=cls._trade_cap(table.get("trade-cap", cls.DEFAULT_TRADE_CAP)),
         )
+
+    @staticmethod
+    def _trade_cap(raw: object) -> int:
+        if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
+            msg = f"[tool.oo-ratchet.goal]: trade-cap must be 0 or more, not {raw!r}"
+            raise GoalConfigError(msg)
+        return raw
 
     @staticmethod
     def _target(checks: dict[str, object], name: str, mode: Mode) -> Target | None:

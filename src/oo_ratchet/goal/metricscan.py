@@ -14,7 +14,7 @@ from .metricgauge import CouplingGauge, OoGauge
 from .metricgauge import UnscannableSourceError as UnscannableSourceError
 
 if TYPE_CHECKING:
-    from oo_ratchet.core.application.goalcheck import Gauge
+    from oo_ratchet.core.application.goalports import Gauge
     from oo_ratchet.core.domain.goalspec import Target
     from oo_ratchet.source_set import SourceSelection
 

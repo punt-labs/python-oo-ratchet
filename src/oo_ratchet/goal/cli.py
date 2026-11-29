@@ -8,8 +8,8 @@ import sys
 from itertools import takewhile
 from typing import Self
 
+from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
-from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.core.domain.standings import Standings
@@ -29,7 +29,10 @@ from .gateinput import GaugeSet, UnscannableSourceError
 
 logger = logging.getLogger(__name__)
 
-USAGE = "usage: oo-ratchet goal show [SRC ...] [--namespace NS] [--json]"
+USAGE = (
+    "usage: oo-ratchet goal show [SRC ...] [--namespace NS] [--json] "
+    "[--next N | --all | --cause ID]"
+)
 VERBS = ("show",)
 UNANSWERABLE: tuple[type[Exception], ...] = (
     *FAILURES,
@@ -42,7 +45,12 @@ SPEC = GateSpec(
     prog="oo-ratchet goal show",
     description="how far the package is from the goal declared in pyproject.toml",
     actions=(),
-    modifiers=(Flag("--json", Kind.SWITCH, "emit one JSON object"),),
+    modifiers=(
+        Flag("--json", Kind.SWITCH, "emit one JSON object"),
+        Flag("--next", Kind.COUNT, "how many fixes to list (default 3)", "N"),
+        Flag("--all", Kind.SWITCH, "list every cause"),
+        Flag("--cause", Kind.OPTIONAL, "status and advice for one cause", "ID"),
+    ),
 )
 
 
@@ -78,6 +86,11 @@ class GoalRun:
                 msg = f"Not a package directory: {root}"
                 raise GoalInputError(msg)
 
+    @staticmethod
+    def _source_args(selection: SourceSelection) -> str:
+        """Return the arguments that select what this run scanned."""
+        return FixRequest.arguments(selection.roots, selection.namespace)
+
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)
         self._require_directories(selection)
@@ -85,9 +98,11 @@ class GoalRun:
         spec = GoalSettings(pyproject).spec()
         checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]
         standings = Standings(tuple(c.standing() for c in checks))
-        view = GoalView(standings)
-        lines = [view.json_text()] if self._opts.json else view.lines()
-        return lines, standings.exit_code
+        o = self._opts
+        request = FixRequest(
+            o.next, o.all, o.cause, o.json, self._source_args(selection)
+        )
+        return GoalAnswer(standings, spec.trade_cap, request).report()
 
 
 class _GoalCommand:

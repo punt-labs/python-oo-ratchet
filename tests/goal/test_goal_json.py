@@ -18,10 +18,21 @@ from tests.test_goal_show import (
     _target,
 )
 
+ADVICE = (
+    "Move what the importers use behind a Protocol in the application ring "
+    "and implement it in an adapter."
+)
 UNMET_GOLDEN = (
-    '{"distance": {"tiers": {"0": 1, "1": 0, "2": 0}, "total": 1}, '
-    '"met": false, "targets": [{"allow": 0, "check": "layers", "count": 1, '
-    '"excess": 1, "met": false, "mode": "enforce"}], "version": 1}\n'
+    '{"causes": [{"check": "layers", "gaps": [{"module": "app.kernel", '
+    '"rule": "layer-edge", "symbol": "app.service"}], '
+    '"id": "layers:edge:kernel:app.service", "tier": 0}], '
+    '"distance": {"tiers": {"0": 1, "1": 0, "2": 0}, "total": 1}, '
+    '"met": false, "next": [{"advice": "' + ADVICE + '", "check": "layers", '
+    '"clears": 1, "id": "layers:edge:kernel:app.service", "modules": 1, '
+    '"tier": 0, "why": "app.kernel (kernel) imports app.service, '
+    'which kernel may not."}], '
+    '"targets": [{"allow": 0, "check": "layers", "count": 1, '
+    '"excess": 1, "met": false, "mode": "enforce"}], "trade_cap": 5, "version": 1}\n'
 )
 
 

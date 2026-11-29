@@ -17,7 +17,7 @@ from .metricscan import MetricGauges, ScanCompleteness, SourceRoot, TokenizableS
 from .metricscan import UnscannableSourceError as UnscannableSourceError
 
 if TYPE_CHECKING:
-    from oo_ratchet.core.application.goalcheck import Gauge
+    from oo_ratchet.core.application.goalports import Gauge
     from oo_ratchet.core.application.sourceports import SourceTree
     from oo_ratchet.core.domain.findings import Finding
     from oo_ratchet.core.domain.goalspec import GoalSpec, Target
@@ -52,6 +52,18 @@ class LayersGauge:
             *self._climbing(),
             *self._empty(),
         )
+
+    def rings(self) -> dict[str, str]:
+        """Return the layer of each module a layer claims."""
+        return {m: r for m, r in self._scan.rings().items() if r is not None}
+
+    def modules(self) -> frozenset[str]:
+        """Return every scanned module."""
+        return frozenset(self._scan.modules)
+
+    def layer_names(self) -> frozenset[str]:
+        """Return the names of the declared layers."""
+        return frozenset(self._scan.config.layer_names())
 
     def _edges(self) -> tuple[Gap, ...]:
         io = self._scan.io_edges

@@ -24,6 +24,7 @@ RINGS: dict[str, tuple[str, ...]] = {
         f"{CORE}.domain.plans",
         f"{CORE}.domain.modelerror",
         f"{CORE}.domain.judgments",
+        f"{CORE}.domain.rounds",
     ),
     "application": (
         f"{CORE}.application.goalports",
@@ -34,6 +35,7 @@ RINGS: dict[str, tuple[str, ...]] = {
         f"{CORE}.application.proposals",
         f"{CORE}.application.goalsummary",
         f"{CORE}.application.goalguard",
+        f"{CORE}.application.summaryports",
     ),
     "adapters": (
         f"{CORE}.adapters.goalsettings",
@@ -43,9 +45,12 @@ RINGS: dict[str, tuple[str, ...]] = {
         f"{CORE}.adapters.sourcefiles",
         f"{CORE}.adapters.scratchtree",
         f"{CORE}.adapters.goalevents",
+        f"{CORE}.adapters.summaryview",
         "oo_ratchet.goal.gateinput",
+        "oo_ratchet.goal.failures",
+        "oo_ratchet.goal.treemeasure",
     ),
-    "entry": ("oo_ratchet.goal.cli",),
+    "entry": ("oo_ratchet.goal.cli", "oo_ratchet.goal.summaryrun"),
 }
 CASES = [(ring, mod) for ring, mods in RINGS.items() for mod in mods]
 

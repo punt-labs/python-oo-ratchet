@@ -1,0 +1,229 @@
+"""``goal summary SRC --since SHA``: how the code moved, measured from git history."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import tarfile
+import tempfile
+import zipfile
+from importlib import resources
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+
+from oo_ratchet.__main__ import main as dispatch
+from tests.layers_repo import PYPROJECT
+
+if TYPE_CHECKING:
+    from tests.conftest import GitSandbox
+    from tests.layers_repo import LayersRepo
+
+pytestmark = pytest.mark.slow
+
+ENFORCED = PYPROJECT + '\n[tool.oo-ratchet.goal.layers]\nmode = "enforce"\nallow = 0\n'
+CLEAN_KERNEL = "VALUE = 1\n"
+
+
+def summary(src: Path, since: str, *flags: str) -> int:
+    """Run ``goal summary`` through the real dispatcher."""
+    return dispatch(["goal", "summary", str(src), "--since", since, *flags])
+
+
+def test_goal_summary_since_sha_counts_gaps_closed(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", start, "--json")
+    document = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert document["start"]["counts"]["layers"] == {"0": 1, "1": 0, "2": 0}
+    last = document["commits"][-1]
+    assert last["counts"]["layers"] == {"0": 0, "1": 0, "2": 0}
+    assert last["causes_cleared"] == ["layers:edge:kernel:app.service"]
+    assert document["met"] is True
+
+
+def tree_state(root: Path) -> dict[str, bytes]:
+    """Return every file under ``root`` outside ``.git`` with its bytes."""
+    return {
+        str(p.relative_to(root)): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file() and ".git" not in p.relative_to(root).parts
+    }
+
+
+def test_text_report_names_the_cause_and_the_net_change(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", start)
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "Session summary: 1 commit since" in out
+    assert "cause worked: layers:edge:kernel:app.service" in out
+    assert "layers: tier 0: -1, tier 1: +0, tier 2: +0" in out
+    assert "At the last commit the goal is met." in out
+
+
+def test_unmet_enforced_target_at_the_last_commit_exits_1(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    repo.edit("service", "import app.kernel\nimport app.cli\n")
+    repo.commit()
+    capsys.readouterr()
+    assert summary(repo.root / "src" / "app", start) == 1
+    assert "NOT MET" in capsys.readouterr().out
+
+
+def test_clearing_one_cause_while_adding_another_is_a_trade(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.edit("service", "import app.kernel\nimport app.cli\n")
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", start, "--json")
+    last = json.loads(capsys.readouterr().out)["commits"][-1]
+    assert code == 1
+    assert last["traded"] is True
+    assert last["added"] == {"0": 1}
+
+
+def test_an_unknown_sha_exits_2_and_names_it(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", "deadbeef00")
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "deadbeef00 does not name a commit" in captured.err
+    assert captured.out == ""
+
+
+def test_a_sha_that_is_not_an_ancestor_of_head_exits_2(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    base = repo.commit()
+    git_sandbox.run_git("checkout", "-q", "-b", "side")
+    repo.edit("kernel", CLEAN_KERNEL)
+    side = repo.commit()
+    git_sandbox.run_git("checkout", "-q", base)
+    repo.edit("service", "import app.kernel\n# main\n")
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", side)
+    assert code == 2
+    assert f"{side} is not an ancestor of HEAD" in capsys.readouterr().err
+
+
+def test_a_source_missing_at_the_start_commit_exits_2_naming_the_sha(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    repo.write("src/other/__init__.py", "")
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "other", start)
+    assert code == 2
+    assert f"is not a directory at {start}" in capsys.readouterr().err
+
+
+def test_since_is_required(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    repo.commit()
+    capsys.readouterr()
+    assert dispatch(["goal", "summary", str(repo.root / "src" / "app")]) == 2
+    assert "--since SHA is required" in capsys.readouterr().err
+
+
+def test_no_scratch_directory_and_no_worktree_is_left_behind(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scratch = tmp_path_factory.mktemp("scratch")
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    assert summary(repo.root / "src" / "app", start) == 0
+    assert list(scratch.iterdir()) == []
+    listing = git_sandbox.run_git("worktree", "list", "--porcelain")
+    assert listing.count("worktree ") == 1
+
+
+def test_the_work_tree_is_byte_identical_after_every_outcome(
+    repo: LayersRepo, git_sandbox: GitSandbox
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    repo.edit("service", "import app.kernel\n# uncommitted\n")
+    repo.write("src/app/untracked.py", "X = 1\n")
+    src = repo.root / "src" / "app"
+    before = tree_state(repo.root)
+    status = git_sandbox.run_git("status", "--porcelain")
+    codes = [
+        summary(src, start),
+        summary(src, "nonsense"),
+        summary(src, start, "--json"),
+    ]
+    assert codes == [0, 2, 0]
+    assert tree_state(repo.root) == before
+    assert git_sandbox.run_git("status", "--porcelain") == status
+
+
+def test_guide_prints_improve_md_and_exits_0(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert dispatch(["goal", "guide"]) == 0
+    printed = capsys.readouterr().out
+    shipped = resources.files("oo_ratchet.goal").joinpath("improve.md")
+    assert printed == shipped.read_text(encoding="utf-8")
+    assert printed.startswith("You are a coding agent improving the architecture")
+    assert "oo-ratchet goal summary SOURCE_DIR --since START" in printed
+
+
+def test_guide_takes_no_arguments(capsys: pytest.CaptureFixture[str]) -> None:
+    assert dispatch(["goal", "guide", "extra"]) == 2
+    assert "takes no arguments" in capsys.readouterr().err
+
+
+def test_improve_md_ships_in_the_wheel_and_the_sdist(tmp_path: Path) -> None:
+    subprocess.run(
+        ["uv", "build", "--out-dir", str(tmp_path)],
+        cwd=Path(__file__).parents[2],
+        check=True,
+        capture_output=True,
+    )
+    wheel = next(tmp_path.glob("*.whl"))
+    sdist = next(tmp_path.glob("*.tar.gz"))
+    with zipfile.ZipFile(wheel) as z:
+        assert "oo_ratchet/goal/improve.md" in z.namelist()
+    with tarfile.open(sdist) as t:
+        assert any(n.endswith("src/oo_ratchet/goal/improve.md") for n in t.getnames())

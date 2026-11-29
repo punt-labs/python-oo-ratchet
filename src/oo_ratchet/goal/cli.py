@@ -1,17 +1,17 @@
-"""``oo-ratchet goal show SRC``: how far the package is from its declared goal."""
+"""``oo-ratchet goal``: ``show`` the distance to the goal, ``summary``, ``guide``."""
 
 from __future__ import annotations
 
 import json
 import logging
 import sys
+from importlib import resources
 from itertools import takewhile
 from typing import Self
 
 from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
 from oo_ratchet.core.application.goalcheck import GoalCheck
-from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.core.domain.standings import Standings
 from oo_ratchet.gate_command import (
     Flag,
@@ -21,26 +21,21 @@ from oo_ratchet.gate_command import (
     Kind,
     Report,
 )
-from oo_ratchet.layers.failures import FAILURES
 from oo_ratchet.source_set import SourceSelection
-from oo_ratchet.suppression.pyproject import PyprojectError
 
-from .gateinput import GaugeSet, UnscannableSourceError
+from .failures import UNANSWERABLE, GoalInputError
+from .gateinput import GaugeSet
+from .summaryrun import SUMMARY_SPEC, GoalSummaryRun
 
 logger = logging.getLogger(__name__)
 
 USAGE = (
     "usage: oo-ratchet goal show [SRC ...] [--namespace NS] [--json] "
-    "[--next N | --all | --cause ID]"
+    "[--next N | --all | --cause ID]\n"
+    "       oo-ratchet goal summary [SRC ...] [--namespace NS] --since SHA [--json]\n"
+    "       oo-ratchet goal guide"
 )
-VERBS = ("show",)
-UNANSWERABLE: tuple[type[Exception], ...] = (
-    *FAILURES,
-    GoalConfigError,
-    UnscannableSourceError,
-    PyprojectError,
-)
-
+VERBS = ("show", "summary", "guide")
 SPEC = GateSpec(
     prog="oo-ratchet goal show",
     description="how far the package is from the goal declared in pyproject.toml",
@@ -52,10 +47,6 @@ SPEC = GateSpec(
         Flag("--cause", Kind.OPTIONAL, "status and advice for one cause", "ID"),
     ),
 )
-
-
-class GoalInputError(Exception):
-    """The question could not be answered: bad config, bad source, bad tree."""
 
 
 class GoalRun:
@@ -131,11 +122,22 @@ class _GoalCommand:
             return 0
         if self._args[:1] not in [[verb] for verb in VERBS]:
             sys.stderr.write(f"oo-ratchet goal: expected a verb\n{USAGE}\n")
-            self._refuse_json(self._args, "expected a verb: show")
+            self._refuse_json(self._args, "expected a verb: show, summary or guide")
             return 2
         return self._parsed()
 
+    def _guide(self) -> int:
+        """Print the prompt the slash command follows; it takes no arguments."""
+        if self._args[1:]:
+            sys.stderr.write(f"oo-ratchet goal guide: takes no arguments\n{USAGE}\n")
+            return 2
+        guide = resources.files("oo_ratchet.goal").joinpath("improve.md")
+        sys.stdout.write(guide.read_text(encoding="utf-8"))
+        return 0
+
     def _parsed(self) -> int:
+        if self._args[0] == "guide":
+            return self._guide()
         try:
             return self._guarded()
         except SystemExit as exc:
@@ -144,9 +146,14 @@ class _GoalCommand:
                 self._refuse_json(self._args, "invalid arguments; see stderr")
             raise
 
+    def _command(self) -> GateCommand:
+        if self._args[0] == "summary":
+            return GateCommand(SUMMARY_SPEC, GoalSummaryRun)
+        return GateCommand(SPEC, GoalRun)
+
     def _guarded(self) -> int:
         try:
-            return GateCommand(SPEC, GoalRun).main(self._args[1:])
+            return self._command().main(self._args[1:])
         except GoalInputError as exc:
             sys.stderr.write(f"oo-ratchet goal: {exc}\n")
             self._refuse_json(self._args, str(exc))

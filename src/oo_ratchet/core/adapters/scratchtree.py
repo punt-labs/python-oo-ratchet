@@ -72,7 +72,11 @@ class GitScratchTree:
             tree.exists()
             and self._git.run(["worktree", "remove", "--force", str(tree)]) is None
         ):
-            logger.warning("could not unregister the scratch worktree %s", tree)
+            logger.warning(
+                "could not unregister the scratch worktree %s: a stale worktree "
+                "registration remains; `git worktree prune` clears it",
+                tree,
+            )
         try:
             shutil.rmtree(top)
         except OSError as exc:

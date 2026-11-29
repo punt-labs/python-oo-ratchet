@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from tests.layers_repo import PYPROJECT
 
 if TYPE_CHECKING:
@@ -329,3 +330,35 @@ def test_the_guide_says_exit_1_is_an_answer_and_matches_the_design_text() -> Non
     sentence = "Exit 1 from oo-ratchet goal show means"
     assert " ".join(sentence.split()) in " ".join(text.split())
     assert text in design
+
+
+def test_a_failed_worktree_removal_warns_with_the_path_and_the_prune_command(
+    repo: LayersRepo,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    scratch = tmp_path_factory.mktemp("scratch")
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    real = GitRepo.run
+
+    def refuse_remove(
+        self: GitRepo, args: list[str], timeout: float = 10
+    ) -> str | None:
+        if args[:2] == ["worktree", "remove"]:
+            return None
+        return real(self, args, timeout)
+
+    monkeypatch.setattr(GitRepo, "run", refuse_remove)
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", start)
+    assert code == 0
+    assert list(scratch.iterdir()) == []
+    text = capsys.readouterr().err
+    assert "git worktree prune" in text
+    assert scratch.name in text
+    assert "oo-scratch-" in text

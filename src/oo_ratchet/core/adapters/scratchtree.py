@@ -66,12 +66,17 @@ class GitScratchTree:
             self._remove(top)
 
     def _remove(self, top: Path) -> None:
+        """Unregister and delete only this checkout; other worktrees are left be."""
+        tree = top / "tree"
+        if (
+            tree.exists()
+            and self._git.run(["worktree", "remove", "--force", str(tree)]) is None
+        ):
+            logger.warning("could not unregister the scratch worktree %s", tree)
         try:
             shutil.rmtree(top)
         except OSError as exc:
             logger.warning("could not remove the scratch directory %s: %s", top, exc)
-        if self._git.run(["worktree", "prune"]) is None:
-            logger.warning("could not prune the scratch worktree under %s", top)
 
 
 class GitCommitPath:
@@ -96,6 +101,9 @@ class GitCommitPath:
         ancestor = ["merge-base", "--is-ancestor", start, "HEAD"]
         if self._git.run(ancestor) is None:
             raise GitError(f"{ref} is not an ancestor of HEAD")
+        chain = self._git.run(["rev-list", "--first-parent", "HEAD"])
+        if chain is None or start not in chain.split():
+            raise GitError(f"{ref} is not on the first-parent path to HEAD")
         return (self._one(start), *self._after(start))
 
     def _one(self, sha: str) -> Commit:

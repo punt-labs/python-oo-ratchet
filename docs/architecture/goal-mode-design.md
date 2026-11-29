@@ -697,6 +697,9 @@ STOP AND ASK A PERSON WHEN
 IF A COMMAND FAILS
 oo-ratchet exits 2 when it could not answer (bad config, a file that does
 not parse). Read its message and fix that problem. Do not guess.
+Exit 1 from oo-ratchet goal show means it answered and an enforce-mode
+target is not yet met. That is not a failure; keep working. Only exit 2
+means it could not answer.
 
 WHEN YOU STOP, REPLY WITH
 - Why you stopped: target met, rounds used up, or a person is needed (and

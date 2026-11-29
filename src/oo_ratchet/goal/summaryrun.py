@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.adapters.committedgoal import CommittedGoal
 from oo_ratchet.core.adapters.gitrepo import GitRepo
-from oo_ratchet.core.adapters.goalsettings import GoalSettings
 from oo_ratchet.core.adapters.scratchtree import GitCommitPath, GitScratchTree
 from oo_ratchet.core.adapters.summaryview import SummaryView
 from oo_ratchet.core.application.goalsummary import GoalSummary
@@ -14,6 +14,9 @@ from oo_ratchet.source_set import SourceSelection
 
 from .failures import UNANSWERABLE, GoalInputError
 from .treemeasure import TreeMeasure
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 SUMMARY_SPEC = GateSpec(
     prog="oo-ratchet goal summary",
@@ -50,14 +53,24 @@ class GoalSummaryRun:
         except UNANSWERABLE as exc:
             raise GoalInputError(str(exc)) from exc
 
+    @staticmethod
+    def _pyproject(selection: SourceSelection, root: Path) -> str:
+        """Return where the project's pyproject sits, relative to the repository."""
+        found = selection.layer_settings(parse=False).path
+        if found is None or not found.resolve().is_relative_to(root.resolve()):
+            msg = "no pyproject.toml inside the repository: declare the goal there"
+            raise GoalInputError(msg)
+        return found.resolve().relative_to(root.resolve()).as_posix()
+
     def _report(self, since: str) -> Report:
         selection = SourceSelection(self._opts.src)
         root = GitRepo.stateless(selection.anchor).root
         if root is None or not selection.inside(root):
             msg = f"{selection} is not inside a git repository"
             raise GoalInputError(msg)
-        pyproject = selection.layer_settings(parse=False).path
-        spec = GoalSettings(pyproject).spec()
+        spec = CommittedGoal(GitRepo.stateless(root), "HEAD").spec(
+            self._pyproject(selection, root)
+        )
         commits = GitCommitPath(root).since(since)
         measure = TreeMeasure(spec, selection, root)
         summary = GoalSummary(GitScratchTree(root), measure.standings_at).run(commits)

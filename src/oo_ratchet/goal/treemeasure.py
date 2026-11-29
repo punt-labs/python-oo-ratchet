@@ -48,6 +48,17 @@ class TreeMeasure:
             if not self._there(root, checkout).is_dir():
                 msg = f"{root} is not a directory at {sha}"
                 raise UnscannableSourceError(msg)
+        selection = self._aimed(checkout)
+        found = selection.layer_settings(parse=False).path
+        if found is None or not found.resolve().is_relative_to(checkout.resolve()):
+            msg = (
+                f"no pyproject.toml at {sha}, so no [tool.oo-ratchet.layers] "
+                "table to read"
+            )
+            raise UnscannableSourceError(msg)
+        return selection
+
+    def _aimed(self, checkout: Path) -> SourceSelection:
         sel = self._selection
         namespace = sel.namespace
         if namespace is None:

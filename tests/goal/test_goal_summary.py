@@ -227,3 +227,105 @@ def test_improve_md_ships_in_the_wheel_and_the_sdist(tmp_path: Path) -> None:
         assert "oo_ratchet/goal/improve.md" in z.namelist()
     with tarfile.open(sdist) as t:
         assert any(n.endswith("src/oo_ratchet/goal/improve.md") for n in t.getnames())
+
+
+def test_a_start_reachable_only_through_a_merge_second_parent_exits_2(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    base = repo.commit()
+    git_sandbox.run_git("checkout", "-q", "-b", "side")
+    repo.edit("kernel", CLEAN_KERNEL)
+    side = repo.commit()
+    git_sandbox.run_git("checkout", "-q", base)
+    repo.edit("service", "import app.kernel\nimport app.cli\n")
+    repo.commit()
+    git_sandbox.run_git("merge", "--no-ff", "-q", "side", "-m", "merge side")
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", side)
+    captured = capsys.readouterr()
+    assert code == 2
+    assert f"{side} is not on the first-parent path to HEAD" in captured.err
+    assert captured.out == ""
+
+
+def test_an_uncommitted_edit_of_the_goal_table_changes_nothing(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    repo.edit("service", "import app.kernel\n# next\n")
+    repo.commit()
+    repo.write("pyproject.toml", ENFORCED.replace("allow = 0", "allow = 9"))
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", start)
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "0 allowed" in out
+    assert "9 allowed" not in out
+
+
+def test_a_head_without_a_goal_table_exits_2_even_if_the_work_tree_has_one(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", PYPROJECT)
+    start = repo.commit()
+    repo.write("pyproject.toml", ENFORCED)
+    capsys.readouterr()
+    assert summary(repo.root / "src" / "app", start) == 2
+    assert "no [tool.oo-ratchet.goal] table" in capsys.readouterr().err
+
+
+def test_another_worktree_whose_folder_is_away_stays_registered(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    elsewhere = tmp_path_factory.mktemp("elsewhere")
+    other = elsewhere / "other"
+    git_sandbox.run_git("worktree", "add", "-q", "--detach", str(other), start)
+    other.rename(elsewhere / "moved")
+    assert summary(repo.root / "src" / "app", start) == 0
+    listing = git_sandbox.run_git("worktree", "list", "--porcelain")
+    assert f"worktree {other}" in listing
+    assert listing.count("worktree ") == 2
+
+
+def test_a_commit_without_pyproject_never_reads_one_above_the_scratch_dir(
+    repo: LayersRepo,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    planted = tmp_path_factory.mktemp("planted")
+    (planted / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
+    scratch = planted / "tmp"
+    scratch.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    (repo.root / "pyproject.toml").unlink()
+    start = repo.commit()
+    repo.write("pyproject.toml", ENFORCED)
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", start)
+    captured = capsys.readouterr()
+    assert code == 2
+    assert f"no pyproject.toml at {start}" in captured.err
+    assert "[tool.oo-ratchet.layers]" in captured.err
+
+
+def test_the_guide_says_exit_1_is_an_answer_and_matches_the_design_text() -> None:
+    guide = resources.files("oo_ratchet.goal").joinpath("improve.md")
+    text = guide.read_text(encoding="utf-8")
+    design = (
+        Path(__file__).parents[2] / "docs/architecture/goal-mode-design.md"
+    ).read_text(encoding="utf-8")
+    sentence = "Exit 1 from oo-ratchet goal show means"
+    assert " ".join(sentence.split()) in " ".join(text.split())
+    assert text in design

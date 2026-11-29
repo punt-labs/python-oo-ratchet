@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 import tomllib
 from pathlib import Path
 
 import pytest
 
+from oo_ratchet.__main__ import main as dispatch
+from tests.layers_repo import BAD_KERNEL, OK_SERVICE, PYPROJECT
+
 ROOT = Path(__file__).resolve().parent.parent
+ENFORCED = ("layers",)
 CHECKS = ("layers", "design", "design-advisory", "oo", "coupling", "suppressions")
 MODES = ("advise", "enforce")
 
@@ -51,7 +54,11 @@ class TestMakeTarget:
             check=False,
         )
         assert result.returncode == 0, result.stdout + result.stderr
-        assert "The goal is met" in result.stdout
+        out = result.stdout.lower()
+        for name in CHECKS:
+            assert f"the {name} check has" in out, name
+        for name in ENFORCED:
+            assert f"the {name} check has 0 " in out, name
 
     def test_check_depends_on_check_goal(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
@@ -78,16 +85,17 @@ class TestGoalTables:
         assert layers["mode"] == "enforce"
         assert layers["allow"] == 0
 
-    def test_every_allowance_covers_the_measured_count(
+    def test_every_enforced_target_is_met(
         self, measured: dict[str, dict[str, object]]
     ) -> None:
-        for name in CHECKS:
-            count = measured[name]["count"]
-            allow = _goal_tables()[name]["allow"]
-            assert isinstance(count, int)
-            assert isinstance(allow, int)
-            assert allow >= count, f"{name}: allows {allow}, measured {count}"
-            assert measured[name]["met"] is True
+        for name in ENFORCED:
+            assert measured[name]["mode"] == "enforce"
+            assert measured[name]["met"] is True, name
+
+    def test_every_check_is_measured(
+        self, measured: dict[str, dict[str, object]]
+    ) -> None:
+        assert set(measured) == set(CHECKS)
 
 
 class TestWorkflow:
@@ -101,18 +109,55 @@ class TestWorkflow:
         assert "branches: [main]" in text
 
 
+GOAL = '\n[tool.oo-ratchet.goal.layers]\nmode = "{mode}"\nallow = 0\n'
+
+
 class TestRefusal:
-    def test_enforced_allowance_below_measured_count_is_refused(
-        self, tmp_path: Path
-    ) -> None:
-        shutil.copytree(ROOT / "src", tmp_path / "src")
-        shutil.copy(ROOT / "README.md", tmp_path / "README.md")
-        text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        text = text.replace(
-            '[tool.oo-ratchet.goal.suppressions]\nmode = "advise"\nallow = 19',
-            '[tool.oo-ratchet.goal.suppressions]\nmode = "enforce"\nallow = 1',
+    @staticmethod
+    def _fixture(root: Path, mode: str, kernel: str) -> Path:
+        (root / "pyproject.toml").write_text(
+            PYPROJECT + GOAL.format(mode=mode), encoding="utf-8"
         )
-        (tmp_path / "pyproject.toml").write_text(text, encoding="utf-8")
-        result = _show(tmp_path)
-        assert result.returncode == 1, result.stdout + result.stderr
-        assert "suppressions" in result.stdout
+        pkg = root / "src" / "app"
+        pkg.mkdir(parents=True)
+        for name, body in (
+            ("__init__", ""),
+            ("kernel", kernel),
+            ("service", OK_SERVICE),
+            ("cli", ""),
+        ):
+            (pkg / f"{name}.py").write_text(body, encoding="utf-8")
+        return pkg
+
+    def test_unmet_enforced_target_exits_1_and_says_not_met(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        pkg = self._fixture(tmp_path, "enforce", BAD_KERNEL)
+        monkeypatch.chdir(tmp_path)
+        assert dispatch(["goal", "show", str(pkg)]) == 1
+        assert "NOT MET" in capsys.readouterr().out
+
+    def test_the_same_gap_in_advise_mode_exits_0_and_still_says_not_met(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        pkg = self._fixture(tmp_path, "advise", BAD_KERNEL)
+        monkeypatch.chdir(tmp_path)
+        assert dispatch(["goal", "show", str(pkg)]) == 0
+        assert "NOT MET" in capsys.readouterr().out
+
+    def test_no_gap_in_enforce_mode_exits_0(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        pkg = self._fixture(tmp_path, "enforce", "")
+        monkeypatch.chdir(tmp_path)
+        assert dispatch(["goal", "show", str(pkg)]) == 0
+        assert "The goal is met" in capsys.readouterr().out

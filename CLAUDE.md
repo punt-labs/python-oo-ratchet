@@ -27,9 +27,12 @@ quality got worse:
   with `--enforce` an added finding of a gate-capable rule exits 1. `make check-design` runs it on this package.
   No state files.
 - `goal`: reports how far the package is from the target in
-  `[tool.oo-ratchet.goal.*]`. This repository declares a table for every check;
-  `layers` is enforced at 0 gaps, the rest advise at their measured counts.
-  `make check-goal` runs `goal show` and CI runs it. No state files.
+  `[tool.oo-ratchet.goal.*]`. This repository declares a table for every check.
+  `make check-goal` runs `goal show` and CI runs it. Only the enforced target
+  (`layers`, 0 gaps) exits 1. An advise target over its allowance prints NOT MET
+  and exits 0, so no test or CI step fails on one. The measured counts are the
+  starting allowances; raising an `allow` is forbidden and nothing detects it
+  today. No state files.
 
 All state files live at the repository root.
 

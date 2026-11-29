@@ -3,21 +3,37 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 
 import pytest
 
-from tests.layers_repo import LayersRepo
+from tests.layers_repo import PYPROJECT, LayersRepo
 from tests.test_goal_show import GoalRunner
 
 pytestmark = pytest.mark.slow
 
+WARNING = "WARNING: target changed since "
+SUPPRESSIONS = '\n[tool.oo-ratchet.goal.suppressions]\nmode = "advise"\nallow = 0\n'
 
-def table(allow: int, mode: str = "advise", cap: int | None = None) -> str:
+
+def table(
+    allow: int, mode: str = "advise", cap: int | None = None, extra: str = ""
+) -> str:
     """Return the goal tables of the sandbox repository."""
     head = "[tool.oo-ratchet.goal]\n"
     if cap is not None:
         head += f"trade-cap = {cap}\n"
-    return f'{head}\n[tool.oo-ratchet.goal.layers]\nmode = "{mode}"\nallow = {allow}\n'
+    layers = f'[tool.oo-ratchet.goal.layers]\nmode = "{mode}"\nallow = {allow}\n'
+    return f"{head}\n{layers}{extra}"
+
+
+def git(repo: LayersRepo, *args: str) -> str:
+    """Run git in the sandbox repository and return its stdout."""
+    done = subprocess.run(
+        ["git", *args], cwd=repo.root, capture_output=True, text=True, check=True
+    )
+    return done.stdout
 
 
 @pytest.fixture
@@ -26,17 +42,237 @@ def goal(repo: LayersRepo, capsys: pytest.CaptureFixture[str]) -> GoalRunner:
     return GoalRunner(repo, capsys)
 
 
+def committed(goal: GoalRunner, repo: LayersRepo, text: str) -> str:
+    """Commit the repository with ``text`` as its goal tables; return the commit."""
+    goal.target(text)
+    return repo.commit()
+
+
 def test_goalpost_guard_warns_when_allow_rises(
     goal: GoalRunner, repo: LayersRepo
 ) -> None:
-    goal.target(table(0))
-    base = repo.commit()
-    goal.target(table(1))
-    repo.commit()
+    base = committed(goal, repo, table(0))
+    committed(goal, repo, table(1))
     plain, _, _ = goal.show()
     code, out, err = goal.show("--base-ref", base)
     assert (plain, err) == (code, "")
-    assert f"WARNING: target changed since {base[:10]}: allow rose" in out
-    assert "layers 0 -> 1" in out
+    assert f"{WARNING}{base[:10]}: allow rose: layers 0 -> 1" in out
     _, js, _ = goal.show("--base-ref", base, "--json")
     assert json.loads(js)["target_changed"] is True
+
+
+LOOSENING = [
+    pytest.param(
+        table(0, extra=SUPPRESSIONS),
+        table(0),
+        "target removed: suppressions",
+        id="removed",
+    ),
+    pytest.param(
+        table(0, "enforce"),
+        table(0, "advise"),
+        "enforce became advise: layers",
+        id="mode",
+    ),
+    pytest.param(table(0, cap=2), table(0, cap=3), "trade-cap rose: 2 -> 3", id="cap"),
+    pytest.param(table(2), table(3), "allow rose: layers 2 -> 3", id="allow"),
+]
+
+
+@pytest.mark.parametrize(("before", "after", "said"), LOOSENING)
+def test_each_loosening_kind_warns(
+    goal: GoalRunner, repo: LayersRepo, before: str, after: str, said: str
+) -> None:
+    base = committed(goal, repo, before)
+    committed(goal, repo, after)
+    _, out, _ = goal.show("--base-ref", base)
+    assert f"{WARNING}{base[:10]}: {said}" in out
+    document = json.loads(goal.show("--base-ref", base, "--json")[1])
+    assert document["target_changed"] is True
+    kind, detail = said.split(": ", 1)
+    assert document["target_changes"] == [{"kind": kind, "detail": detail}]
+
+
+TIGHTENING = [
+    pytest.param(table(3), table(2), id="allow-fell"),
+    pytest.param(table(0), table(0, extra=SUPPRESSIONS), id="target-added"),
+    pytest.param(table(0, "advise"), table(0, "enforce"), id="advise-to-enforce"),
+    pytest.param(table(0, cap=4), table(0, cap=3), id="cap-fell"),
+]
+
+
+@pytest.mark.parametrize(("before", "after"), TIGHTENING)
+def test_tightening_prints_nothing(
+    goal: GoalRunner, repo: LayersRepo, before: str, after: str
+) -> None:
+    base = committed(goal, repo, before)
+    committed(goal, repo, after)
+    _, with_ref, _ = goal.show("--base-ref", base)
+    _, without, _ = goal.show()
+    assert with_ref == without
+    document = json.loads(goal.show("--base-ref", base, "--json")[1])
+    assert document["target_changed"] is False
+    assert "target_changes" not in document
+
+
+def test_unchanged_tables_print_nothing_even_when_head_moved(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    committed(goal, repo, table(0))
+    repo.edit("service", "import app.kernel\n# moved\n")
+    committed(goal, repo, table(0))
+    repo.edit("service", "import app.kernel\n# moved again\n")
+    head = repo.commit()
+    _, out, _ = goal.show("--base-ref", head)
+    assert WARNING not in out
+
+
+def test_an_uncommitted_edit_is_compared_with_the_base(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    base = committed(goal, repo, table(0))
+    goal.target(table(4))
+    _, out, _ = goal.show("--base-ref", base)
+    assert f"{WARNING}{base[:10]}: allow rose: layers 0 -> 4" in out
+
+
+def test_the_merge_base_is_used_not_the_ref_tip(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    base = committed(goal, repo, table(1))
+    git(repo, "checkout", "-q", "-b", "side")
+    committed(goal, repo, table(0))
+    git(repo, "checkout", "-q", "-")
+    repo.edit("service", "import app.kernel\n# main moved on\n")
+    repo.commit()
+    _, out, _ = goal.show("--base-ref", "side")
+    assert WARNING not in out
+    assert base
+
+
+def test_the_guard_never_changes_the_exit_code(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    base = committed(goal, repo, table(0, "enforce"))
+    committed(goal, repo, table(0, "advise"))
+    code_plain = goal.show()[0]
+    code, out, _ = goal.show("--base-ref", base)
+    assert code == code_plain == 0
+    assert "enforce became advise" in out
+    base = committed(goal, repo, table(0, "advise", cap=7))
+    committed(goal, repo, table(0, "enforce", cap=7))
+    assert goal.show()[0] == goal.show("--base-ref", base)[0] == 1
+
+
+def test_json_without_the_flag_says_not_changed(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    committed(goal, repo, table(1))
+    document = json.loads(goal.show("--json")[1])
+    assert document["target_changed"] is False
+    assert "target_changes" not in document
+
+
+def test_unresolvable_ref_exits_2_naming_it(goal: GoalRunner, repo: LayersRepo) -> None:
+    committed(goal, repo, table(0))
+    code, out, err = goal.show("--base-ref", "deadbeef")
+    assert code == 2
+    assert "deadbeef does not name a commit" in err
+    assert out == ""
+    code, out, _ = goal.show("--base-ref", "deadbeef", "--json")
+    assert code == 2
+    assert "deadbeef" in json.loads(out)["error"]
+
+
+def test_a_ref_starting_with_a_dash_is_not_a_git_option(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    committed(goal, repo, table(0))
+    code, _, err = goal.show("--base-ref=--all")
+    assert code == 2
+    assert "--all is not a commit" in err
+
+
+def test_a_base_without_a_goal_table_has_no_target_to_loosen(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    repo.write("pyproject.toml", PYPROJECT)
+    base = repo.commit()
+    committed(goal, repo, table(5, "advise", cap=50))
+    code, out, _ = goal.show("--base-ref", base)
+    assert code == 0
+    assert WARNING not in out
+
+
+def test_a_base_without_any_pyproject_has_no_target_to_loosen(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    (repo.root / "pyproject.toml").unlink()
+    base = repo.commit()
+    committed(goal, repo, table(5))
+    code, out, _ = goal.show("--base-ref", base)
+    assert code == 0
+    assert WARNING not in out
+
+
+def test_a_malformed_goal_table_at_the_base_exits_2(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    base = committed(goal, repo, "[tool.oo-ratchet.goal.layers]\nallow = -1\n")
+    committed(goal, repo, table(0))
+    code, _, err = goal.show("--base-ref", base)
+    assert code == 2
+    assert "allow must be an integer" in err
+
+
+def test_a_detached_head_compares_the_same(goal: GoalRunner, repo: LayersRepo) -> None:
+    base = committed(goal, repo, table(0))
+    committed(goal, repo, table(2))
+    git(repo, "checkout", "-q", "--detach")
+    _, out, _ = goal.show("--base-ref", base)
+    assert "allow rose: layers 0 -> 2" in out
+
+
+def test_a_shallow_clone_without_a_merge_base_exits_2(
+    goal: GoalRunner, repo: LayersRepo, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    committed(goal, repo, table(0))
+    git(repo, "checkout", "-q", "-b", "other")
+    committed(goal, repo, table(1))
+    git(repo, "checkout", "-q", "-")
+    committed(goal, repo, table(2))
+    clone = tmp_path_factory.mktemp("clone") / "shallow"
+    url = f"file://{repo.root}"
+    for args in (
+        ["clone", "-q", "--depth", "1", url, str(clone)],
+        ["-C", str(clone), "fetch", "-q", "--depth", "1", "origin", "other"],
+    ):
+        subprocess.run(["git", *args], check=True, capture_output=True)
+    src = clone / "src" / "app"
+    code, _, err = goal.show("--base-ref", "FETCH_HEAD", src=src)
+    assert code == 2
+    assert "no merge base" in err
+
+
+def test_goal_tables_under_a_nested_pyproject(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in ("__init__", "kernel", "service", "cli"):
+        repo.write(f"proj/src/app/{name}.py", "")
+    shutil.rmtree(repo.root / "src")
+    nested = PYPROJECT + "\n" + table(0)
+    repo.write("proj/pyproject.toml", nested)
+    repo.write("pyproject.toml", "[project]\nname = 'root'\n")
+    base = repo.commit()
+    repo.write("proj/pyproject.toml", PYPROJECT + "\n" + table(3))
+    repo.commit()
+    runner = GoalRunner(repo, capsys)
+    _, out, _ = runner.show("--base-ref", base, src=repo.root / "proj" / "src" / "app")
+    assert f"{WARNING}{base[:10]}: allow rose: layers 0 -> 3" in out
+
+
+def test_no_scratch_checkout_is_left_behind(goal: GoalRunner, repo: LayersRepo) -> None:
+    base = committed(goal, repo, table(0))
+    committed(goal, repo, table(1))
+    goal.show("--base-ref", base)
+    assert "oo-scratch" not in git(repo, "worktree", "list")

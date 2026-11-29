@@ -137,6 +137,15 @@ class TestWorkflow:
         assert "pull_request:" in text
         assert "branches: [main]" in text
 
+    def test_ci_passes_the_base_to_check_goal(self) -> None:
+        text = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        goal = next(s for s in text.split("      - ") if "make check-goal" in s)
+        assert 'make check-goal GOAL_BASE="--base-ref ${BASE}"' in goal
+        merge_base = 'BASE="$(git merge-base "origin/${BASE_REF}" HEAD)"'
+        assert merge_base in goal  # pull requests: the merge base with the target
+        assert 'BASE="HEAD~1"' in goal  # pushes to main: the parent commit
+        assert "$(GOAL_BASE)" in (ROOT / "Makefile").read_text(encoding="utf-8")
+
 
 GOAL = '\n[tool.oo-ratchet.goal.layers]\nmode = "{mode}"\nallow = 0\n'
 

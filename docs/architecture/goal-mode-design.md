@@ -1440,8 +1440,8 @@ and the version each pins, as `docs/WORKFLOW.md` requires for any change an
 adopter sees. Nothing before it changes an existing command or exit code.
 
 Goalpost guard (Unit 15). If `[tool.oo-ratchet.goal]` at the merge base loosened
-(an `allow` rose, a target was removed, an enforce mode became advise, the
-`trade-cap` rose), `goal` prints `WARNING: target changed since <sha>` and sets
+(an `allow` rose, a target was removed, an enforce mode became advise, a design
+target stopped counting a rule, the `trade-cap` rose), `goal` prints `WARNING: target changed since <sha>` and sets
 `target_changed` in JSON. It never fails the run. It exists because an agent
 that cannot reach the target could edit the target. It needs a base ref, so it
 is optional and last.

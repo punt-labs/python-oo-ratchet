@@ -277,6 +277,30 @@ failure to measure for "not met yet".
 `goal guide` prints the agent instructions for the `improve` slash command. It
 takes no arguments.
 
+### Goal Guard: `goal show --base-ref REF`
+
+An agent that cannot reach its target can edit the target. `--base-ref` makes
+that visible: `goal show` compares the goal tables at the merge base of `REF` and
+`HEAD` with the working tree, and prints
+`WARNING: target changed since <sha>: <what changed>` when an `allow` rose, a
+target was removed, an `enforce` mode became `advise`, a `design` target stopped
+counting a rule (its `rules` list shrank), or `trade-cap` rose. It
+is a warning only: exit codes are unchanged. The base is read from the nearest
+`pyproject.toml` of the source directory (the one `goal show` uses) inside a
+scratch checkout of the merge base, so a nested project in a monorepo works.
+
+```bash
+oo-ratchet goal show src/shop --base-ref origin/main
+oo-ratchet goal show src/shop --base-ref origin/main --json   # target_changed
+make check-goal GOAL_BASE="--base-ref origin/main"
+```
+
+A base with no `pyproject.toml`, or none with a goal table, has no target to
+loosen and never warns. An unresolvable `REF`, no merge base (a shallow clone),
+a `REF` starting with `-`, or an invalid goal table at the base exits 2.
+Without `--base-ref`, nothing is compared; `--json` still says
+`"target_changed": false`.
+
 ## Adopting Clean Architecture with oo-ratchet
 
 This guide takes a package from "no layer rules" to two CI gates: the

@@ -41,12 +41,19 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
+  "src/oo_ratchet/core/adapters/basegoal.py": {
+    "efferent_coupling": 5.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.333,
+    "avg_lcom": 0.333
+  },
   "src/oo_ratchet/core/adapters/checkoutselection.py": {
     "efferent_coupling": 3.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.6,
-    "avg_lcom": 0.6
+    "max_lcom": 0.533,
+    "avg_lcom": 0.533
   },
   "src/oo_ratchet/core/adapters/couplingformats.py": {
     "efferent_coupling": 2.0,
@@ -142,6 +149,13 @@
   "src/oo_ratchet/core/adapters/goalfixjson.py": {
     "efferent_coupling": 0.0,
     "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/oo_ratchet/core/adapters/goalpost.py": {
+    "efferent_coupling": 6.0,
+    "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -398,6 +412,13 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
+  "src/oo_ratchet/core/application/goalguard.py": {
+    "efferent_coupling": 1.0,
+    "public_names": 5.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
   "src/oo_ratchet/core/application/goalplanner.py": {
     "efferent_coupling": 3.0,
     "public_names": 3.0,
@@ -474,20 +495,6 @@
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
-  },
-  "src/oo_ratchet/core/application/proposalports.py": {
-    "efferent_coupling": 0.0,
-    "public_names": 2.0,
-    "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
-  },
-  "src/oo_ratchet/core/application/proposals.py": {
-    "efferent_coupling": 2.0,
-    "public_names": 3.0,
-    "circular_imports": 0.0,
-    "max_lcom": 0.333,
-    "avg_lcom": 0.333
   },
   "src/oo_ratchet/core/application/reconcile.py": {
     "efferent_coupling": 3.0,
@@ -768,13 +775,6 @@
     "circular_imports": 0.0,
     "max_lcom": 0.756,
     "avg_lcom": 0.756
-  },
-  "src/oo_ratchet/core/domain/planlimits.py": {
-    "efferent_coupling": 0.0,
-    "public_names": 3.0,
-    "circular_imports": 0.0,
-    "max_lcom": 0.333,
-    "avg_lcom": 0.333
   },
   "src/oo_ratchet/core/domain/plans.py": {
     "efferent_coupling": 0.0,

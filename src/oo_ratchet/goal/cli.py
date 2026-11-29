@@ -10,7 +10,7 @@ from itertools import takewhile
 from typing import Self
 
 from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
-from oo_ratchet.core.adapters.goalsettings import GoalSettings
+from oo_ratchet.core.adapters.goalpost import GoalPost, GuardedReport
 from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.standings import Standings
 from oo_ratchet.gate_command import (
@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 USAGE = (
     "usage: oo-ratchet goal show [SRC ...] [--namespace NS] [--json] "
-    "[--next N | --all | --cause ID]\n"
+    "[--next N | --all | --cause ID] [--base-ref REF]\n"
     "       oo-ratchet goal summary [SRC ...] [--namespace NS] --since SHA [--json]\n"
     "       oo-ratchet goal guide"
 )
@@ -45,6 +45,7 @@ SPEC = GateSpec(
         Flag("--next", Kind.COUNT, "how many fixes to list (default 3)", "N"),
         Flag("--all", Kind.SWITCH, "list every cause"),
         Flag("--cause", Kind.OPTIONAL, "status and advice for one cause", "ID"),
+        Flag("--base-ref", Kind.OPTIONAL, "warn if the goal loosened since REF", "REF"),
     ),
 )
 
@@ -85,15 +86,17 @@ class GoalRun:
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)
         self._require_directories(selection)
-        pyproject = selection.layer_settings(parse=False).path
-        spec = GoalSettings(pyproject).spec()
+        post = GoalPost(selection)
+        spec = post.spec()
         checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]
         standings = Standings(tuple(c.standing() for c in checks))
         o = self._opts
         request = FixRequest(
             o.next, o.all, o.cause, o.json, self._source_args(selection)
         )
-        return GoalAnswer(standings, spec.trade_cap, request).report()
+        guarded = post.check(self._opts.base_ref, spec)
+        answer = GoalAnswer(standings, spec.trade_cap, request).report()
+        return GuardedReport(guarded, as_json=o.json).apply(answer)
 
 
 class _GoalCommand:

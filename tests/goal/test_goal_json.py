@@ -31,7 +31,7 @@ UNMET_GOLDEN = (
     '"clears": 1, "id": "layers:edge:kernel:app.service", "modules": 1, '
     '"tier": 0, "why": "app.kernel (kernel) imports app.service, '
     'which kernel may not."}], '
-    '"targets": [{"allow": 0, "check": "layers", "count": 1, '
+    '"target_changed": false, "targets": [{"allow": 0, "check": "layers", "count": 1, '
     '"excess": 1, "met": false, "mode": "enforce"}], "trade_cap": 5, "version": 1}\n'
 )
 

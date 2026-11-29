@@ -40,6 +40,16 @@ jobs:
           make check-suppressions SUPPRESSION_BASE="--base-ref HEAD~1 --require-base --tripwire"
           make check-layers LAYERS_BASE="--base-ref HEAD~1 --require-base --tripwire"
           make check-design DESIGN_BASE="--base-ref HEAD~1"
-      - name: Goal target
-        run: make check-goal
+      - name: Goal target (warns if the target loosened; never fails for that)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            BASE="$(git merge-base "origin/${BASE_REF}" HEAD)"
+          else
+            # A push compares only its last commit with the one before it; this
+            # needs fetch-depth 0 and a parent (a root commit exits 2).
+            BASE="HEAD~1"
+          fi
+          make check-goal GOAL_BASE="--base-ref ${BASE}"
       - run: uv build

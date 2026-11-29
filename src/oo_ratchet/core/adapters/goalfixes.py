@@ -38,6 +38,11 @@ RULES = (
 )
 
 
+def _missing(module: str | None, known: frozenset[str]) -> bool:
+    """Return whether a tree that lists modules no longer lists ``module``."""
+    return module is not None and bool(known) and module not in known
+
+
 def _plural(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
@@ -227,4 +232,4 @@ class GoalAnswer:
         rings = {m: r for s in self._standings.each for m, r in s.rings.items()}
         module = Causes(rings).module_of(cause_id)
         known = frozenset().union(*(s.modules for s in self._standings.each))
-        return module if module is not None and known and module not in known else None
+        return module if _missing(module, known) else None

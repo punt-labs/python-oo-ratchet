@@ -22,6 +22,12 @@ class GoalSettings:
         self._path = path
         return self
 
+    def declared(self) -> bool:
+        """Return whether the file holds a goal table at all (it may be invalid)."""
+        if self._path is None:
+            return False
+        return bool(PyprojectConfig(self._path).table("tool", "oo-ratchet", "goal"))
+
     def spec(self) -> GoalSpec:
         """Return the validated goal; a missing table or file is an error."""
         if self._path is None:

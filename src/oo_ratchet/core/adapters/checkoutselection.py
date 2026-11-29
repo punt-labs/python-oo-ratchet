@@ -43,7 +43,7 @@ class CheckoutSelection:
         top = checkout.resolve()
         for root in self._selection.roots:
             self._require_inside(self._there(root, checkout), top, sha)
-        selection = self._aimed(checkout)
+        selection = self.aimed(checkout)
         found = selection.layer_settings(parse=False).path
         if found is None or not found.resolve().is_relative_to(top):
             msg = (
@@ -71,7 +71,8 @@ class CheckoutSelection:
             msg = f"{shown} at {sha} resolves outside its checkout; it is not scanned"
             raise CheckoutError(msg)
 
-    def _aimed(self, checkout: Path) -> SourceSelection:
+    def aimed(self, checkout: Path) -> SourceSelection:
+        """Return the selection's paths inside ``checkout``, unchecked."""
         sel = self._selection
         namespace = sel.namespace
         if namespace is None:
@@ -82,6 +83,16 @@ class CheckoutSelection:
             namespace,
             None if project is None else self._there(project, checkout),
         )
+
+    def config_path(self, checkout: Path) -> Path:
+        """Return where the project config is looked up inside ``checkout``.
+
+        The explicit project, else the selection's common ancestor, mapped into
+        the checkout. No source directory has to exist there: a namespace
+        portion added since the commit does not matter to the config.
+        """
+        sel = self._selection
+        return self._there(sel.project or sel.anchor, checkout)
 
     def _there(self, path: Path, checkout: Path) -> Path:
         inside = self._paths.relative(path)

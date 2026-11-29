@@ -358,3 +358,19 @@ class TestSelectedCheckout:
         capsys.readouterr()
         code = dispatch(["goal", "show", str(other / "src" / "app")])
         assert code == 0
+
+
+class TestNestedCheckoutWithoutPyproject:
+    """A submodule without its own pyproject belongs to the project above it."""
+
+    def test_parent_ignores_are_counted_for_a_nested_git_repo(
+        self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.write("pyproject.toml", TestProjectRoot.IGNORES + _suppressions(0))
+        repo.write("sub/src/app/__init__.py", "")
+        subprocess.run(["git", "init", "-q", str(repo.root / "sub")], check=True)
+        capsys.readouterr()
+        code = dispatch(["goal", "show", str(repo.root / "sub" / "src" / "app")])
+        out = capsys.readouterr().out
+        assert code == 1
+        assert "2 gaps remain" in out

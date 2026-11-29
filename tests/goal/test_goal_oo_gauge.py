@@ -405,6 +405,7 @@ class TestSelectedCheckout:
     def test_oo_names_files_relative_to_the_selected_checkout(
         self, scratch: Scratch, other: Scratch
     ) -> None:
+        other.target(OO)
         spec = GoalSpec.from_table({"oo": {"allow": 0}})
         [(_, gauge)] = GaugeSet(spec, SourceSelection(other.src)).gauges()
         modules = {g.module for g in gauge.gaps()}

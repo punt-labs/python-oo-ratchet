@@ -122,17 +122,25 @@ class TokenizableSources:
 
 
 class SourceRoot:
-    """The project root of the selected source, where its ignores and goal live."""
+    """The one project root of a selected source, shared by every goal gauge.
+
+    The goal table comes from the nearest ``pyproject.toml`` above the source,
+    and the root is never below it, so the count and the allowance come from
+    one project. A git checkout above that file (a nested package) widens the
+    root to the checkout, as the gates do. A nested checkout with no pyproject
+    of its own (a submodule) takes the root of the project above it.
+    """
 
     @staticmethod
     def of(selection: SourceSelection) -> Path:
-        """Return the git top level of the source, else its pyproject's directory.
-
-        The goal table is read from the nearest pyproject above the source, so
-        the count and the allowance come from one project whatever the cwd is.
-        """
-        top = GitRepo.stateless(selection.anchor).root
-        if top is not None:
-            return top
+        """Return the shallower of the source's git top level and its goal project."""
         pyproject = selection.layer_settings(parse=False).path
-        return pyproject.parent if pyproject else selection.anchor
+        candidates = [
+            c
+            for c in (
+                GitRepo.stateless(selection.anchor).root,
+                pyproject.parent if pyproject else None,
+            )
+            if c is not None
+        ]
+        return min(candidates, key=lambda c: len(c.parts), default=selection.anchor)

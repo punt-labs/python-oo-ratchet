@@ -1,0 +1,118 @@
+"""The advisor's settings: ``[tool.oo-ratchet.goal.llm]``, every key defaulted."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Self
+
+from .planlimits import DEFAULT_PROTECTED
+
+WHERE = "[tool.oo-ratchet.goal.llm]"
+EFFORTS = ("low", "medium", "high")
+DEFAULT_EXCLUDE = ("**/.env*", "**/*.pem", "**/*.key", "**/*secret*")
+_VARIABLE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+class LlmConfigError(ValueError):
+    """The ``llm`` table is wrong; the message names the key."""
+
+
+def _flag(raw: object) -> bool:
+    if not isinstance(raw, bool):
+        msg = f"{WHERE}: enabled must be true or false, not {raw!r}"
+        raise LlmConfigError(msg)
+    return raw
+
+
+def _text(name: str, raw: object) -> str:
+    if not isinstance(raw, str) or not raw.strip():
+        msg = f"{WHERE}: {name} must be a non-empty string, not {raw!r}"
+        raise LlmConfigError(msg)
+    return raw
+
+
+def _effort(raw: object) -> str:
+    if raw not in EFFORTS:
+        msg = f"{WHERE}: effort must be one of {', '.join(EFFORTS)}, not {raw!r}"
+        raise LlmConfigError(msg)
+    return str(raw)
+
+
+def _variable(raw: object) -> str:
+    if not isinstance(raw, str) or not _VARIABLE.match(raw):
+        msg = f"{WHERE}: api-key-env must be an environment variable name, not {raw!r}"
+        raise LlmConfigError(msg)
+    return raw
+
+
+def _seconds(raw: object) -> float:
+    if isinstance(raw, bool) or not isinstance(raw, int | float) or raw <= 0:
+        msg = f"{WHERE}: timeout-seconds must be more than 0, not {raw!r}"
+        raise LlmConfigError(msg)
+    return float(raw)
+
+
+def _count(name: str, raw: object) -> int:
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
+        msg = f"{WHERE}: {name} must be at least 1, not {raw!r}"
+        raise LlmConfigError(msg)
+    return raw
+
+
+def _globs(name: str, raw: object, defaults: tuple[str, ...]) -> tuple[str, ...]:
+    """Return ``defaults`` plus the configured globs: a setting only adds."""
+    if not isinstance(raw, list) or not all(isinstance(g, str) for g in raw):
+        msg = f"{WHERE}: {name} must be a list of strings, not {raw!r}"
+        raise LlmConfigError(msg)
+    return defaults + tuple(g for g in raw if g not in defaults)
+
+
+@dataclass(frozen=True, slots=True)
+class LlmSpec:
+    """How the advisor may run; ``enabled = false`` forbids every model call.
+
+    The base URL is not here on purpose: a repository file must not choose
+    where the key and the source are sent (ruling R14).
+    """
+
+    enabled: bool = True
+    model: str | None = None
+    effort: str | None = None
+    api_key_env: str = "OPENAI_API_KEY"
+    timeout_seconds: float = 60.0
+    max_prompt_bytes: int = 60000
+    max_reply_bytes: int = 1048576
+    max_steps: int = 12
+    attempts: int = 2
+    exclude: tuple[str, ...] = field(default=DEFAULT_EXCLUDE)
+    protected: tuple[str, ...] = field(default=DEFAULT_PROTECTED)
+
+    @classmethod
+    def from_table(cls, table: object) -> Self:
+        """Validate a parsed ``[tool.oo-ratchet.goal.llm]`` table."""
+        if not isinstance(table, dict):
+            msg = f"{WHERE} must be a table, not {table!r}"
+            raise LlmConfigError(msg)
+        unknown = set(table) - set(_READERS)
+        for name in sorted(unknown):
+            msg = f"{WHERE}: unknown key {name!r}"
+            raise LlmConfigError(msg)
+        values = {_FIELDS[k]: _READERS[k](v) for k, v in table.items()}
+        return cls(**values)
+
+
+_READERS = {
+    "enabled": _flag,
+    "model": lambda raw: _text("model", raw),
+    "effort": _effort,
+    "api-key-env": _variable,
+    "timeout-seconds": _seconds,
+    "max-prompt-bytes": lambda raw: _count("max-prompt-bytes", raw),
+    "max-reply-bytes": lambda raw: _count("max-reply-bytes", raw),
+    "max-steps": lambda raw: _count("max-steps", raw),
+    "attempts": lambda raw: _count("attempts", raw),
+    "exclude": lambda raw: _globs("exclude", raw, DEFAULT_EXCLUDE),
+    "protected": lambda raw: _globs("protected", raw, DEFAULT_PROTECTED),
+}
+_FIELDS = {name: name.replace("-", "_") for name in _READERS}

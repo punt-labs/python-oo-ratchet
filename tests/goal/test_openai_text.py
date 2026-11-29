@@ -20,6 +20,7 @@ from oo_ratchet.core.adapters.openaitext import (
     MODEL_TIERS,
     ModelChoice,
     ModelProfile,
+    OpenAiSettings,
     OpenAiText,
 )
 from oo_ratchet.core.domain.modelerror import ModelError
@@ -72,11 +73,10 @@ def make(
     fake = client or FakeClient()
     factory = Factory(fake)
     environment = {"OPENAI_API_KEY": KEY} if env is None else env
+    profiles = kwargs.pop("profiles", {})
+    settings = OpenAiSettings(model=kwargs.pop("model", "gpt-x"), **kwargs)
     text = OpenAiText(
-        model=kwargs.pop("model", "gpt-x"),
-        env=environment,
-        client_factory=factory,
-        **kwargs,
+        settings, env=environment, client_factory=factory, profiles=profiles
     )
     return text, fake, factory
 
@@ -218,7 +218,7 @@ def test_base_url_comes_only_from_the_llm_variable() -> None:
 
 def test_real_client_is_built_with_that_url_and_no_network() -> None:
     env = {"OPENAI_API_KEY": KEY, "OO_RATCHET_LLM_BASE_URL": "http://127.0.0.1:9/v1"}
-    text = OpenAiText(model="gpt-x", env=env, timeout_seconds=3.0)
+    text = OpenAiText(OpenAiSettings("gpt-x", timeout_seconds=3.0), env=env)
     assert repr(text) == "OpenAiText(model='gpt-x')"
 
 

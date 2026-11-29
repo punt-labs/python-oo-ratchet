@@ -155,6 +155,16 @@ def _build_client(key: str, base_url: str, timeout: float) -> _Client:
     return cast("_Client", client)
 
 
+@dataclass(frozen=True)
+class OpenAiSettings:
+    """What the repository's ``llm`` settings give one ``OpenAiText``."""
+
+    model: str | None = None
+    api_key_env: str = DEFAULT_KEY_VARIABLE
+    timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
+    max_reply_bytes: int = DEFAULT_MAX_REPLY_BYTES
+
+
 class OpenAiText:
     """A ``TextModel`` over ``client.responses.create``."""
 
@@ -166,24 +176,21 @@ class OpenAiText:
 
     def __new__(
         cls,
+        settings: OpenAiSettings = OpenAiSettings(),
         *,
-        model: str | None = None,
         env: Mapping[str, str] | None = None,
-        api_key_env: str = DEFAULT_KEY_VARIABLE,
         client_factory: ClientFactory = _build_client,
-        timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
-        max_reply_bytes: int = DEFAULT_MAX_REPLY_BYTES,
         profiles: Mapping[str, ModelProfile] = PROFILES,
     ) -> Self:
         environment = os.environ if env is None else env
         self = super().__new__(cls)
-        self._model = ModelChoice(model).resolve(environment)
+        self._model = ModelChoice(settings.model).resolve(environment)
         self._profile = ModelProfile.lookup(self._model, profiles)
-        self._timeout = timeout_seconds
-        self._max_reply_bytes = max_reply_bytes
-        key = cls._read_key(environment, api_key_env)
+        self._timeout = settings.timeout_seconds
+        self._max_reply_bytes = settings.max_reply_bytes
+        key = cls._read_key(environment, settings.api_key_env)
         base_url = environment.get(BASE_URL_VARIABLE) or DEFAULT_BASE_URL
-        self._client = client_factory(key.reveal(), base_url, timeout_seconds)
+        self._client = client_factory(key.reveal(), base_url, self._timeout)
         return self
 
     @staticmethod

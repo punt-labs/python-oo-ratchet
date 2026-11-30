@@ -107,7 +107,9 @@ if command -v claude >/dev/null 2>&1; then
   }
   trap cleanup_https_rewrite EXIT INT TERM
 
-  if ! ssh -n -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=5 -T git@github.com 2>&1 | grep -q "successfully authenticated"; then
+  # Strict: an installer must not add a host key to known_hosts on first sight.
+  # An unknown GitHub host fails the probe and takes the HTTPS fallback below.
+  if ! ssh -n -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=5 -T git@github.com 2>&1 | grep -q "successfully authenticated"; then
     if ! git config --global --get url."https://github.com/".insteadOf >/dev/null 2>&1; then
       warn "SSH auth to GitHub unavailable, using HTTPS fallback"
       git config --global url."https://github.com/".insteadOf "git@github.com:"

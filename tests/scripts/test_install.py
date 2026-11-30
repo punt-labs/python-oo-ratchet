@@ -57,7 +57,7 @@ def _run(tmp_path: Path, *, uv_install_ok: bool = True, doctor_rc: int = 0) -> R
         '  "plugin list") echo "oo-ratchet@punt-labs" ;;\n'
         "esac",
     )
-    _stub(bin_dir / "ssh", "exit 1")
+    _stub(bin_dir / "ssh", f'echo "ssh $*" >> "{log}"\nexit 1')
     _stub(
         bin_dir / "python3",
         'case "$2" in\n  *major*) echo 3 ;;\n  *minor*) echo 13 ;;\nesac',
@@ -143,6 +143,19 @@ def test_a_failed_cli_install_stops_the_script(tmp_path: Path) -> None:
     assert run.done.returncode != 0
     assert "Failed to install" in run.done.stdout + run.done.stderr
     assert not any(call.startswith("claude plugin install") for call in run.calls)
+
+
+def test_the_ssh_probe_never_trusts_a_new_host_key(tmp_path: Path) -> None:
+    """An installer must not write GitHub's key into known_hosts on first sight.
+
+    With strict checking an unknown host fails the probe, and the script takes
+    the HTTPS fallback instead.
+    """
+    probes = [c for c in _run(tmp_path).calls if c.startswith("ssh ")]
+    assert probes
+    for probe in probes:
+        assert "StrictHostKeyChecking=yes" in probe
+        assert "accept-new" not in probe
 
 
 def test_the_https_fallback_for_ssh_is_removed_when_the_script_ends(

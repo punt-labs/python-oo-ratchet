@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:1489e314d1fb7f71304e7ae847515ae77361abfd6cd563d02c9db18bbae60b2e",
+  "claims": [
+    {
+      "id": "claim_47ab5fa50d534f049c59937f1d1bc9c1",
+      "statement": "The oo, coupling, suppressions and layers gates keep their baseline and audit files at the repository root, and design and goal keep none.",
+      "evidence": [
+        {
+          "resource": "repo://CLAUDE.md",
+          "version": "repo-file-v1:sha256:1ebcb6200c4319d9483842d0b9a0f633947adcc31c7bde341561be508730e00f"
+        },
+        {
+          "resource": "repo://Makefile",
+          "version": "repo-file-v1:sha256:b87f67210ccba4dbae8b2c684b827d91864835e0693286f91c006e50bfd5ee92"
+        }
+      ]
+    },
+    {
+      "id": "claim_d6152523f620493081689a59eb0ec5b5",
+      "statement": "The baseline and audit file names and formats are a compatibility contract with adopter repositories that switched over without rebaselining, and changing them requires a release note naming each adopter.",
+      "evidence": [
+        {
+          "resource": "repo://CLAUDE.md",
+          "version": "repo-file-v1:sha256:1ebcb6200c4319d9483842d0b9a0f633947adcc31c7bde341561be508730e00f"
+        },
+        {
+          "resource": "repo://docs/WORKFLOW.md",
+          "version": "repo-file-v1:sha256:b875e9f5936c5a158d35a7446e88b4d17ba094cf622bc256a3a830bc0db5b5fb"
+        }
+      ]
+    },
+    {
+      "id": "claim_ef45acf67cc245838585a9a8ac60dd67",
+      "statement": "Audit files append one JSON object per write with fields including ts, commit, source, files_scored, files_improved, files_regressed, verdict, reason, deltas, removed, improved and backfilled.",
+      "evidence": [
+        {
+          "resource": "repo://docs/REFERENCE.md#L259-L275",
+          "version": "repo-lines-v1:sha256:d03f9d969909453931bf2cf09b833cc3e3763934cd9651568bfc58c8a5c33910:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3MDg2OWU1MWNkMWFiNzA1YTBmMjllNzg0ZWM0OWEyNWNkYjE2OWZkYjM2YjI3NDgxMTllZmUyMjIwMjU5NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4ZGZlZDI2YTNiMjBhMTJkYWNkMjUxNDRhOTYzODZhZjMyNzc3M2Y0OWM3MWVhZTg4ODFkMDk3MjIwNDZiNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4MDkxOGFjNjQzMDcwNDAzMDA0MzI3OGFiYjE2NzAwMWM2ODM0M2ZjNWEzYWRmN2Y4MmI2MTY5NTI5Yjg0YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2NDBjOTYxNjg2ODUyYWVmZjE3ZTcyMDViZGUwODBlODBiYTIxNmI2NjQ2ZjU1NGYxYjdhYzcyMmU4YTgzYzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2dc107a936d1446a8f156a0e0f015ea3",
+      "statement": "make check runs lint, type, test, check-oo, check-coupling, check-suppressions, check-layers, check-design and check-goal, and the base comparison is set through OO_BASE, COUPLING_BASE, SUPPRESSION_BASE, LAYERS_BASE, DESIGN_BASE and GOAL_BASE.",
+      "evidence": [
+        {
+          "resource": "repo://Makefile",
+          "version": "repo-file-v1:sha256:b87f67210ccba4dbae8b2c684b827d91864835e0693286f91c006e50bfd5ee92"
+        }
+      ]
+    },
+    {
+      "id": "claim_2b8fed72897b46ce80244e1d102244b3",
+      "statement": "On pull requests CI runs the gates against the merge base with --base-ref and --require-base, adding --allow-no-improvement to the OO gate for release and post-release branches.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L18-L34",
+          "version": "repo-lines-v1:sha256:ffae462ef5a077f9881bcaeefdebe630b42c03485ab6826700fd16e29c569807:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMjk1Nzc0ZWYxNGU4ZWRkM2NjZTE0NmRmZmEwYjZhY2VhNjhkMmE1ZWE3ZmVlNjkyMThkMzdjNTg3NGY5NzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NWVkOGQyZmFiNTMxNzQxY2E3YThiMGEzYjJjOTIyODMwMmNmMzRiYWI3ODg2YTlhY2ZhMGJmYzJhN2MwOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmODQ3YmNjZTMyYTE3MGM5MjY4YWQ1YTRjNGJhZGVmY2UwOTViOWRmMGY4NGUxYjJiNmU1M2YxNzQxNWY0ODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5OTVlYWJkZDUwZGM2NTBiNGE2MDE1MzIzODQzODMwNjBjYmIxMzVlMjNiNjFlYzc5YzA5OTYyMzhkOTg2YjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_26e3d478585849f08bc4b816d42bc5b7",
+      "statement": "On pushes to main CI runs the gates against HEAD~1 with --require-base and --tripwire, with --allow-no-improvement on the OO gate.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L35-L42",
+          "version": "repo-lines-v1:sha256:b58e54a694d818ff42ebc2ec51461a364edb0b4480eca53bf05c153ffaf8a395:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY1YWZjN2EzOWIwMzA0NzU5NDE3ZDhjNzY1ZTZjNDA5NzU4MjdmMzBiODdmYzgyMmMyZWYyMGU3NjJlZTQyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQ2MDlmNTE3MTQyNGNlZjkwYTMwN2I3YjJiZGZlMGJiZDViNWI5Mjc3YWIwYWM5ZjM0YzIzNGQ3M2UyOGVmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTcxOGY5MzUzNTk3M2Y2NmQ4YmIyNWNjNjlkNjdiYzczMGNhNmQ0OThhOTdmYjUwNGI3Nzg2ZTRlZjBlNzI0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I2MzUwZWZiZjAzNTRiNDYxYjMxYjk5MDcwMmU2OGUzMmM5N2IyOTg2YzlhMjhjMzgzMDY1ZWI3YmQ3NGM2MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_671f76280d894c6c8806ddb0fe5f5150",
+      "statement": "CI runs make check-goal with a base ref after the gates, and the goal step warns when the target loosened without failing for that.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L43-L54",
+          "version": "repo-lines-v1:sha256:ad1688c4ec3893c57d3456b066502fb98521431dc7f84dfe514e5b025400e6b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiNThjYjI1ZjAwNjhkYjIyMTk5NzJhZmJjZGFkY2RkNjZkYTQxMWI5NzViYjFiYzA1NzdjY2E3OTIxYTY3ZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMjRjN2U3NGQ0MDAwOWE4MjVlMjUzMzY2ODE1YmQ3ZDFmNDllNWU5NTkwMDU0MmRjOTZlNDRhNWNkOGIyNWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjZTlhZjU0N2I4YjgyMTI1ODk1NzI1MDgxNGFmZGIyYTM4Y2Y3ZjJkMjAyNjJmMjViY2E2YTc1YzA0YmIyYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiYTE5MWRlOGNmNDY1NTNhOTZkNjdmZTY0OTgxNzQ3ODFiOWYxYzA2ZTEwY2MzYjY1MjM2ZDZkMWE5MjBlYjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_32627b6d00b447b297f3c4673b7dbee7",
+      "statement": "The release workflow runs on v* tags, refuses a tag that does not match the pyproject version, builds and checks the package, publishes to TestPyPI, verifies and installs the TestPyPI wheel, then publishes to PyPI.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/release.yml",
+          "version": "repo-file-v1:sha256:d17c8c2ba4450d9feff4b6c19a15ae99459c54c398e254ce1e7fa167baac9af1"
+        }
+      ]
+    },
+    {
+      "id": "claim_443cfac3ce2b4fa6bbbc1f877e14ff73",
+      "statement": "A release is a pull request on a release/vX.Y.Z branch that bumps the version in pyproject.toml and plugin.json and moves the changelog entries, followed by pushing the vX.Y.Z tag.",
+      "evidence": [
+        {
+          "resource": "repo://CLAUDE.md",
+          "version": "repo-file-v1:sha256:1ebcb6200c4319d9483842d0b9a0f633947adcc31c7bde341561be508730e00f"
+        },
+        {
+          "resource": "repo://docs/WORKFLOW.md",
+          "version": "repo-file-v1:sha256:b875e9f5936c5a158d35a7446e88b4d17ba094cf622bc256a3a830bc0db5b5fb"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T11:54:27.898Z"
+  }
+}

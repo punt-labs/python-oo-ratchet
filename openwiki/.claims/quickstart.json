@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:27e720660526262e59d3e44fdb04cac255debbdbb0ecc7bcfea1824b93e8da03",
+  "claims": [
+    {
+      "id": "claim_f5f97a78d6ce4cfb90a5abf02a397e7c",
+      "statement": "The punt-oo-ratchet package at version 0.7.0 requires Python 3.13 or newer and installs the oo-ratchet command from oo_ratchet.__main__:main.",
+      "evidence": [
+        {
+          "resource": "repo://pyproject.toml#L1-L21",
+          "version": "repo-lines-v1:sha256:74cbf384f6391b246bdedf423450bb656a43ba761fb3cc05cf17f88dd7e2c08a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMmE4MWMzODM2ZWRlZjJkMGJhMTFkMjM1M2ZiNmRhYmM3NzcxNTBhN2NhODNlYTBkOWU5YTcwMzEzZmVhYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxZTRlZGRlNGFmNmFkOWE3MmZiNDg1ZGIyNzkyNmQ0MDFkODI4MDYwMjk3NzE0NzQ2NTM1MmE0MmRlYTJlNjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f6ed9eb7d8154c2990fb4e5d9a108e89",
+      "statement": "The oo-ratchet command dispatches to the gates oo, coupling, suppressions, design, layers and goal through the GATES table.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/gates.py#L14-L21",
+          "version": "repo-lines-v1:sha256:4430368812d3b2836d60cb2593d3189f8915d09e386322a18af2ab4593279e5b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFhNjBkZGNkMWQyNmJkOGY2YjhjZTI0OGMxNzY3ZDU2NzNiZWUyYTc5YzFjZWE1Nzc5NThkNDM1ZGRhODE5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTRiM2VlOGRkYTkyNmFhMmNlMGQyMjM0NjA5ZjY2MGIxZGUwNGFlZDcxMGU2OTk5ODI1MTljNDVlYzNiYmQ2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f0b2619a1d704c4b9c38851c82accc0c",
+      "statement": "make check runs lint, type, test and the six gate targets, and the Makefile defines update targets for oo, coupling, suppressions and layers.",
+      "evidence": [
+        {
+          "resource": "repo://Makefile",
+          "version": "repo-file-v1:sha256:b87f67210ccba4dbae8b2c684b827d91864835e0693286f91c006e50bfd5ee92"
+        }
+      ]
+    },
+    {
+      "id": "claim_0366014187cd47749a366cdbea92918d",
+      "statement": "New code must meet the eight OO targets: encapsulation at least 1.0, average parameters at most 4, maximum complexity at most 10, average complexity at most 5, at most 400 code lines, no explicit __init__ on non-dataclass classes, no public self attribute assignments and a future annotations import.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/oo/thresholds.py#L21-L33",
+          "version": "repo-lines-v1:sha256:ddee5d33337e438b1fc73a84a90ffd01b1dc957f75608c9d1c3c4eed8fb5c5cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiZGYyY2FjYzUxM2M1MWI5MjE3YWM0ZTBjNjkxZWIwN2IyYWQ0ZGU5YTkzNTg5Y2QwNWU5OTcwZDBlNmJhZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkYjNhMTY0NGVlNDc2Njc4YWFiYTdmNDU1ZTI4YjhlMDUyYmYzMjI0MjI4N2M2MWQ1YTY1NDVkNDFhNjYxYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_505d083b90cd4791a40559521f6cd958",
+      "statement": "The suppressions gate counts the categories noqa, type_ignore, pylint_disable, pyright_ignore, file_level and per_file_ignores.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L11-L31",
+          "version": "repo-lines-v1:sha256:99e7c01802989ab05358ac2e18c8327cd850a8032ecf2eac6c41e4c52ea94a18:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNDZmNTY2ODFlODY5YTNiMDk3OTQwNDNjNGIzZWRiMjgwMTJiNzA2NDMzOWNlNWRhY2ZhODE2NWMyZWQ2MjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1Y2IxNDE3OTgxNzhkYWZkOWU0OTYyNTQxMTI2YmEyMjMyMjYxNDlkZDJlZDUxNTc1YWE5ZGE5NGI0ZDNjNTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2MmVhNjIxZjQ5ZDlkMmNkMzc5ODczMGUzM2NiYmYxYmEwMDEzMjBmNmZiMTUwNmRmNWZiNDFhY2NlZTM0OTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1YWFmNWEzN2E3MTg3YjY1NzY3MzE0ZmQzMzMyN2MzMTk1NDc1YTI5ZWRiMzk5NmI0ZTM3OWU1OTIxZmQyZjUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T11:54:27.898Z"
+  }
+}

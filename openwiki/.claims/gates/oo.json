@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a045b8be43b28d95f1700ca43891651dc16d303088de8949bc0ffe0ac534b4b6",
+  "claims": [
+    {
+      "id": "claim_e7b8475138ea4e678adea3d04006f5ec",
+      "statement": "The oo gate tracks eight metrics: encapsulation_ratio >= 1.0, avg_params <= 4.0, max_complexity <= 10, avg_complexity <= 5.0, module_size <= 400, init_violations == 0, public_attr_violations == 0 and future_annotations == 1, with module_size, avg_params and avg_complexity as ceilings.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/oo/thresholds.py#L21-L33",
+          "version": "repo-lines-v1:sha256:ddee5d33337e438b1fc73a84a90ffd01b1dc957f75608c9d1c3c4eed8fb5c5cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiZGYyY2FjYzUxM2M1MWI5MjE3YWM0ZTBjNjkxZWIwN2IyYWQ0ZGU5YTkzNTg5Y2QwNWU5OTcwZDBlNmJhZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkYjNhMTY0NGVlNDc2Njc4YWFiYTdmNDU1ZTI4YjhlMDUyYmYzMjI0MjI4N2M2MWQ1YTY1NDVkNDFhNjYxYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c1122f921f845749bd21e6d2826e4b4",
+      "statement": "A ceiling metric ranks by max(value, target), so growth under the target is neither a regression nor an improvement.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/oo/thresholds.py#L1-L15",
+          "version": "repo-lines-v1:sha256:eeafd9779f65f692b76893a49c0f181ecbd0cba8b57f043b634fd31b6d023e64:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYzg4YTZkN2IzMmNiOGM0MjdmNTk0ZmVmZWNjOWVmMGI3ZmNkMGY5ZDE3MThkNjNiNjdiYWI3ODE1NTRiNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1YjZlODcwNmI0MzA0N2YyYTZkYjY3ZjEzMjYzODU5NTYwNGU2N2YzNjk2Njg3NmNlMDE1OGYwMDUzZTZiZDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2417fb0441974e2097ff870a1db1b6c1",
+      "statement": "GatePolicy carries must_improve, absolute_targets, lock_rows, in_tree_only, detailed_refusals and per-path targets, and the oo gate builds its policy from OO_METRICS.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/application/policy.py#L16-L42",
+          "version": "repo-lines-v1:sha256:a4b36c2c7e22a8374e15e11feaf9ddadb1070b3e467eaf01e495efedcae27c6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlM2ZiMWU1OGZiYzkwNDc5NGQ1MDczMTRmYTkxYzlmMmYxOThjODhkM2ZmMzk1ZTAwODI4OTAxYzM3ZGM5MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMzE1ZDRkYWQ0YzAxNTUzMzE5MmRkZWNiNzU1NjM4OGRjMGQyMjQ2N2I2OWY1MDYzNDk3YzkyODRjMDIxZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4Yzk5NTYxZjZhNTQ5MTY5ZWE4Yjk1OWMzODlhZDFkZmFlNDg2YmVlMGUzMjczMTczZjcyZTA2OTJkMDkzYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlMGY2ZTIxODg2ZGUyNDMzYjdmMjJlYjhhNGJhMzA3YjMzNTlkNzM1YmUyYTU2NDMzYjM5MzcxMDQ5ZGRmMDkifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/oo/cli.py#L18-L18",
+          "version": "repo-lines-v1:sha256:781f36252961871575b6cf1a95d79db1b4c3e2af8ec2540bc154ce486aa9f67e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzgxZjM2MjUyOTYxODcxNTc1YjZjZjFhOTVkNzlkYjFiNGMzZTJhZjhlYzI1NDBiYzE1NGNlNDg2YWE5ZjY3ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzgxZjM2MjUyOTYxODcxNTc1YjZjZjFhOTVkNzlkYjFiNGMzZTJhZjhlYzI1NDBiYzE1NGNlNDg2YWE5ZjY3ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDE5NjYxZTc5NWRmYTI0N2Q2Y2IzODAyYjJiNzBmNjE3ZGYyMzc0OTM0NDQ3ZDYyOGUzMzQ5Zjc2YWNjNmJkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDk2NDc2YzNiOTczMjRiNzZhNGU1ZDExN2NjMmIyOTQ5ZDA5N2U0OTEzYTMzNTRkMWUxYWY4ZjBhZjBiZjkwMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_edf391dba7b941d9a19052d061641a3d",
+      "statement": "The oo command accepts exactly one of --check, --update, --reconcile, --rebaseline, --threshold, --audit-completeness, --relax, --rebaseline-files, --log or --json, and --allow-no-improvement waives only the must-improve requirement.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/oo/cli.py#L20-L65",
+          "version": "repo-lines-v1:sha256:b8951276b6120cbc66bcb75fc4078bfec87316bae8153f1b5a98c56f9afa1596:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZTg0ODZiOGExNjhlYWU5OTIxMjRkYjk3OWVkYzg5ODNhMDQ2MTc1ZGMwMmU1NGYxZmRjZWM2NjIwYzI0NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxYmMxZjVjM2U5NDMxZTc5MGUzNDI2NGI2MGEyMTVmMzU1OTljODQ0ZGQzYWZmMDQzMDgyNWFiZjVlOTQzZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmMWY2ZjlhZmFhMjcxOGFhMjBjYWZjNWY1YTNmMjU5NzE1MmYwMmQ1M2M4NGYzY2FmODRlZjA2YjdhOTJmOWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f35e38b3661a4b338e1b9be2486d9c04",
+      "statement": "A scoped bless of named files refuses a file only when a metric is both over its cap and regressed, and says so as metric=value fails target (over cap and regressed).",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/application/oowaive.py#L15-L40",
+          "version": "repo-lines-v1:sha256:687f64b5ec171f9e6ee0d89371b20eb61270c1986e8212125590a0a3f688e32a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZDQ1OWQ3NDc2YmQzZWJhNWNjNDJiNmNlMGMzZjQwNTc5Mjg2MzNlYmFkZjdmYjUxNzdmYTE5NWJmMmYyNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyZTIxNzA5NDA2ZGZlMGZmMmFmMWVhYzg5NjU0OGRmZTIzNzY4Y2I4NTJmNWM3Mjg1ODNhYTI2MTMyNWNiNjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2345856d276440199f012a07c6744ebb",
+      "statement": "OO --check compares touched files with the merge-base baseline, passes when every touched file already meets all targets with no regression, and --update, --relax, --rebaseline-files and --rebaseline have distinct write contracts, all refusing under GITHUB_ACTIONS without --allow-ci-write.",
+      "evidence": [
+        {
+          "resource": "repo://docs/REFERENCE.md#L156-L192",
+          "version": "repo-lines-v1:sha256:52990521eb5b5f03ec94b65520c5e74a61f1d381abddda7736731cd9fa6cf806:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MDYwYzA2ZWQ5YWY0ZWU2MTkwZTBhZmMyZWUwMGMxZTBlODlhYzZhZmNjMDk0MGRhMzQ1MjNjMTg5YTU1NTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNmFmYjRjN2JmOGIxNDU3NmM2NmZlMWRiZmNjOTcyMDhjMGUxYmU2MTc3YmU5ZDIyOTYxYWZhN2RmZGRiYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1M2FhMzNiZTJjNzMwYTRiN2E4ODUyMDY4OTdkMmFlMmZiYjMyMzM0ZTE3NzkxNjQ3M2FiMjJjMDJhNmJkYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmZWRlYzNmZGFjNGNjMDQ2NzIwZjc2OGE4YjFiYTA3ZjYyYTE1ZTk1OTdlODczNzNiZjg4ZjBjZGExYThjNjUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T10:53:43.594Z"
+  }
+}

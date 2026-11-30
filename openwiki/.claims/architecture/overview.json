@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:fe4f87824f019268b8faa51f056e2f23cb51b78a8e08720d10dcdc98e11aef35",
+  "claims": [
+    {
+      "id": "claim_a3e286fe379545aba873902ed755e2d1",
+      "statement": "GATES in src/oo_ratchet/gates.py maps six names (oo, coupling, suppressions, design, layers, goal) to six gate main functions.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/gates.py#L14-L21",
+          "version": "repo-lines-v1:sha256:4430368812d3b2836d60cb2593d3189f8915d09e386322a18af2ab4593279e5b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFhNjBkZGNkMWQyNmJkOGY2YjhjZTI0OGMxNzY3ZDU2NzNiZWUyYTc5YzFjZWE1Nzc5NThkNDM1ZGRhODE5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTRiM2VlOGRkYTkyNmFhMmNlMGQyMjM0NjA5ZjY2MGIxZGUwNGFlZDcxMGU2OTk5ODI1MTljNDVlYzNiYmQ2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_367377d9e0d44e1fa870d89adf8fa59a",
+      "statement": "The oo, coupling, suppressions, layers and goal cli modules build a GateCommand; the design cli module does not.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/gate_command.py#L42-L57",
+          "version": "repo-lines-v1:sha256:0288a720fb42ad630263c9c9864b1a3489d90cc325ef62af40e3111e48037897:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzODc2MTJlNjQ0N2ZmZWY3NmNkNWRmZjVmMWJiN2MxYmIxZjEzZWIwNjJiZWY2ZGE4ZjVmMTZhNmMzODU5ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYWIwOTBiY2QxNjIwZmE2MmVhZWUxNTdhNzRmY2E2MzVhYTI5ZTEyY2JmZmQ2MThiNTc5MmQ4N2JjMDNhM2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlMTAyYTE5YmE2NTQwZmFhMjNhMTQ4NTZkYmM0MTMyZTQ5MjFkYjA4OWM1NjA5NThjZGQ2ZDlkYTAwZjkyODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlOTVhMGY5NzAxYzg5MzRlZTZkOTljOTYyN2Y3YTVjNzM5OGUxOGRhMGFhOWFjNjU0NThkMzc4ZjVkZTEzYjMifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/goal/cli.py",
+          "version": "repo-file-v1:sha256:485a6f71538c560abd1fd1d7595be66beb46f99b91b4327be31ce7d0ac46bc47"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/oo/cli.py",
+          "version": "repo-file-v1:sha256:497623eadbd4184a551a5d1e0a206abca51378c9e346ebe9febbc44ad02d084c"
+        }
+      ]
+    },
+    {
+      "id": "claim_d1db4feee85e472884e355679b245dfc",
+      "statement": "A StateError raised while a gate runs becomes a FAIL line and exit code 1, and a ModeError exits 2.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/gate_command.py#L59-L87",
+          "version": "repo-lines-v1:sha256:66884a428ce7805e32fac0c70b9362969aa0b3e56990f78caf74e9ad433c05ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNTYxNDk4OTJjMTM4ZGRkZDcxMDc0YmI2ZDg3M2UxY2MwNzIyYzdmZGM5NzU2NmQ2OWQ1OWRlODdmZjIxMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MmNkYTA4ZTNhYTYyYzVjZjA2Nzc0OGNiNzk0ZjM0NzY5MTViZDRiMmUwMzBjZTg5OWQ2NDJiYjE2ZTU4NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4Y2M2OGQ2NjQ2OTExYjA1YzBjNTIyODEzYmM0NzU0YjNhNDE2MGQ3OTA4MWUxMjZhYjhlZTA0ZjE0MDhhN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c598ea1b0e3040ef947d24cc00c79c13",
+      "statement": "The package declares a fixed four-ring layer table (entry, adapters, application, domain) in pyproject.toml, and only the layers goal target is enforced, with an allowance of 0.",
+      "evidence": [
+        {
+          "resource": "repo://pyproject.toml#L113-L211",
+          "version": "repo-lines-v1:sha256:10f25f191f251bdd9f1e042746c4e0e0e94576673ee3a1092bbb0dd30ab96006:eyJzZWxlY3RlZExpbmVDb3VudCI6OTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2MzQ3NzdjZjdhYTUzYzNlMWIxZGM2ZmM2OWViZDQ0NjBhMjIwNWFlODZiNWYxYzc5ZTE4Y2FjZDA3NjY4YjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NDE2ZTA5Zjc4YmEzMTZjMDMyNTY4MjEzYjg1NWVlNzU2ZTQxNTY1ZDkxOGYwOTUxOWM4MWZkNjIwZjQwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyOTdhYTcyNmNjYjNhNGMyMDdiZGMwNTJlMzJlYjFjYmVhZGNlYmY3MjUyYjc0MDBjYTY4NDc1ZTI3YzE1ZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0NjYzNGM3Y2U5MGUxMzJlMThlNmM1MjA1NzIzOWM4MThlMWRkYWIzOGYwZDQxMjdlZTlmMTg5NTk2MmQ5YTIifQ"
+        },
+        {
+          "resource": "repo://pyproject.toml#L217-L238",
+          "version": "repo-lines-v1:sha256:9bc823294ceabdf1d63410934bf82034283ceb11af9d7d78e5e62af76c7df5c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NTc2NTQ4ZDY4YzU1OWM2NTBkODk5MmMzZWExNTEyZjMwMWE0ZGI3Mjk5OTRkZWZlZWM4NDg0NjU1ODhjZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYzg5MWZjYTM5MDEzZmNmMjk5MzAwYzM1NjIyN2FkMWM2YzliNjIzODgzNzk2OTk5NzI3MWI3NjliMTc4ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczYTcwNmIwZmQyM2ZkMzgwYTUyZjgzY2UxMWMyMjYxNThiNmM1OGRjOGRmMmQzYThjM2Q4ODQzYjk5ZmM2NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T10:53:43.594Z"
+  }
+}

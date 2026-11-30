@@ -1,0 +1,108 @@
+---
+type: "Reference"
+title: "The goal advisor"
+openwiki_generated: true
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-30T10:53:43.594Z
+sources:
+  - id: openwiki-source-43b6dd85113798e83cc299c0
+    resource: repo://docs/CONFIGURING.md
+  - id: openwiki-source-6a9b8db214d2d49530cdc118
+    resource: repo://src/oo_ratchet/core/adapters/openaitext.py
+  - id: openwiki-source-5b2d47d03157214643d3b9c3
+    resource: repo://src/oo_ratchet/core/adapters/scannedfiles.py
+  - id: openwiki-source-a3088d239a6c87530e5dfc71
+    resource: repo://src/oo_ratchet/core/application/modelplanner.py
+  - id: openwiki-source-c88742516914338dce55608b
+    resource: repo://src/oo_ratchet/core/application/nextsteps.py
+  - id: openwiki-source-c7bde05ed50e3cf1d923dbad
+    resource: repo://src/oo_ratchet/core/application/prompts.py
+  - id: openwiki-source-58b9c2f5b27909287919a83c
+    resource: repo://src/oo_ratchet/core/application/proposals.py
+  - id: openwiki-source-d6a5a0a24bc28561f1851c9c
+    resource: repo://src/oo_ratchet/core/application/survey.py
+  - id: openwiki-source-39f2a05fcbb3a163737d97a8
+    resource: repo://src/oo_ratchet/core/application/surveyprompt.py
+  - id: openwiki-source-3efd91f17b13de4528c978a4
+    resource: repo://src/oo_ratchet/core/domain/llmspec.py
+  - id: openwiki-source-2745663d14b318ab6e1a881b
+    resource: repo://src/oo_ratchet/core/domain/planlimits.py
+  - id: openwiki-source-e84fac68affcf3f0f4209dbb
+    resource: repo://src/oo_ratchet/goal/flows.py
+  - id: openwiki-source-71e7ef8de225540a04ed08d4
+    resource: repo://src/oo_ratchet/goal/proposerun.py
+generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+---
+
+# The goal advisor
+
+`oo-ratchet goal propose <src>` asks a language model what to do next. It is the only command that can send source code to a model, and it writes no file. This page covers the two flows, the ports and adapter, the checks on the model's reply, the consent rules and the tests.
+
+Related pages: [Goal mode](goal-mode.md). The user-facing description is in `docs/CONFIGURING.md`, section "Goal Advisor: `goal propose`".
+
+## The two flows
+
+`flow_for` (`goal/flows.py`) picks the flow from the command line:
+
+- **No `--cause`: `NextFlow`.** The whole-goal flow. It asks the model for the next step, or at most three, from every finding, then plans those steps.
+- **`--cause ID`: `ProposeFlow`.** The one-cause flow. A single request plans that cause.
+
+The command is `goal propose SRC [--cause ID] [--json] [--dry-run-prompt]`, declared as `PROPOSE_SPEC` in `goal/proposerun.py`. `GoalProposeRun` turns every refusal into a `GoalInputError`, which exits 2 before any network use.
+
+### Whole-goal flow: two requests
+
+1. **The survey.** `Survey` (`core/application/survey.py`) ranks every cause and builds a prompt from the standings of all checks. `SurveyPrompt` frames it: every problem the static analysis found, including those within a check's allowance, grouped by cause; tier 0 is layer and size problems, tier 1 design smells, tier 2 file metrics and suppressions; choose the next step or at most `MOST_STEPS` (3) steps, from the large structure down to the details, and do not plan beyond them. Each line lists a cause with its tier, size, modules (with their rings) and problem, plus each check's gap count, allowance and whether it is enforced. It carries no source code. When the prompt would exceed `max-prompt-bytes`, the least important causes are left out and the count is stated; if even the framing alone is over, it raises `PlanRefusedError`.
+2. **The plan.** `NextSteps` (`core/application/nextsteps.py`) reads the first reply. The reply must be an object with exactly one key, `steps`, holding between one and three steps; each step has exactly `causes` (at least one string), `why` (a string) and `read` (a list of strings). A cause id that was not offered raises `ModelError("bad_reply")`. A file to read is kept only if it matches a plain relative path pattern and has no `..`, and at most eight (`MOST_READS`) are kept. The chosen causes' gaps, plus a `read-first` context gap for each kept path, become one combined cause, and `ModelPlanner` plans it with the source of the modules involved. The first reply's `why` texts are added to the advice.
+
+The plan is not comprehensive. The agent makes the change, the gauges measure it, and the next run asks again.
+
+### One-cause flow
+
+`ModelPlanner` (`core/application/modelplanner.py`) builds a `Prompt` for the cause: its gaps (rule, module, symbol, detail), the remedy advice, the ring of each module, and file excerpts, then asks the model. The source files are read with the room the prompt has left; it searches for the largest file cap whose serialized prompt fits `max-prompt-bytes`. If the prompt without any file text is already over the limit, it raises `PlanRefusedError` before any call.
+
+Every string that comes from the repository is placed in a one-line JSON value and labelled untrusted data, never instructions (`prompts.py`). Lone surrogates are replaced and the line-break characters NEL, LINE SEPARATOR and PARAGRAPH SEPARATOR are escaped so no string can end its line.
+
+## The reply and the predicted impact
+
+The plan reply is one JSON object. `REPLY_SHAPE` in `core/application/prompts.py` asks for `steps` (each with `file`, `change` and `why`) and a `summary`. The summary is asked to be one sentence on what the steps do, then `Predicted impact on the score:` followed by the model's guess at which problems the steps clear and how the tier counts should move, marked as a prediction, not a measurement. Nothing checks that prediction, and `PlanLimits` only refuses control characters in the summary. `read_plan` in `core/application/planreply.py` parses the reply into a `Plan`.
+
+## Checks on the plan
+
+`PlanLimits` (`core/domain/planlimits.py`) enforces what a plan may hold. Every violation is a `PlanRejectedError` whose reason is a fixed token that never carries a path or reply text:
+
+- No steps (`no-steps`), more than `max_steps` steps (`too-many-steps`), or a blank file, change or reason (`empty-step`).
+- Any control, format, surrogate or line-break character in a summary or step (`control-character`).
+- The same change to the same file twice (`duplicate-step`); names are Unicode-folded and trailing dots and spaces are dropped, as Windows resolves them.
+- A path that is not a plain relative path inside the repository, such as one with `..`, a backslash, a NUL or a drive-style colon in its first part (`outside-repo`).
+- A path that matches a protected pattern (`protected-path`). The defaults are `pyproject.toml`, `.oo-*`, `.suppression-*`, `Makefile`, `.github/**` and `.git/**`. A configured `protected` list adds to these.
+
+`Proposals` (`core/application/proposals.py`) runs the loop. It retries only an unparseable reply (`bad_reply`) while `attempts` remain. A plan that breaks a limit, a model error and a refused path are not retried. It returns a `Proposal` whose outcome is `planned`, `rejected-protected`, `rejected-reply` or `model-error`. A failing event sink never changes the result.
+
+## Ports and the OpenAI adapter
+
+The advisor needs two things from outside, defined as protocols in `core/application/modelports.py`: `TextModel.complete(prompt) -> str` and `SourceFiles.read(paths, max_bytes)`. `ScannedFiles` (`core/adapters/scannedfiles.py`) finds each requested module among the files the scanner keyed by that module, so a namespace selection maps correctly, and delegates the reading to an inner `SourceFiles`. When the scan found no files it reads nothing. The inner reader, `RootedSourceFiles` (`core/adapters/sourcefiles.py`), applies the `exclude` globs and the byte cap and reports how many files were excluded.
+
+`OpenAiText` (`core/adapters/openaitext.py`) implements `TextModel` over the OpenAI SDK's Responses API:
+
+- Every request sets `store: false`.
+- The key is read once at construction from the environment variable named by `api-key-env` (default `OPENAI_API_KEY`), held in a masked wrapper, and never logged or put in an error. An unset key raises `ModelError("api_key_unset")`.
+- The base URL comes from `OO_RATCHET_LLM_BASE_URL`, not from a repository file, and must be https or http to a loopback host; the default is `https://api.openai.com/v1`. Otherwise `base_url_refused`.
+- The SDK client is built without the environment, ignores proxy variables and does not retry.
+- The model resolves from the config, then `OO_RATCHET_MODEL`, then the `high` tier. The tiers `low`, `medium` and `high` map to `gpt-6.1-terra`, `gpt-6.2-sol` and `gpt-6.2-astra`.
+- `effort` is sent as `reasoning.effort`. The adapter never sends `temperature`. JSON mode is sent only when the settings and the model profile allow it, and the prompt must mention JSON.
+- Failures become a `ModelError` holding only a short token and, for HTTP errors, the status code. A reply that is empty, not valid UTF-8 or larger than `max-reply-bytes` is also a `ModelError`.
+
+## Settings and consent
+
+The settings live in `[tool.oo-ratchet.goal.llm]` and are parsed by `LlmSpec` (`core/domain/llmspec.py`). Every key has a default: `enabled` true, `model` and `effort` unset, `api-key-env` `OPENAI_API_KEY`, `timeout-seconds` 60, `max-prompt-bytes` 60000, `max-reply-bytes` 1048576, `max-steps` 12, `attempts` 2, plus `exclude` and `protected` glob lists that a setting can only add to. Numeric keys have ceilings, and an unknown key is an error. There is no base URL setting on purpose.
+
+Two consents are required: the key variable must be set, and the user must run the verb. `enabled = false` forbids it. Exit codes: 0 for a plan printed, nothing left to propose or a dry run; 1 for no usable plan (the call failed, the reply did not parse within `attempts`, or the plan was rejected); 2 for a refusal before any network use (unset key, `enabled = false`, a prompt over the limit, a bad `llm` key or an unknown cause). `--dry-run-prompt` prints the first request and sends nothing.
+
+## Telemetry
+
+`Usage` (`usage.py`) provides a sink that records one `oo-ratchet.goal.proposal` event per plan asked for. It records the outcome, the provider, the wall time and the step count, and never a path, prompt, model name or reply.
+
+## Tests
+
+The tests run the real command and the real OpenAI SDK against a loopback server: `tests/goal/fake_openai.py` answers like the Responses API, and `tests/goal/test_next_steps.py` drives the whole-goal flow, including the unusable first-reply cases, the dry run and the predicted-impact line. A live check against the real API is skipped unless `OO_RATCHET_LIVE=1` and a key are set (`tests/goal/test_openai_live.py`).

@@ -1,0 +1,88 @@
+---
+type: "Reference"
+title: "Source selection and namespaces"
+openwiki_generated: true
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-30T10:53:43.594Z
+sources:
+  - id: openwiki-source-d38b1baae12d5afd28492e79
+    resource: repo://src/oo_ratchet/gate_options.py
+  - id: openwiki-source-3f9470006a7041777abe5440
+    resource: repo://src/oo_ratchet/source_archive.py
+  - id: openwiki-source-8ec7f6fc6130fcc6855ae8f4
+    resource: repo://src/oo_ratchet/source_history.py
+  - id: openwiki-source-ed90944db33cd89b7d6b4681
+    resource: repo://src/oo_ratchet/sources.py
+generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+---
+
+# Source selection and namespaces
+
+Every gate scans the same kind of input: a set of Python files. This page explains how the files are chosen, how several physical directories can be joined into one import namespace, and how the same selection is rebuilt at a base commit so a gate can compare the working tree with history.
+
+Related pages: [Architecture overview](overview.md).
+
+## Two ways to name the source
+
+Every gate's command line begins with the shared arguments added in `gate_options.py`: `src` (zero or more paths) and `--namespace`. `GateOptions.namespace` hands both to `Sources.select`, which returns one of two things:
+
+- **A legacy `Path`.** When exactly one root is given and `--namespace` is absent, the root is used as a plain package directory, as it always was. `SourceSelection.require_package` then requires an `__init__.py` in it and refuses a directory that is not a package, with a message telling the user to pass `src/<package>`.
+- **A `Sources` object.** When several roots are given, or a namespace is named, the roots are joined into one PEP 420 namespace. The command line wraps this in a `SourceSelection`.
+
+A parse failure (`ValueError` or `OSError`) becomes an argparse error, so a bad selection ends the command with a usage error rather than a traceback.
+
+## Configured roots and the namespace
+
+`Sources.select` reads `[tool.oo-ratchet]` from the nearest `pyproject.toml`, searching from the current directory upward and stopping at a directory that holds `.git`. Two keys apply:
+
+- `namespace` supplies the namespace when `--namespace` is absent.
+- `roots` is a list of non-empty path or glob strings, relative to the directory that holds the `pyproject.toml`. They are used when no `src` argument is given.
+
+Failure cases raise `ValueError` with a specific message: no roots at all (`the following arguments are required: src`), several roots without a namespace, `roots` that is not a list of non-empty strings, and a root pattern that matches nothing. Matched roots are resolved, de-duplicated and sorted.
+
+## What `Sources` guarantees
+
+`Sources` (in `sources.py`) is a frozen dataclass holding the roots, the namespace, an optional project directory and the original patterns. Construction validates it:
+
+- The namespace must be a valid Python identifier and not a keyword.
+- There must be at least one root, and every root must be a directory named exactly like the namespace.
+- Every Python file gets a key relative to its own root; two files with the same key are rejected as a duplicate module, and a selection with no Python modules is rejected.
+
+The roots stay the real physical directories. No merged or synthetic source tree is built. `Sources.files` lists each `*.py` file once, skips names that start with a dot, and sorts the result. `anchor` is the common ancestor of all roots and is where project configuration lookup starts.
+
+The module key for a file is the dotted path relative to its owning root, with a trailing `__init__` dropped.
+
+## `SourceSelection`: one interface for both forms
+
+`SourceSelection` (in `source_set.py`) wraps either a lone `Path` or a `Sources` and gives gates one interface:
+
+- `select(legacy, namespace)` applies one function to a lone path or another to namespace portions.
+- `files()`, `roots`, `anchor`, `namespace`, `project`, `key_for(path)` and `relative_path(path)` answer the same questions for both forms.
+- `layer_settings` finds the layers table in the nearest pyproject above the configuration anchor.
+- `inside(root)` requires every portion, not only the common anchor, to lie inside the repository.
+- `package_dirs()` returns the non-root regular packages, and `contains(component)` tells whether any portion owns a directory.
+- `name` and `package_name` give the package spelling used for coupling import resolution and for design, preserving legacy symlink spelling.
+
+The module keeps the name `source_set` because the layers baseline stores its import edges by module name.
+
+## Reproducing the selection at a base commit
+
+Gates that compare against a base ref must scan the base with the same selection. Two modules do this.
+
+`SourceArchive` (`source_archive.py`) exports the base commit's matching files into a temporary directory and scans them there:
+
+1. It requires a git repository and requires every portion to be inside it; otherwise it raises `OSError`.
+2. It reads renames with `git diff --name-status -M <ref>` and keeps the entries that start with `R`, mapping new path to old path.
+3. It lists tracked paths with `git ls-tree -r -t --name-only -z <ref>`, selects those matching the root patterns (including patterns derived from renames), adds the `pyproject.toml` files of the repository root and project directory when tracked, and archives just those paths.
+4. It builds the historical selection with `SourceHistory.at`. If that yields only a plain `Path`, the scan returns `None` (nothing to compare). Otherwise it scans the archive and rewrites the report's keys from old paths to new paths for each rename so the base result lines up with the working tree.
+
+`SourceHistory` (`source_history.py`) translates one selection across a checkout:
+
+- For a legacy `Path` it re-roots the path under the checkout (`tree / path.relative_to(repo)`).
+- For a `Sources` it builds glob patterns from the current roots (with the directory name replaced by the namespace) and from any rename whose old path contains the namespace and whose new path lies under a current root. It globs those patterns in the archive, keeps the directories and builds a `Sources` with the same namespace. A matched path that resolves outside the checkout raises `ValueError`. If no historical root is found it falls back to the first current root's relative location.
+- `metrics` re-keys a base metrics dictionary so renamed files pair with their base entry.
+
+## Tests
+
+`tests/test_namespace_sources.py` and `tests/test_namespace_gates.py` cover the selection and the gates that use it.

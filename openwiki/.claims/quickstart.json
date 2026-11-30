@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f25c54369dca196fb4edb058ec7de32bd75a148ba1e1fedea64bf218213c235b",
+  "pageVersion": "sha256:27e720660526262e59d3e44fdb04cac255debbdbb0ecc7bcfea1824b93e8da03",
   "claims": [
     {
       "id": "claim_f5f97a78d6ce4cfb90a5abf02a397e7c",
@@ -41,10 +41,20 @@
           "version": "repo-lines-v1:sha256:ddee5d33337e438b1fc73a84a90ffd01b1dc957f75608c9d1c3c4eed8fb5c5cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiZGYyY2FjYzUxM2M1MWI5MjE3YWM0ZTBjNjkxZWIwN2IyYWQ0ZGU5YTkzNTg5Y2QwNWU5OTcwZDBlNmJhZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkYjNhMTY0NGVlNDc2Njc4YWFiYTdmNDU1ZTI4YjhlMDUyYmYzMjI0MjI4N2M2MWQ1YTY1NDVkNDFhNjYxYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_505d083b90cd4791a40559521f6cd958",
+      "statement": "The suppressions gate counts the categories noqa, type_ignore, pylint_disable, pyright_ignore, file_level and per_file_ignores.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L11-L31",
+          "version": "repo-lines-v1:sha256:99e7c01802989ab05358ac2e18c8327cd850a8032ecf2eac6c41e4c52ea94a18:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNDZmNTY2ODFlODY5YTNiMDk3OTQwNDNjNGIzZWRiMjgwMTJiNzA2NDMzOWNlNWRhY2ZhODE2NWMyZWQ2MjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1Y2IxNDE3OTgxNzhkYWZkOWU0OTYyNTQxMTI2YmEyMjMyMjYxNDlkZDJlZDUxNTc1YWE5ZGE5NGI0ZDNjNTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2MmVhNjIxZjQ5ZDlkMmNkMzc5ODczMGUzM2NiYmYxYmEwMDEzMjBmNmZiMTUwNmRmNWZiNDFhY2NlZTM0OTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1YWFmNWEzN2E3MTg3YjY1NzY3MzE0ZmQzMzMyN2MzMTk1NDc1YTI5ZWRiMzk5NmI0ZTM3OWU1OTIxZmQyZjUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T10:53:43.594Z"
+    "at": "2026-11-30T11:54:27.898Z"
   }
 }

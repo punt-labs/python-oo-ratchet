@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0e7a52759d828ace1a5f7581a8b20c6aa68089723fc8b44acfb59c568ab6a44a",
+  "pageVersion": "sha256:1489e314d1fb7f71304e7ae847515ae77361abfd6cd563d02c9db18bbae60b2e",
   "claims": [
     {
       "id": "claim_47ab5fa50d534f049c59937f1d1bc9c1",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:a42787f3ae658eaf27cf0fbf11af3f26e04d5fe2656dece72a071b72f17b6ddd"
+          "version": "repo-file-v1:sha256:1ebcb6200c4319d9483842d0b9a0f633947adcc31c7bde341561be508730e00f"
         },
         {
           "resource": "repo://Makefile",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:a42787f3ae658eaf27cf0fbf11af3f26e04d5fe2656dece72a071b72f17b6ddd"
+          "version": "repo-file-v1:sha256:1ebcb6200c4319d9483842d0b9a0f633947adcc31c7bde341561be508730e00f"
         },
         {
           "resource": "repo://docs/WORKFLOW.md",
@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:a42787f3ae658eaf27cf0fbf11af3f26e04d5fe2656dece72a071b72f17b6ddd"
+          "version": "repo-file-v1:sha256:1ebcb6200c4319d9483842d0b9a0f633947adcc31c7bde341561be508730e00f"
         },
         {
           "resource": "repo://docs/WORKFLOW.md",
@@ -107,6 +107,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T10:53:43.594Z"
+    "at": "2026-11-30T11:54:27.898Z"
   }
 }

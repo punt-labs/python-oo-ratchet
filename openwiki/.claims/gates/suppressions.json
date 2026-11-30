@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a3fa122df7f1135075feaa601e4d26eb31ba6f8b519391587d0b9a86520dc906",
+  "pageVersion": "sha256:3c8b9a55dbd5e40e6ac433201d842dc9cfd87c7152936cda62da488586c14686",
   "claims": [
     {
       "id": "claim_6ff88bd9dbac45548bda9e4a7977b9a1",
@@ -75,10 +75,20 @@
           "version": "repo-lines-v1:sha256:0247910a8a12194c131f5eb3618142b6225795467643f8db278e86f02169485c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2ZmNkNDk0ZWMwYzE2MmNjZjgzNjRkMmRiYmZjNDViMGIxMTU0MzEwYTViNmMwZDk0MmRlOGVhNTI4NWUzMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMDA1ZjRhOWU5ZjllNDJjNTRmMDFlODFiZDBmYzY3Zjk1ZTU0MmVjMDIxMDg5Zjc3MmFiMzkxMTk2ZWQzMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlZmRhNTAyZmQwMDQwODM2YjA4NDE5NWY1MDA5NTA0NTlhMmRiM2JhZmFjMmMxNjI2MjBlYTdlY2JlM2NhNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2JhNzdhNzc2YTQwMDVlOTc2NTRhZTZhMGIwMGI3M2YyZDYxOGNlOTFmZmM2NTIxMzM2ZWI4NTgyMTU2ODcifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c761395853ad4ecb9b727c38c44e31a1",
+      "statement": "The suppressions goal target in pyproject.toml allows 19 gaps in advise mode, an allowance measured on 2026-11-29 that the improve loop tightens.",
+      "evidence": [
+        {
+          "resource": "repo://pyproject.toml#L213-L238",
+          "version": "repo-lines-v1:sha256:27c1abadeea6a1bb2ff3158dc96b4b53055802a1ee9b2ac9eb18bf872dbd101a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5YjA0Y2ZlM2JlZGMyOGUxODI2NmM3ZTEyNmIxYWQ2ZjZiOTAzNGZmMzYwMzI0ZGJjMzQ5ZjVjYTZjYzc2MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYzg5MWZjYTM5MDEzZmNmMjk5MzAwYzM1NjIyN2FkMWM2YzliNjIzODgzNzk2OTk5NzI3MWI3NjliMTc4ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyOTZiYTI3NTQwMWQxY2RhY2E3NDFjYTg2YTVhMjk3MTE5MjA2ZDNmMzBlMzQ4NWNkNGM2Njk4ZWUzMDRmN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T10:53:43.594Z"
+    "at": "2026-11-30T11:54:27.898Z"
   }
 }

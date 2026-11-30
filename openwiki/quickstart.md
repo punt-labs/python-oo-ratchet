@@ -4,7 +4,7 @@ title: "Quickstart"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T10:53:43.594Z
+    at: 2026-11-30T11:54:27.898Z
 sources:
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
@@ -14,7 +14,9 @@ sources:
     resource: repo://src/oo_ratchet/gates.py
   - id: openwiki-source-a0331bf8ace673748c4cfaed
     resource: repo://src/oo_ratchet/oo/thresholds.py
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+  - id: openwiki-source-fd21b2349f1600604d4e15ce
+    resource: repo://src/oo_ratchet/suppression/patterns.py
+generated: { by: "claude-code", at: "2026-11-30T11:54:27.898Z" }
 ---
 
 # Quickstart
@@ -31,7 +33,7 @@ This repository also runs its own gates on itself. Source is `src/oo_ratchet/`, 
 | --- | --- | --- |
 | `oo` | Must-improve: no OO metric regresses on a touched file and at least one improves, unless every touched file already meets all eight targets. | [The oo gate](gates/oo.md) |
 | `coupling` | Regression-only: efferent coupling, public names, import cycles and LCOM per file. | [The coupling gate](gates/coupling.md) |
-| `suppressions` | Regression-only: the total of `noqa`, `type: ignore`, `pylint: disable`, `pyright: ignore` and per-file-ignores. | [The suppressions gate](gates/suppressions.md) |
+| `suppressions` | Regression-only: the total of `noqa`, `type: ignore`, `pylint: disable`, `pyright: ignore`, file-level directives and Ruff per-file-ignores. | [The suppressions gate](gates/suppressions.md) |
 | `layers` | A baseline of forbidden import edges that may only shrink, over a four-ring table in `pyproject.toml`. | [The layers gate](gates/layers.md) |
 | `design` | Advisory design smells; with `--base-ref REF --enforce` an added finding of a gate-capable rule exits 1. | [The design check](gates/design.md) |
 | `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, with `show`, `summary`, `propose` and `guide`. | [Goal mode](goal/goal-mode.md), [The goal advisor](goal/advisor.md) |

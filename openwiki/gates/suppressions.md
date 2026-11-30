@@ -4,17 +4,19 @@ title: "The suppressions gate"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T10:53:43.594Z
+    at: 2026-11-30T11:54:27.898Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
+  - id: openwiki-source-05ccef8d4cf1698187f20464
+    resource: repo://pyproject.toml
   - id: openwiki-source-0b54f50bddcb9f3ae1092ac5
     resource: repo://src/oo_ratchet/suppression/cli.py
   - id: openwiki-source-fd21b2349f1600604d4e15ce
     resource: repo://src/oo_ratchet/suppression/patterns.py
   - id: openwiki-source-9b024fc794d075fc27b8a2f3
     resource: repo://src/oo_ratchet/suppression/pyproject.py
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+generated: { by: "claude-code", at: "2026-11-30T11:54:27.898Z" }
 ---
 
 # The suppressions gate
@@ -65,4 +67,4 @@ The gate itself is `TallyGate` (`core/adapters/tallygate.py`), shared with the t
 - All writes refuse under `GITHUB_ACTIONS=true` unless `--allow-ci-write` is passed.
 - `--tripwire` is the post-merge mode for pushes to `main`: an absent base baseline is treated as the one-time adoption merge.
 
-On this repository, `make check-suppressions` compares the total against the base; the current total is 19 (the `suppressions` goal allowance in `pyproject.toml`). See [Goal mode](../goal/goal-mode.md).
+On this repository, `make check-suppressions` compares the total against the base. The `suppressions` target in `[tool.oo-ratchet.goal]` allows 19 gaps in advise mode. That number is an allowance measured on 2026-11-29, which the improve loop tightens over time; the live total comes from running the gate. See [Goal mode](../goal/goal-mode.md).

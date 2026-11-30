@@ -125,9 +125,14 @@ class PlanLimits:
     def _check_path(self, path: str) -> None:
         if _outside(path):
             raise PlanRejectedError("rejected-protected", "outside-repo")
-        # Windows drops trailing dots and spaces from a name, so ignore them here.
-        parts = [p.rstrip(". ") for p in _fold(path).split("/")]
-        if any(_matches(parts, _fold(glob)) for glob in self.protected):
+        # Windows drops trailing dots and spaces from a name, so match both the
+        # spelling as written and the spelling Windows would resolve.
+        written = _fold(path).split("/")
+        resolved = [p.rstrip(". ") for p in written]
+        globs = [_fold(glob) for glob in self.protected]
+        if any(
+            _matches(parts, glob) for parts in (written, resolved) for glob in globs
+        ):
             raise PlanRejectedError("rejected-protected", "protected-path")
 
 

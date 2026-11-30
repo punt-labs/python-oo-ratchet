@@ -271,3 +271,9 @@ def test_control_text_anywhere_in_a_plan_is_refused(bad: str, where: str) -> Non
     text = json.dumps({"steps": [step], "summary": fields["summary"]})
     done = proposals(ScriptedModel(text)).run(CAUSE, "Split.")
     assert (done.outcome, done.reason) == ("rejected-reply", "control-character")
+
+
+def test_a_configured_pattern_with_a_trailing_dot_still_protects_that_name() -> None:
+    limits = PlanLimits(protected=("release.",))
+    done = proposals(ScriptedModel(reply("release.")), limits).run(CAUSE, "Split.")
+    assert (done.outcome, done.reason) == ("rejected-protected", "protected-path")

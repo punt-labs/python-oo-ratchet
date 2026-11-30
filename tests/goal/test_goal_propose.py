@@ -270,3 +270,15 @@ def test_a_symlinked_pyproject_keeps_the_project_directory(
     code, _, err = propose.run()
     assert (code, err.count("Traceback")) == (0, 0)
     assert MARKER in fake.requests[0]["input"]
+
+
+def test_a_symlink_to_a_file_outside_the_project_is_not_an_unexpected_error(
+    propose: Propose, fake: FakeOpenAi, repo: LayersRepo, tmp_path: Path
+) -> None:
+    outside = tmp_path / "outside.py"
+    outside.write_text("OUTSIDE_SECRET_MARKER = 1\n")
+    (repo.root / "src" / "app" / "link.py").symlink_to(outside)
+    code, _, err = propose.run()
+    assert "failed unexpectedly" not in err
+    assert code == 0
+    assert "OUTSIDE_SECRET_MARKER" not in fake.requests[0]["input"]

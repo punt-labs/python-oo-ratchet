@@ -50,6 +50,9 @@ DEFAULT_PROTECTED = (
 )
 
 
+_CONTROL = frozenset({"Cc", "Cf", "Cs", "Zl", "Zp"})
+
+
 def _fold(text: str) -> str:
     return unicodedata.normalize("NFC", text).casefold()
 
@@ -87,12 +90,20 @@ class PlanLimits:
 
     def check(self, plan: Plan) -> None:
         """Raise PlanRejectedError unless ``plan`` is within the limits."""
+        self._summary(plan)
+        self._steps(plan)
+
+    def _summary(self, plan: Plan) -> None:
+        self._clean(plan.summary)
+
+    def _steps(self, plan: Plan) -> None:
         if not plan.steps:
             raise PlanRejectedError("rejected-reply", "no-steps")
         if len(plan.steps) > self.max_steps:
             raise PlanRejectedError("rejected-reply", "too-many-steps")
         seen: set[str] = set()
         for step in plan.steps:
+            self._clean(step.file, step.change, step.why)
             if not (step.file.strip() and step.change.strip() and step.why.strip()):
                 raise PlanRejectedError("rejected-reply", "empty-step")
             self._check_path(step.file)
@@ -101,10 +112,21 @@ class PlanLimits:
                 raise PlanRejectedError("rejected-reply", "duplicate-step")
             seen.add(key)
 
+    @staticmethod
+    def _clean(*texts: str) -> None:
+        """Refuse control, format, surrogate and line-break characters.
+
+        The reply is untrusted: such a character can move the cursor, set a
+        terminal title, forge a plan line or reorder text with bidi marks.
+        """
+        if any(unicodedata.category(c) in _CONTROL for text in texts for c in text):
+            raise PlanRejectedError("rejected-reply", "control-character")
+
     def _check_path(self, path: str) -> None:
         if _outside(path):
             raise PlanRejectedError("rejected-protected", "outside-repo")
-        parts = _fold(path).split("/")
+        # Windows drops trailing dots and spaces from a name, so ignore them here.
+        parts = [p.rstrip(". ") for p in _fold(path).split("/")]
         if any(_matches(parts, _fold(glob)) for glob in self.protected):
             raise PlanRejectedError("rejected-protected", "protected-path")
 

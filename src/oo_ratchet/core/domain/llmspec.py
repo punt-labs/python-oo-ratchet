@@ -12,6 +12,13 @@ from .planlimits import DEFAULT_PROTECTED, PlanLimits
 WHERE = "[tool.oo-ratchet.goal.llm]"
 EFFORTS = ("low", "medium", "high")
 DEFAULT_EXCLUDE = ("**/.env*", "**/*.pem", "**/*.key", "**/*secret*")
+MAX_SECONDS = 3600
+CEILINGS = {
+    "max-prompt-bytes": 10_000_000,
+    "max-reply-bytes": 67_108_864,
+    "max-steps": 1000,
+    "attempts": 10,
+}
 _VARIABLE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
@@ -47,16 +54,25 @@ def _variable(raw: object) -> str:
     return raw
 
 
+def _bad_seconds(raw: object) -> LlmConfigError:
+    return LlmConfigError(
+        f"{WHERE}: timeout-seconds must be more than 0 and at most "
+        f"{MAX_SECONDS}, not {raw!r}"
+    )
+
+
 def _seconds(raw: object) -> float:
-    if isinstance(raw, bool) or not isinstance(raw, int | float) or raw <= 0:
-        msg = f"{WHERE}: timeout-seconds must be more than 0, not {raw!r}"
-        raise LlmConfigError(msg)
+    if isinstance(raw, bool) or not isinstance(raw, int | float):
+        raise _bad_seconds(raw)
+    if not 0 < raw <= MAX_SECONDS:  # false for nan and inf too
+        raise _bad_seconds(raw)
     return float(raw)
 
 
 def _count(name: str, raw: object) -> int:
-    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
-        msg = f"{WHERE}: {name} must be at least 1, not {raw!r}"
+    high = CEILINGS[name]
+    if isinstance(raw, bool) or not isinstance(raw, int) or not 1 <= raw <= high:
+        msg = f"{WHERE}: {name} must be at least 1 and at most {high}, not {raw!r}"
         raise LlmConfigError(msg)
     return raw
 

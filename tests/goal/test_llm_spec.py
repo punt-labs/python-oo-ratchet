@@ -74,6 +74,13 @@ def test_every_key_is_read() -> None:
         ({"attempts": 1.5}, "attempts must be at least 1"),
         ({"exclude": "all"}, "exclude must be a list of strings"),
         ({"protected": [1]}, "protected must be a list of strings"),
+        ({"timeout-seconds": float("nan")}, "timeout-seconds must be more than 0"),
+        ({"timeout-seconds": float("inf")}, "timeout-seconds must be more than 0"),
+        ({"timeout-seconds": 3601}, "timeout-seconds must be more than 0"),
+        ({"max-prompt-bytes": 2**63 - 1}, "max-prompt-bytes must be at least 1"),
+        ({"max-reply-bytes": 2**40}, "max-reply-bytes must be at least 1"),
+        ({"max-steps": 1001}, "max-steps must be at least 1"),
+        ({"attempts": 11}, "attempts must be at least 1"),
         ({"base-url": "https://x"}, "unknown key 'base-url'"),
     ],
 )

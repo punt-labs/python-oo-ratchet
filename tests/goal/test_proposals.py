@@ -113,6 +113,10 @@ def test_a_model_error_is_refused_and_not_retried() -> None:
         ".GITHUB/workflows/ci.yml",
         "PyProject.toml",
         ".git/hooks/pre-commit",
+        "pyproject.toml.",
+        "pyproject.toml ",
+        "Makefile...",
+        ".github /workflows/ci.yml",
         ".git",
         "sub/.git/config",
     ],
@@ -132,7 +136,6 @@ def test_a_protected_path_is_refused_and_not_retried(path: str) -> None:
         "/etc/passwd",
         "a/../../x.py",
         "a\\..\\b.py",
-        "a\x00b.py",
         "a/",
         "C:/x.py",
     ],
@@ -244,3 +247,27 @@ def test_the_limits_are_checked_when_they_are_built() -> None:
 def test_a_file_that_only_starts_with_dot_git_is_not_protected() -> None:
     done = proposals(ScriptedModel(reply(".gitignore"))).run(CAUSE, "Split.")
     assert done.outcome == "planned"
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "\x1b[2J",
+        "\x1b]0;x\x07",
+        "a\nb",
+        "a\rb",
+        "a\x00b",
+        "a\u202eb",
+        "a\ud83db",
+        "a\u2028b",
+    ],
+    ids=["csi", "osc", "newline", "cr", "nul", "bidi", "lone-surrogate", "line-sep"],
+)
+@pytest.mark.parametrize("where", ["file", "change", "why", "summary"])
+def test_control_text_anywhere_in_a_plan_is_refused(bad: str, where: str) -> None:
+    fields = {"file": "a/b.py", "change": "c", "why": "w", "summary": "s"}
+    fields[where] = fields[where] + bad
+    step = {k: fields[k] for k in ("file", "change", "why")}
+    text = json.dumps({"steps": [step], "summary": fields["summary"]})
+    done = proposals(ScriptedModel(text)).run(CAUSE, "Split.")
+    assert (done.outcome, done.reason) == ("rejected-reply", "control-character")

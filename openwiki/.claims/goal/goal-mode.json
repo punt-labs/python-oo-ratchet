@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ca2cbf495c5f1e7f960e987903f644df3865cf6a8037f8a6f9c0cc45b7401eaa",
+  "pageVersion": "sha256:fd6da3b1d9b42008d7fba9248cef74a20f44af440364beb47f0b748c40a50b4b",
   "claims": [
     {
       "id": "claim_e39571d316a04e46b2c9b494123a00fc",
@@ -109,14 +109,42 @@
       "statement": "The improve guide tells an agent to keep a change only if the cause cleared or it is a trade, the first changed level went down, added lower-level gaps stay within the trade cap and the repository checks pass, and never to edit the goal tables, baselines or audit files.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/goal/improve.md#L22-L66",
-          "version": "repo-lines-v1:sha256:48fb80864085d1b19217784f6558a72a20614554ebcbe10e928855c1127be254:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0MTI4NGRmMjE3ZjcyZTM1MDJmYjJlZGU5MjhhNTk2OTM0MzQ2M2M4OTM2NTdhMDc4MDUyMjZkYWJiOWU0YzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxZmEzZWQ0ODlhZDgwZjViNDA1YTJhMTgyN2VjNjZjYTZiMDVkM2ZiMjRjNDFmMjhjYTdjNzMwYzNiOGQwNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiMGVhZTFjOWQyNDcwYWViM2ZiMjE2N2ZjYTA1NzU4OGNjZmM2YzE2YWJkOGY4M2IwMjgyMGE5MGZiMzQ0YTAifQ"
+          "resource": "repo://src/oo_ratchet/goal/improve.md#L38-L64",
+          "version": "repo-lines-v1:sha256:9403de92925844819ee9ced26bf5ddf70c2793b00103146430659eae0bc975a1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2NWJlZGJhNjcwZjJmZGNlM2IwNjEyZDE3M2IzZjRkZWRhMTZhOWQ0MmM1MjU1ZDFjNjNjOGZjM2Y0NWY3NzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5YjNiMmJlZWMyZTcyZGQ4ZTBmODI3YWEwYWViM2U1MDc2ODJmZmI2YWMyNTYxMWQ5MGI2YjllODU0YThiMDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyYTliN2RhMmI5MGM0N2ZlMGNlMjRlYzNiMzdjYmIwZWMxOWJmMGFiZGFkOTA5NWUxZmM0NDQ4ZGIzNDE0MGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5MjVlZWVhM2RlMWNhOTNmZWM0YTNlYjVhM2I4NzE5YjY3ZmY4OGFkOTk5MGYzNjI5M2FlN2MwZDZjY2I4YWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_82d6553308db41ba9b47d85f57d9fce7",
+      "statement": "Each round of the improve guide first runs goal propose and takes the first step of the plan, falls back to goal show --next 3 when the advisor exits 2 or 1, says in one line which of the two chose the cause, never proves the predicted impact before the work, and skips any plan step that would break a rule.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/goal/improve.md#L25-L37",
+          "version": "repo-lines-v1:sha256:5d44a078ca3b2c335a24eecb1698acc65d3b7416794531bc412d7a2d48ade13a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4MmExODM5MzQ2NDU4MDk3MDg3YTE5Mzk0ZmRmNjA4MjMyYmEzODkwOTI3MWYwODJhOWZiMDU1NzFiNjkwN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjMjAxODEyOTcyNWE4YjY4ZWRhZmM2Njk4YTgxODQ4ZjAzMWE3ZmE1NzQzM2JiNzlmMmVkOWFkM2JkNGUwZjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjMzQ5ZjI0NjljMTgzZmFkN2Q0Y2Q1ZDQ2ZmZjYmNkOTljMDYzNmRiNWJhNGMyNmYwYjk1M2I2Yzk2M2VlNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYjg4YjkyN2ZhMjBhZjk5YzcxZDUyOTE0NjE3Y2RlNGMyNGQyNzMwOTI5MGI0MWE4NzlmODlmOWRmZTU5ZTYifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/goal/improve.md#L62-L64",
+          "version": "repo-lines-v1:sha256:db8f0a542af784744e9a3c17ba5412b24fabe62a156f7f98d8ac47ec884af2ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRiMzc3MDM5OTFmODM0MmJlMWVlNTFmYTgyOTI1ZDBhNjE2NjcyYzdjYWIzNjZjMTJhMzVmMDcyZTVkOGNiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDliM2IyYmVlYzJlNzJkZDhlMGY4MjdhYTBhZWIzZTUwNzY4MmZmYjZhYzI1NjExZDkwYjZiOWU4NTRhOGIwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmM0ZTMwMmZlOTcxYmZmMzg3NWFhM2Y0M2IwMDNjMTBhOGE2MDk5MjAwYmFlMmIxOTQ3NTJlOWUyYjQxOTA4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzkyNWVlZWEzZGUxY2E5M2ZlYzRhM2ViNWEzYjg3MTliNjdmZjg4YWQ5OTkwZjM2MjkzYWU3YzBkNmNjYjhhYSJ9"
+        },
+        {
+          "resource": "repo://tests/plugin/test_layout.py",
+          "version": "repo-file-v1:sha256:181b10f65f9b0a65f2fdc58655eaca0718aa1d1abfa80bc8ee89b0374f7d626a"
+        }
+      ]
+    },
+    {
+      "id": "claim_1062cbe4d4f341a7bc160ce0131cec08",
+      "statement": "tests/goal/test_goal_self_target.py pins the layers allowance at 0 and layers as the only enforced target.",
+      "evidence": [
+        {
+          "resource": "repo://tests/goal/test_goal_self_target.py",
+          "version": "repo-file-v1:sha256:3361a9cc840994b50129dd0bc57580bd82b63d4e78eb5a3219b2e61f749d65d7"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T10:53:43.594Z"
+    "at": "2026-11-30T14:23:07.111Z"
   }
 }

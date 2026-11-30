@@ -4,10 +4,20 @@ title: "Architecture overview"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T10:53:43.594Z
+    at: 2026-11-30T14:23:07.111Z
 sources:
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
+  - id: openwiki-source-df48573e9435d2373cb62c49
+    resource: repo://src/oo_ratchet/__main__.py
+  - id: openwiki-source-65d43ffdd4e676acd85f3b76
+    resource: repo://src/oo_ratchet/commands.py
+  - id: openwiki-source-3487167776443220762bb37a
+    resource: repo://src/oo_ratchet/doctor/cli.py
+  - id: openwiki-source-0a35193015edde948ce2df70
+    resource: repo://src/oo_ratchet/doctor/probes.py
+  - id: openwiki-source-8843eebf95129d9735b5c1af
+    resource: repo://src/oo_ratchet/doctor/results.py
   - id: openwiki-source-2bda541c422d25ec320a33e9
     resource: repo://src/oo_ratchet/gate_command.py
   - id: openwiki-source-6c15464dfe5ec0975f581d2d
@@ -16,7 +26,7 @@ sources:
     resource: repo://src/oo_ratchet/goal/cli.py
   - id: openwiki-source-8209059b8d843fa2d2bf8422
     resource: repo://src/oo_ratchet/oo/cli.py
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+generated: { by: "claude-code", at: "2026-11-30T14:23:07.111Z" }
 ---
 
 # Architecture overview
@@ -27,7 +37,7 @@ Related pages: [Quickstart](../quickstart.md), [Source selection](source-selecti
 
 ## From command line to gate
 
-`oo-ratchet <gate> <src> [flags]` starts in `src/oo_ratchet/__main__.py`. A `Dispatcher` object takes the first argument and looks it up in `GATES`, a dict defined in `src/oo_ratchet/gates.py`. The dict maps six names to six `main` functions:
+`oo-ratchet <gate> <src> [flags]` starts in `src/oo_ratchet/__main__.py`. A `Dispatcher` object takes the first argument and looks it up in `COMMANDS`, a dict defined in `src/oo_ratchet/commands.py`. `COMMANDS` is `GATES` (defined in `src/oo_ratchet/gates.py`) plus `doctor`, which checks the installation and is not a ratchet gate. `GATES` maps six names to six `main` functions:
 
 | Name | Gate module |
 | --- | --- |
@@ -38,12 +48,12 @@ Related pages: [Quickstart](../quickstart.md), [Source selection](source-selecti
 | `layers` | `oo_ratchet.layers.cli` |
 | `goal` | `oo_ratchet.goal.cli` |
 
-Adding a gate means adding it to `GATES` and to the `Dispatcher.USAGE` text.
+`doctor` is `oo_ratchet.doctor.cli`: its `Probes` (`doctor/probes.py`) check Python, git, `uv`, Claude Code, the repository's configuration and the advisor key, and a `Diagnosis` (`doctor/results.py`) prints one line per check and exits 1 only when a required check fails. Adding a gate means adding it to `GATES` and to the `Dispatcher.USAGE` text; adding a command that is not a gate means adding it to `COMMANDS`.
 
 The `Dispatcher` does four things around the call:
 
 - No argument, `-h` or `--help` prints the usage and exits 0 when there was an argument and 2 when there was none. `--version` prints the version.
-- An unknown gate name prints an error and exits 2.
+- An unknown command name prints an error and exits 2.
 - It configures the diagnostic log through `DiagnosticLog`. If the log cannot be opened it exits 2.
 - It wraps the run in a usage event (`Usage`, with `TelemetrySettings` read from the current directory). The `goal` gate also receives the telemetry sink for advisor proposals as an extra argument.
 
@@ -69,10 +79,10 @@ The source files are chosen the same way for every gate; see [Source selection](
 
 The package declares a `[tool.oo-ratchet.layers]` table in `pyproject.toml` and checks itself with the `layers` gate and the `design` check. The fixed four-ring form names `entry`, `adapters`, `application` and `domain`. Each ring is a list of module name patterns:
 
-- `entry` holds the package root, `__main__`, `gates`, logging, usage and telemetry settings, every `*.cli` module, `gate_command`, `gate_options`, `design.output`, and a few goal modules (`goal`, `goal.summaryrun`, `goal.proposerun`).
-- `adapters` holds modules by role name across packages (`*.gitio`, `*.baseline`, `*.audit`, `*.report`, `*.outcome`, `*.persist`, `*.pyproject`, `*.config`, `*.tree`, `*.trees` and similar), the source-selection modules (`source_set`, `sources`, `source_history`, `source_archive`), several `goal` flow modules, and everything under `oo_ratchet.core.adapters`.
+- `entry` holds the package root, `__main__`, `gates`, `commands`, logging, usage and telemetry settings, every `*.cli` module, `gate_command`, `gate_options`, `design.output`, and a few goal modules (`goal`, `goal.summaryrun`, `goal.proposerun`).
+- `adapters` holds modules by role name across packages (`*.gitio`, `*.baseline`, `*.audit`, `*.report`, `*.outcome`, `*.persist`, `*.pyproject`, `*.config`, `*.tree`, `*.trees` and similar), the source-selection modules (`source_set`, `sources`, `source_history`, `source_archive`), several `goal` flow modules, `doctor.probes` (the one `doctor` module that reads the machine), and everything under `oo_ratchet.core.adapters`.
 - `application` holds `oo_ratchet.core.application.*`, `backfill`, and role-named modules such as `*.ratchet`, `*.compare`, `*.bless`, `*.relax`, `*.writer`, `*.rescan`, `*.apply`, `*.scan` and the shadow scan and report modules.
-- `domain` holds the core packages and the pure per-gate packages (`oo`, `coupling`, `design`, `layers`, `suppression`). A module in a domain package that performs IO is reported by the `domain-io` design rule. A root-level module that appears in no row is unlayered.
+- `domain` holds the core packages and the pure per-gate packages (`oo`, `coupling`, `design`, `layers`, `suppression`) and `doctor`. A module in a domain package that performs IO is reported by the `domain-io` design rule. A root-level module that appears in no row is unlayered.
 
 The gate lets a ring import only what the fixed form allows; the `layers` gate keeps a baseline of forbidden import edges that may only shrink. Details are in [The layers gate](../gates/layers.md) and `docs/LAYERS.md`.
 

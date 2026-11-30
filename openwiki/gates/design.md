@@ -4,7 +4,7 @@ title: "The design check"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T10:53:43.594Z
+    at: 2026-11-30T14:23:07.111Z
 sources:
   - id: openwiki-source-f07520170d3d4915ae762528
     resource: repo://docs/DESIGN.md
@@ -18,7 +18,9 @@ sources:
     resource: repo://src/oo_ratchet/design/enforcement/output.py
   - id: openwiki-source-5a8c77825fa4f8c4ccba1073
     resource: repo://src/oo_ratchet/design/shadow_keys.py
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+  - id: openwiki-source-d8752e1f21447caba2d81bd1
+    resource: repo://tests/design/test_design_evals.py
+generated: { by: "claude-code", at: "2026-11-30T14:23:07.111Z" }
 ---
 
 # The design check
@@ -69,4 +71,4 @@ Text and JSON output have deterministic ordering. Goal mode reuses this tiering;
 
 ## Design evals
 
-`evals/design/` holds one directory per seeded case. Each has paired `bad/loans` and `good/loans` packages, a shared `behavior.py` and an `expected.toml` of `(rule, path, symbol)` keys. Some cases add a `layers.toml`. `tests/test_design_evals.py` checks recall, precision and ordering. A known false positive stays a strict `xfail`; a fixture is not edited to hide it. `make type` runs mypy once per variant because every variant uses the package name `loans`.
+`evals/design/` holds one directory per seeded case. Each has paired `bad/loans` and `good/loans` packages, a shared `behavior.py` and an `expected.toml` of `(rule, path, symbol)` keys. Some cases add a `layers.toml`. `tests/design/test_design_evals.py` checks recall, precision and ordering. A known false positive stays a strict `xfail`; a fixture is not edited to hide it. `make type` runs mypy once per variant because every variant uses the package name `loans`.

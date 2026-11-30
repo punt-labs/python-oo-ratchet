@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7da80a05bd3e1e87ff02823a5cadd97d8e34b43e4fe3e77c561b66c4fb7ef3d4",
+  "pageVersion": "sha256:f9955468c3d750bef174d03a797c95bf6319fc74e274210c53966139e96a3c6f",
   "claims": [
     {
       "id": "claim_f7134cd07aee496499db51d2b4a3f006",
-      "statement": "The plugin ships one command, improve, in plugin/commands, with a manifest at plugin/.claude-plugin/plugin.json that declares no MCP server and is covered by layout tests.",
+      "statement": "The plugin ships eight commands (setup, check, status, summary, update, goal, advise, improve) each with a -dev twin in plugin/commands, with a manifest at plugin/.claude-plugin/plugin.json that declares no MCP server and is covered by layout tests.",
       "evidence": [
         {
           "resource": "repo://plugin/.claude-plugin/plugin.json",
-          "version": "repo-file-v1:sha256:c3c6764b64ca97c728f5c4ea16a90a19ba2ff20877a22a1f89ae0b1de4e5a713"
+          "version": "repo-file-v1:sha256:bac641f3a6833f5215885cc8205ba5fff59698806a298ebe64118980e6506010"
         },
         {
-          "resource": "repo://tests/test_plugin_layout.py#L95-L127",
-          "version": "repo-lines-v1:sha256:b4fa9cfbc3e1159873de1b12d7fbf8569f6e48d12d746cd7254150f6810f8dee:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMTg5ODc3NDI5MjdiN2Q0NjE5NThiODI4OGE2NTc5Yjg1ZDc4NzY0NDM2MzRlODdhOGM3ZTZiYjZiNzA0NWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5Yjg3Mzg1ZTI0YzUxZWFkNzY1ZDZiMjNiZmI0OWNhZWY4NmNhZjE2Y2ViMzdhZjQyMGZkOGZlNzljNjEzNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjMTI4NzE1Y2I2NmYxNWQzNmVhZWVlYzI4MDg4ZGQ0ODI3NmE3ZmJlOTg1OTBjYjgxMTljYmUxZjk5ZjNjNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5NTJmZDljMGEyNGExZjUxMGY0YmUwZmJjNmUwNzRjMDY4NmRhNzc4NWM2OWMwYTI2ZDg0Yjc1MTkwMTUxNTYifQ"
+          "resource": "repo://tests/plugin/test_layout.py#L175-L232",
+          "version": "repo-lines-v1:sha256:2c153586d6ade32a153c08f3e5169545d41080823291a8daf477a320c4f23261:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMTg5ODc3NDI5MjdiN2Q0NjE5NThiODI4OGE2NTc5Yjg1ZDc4NzY0NDM2MzRlODdhOGM3ZTZiYjZiNzA0NWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjMTI4NzE1Y2I2NmYxNWQzNmVhZWVlYzI4MDg4ZGQ0ODI3NmE3ZmJlOTg1OTBjYjgxMTljYmUxZjk5ZjNjNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmMGMzNzk5YWUwOGFkODFkZTc0NWNiOTI4MGFhOWE2OGNiOTRmZTYxZWQ5YzU3YjUzNThmOWRiNzg3Yzg5OTAifQ"
         }
       ]
     },
@@ -21,12 +21,12 @@
       "statement": "The manifest version must equal the package version in pyproject.toml, and the release docs name the plugin manifest.",
       "evidence": [
         {
-          "resource": "repo://tests/test_plugin_layout.py#L112-L115",
+          "resource": "repo://tests/plugin/test_layout.py#L192-L195",
           "version": "repo-lines-v1:sha256:49635d7df0ce8f8e9ccece6b857e09fe8e9430ff0dc31acbeac97d08975ca00c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM1M2NkYzQ3YjY5ODYxMzc1ZjllNzA1MTliNzZjZDYwOGVkMWJlY2M2YTg1OTMzNDJjZGQzNGEyNWFiMWI2ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGYzZTY0ZWU2ZjNlOTM0ZDQ3MmI2ZjhjZjMyMjZhM2M4ZDljM2FlZTgwNmExNWZmYzU1ODY1OTllOGRkZWQ3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzQ4OTExMDIzMjgzNTQwNDUzMmNkNzJkMDY3NmE4Njk1NDgyYWUyZjFiZDI5Y2VhZGUxZTk5NTRhZmZlMzViYSJ9"
         },
         {
-          "resource": "repo://tests/test_plugin_layout.py#L387-L391",
-          "version": "repo-lines-v1:sha256:bedb4568a9277f6f44bfba7b28789511d5e272d9fd50169c3ea099715fc3e10b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzA4M2ZhMzNhOTNjMDQ4YWM2NjQzZjQyMjVhYjM1ZTQ5MTNjZDRlN2JjMDJhMzI1ZmUyNzQwMDNlMWFlZWJkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjg2MDM1ZWRkYWVmODY0ZmQwNDgxOTM5ZWU5MzlhMGY2OWE1MzVhMTA4OTRjNmM2YjAxMGViMjA2MmI0YjUxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2RmY2VhOTY1NjA0ZmFmYzIzNzhkZmIxNjg3MjIwNzhhZmU2YzEwYjBiNGUxOGVlMDYzZjM0ODcyN2VhZWY2MSJ9"
+          "resource": "repo://tests/plugin/test_layout.py#L610-L623",
+          "version": "repo-lines-v1:sha256:5e7fc2fcf997456169ec00b83bce6cb214d727f5c7b3acf703ff9de847725b53:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlMzM3Mzk5MDVlODA1NWNkMWZlZmI2ZDdmNTcwZWU5OGU0MTJlNzQ1ZWEyMGRiNTM4MmEyNDlmZjEyY2E1OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwMTljNTlmMzkxMTIzNjg4ZmY0MWRiZWZmZGU1OWQ2ZDQwZWU2ZjRkZjAzMjkyMGJmOTg1ZmZlODcyYzUxZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhOTgyN2M3YWRjZWFiNDI0NzRmZDk3ZTJmN2ZlZTQ3M2VkYjdlN2ZiYTA3N2ViYjJkMzk5YTkwNTY4ZjM0ZjAifQ"
         }
       ]
     },
@@ -42,45 +42,95 @@
     },
     {
       "id": "claim_e390635d4cc346439742b6441efaf01e",
-      "statement": "The improve command pre-approves only oo-ratchet goal, a fixed set of read and commit git subcommands, git restore --, the exact make targets check, lint, test and type, and file tools, and tests reject wrappers, push, remote and MCP tools.",
+      "statement": "Each command's allowed-tools is pinned exactly; the improve command pre-approves only oo-ratchet goal, a fixed set of read and commit git subcommands, git restore --, the exact make targets check, lint, test and type, and file tools, and tests reject wrappers, push, remote, MCP tools and any prefix that could carry --relax, --rebaseline or --rebaseline-files.",
       "evidence": [
         {
           "resource": "repo://plugin/commands/improve.md#L1-L5",
           "version": "repo-lines-v1:sha256:da177636330a1775b9d791bf5e52374495243e17dea1ca28df72e19ee1038a23:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMwNmQ2M2EzNTVlYzg3MzIzN2UxMjMwZjBmZDEwNDc1NDlmNGE5ODk5MWYxZGY4ZDg3YTFlZWNhODIwODBhMSJ9"
         },
         {
-          "resource": "repo://tests/test_plugin_layout.py#L131-L226",
-          "version": "repo-lines-v1:sha256:5bcaf0b2dc3fe38d2eee8d2aba27e94b24bfbf069d9b363bab3f8596e4dd43ef:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjM2FlMGI5OTNkZTVlNzFmMTJjNTIwZWYyYjFiMThkMWU2ZjFmMmE1MmI2OTE2ODUwZGNlYzhiYmQ4MTQxNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlY2ViMWJhYzgzN2QxNTRlNTFlMjUxNTk1N2IzZTEwYjUwYjc1YTVmNWExOTA4MWNiMjY0ZDkxOGM5NmJjNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5NTJmZDljMGEyNGExZjUxMGY0YmUwZmJjNmUwNzRjMDY4NmRhNzc4NWM2OWMwYTI2ZDg0Yjc1MTkwMTUxNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0OTk1ZWVjZTgwNTMzMWQzODU1OWM3M2U3NzBjZGI3NDIyOTg2ZTZmNzQwOGFjMzA2ZDJjZDE1NTg5NTc3MWMifQ"
+          "resource": "repo://tests/plugin/test_layout.py#L269-L385",
+          "version": "repo-lines-v1:sha256:b0075ea3e9362ae1deb772a685f0c7937f052c57998bff9f6a7ed6d818355d92:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4OWI2NzRlYmNmOWFlN2E5N2M1YmI0ZGI3OTYyNmFhMDFkNjJjZTEwYWE5NzBiMjIyMzZjMzU2OTA5MjAyOGRjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkYTc4YzM4YjE0NmI2YWMzOGUzZmIzYTBiOTdjMDBiMDhjMzI5MzhjZjFjOTk5YzM0MjBmZmVkMzEyNWVkNDk3IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlYjIxNjI4MGUxMGUxMzIxMjVmMmI0Mjk3ZTQ4OGQwNTUxNWNkNmNmNmM5ZDFiODYyYjA5ZGNlZDY0ZTkyNWQ0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxYmE0ZmE3MmU3NTk3MWRjZTcxMTg1NWIxOWM3MzEzZGZiNTk2NjhmZDYwNGJlMzY3Nzc4Y2I2YjVhNWY2YzZmIn0"
+        },
+        {
+          "resource": "repo://tests/plugin/test_layout.py#L38-L108",
+          "version": "repo-lines-v1:sha256:ba6ed203a8d2b6adf95394684ad85f9ad69e959ed1ef2167759bd5fb3f96214a:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4NDMzNTE0ZmVhZDBlNzZjMzFkM2RmYTBjMGZhNTVkMWNkM2U0YzA3YmE1Y2YxMDI1N2EyOGM4NTg0MzcxMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwNjhiZTI2YmU3MDk0OTZjMzZlNGY3N2E2NmQ3YmNjZGE2ODAzOWQ4OWFiZmRkMGY2NGYwYzQ2NzA0ZWUwOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5ZDAxMTFiZDYzODBjZjRhNjQ0YjM5M2YxNzQ2YTMxOTljYWVmNjdiZmExMDMzYzVlZWRhYTM0YjYzZGUyOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0NmViNzhlMTRhZGUxNTE0NzNiZGFmYzFkYjA4M2JkMDlhYjM1ZTcxZmRmNzUxYzc5YjcxNjgyMTQxYWI4ZjkifQ"
         }
       ]
     },
     {
       "id": "claim_9a878d7fc73e410682729b4eed6e4b7e",
-      "statement": "goal guide prints src/oo_ratchet/goal/improve.md through importlib.resources, tests pin the CLEAN TREE section and its position, and the design document must carry the guide verbatim.",
+      "statement": "goal guide prints src/oo_ratchet/goal/improve.md through importlib.resources, tests pin the CLEAN TREE section and its position, each round must ask the advisor before the ranking, and the design document must carry the guide verbatim.",
       "evidence": [
         {
           "resource": "repo://src/oo_ratchet/goal/cli.py#L131-L138",
           "version": "repo-lines-v1:sha256:108809bc324708fdd31af7075afde8164c314301396bdc0eb965b4aeb830dc4d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ0ZjdhYmI1OTQ1MGE5MjJkZmNhNjJmYThiYTBiNzE5NzQ2ZGQ0ODQzMjhkZDI4NjBhYWQxMjlkODBmOTBmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWExNjgwOWMwNzVkYjMwOWUwOWJiYzlhYjdlZmVlNjllZmI1ZjQxOWJkNGQ4OTMwZDAzODA2NjAyZGQwMmZkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ3M2UxMzM2MTA2YTc3ZTg2MmQ2YTRmNGRjNWVkMGU3MTc4OWZlZTBkMTI5MWQwZmEzYzAzMjMxNWVmNmI3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFmZDE2M2E0ZDY5YmQyNGEwOGY5NjA1M2M0OTUzMzEzMDI2NDgzN2Y0OTI4OGVjYTljMDY3MzAzOGY4NDQxMyJ9"
         },
         {
-          "resource": "repo://tests/test_plugin_layout.py#L393-L520",
-          "version": "repo-lines-v1:sha256:c2164e0ecec92fd21c4d616902df9c9acef39fef7f565661f4b95675ac4b02bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1NzE5MjYxYmY1MWJkYzU0ZjRlNzM4OTdjNzJlZDRlNmQ5YjBiYWE4ZjMxYWY1NTY0NmZlZmM3NmVkMzljYmZjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmYWU1ODZhMTQ2MmU2Mjg3MjZkMmRhYWFhZjZkNzBkZjgwOTE3YTk1NGVlYjNiM2JlMTljMTI1MGVhM2ZjMDIwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3NzJhNjA4NzNiNDA1NDExY2QxZmNlOTQ0ZDhkNWU2ZDQxYWI4ZGZhY2EyZDFjNjdjMTk0OGZhMTY1ZWQ1NTZiIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://tests/plugin/test_layout.py#L624-L785",
+          "version": "repo-lines-v1:sha256:06063a20224c3a80b3cc7fa77347a9bea6b52a5062204b6ff9f6ceb941577047:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1NzE5MjYxYmY1MWJkYzU0ZjRlNzM4OTdjNzJlZDRlNmQ5YjBiYWE4ZjMxYWY1NTY0NmZlZmM3NmVkMzljYmZjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmYWU1ODZhMTQ2MmU2Mjg3MjZkMmRhYWFhZjZkNzBkZjgwOTE3YTk1NGVlYjNiM2JlMTljMTI1MGVhM2ZjMDIwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3NzJhNjA4NzNiNDA1NDExY2QxZmNlOTQ0ZDhkNWU2ZDQxYWI4ZGZhY2EyZDFjNjdjMTk0OGZhMTY1ZWQ1NTZiIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
     {
       "id": "claim_aad681be8006476e9d63ed4178fb2d2f",
-      "statement": "The plugin README says it needs the oo-ratchet CLI at a release newer than 0.7.0 that contains goal guide.",
+      "statement": "The plugin README says it needs the oo-ratchet CLI at a release newer than 0.7.0 that has goal guide and doctor.",
       "evidence": [
         {
-          "resource": "repo://plugin/README.md#L7-L12",
-          "version": "repo-lines-v1:sha256:02b54dc5918ccf595bed5bebe5540d14d3abf37b766b4890f1f6b674b4ab4cdc:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTZjYjBlN2RiZWRjODg0MzEyM2Y4ZmEwNzc5MGQyOWM4ODdlMzAwZjE1NTJkNGNlODRjMmVjMzE4MGUzOTIzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdjMDZjNTYxZDVjMzI3MzQzNjg1MjY4YTQ2YjMzOTFmMzk5OGVlZTg5MGQyYmU1MWYwZDIxY2M0YTUzYWU2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzhkMDg3NTBjNzFjOGM4MWYwMmVjZmZhOWFlM2MyODI0ZGIxY2I5ZGU5ZmRlYTNkYmEzOGE1OTMyZWMxZmM5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc5MGFkYzVhYmQ4MDE4MGNlZjRkODNmMmQ0NDUzYzE0MTlmODc4MGI5OTBiOWM3YjY5MzJlMTE0ODFlMjM1YiJ9"
+          "resource": "repo://plugin/README.md#L23-L28",
+          "version": "repo-lines-v1:sha256:618eac49a15c3ca3633a0bf84183db886d49c31b1088731671a0f21afb47b3e4:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGNlODZiMDIwMWZmMzQ2ZTRkYWI1NGIwMDAxYzY3MGNkNjdhMzA4OTM5Nzg2ZmFiYjQ3MWM1MjgzY2M0M2NlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzIzZTBlZDRlMDQwMjdjMjgzZjQ4YTllOGI4NGM2NDk4YzBkYTRmZmJlOTEwYWRiYzhhZTFhZmJmZmRkMDQyMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_914507c6774f408db1669b633c829678",
+      "statement": "In the working tree the plugin manifest is named oo-ratchet-dev and each command has a -dev twin that adds the rule that oo-ratchet on the PATH must be an editable install of the checkout; release-plugin.sh swaps the name to oo-ratchet and removes the -dev files from the tagged commit and restore-dev-plugin.sh restores them.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/release-plugin.sh",
+          "version": "repo-file-v1:sha256:ae78ea75c25f1b7469f3f2830b0ae686823d44cc058ab49a21f03429154dcbe4"
+        },
+        {
+          "resource": "repo://scripts/restore-dev-plugin.sh",
+          "version": "repo-file-v1:sha256:7ba2751a66091cbfd8e4d0beeabfeb0ea2699d6aa3dace6625155b38034e84d1"
+        },
+        {
+          "resource": "repo://tests/plugin/test_layout.py#L201-L226",
+          "version": "repo-lines-v1:sha256:51de582b75cb6272997935d33744ba4e3ae9049e0380ce660674ef1ddcf60bd5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzNmUzNGRlZjg2Y2Y1ZDk3MGQ5OTI0YTFjMmU1NWIwMmVmOGExYjZkNDg0ZjZmNDU5MmIzMGE0MzJhNjUxNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2ODFkMWEzY2RhMWY1ZDAxMDM4ODZhMTIzMmY1Yzg5NTZkZWFiNDIwZDU1OTM1ZTI0NjI2ODUxMmJhMTY4MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4ZmI4YzVmYWJmOTA3YWM5OTliNTY5OGRlN2QyMmRkYjkxODBmNzAzNjQ1NmZmZjcxYmQ3YmUzNDVjZDM0MjcifQ"
+        },
+        {
+          "resource": "repo://tests/scripts/test_release_plugin.py",
+          "version": "repo-file-v1:sha256:2bf6d9c9711b0520453f0c1ab67d95d96889e83eb949859eaec4ae7f3f00325d"
+        }
+      ]
+    },
+    {
+      "id": "claim_f4b041c391604f219884132d51da13fd",
+      "statement": "install.sh installs the pinned punt-oo-ratchet with uv, registers the punt-labs marketplace, installs oo-ratchet@punt-labs and runs oo-ratchet doctor, whose failure is reported without failing the install; its SSH probe uses StrictHostKeyChecking=yes.",
+      "evidence": [
+        {
+          "resource": "repo://install.sh#L112-L161",
+          "version": "repo-lines-v1:sha256:18f6d94c929f068b6b3cad939fbbc0260673d539a35fa3c5fba9c6147dac2447:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZDg2OWNmYWI2ZjFlYjI3NDc4MTQ3ZGZlMDA2ODcxYTVjN2YxNDBhNGVjMGJmYWEzYWNlZjJjMjhiOTE4MDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMmI5NjUyN2U4OTNmZmFhNmZkOThmZmJjNDk4MjFiNGUxN2JmMWEwNTdlZmFmNzQ3NGI2N2EwMGJjODJmZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1MTJjMjI4MjFkNGI0NTM2ZTRlZTIyNDRlMzlmZTRjNjE2YzZiZDhiY2M1MjVjM2RlODAzYTAxYTk3MWFhMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYifQ"
+        },
+        {
+          "resource": "repo://tests/scripts/test_install.py",
+          "version": "repo-file-v1:sha256:03827c2e0572c61f97c3a85a71545fb7f456161561779af05efcbe7d759ade94"
+        }
+      ]
+    },
+    {
+      "id": "claim_9ab54d482d694ca3b99bc30f19cacc46",
+      "statement": "No plugin command pre-approves or asks for --relax, --rebaseline or --rebaseline-files, and only setup and update may carry --update.",
+      "evidence": [
+        {
+          "resource": "repo://tests/plugin/test_layout.py#L330-L345",
+          "version": "repo-lines-v1:sha256:ca2fda156c823805a2eb07e9644e87493c226411002b44e1d1a94ddd4d712895:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxODRjNjlmNGMzNzk1ZWQzODY0MWIwNTEzNTI1ZGYxYTA5NmJjN2YwYzQ1NGYwMjQ0ZjJlYzI3ZGNmY2ZkODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwM2JiNGY2YTllNWI1NjgyMTE0MjcwODlkNjkxMjE0MDA2MzIxMjhhMmQ2MzBkYTg3OTk1NGIzYmQwNDI5NTcifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T10:53:43.594Z"
+    "at": "2026-11-30T14:23:07.111Z"
   }
 }

@@ -4,7 +4,7 @@ title: "Testing and self-ratcheting"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T12:08:19.722Z
+    at: 2026-11-30T14:23:07.111Z
 sources:
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
@@ -16,17 +16,39 @@ sources:
     resource: repo://tests/core_real/test_layers_equivalence.py
   - id: openwiki-source-3945437f4b1236436664d5a1
     resource: repo://tests/core/doubles.py
+  - id: openwiki-source-5bab31c690ea511dd5c0b145
+    resource: repo://tests/coupling/__init__.py
+  - id: openwiki-source-1bbea80066bde62da46146a1
+    resource: repo://tests/design/__init__.py
+  - id: openwiki-source-e5ab81a6d207c92fac4a7962
+    resource: repo://tests/doctor/__init__.py
+  - id: openwiki-source-9cf4a4de924a947766541eee
+    resource: repo://tests/goal/test_goal_self_target.py
+  - id: openwiki-source-4d00baa2e8ea6e14fad7bbaf
+    resource: repo://tests/layers/__init__.py
+  - id: openwiki-source-e7aab793bc197abd47fe742d
+    resource: repo://tests/oo/__init__.py
+  - id: openwiki-source-305249d74f156062a5ddca47
+    resource: repo://tests/plugin/__init__.py
+  - id: openwiki-source-73fa7a20bfec3bb21e342f5f
+    resource: repo://tests/plugin/test_layout.py
+  - id: openwiki-source-5a7d7c47e0a0dc488bb0c3f9
+    resource: repo://tests/scripts/__init__.py
+  - id: openwiki-source-9b175e8f59223bc83fb2c2fc
+    resource: repo://tests/scripts/test_install.py
+  - id: openwiki-source-97a56f5982ee237460abf935
+    resource: repo://tests/scripts/test_release_plugin.py
   - id: openwiki-source-b5079f4729fc4a8522d26a90
     resource: repo://tests/state_files.py
+  - id: openwiki-source-5997bf4ab6d14cee195f2f45
+    resource: repo://tests/suppression/__init__.py
   - id: openwiki-source-b7ad93c75758b06920c50007
     resource: repo://tests/test_docs_structure.py
-  - id: openwiki-source-573d7b4d9b8a3c2f86b105a5
-    resource: repo://tests/test_goal_self_target.py
   - id: openwiki-source-efc0633f94f5e9c5d6670ff1
     resource: repo://tests/test_readme_guide.py
   - id: openwiki-source-a10574d46567571139916b8b
     resource: repo://tests/test_state_dir.py
-generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
+generated: { by: "claude-code", at: "2026-11-30T14:23:07.111Z" }
 ---
 
 # Testing and self-ratcheting
@@ -37,9 +59,13 @@ Related pages: [State files, CI and release](state-files-and-release.md).
 
 ## Running tests
 
-Use the `make` targets. `make test` runs the whole suite as `uv run pytest -m ""`, which includes the `slow` tier. `make lint` runs `ruff check` and `ruff format --check` over `src tests evals`. `make type` runs strict `mypy` on `src` and `tests` and `pyright` on `tests` and `evals`, and first runs `mypy` once for each `evals/design/*/bad` and `evals/design/*/good` variant because every variant uses the package name `loans`.
+Use the `make` targets. `make test` runs the whole suite as `uv run pytest -m ""`, which includes the `slow` tier. `make lint` runs `ruff check` and `ruff format --check` over `src tests evals`, and `make format` rewrites those files with `ruff format`. `make type` runs strict `mypy` on `src` and `tests` and `pyright` on `tests` and `evals`, and first runs `mypy` once for each `evals/design/*/bad` and `evals/design/*/good` variant because every variant uses the package name `loans`.
 
 Pytest configuration is in `pyproject.toml`: `addopts = "-ra -q"`, test paths `tests` and `docs/architecture/tools`, and two markers. `slow` marks tests that drive real throwaway git repositories (run only those with `-m slow`), and `integration` marks opt-in tests that call a live service and need `OO_RATCHET_LIVE=1`. Every test file under `tests/` is collected by pytest.
+
+## The layout mirrors the source
+
+Tests sit in directories that mirror what they test. `tests/oo/`, `tests/coupling/`, `tests/suppression/`, `tests/design/` and `tests/layers/` hold the tests of the packages of the same names under `src/oo_ratchet/`; `tests/core/` and `tests/core_real/` hold the core's, `tests/goal/` goal mode's, and `tests/doctor/` the `doctor` command's. `tests/plugin/` tests `plugin/`, and `tests/scripts/` tests `scripts/` and `install.sh`. Tests of root-level modules (the dispatcher, logging, telemetry, source selection, the state directory), the shared helpers (`conftest.py`, `layers_repo.py`, `gate_runs.py`, `design_runs.py`, `state_files.py`), the checks that scan `src/` as a whole and the documentation checks stay in `tests/` itself.
 
 ## Real git, not mocks
 
@@ -47,7 +73,7 @@ The merge-base gates read the baseline committed at the base commit, so they can
 
 ## The private HOME fixture
 
-An autouse fixture, `private_home`, points `HOME` at a scratch directory made outside any test's repository, clears the telemetry environment variables and restores the root logger's handlers afterwards. Without it the command's diagnostic log and usage capture, which write under `~/.punt-labs/oo-ratchet`, would touch the real home directory. A test in `tests/test_goal_self_target.py` checks that command-line launch records land in the private home.
+An autouse fixture, `private_home`, points `HOME` at a scratch directory made outside any test's repository, clears the telemetry environment variables and restores the root logger's handlers afterwards. Without it the command's diagnostic log and usage capture, which write under `~/.punt-labs/oo-ratchet`, would touch the real home directory. A test in `tests/goal/test_goal_self_target.py` checks that command-line launch records land in the private home.
 
 ## Test layers in `tests/core` and `tests/core_real`
 
@@ -64,11 +90,15 @@ An autouse fixture, `private_home`, points `HOME` at a scratch directory made ou
 
 ## Design evals
 
-`evals/design/<case>/` holds paired `bad/loans` and `good/loans` packages, a shared `behavior.py` and an `expected.toml` listing the `(rule, path, symbol)` findings the design scanner must report. `tests/test_design_evals.py` checks recall, precision and ordering. A known false positive stays a strict `xfail`; a fixture is not changed to hide it. The evals do not change production gates, and the self-ratchets scan only `src/oo_ratchet/`. See [The design check](../gates/design.md).
+`evals/design/<case>/` holds paired `bad/loans` and `good/loans` packages, a shared `behavior.py` and an `expected.toml` listing the `(rule, path, symbol)` findings the design scanner must report. `tests/design/test_design_evals.py` checks recall, precision and ordering. A known false positive stays a strict `xfail`; a fixture is not changed to hide it. The evals do not change production gates, and the self-ratchets scan only `src/oo_ratchet/`. See [The design check](../gates/design.md).
 
 ## Documentation tests
 
-`tests/test_docs_structure.py` keeps the README and the guides in shape: the README is at most 220 lines, has the required sections in order (Quick Start, Features, What It Looks Like, Commands, Setup, Documentation, License), uses title-case headings and no development section, follows the badge standard, and links the docs. Each guide under `docs/` must have a table of contents, README links to repository files must be absolute, and relative links must resolve. `tests/test_readme_guide.py` keeps `docs/CONFIGURING.md` true: every `oo-ratchet` command in its bash blocks must name a real gate and use only flags that gate's parser knows, and the guide must cover the adoption path. `tests/test_plugin_layout.py` checks the plugin files; see [The plugin and improve command](../plugin/improve-command.md).
+`tests/test_docs_structure.py` keeps the README and the guides in shape: the README is at most 220 lines, has the required sections in order (Quick Start, Features, What It Looks Like, Commands, Setup, Documentation, License), uses title-case headings and no development section, follows the badge standard, and links the docs. Each guide under `docs/` must have a table of contents, README links to repository files must be absolute, and relative links must resolve. `tests/test_readme_guide.py` keeps `docs/CONFIGURING.md` true: every `oo-ratchet` command in its bash blocks must name a real gate and use only flags that gate's parser knows, and the guide must cover the adoption path. `tests/plugin/test_layout.py` checks the plugin files; see [The plugin and improve command](../plugin/improve-command.md).
+
+## Plugin, script and doctor tests
+
+`tests/plugin/test_layout.py` pins each of the eight commands' `allowed-tools` exactly, that only `setup` and `update` may carry `--update`, that no prefix could carry `--relax` or `--rebaseline`, that every `oo-ratchet` command a body names is real with flags its verb has, that each `-dev` twin is its command plus the editable-install rule, and that the improve loop's guide asks the advisor before the ranking. `tests/scripts/test_release_plugin.py` builds a throwaway git repository from the real plugin and runs the release and restore scripts in it. `tests/scripts/test_install.py` runs `install.sh` in a scratch home against stub `uv`, `claude`, `ssh`, `python3` and `oo-ratchet` commands. `tests/doctor/` tests the checks, the report and the command's exit codes, and `tests/core/test_statefiles.py` tests `StateMigration.legacy_files()`.
 
 ## The package ratchets itself
 
@@ -80,4 +110,4 @@ The package runs its own gates on `src/oo_ratchet/` through `make check-oo`, `ch
 - A forbidden import cannot be baselined: fix the import.
 - New classes construct in `__new__` with private, class-level-annotated fields rather than `__init__`.
 
-`tests/test_goal_self_target.py` pins this repository's goal. It checks that the `make check-goal` target exists, passes and is a dependency of `make check`; that every supported check has a goal table with a valid mode and that the advisory table is never enforced; that `layers` stays enforced at 0 and is the only enforcing target; that every enforced target is met; that CI runs `check-goal` on pull requests and on `main` and passes it the base; and that an unmet enforced target exits 1 and says it is not met, the same gap in advise mode exits 0 and still says it is not met, and no gap in enforce mode exits 0.
+`tests/goal/test_goal_self_target.py` pins this repository's goal. It checks that the `make check-goal` target exists, passes and is a dependency of `make check`; that every supported check has a goal table with a valid mode and that the advisory table is never enforced; that `layers` stays enforced at 0 and is the only enforcing target; that every enforced target is met; that CI runs `check-goal` on pull requests and on `main` and passes it the base; and that an unmet enforced target exits 1 and says it is not met, the same gap in advise mode exits 0 and still says it is not met, and no gap in enforce mode exits 0.

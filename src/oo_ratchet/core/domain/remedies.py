@@ -54,8 +54,7 @@ class Remedies:
         command = check.removesuffix("-advisory")
         return f"Run `oo-ratchet {command} {self.source}` and fix what it reports."
 
-    @staticmethod
-    def _by_rule(cause: Cause) -> list[tuple[str, list[Gap]]]:
+    def _by_rule(self, cause: Cause) -> list[tuple[str, list[Gap]]]:
         rules: dict[str, list[Gap]] = {}
         for gap in cause.gaps:
             rules.setdefault(gap.rule, []).append(gap)

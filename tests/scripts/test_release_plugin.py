@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 MANIFEST = Path("plugin") / ".claude-plugin" / "plugin.json"
 
 
@@ -26,6 +26,12 @@ def _git(repo: Path, *args: str) -> str:
         check=True,
     )
     return done.stdout
+
+
+def _commands(*, dev: bool) -> list[str]:
+    """The command files of this repository's plugin, the dev twins or the rest."""
+    names = (p.name for p in (ROOT / "plugin" / "commands").iterdir())
+    return sorted(n for n in names if n.endswith("-dev.md") == dev)
 
 
 def _name(repo: Path, ref: str = "HEAD") -> str:
@@ -58,7 +64,7 @@ def _run(repo: Path, script: str) -> None:
 
 def test_the_plugin_is_in_the_dev_namespace_on_main(repo: Path) -> None:
     assert _name(repo) == "oo-ratchet-dev"
-    assert (repo / "plugin" / "commands" / "improve-dev.md").is_file()
+    assert len(_commands(dev=True)) == len(_commands(dev=False)) > 1
 
 
 def test_the_release_script_swaps_to_the_prod_name_and_drops_dev_commands(
@@ -67,7 +73,7 @@ def test_the_release_script_swaps_to_the_prod_name_and_drops_dev_commands(
     _run(repo, "release-plugin.sh")
     assert _name(repo) == "oo-ratchet"
     tracked = _git(repo, "ls-files", "plugin/commands").split()
-    assert tracked == ["plugin/commands/improve.md"]
+    assert tracked == [f"plugin/commands/{n}" for n in _commands(dev=False)]
 
 
 def test_the_restore_script_brings_the_dev_name_and_commands_back(
@@ -78,7 +84,7 @@ def test_the_restore_script_brings_the_dev_name_and_commands_back(
     staged = _git(repo, "diff", "--cached", "--name-only").split()
     assert staged == [
         "plugin/.claude-plugin/plugin.json",
-        "plugin/commands/improve-dev.md",
+        *(f"plugin/commands/{n}" for n in _commands(dev=True)),
     ]
     restored = json.loads(_git(repo, "show", f":{MANIFEST}"))
     assert restored["name"] == "oo-ratchet-dev"

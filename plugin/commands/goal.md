@@ -1,0 +1,43 @@
+---
+description: "Show the goal targets, or tighten one in pyproject.toml"
+argument-hint: "[SRC] [CHECK allow N | CHECK mode enforce]"
+allowed-tools: Bash(oo-ratchet goal show:*), Bash(git rev-parse:*), Bash(git diff:*), Read, Edit, Glob, Grep
+---
+<!-- markdownlint-disable MD041 -->
+
+## Input
+
+Arguments: $ARGUMENTS
+
+`SRC` is the package directory, for example `src/shop/`. If the arguments name
+no source directory, use the one the repository already names: the roots and
+namespace under `[tool.oo-ratchet]` in `pyproject.toml`, or the directory its
+`Makefile` passes to `oo-ratchet`. If neither names one, ask the person.
+
+The goal is one table per check in `pyproject.toml`:
+`[tool.oo-ratchet.goal.CHECK]` with a `mode` (`advise` or `enforce`) and an
+`allow` count, where `CHECK` is `layers`, `design`, `oo`, `coupling` or
+`suppressions`; `[tool.oo-ratchet.goal.design-advisory]` holds only `allow`.
+A check is met when its gaps are at or under `allow`.
+
+## Task
+
+With no `CHECK` arguments, read those tables from `pyproject.toml`, run
+`oo-ratchet goal show SRC`, and report each check: its mode, its allowance, its
+current gap count and whether it is met.
+
+With `CHECK allow N`, set that table's `allow` to N. With `CHECK mode enforce`,
+set its `mode` to `enforce`. Edit only that one table in `pyproject.toml` and
+nothing else.
+
+Never raise an allowance and never change `enforce` back to `advise`: a goal only
+tightens. If the person asks for a higher `allow` than the current one, refuse and
+say why. If N is higher than the check's current gap count, say that the check
+would be met with room to spare and offer to set `allow` to the gap count instead.
+
+After an edit, run `oo-ratchet goal show --base-ref HEAD SRC`. It warns if the
+goal loosened since `HEAD`; there must be no such warning. Then run
+`git diff pyproject.toml` and show the person the change. Do not commit it.
+
+If `oo-ratchet` is not on the PATH, tell the person to install it with
+`uv tool install punt-oo-ratchet` and stop.

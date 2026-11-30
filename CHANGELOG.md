@@ -4,6 +4,27 @@
 
 ### Added
 
+- The Claude Code plugin has eight slash commands: `/oo-ratchet:setup` (a
+  repository's first run: the layer table, the first baselines, the goal tables),
+  `check` (the gates exactly as CI runs them), `status` (`goal show`), `summary`
+  (`goal summary`), `update` (refresh baselines; it only tightens), `goal` (show
+  or tighten a goal target; it never raises an allowance), `advise` (`goal
+  propose`) and `improve`. Typing a command is the consent to run it. No command
+  carries `--relax`, `--rebaseline` or `--rebaseline-files`.
+- `/oo-ratchet:improve` asks the advisor each round: the loop runs `goal propose`,
+  takes the first step of its plan, and says so; if the advisor has no key or no
+  usable plan it takes the first fix of the ranking (`goal show`) and says that
+  instead. The advisor only plans; a step that would edit a goal table, a
+  baseline or add a suppression is skipped.
+- `oo-ratchet doctor [--json]` checks the installation: Python, git, `uv`, Claude
+  Code, this repository's configuration and goal tables, legacy state files in the
+  repository root, and whether the advisor key is set. It exits 1 when a required
+  check fails.
+- The plugin follows the Punt Labs hybrid layout: the working tree is
+  `oo-ratchet-dev` with a `-dev` twin of every command, `scripts/release-plugin.sh`
+  and `scripts/restore-dev-plugin.sh` are punt-kit's, and `install.sh` installs the
+  CLI, registers the plugin and runs `doctor`.
+- `make format` rewrites files with ruff.
 - The advisor's plan summary now ends with "Predicted impact on the score:", the
   model's guess at which problems the steps clear and how the tier counts should
   move. It is a prediction, not a measurement: nothing checks it, and the agent

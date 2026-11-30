@@ -1,14 +1,34 @@
 # oo-ratchet plugin for Claude Code
 
-Adds one slash command, `/oo-ratchet:improve --rounds N`. It runs
-`oo-ratchet goal guide` and follows the instructions that command prints, so
-the instructions always match the installed `oo-ratchet`.
+Eight slash commands that run the `oo-ratchet` CLI for you. Typing a command is
+the consent to run it. Each command wraps one verb of the CLI and shows what it
+printed.
 
-The plugin ships only the command. It needs the `oo-ratchet` CLI on the PATH,
-at a release newer than 0.7.0 that contains `oo-ratchet goal guide`:
+| Command | What it does | Writes files |
+|---------|--------------|--------------|
+| `/oo-ratchet:setup [SRC]` | A repository's first run: the layer table from `layers --suggest`, the first baselines in `.punt-labs/oo-ratchet/`, and the goal tables | `pyproject.toml`, `.punt-labs/oo-ratchet/` |
+| `/oo-ratchet:check [SRC]` | Runs the gates exactly as CI runs them, against the commit where the branch left `main` | no |
+| `/oo-ratchet:status [SRC]` | `goal show`: how far the package is from its goal, and the next fixes | no |
+| `/oo-ratchet:summary [SRC] [--since SHA]` | `goal summary`: what moved against the goal since a commit | no |
+| `/oo-ratchet:update [SRC]` | Refreshes the baselines after a change; it only tightens | `.punt-labs/oo-ratchet/` |
+| `/oo-ratchet:goal [CHECK allow N]` | Shows the goal targets, or tightens one in `pyproject.toml`; it never raises an allowance | `pyproject.toml` |
+| `/oo-ratchet:advise [SRC]` | `goal propose`: the advisor says what to do next and predicts the impact; it changes nothing | no |
+| `/oo-ratchet:improve [--rounds N]` | The loop: each round asks the advisor, makes one fix, checks it and commits it | source, tests, one commit per round |
+
+`improve` runs `oo-ratchet goal guide` and follows what it prints, so the loop
+always matches the installed `oo-ratchet`. Each round it asks the advisor
+(`goal propose`) and says so; if the advisor has no key or no plan it takes the
+first fix of the ranking (`goal show`) and says that instead. No command can
+loosen a gate: none runs a relax or a rebaseline.
+
+The plugin ships only the commands. It needs the `oo-ratchet` CLI on the PATH, at a
+release newer than 0.7.0 (one that has `oo-ratchet goal guide` and
+`oo-ratchet doctor`), and the advisor needs `OPENAI_API_KEY`. `oo-ratchet doctor`
+checks both:
 
 ```bash
 uv tool install punt-oo-ratchet
+oo-ratchet doctor
 ```
 
 The package declares its target in the `[tool.oo-ratchet.goal]` tables of its

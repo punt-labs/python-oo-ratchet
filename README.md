@@ -58,11 +58,11 @@ uvx --from punt-oo-ratchet oo-ratchet --help
 <summary>Verify the install</summary>
 
 ```bash
-uv run oo-ratchet --help
+uv run oo-ratchet doctor
 ```
 
-The output names the five gates: `oo`, `coupling`, `suppressions`, `design`
-and `layers`.
+It checks Python, git, `uv`, Claude Code, this repository's configuration and the
+advisor key. It exits 1 when a required check fails.
 
 </details>
 
@@ -187,9 +187,11 @@ steps, large structure first, then plans them with the source open; not a full
 plan, with a guessed (never checked) score impact. `--cause ID` plans one cause.
 It writes no file; it sends source only with `OPENAI_API_KEY` set. [Goal Advisor](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#goal-advisor-goal-propose).
 
-`oo-ratchet goal guide` prints the instructions the `improve` slash command
-tells an agent to follow. The text ships inside the package, so it matches the
-installed version's flags. It takes no arguments and exits 0.
+### Claude Code plugin
+
+`install.sh` installs the CLI and the plugin, which adds eight slash commands, from
+`/oo-ratchet:setup` to the `/oo-ratchet:improve` loop (`oo-ratchet goal guide` prints
+its instructions); see the [plugin guide](https://github.com/punt-labs/python-oo-ratchet/blob/main/plugin/README.md).
 
 A ring is a named layer of the package: `entry`, `adapters`, `application` or
 `domain`. `design --base-ref REF` scans the code at the merge base and again at the
@@ -198,11 +200,9 @@ working tree, then reports which findings were added or removed.
 
 ## Setup
 
-To use the tool in a repository, follow
-[Configuring a Repo](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md). It covers which gates to turn on
-and in what order, the `[tool.oo-ratchet]` settings in `pyproject.toml`, a
-walk-through for adding layer rules, `Makefile` targets, a CI workflow, and
-which files to commit.
+`/oo-ratchet:setup` does a repository's first run. By hand, follow
+[Configuring a Repo](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md): gates and their order,
+`[tool.oo-ratchet]` settings, layer rules, `Makefile` targets, CI, files to commit.
 
 ## Documentation
 

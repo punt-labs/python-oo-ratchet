@@ -158,11 +158,17 @@ class Review:
         """
         if waived and not self.improvement_satisfied:
             return "no regressions (must-improve gate waived)"
+        return self._earned_note()
+
+    def _earned_note(self) -> str:
         if self.at_target_only:
             return "all touched files at target, no regressions"
-        if self.has_waiver and not any(r.improved for r in self.files):
+        if self.has_waiver and not self._any_improved():
             return "no regressions (waived regression satisfies must-improve)"
         return "at least one metric improved, no regressions"
+
+    def _any_improved(self) -> bool:
+        return any(r.improved for r in self.files)
 
     def failures(self, *, gated: bool) -> tuple[Failure, ...]:
         """Return the failures of the change: regressions, and no improvement.

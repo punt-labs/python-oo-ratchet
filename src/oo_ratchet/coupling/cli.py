@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.adapters.metricgate import MetricFiles, MetricGate
+from oo_ratchet.core.adapters.metricgate import MetricGate
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.gate_command import (
@@ -24,7 +24,6 @@ from .trees import score_path
 if TYPE_CHECKING:
     from .scorer import CouplingScorer
 
-_FILES = MetricFiles(".oo-coupling-baseline.json", ".oo-coupling-audit.jsonl")
 _GUARDS = {
     "paths": "FAIL: --rebaseline-files requires at least one path",
     "reason": "FAIL: --rebaseline-files requires --reason <text>",
@@ -80,7 +79,7 @@ class CouplingRun:
     def __new__(cls, options: GateOptions) -> Self:
         self = super().__new__(cls)
         self._opts = options
-        self._gate = MetricGate(_FILES)
+        self._gate = MetricGate.coupling()
         return self
 
     def run(self) -> Report:

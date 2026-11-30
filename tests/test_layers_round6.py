@@ -17,6 +17,7 @@ from oo_ratchet.core.domain.layer_edges import Edge
 from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.source_set import SourceSelection
 from tests.conftest import GitSandbox
+from tests.state_files import write_state
 
 QUOTED = 'weird"dir/app/__init__.py'
 
@@ -118,9 +119,9 @@ class TestAuditLock:
     """An append holds an exclusive lock on the audit file."""
 
     def test_append_waits_for_a_held_lock(self, tmp_path: Path) -> None:
-        audit = EdgeAuditFile(tmp_path / ".oo-layers-audit.jsonl")
-        path = tmp_path / ".oo-layers-audit.jsonl"
-        path.write_text("")
+        audit = EdgeAuditFile(tmp_path / ".punt-labs/oo-ratchet/layers-audit.jsonl")
+        path = tmp_path / ".punt-labs/oo-ratchet/layers-audit.jsonl"
+        write_state(path, "")
         held = os.open(path, os.O_RDWR)
         fcntl.flock(held, fcntl.LOCK_EX)
         done = threading.Event()

@@ -27,7 +27,10 @@ from tests.layers_repo import BAD_KERNEL, BAD_SERVICE, PYPROJECT, LayersRepo
 pytestmark = pytest.mark.slow
 
 GOLDEN = json.loads(Path(__file__).with_name("layers_golden.json").read_text())
-STATE = (".oo-layers-baseline.json", ".oo-layers-audit.jsonl")
+STATE = (
+    ".punt-labs/oo-ratchet/layers-baseline.json",
+    ".punt-labs/oo-ratchet/layers-audit.jsonl",
+)
 STAMP = re.compile(r'("ts":)"[^"]*"')
 HASH = re.compile(r"\b[0-9a-f]{7,40}\b")
 WIDE = PYPROJECT.replace('imports = ["kernel"]', 'imports = ["kernel", "cli"]', 1)
@@ -232,7 +235,7 @@ class TestPolicy:
     def test_config_missing_at_the_base_fails(self, bench: Bench) -> None:
         bench.repo.edit("kernel", "")
         bench.repo.write("pyproject.toml", "[tool.other]\n")
-        bench.repo.write(".oo-layers-baseline.json", "{}\n")
+        bench.repo.write(".punt-labs/oo-ratchet/layers-baseline.json", "{}\n")
         bench.repo.commit_as_origin_main()
         bench.repo.write("pyproject.toml", PYPROJECT)
         assert "no layer config at the base" in bench.step("--check", code=1)
@@ -289,7 +292,7 @@ class TestPackages:
         repo.write("src/other/kernel.py", "")
         repo.edit("kernel", "")
         repo.write(
-            ".oo-layers-baseline.json",
+            ".punt-labs/oo-ratchet/layers-baseline.json",
             '{"other.kernel": ["other.service"], "gone.a": ["gone.b"]}',
         )
         repo.commit_as_origin_main()

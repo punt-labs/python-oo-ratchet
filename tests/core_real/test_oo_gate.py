@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.oo.cli import main
+from tests.state_files import write_state
 from tests.test_oo_ratchet import (
     BROKEN,
     GOOD,
@@ -36,7 +37,10 @@ pytestmark = pytest.mark.slow
 GOLDEN: dict[str, dict[str, object]] = json.loads(
     (Path(__file__).parent / "oo_gate_golden.json").read_text()
 )
-STATE = (".oo-baseline.json", ".oo-audit.jsonl")
+STATE = (
+    ".punt-labs/oo-ratchet/oo-baseline.json",
+    ".punt-labs/oo-ratchet/oo-audit.jsonl",
+)
 STAMP = re.compile(r'"ts":"[^"]*"')
 SHA = re.compile(r'"commit":"[0-9a-f]+"')
 LOG_ROW = re.compile(r"\d{4}-\d\d-\d\dT[\d:]+Z +[0-9a-f]{7,40}")
@@ -234,7 +238,9 @@ def test_check_relaxation_in_base_log_is_history(
     fx.write("sub/w.py", GOOD)
     fx.snapshot("sub")
     record = {"verdict": "relaxed", "deltas": {"sub/w.py": {"max_complexity": [1, 2]}}}
-    (fx.root / ".oo-audit.jsonl").write_text(json.dumps(record) + "\n")
+    write_state(
+        fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl", json.dumps(record) + "\n"
+    )
     base = fx.commit("base with an old relaxation")
     change(fx, WORSE)
     both(fx, capsys, check(base), code=1, has="regression detected")
@@ -412,19 +418,21 @@ def test_check_corrupt_state_fails_closed(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
     fx.write("sub/w.py", GOOD)
-    fx.write(".oo-baseline.json", '{"sub/w.py": "garbage"}')
+    fx.write(".punt-labs/oo-ratchet/oo-baseline.json", '{"sub/w.py": "garbage"}')
     base = fx.commit("nested non-dict base baseline")
     fx.snapshot("sub")
     fx.write("sub/w.py", WORSE)
     fx.commit("valid in-tree baseline and regress")
     both(fx, capsys, check(base), code=1, has="FAIL", same_text=False)
-    fx.write(".oo-baseline.json", "{ not json")
+    fx.write(".punt-labs/oo-ratchet/oo-baseline.json", "{ not json")
     both(fx, capsys, check(base), code=1, has="unreadable baseline file")
-    fx.write(".oo-baseline.json", "[1]")
+    fx.write(".punt-labs/oo-ratchet/oo-baseline.json", "[1]")
     both(fx, capsys, check(base), code=1, has="non-dict baseline file")
-    fx.write(".oo-baseline.json", '{"sub/w.py": "x"}')
+    fx.write(".punt-labs/oo-ratchet/oo-baseline.json", '{"sub/w.py": "x"}')
     both(fx, capsys, check(base), code=1, has="non-dict entry in baseline file")
-    fx.write(".oo-baseline.json", '{"sub/w.py": {"module_size": true}}')
+    fx.write(
+        ".punt-labs/oo-ratchet/oo-baseline.json", '{"sub/w.py": {"module_size": true}}'
+    )
     both(fx, capsys, check(base), code=1, has="non-numeric metric in baseline file")
 
 
@@ -433,7 +441,7 @@ def test_corrupt_audit_log_fails_closed(
 ) -> None:
     base = start(fx, GOOD)
     change(fx, WORSE)
-    fx.write(".oo-audit.jsonl", "<<<<<<< not json\n")
+    fx.write(".punt-labs/oo-ratchet/oo-audit.jsonl", "<<<<<<< not json\n")
     fx.commit("conflict marker")
     both(fx, capsys, check(base), code=1, has="malformed audit entry")
 
@@ -483,7 +491,7 @@ def test_update_backfills_a_missing_row(
 ) -> None:
     fx.write("sub/other.py", GOOD)
     start(fx, WORSE)
-    rows = json.loads((fx.root / ".oo-baseline.json").read_text())
+    rows = json.loads((fx.root / ".punt-labs/oo-ratchet/oo-baseline.json").read_text())
     rows.pop("sub/other.py")
     fx.write_baseline(rows)
     base = fx.commit("without other.py")
@@ -663,7 +671,7 @@ def test_relax_writes_the_loosened_row(
         capsys,
         ["sub", "--relax", "sub/w.py", "--justify", "debt", "--source", "PR-2"],
         code=0,
-        has="  baseline: <root>/.oo-baseline.json",
+        has="  baseline: <root>/.punt-labs/oo-ratchet/oo-baseline.json",
     )
 
 
@@ -787,6 +795,9 @@ def test_check_audit_entries_with_odd_deltas_waive_nothing(
         {"verdict": "relaxed", "deltas": {"sub/w.py": "max_complexity"}},
         {"verdict": "rebaseline-files", "deltas": {"sub/w.py": ["max_complexity"]}},
     ]
-    fx.write(".oo-audit.jsonl", "".join(json.dumps(r) + "\n" for r in odd))
+    fx.write(
+        ".punt-labs/oo-ratchet/oo-audit.jsonl",
+        "".join(json.dumps(r) + "\n" for r in odd),
+    )
     fx.commit("odd audit entries")
     both(fx, capsys, check(base), code=1, has="regression detected")

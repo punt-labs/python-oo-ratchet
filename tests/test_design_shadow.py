@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.__main__ import main
+from tests.state_files import write_state
 
 
 def git(repo: Path, *args: str) -> str:
@@ -342,8 +343,8 @@ def test_baseline_files_are_ignored(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     seed(repo, {"model.py": "def _f(): return 1\n"})
-    (repo / ".oo-baseline.json").write_text("not JSON")
-    (repo / ".oo-audit.jsonl").write_text("also not JSON")
+    write_state(repo / ".punt-labs/oo-ratchet/oo-baseline.json", "not JSON")
+    write_state(repo / ".punt-labs/oo-ratchet/oo-audit.jsonl", "also not JSON")
     assert json.loads(scan(repo, capsys, "--json"))["verdict"] == "neutral"
 
 

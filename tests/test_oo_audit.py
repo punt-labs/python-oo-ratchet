@@ -11,8 +11,9 @@ from oo_ratchet.core.adapters.formats import AuditFormat
 from oo_ratchet.core.adapters.jsonstore import AuditFile
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.records import AuditRecord
+from tests.state_files import write_state
 
-FILENAME = ".oo-audit.jsonl"
+FILENAME = ".punt-labs/oo-ratchet/oo-audit.jsonl"
 
 
 def _relax(audit: AuditFile, path: str, metric: str) -> None:
@@ -68,7 +69,7 @@ class TestMalformedAudit:
     """A malformed audit line is a controlled StateError, not a traceback."""
 
     def test_bad_working_tree_line_raises_state_error(self, tmp_path: Path) -> None:
-        (tmp_path / FILENAME).write_text("<<<<<<< conflict marker\n")
+        write_state(tmp_path / FILENAME, "<<<<<<< conflict marker\n")
         with pytest.raises(StateError):
             AuditFile(tmp_path / FILENAME).records()
 

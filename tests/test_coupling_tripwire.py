@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.core.adapters.statefiles import COUPLING_AUDIT, COUPLING_BASELINE
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.coupling.cli import main as coupling_main
@@ -173,7 +174,11 @@ class TestBaselineBootstrap:
     ) -> None:
         monkeypatch.chdir(git_sandbox.root)
         _seat_package(git_sandbox, "from . import a\n")  # uses --rebaseline
-        data = json.loads((git_sandbox.root / ".oo-coupling-baseline.json").read_text())
+        data = json.loads(
+            (
+                git_sandbox.root / ".punt-labs/oo-ratchet/coupling-baseline.json"
+            ).read_text()
+        )
         assert data  # non-empty — the bug produced {}
         assert "src/pkg/hub.py" in data
         assert data["src/pkg/hub.py"]["efferent_coupling"] == 1.0
@@ -255,12 +260,12 @@ class TestFailClosed:
 
     def test_non_dict_blob_raises_state_error(self, git_sandbox: GitSandbox) -> None:
         git_sandbox.write("src/pkg/a.py", "x = 1\n")
-        git_sandbox.write(".oo-coupling-baseline.json", "[]\n")
+        git_sandbox.write(".punt-labs/oo-ratchet/coupling-baseline.json", "[]\n")
         sha = git_sandbox.commit("corrupt baseline")
         git = GitRepo(
             git_sandbox.root,
-            ".oo-coupling-baseline.json",
-            ".oo-coupling-audit.jsonl",
+            COUPLING_BASELINE,
+            COUPLING_AUDIT,
         )
         with pytest.raises(StateError, match="non-dict"):
             git.baseline_at(sha)

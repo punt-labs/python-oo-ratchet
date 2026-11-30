@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.edges import EdgeBook
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
@@ -16,20 +16,25 @@ from .edgemodules import BaseModules
 from .gitrepo import GitRepo
 from .packagetrees import PackageTree
 
+if TYPE_CHECKING:
+    from .statefiles import StateFile
+
 
 class EdgeRepo:
     """Answer the layers gate's questions about a commit; implements ``EdgeHistory``.
 
-    ``baseline`` is the baseline file's name at the repository root and ``src``
-    the scanned package directory.
+    ``baseline`` is the baseline state file and ``src`` the scanned package
+    directory.
     """
 
     _git: GitRepo
     _root: Path
     _src: Source
-    _baseline: str
+    _baseline: StateFile
 
-    def __new__(cls, git: GitRepo, root: Path, src: Source, baseline: str) -> Self:
+    def __new__(
+        cls, git: GitRepo, root: Path, src: Source, baseline: StateFile
+    ) -> Self:
         self = super().__new__(cls)
         self._git = git
         self._root = root
@@ -51,10 +56,10 @@ class EdgeRepo:
 
     def edges_at(self, ref: str) -> EdgeBook | None:
         """Return the baseline committed at ``ref``, ``None`` if absent."""
-        text = self._git.show(ref, self._baseline)
+        text = self._baseline.committed_at(self._git, ref)
         if text is None:
             return None
-        return EdgeFormat.decode(text, f"{ref}:{self._baseline}")
+        return EdgeFormat.decode(text, f"{ref}:{self._baseline.relative}")
 
     def has_package(self, ref: str, package: str) -> bool:
         """Return whether the package shows any trace at ``ref``.

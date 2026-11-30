@@ -17,9 +17,11 @@ import pytest
 
 import oo_ratchet.oo.cli as cli_module
 from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
 from oo_ratchet.core.domain.errors import GitError, StateError
 from oo_ratchet.oo.cli import main
 from tests.gate_runs import Ratchet, Scored, Writer
+from tests.state_files import write_state
 
 # Every test drives a real ``git init``/``commit``/``checkout`` sequence plus a
 # real ``tools/oo_ratchet`` subprocess invocation per assertion -- genuinely
@@ -119,7 +121,10 @@ class GitFixture:
         path.write_text(content)
 
     def write_baseline(self, data: dict[str, dict[str, float]]) -> None:
-        (self._root / ".oo-baseline.json").write_text(json.dumps(data, indent=2) + "\n")
+        write_state(
+            self._root / ".punt-labs/oo-ratchet/oo-baseline.json",
+            json.dumps(data, indent=2) + "\n",
+        )
 
     def snapshot(self, subdir: str) -> None:
         scorer = self.scorer(subdir)
@@ -166,7 +171,7 @@ class GitFixture:
         return Writer(self._root)
 
     def git(self) -> GitRepo:
-        return GitRepo(self._root, ".oo-baseline.json", ".oo-audit.jsonl")
+        return GitRepo(self._root, OO_BASELINE, OO_AUDIT)
 
     def scorer(self, subdir: str = "sub") -> Scored:
         return Scored(self._root / subdir, self._root)
@@ -179,7 +184,7 @@ class Stored:
 
     def __new__(cls, root: Path) -> Self:
         self = super().__new__(cls)
-        path = root / ".oo-baseline.json"
+        path = root / ".punt-labs/oo-ratchet/oo-baseline.json"
         self._entries = json.loads(path.read_text()) if path.exists() else {}
         return self
 
@@ -530,7 +535,7 @@ class TestRelaxWaiver:
         hint = "--update"
         assert any(hint in line or "--reconcile" in line for line in outcome.lines)
         assert Stored(fx.root).get("sub/w.py") is None  # not added
-        audit_path = fx.root / ".oo-audit.jsonl"
+        audit_path = fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl"
         assert not audit_path.exists() or "relaxed" not in audit_path.read_text()
 
     def test_relax_no_loosening_refuses(self, fx: GitFixture) -> None:
@@ -546,7 +551,7 @@ class TestRelaxWaiver:
         assert outcome.exit_code == 1
         assert any("nothing to relax" in line for line in outcome.lines)
         assert Stored(fx.root).entries == before  # unchanged
-        audit_path = fx.root / ".oo-audit.jsonl"
+        audit_path = fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl"
         assert not audit_path.exists() or "relaxed" not in audit_path.read_text()
 
     def test_historical_relaxation_does_not_waive_fresh_regression(
@@ -588,7 +593,11 @@ class TestRelaxWaiver:
             allow_ci_write=True,
             source=None,
         )
-        entry = json.loads((fx.root / ".oo-audit.jsonl").read_text().splitlines()[-1])
+        entry = json.loads(
+            (fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl")
+            .read_text()
+            .splitlines()[-1]
+        )
         assert entry["verdict"] == "relaxed"
         assert set(entry["deltas"]["sub/w.py"]) == {"max_complexity"}
 
@@ -621,7 +630,7 @@ class TestRelaxWaiver:
                 }
             },
         }
-        fx.write(".oo-audit.jsonl", json.dumps(relaxed) + "\n")
+        fx.write(".punt-labs/oo-ratchet/oo-audit.jsonl", json.dumps(relaxed) + "\n")
         fx.commit("lock and relax cc only")
         outcome = fx.ratchet().check(fx.scorer(), base_ref=base, require_base=True)
         assert outcome.exit_code == 1
@@ -869,7 +878,7 @@ class TestGitFailClosed:
         fx.write("sub/w.py", GOOD)
         fx.write_baseline({"sub/w.py": {"module_size": 5.0}})
         fx.commit("valid base")
-        fx.write(".oo-baseline.json", "{ this is not json")
+        fx.write(".punt-labs/oo-ratchet/oo-baseline.json", "{ this is not json")
         head = fx.commit("corrupt the baseline blob")
         with pytest.raises(StateError):
             fx.git().baseline_at(head)
@@ -878,7 +887,7 @@ class TestGitFailClosed:
         # A committed non-UTF8 baseline blob makes git show's text decode fail;
         # show_baseline must fail closed with GitError, not a traceback.
         fx.write("sub/w.py", GOOD)
-        (fx.root / ".oo-baseline.json").write_bytes(b"\xff\xfe\x00")
+        write_state(fx.root / ".punt-labs/oo-ratchet/oo-baseline.json", b"\xff\xfe\x00")
         head = fx.commit("non-utf8 baseline blob")
         with pytest.raises(GitError):
             fx.git().baseline_at(head)
@@ -887,7 +896,7 @@ class TestGitFailClosed:
         # A committed baseline that is valid JSON but not an object (a list) is a
         # controlled GitError, not an AttributeError on .get().
         fx.write("sub/w.py", GOOD)
-        fx.write(".oo-baseline.json", "[1, 2, 3]")
+        fx.write(".punt-labs/oo-ratchet/oo-baseline.json", "[1, 2, 3]")
         head = fx.commit("non-dict baseline blob")
         with pytest.raises(StateError):
             fx.git().baseline_at(head)
@@ -899,7 +908,7 @@ class TestGitFailClosed:
         # not a metric dict; without the nested guard `metric not in "garbage"` is
         # a substring test that skips every metric -> fail-OPEN. Reject it.
         fx.write("sub/w.py", GOOD)
-        fx.write(".oo-baseline.json", '{"sub/w.py": "garbage"}')
+        fx.write(".punt-labs/oo-ratchet/oo-baseline.json", '{"sub/w.py": "garbage"}')
         head = fx.commit("nested non-dict baseline blob")
         with pytest.raises(StateError):
             fx.git().baseline_at(head)
@@ -908,7 +917,10 @@ class TestGitFailClosed:
         # A bool metric value (`true`) is an int subclass that would compare as
         # 0/1 -- fail-open. Reject it at the source with GitError.
         fx.write("sub/w.py", GOOD)
-        fx.write(".oo-baseline.json", '{"sub/w.py": {"module_size": true}}')
+        fx.write(
+            ".punt-labs/oo-ratchet/oo-baseline.json",
+            '{"sub/w.py": {"module_size": true}}',
+        )
         head = fx.commit("bool metric baseline blob")
         with pytest.raises(StateError):
             fx.git().baseline_at(head)
@@ -921,7 +933,7 @@ class TestGitFailClosed:
         # the base blob is malformed; the CLI catches the GitError as a controlled
         # non-zero.
         fx.write("sub/w.py", GOOD)
-        fx.write(".oo-baseline.json", '{"sub/w.py": "garbage"}')
+        fx.write(".punt-labs/oo-ratchet/oo-baseline.json", '{"sub/w.py": "garbage"}')
         base = fx.commit("nested non-dict base baseline")
         fx.snapshot("sub")  # overwrite with a valid in-tree baseline
         fx.write("sub/w.py", WORSE)  # a regression that must not slip through
@@ -949,7 +961,7 @@ class TestGitFailClosed:
     def test_git_degrades_to_none_without_a_repo(self) -> None:
         # A nonexistent start dir -> _root is None -> git commands must degrade
         # to None, never run against the process's ambient CWD (a real repo).
-        gr = GitRepo(Path("/nonexistent-oo-ratchet-xyz"), ".b", ".a")
+        gr = GitRepo(Path("/nonexistent-oo-ratchet-xyz"), OO_BASELINE, OO_AUDIT)
         assert gr.root is None
         assert gr.head() is None
         assert gr.baseline_at("HEAD") is None
@@ -957,14 +969,14 @@ class TestGitFailClosed:
     def test_corrupt_audit_line_is_controlled_nonzero(
         self, fx: GitFixture, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # A malformed in-tree .oo-audit.jsonl must surface as a clean non-zero
-        # exit through the CLI, not a JSONDecodeError traceback.
+        # A malformed in-tree OO audit log must surface as a clean non-zero exit
+        # through the CLI, not a JSONDecodeError traceback.
         fx.write("sub/w.py", WORSE)
         fx.snapshot("sub")
         base = fx.commit("base")
         fx.write("sub/w.py", GOOD)  # improves vs base -> check reads the audit
         fx.snapshot("sub")
-        fx.write(".oo-audit.jsonl", "<<<<<<< merge conflict\n")
+        fx.write(".punt-labs/oo-ratchet/oo-audit.jsonl", "<<<<<<< merge conflict\n")
         fx.commit("corrupt audit")
         monkeypatch.chdir(fx.root)
         assert main(["sub", "--check", "--base-ref", base, "--require-base"]) == 1
@@ -972,10 +984,10 @@ class TestGitFailClosed:
     def test_corrupt_in_tree_baseline_is_controlled_nonzero(
         self, fx: GitFixture, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # A corrupt in-tree .oo-baseline.json must surface as a clean non-zero
-        # exit through the CLI, not a JSONDecodeError traceback.
+        # A corrupt in-tree OO baseline must surface as a clean non-zero exit
+        # through the CLI, not a JSONDecodeError traceback.
         fx.write("sub/w.py", GOOD)
-        fx.write(".oo-baseline.json", "{ not valid json")
+        fx.write(".punt-labs/oo-ratchet/oo-baseline.json", "{ not valid json")
         fx.commit("corrupt baseline")
         monkeypatch.chdir(fx.root)
         result = main(["sub", "--check"])
@@ -987,7 +999,9 @@ class TestBootstrap:
 
     def test_missing_base_baseline_is_bootstrap_pass(self, fx: GitFixture) -> None:
         # Genuine first-adoption: neither base nor origin/main tip has a baseline.
-        fx.write("sub/w.py", GOOD)  # no .oo-baseline.json committed
+        fx.write(
+            "sub/w.py", GOOD
+        )  # no .punt-labs/oo-ratchet/oo-baseline.json committed
         base = fx.commit("base without baseline")
         fx.write("sub/w.py", WORSE)
         fx.commit("change")
@@ -1129,7 +1143,9 @@ class TestBaselineRowRemoval:
         fx.write("sub/w.py", GOOD)
         fx.snapshot("sub")
         fx.commit("base")
-        rows = json.loads((fx.root / ".oo-baseline.json").read_text())
+        rows = json.loads(
+            (fx.root / ".punt-labs/oo-ratchet/oo-baseline.json").read_text()
+        )
         rows["sub/gone.py"] = dict(rows["sub/w.py"])
         fx.write_baseline(rows)
         outcome = fx.writer().update(
@@ -1142,7 +1158,11 @@ class TestBaselineRowRemoval:
         assert outcome.exit_code == 0
         assert Stored(fx.root).get("sub/gone.py") is None
         assert "  files removed:  1" in outcome.lines
-        last = (fx.root / ".oo-audit.jsonl").read_text().splitlines()[-1]
+        last = (
+            (fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl")
+            .read_text()
+            .splitlines()[-1]
+        )
         assert json.loads(last)["removed"] == ["sub/gone.py"]
 
     def test_rebaseline_audit_names_the_rows_it_removes(self, fx: GitFixture) -> None:
@@ -1151,13 +1171,19 @@ class TestBaselineRowRemoval:
         fx.write("sub/w.py", GOOD)
         fx.snapshot("sub")
         fx.commit("base")
-        rows = json.loads((fx.root / ".oo-baseline.json").read_text())
+        rows = json.loads(
+            (fx.root / ".punt-labs/oo-ratchet/oo-baseline.json").read_text()
+        )
         rows["sub/gone.py"] = dict(rows["sub/w.py"])
         fx.write_baseline(rows)
         outcome = fx.writer().rebaseline(fx.scorer(), allow_ci_write=True, source=None)
         assert outcome.exit_code == 0
         assert Stored(fx.root).get("sub/gone.py") is None
-        last = (fx.root / ".oo-audit.jsonl").read_text().splitlines()[-1]
+        last = (
+            (fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl")
+            .read_text()
+            .splitlines()[-1]
+        )
         entry = json.loads(last)
         assert entry["verdict"] == "rebaseline"
         assert entry["removed"] == ["sub/gone.py"]
@@ -1286,7 +1312,9 @@ class TestRebaselineFilesBless:
         recorded = Stored(fx.root).get("sub/w.py")
         assert recorded is not None
         assert recorded["max_complexity"] == 3.0
-        lines = (fx.root / ".oo-audit.jsonl").read_text().splitlines()
+        lines = (
+            (fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl").read_text().splitlines()
+        )
         assert len(lines) == 1
         entry = json.loads(lines[0])
         assert entry["verdict"] == "rebaseline-files"
@@ -1316,7 +1344,7 @@ class TestRebaselineFilesBless:
         assert "max_complexity=" in refusal, refusal
         assert "avg_complexity" not in refusal, refusal
         assert Stored(fx.root).entries == before
-        audit = fx.root / ".oo-audit.jsonl"
+        audit = fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl"
         assert "rebaseline-files" not in (audit.read_text() if audit.exists() else "")
 
     def test_over_cap_unchanged_metric_carries_forward(self, fx: GitFixture) -> None:
@@ -1341,7 +1369,9 @@ class TestRebaselineFilesBless:
         assert recorded["max_complexity"] == 12.0
         assert recorded["module_size"] != old_size  # the edit was written
         assert recorded["module_size"] == fx.scorer().rows["sub/w.py"]["module_size"]
-        audit_lines = (fx.root / ".oo-audit.jsonl").read_text().splitlines()
+        audit_lines = (
+            (fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl").read_text().splitlines()
+        )
         assert json.loads(audit_lines[-1])["verdict"] == "rebaseline-files"
 
     def test_new_file_with_no_baseline_entry_over_cap_is_refused(
@@ -1365,7 +1395,7 @@ class TestRebaselineFilesBless:
         assert "max_complexity=" in refusal, refusal
         assert "avg_complexity" not in refusal, refusal
         assert Stored(fx.root).entries == before
-        audit = fx.root / ".oo-audit.jsonl"
+        audit = fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl"
         assert "rebaseline-files" not in (audit.read_text() if audit.exists() else "")
 
     def test_improved_metric_is_not_waivable_for_a_later_regression(

@@ -8,7 +8,7 @@ import subprocess
 import tarfile
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.changes import Diff
 from oo_ratchet.core.domain.errors import GitError
@@ -17,9 +17,20 @@ from oo_ratchet.core.domain.scores import Rows
 
 from .formats import AuditFormat, BaselineFormat
 
+if TYPE_CHECKING:
+    from .statefiles import StateFile
+
 logger = logging.getLogger(__name__)
 
 TIMEOUT = 10
+
+
+def _required(state: StateFile | None) -> StateFile:
+    """Return ``state``; a handle built without state files cannot answer."""
+    if state is None:
+        msg = "this repository handle was built without state files"
+        raise GitError(msg)
+    return state
 
 
 class GitRepo:
@@ -30,10 +41,15 @@ class GitRepo:
     """
 
     _root: Path | None
-    _baseline_file: str
-    _audit_file: str
+    _baseline_file: StateFile | None
+    _audit_file: StateFile | None
 
-    def __new__(cls, start: Path, baseline_file: str, audit_file: str) -> Self:
+    def __new__(
+        cls,
+        start: Path,
+        baseline_file: StateFile | None,
+        audit_file: StateFile | None,
+    ) -> Self:
         self = super().__new__(cls)
         out = cls._run(["git", "rev-parse", "--show-toplevel"], start)
         self._root = Path(out.strip()) if out is not None else None
@@ -47,7 +63,7 @@ class GitRepo:
 
         ``baseline_at``, ``audit_at`` and ``adopted_at`` are meaningless on it.
         """
-        return cls(start, "", "")
+        return cls(start, None, None)
 
     @property
     def root(self) -> Path | None:
@@ -88,19 +104,26 @@ class GitRepo:
 
     def baseline_at(self, ref: str) -> Rows | None:
         """Return the baseline committed at ``ref``, ``None`` if it is absent."""
-        text = self.show(ref, self._baseline_file)
+        state = _required(self._baseline_file)
+        text = self._state_text(ref, state)
         if text is None:
             return None
-        return BaselineFormat.decode(text, f"{ref}:{self._baseline_file}")
+        return BaselineFormat.decode(text, f"{ref}:{state.relative}")
 
     def adopted_at(self, ref: str) -> bool:
         """Return whether a baseline file is committed at ``ref``."""
-        return self.show(ref, self._baseline_file) is not None
+        return self._state_text(ref, _required(self._baseline_file)) is not None
 
     def audit_at(self, ref: str) -> tuple[AuditRecord, ...] | None:
         """Return the audit records committed at ``ref``, ``None`` if absent."""
-        text = self.show(ref, self._audit_file)
+        text = self._state_text(ref, _required(self._audit_file))
         return None if text is None else AuditFormat.decode(text)
+
+    def _state_text(self, ref: str, state: StateFile) -> str | None:
+        """Return a state file as committed at ``ref``; ``None`` outside a repo."""
+        if self._root is None:
+            return None
+        return state.committed_at(self, ref)
 
     def exists_at(self, ref: str, path: str) -> bool:
         """Return whether ``path`` is a blob or tree at ``ref``.

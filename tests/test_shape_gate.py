@@ -263,7 +263,9 @@ class TestLegacyBaselineFields:
             fx.scorer(), base_ref=base, require_base=True, allow_no_improvement=True
         )
         assert outcome.exit_code == 0, outcome.lines
-        saved = json.loads((fx.root / ".oo-baseline.json").read_text())
+        saved = json.loads(
+            (fx.root / ".punt-labs/oo-ratchet/oo-baseline.json").read_text()
+        )
         assert not set(self.LEGACY) & set(saved["sub/w.py"])
         assert set(self.LEGACY) <= set(saved["sub/other.py"])
 
@@ -385,7 +387,9 @@ class TestBranchComparesAgainstMergeBase:
                 source=None,
             )
             assert updated.exit_code == 0, updated.lines
-        audit = (fx.root / ".oo-audit.jsonl").read_text().splitlines()
+        audit = (
+            (fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl").read_text().splitlines()
+        )
         assert json.loads(audit[-2])["files_improved"] == 1
         assert json.loads(audit[-1])["files_improved"] == 0
 
@@ -394,7 +398,9 @@ class TestBranchComparesAgainstMergeBase:
     ) -> None:
         fx.write("sub/w.py", GOOD)
         fx.snapshot("sub")
-        row = json.loads((fx.root / ".oo-baseline.json").read_text())
+        row = json.loads(
+            (fx.root / ".punt-labs/oo-ratchet/oo-baseline.json").read_text()
+        )
         del row["sub/w.py"]["future_annotations"]
         fx.write_baseline(row)
         fx.commit("main, row missing future_annotations")
@@ -408,7 +414,9 @@ class TestBranchComparesAgainstMergeBase:
         """Return main's sha and sub/w.py row; the branch improves then reverts."""
         fx.write("sub/w.py", WORSE)
         fx.snapshot("sub")
-        main_row = json.loads((fx.root / ".oo-baseline.json").read_text())["sub/w.py"]
+        main_row = json.loads(
+            (fx.root / ".punt-labs/oo-ratchet/oo-baseline.json").read_text()
+        )["sub/w.py"]
         main = fx.commit("main")
         fx.set_origin_main(main)
         fx.checkout_new("feature")
@@ -435,7 +443,9 @@ class TestBranchComparesAgainstMergeBase:
             source=None,
         )
         assert updated.exit_code == 0, updated.lines
-        saved = json.loads((fx.root / ".oo-baseline.json").read_text())["sub/w.py"]
+        saved = json.loads(
+            (fx.root / ".punt-labs/oo-ratchet/oo-baseline.json").read_text()
+        )["sub/w.py"]
         assert saved["max_complexity"] == main_row["max_complexity"]
 
     def test_check_flags_a_stale_row_of_a_reverted_file(self, fx: GitFixture) -> None:
@@ -463,7 +473,9 @@ class TestBranchComparesAgainstMergeBase:
             source=None,
         )
         assert updated.exit_code == 0, updated.lines
-        audit = (fx.root / ".oo-audit.jsonl").read_text().splitlines()
+        audit = (
+            (fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl").read_text().splitlines()
+        )
         assert json.loads(audit[-1])["files_improved"] == 0
 
     def test_update_still_refuses_a_regression_against_main(

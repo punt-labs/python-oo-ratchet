@@ -15,6 +15,7 @@ from typing import NamedTuple, Self
 import pytest
 
 from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.core.adapters.statefiles import SUPPRESSION_AUDIT, SUPPRESSION_BASELINE
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
 from oo_ratchet.core.adapters.tallyformats import TallyFormat
 from oo_ratchet.core.domain.errors import GitError, StateError
@@ -25,6 +26,7 @@ from oo_ratchet.suppression.gateinput import Scanner
 from oo_ratchet.suppression.patterns import FileSuppressions
 from oo_ratchet.suppression.pyproject import PerFileIgnoresCounter, PyprojectError
 from oo_ratchet.suppression.report import SuppressionReport
+from tests.state_files import write_state
 
 # Every ratchet/CLI test drives a real git init/commit/checkout sequence --
 # see the marker rationale on test_oo_ratchet.py and the measured timing in
@@ -164,7 +166,9 @@ class GitFixture:
         )
 
     def write_baseline_text(self, text: str) -> None:
-        (self._root / ".suppression-baseline.json").write_text(text)
+        write_state(
+            self._root / ".punt-labs/oo-ratchet/suppression-baseline.json", text
+        )
 
     def commit(self, msg: str) -> str:
         subprocess.run(["git", "add", "-A"], cwd=self._root, check=True)
@@ -236,7 +240,7 @@ class TestBaselineRatchet:
 
     def test_stale_baseline_blob_does_not_false_positive(self, gfx: GitFixture) -> None:
         # A suppression comment can land in source without the committed
-        # .suppression-baseline.json being refreshed in the same commit --
+        # suppression baseline being refreshed in the same commit --
         # the blob then undercounts what really existed at that ref. A live
         # rescan of the base ref's real source must not report the
         # pre-existing suppression as new.
@@ -268,7 +272,7 @@ class TestBaselineRatchet:
 
 
 def repo_at(root: Path) -> GitRepo:
-    return GitRepo(root, ".suppression-baseline.json", ".suppression-audit.jsonl")
+    return GitRepo(root, SUPPRESSION_BASELINE, SUPPRESSION_AUDIT)
 
 
 class TestGitRepoPathExistsAtRef:
@@ -467,7 +471,7 @@ class TestRelax:
         gfx.commit("base")
         outcome = gfx.relax("0" * 40, "reason", allow_ci_write=True)
         assert outcome.exit_code == 1
-        assert not (gfx.root / ".suppression-relax.json").exists()
+        assert not (gfx.root / ".punt-labs/oo-ratchet/suppression-relax.json").exists()
 
     def test_relax_fails_hard_on_absent_base_tree(self, gfx: GitFixture) -> None:
         (gfx.root / "README.md").write_text("placeholder\n")
@@ -476,7 +480,7 @@ class TestRelax:
         gfx.commit("add pkg")
         outcome = gfx.relax(base, "reason", allow_ci_write=True)
         assert outcome.exit_code == 1
-        assert not (gfx.root / ".suppression-relax.json").exists()
+        assert not (gfx.root / ".punt-labs/oo-ratchet/suppression-relax.json").exists()
 
 
 class TestSuppressionRelaxLedger:
@@ -484,19 +488,19 @@ class TestSuppressionRelaxLedger:
 
     @staticmethod
     def _ledger_path(gfx: GitFixture, entry: dict[str, object]) -> Path:
-        path = gfx.root / ".suppression-relax.json"
-        path.write_text(json.dumps([entry]))
+        path = gfx.root / ".punt-labs/oo-ratchet/suppression-relax.json"
+        write_state(path, json.dumps([entry]))
         return path
 
     def test_corrupt_ledger_raises_typed_error(self, gfx: GitFixture) -> None:
-        path = gfx.root / ".suppression-relax.json"
-        path.write_text("{ not valid json")
+        path = gfx.root / ".punt-labs/oo-ratchet/suppression-relax.json"
+        write_state(path, "{ not valid json")
         with pytest.raises(StateError):
             JsonLedger(path)
 
     def test_non_list_ledger_raises_typed_error(self, gfx: GitFixture) -> None:
-        path = gfx.root / ".suppression-relax.json"
-        path.write_text('{"file": "a.py"}')
+        path = gfx.root / ".punt-labs/oo-ratchet/suppression-relax.json"
+        write_state(path, '{"file": "a.py"}')
         with pytest.raises(StateError):
             JsonLedger(path)
 
@@ -511,11 +515,11 @@ class TestSuppressionRelaxLedger:
             JsonLedger(self._ledger_path(gfx, entry))
 
     def test_absent_ledger_has_no_ceiling(self, gfx: GitFixture) -> None:
-        path = gfx.root / ".suppression-relax.json"
+        path = gfx.root / ".punt-labs/oo-ratchet/suppression-relax.json"
         assert JsonLedger(path).ledger().ceiling("a.py") is None
 
     def test_round_trips_through_disk(self, gfx: GitFixture) -> None:
-        path = gfx.root / ".suppression-relax.json"
+        path = gfx.root / ".punt-labs/oo-ratchet/suppression-relax.json"
         JsonLedger(path).add("a.py", 2, "reason")
         reloaded = JsonLedger(path).ledger()
         assert reloaded.ceiling("a.py") == 2
@@ -534,7 +538,9 @@ class TestUpdateNeverLoosen:
         outcome = gfx.update(allow_ci_write=True)
         assert outcome.exit_code == 1
         assert any("never loosens" in line for line in outcome.lines)
-        data = json.loads((gfx.root / ".suppression-baseline.json").read_text())
+        data = json.loads(
+            (gfx.root / ".punt-labs/oo-ratchet/suppression-baseline.json").read_text()
+        )
         assert data["total"] == 1  # unchanged: the increase wrote nothing
 
     def test_update_writes_decrease(self, gfx: GitFixture) -> None:
@@ -543,7 +549,9 @@ class TestUpdateNeverLoosen:
         gfx.write_source("x = 1  # noqa\n")  # now 1
         outcome = gfx.update(allow_ci_write=True)
         assert outcome.exit_code == 0
-        data = json.loads((gfx.root / ".suppression-baseline.json").read_text())
+        data = json.loads(
+            (gfx.root / ".punt-labs/oo-ratchet/suppression-baseline.json").read_text()
+        )
         assert data["total"] == 1
 
     def test_update_rewrites_equal_total(self, gfx: GitFixture) -> None:
@@ -558,7 +566,9 @@ class TestUpdateNeverLoosen:
         gfx.write_source("x = 1  # noqa\ny = 2  # noqa\n")  # total 2, no baseline
         outcome = gfx.update(allow_ci_write=True)
         assert outcome.exit_code == 0
-        data = json.loads((gfx.root / ".suppression-baseline.json").read_text())
+        data = json.loads(
+            (gfx.root / ".punt-labs/oo-ratchet/suppression-baseline.json").read_text()
+        )
         assert data["total"] == 2
 
 
@@ -603,7 +613,7 @@ class TestSuppressionFailClosed:
         # the typed error rather than a JSONDecodeError traceback.
         gfx.write_baseline_text("{ not valid json")
         with pytest.raises(StateError):
-            JsonTallyStore(gfx.root / ".suppression-baseline.json")
+            JsonTallyStore(gfx.root / ".punt-labs/oo-ratchet/suppression-baseline.json")
 
     def test_corrupt_baseline_is_controlled_nonzero_via_cli(
         self, gfx: GitFixture, monkeypatch: pytest.MonkeyPatch
@@ -620,7 +630,7 @@ class TestSuppressionFailClosed:
     ) -> None:
         gfx.write_baseline_text("[1, 2, 3]")
         with pytest.raises(StateError):
-            JsonTallyStore(gfx.root / ".suppression-baseline.json")
+            JsonTallyStore(gfx.root / ".punt-labs/oo-ratchet/suppression-baseline.json")
 
     def test_as_int_coerces_nan_and_inf_to_zero(self) -> None:
         for bad in (float("nan"), float("inf"), float("-inf"), "x"):
@@ -638,8 +648,8 @@ class TestSuppressionFailClosed:
     def test_non_utf8_baseline_raises_typed_error(self, gfx: GitFixture) -> None:
         # A non-UTF8 baseline file raises UnicodeDecodeError on read_text; _load
         # must turn it into the typed error, not a traceback.
-        path = gfx.root / ".suppression-baseline.json"
-        path.write_bytes(b"\xff\xfe\x00")
+        path = gfx.root / ".punt-labs/oo-ratchet/suppression-baseline.json"
+        write_state(path, b"\xff\xfe\x00")
         with pytest.raises(StateError):
             JsonTallyStore(path)
 
@@ -762,11 +772,13 @@ class TestRepoRootResolution:
         self, gfx: GitFixture, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # From a subdirectory, the CLI resolves the repo root via GitRepo and
-        # reads the ROOT .suppression-baseline.json. With cwd anchoring it would
+        # reads the ROOT state directory. With cwd anchoring it would
         # miss the baseline and wrongly bootstrap-pass; anchored, the
         # unresolvable-base + baseline-present case fails closed.
         gfx.write_source("x = 1  # noqa\n")
-        gfx.update(allow_ci_write=True)  # writes repo-root .suppression-baseline.json
+        gfx.update(
+            allow_ci_write=True
+        )  # writes repo-root .punt-labs/oo-ratchet/suppression-baseline.json
         gfx.commit("base with root baseline")
         monkeypatch.chdir(gfx.root / "pkg")
         assert main([".", "--check", "--base-ref", "0" * 40]) == 1
@@ -826,7 +838,10 @@ class TestMergedWaiverRetires:
             "justify": "hand-written",
             "added_at": "2026-01-01T00:00:00Z",
         }
-        (gfx.root / ".suppression-relax.json").write_text(json.dumps([entry]))
+        write_state(
+            gfx.root / ".punt-labs/oo-ratchet/suppression-relax.json",
+            json.dumps([entry]),
+        )
         merged = gfx.commit("ledger-only change")
         gfx.write_source("x = 1  # noqa\ny = 2  # noqa\n")
         outcome = gfx.check(base_ref=merged, require_base=True)
@@ -835,9 +850,11 @@ class TestMergedWaiverRetires:
 
     def test_malformed_base_ledger_fails_closed(self, gfx: GitFixture) -> None:
         gfx.write_source("x = 1  # noqa\n")
-        (gfx.root / ".suppression-relax.json").write_text("{ not json")
+        write_state(
+            gfx.root / ".punt-labs/oo-ratchet/suppression-relax.json", "{ not json"
+        )
         base = gfx.commit("bad ledger")
-        (gfx.root / ".suppression-relax.json").write_text("[]")
+        write_state(gfx.root / ".punt-labs/oo-ratchet/suppression-relax.json", "[]")
         outcome = gfx.check(base_ref=base, require_base=True)
         assert outcome.exit_code == 1
         assert "unreadable suppression relax ledger" in outcome.lines[0]

@@ -87,7 +87,10 @@ class TestGitFailsClosed:
         self, repo: LayersRepo, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         repo.edit("kernel", "")
-        repo.write(".oo-layers-baseline.json", '{"other.kernel": ["other.service"]}')
+        repo.write(
+            ".punt-labs/oo-ratchet/layers-baseline.json",
+            '{"other.kernel": ["other.service"]}',
+        )
         real = nullisting.nul_listing
 
         def flaky(root: Path, args: list[str]) -> list[str]:
@@ -106,7 +109,10 @@ class TestGitFailsClosed:
     def test_unstaged_deletion_retires_rows(self, repo: LayersRepo) -> None:
         repo.edit("kernel", "")
         repo.write("src/other/__init__.py", "")
-        repo.write(".oo-layers-baseline.json", '{"other.kernel": ["other.service"]}')
+        repo.write(
+            ".punt-labs/oo-ratchet/layers-baseline.json",
+            '{"other.kernel": ["other.service"]}',
+        )
         repo.commit()
         (repo.root / "src" / "other" / "__init__.py").unlink()
         assert repo.run("--update")[0] == 0
@@ -120,7 +126,7 @@ class TestAtomicFiles:
         self, repo: LayersRepo, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         repo.adopt()
-        audit = repo.root / ".oo-layers-audit.jsonl"
+        audit = repo.root / ".punt-labs/oo-ratchet/layers-audit.jsonl"
         before = audit.read_bytes()
         repo.edit("kernel", "")
         real = os.write
@@ -153,7 +159,7 @@ def test_a_moved_package_keeps_its_base_rows(repo: LayersRepo) -> None:
     subprocess.run(["mkdir", "lib"], cwd=repo.root, check=True)
     subprocess.run(["mv", "src/app", "lib/app"], cwd=repo.root, check=True)
     rows = {"app.kernel": ["app.service"], "app.service": ["app.cli"]}
-    repo.write(".oo-layers-baseline.json", json.dumps(rows))
+    repo.write(".punt-labs/oo-ratchet/layers-baseline.json", json.dumps(rows))
     repo.write("lib/app/service.py", "import app.kernel\nimport app.cli\n")
     code, out = repo.run_on(repo.root / "lib" / "app", "--check", "--base-ref", base)
     assert code == 1

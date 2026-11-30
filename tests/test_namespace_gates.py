@@ -10,6 +10,11 @@ import pytest
 from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.packagetrees import PackageTree
+from oo_ratchet.core.adapters.statefiles import (
+    SUPPRESSION_AUDIT,
+    SUPPRESSION_BASELINE,
+    SUPPRESSION_RELAX,
+)
 from oo_ratchet.core.adapters.tallyrepo import TallyRepo
 from oo_ratchet.core.adapters.treeviews import WorkingTree
 from oo_ratchet.core.domain.tallies import Tally
@@ -24,13 +29,13 @@ from tests.test_namespace_sources import CONFIG, HEADER
 
 def rescan(root: Path, ref: str, source: Source) -> Tally | None:
     """Count ``source`` as it stood at ``ref`` through the core's history adapter."""
-    git = GitRepo(root, ".suppression-baseline.json", ".suppression-audit.jsonl")
+    git = GitRepo(root, SUPPRESSION_BASELINE, SUPPRESSION_AUDIT)
 
     def scan(target: Source, project: Path) -> Tally:
         report = Scanner(target, project).report
         return Tally(report.by_category, report.by_file)
 
-    return TallyRepo(git, source, root, scan, ".suppression-relax.json").tally_at(ref)
+    return TallyRepo(git, source, root, scan, SUPPRESSION_RELAX).tally_at(ref)
 
 
 @pytest.fixture
@@ -217,7 +222,7 @@ def test_updating_another_package_keeps_namespace_baseline(
     (Path(roots[0]) / "__init__.py").unlink()
     repo.write("packages/a/src/app/a/core.py", HEADER + "import app.b.core\n")
     assert main(["layers", "--namespace", "app", *roots, "--update"]) == 0
-    baseline = repo.root / ".oo-layers-baseline.json"
+    baseline = repo.root / ".punt-labs/oo-ratchet/layers-baseline.json"
     before = json.loads(baseline.read_text())
     assert before["app.a.core"] == ["app.b.core"]
     repo.write("src/other/__init__.py", HEADER)

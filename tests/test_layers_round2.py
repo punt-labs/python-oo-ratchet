@@ -172,7 +172,10 @@ class TestRetiredRows:
 
     def test_update_drops_and_audits_retired_rows(self, repo: LayersRepo) -> None:
         repo.edit("kernel", "")
-        repo.write(".oo-layers-baseline.json", '{"gone.kernel": ["gone.service"]}')
+        repo.write(
+            ".punt-labs/oo-ratchet/layers-baseline.json",
+            '{"gone.kernel": ["gone.service"]}',
+        )
         assert repo.run("--update")[0] == 0
         assert json.loads(repo.baseline.read_text()) == {}
         assert repo.audit[-1]["retired"] == ["gone.kernel -> gone.service"]
@@ -180,7 +183,10 @@ class TestRetiredRows:
     def test_rows_of_an_existing_package_are_kept(self, repo: LayersRepo) -> None:
         repo.edit("kernel", "")
         repo.write("src/app2/__init__.py", "")
-        repo.write(".oo-layers-baseline.json", '{"app2.kernel": ["app2.service"]}')
+        repo.write(
+            ".punt-labs/oo-ratchet/layers-baseline.json",
+            '{"app2.kernel": ["app2.service"]}',
+        )
         assert repo.run("--update")[0] == 0
         assert "app2.kernel" in json.loads(repo.baseline.read_text())
 
@@ -203,9 +209,10 @@ class TestAtomicWrite:
         assert code == 1
         assert "FAIL" in out
         assert repo.baseline.read_text() == before
-        assert [p.name for p in repo.root.glob(".oo-layers-baseline*")] == [
-            ".oo-layers-baseline.json"
-        ]
+        assert [
+            p.name
+            for p in (repo.root / ".punt-labs/oo-ratchet").glob("layers-baseline*")
+        ] == ["layers-baseline.json"]
 
 
 class TestWideningCompareActiveLayers:

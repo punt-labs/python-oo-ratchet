@@ -21,7 +21,10 @@ SOURCE = "class Thing:\n    def name(self) -> str:\n        return 'thing'\n"
 
 @pytest.mark.parametrize(
     ("run", "baseline"),
-    [(coupling_main, ".oo-coupling-baseline.json"), (oo_main, ".oo-baseline.json")],
+    [
+        (coupling_main, ".punt-labs/oo-ratchet/coupling-baseline.json"),
+        (oo_main, ".punt-labs/oo-ratchet/oo-baseline.json"),
+    ],
 )
 @pytest.mark.parametrize("scenario", ["post_merge", "branch", "untracked"])
 def test_update_backfills_missing_rows(
@@ -112,7 +115,9 @@ def test_update_backfill_reporting_exclusions(
     else:
         assert "backfilled:" not in output
     baseline = (
-        ".oo-coupling-baseline.json" if run is coupling_main else ".oo-baseline.json"
+        ".punt-labs/oo-ratchet/coupling-baseline.json"
+        if run is coupling_main
+        else ".punt-labs/oo-ratchet/oo-baseline.json"
     )
     audit_path = git_sandbox.root / baseline.replace("baseline.json", "audit.jsonl")
     audit = json.loads(audit_path.read_text().splitlines()[-1])

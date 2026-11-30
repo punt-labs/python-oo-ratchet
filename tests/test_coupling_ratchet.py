@@ -19,6 +19,7 @@ import pytest
 from oo_ratchet.core.adapters.auditview import AuditView
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.jsonstore import JsonBaselineStore
+from oo_ratchet.core.adapters.statefiles import COUPLING_AUDIT, COUPLING_BASELINE
 from oo_ratchet.core.domain.errors import GitError, StateError
 from oo_ratchet.core.domain.exits import Outcome
 from oo_ratchet.coupling.cli import main
@@ -26,9 +27,10 @@ from oo_ratchet.coupling.config import CouplingConfig
 from oo_ratchet.coupling.gateinput import GateInput
 from oo_ratchet.coupling.scorer import CouplingScorer
 from oo_ratchet.coupling.trees import score_path
+from tests.state_files import write_state
 
-BASELINE = ".oo-coupling-baseline.json"
-AUDIT = ".oo-coupling-audit.jsonl"
+BASELINE = ".punt-labs/oo-ratchet/coupling-baseline.json"
+AUDIT = ".punt-labs/oo-ratchet/coupling-audit.jsonl"
 
 # Every test drives a real git init/commit/checkout sequence plus a real
 # tools/coupling subprocess invocation -- see the marker rationale on
@@ -177,7 +179,7 @@ class GitFixture:
         path.write_text(content)
 
     def write_baseline(self, data: dict[str, dict[str, float]]) -> None:
-        (self._root / BASELINE).write_text(json.dumps(data, indent=2) + "\n")
+        write_state(self._root / BASELINE, json.dumps(data, indent=2) + "\n")
 
     def rows(self) -> dict[str, dict[str, float]]:
         """Return the in-tree baseline rows."""
@@ -491,7 +493,7 @@ class TestRelaxWaiver:
             "--update" in line or "--rebaseline" in line for line in outcome.lines
         )
         assert fx.row("pkg/a.py") is None  # not added
-        audit_path = fx.root / ".oo-coupling-audit.jsonl"
+        audit_path = fx.root / ".punt-labs/oo-ratchet/coupling-audit.jsonl"
         assert not audit_path.exists() or "relaxed" not in audit_path.read_text()
 
     def test_relax_no_loosening_refuses(self, fx: GitFixture) -> None:
@@ -507,7 +509,7 @@ class TestRelaxWaiver:
         assert outcome.exit_code == 1
         assert any("nothing to relax" in line for line in outcome.lines)
         assert fx.rows() == before  # unchanged
-        audit_path = fx.root / ".oo-coupling-audit.jsonl"
+        audit_path = fx.root / ".punt-labs/oo-ratchet/coupling-audit.jsonl"
         assert not audit_path.exists() or "relaxed" not in audit_path.read_text()
 
     def test_historical_relaxation_does_not_waive_fresh_regression(
@@ -561,7 +563,9 @@ class TestRelaxWaiver:
                 }
             },
         }
-        fx.write(".oo-coupling-audit.jsonl", json.dumps(relaxed) + "\n")
+        fx.write(
+            ".punt-labs/oo-ratchet/coupling-audit.jsonl", json.dumps(relaxed) + "\n"
+        )
         fx.commit("lock and relax public_names only")
         outcome = fx.ratchet().check(base_ref=base, require_base=True)
         assert outcome.exit_code == 1
@@ -670,7 +674,7 @@ class TestFailClosed:
 
     @staticmethod
     def _git(fx: GitFixture) -> GitRepo:
-        return GitRepo(fx.root, BASELINE, AUDIT)
+        return GitRepo(fx.root, COUPLING_BASELINE, COUPLING_AUDIT)
 
     def test_diff_failure_raises(self, fx: GitFixture) -> None:
         fx.write("pkg/a.py", LOW)
@@ -729,8 +733,8 @@ class TestFailClosed:
     def test_corrupt_in_tree_baseline_is_controlled_nonzero(
         self, fx: GitFixture
     ) -> None:
-        # A corrupt .oo-coupling-baseline.json surfaces as a clean non-zero exit
-        # through the CLI, not a JSONDecodeError traceback.
+        # A corrupt coupling baseline surfaces as a clean non-zero exit through
+        # the CLI, not a JSONDecodeError traceback.
         fx.write("pkg/a.py", LOW)
         fx.write(BASELINE, "{ not valid json")
         fx.commit("corrupt baseline")
@@ -758,7 +762,7 @@ class TestFailClosed:
     def test_non_utf8_in_tree_baseline_raises_a_state_error(
         self, fx: GitFixture
     ) -> None:
-        (fx.root / BASELINE).write_bytes(b"\xff\xfe\x00")
+        write_state(fx.root / BASELINE, b"\xff\xfe\x00")
         with pytest.raises(StateError):
             fx.rows()
 
@@ -766,7 +770,7 @@ class TestFailClosed:
         # A committed non-UTF8 baseline blob makes git show's text decode fail;
         # baseline_at must fail closed with GitError, not a traceback.
         fx.write("pkg/a.py", LOW)
-        (fx.root / BASELINE).write_bytes(b"\xff\xfe\x00")
+        write_state(fx.root / BASELINE, b"\xff\xfe\x00")
         head = fx.commit("non-utf8 baseline blob")
         with pytest.raises(GitError):
             self._git(fx).baseline_at(head)
@@ -833,7 +837,9 @@ class TestFailClosed:
         assert fx.ratchet().run("--log").exit_code == 1
 
     def test_git_degrades_to_none_without_a_repo(self) -> None:
-        gr = GitRepo(Path("/nonexistent-coupling-ratchet-xyz"), BASELINE, AUDIT)
+        gr = GitRepo(
+            Path("/nonexistent-coupling-ratchet-xyz"), COUPLING_BASELINE, COUPLING_AUDIT
+        )
         assert gr.root is None
         assert gr.resolve(None) is None
 
@@ -865,7 +871,11 @@ class TestUpdateDropsDeletedRows:
         lines = self._update(fx, base)
         assert fx.row("pkg/gone.py") is None
         assert "  files removed:  1" in lines
-        last = (fx.root / ".oo-coupling-audit.jsonl").read_text().splitlines()[-1]
+        last = (
+            (fx.root / ".punt-labs/oo-ratchet/coupling-audit.jsonl")
+            .read_text()
+            .splitlines()[-1]
+        )
         assert json.loads(last)["removed"] == ["pkg/gone.py"]
 
     def test_row_of_existing_file_is_kept(self, fx: GitFixture) -> None:

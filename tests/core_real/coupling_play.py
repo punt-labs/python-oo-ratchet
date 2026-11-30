@@ -22,7 +22,10 @@ if TYPE_CHECKING:
 
 Main = Callable[[list[str] | None], int]
 
-STATE_FILES = (".oo-coupling-baseline.json", ".oo-coupling-audit.jsonl")
+STATE_FILES = (
+    ".punt-labs/oo-ratchet/coupling-baseline.json",
+    ".punt-labs/oo-ratchet/coupling-audit.jsonl",
+)
 
 # One shared body so git detects a rename across a small metric change.
 BODY = (

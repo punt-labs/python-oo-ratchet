@@ -11,7 +11,7 @@ import pytest
 from oo_ratchet.core.domain.findings import Rules
 from tests.design_runs import design_json
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "src" / "oo_ratchet"
 GATE_PACKAGES = ("coupling", "layers", "oo", "suppression")
 

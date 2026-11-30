@@ -11,14 +11,14 @@ import pytest
 from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.layers.cli import main
 from oo_ratchet.layers.suggest_text import SafeText
-from tests.layers_repo import LayersRepo
-from tests.test_layers_suggest import (
+from tests.layers.test_layers_suggest import (
     MARK_ADAPTERS,
     MARK_DOMAIN,
     PROJECT,
     rings,
     start,
 )
+from tests.layers_repo import LayersRepo
 
 LS = chr(0x2028)
 HOSTILE = "x\n[tool.other]\nfoo = 1"

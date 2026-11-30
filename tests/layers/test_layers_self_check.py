@@ -12,7 +12,7 @@ from oo_ratchet.core.domain.layer_table import LayerTable
 if TYPE_CHECKING:
     import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
 
 class TestOwnLayers:

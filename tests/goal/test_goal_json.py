@@ -7,8 +7,7 @@ import json
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
-from tests.layers_repo import PYPROJECT, LayersRepo
-from tests.test_goal_show import (
+from tests.goal.test_goal_show import (
     ADVISE,
     CLIMBING,
     ENFORCE,
@@ -17,6 +16,7 @@ from tests.test_goal_show import (
     GoalRunner,
     _target,
 )
+from tests.layers_repo import PYPROJECT, LayersRepo
 
 ADVICE = (
     "Move what the importers use behind a Protocol in the application ring "

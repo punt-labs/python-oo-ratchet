@@ -8,8 +8,8 @@ import subprocess
 
 import pytest
 
+from tests.goal.test_goal_show import GoalRunner
 from tests.layers_repo import PYPROJECT, LayersRepo
-from tests.test_goal_show import GoalRunner
 
 pytestmark = pytest.mark.slow
 

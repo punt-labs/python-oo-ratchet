@@ -8,7 +8,7 @@ import pytest
 
 from oo_ratchet.core.adapters.shadowtree import ShadowTree
 from oo_ratchet.core.domain.errors import GitError
-from tests.test_design_shadow import git, seed, write
+from tests.design.test_design_shadow import git, seed, write
 
 pytestmark = pytest.mark.slow
 

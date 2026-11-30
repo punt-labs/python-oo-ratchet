@@ -13,8 +13,7 @@ from oo_ratchet.core.adapters.layertablefile import LayerTableFile
 from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.layers.cli import main
 from tests.conftest import GitSandbox
-from tests.layers_repo import LayersRepo
-from tests.test_layers_suggest import (
+from tests.layers.test_layers_suggest import (
     MARK_ADAPTERS,
     MARK_DOMAIN,
     PROJECT,
@@ -22,6 +21,7 @@ from tests.test_layers_suggest import (
     rings,
     start,
 )
+from tests.layers_repo import LayersRepo
 
 
 def roundtrip(repo: LayersRepo) -> tuple[str, dict[str, object]]:

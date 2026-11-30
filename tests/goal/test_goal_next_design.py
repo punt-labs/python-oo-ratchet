@@ -8,7 +8,7 @@ import shlex
 from typing import TYPE_CHECKING
 
 from oo_ratchet.__main__ import main as dispatch
-from tests.test_goal_design import ADVISORY, LAYERS, DesignRunner, goal
+from tests.goal.test_goal_design import ADVISORY, LAYERS, DesignRunner, goal
 
 if TYPE_CHECKING:
     import pytest

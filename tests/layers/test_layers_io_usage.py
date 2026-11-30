@@ -7,8 +7,8 @@ from typing import cast
 
 import pytest
 
+from tests.layers.test_layers_domain_purity_round2 import _fixed, _run
 from tests.layers_repo import LayersRepo
-from tests.test_layers_domain_purity_round2 import _fixed, _run
 
 FILE_IO = [
     "import io\nf = io.open('x')",

@@ -13,7 +13,7 @@ import pytest
 from oo_ratchet.__main__ import main as dispatch
 from tests.layers_repo import BAD_KERNEL, OK_SERVICE, PYPROJECT
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 ENFORCED = ("layers",)
 CHECKS = ("layers", "design", "design-advisory", "oo", "coupling", "suppressions")
 MODES = ("advise", "enforce")

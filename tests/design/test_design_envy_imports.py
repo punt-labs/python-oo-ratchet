@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_design_data import scan, symbols
+from tests.design.test_design_data import scan, symbols
 
 CONSUMER = "from .model import Item\n"
 READ = "def read(x: Item):\n return x.a + x.b + x.c"

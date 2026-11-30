@@ -63,7 +63,7 @@ class Cause:
         more = len(self.gaps) - len(shown)
         return " | ".join(shown) + (f" | (+{more} more)" if more else "")
 
-    def rank_key(self, enforced: bool) -> tuple[bool, int, int, int, str]:
+    def rank_key(self, *, enforced: bool) -> tuple[bool, int, int, int, str]:
         """Return the sort key: enforced, tier, most cleared, fewest modules, id.
 
         ``enforced`` is whether the cause's check is enforced.

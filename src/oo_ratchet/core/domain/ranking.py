@@ -42,4 +42,4 @@ class Ranker:
 
     def key(self, cause: Cause) -> tuple[bool, int, int, int, str]:
         """Return the sort key of one cause."""
-        return cause.rank_key(self.modes.get(cause.check) is Mode.ENFORCE)
+        return cause.rank_key(enforced=self.modes.get(cause.check) is Mode.ENFORCE)

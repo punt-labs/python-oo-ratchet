@@ -282,3 +282,40 @@ def test_a_symlink_to_a_file_outside_the_project_is_not_an_unexpected_error(
     assert "failed unexpectedly" not in err
     assert code == 0
     assert "OUTSIDE_SECRET_MARKER" not in fake.requests[0]["input"]
+
+
+def test_fallback_advice_names_the_source_that_was_scanned(
+    propose: Propose, fake: FakeOpenAi, repo: LayersRepo
+) -> None:
+    """A cause with no fixed advice says how to reproduce the scan, not ``<src>``."""
+    body = f"{PYPROJECT}\n[tool.oo-ratchet.goal.suppressions]\nallow = 0\n"
+    repo.write("pyproject.toml", body)
+    repo.write("src/app/kernel.py", "x = 1  # noqa: E501\n")
+    code, _, _ = propose.run()
+    assert code == 0
+    prompt = fake.requests[0]["input"]
+    assert "<src>" not in prompt
+    assert "oo-ratchet suppressions" in prompt
+    assert str(repo.root / "src" / "app") in prompt
+
+
+def test_proposing_from_the_current_directory_finds_the_package_source(
+    propose: Propose,
+    fake: FakeOpenAi,
+    repo: LayersRepo,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.chdir(repo.root / "src" / "app")
+    code = dispatch(["goal", "propose", "."])
+    assert code == 0
+    assert MARKER in fake.requests[0]["input"]
+
+
+def test_a_source_path_through_a_symlinked_checkout_finds_the_source(
+    propose: Propose, fake: FakeOpenAi, repo: LayersRepo, tmp_path: Path
+) -> None:
+    link = tmp_path / "checkout-link"
+    link.symlink_to(repo.root, target_is_directory=True)
+    code = dispatch(["goal", "propose", str(link / "src" / "app")])
+    assert code == 0
+    assert MARKER in fake.requests[0]["input"]

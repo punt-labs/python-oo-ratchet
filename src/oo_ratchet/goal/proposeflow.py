@@ -6,11 +6,13 @@ import os
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.goalconfig import GoalConfig
+from oo_ratchet.core.adapters.goalfixes import FixRequest
 from oo_ratchet.core.adapters.goalpost import GoalPost
 from oo_ratchet.core.adapters.planview import PlanView, PreviewView
 from oo_ratchet.core.adapters.proposalsession import ProposalSession
 from oo_ratchet.core.application.goalplanner import DefaultPlanner
 from oo_ratchet.core.application.proposals import Proposal
+from oo_ratchet.core.domain.remedies import Remedies
 
 from .failures import GoalInputError
 from .measured import require_directories, standings_of
@@ -98,7 +100,7 @@ class ProposeFlow:
         The layers gauge names a module ``app.kernel`` while the design gauge
         names it ``kernel``, so both spellings point at the file.
         """
-        prefix = selection.namespace or selection.anchor.name
+        prefix = selection.package_name
         modules: dict[str, list[str]] = {}
         for path in selection.files():
             relative = os.path.relpath(path.absolute(), root)
@@ -111,7 +113,8 @@ class ProposeFlow:
         return modules
 
     def _step(self, standings: Standings) -> Step | None:
-        planner = DefaultPlanner()
+        source = FixRequest.arguments(self._selection.roots, self._selection.namespace)
+        planner = DefaultPlanner(Remedies(source=source))
         if self._cause is not None:
             return planner.step(standings, self._cause)
         steps = planner.steps(standings)

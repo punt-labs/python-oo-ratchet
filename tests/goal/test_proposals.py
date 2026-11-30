@@ -277,3 +277,10 @@ def test_a_configured_pattern_with_a_trailing_dot_still_protects_that_name() -> 
     limits = PlanLimits(protected=("release.",))
     done = proposals(ScriptedModel(reply("release.")), limits).run(CAUSE, "Split.")
     assert (done.outcome, done.reason) == ("rejected-protected", "protected-path")
+
+
+def test_a_configured_pattern_with_a_trailing_dot_protects_the_bare_name_too() -> None:
+    limits = PlanLimits(protected=("release.", "notes ", "Dir./**"))
+    for path in ("release", "notes", "dir/x.py"):
+        done = proposals(ScriptedModel(reply(path)), limits).run(CAUSE, "Split.")
+        assert (done.outcome, done.reason) == ("rejected-protected", "protected-path")

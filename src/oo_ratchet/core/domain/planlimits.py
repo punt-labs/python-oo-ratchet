@@ -125,15 +125,20 @@ class PlanLimits:
     def _check_path(self, path: str) -> None:
         if _outside(path):
             raise PlanRejectedError("rejected-protected", "outside-repo")
-        # Windows drops trailing dots and spaces from a name, so match both the
-        # spelling as written and the spelling Windows would resolve.
-        written = _fold(path).split("/")
-        resolved = [p.rstrip(". ") for p in written]
-        globs = [_fold(glob) for glob in self.protected]
-        if any(
-            _matches(parts, glob) for parts in (written, resolved) for glob in globs
-        ):
+        if _protected(path, self.protected):
             raise PlanRejectedError("rejected-protected", "protected-path")
+
+
+def _bare(name: str) -> str:
+    """Return ``name`` as Windows resolves it: trailing dots and spaces dropped."""
+    return "/".join(part.rstrip(". ") for part in name.split("/"))
+
+
+def _protected(path: str, patterns: tuple[str, ...]) -> bool:
+    """Return whether ``path`` falls under a pattern, as written or as resolved."""
+    spellings = {_fold(path), _bare(_fold(path))}
+    globs = {g for p in patterns for g in (_fold(p), _bare(_fold(p)))}
+    return any(_matches(s.split("/"), g) for s in spellings for g in globs)
 
 
 def _matches(parts: list[str], glob: str) -> bool:

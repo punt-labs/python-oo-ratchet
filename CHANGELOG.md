@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-30
+
 ### Added
 
 - The advisor's plan summary now ends with "Predicted impact on the score:", the

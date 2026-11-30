@@ -1,0 +1,137 @@
+"""The checks ``oo-ratchet doctor`` makes of the machine and of one repository."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+import tomllib
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+from typing import Self, cast
+
+from oo_ratchet.core.adapters.statefiles import STATE_DIR, StateMigration
+
+from .results import CheckResult, Status
+
+PACKAGE = "punt-oo-ratchet"
+KEY_VARIABLE = "OPENAI_API_KEY"
+MINIMUM_PYTHON = (3, 13)
+
+
+class Probes:
+    """Look at the machine and one repository, one check at a time.
+
+    The machine checks run everywhere. The project checks run only where the
+    root holds a ``pyproject.toml``, so ``doctor`` is as useful straight after an
+    install as it is inside a repository. A check reads; it never writes or moves
+    anything, and it never prints the value of a key.
+    """
+
+    _root: Path
+
+    def __new__(cls, root: Path) -> Self:
+        self = super().__new__(cls)
+        self._root = root
+        return self
+
+    def results(self) -> list[CheckResult]:
+        """Return every check, machine first, then the project, then the advisor."""
+        found = [
+            self._python(),
+            self._package(),
+            self._git(),
+            self._optional("uv", "it installs and upgrades oo-ratchet"),
+            self._optional("claude", "the plugin's slash commands need it"),
+        ]
+        if (self._root / "pyproject.toml").is_file():
+            found.extend(self._project())
+        found.append(self._advisor())
+        return found
+
+    @staticmethod
+    def _python() -> CheckResult:
+        version = ".".join(str(part) for part in sys.version_info[:3])
+        if sys.version_info[:2] >= MINIMUM_PYTHON:
+            return CheckResult("python", Status.OK, version)
+        needed = ".".join(str(part) for part in MINIMUM_PYTHON)
+        return CheckResult("python", Status.FAIL, f"{version}; needs {needed} or newer")
+
+    @staticmethod
+    def _package() -> CheckResult:
+        try:
+            return CheckResult("oo-ratchet", Status.OK, version(PACKAGE))
+        except PackageNotFoundError:
+            detail = f"the {PACKAGE} package is not installed"
+            return CheckResult("oo-ratchet", Status.WARN, detail)
+
+    @staticmethod
+    def _git() -> CheckResult:
+        path = shutil.which("git")
+        if path:
+            return CheckResult("git", Status.OK, path)
+        detail = "not found on PATH; the gates read the base commit with git"
+        return CheckResult("git", Status.FAIL, detail)
+
+    @staticmethod
+    def _optional(tool: str, why: str) -> CheckResult:
+        path = shutil.which(tool)
+        if path:
+            return CheckResult(tool, Status.OK, path)
+        return CheckResult(tool, Status.WARN, f"not found on PATH; {why}")
+
+    def _project(self) -> list[CheckResult]:
+        parsed, failure = self._pyproject()
+        if failure is not None:
+            return [failure, self._state_files()]
+        return [
+            CheckResult("pyproject", Status.OK, "pyproject.toml parsed"),
+            self._goal(parsed),
+            self._state_files(),
+        ]
+
+    def _pyproject(self) -> tuple[dict[str, object], CheckResult | None]:
+        try:
+            text = (self._root / "pyproject.toml").read_text(encoding="utf-8")
+            return tomllib.loads(text), None
+        except (OSError, tomllib.TOMLDecodeError) as exc:
+            return {}, CheckResult("pyproject", Status.FAIL, str(exc))
+
+    @staticmethod
+    def _goal(data: dict[str, object]) -> CheckResult:
+        node: object = data
+        for key in ("tool", "oo-ratchet", "goal"):
+            tables = cast("dict[str, object]", node) if isinstance(node, dict) else {}
+            node = tables.get(key)
+        goal = cast("dict[str, object]", node) if isinstance(node, dict) else {}
+        checks = sorted(
+            k for k, v in goal.items() if k != "llm" and isinstance(v, dict)
+        )
+        if not checks:
+            detail = "no goal tables; /oo-ratchet:setup creates them"
+            return CheckResult("goal", Status.WARN, detail)
+        noun = "check" if len(checks) == 1 else "checks"
+        detail = f"{len(checks)} {noun}: {', '.join(checks)}"
+        return CheckResult("goal", Status.OK, detail)
+
+    def _state_files(self) -> CheckResult:
+        legacy = StateMigration(self._root).legacy_files()
+        if not legacy:
+            detail = "none at the repository root"
+            return CheckResult("state files", Status.OK, detail)
+        names = ", ".join(f.legacy for f in legacy)
+        detail = (
+            f"legacy at the repository root: {names}; "
+            f"the next gate run moves them into {STATE_DIR}/"
+        )
+        return CheckResult("state files", Status.WARN, detail)
+
+    @staticmethod
+    def _advisor() -> CheckResult:
+        if os.environ.get(KEY_VARIABLE):
+            return CheckResult("advisor", Status.OK, f"{KEY_VARIABLE} is set")
+        detail = (
+            f"{KEY_VARIABLE} is not set; goal propose refuses, "
+            "goal show does not need it"
+        )
+        return CheckResult("advisor", Status.WARN, detail)

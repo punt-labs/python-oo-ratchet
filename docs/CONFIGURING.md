@@ -60,8 +60,8 @@ fails when a module imports from a ring it may not use.
 
 ## Adopt the Baseline Gates
 
-A baseline is the saved scores for each file, kept in a JSON file at the
-repository root. The first `--update` writes it. Run these from the
+A baseline is the saved scores for each file, kept in a JSON file in
+`.punt-labs/oo-ratchet/`. The first `--update` writes it. Run these from the
 repository root, once per gate, with your package directory in place of
 `src/shop/`:
 
@@ -708,8 +708,8 @@ take `--allow-config-change`, and the next change removes it.
 Commit `.punt-labs/oo-ratchet/layers-baseline.json` and `.punt-labs/oo-ratchet/layers-audit.jsonl` with the code
 that changes them, and the `[tool.oo-ratchet.layers]` table with
 `pyproject.toml`. The design gate has no state file. `--suggest` writes
-nothing. Both files live at the root of the git repository that holds the
-package, one baseline shared by every package in it.
+nothing. Both files live in `.punt-labs/oo-ratchet/` at the root of the git
+repository that holds the package, one baseline shared by every package in it.
 
 The gates fail closed. A failure is never a silent pass:
 

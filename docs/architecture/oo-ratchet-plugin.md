@@ -1,9 +1,10 @@
 # The oo-ratchet Claude Code plugin
 
 `plugin/` holds a Claude Code plugin named `oo-ratchet` in releases and
-`oo-ratchet-dev` in the working tree. It ships one slash command,
-`/oo-ratchet:improve` (`/oo-ratchet-dev:improve-dev` in the tree), and nothing
-else. Goal mode's design
+`oo-ratchet-dev` in the working tree. It ships eight slash commands, `setup`,
+`check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`
+(`/oo-ratchet:improve` in a release, `/oo-ratchet-dev:improve-dev` in the tree),
+and nothing else. Goal mode's design
 (`goal-mode-design.md`, Design 5) fixes the command; this file records the
 layout and why.
 
@@ -12,8 +13,8 @@ layout and why.
 ```text
 plugin/
 ├── .claude-plugin/plugin.json   manifest
-├── commands/improve.md          the /oo-ratchet:improve command
-├── commands/improve-dev.md      its dev twin, removed from the tagged commit
+├── commands/<name>.md           one file per slash command, eight in all
+├── commands/<name>-dev.md       each one's dev twin, removed from the tagged commit
 ├── README.md                    plugin-user readme
 └── LICENSE                      copy of the repository LICENSE
 ```
@@ -31,13 +32,45 @@ The plugin is not in the wheel. The wheel contains only `src/oo_ratchet/`
 (`[tool.uv.build-backend] module-name`), and `plugin/` sits beside `src/`. The
 marketplace delivers it by a `git-subdir` source with `path: plugin`.
 
-## The command
+## The commands
+
+Each command wraps one verb of the CLI and shows what it printed. Typing a
+command is the consent to run it, so none asks first; the one external call, the
+advisor's, is `advise` and `improve`, and it also needs the key variable.
+
+| Command | Runs | Pre-approved `oo-ratchet` prefixes | Writes |
+|---------|------|------------------------------------|--------|
+| `setup` | `layers --suggest`, the first `--update` of each gate, the goal tables | `layers --suggest`, each gate's `--update`, `goal show` | `pyproject.toml`, the state directory |
+| `check` | each gate's `--check --base-ref SHA --require-base`, then `design --base-ref SHA --enforce` | each gate's `--check`, `design --base-ref` | nothing |
+| `status` | `goal show` | `goal show` | nothing |
+| `summary` | `goal summary --since SHA` | `goal summary` | nothing |
+| `update` | each gate's `--update` | each gate's `--update` | the state directory |
+| `goal` | `goal show`, then an edit of one goal table | `goal show` | `pyproject.toml` |
+| `advise` | `goal propose` | `goal propose` | nothing |
+| `improve` | `goal guide`, then the loop it prints | `goal` | source, tests, commits |
+
+`tests/plugin/test_layout.py` pins each command's `allowed-tools` exactly, and
+refuses any prefix that could carry `--relax`, `--rebaseline` or
+`--rebaseline-files`: no command can loosen a gate. Only `setup` and `update`
+may carry `--update`. Every `oo-ratchet` command a body names must exist, with
+flags the verb has.
+
+`oo-ratchet doctor` checks the install, and `install.sh` (punt-kit's hybrid
+layout) installs the CLI, registers the plugin from the marketplace and runs it.
+`tests/scripts/test_install.py` runs the script against stub `uv` and `claude`.
+
+## The improve loop
 
 `improve.md` is a thin wrapper. It tells the agent to run
 `oo-ratchet goal guide` and follow the printed text, which is
 `src/oo_ratchet/goal/improve.md`. The instructions therefore change with the
 installed version. `--rounds N` caps how many causes get worked; without it the
-agent asks the person how many.
+agent asks the person how many. Each round first asks the advisor
+(`oo-ratchet goal propose`) and takes the first step of its plan; if the advisor
+exits 2 or 1 it takes the first fix of the ranking (`goal show --next 3`). It
+says in one line which of the two chose the cause. The plan's predicted impact is
+a guess and is never proved before the work. The advisor only plans: a step that
+would break a rule is skipped.
 
 `allowed-tools` limits which commands run without a prompt. It grants:
 
@@ -63,14 +96,14 @@ tables in `pyproject.toml` or the `.oo-*.json` files. `git commit --amend` and
 `--no-verify`, and `git diff` or `git log` with `--output=FILE`, are inside the
 granted prefixes. The controls for those are the rules in the guide
 (`oo-ratchet goal guide`) and the goalpost guard planned in Unit 15. The command
-text never asks for a pull request. `tests/test_plugin_layout.py` parses each
+text never asks for a pull request. `tests/plugin/test_layout.py` parses each
 entry against this list, and parses the frontmatter strictly (single-line
 `key: value` scalars only) so that no tool can hide on a continuation line.
 
 ## Version and dev variant
 
 `plugin.json` `version` equals `pyproject.toml` `version`; a release bumps both
-(`tests/test_plugin_layout.py` fails when they differ). The manifest name is
+(`tests/plugin/test_layout.py` fails when they differ). The manifest name is
 `oo-ratchet-dev` in the tree, so `claude --plugin-dir plugin` loads
 `/oo-ratchet-dev:improve-dev` beside a marketplace `/oo-ratchet:improve`
 (`plugins.md`, "Dev/Prod Namespace Isolation"). `improve-dev.md` is `improve.md`
@@ -80,7 +113,7 @@ with a `[dev]` description and one added rule: the dev command runs the
 by name. At release `scripts/release-plugin.sh` swaps the name to `oo-ratchet`
 and removes `improve-dev.md` from the tagged commit, and
 `scripts/restore-dev-plugin.sh` brings both back on `main`. Both scripts are
-punt-kit's, copied verbatim; `tests/test_release_scripts.py` runs them against a
+punt-kit's, copied verbatim; `tests/scripts/test_release_plugin.py` runs them against a
 throwaway git repository.
 
 ## Marketplace entry

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import ClassVar, Self
 
 from oo_ratchet import __version__
-from oo_ratchet.gates import GATES as REGISTRY
+from oo_ratchet.commands import COMMANDS as REGISTRY
 from oo_ratchet.logging_config import DiagnosticLog, LoggingSetupError
 from oo_ratchet.telemetry_settings import TelemetrySettings
 from oo_ratchet.usage import Usage
@@ -24,6 +24,7 @@ class Dispatcher:
     USAGE: ClassVar[str] = (
         "usage: oo-ratchet {oo,coupling,suppressions,design,layers,goal}"
         " <src> [flags]\n"
+        "       oo-ratchet doctor [--json]\n"
         "       oo-ratchet <gate> --help for that gate's flags"
     )
 

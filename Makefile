@@ -1,4 +1,4 @@
-.PHONY: help lint type test check build clean check-oo update-oo check-coupling update-coupling check-suppressions update-suppressions check-layers update-layers check-design check-goal
+.PHONY: help format lint type test check build clean check-oo update-oo check-coupling update-coupling check-suppressions update-suppressions check-layers update-layers check-design check-goal
 
 SRC := src/oo_ratchet/
 OO_BASE ?=
@@ -15,6 +15,9 @@ EVAL_TYPE_TARGETS := $(addprefix type-,$(EVAL_VARIANTS))
 
 help: ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+
+format: ## ruff format (rewrites files)
+	uv run ruff format src tests evals
 
 lint: ## ruff check + format check
 	uv run ruff check src tests evals

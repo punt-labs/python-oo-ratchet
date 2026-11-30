@@ -23,9 +23,17 @@ Before round 1, run: git rev-parse HEAD
 Record the result as START. The final summary is measured from it.
 
 EACH ROUND
-1. Run: oo-ratchet goal show SOURCE_DIR --next 3
+1. Choose the cause. First run: oo-ratchet goal propose SOURCE_DIR
+   The person's typing the improve command is the consent to this call. It
+   asks the configured model what to do next from every finding and prints
+   the next step, or the next few, with a plan. The summary ends with
+   "Predicted impact on the score:", a guess, not a measurement. Do not try
+   to prove it before you do the work. Take the first step of the plan.
+   If it exits 2 (no key, the advisor switched off, or a setting refused) or
+   exits 1 (no usable plan), run instead: oo-ratchet goal show SOURCE_DIR
+   --next 3
    It prints where the code stands and the next fixes in order. Take the
-   first one.
+   first one. Either way, say in one line which of the two chose the cause.
 2. Make the change its advice describes, and only that change.
 3. Run the repository's own checks, then run oo-ratchet goal show again.
 4. Decide whether to keep the change. Keep it only if all of these hold:
@@ -51,6 +59,9 @@ RULES
   file to reach the target.
 - Never add a suppression comment to hide a finding.
 - Never open a pull request during the session.
+- The advisor only plans. If a step of its plan would break a rule above (an
+  edit to a goal table, a baseline or an audit file, or a suppression comment),
+  skip that step and use the next fix the ranking lists.
 
 STOP AND ASK A PERSON WHEN
 - the same cause has failed three times,

@@ -111,10 +111,14 @@ class StateMigration:
         self._files = files
         return self
 
+    def legacy_files(self) -> list[StateFile]:
+        """Return the state files still at their legacy root path; move nothing."""
+        return [f for f in self._files if f.legacy_path(self._root).is_file()]
+
     def run(self) -> None:
         """Refuse a linked state directory; move each legacy file; refuse a clash."""
         self._refuse_links()
-        pending = [f for f in self._files if f.legacy_path(self._root).is_file()]
+        pending = self.legacy_files()
         if not pending:
             return
         for file in pending:

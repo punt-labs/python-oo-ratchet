@@ -14,24 +14,104 @@ import shlex
 import textwrap
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
 from oo_ratchet.gates import GATES
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 PLUGIN = ROOT / "plugin"
 MANIFEST = PLUGIN / ".claude-plugin" / "plugin.json"
 COMMANDS = PLUGIN / "commands"
 IMPROVE = COMMANDS / "improve.md"
 PLACEHOLDER_FLAGS = {"-h", "--help"}
 
+# Every slash command the plugin ships; each has a `-dev` twin in the tree.
+NAMES = ("advise", "check", "goal", "improve", "setup", "status", "summary", "update")
+
+GIT_READ = ("Bash(git rev-parse:*)", "Bash(git status:*)", "Bash(git diff:*)")
+GATES_CHECKED = ("oo", "coupling", "suppressions", "layers")
+
+# The exact `allowed-tools` of each command. A command may run only the
+# oo-ratchet verbs it needs, and only `update` and `setup` may write a baseline.
+EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
+    "advise": (
+        "Bash(oo-ratchet goal propose:*)",
+        "Bash(git rev-parse:*)",
+        "Read",
+        "Glob",
+        "Grep",
+    ),
+    "check": (
+        *(f"Bash(oo-ratchet {gate} --check:*)" for gate in GATES_CHECKED),
+        "Bash(oo-ratchet design --base-ref:*)",
+        "Bash(git merge-base:*)",
+        "Bash(git rev-parse:*)",
+        "Read",
+        "Glob",
+    ),
+    "goal": (
+        "Bash(oo-ratchet goal show:*)",
+        "Bash(git rev-parse:*)",
+        "Bash(git diff:*)",
+        "Read",
+        "Edit",
+        "Glob",
+        "Grep",
+    ),
+    "improve": (
+        "Bash(oo-ratchet goal:*)",
+        "Bash(git rev-parse:*)",
+        "Bash(git status:*)",
+        "Bash(git diff:*)",
+        "Bash(git log:*)",
+        "Bash(git add:*)",
+        "Bash(git commit:*)",
+        "Bash(git restore --:*)",
+        "Bash(make check)",
+        "Bash(make lint)",
+        "Bash(make test)",
+        "Bash(make type)",
+        "Read",
+        "Edit",
+        "Write",
+        "Glob",
+        "Grep",
+    ),
+    "setup": (
+        "Bash(oo-ratchet layers --suggest:*)",
+        *(f"Bash(oo-ratchet {gate} --update:*)" for gate in GATES_CHECKED),
+        "Bash(oo-ratchet goal show:*)",
+        *GIT_READ[:2],
+        "Read",
+        "Edit",
+        "Write",
+        "Glob",
+        "Grep",
+    ),
+    "status": ("Bash(oo-ratchet goal show:*)", "Read", "Glob", "Grep"),
+    "summary": (
+        "Bash(oo-ratchet goal summary:*)",
+        "Bash(git merge-base:*)",
+        "Bash(git rev-parse:*)",
+        "Bash(git log:*)",
+        "Read",
+    ),
+    "update": (
+        *(f"Bash(oo-ratchet {gate} --update:*)" for gate in GATES_CHECKED),
+        "Bash(git merge-base:*)",
+        *GIT_READ,
+        "Read",
+    ),
+}
+WRITERS = {"setup", "update"}
+
 
 def _manifest() -> dict[str, Any]:
-    data = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    data: Any = json.loads(MANIFEST.read_text(encoding="utf-8"))
     assert isinstance(data, dict)
-    return data
+    return cast("dict[str, Any]", data)
 
 
 FRONTMATTER_LINE = re.compile(r"[A-Za-z][A-Za-z-]*: \S.*")
@@ -118,23 +198,22 @@ def test_manifest_declares_no_mcp_server() -> None:
     assert "mcpServers" not in _manifest()
 
 
-def test_every_command_file_is_the_improve_command_or_its_dev_twin() -> None:
-    assert [p.name for p in sorted(COMMANDS.iterdir())] == [
-        "improve-dev.md",
-        "improve.md",
-    ]
+def test_every_command_file_is_a_command_or_its_dev_twin() -> None:
+    expected = sorted([f"{n}.md" for n in NAMES] + [f"{n}-dev.md" for n in NAMES])
+    assert [p.name for p in sorted(COMMANDS.iterdir())] == expected
 
 
-def test_the_dev_twin_is_the_improve_command_marked_as_dev() -> None:
+@pytest.mark.parametrize("name", NAMES)
+def test_the_dev_twin_is_the_command_marked_as_dev(name: str) -> None:
     """The working tree is the dev namespace; the twin runs the installed binary.
 
     The release script removes every `*-dev.md` from the tagged commit, so the
-    marketplace plugin carries only `improve.md`. The twin may use the binary
-    name only because the dev install is editable (punt-kit plugins.md), so its
-    body is the improve body plus the rule that says so.
+    marketplace plugin carries only the production commands. The twin may use the
+    binary name only because the dev install is editable (punt-kit plugins.md),
+    so its body is the production body plus the rule that says so.
     """
-    dev_fields, dev_body = _split_command(COMMANDS / "improve-dev.md")
-    fields, body = _split_command(IMPROVE)
+    dev_fields, dev_body = _split_command(COMMANDS / f"{name}-dev.md")
+    fields, body = _split_command(COMMANDS / f"{name}.md")
     assert dev_body.startswith(body)
     rule = dev_body[len(body) :]
     assert "editable install of this checkout" in rule
@@ -143,6 +222,13 @@ def test_the_dev_twin_is_the_improve_command_marked_as_dev() -> None:
     assert {k: v for k, v in dev_fields.items() if k != "description"} == {
         k: v for k, v in fields.items() if k != "description"
     }
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_every_command_has_a_description_and_an_argument_hint(name: str) -> None:
+    fields, _ = _split_command(COMMANDS / f"{name}.md")
+    assert fields["description"]
+    assert fields["argument-hint"]
 
 
 def test_improve_frontmatter_documents_rounds() -> None:
@@ -155,8 +241,11 @@ ARBITRARY_EXECUTORS = {
     "uv", "uvx", "sh", "bash", "zsh", "dash", "python", "python3", "env",
     "xargs", "sudo", "npx", "node", "eval", "exec", "gh", "curl", "ssh",
 }  # fmt: skip
-GIT_SUBCOMMANDS = {"status", "diff", "log", "add", "commit", "restore", "rev-parse"}
+GIT_SUBCOMMANDS = {
+    "status", "diff", "log", "add", "commit", "restore", "rev-parse", "merge-base",
+}  # fmt: skip
 MAKE_TARGETS = {"check", "lint", "test", "type"}
+GOAL_VERBS = {"show", "summary", "propose", "guide"}
 FILE_TOOLS = {"Read", "Edit", "Write", "Glob", "Grep"}
 
 
@@ -177,6 +266,25 @@ def _bash_words(tool: str) -> list[str]:
     return _bash_entry(tool)[0]
 
 
+def _oo_ratchet_entry_is_allowed(words: list[str]) -> bool:
+    """Whether a prefix of an `oo-ratchet` command may be pre-approved.
+
+    The goal verbs, a gate's `--check` or `--update`, `layers --suggest` and
+    `design --base-ref` are. `--rebaseline`, `--relax` and `--rebaseline-files`
+    loosen a baseline, so a prefix that could carry one is never granted.
+    """
+    if words[:2] == ["oo-ratchet", "goal"]:
+        return len(words) == 2 or (len(words) == 3 and words[2] in GOAL_VERBS)
+    if len(words) != 3 or words[1] not in {*GATES_CHECKED, "design"}:
+        return False
+    if words[1] == "design":
+        return words[2] == "--base-ref"
+    allowed: set[str] = {"--check", "--update"}
+    if words[1] == "layers":
+        allowed.add("--suggest")
+    return words[2] in allowed
+
+
 def _assert_entry_is_allowed(tool: str) -> None:
     if tool in FILE_TOOLS:
         return
@@ -185,9 +293,7 @@ def _assert_entry_is_allowed(tool: str) -> None:
     head = words[0]
     assert head not in ARBITRARY_EXECUTORS, f"runs arbitrary commands: {tool}"
     if head == "oo-ratchet":
-        # Only the goal command: `oo oo --rebaseline` and the like rewrite the
-        # baseline and audit files the guide forbids editing.
-        assert words == ["oo-ratchet", "goal"] and not exact, tool
+        assert not exact and _oo_ratchet_entry_is_allowed(words), tool
     elif head == "git" and words[1:2] == ["restore"]:
         # `git restore -- PATH` restores from the index and discards a round's
         # edits. Any other form (`--source=REV`, `--staged`) can write old
@@ -202,23 +308,39 @@ def _assert_entry_is_allowed(tool: str) -> None:
         raise AssertionError(f"command not in the allowlist: {tool}")
 
 
-def test_improve_allowed_tools_are_an_exact_allowlist() -> None:
-    fields, _ = _split_command(IMPROVE)
+@pytest.mark.parametrize("name", NAMES)
+def test_allowed_tools_are_the_exact_allowlist_of_each_command(name: str) -> None:
+    fields, _ = _split_command(COMMANDS / f"{name}.md")
     tools = _tools(fields)
-    assert "Bash(oo-ratchet goal:*)" in tools
-    assert "Edit" in tools
+    assert tools == list(EXPECTED_TOOLS[name])
     for tool in tools:
         _assert_entry_is_allowed(tool)
 
 
-def test_improve_allowed_tools_cannot_reach_push_or_remote() -> None:
-    fields, _ = _split_command(IMPROVE)
+@pytest.mark.parametrize("name", NAMES)
+def test_allowed_tools_cannot_reach_push_or_remote(name: str) -> None:
+    fields, _ = _split_command(COMMANDS / f"{name}.md")
     reachable = {
         " ".join(_bash_words(t)) for t in _tools(fields) if t.startswith("Bash(")
     }
     for banned in ("git push", "git remote", "git config", "git reset", "gh"):
         assert banned not in reachable, banned
     assert not any(t.startswith("mcp__") for t in _tools(fields))
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_only_setup_and_update_may_write_a_baseline(name: str) -> None:
+    fields, _ = _split_command(COMMANDS / f"{name}.md")
+    writes = [t for t in _tools(fields) if "--update" in t]
+    assert bool(writes) == (name in WRITERS), name
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_no_command_pre_approves_or_asks_for_a_loosening_flag(name: str) -> None:
+    fields, body = _split_command(COMMANDS / f"{name}.md")
+    text = " ".join(_tools(fields)) + body
+    for flag in ("--relax", "--rebaseline"):
+        assert flag not in text, flag
 
 
 @pytest.mark.parametrize(
@@ -232,6 +354,18 @@ def test_improve_allowed_tools_cannot_reach_push_or_remote() -> None:
         "Bash(oo-ratchet:*)",
         "Bash(oo-ratchet oo:*)",
         "Bash(oo-ratchet goal)",
+        "Bash(oo-ratchet oo --rebaseline:*)",
+        "Bash(oo-ratchet oo --relax:*)",
+        "Bash(oo-ratchet coupling --rebaseline-files:*)",
+        "Bash(oo-ratchet suppressions --rebaseline:*)",
+        "Bash(oo-ratchet layers --allow-config-change:*)",
+        "Bash(oo-ratchet oo --suggest:*)",
+        "Bash(oo-ratchet oo --check)",
+        "Bash(oo-ratchet design:*)",
+        "Bash(oo-ratchet design --enforce:*)",
+        "Bash(oo-ratchet goal show --json)",
+        "Bash(oo-ratchet goal unknown:*)",
+        "Bash(git merge-base)",
         "Bash(env:*)",
         "Bash(bash:*)",
         "Bash(python3:*)",
@@ -298,11 +432,85 @@ def _assert_commands_are_real(body: str, capsys: pytest.CaptureFixture[str]) -> 
                 assert word in known, f"{words[0]}: unknown flag {word}"
 
 
+@pytest.mark.parametrize("name", NAMES)
 def test_every_plugin_oo_ratchet_command_is_real(
-    capsys: pytest.CaptureFixture[str],
+    name: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _, body = _split_command(IMPROVE)
+    _, body = _split_command(COMMANDS / f"{name}.md")
     _assert_commands_are_real(body, capsys)
+
+
+REQUIRED_TEXT: dict[str, tuple[str, ...]] = {
+    "advise": (
+        "`oo-ratchet goal propose",
+        "--dry-run-prompt",
+        "Predicted impact on the score",
+        "Change no file",
+    ),
+    "check": (
+        "git merge-base origin/main HEAD",
+        "`oo-ratchet oo --check --base-ref",
+        "`oo-ratchet coupling --check --base-ref",
+        "`oo-ratchet suppressions --check --base-ref",
+        "`oo-ratchet layers --check --base-ref",
+        "`oo-ratchet design --base-ref",
+        "--require-base",
+    ),
+    "goal": (
+        "`oo-ratchet goal show",
+        "[tool.oo-ratchet.goal.",
+        "Never raise",
+    ),
+    "improve": ("`oo-ratchet goal guide`", "--rounds"),
+    "setup": (
+        "`oo-ratchet layers --suggest",
+        "`oo-ratchet suppressions --update",
+        "`oo-ratchet oo --update",
+        "`oo-ratchet coupling --update",
+        "`oo-ratchet layers --update",
+        "`oo-ratchet goal show",
+        ".punt-labs/oo-ratchet/",
+    ),
+    "status": ("`oo-ratchet goal show", "--all", "--next"),
+    "summary": (
+        "`oo-ratchet goal summary",
+        "--since",
+        "git merge-base origin/main HEAD",
+    ),
+    "update": (
+        "`oo-ratchet suppressions --update",
+        "`oo-ratchet oo --update",
+        "`oo-ratchet coupling --update",
+        "`oo-ratchet layers --update",
+        ".punt-labs/oo-ratchet/",
+    ),
+}
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_each_command_body_says_what_it_does(name: str) -> None:
+    _, body = _split_command(COMMANDS / f"{name}.md")
+    for text in REQUIRED_TEXT[name]:
+        assert text in body, f"{name}: {text!r}"
+
+
+@pytest.mark.parametrize("name", ["setup", "update"])
+def test_baselines_are_adopted_in_the_documented_order(name: str) -> None:
+    """suppressions, oo, coupling, then layers (docs/CONFIGURING.md)."""
+    _, body = _split_command(COMMANDS / f"{name}.md")
+    order = [
+        body.index(f"`oo-ratchet {gate} --update")
+        for gate in ("suppressions", "oo", "coupling", "layers")
+    ]
+    assert order == sorted(order)
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_a_command_never_asks_for_a_push_or_a_pull_request(name: str) -> None:
+    _, body = _split_command(COMMANDS / f"{name}.md")
+    lowered = body.lower()
+    for banned in ("pull request", "gh pr", "git push", "open a pr"):
+        assert banned not in lowered, banned
 
 
 def _assert_primary_instruction(body: str) -> None:
@@ -534,6 +742,40 @@ def test_clean_tree_check_rejects_the_section_after_start() -> None:
 def test_design_doc_carries_the_guide_verbatim() -> None:
     design = (ROOT / "docs/architecture/goal-mode-design.md").read_text("utf-8")
     assert GUIDE.read_text(encoding="utf-8").rstrip("\n") in design
+
+
+def _round(guide: str) -> str:
+    return guide[guide.index("EACH ROUND") : guide.index("RULES")]
+
+
+def test_each_round_asks_the_advisor_before_the_ranking() -> None:
+    each_round = " ".join(_round(GUIDE.read_text(encoding="utf-8")).split())
+    advisor = each_round.index("oo-ratchet goal propose SOURCE_DIR")
+    ranking = each_round.index("oo-ratchet goal show SOURCE_DIR --next 3")
+    assert advisor < ranking
+
+
+def test_each_round_says_which_one_chose_the_cause() -> None:
+    each_round = " ".join(_round(GUIDE.read_text(encoding="utf-8")).split())
+    assert "one line which of the two chose the cause" in each_round
+
+
+def test_the_advisor_prediction_is_never_proved_before_the_work() -> None:
+    each_round = " ".join(_round(GUIDE.read_text(encoding="utf-8")).split())
+    assert "Predicted impact on the score" in each_round
+    assert "a guess, not a measurement" in each_round
+
+
+def test_the_fallback_runs_when_the_advisor_cannot_plan() -> None:
+    each_round = " ".join(_round(GUIDE.read_text(encoding="utf-8")).split())
+    assert "exits 2" in each_round
+    assert "exits 1" in each_round
+
+
+def test_the_advisor_cannot_override_the_rules() -> None:
+    guide = " ".join(GUIDE.read_text(encoding="utf-8").split())
+    assert "The advisor only plans" in guide
+    assert "skip that step" in guide
 
 
 def test_improve_command_points_at_the_clean_tree_stop() -> None:

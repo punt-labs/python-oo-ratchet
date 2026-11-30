@@ -4,7 +4,7 @@ title: "State files, CI and release"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T14:23:07.111Z
+    at: 2026-11-30T16:11:56.075Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -20,6 +20,8 @@ sources:
     resource: repo://install.sh
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
+  - id: openwiki-source-05ccef8d4cf1698187f20464
+    resource: repo://pyproject.toml
   - id: openwiki-source-c8e5902f87e0ea565d7f3acc
     resource: repo://scripts/release-plugin.sh
   - id: openwiki-source-1075601fba7013359b12d81e
@@ -34,7 +36,7 @@ sources:
     resource: repo://tests/scripts/test_release_plugin.py
   - id: openwiki-source-a10574d46567571139916b8b
     resource: repo://tests/test_state_dir.py
-generated: { by: "claude-code", at: "2026-11-30T14:23:07.111Z" }
+generated: { by: "claude-code", at: "2026-11-30T16:03:30.310Z" }
 ---
 
 # State files, CI and release
@@ -101,13 +103,11 @@ A final step runs `make check-goal` with `GOAL_BASE="--base-ref <base>"`, using 
 
 ## Release
 
-A release is its own pull request on a `release/vX.Y.Z` branch:
+A release runs through `punt release X.Y.Z`, never by hand: a hand edit or a hand-pushed tag skips the plugin swap and the propagation, and the release then fails its own verification. `CLAUDE.md` describes the command; it runs on a clean clone of `main` that sits next to clean `main` checkouts of `claude-plugins`, `public-website` and `.github`.
 
-1. Bump `version` in `pyproject.toml` and the same value in `plugin/.claude-plugin/plugin.json` (a test fails when they differ), and move the `CHANGELOG.md` entries under the new version.
-2. Merge the pull request. CI lets `release/*` and `post-release/*` branches pass the OO gate without a metric improvement.
-3. Push the `vX.Y.Z` tag.
+`punt release` runs `make check`, then bumps `version` in `pyproject.toml`, `src/oo_ratchet/__init__.py` (`__version__`), `plugin/.claude-plugin/plugin.json` (a test fails when they differ), the `VERSION` line of `install.sh` and `uv.lock`, and stamps `CHANGELOG.md`. It opens the release pull request on a `release/vX.Y.Z` branch, and pushes the `vX.Y.Z` tag after that pull request merges. CI lets `release/*` and `post-release/*` branches pass the OO gate without a metric improvement. A post-release pull request restores the dev plugin, and the command pins the release commit in the marketplace, `.github/install-all.sh` and the website.
 
-The version also appears in `src/oo_ratchet/__init__.py` (`__version__`), in the `VERSION` line of `install.sh` and in `uv.lock`. The project is a hybrid (a CLI and a plugin), so a release also swaps the plugin: the working tree's manifest is `oo-ratchet-dev`, `scripts/release-plugin.sh` renames it to `oo-ratchet` and removes the `-dev` command files from the tagged commit, and `scripts/restore-dev-plugin.sh` brings them back on `main`. The marketplace installs the plugin from the tag, from an `oo-ratchet` entry in the `claude-plugins` repository whose `ref` and `version` each release updates.
+The project is a hybrid (a CLI and a plugin), so a release also swaps the plugin: the working tree's manifest is `oo-ratchet-dev`, `scripts/release-plugin.sh` renames it to `oo-ratchet` and removes the `-dev` command files from the tagged commit, and `scripts/restore-dev-plugin.sh` brings them back on `main`. The marketplace installs the plugin from the tag, from an `oo-ratchet` entry in the `claude-plugins` repository whose `ref` and `version` each release updates.
 
 `.github/workflows/release.yml` runs on `v*` tag pushes (and manual dispatch, which must still be on a tag). It has four jobs in order:
 

@@ -4,14 +4,20 @@ title: "The oo-ratchet plugin and improve command"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T14:23:07.111Z
+    at: 2026-11-30T16:11:56.075Z
 sources:
   - id: openwiki-source-03ffc32a0ca502ab67c54b25
     resource: repo://install.sh
   - id: openwiki-source-983ee1e3d7bec6683235a129
     resource: repo://plugin/.claude-plugin/plugin.json
+  - id: openwiki-source-38f342c50737cd015ad4ab22
+    resource: repo://plugin/commands/check.md
+  - id: openwiki-source-8e6c27b4020f524e474a0089
+    resource: repo://plugin/commands/improve-dev.md
   - id: openwiki-source-ffb6a3e10f91dd937409814a
     resource: repo://plugin/commands/improve.md
+  - id: openwiki-source-7bbc9f0f134e1f452859ccc9
+    resource: repo://plugin/commands/setup.md
   - id: openwiki-source-0f6af6c5f732c3798e563653
     resource: repo://plugin/README.md
   - id: openwiki-source-c8e5902f87e0ea565d7f3acc
@@ -26,7 +32,7 @@ sources:
     resource: repo://tests/scripts/test_install.py
   - id: openwiki-source-97a56f5982ee237460abf935
     resource: repo://tests/scripts/test_release_plugin.py
-generated: { by: "claude-code", at: "2026-11-30T14:23:07.111Z" }
+generated: { by: "claude-code", at: "2026-11-30T16:11:56.075Z" }
 ---
 
 # The oo-ratchet plugin and improve command
@@ -43,17 +49,17 @@ The plugin lives in `plugin/`, outside the Python source tree:
 - `plugin/commands/` holds one file per command and a `-dev` twin of each (`improve-dev.md` and so on), sixteen files in all.
 - `plugin/README.md` and `plugin/LICENSE` ship with it.
 
-`tests/plugin/test_layout.py` parses the real files. Among other things it checks that the commands directory holds exactly the eight commands and their twins, that the plugin is not under `src/`, that `LICENSE` equals the repository's, and that no `plugin` directory exists inside the package source.
+`tests/plugin/test_layout.py` parses the real files and accepts two states: the dev state of the working tree (manifest `oo-ratchet-dev`, every command with a `-dev` twin) and the swapped state of a tagged release commit (manifest `oo-ratchet`, no `-dev` file); a mixture of the two fails. Among other things it checks that the commands directory holds exactly the eight commands (and, in the dev state, their twins), that the plugin is not under `src/`, that `LICENSE` equals the repository's, and that no `plugin` directory exists inside the package source.
 
 ## The dev and production names
 
-The plugin follows the Punt Labs hybrid layout (a CLI plus a plugin). Because the working tree's manifest is `oo-ratchet-dev`, a developer who launches `claude --plugin-dir plugin` gets `/oo-ratchet-dev:improve-dev` beside a marketplace `/oo-ratchet:improve`. Each `-dev` twin is its production command with a `[dev]` description and one added rule: the `oo-ratchet` on the `PATH` must be an editable install of the checkout (`uv tool install --editable .`), because a dev command must exercise the working tree.
+The plugin follows the Punt Labs hybrid layout (a CLI plus a plugin). Because the working tree's manifest is `oo-ratchet-dev`, a developer who launches `claude --plugin-dir plugin` gets `/oo-ratchet-dev:improve-dev` beside a marketplace `/oo-ratchet:improve`. Each `-dev` twin is generated from its production command: the body has every follow-up command renamed from `/oo-ratchet:NAME` to `/oo-ratchet-dev:NAME-dev` (so no `/oo-ratchet:` reference remains in a twin), the description gains a `[dev]` prefix, and one rule is added. The rule says to run `oo-ratchet doctor` first and read its `install` line, which must say `editable install of` this repository's root; if it says `not editable` or names another directory, the command tells the person to run `uv tool install --editable .` and stops. It does not take `oo-ratchet goal guide` as proof, because a release prints the same guide.
 
 At release, `scripts/release-plugin.sh` swaps the manifest name to `oo-ratchet` and removes the `-dev` files from the tagged commit, and `scripts/restore-dev-plugin.sh` restores them on `main`. Both scripts are punt-kit's, copied verbatim; `tests/scripts/test_release_plugin.py` runs them against a throwaway git repository.
 
 ## Version coupling
 
-The manifest `version` must equal `project.version` in `pyproject.toml`; `test_manifest_version_is_the_package_version` fails when they differ. A release therefore bumps both. `CLAUDE.md` and `docs/WORKFLOW.md` name `plugin/.claude-plugin/plugin.json` in their release steps, and a test checks that they do.
+The manifest `version` must equal `project.version` in `pyproject.toml`; `test_manifest_version_is_the_package_version` fails when they differ. A release therefore bumps both. A release is made through `punt release`, never by hand, and it bumps five files: `pyproject.toml`, `src/oo_ratchet/__init__.py`, `plugin/.claude-plugin/plugin.json`, `install.sh` and `uv.lock`. `CLAUDE.md` and `docs/WORKFLOW.md` name the manifest, the other version files, `uv.lock`, the phrase "through `punt release`" and "never by hand" in their release sections, and `tests/plugin/test_layout.py` checks that they do.
 
 The plugin README says the plugin needs the `oo-ratchet` command-line tool on the `PATH`, at a release newer than 0.7.0 (one that has `oo-ratchet goal guide` and `oo-ratchet doctor`), installed with `uv tool install punt-oo-ratchet`.
 
@@ -70,14 +76,15 @@ The plugin README says the plugin needs the `oo-ratchet` command-line tool on th
 | `advise` | `goal propose` | no |
 | `improve` | `goal guide`, then the loop it prints | source, tests, one commit per round |
 
-`check` and `update` first run `git merge-base origin/main HEAD` and pass that SHA, as CI does. No command carries `--relax`, `--rebaseline` or `--rebaseline-files`, so no command can loosen a gate.
+`check` and `update` first run `git merge-base origin/main HEAD` and pass that SHA, as CI does. `check` also reads the branch with `git rev-parse --abbrev-ref HEAD`: on a `release/*` or `post-release/*` branch it adds `--allow-no-improvement` to the `oo` gate only, as CI does; on a detached `HEAD` it asks which branch is being checked. `setup` leaves a module the layer suggester lists under `# Unclassified:` unassigned, whatever its evidence says, and keeps the `layers` allowance at 0 while any module is unassigned, reporting setup as not complete. No command carries `--relax`, `--rebaseline` or `--rebaseline-files`, so no command can loosen a gate.
 
 ## The improve command
 
-The frontmatter of `improve.md` has three single-line keys: `description`, `argument-hint` (which documents `--rounds N`) and `allowed-tools`. The test parser rejects continuation lines, duplicate keys and flow or block values so that YAML cannot read more into a field than the parser sees.
+The frontmatter of `improve.md` has three single-line keys: `description`, `argument-hint` (`[SRC] [--rounds N]`) and `allowed-tools`. The test parser rejects continuation lines, duplicate keys and flow or block values so that YAML cannot read more into a field than the parser sees.
 
 The body tells the agent to:
 
+- Treat `SRC`, when given, as the package directory; it replaces `SOURCE_DIR` everywhere in the guide. With none, use the roots and namespace under `[tool.oo-ratchet]` in `pyproject.toml` or the directory the `Makefile` passes to `oo-ratchet`; if neither names one, ask the person.
 - Treat `$ARGUMENTS` as the rounds. `--rounds N` caps how many causes get worked, one cause per round, one commit per round. If it is missing, not a whole number or less than 1, ask the person before doing anything else.
 - Run `oo-ratchet goal guide`, read it in full, and follow it exactly with N set to the rounds. The clean-tree rule comes first: if `git status --porcelain --untracked-files=no` prints anything, stop without changing a file.
 - If `goal` is not a known command, tell the person to run `uv tool upgrade punt-oo-ratchet` and stop. If `oo-ratchet` is not on the `PATH`, tell the person to install it and stop.
@@ -98,7 +105,7 @@ A further test runs every `oo-ratchet` command quoted in each command body again
 
 ## doctor and install.sh
 
-`oo-ratchet doctor [--json]` checks the installation (see the [architecture overview](../architecture/overview.md)). `install.sh` installs the pinned `punt-oo-ratchet` with `uv`, registers the `punt-labs` marketplace, installs `oo-ratchet@punt-labs`, and runs `oo-ratchet doctor`; a failing `doctor` is reported but does not fail the install. It uses `StrictHostKeyChecking=yes` for its SSH probe, so an unknown host falls back to HTTPS instead of being added to `known_hosts`. `punt release` bumps its `VERSION` line, and `tests/scripts/test_install.py` runs the script against stub `uv`, `claude` and `ssh` commands in a scratch home.
+`oo-ratchet doctor [--json]` checks the installation (see the [architecture overview](../architecture/overview.md)). The README's plugin section gives a pinned one-line installer (`curl ... /82e8401/install.sh | sh`, a commit SHA rather than a branch). `install.sh` installs the pinned `punt-oo-ratchet` (its `VERSION` line, 0.8.0) with `uv`, registers the `punt-labs` marketplace, installs `oo-ratchet@punt-labs`, and runs `oo-ratchet doctor`; a failing `doctor` is reported but does not fail the install. It uses `StrictHostKeyChecking=yes` for its SSH probe, so an unknown host falls back to HTTPS instead of being added to `known_hosts`. `punt release` bumps its `VERSION` line, and `tests/scripts/test_install.py` runs the script against stub `uv`, `claude` and `ssh` commands in a scratch home.
 
 ## How the guide ships
 

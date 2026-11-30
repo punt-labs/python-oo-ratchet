@@ -166,11 +166,18 @@ fix, a ratchet paydown or an adjacent bug fix riding along is welcome.
 
 ### Releases
 
-A release is its own PR on a `release/vX.Y.Z` branch: bump `version` in
-`pyproject.toml` and the same value in `plugin/.claude-plugin/plugin.json`, move the `CHANGELOG.md` entries under the new version, merge,
-then push the `vX.Y.Z` tag. CI lets `release/*` and `post-release/*` branches
-pass the OO gate without a metric improvement. The release recap names the
-adopter repos that pin `punt-oo-ratchet` and the version each pins.
+A release runs through `punt release`, never by hand. It is its own PR on a
+`release/vX.Y.Z` branch that bumps `version` in `pyproject.toml`,
+`src/oo_ratchet/__init__.py`, `plugin/.claude-plugin/plugin.json`, `install.sh`
+and `uv.lock`, and moves the `CHANGELOG.md` entries under the new version. After
+the merge it tags `vX.Y.Z`, waits for the Release workflow, opens the
+post-release PR that restores the dev plugin, and pins the release in the
+marketplace, the org installer and the website (`CLAUDE.md`, "Release", has the
+details). CI lets `release/*` and `post-release/*` branches pass the OO gate
+without a metric improvement. A review finding on a `-dev` twin is fixed in the
+production command on `main`, because the twin test requires a twin to be its
+production command plus the dev rule. The release recap names the adopter repos
+that pin `punt-oo-ratchet` and the version each pins.
 
 ## Invariants
 

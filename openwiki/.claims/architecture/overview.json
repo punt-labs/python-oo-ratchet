@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3be9a75b9c31885c66faa62385fb3e01323a090660cc75b88eb8fe44e9995f93",
+  "pageVersion": "sha256:ad3b79a268be828c5dd4dfe4690e6965ccc8ea89d684ce8c1b687667ece07d69",
   "claims": [
     {
       "id": "claim_a3e286fe379545aba873902ed755e2d1",
@@ -70,25 +70,39 @@
     },
     {
       "id": "claim_18ce9a8626164c5d8ed292f3b03332bb",
-      "statement": "doctor's Probes check Python, git, uv, Claude Code, the repository's pyproject and goal tables, legacy state files and the advisor key, and a Diagnosis exits 1 only when a required check fails.",
+      "statement": "doctor's Probes check Python, the installed package, whether the install is editable (an install line reading editable install of a checkout or not editable, from the package's direct_url.json), git, uv, Claude Code, the repository's pyproject and goal tables, legacy state files and the advisor key, and a Diagnosis exits 1 only when a required check fails.",
       "evidence": [
         {
           "resource": "repo://src/oo_ratchet/doctor/cli.py",
           "version": "repo-file-v1:sha256:afb37e03efd810177e06dbcc81f944e7b0cb255a5b723f3772ef5edf754d319d"
         },
         {
-          "resource": "repo://src/oo_ratchet/doctor/probes.py",
-          "version": "repo-file-v1:sha256:7aca1e4d5ae4790ac77daa8d86f391bf62183339a94f0b81978a30202df1795a"
+          "resource": "repo://src/oo_ratchet/doctor/probes.py#L44-L60",
+          "version": "repo-lines-v1:sha256:880a52f3684247e13d408b011b3af0f98d67b133be3e2a8438a150f5bfba307c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NjEwMjgyMmVkYmE3NzBmOTBmMTg1ZWMxZTQ3MDg2M2UyNGY2NDJhYzdiMjFhOTllZWJjNmIxNTk2MGM2NjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3ZjYzZWRiY2I5NjYxYTY0Njg2NmM0MTM5ZjY0NmNiYWU0YzM1OWQwNzMyZjc5ZTJjNjA1ZTY0MTRkNDg2MDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMDdjNGVjMWJlMzRlNTk5YjQ3Y2MzYzE2ZmQ1Mzk5NmIxNGNjMjRhYjNhODQ2ODNkZWJjMjEzNzA0ODVlMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4N2MxMTdjYzk1ODE2Y2ViMzYzNDU1MTdmMDI4NjcyMTQ5MDkyMjdjOGMxMDcwN2QwNGU3MDY2ZjEwYjc5NWIifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/doctor/probes.py#L73-L110",
+          "version": "repo-lines-v1:sha256:bb60af64c8f09d72049021b3104f0db3db910bca0765abc7fb1d7296ef2cbaee:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMGI0NTNmNWUwYzkyZDVmNmMyNTFhNWVhMTk2MGQ3MmYzYmQwNzk1NmFlODU3ZGEyMGUzMWE4OGM1NTk2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2YjEzNzAzMjI2MzIwZDYzYWQ0ZjExNzczMGUwYzBkMzJiMWFlNjEwNzU0Y2JhYzFiNGM3YzM1MGNhZTY3NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwZGJjNjIyYjg1Yzc1MGFhMWQ4MzdkNzkxMTk0ZjZhMzFmMjk0MGViY2M4ZmUyNDMyZjNhOThjOTEzMjRjZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxNDA2ZTkyOTkyMzg1MTE3YmMwNjQzMzNlMzk2ZDc4NWI3MGQ0YTJlZWRhMzdlNTkyNmE2ZmY4M2RjMGVkYTcifQ"
         },
         {
           "resource": "repo://src/oo_ratchet/doctor/results.py",
           "version": "repo-file-v1:sha256:510614d4cf9245353cfbcea21c4d7116e3a267c55c52f8ca2361b204e4f50803"
         }
       ]
+    },
+    {
+      "id": "claim_429801609614436b952be8d1c48b2f6d",
+      "statement": "doctor reports state files left at the repository root as a warning, saying the next gate run moves them into the state directory.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/doctor/probes.py#L163-L173",
+          "version": "repo-lines-v1:sha256:2724f3253322b91658f5eb39b266b2bf3cbc957eb1c759721a31d9cf09984d74:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwOGVhZDEzNzRmMmEyNzAxODNiNjIyNTc0ZDRkOGU4NTljNTdjZjJlNjZmYzM1OTg1MDg1MWZiNGNkNGViODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmN2UxZDU5NmFhNWYzYjY5MjE0M2Y1YTlkYzA1YTEyZTYzNjU3MGM4NzU3MGM0NzRjZWNjMmUxNjY1NWU0ZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1YTc4NmFjYTViMjQxNTJhYTYxNWY1OWU1ZDY0NTVlZjQyODAyNTg2YjQwYTMyNjZkYzk4ZjM5MjM5ZDYyZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiMTAyODEyMTM4ZDUxNDljODc3YWZhNDM4MTBkYjNjZThhZjJmZGZlYTkyY2UyOTJkMGRjY2RkM2VkMzQzMmUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T14:23:07.111Z"
+    "at": "2026-11-30T16:11:56.075Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e8c0115d496d7c01d0bf22543e2221d5b162691c9044034753599aa49a27b344",
+  "pageVersion": "sha256:330c76832c3af02c092571d14e5a8bf605c461aed654846973df65618eeb106f",
   "claims": [
     {
       "id": "claim_47ab5fa50d534f049c59937f1d1bc9c1",
@@ -22,11 +22,11 @@
       "evidence": [
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:bbe42b6f494ce652cc6efaab929558602d068a295f593ccdebeadf9e57a3b8e4"
+          "version": "repo-file-v1:sha256:23d813610c6143305cedf6f0f06d6f2a91776bad5ebc1053fa09096a1db17203"
         },
         {
           "resource": "repo://docs/WORKFLOW.md",
-          "version": "repo-file-v1:sha256:b875e9f5936c5a158d35a7446e88b4d17ba094cf622bc256a3a830bc0db5b5fb"
+          "version": "repo-file-v1:sha256:c316f246eab3e63d8c8cf182c039b2959f1489b3c89eda3541984daf6bac0eb1"
         }
       ]
     },
@@ -92,19 +92,23 @@
     },
     {
       "id": "claim_443cfac3ce2b4fa6bbbc1f877e14ff73",
-      "statement": "CLAUDE.md describes a release as a pull request on a release/vX.Y.Z branch that bumps the version in pyproject.toml and plugin.json and moves the changelog entries, followed by pushing the vX.Y.Z tag; the version also appears in src/oo_ratchet/__init__.py, install.sh and uv.lock.",
+      "statement": "CLAUDE.md describes a release as running through punt release, never by hand, which bumps the version in pyproject.toml, src/oo_ratchet/__init__.py, plugin.json, install.sh and uv.lock, stamps the changelog, opens the release pull request and pushes the vX.Y.Z tag after it merges; all of these read 0.8.0.",
       "evidence": [
         {
-          "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:bbe42b6f494ce652cc6efaab929558602d068a295f593ccdebeadf9e57a3b8e4"
+          "resource": "repo://CLAUDE.md#L214-L233",
+          "version": "repo-lines-v1:sha256:a85663650269d4e64a2ada912d6187bd3b499ed4a1e9d3c7034438c93432b8d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyNjE5ZWVjMTFjYTMzNDZkMmViNjFkN2I3ZDNkOTliZjEyNDFkZWEzMjU2ZmJiYTE1ZjRhMzE5NzU0NDMyZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlNDI0NjlkZDM2NWEyYzZkNTlkMDgyMjk3MTMzM2JhMDQ1ZThjNGI3ZGIwYjhiN2IyZWY0NzdiNWY5ZjQ2MDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5NzliNzYyMWZjMWIxYmMzNDcxOTAyODk0N2IzZTQ0OGUwNzcxOWRmMGVhNzVjZDI3YTk3MGEzMGE2YTQwMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5YjFjNDQ4NjE2ZDZkNWRkMWY1NTVlMDM5YjJhOWFiNjUwMGQ3ZjFiMjg5NWE1MmFiNjE3MGFlNzA0NWIwMmEifQ"
         },
         {
           "resource": "repo://install.sh#L19-L19",
-          "version": "repo-lines-v1:sha256:3face1defdad3df23b9cbf721357c9f4d2fa67c077ab07c6642c412d10b3b304:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZhY2UxZGVmZGFkM2RmMjNiOWNiZjcyMTM1N2M5ZjRkMmZhNjdjMDc3YWIwN2M2NjQyYzQxMmQxMGIzYjMwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZhY2UxZGVmZGFkM2RmMjNiOWNiZjcyMTM1N2M5ZjRkMmZhNjdjMDc3YWIwN2M2NjQyYzQxMmQxMGIzYjMwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ4ZGQ1OGRhNjA5NDRhNzAwMjE2MWE1MDhmYmMyZThhOGQ3M2MwYmMzY2FmMjk5MTJlMDg3NWMxOTk1ZTI3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTRjOGU1YTc3ZjNhZjdmZDM0OGU1MGEyZjYxMTdjMDQ5ODk5Y2QxNmY2M2U5ZjQyMDZjZjZhYTQzMmY5MjY5YSJ9"
+          "version": "repo-lines-v1:sha256:da8183bb52a6b5848c6bebdc370c179f2c5281ffc33dbe6c917b5b1453a3bead:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE4MTgzYmI1MmE2YjU4NDhjNmJlYmRjMzcwYzE3OWYyYzUyODFmZmMzM2RiZTZjOTE3YjViMTQ1M2EzYmVhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE4MTgzYmI1MmE2YjU4NDhjNmJlYmRjMzcwYzE3OWYyYzUyODFmZmMzM2RiZTZjOTE3YjViMTQ1M2EzYmVhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ4ZGQ1OGRhNjA5NDRhNzAwMjE2MWE1MDhmYmMyZThhOGQ3M2MwYmMzY2FmMjk5MTJlMDg3NWMxOTk1ZTI3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTRjOGU1YTc3ZjNhZjdmZDM0OGU1MGEyZjYxMTdjMDQ5ODk5Y2QxNmY2M2U5ZjQyMDZjZjZhYTQzMmY5MjY5YSJ9"
+        },
+        {
+          "resource": "repo://pyproject.toml#L3-L3",
+          "version": "repo-lines-v1:sha256:3673af9e9c476a017b076d8640d7087201d7df00f758366eaa49850bff1be8da:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzY3M2FmOWU5YzQ3NmEwMTdiMDc2ZDg2NDBkNzA4NzIwMWQ3ZGYwMGY3NTgzNjZlYWE0OTg1MGJmZjFiZThkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzY3M2FmOWU5YzQ3NmEwMTdiMDc2ZDg2NDBkNzA4NzIwMWQ3ZGYwMGY3NTgzNjZlYWE0OTg1MGJmZjFiZThkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzM4OWUyYTAzNzZmYmQ2YzU2MTZjOTQxNjZkZjc3MDEzODE1MWJhNmU3YjZmY2Y2ZDRlYmJkNGU2OTIyNjE2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjhmNjkwY2RmNmQwNWU3NGUzNzc4NTc1YzBmMDUyNmRiY2VlMWY3MDZiZGZlZjA2ZTMxMmRmYTk4YmFiOTQ0YiJ9"
         },
         {
           "resource": "repo://src/oo_ratchet/__init__.py#L5-L5",
-          "version": "repo-lines-v1:sha256:45a00d19b46ee5efaf7a1c17235f907b68203cf7ecd5341a663d3bd8975b2e4e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVhMDBkMTliNDZlZTVlZmFmN2ExYzE3MjM1ZjkwN2I2ODIwM2NmN2VjZDUzNDFhNjYzZDNiZDg5NzViMmU0ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDVhMDBkMTliNDZlZTVlZmFmN2ExYzE3MjM1ZjkwN2I2ODIwM2NmN2VjZDUzNDFhNjYzZDNiZDg5NzViMmU0ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "version": "repo-lines-v1:sha256:88f95809c233bb35bb4f61ca0e499894c911239d5d04b7cd4713cf896adfc3d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODhmOTU4MDljMjMzYmIzNWJiNGY2MWNhMGU0OTk4OTRjOTExMjM5ZDVkMDRiN2NkNDcxM2NmODk2YWRmYzNkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODhmOTU4MDljMjMzYmIzNWJiNGY2MWNhMGU0OTk4OTRjOTExMjM5ZDVkMDRiN2NkNDcxM2NmODk2YWRmYzNkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
@@ -152,7 +156,7 @@
     },
     {
       "id": "claim_cbaf8922126040b4a8a588eae46bb093",
-      "statement": "The hybrid release swaps the plugin: the working tree's manifest is oo-ratchet-dev, release-plugin.sh renames it to oo-ratchet and removes the -dev command files from the tagged commit, and restore-dev-plugin.sh brings them back on main.",
+      "statement": "The hybrid release swaps the plugin: the working tree's manifest is oo-ratchet-dev, release-plugin.sh renames it to oo-ratchet and removes the -dev command files from the tagged commit, restore-dev-plugin.sh brings them back on main, and the script tests build their dev commit from the production commands so they also pass on the swapped release commit.",
       "evidence": [
         {
           "resource": "repo://scripts/release-plugin.sh",
@@ -163,14 +167,14 @@
           "version": "repo-file-v1:sha256:7ba2751a66091cbfd8e4d0beeabfeb0ea2699d6aa3dace6625155b38034e84d1"
         },
         {
-          "resource": "repo://tests/scripts/test_release_plugin.py",
-          "version": "repo-file-v1:sha256:2bf6d9c9711b0520453f0c1ab67d95d96889e83eb949859eaec4ae7f3f00325d"
+          "resource": "repo://tests/scripts/test_release_plugin.py#L1-L118",
+          "version": "repo-lines-v1:sha256:6e1c48598dbbebe969ce265b85fe04973aeaa8d6b525bc19426d91d1955fa5b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5NzU4ZDA0MjA0MDIxZWYyMGY0ZTk0MzJjODUwZTNkYTBiYzVlY2U1MmU5MTE5MzU1NmU3YjM3MGRhMTkzYTcyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4YjUzMmU4OTk0M2Y3YjkwNmExOTIzYzE5Y2MzNDc3NTY3MDk5ZDJiM2Q0YTQ2ZjY1M2E0MDc3NzJmZTQzZWQxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T14:23:07.111Z"
+    "at": "2026-11-30T16:11:56.075Z"
   }
 }

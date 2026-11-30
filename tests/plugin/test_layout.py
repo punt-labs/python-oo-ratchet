@@ -683,6 +683,19 @@ def test_release_docs_name_the_plugin_manifest(doc: str) -> None:
     assert "plugin/.claude-plugin/plugin.json" in text
 
 
+@pytest.mark.parametrize("doc", ["CLAUDE.md", "docs/WORKFLOW.md"])
+def test_release_docs_name_every_version_file_and_the_release_command(
+    doc: str,
+) -> None:
+    """`punt release` bumps these five files and is the only way to release."""
+    text = " ".join((ROOT / doc).read_text(encoding="utf-8").split())
+    for home in ("pyproject.toml", "src/oo_ratchet/__init__.py", "install.sh"):
+        assert f"`{home}`" in text, home
+    assert "`uv.lock`" in text
+    assert "through `punt release`" in text
+    assert "never by hand" in text
+
+
 GUIDE = ROOT / "src" / "oo_ratchet" / "goal" / "improve.md"
 
 

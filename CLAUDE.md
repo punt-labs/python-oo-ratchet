@@ -213,12 +213,26 @@ name `loans`, which is why `make type` runs mypy once per variant.
 
 ## Release
 
-On a `release/vX.Y.Z` branch, bump `version` in `pyproject.toml` and the same value in
-`plugin/.claude-plugin/plugin.json` (`tests/plugin/test_layout.py` fails when
-they differ), and move the `CHANGELOG.md` entries under it; after that PR merges, push the `vX.Y.Z` tag.
+A release runs through `punt release`, never by hand: a hand edit or a
+hand-pushed tag skips the plugin swap and the propagation, and the release then
+fails its own verification. Run `punt release X.Y.Z --path CLONE` on a clean
+clone of `main` that sits next to clean `main` checkouts of `claude-plugins`, `public-website`
+and `.github`, with `TMPDIR` outside the repository (the design tests fail when
+it is inside).
+
+`punt release` runs `make check`, then bumps `version` in `pyproject.toml`,
+`src/oo_ratchet/__init__.py`, `plugin/.claude-plugin/plugin.json`
+(`tests/plugin/test_layout.py` fails when they differ), `install.sh` (its
+`VERSION=` line) and `uv.lock`, and stamps `CHANGELOG.md`. It opens the release
+PR with the plugin renamed from `oo-ratchet-dev` to `oo-ratchet` and the `-dev`
+twins removed, then pushes the `vX.Y.Z` tag after that PR merges.
 `.github/workflows/release.yml` refuses a tag that does not match
 `pyproject.toml`, then builds, publishes to TestPyPI, verifies that wheel, and
-publishes to PyPI.
+publishes to PyPI. A post-release PR restores the dev plugin. Last, `punt
+release` pins the release commit in the marketplace (`claude-plugins`), in
+`.github/install-all.sh` and its profile README, and in the website's
+`projects.json`, and verifies all of it. What it cannot write it prints as a
+manual action; do those, then rerun it with `--resume-from verify`.
 
 @.punt-labs/beadle/CLAUDE.md
 @.punt-labs/vox/CLAUDE.md

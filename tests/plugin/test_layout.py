@@ -172,9 +172,19 @@ def _known_flags(help_text: str) -> set[str]:
     return set(re.findall(r"(?<![\w-])--?[A-Za-z][\w-]*", help_text))
 
 
+#: The working tree is the dev state: the plugin is `oo-ratchet-dev` and every
+#: command has a `-dev` twin. The tagged release commit is the swapped state: the
+#: plugin is `oo-ratchet` and no `-dev` file remains (`scripts/release-plugin.sh`).
+#: Both are valid; a mixture of the two is not.
+IS_DEV = _manifest()["name"].endswith("-dev")
+DEV_ONLY = pytest.mark.skipif(
+    not IS_DEV, reason="the tagged release commit carries no -dev twins"
+)
+
+
 def test_plugin_manifest_declares_improve_command() -> None:
     manifest = _manifest()
-    assert manifest["name"] == "oo-ratchet-dev"
+    assert manifest["name"] == ("oo-ratchet-dev" if IS_DEV else "oo-ratchet")
     assert IMPROVE.is_file()
 
 
@@ -199,10 +209,13 @@ def test_manifest_declares_no_mcp_server() -> None:
 
 
 def test_every_command_file_is_a_command_or_its_dev_twin() -> None:
-    expected = sorted([f"{n}.md" for n in NAMES] + [f"{n}-dev.md" for n in NAMES])
-    assert [p.name for p in sorted(COMMANDS.iterdir())] == expected
+    expected = [f"{n}.md" for n in NAMES]
+    if IS_DEV:
+        expected += [f"{n}-dev.md" for n in NAMES]
+    assert [p.name for p in sorted(COMMANDS.iterdir())] == sorted(expected)
 
 
+@DEV_ONLY
 @pytest.mark.parametrize("name", NAMES)
 def test_the_dev_twin_is_the_command_marked_as_dev(name: str) -> None:
     """The working tree is the dev namespace; the twin runs the installed binary.

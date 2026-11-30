@@ -47,7 +47,7 @@ make update-coupling
 Run one test class or tier:
 
 ```bash
-uv run pytest tests/test_oo_cli.py::TestOptionsParse -m ""
+uv run pytest tests/oo/test_oo_cli.py::TestOptionsParse -m ""
 ```
 
 ```bash
@@ -55,7 +55,7 @@ uv run pytest -m slow
 ```
 
 ```bash
-uv run pytest tests/test_design_evals.py
+uv run pytest tests/design/test_design_evals.py
 ```
 
 The docs are checked by `tests/test_docs_structure.py` and

@@ -21,8 +21,7 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.oo.cli import main
-from tests.state_files import write_state
-from tests.test_oo_ratchet import (
+from tests.oo.test_oo_ratchet import (
     BROKEN,
     GOOD,
     GOOD_VARIANT,
@@ -31,6 +30,7 @@ from tests.test_oo_ratchet import (
     WORSE,
     GitFixture,
 )
+from tests.state_files import write_state
 
 pytestmark = pytest.mark.slow
 

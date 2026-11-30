@@ -8,8 +8,8 @@ import pytest
 
 from oo_ratchet.__main__ import main
 from oo_ratchet.core.domain.findings import Rules
-from tests.test_design_shadow import repo as repo
-from tests.test_design_shadow import seed, write
+from tests.design.test_design_shadow import repo as repo
+from tests.design.test_design_shadow import seed, write
 
 WRAPPED = (
     "class Slug:\n    @staticmethod\n    def of(text: str) -> str:\n"

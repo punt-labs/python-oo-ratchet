@@ -317,7 +317,7 @@ findings read): `misplaced-function` 2 of 2 (too few findings to rely on),
 **Design evals.** `evals/design/` seeds thirteen library-loan bad/good pairs (including `protocol-envy`: a
 concrete-class parameter is reported, a Protocol-typed one is not) with
 shared behavior checks and stable `(rule, path, symbol)` keys in `expected.toml`.
-`tests/test_design_evals.py` checks recall, precision and ordering for every seeded
+`tests/design/test_design_evals.py` checks recall, precision and ordering for every seeded
 rule. Known false positives remain strict xfails, never fixture workarounds
 (none are open now: the ring-scoped rules above cleared the `decoys` codec and
 `layer-leak` entry-wiring cases).

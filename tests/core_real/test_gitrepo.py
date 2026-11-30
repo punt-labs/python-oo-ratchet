@@ -16,7 +16,7 @@ from oo_ratchet.core.domain.errors import GitError, StateError
 from oo_ratchet.core.domain.scores import Measurement, Score
 from tests.conftest import GitSandbox
 from tests.core.doubles import oo_policy
-from tests.test_oo_ratchet import GOOD, WORSE, GitFixture
+from tests.oo.test_oo_ratchet import GOOD, WORSE, GitFixture
 
 pytestmark = pytest.mark.slow
 

@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.design.cli import main
-from tests.test_design_shadow import git, seed, write
+from tests.design.test_design_shadow import git, seed, write
 
 pytestmark = pytest.mark.slow
 

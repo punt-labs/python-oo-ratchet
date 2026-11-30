@@ -31,7 +31,7 @@ quality got worse:
   `make check-goal` runs `goal show` and CI runs it. Only the enforced target
   (`layers`, 0 gaps) exits 1. An advise target over its allowance prints NOT MET
   and exits 0, so no test or CI step fails on one. The measured counts are the
-  starting allowances. `tests/test_goal_self_target.py` pins the layers allowance
+  starting allowances. `tests/goal/test_goal_self_target.py` pins the layers allowance
   at 0 and pins `layers` as the only enforced target; nothing checks the advise
   allowances (design, design-advisory, oo, coupling, suppressions) today.
   Raising any `allow` is forbidden by the guide, and the planned goalpost guard
@@ -70,9 +70,9 @@ make lint             # ruff check + ruff format --check (src tests evals)
 make type             # mypy --strict on src+tests, pyright on tests+evals,
                       # plus a separate mypy run per evals/design/*/{bad,good}
 make test             # full suite: pytest -m "" (includes real-git `slow` tests)
-uv run pytest tests/test_oo_cli.py::TestOptionsParse -m ""  # one class
+uv run pytest tests/oo/test_oo_cli.py::TestOptionsParse -m ""  # one class
 uv run pytest -m slow                     # only the real-git tier
-uv run pytest tests/test_design_evals.py  # design eval harness
+uv run pytest tests/design/test_design_evals.py  # design eval harness
 ```
 
 Tests marked `slow` (module-level `pytestmark`) drive real throwaway git
@@ -206,7 +206,7 @@ pattern.
 
 `evals/design/<case>/` holds paired `bad/loans` and `good/loans` packages, a
 shared `behavior.py`, and `expected.toml` listing the `(rule, path, symbol)`
-findings the design scanner must report. `tests/test_design_evals.py` checks
+findings the design scanner must report. `tests/design/test_design_evals.py` checks
 recall, precision and ordering. A known false positive stays a strict
 `xfail`; do not change a fixture to hide it. Every variant uses the package
 name `loans`, which is why `make type` runs mypy once per variant.

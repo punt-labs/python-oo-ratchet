@@ -20,7 +20,7 @@ from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.oo.cli import POLICY
 from oo_ratchet.oo.thresholds import OO_METRICS
 from tests.core.doubles import World
-from tests.test_oo_ratchet import GOOD, WORSE, GitFixture
+from tests.oo.test_oo_ratchet import GOOD, WORSE, GitFixture
 
 pytestmark = pytest.mark.slow
 

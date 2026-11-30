@@ -11,7 +11,7 @@ import pytest
 from oo_ratchet.__main__ import main as dispatch
 from tests.design_runs import design_json
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _findings_for(*suffixes: str) -> list[dict[str, object]]:

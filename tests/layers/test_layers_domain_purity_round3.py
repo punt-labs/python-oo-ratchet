@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
+from tests.layers.test_layers_domain_purity_round2 import _fixed, _run
 from tests.layers_repo import LayersRepo
-from tests.test_layers_domain_purity_round2 import _fixed, _run
 
 GUARD = "from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n"
 FLAG = "--allow-config-change"

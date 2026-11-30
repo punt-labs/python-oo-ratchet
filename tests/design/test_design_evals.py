@@ -34,7 +34,7 @@ class Expectations(TypedDict):
     good: Variant
 
 
-ROOT = Path(__file__).resolve().parents[1] / "evals" / "design"
+ROOT = Path(__file__).resolve().parents[2] / "evals" / "design"
 PAIRS = sorted(path.parent for path in ROOT.glob("*/expected.toml"))
 VARIANTS = ("bad", "good")
 

@@ -10,7 +10,7 @@ import pytest
 
 from oo_ratchet.core.adapters.shadowtree import ShadowTree
 from oo_ratchet.core.domain.errors import GitError
-from tests.test_design_shadow import git, seed
+from tests.design.test_design_shadow import git, seed
 
 
 @pytest.fixture

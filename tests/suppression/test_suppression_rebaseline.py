@@ -8,8 +8,7 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.suppression.cli import main
-
-from .conftest import GitSandbox
+from tests.conftest import GitSandbox
 
 pytestmark = pytest.mark.slow
 

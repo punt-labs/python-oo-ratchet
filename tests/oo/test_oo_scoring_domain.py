@@ -13,7 +13,7 @@ from oo_ratchet.oo.tree import Scorer
 if TYPE_CHECKING:
     import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 OO = ROOT / "src" / "oo_ratchet" / "oo"
 
 GOOD = '''from __future__ import annotations

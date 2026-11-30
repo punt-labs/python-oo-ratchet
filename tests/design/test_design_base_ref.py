@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.__main__ import main
-from tests.test_design_shadow import repo as repo
-from tests.test_design_shadow import seed, write
+from tests.design.test_design_shadow import repo as repo
+from tests.design.test_design_shadow import seed, write
 
 LONG = "x = 0\n" * 401
 

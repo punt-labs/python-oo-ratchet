@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
     from tests.conftest import GitSandbox
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = Path(__file__).resolve().parent / "golden_coupling_scan.json"
 
 FIXTURE = {

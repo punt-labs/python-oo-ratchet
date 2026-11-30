@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
@@ -53,12 +54,12 @@ class Proposal:
         else:
             LOG.info("Plan %s", self.outcome)
 
-    def tell(self, sink: ProposalSink | None) -> None:
+    def tell(self, sink: ProposalSink | None, duration_ms: float) -> None:
         """Tell ``sink`` how it ended; a sink that fails changes nothing."""
         if sink is None:
             return
         try:
-            sink.proposed(self.outcome, self.steps)
+            sink.proposed(self.outcome, self.steps, duration_ms)
         except _SINK_FAILURES as err:
             LOG.warning("Proposal event not recorded: %s", type(err).__name__)
 
@@ -91,9 +92,10 @@ class Proposals:
 
     def run(self, cause: Cause, advice: str) -> Proposal:
         """Return the proposal for ``cause``; raise only PlanRefusedError."""
+        started = time.monotonic()
         proposal = self._attempts(cause, advice)
         proposal.log()
-        proposal.tell(self._sink)
+        proposal.tell(self._sink, (time.monotonic() - started) * 1000)
         return proposal
 
     def _attempts(self, cause: Cause, advice: str) -> Proposal:

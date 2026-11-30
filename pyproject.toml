@@ -124,6 +124,7 @@ entry = [
   "oo_ratchet.design.output",
   "oo_ratchet.goal",
   "oo_ratchet.goal.summaryrun",
+  "oo_ratchet.goal.proposerun",
 ]
 adapters = [
   "oo_ratchet.*.gitio",
@@ -151,6 +152,8 @@ adapters = [
   "oo_ratchet.goal.metricgauge",
   "oo_ratchet.goal.metricscan",
   "oo_ratchet.goal.treemeasure",
+  "oo_ratchet.goal.measured",
+  "oo_ratchet.goal.proposeflow",
   "oo_ratchet.*.legacy_shadow",
   "oo_ratchet.*.namespace_shadow",
   "oo_ratchet.source_archive",

@@ -4,6 +4,17 @@
 
 ### Added
 
+- `oo-ratchet goal propose SRC [--cause ID] [--json] [--dry-run-prompt]` asks a
+  language model for a step-by-step plan to fix the first cause (or `--cause`)
+  and prints it as a numbered list. It writes no file. It needs two consents: the
+  key variable (`OPENAI_API_KEY` by default) and the verb; `goal show` and
+  `goal summary` never open a socket. `--dry-run-prompt` prints the request and
+  sends nothing. A refused request exits 2 before any network use; no usable plan
+  exits 1. Settings are in `[tool.oo-ratchet.goal.llm]`: `enabled`, `model`,
+  `effort`, `api-key-env`, `timeout-seconds`, `max-prompt-bytes`,
+  `max-reply-bytes`, `max-steps`, `attempts`, `exclude`, `protected`. Telemetry
+  adds the `oo-ratchet.goal.proposal` event (outcome, provider, duration, step
+  count). See `docs/CONFIGURING.md`.
 - `Proposals`, the advisor's plan loop (internal; the `--propose` flag arrives with
   its wiring). It asks for a plan, retries only an unparseable reply (`attempts`),
   and refuses with a fixed reason a reply with extra or missing keys, no steps,

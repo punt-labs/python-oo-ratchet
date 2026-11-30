@@ -187,14 +187,16 @@ class TestBadInput:
         assert code == 2
         assert "[tool.oo-ratchet.goal]" in err
 
-    def test_unsupported_check_exits_2_not_silently_ignored(
-        self, goal: GoalRunner
-    ) -> None:
-        goal.target(ADVISE + "[tool.oo-ratchet.goal.llm]\nenabled = false\n")
+    def test_a_bad_llm_key_exits_2_naming_it(self, goal: GoalRunner) -> None:
+        goal.target(ADVISE + "[tool.oo-ratchet.goal.llm]\nbase-url = 'https://x'\n")
         code, _, err = goal.show()
         assert code == 2
-        assert "not yet supported" in err
-        assert "'llm'" in err
+        assert "unknown key 'base-url'" in err
+
+    def test_an_llm_table_is_accepted_beside_a_target(self, goal: GoalRunner) -> None:
+        goal.target(ADVISE + "[tool.oo-ratchet.goal.llm]\nenabled = false\n")
+        code, _, _ = goal.show()
+        assert code == 0
 
     def test_unknown_check_table_exits_2(self, goal: GoalRunner) -> None:
         goal.target(ADVISE + "[tool.oo-ratchet.goal.speling]\nallow = 0\n")

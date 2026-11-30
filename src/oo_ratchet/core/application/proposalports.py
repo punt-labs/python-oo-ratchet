@@ -18,8 +18,8 @@ class Advisor(Protocol):
 
 
 class ProposalSink(Protocol):
-    """Told how each proposal ended: a closed outcome and the step count."""
+    """Told how each proposal ended: a closed outcome, step count and wall time."""
 
-    def proposed(self, outcome: str, steps: int) -> None:
+    def proposed(self, outcome: str, steps: int, duration_ms: float) -> None:
         """Record one proposal; a failure here never changes the result."""
         ...

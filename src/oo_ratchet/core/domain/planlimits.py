@@ -50,6 +50,9 @@ DEFAULT_PROTECTED = (
 )
 
 
+_CONTROL = frozenset({"Cc", "Cf", "Cs", "Zl", "Zp"})
+
+
 def _fold(text: str) -> str:
     return unicodedata.normalize("NFC", text).casefold()
 
@@ -87,12 +90,20 @@ class PlanLimits:
 
     def check(self, plan: Plan) -> None:
         """Raise PlanRejectedError unless ``plan`` is within the limits."""
+        self._summary(plan)
+        self._steps(plan)
+
+    def _summary(self, plan: Plan) -> None:
+        self._clean(plan.summary)
+
+    def _steps(self, plan: Plan) -> None:
         if not plan.steps:
             raise PlanRejectedError("rejected-reply", "no-steps")
         if len(plan.steps) > self.max_steps:
             raise PlanRejectedError("rejected-reply", "too-many-steps")
         seen: set[str] = set()
         for step in plan.steps:
+            self._clean(step.file, step.change, step.why)
             if not (step.file.strip() and step.change.strip() and step.why.strip()):
                 raise PlanRejectedError("rejected-reply", "empty-step")
             self._check_path(step.file)
@@ -101,12 +112,33 @@ class PlanLimits:
                 raise PlanRejectedError("rejected-reply", "duplicate-step")
             seen.add(key)
 
+    @staticmethod
+    def _clean(*texts: str) -> None:
+        """Refuse control, format, surrogate and line-break characters.
+
+        The reply is untrusted: such a character can move the cursor, set a
+        terminal title, forge a plan line or reorder text with bidi marks.
+        """
+        if any(unicodedata.category(c) in _CONTROL for text in texts for c in text):
+            raise PlanRejectedError("rejected-reply", "control-character")
+
     def _check_path(self, path: str) -> None:
         if _outside(path):
             raise PlanRejectedError("rejected-protected", "outside-repo")
-        parts = _fold(path).split("/")
-        if any(_matches(parts, _fold(glob)) for glob in self.protected):
+        if _protected(path, self.protected):
             raise PlanRejectedError("rejected-protected", "protected-path")
+
+
+def _bare(name: str) -> str:
+    """Return ``name`` as Windows resolves it: trailing dots and spaces dropped."""
+    return "/".join(part.rstrip(". ") for part in name.split("/"))
+
+
+def _protected(path: str, patterns: tuple[str, ...]) -> bool:
+    """Return whether ``path`` falls under a pattern, as written or as resolved."""
+    spellings = {_fold(path), _bare(_fold(path))}
+    globs = {g for p in patterns for g in (_fold(p), _bare(_fold(p)))}
+    return any(_matches(s.split("/"), g) for s in spellings for g in globs)
 
 
 def _matches(parts: list[str], glob: str) -> bool:

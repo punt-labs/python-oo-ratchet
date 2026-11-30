@@ -160,11 +160,10 @@ class GoalSpec:
     DEFAULT_TRADE_CAP: ClassVar[int] = 5
     trade_cap: int = DEFAULT_TRADE_CAP
 
-    SETTINGS = frozenset({"mode", "trade-cap"})
+    SETTINGS = frozenset({"mode", "trade-cap", "llm"})
     SUPPORTED = frozenset(
         {"layers", "design", "design-advisory", "oo", "coupling", "suppressions"}
     )
-    PLANNED = frozenset({"llm"})
 
     @classmethod
     def from_table(cls, table: dict[str, object]) -> Self:
@@ -225,6 +224,5 @@ class GoalSpec:
     def _require_supported(cls, name: str) -> None:
         if name in cls.SUPPORTED:
             return
-        why = "is not yet supported" if name in cls.PLANNED else "is unknown"
-        msg = f"[tool.oo-ratchet.goal] key {name!r} {why}"
+        msg = f"[tool.oo-ratchet.goal] key {name!r} is unknown"
         raise GoalConfigError(msg)

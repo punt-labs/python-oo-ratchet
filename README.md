@@ -179,6 +179,14 @@ target stopped counting a rule, or `trade-cap` rose. `--json` adds `target_chang
 and an unresolvable `REF` exits 2. Details:
 [Goal Guard](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#goal-guard-goal-show---base-ref-ref).
 
+### Goal: the advisor
+
+`oo-ratchet goal propose SRC` asks a language model for a numbered plan to fix
+the first cause (`--cause ID` picks another). It writes no file. It sends source
+only when `OPENAI_API_KEY` is set and you run this verb; `--dry-run-prompt`
+prints the request and sends nothing. Exit 1: no usable plan. Exit 2: refused
+before any network use. Settings: [Goal Advisor](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#goal-advisor-goal-propose).
+
 `oo-ratchet goal guide` prints the instructions the `improve` slash command
 tells an agent to follow. The text ships inside the package, so it matches the
 installed version's flags. It takes no arguments and exits 0.

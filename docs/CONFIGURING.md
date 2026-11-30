@@ -277,6 +277,52 @@ failure to measure for "not met yet".
 `goal guide` prints the agent instructions for the `improve` slash command. It
 takes no arguments.
 
+### Goal Advisor: `goal propose`
+
+`goal propose SRC [--cause ID] [--json] [--dry-run-prompt]` is the only command
+that can send source to a model. It needs the key variable and the verb itself;
+there is no repository switch to turn it on. All settings are optional, in
+`[tool.oo-ratchet.goal.llm]`:
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `enabled` | `true` | `false` forbids `goal propose`: it exits 2 before any network use |
+| `model` | the `high` tier | a tier (`low`, `medium`, `high`) or an exact model id; else the `OO_RATCHET_MODEL` variable |
+| `effort` | the model's own | `low`, `medium` or `high`: the reasoning effort, sent as `reasoning.effort` |
+| `api-key-env` | `"OPENAI_API_KEY"` | the name of the variable holding the key; the key is never in a file |
+| `timeout-seconds` | `60` | per request |
+| `max-prompt-bytes` | `60000` | refuse to send more |
+| `max-reply-bytes` | `1048576` | the largest reply the tool parses |
+| `max-steps` | `12` | steps a plan may hold |
+| `attempts` | `2` | calls for one cause; only an unparseable reply is retried |
+| `exclude` | `["**/.env*", "**/*.pem", "**/*.key", "**/*secret*"]` | files never sent; a setting adds to these, it cannot remove one |
+| `protected` | `pyproject.toml`, `.oo-*`, `.suppression-*`, `Makefile`, `.github/**`, `.git/**` | paths a plan may not name; a setting adds to these |
+
+The base URL is not a setting: a repository file must not choose where the key
+and the source go. It comes from the environment variable
+`OO_RATCHET_LLM_BASE_URL` (https, or http to a loopback host); the default is
+`https://api.openai.com/v1`. Every request sets `store: false`. The `llm` table
+is validated by `goal show` and `goal propose` (the verbs that read the work tree), used or not, and an unknown key exits 2.
+`--dry-run-prompt` prints the request body and sends nothing; it needs the same
+two consents.
+
+```bash
+export OPENAI_API_KEY=...
+oo-ratchet goal propose src/shop --dry-run-prompt   # see what would be sent
+oo-ratchet goal propose src/shop                    # ask for the plan
+```
+
+| Exit | Meaning |
+|------|---------|
+| 0 | A plan was printed, nothing was left to propose, or `--dry-run-prompt` printed the request |
+| 1 | No usable plan: the model call failed, the reply did not parse within `attempts`, or the plan was rejected (a protected or outside path, too many steps, a blank or repeated step) |
+| 2 | Refused before any network use: the key variable is unset, `enabled = false`, the prompt is over `max-prompt-bytes` (the message gives both numbers), a bad `llm` key, or an unknown `--cause` |
+
+Telemetry records one `oo-ratchet.goal.proposal` event per plan asked for: the
+outcome (`planned`, `rejected-protected`, `rejected-reply` or `model-error`),
+the provider, the wall time and the step count. No path, prompt, model name or
+reply text is recorded.
+
 ### Goal Guard: `goal show --base-ref REF`
 
 An agent that cannot reach its target can edit the target. `--base-ref` makes

@@ -142,6 +142,7 @@ class GateOptions:
     cause: str | None = None
     all: bool = False
     since: str | None = None
+    dry_run_prompt: bool = False
 
     @property
     def anchor(self) -> Path:

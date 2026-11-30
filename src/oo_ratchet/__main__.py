@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 class Dispatcher:
     """Route one command line to the gate its first argument names."""
 
-    GATES: ClassVar[dict[str, Callable[[list[str] | None], int]]] = REGISTRY
+    GATES: ClassVar[dict[str, Callable[..., int]]] = REGISTRY
     USAGE: ClassVar[str] = (
         "usage: oo-ratchet {oo,coupling,suppressions,design,layers,goal}"
         " <src> [flags]\n"
@@ -62,9 +62,14 @@ class Dispatcher:
         usage = Usage(self.GATES)
         usage.start(TelemetrySettings(Path.cwd()).config())
         try:
-            return usage.run(name, lambda: gate(self._args[1:]))
+            return usage.run(name, lambda: self._call(name, gate, usage))
         finally:
             usage.stop()
+
+    def _call(self, name: str, gate: Callable[..., int], usage: Usage) -> int:
+        """Run ``gate``; the goal gate also gets the telemetry sink for proposals."""
+        extra = (usage.proposal_sink(),) if name == "goal" else ()
+        return gate(self._args[1:], *extra)
 
 
 def main(argv: list[str] | None = None) -> int:

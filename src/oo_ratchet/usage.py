@@ -13,9 +13,10 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable, Iterable
-from typing import Literal, Self, final
+from typing import TYPE_CHECKING, Literal, Self, final
 
 from punt_observe.telemetry import (
+    CountAttr,
     DurationAttr,
     EnumAttr,
     SignalSchema,
@@ -25,6 +26,9 @@ from punt_observe.telemetry import (
 )
 
 from oo_ratchet.logging_config import TOOL
+
+if TYPE_CHECKING:
+    from oo_ratchet.core.application.proposalports import ProposalSink
 
 __all__ = ["SCHEMA_VERSION", "Usage"]
 
@@ -51,6 +55,44 @@ _LEVELS: dict[Outcome, int] = {
 
 
 _SIGNAL_PREFIX = f"{TOOL}.cli."
+_PROPOSAL = f"{TOOL}.goal.proposal"
+# How a proposal ended, never what it said: no path, prompt, model name or reply
+# text is an attribute, and the schema drops any attribute it does not name.
+_PROPOSAL_SCHEMA = SignalSchema(
+    _PROPOSAL,
+    SCHEMA_VERSION,
+    "event",
+    {
+        "outcome": EnumAttr(
+            ("planned", "rejected-protected", "rejected-reply", "model-error")
+        ),
+        "provider": EnumAttr(("openai",)),
+        "duration_ms": DurationAttr(),
+        "steps": CountAttr(),
+    },
+)
+
+
+class _ProposalSink:
+    """A ``ProposalSink`` that records each proposal as one event."""
+
+    _telemetry: Telemetry
+
+    def __new__(cls, telemetry: Telemetry) -> Self:
+        self = super().__new__(cls)
+        self._telemetry = telemetry
+        return self
+
+    def proposed(self, outcome: str, steps: int, duration_ms: float) -> None:
+        """Record how one proposal ended."""
+        self._telemetry.event(
+            _PROPOSAL,
+            SCHEMA_VERSION,
+            outcome=outcome,
+            provider="openai",
+            duration_ms=duration_ms,
+            steps=steps,
+        )
 
 
 def _outcome_of(code: object) -> Outcome:
@@ -77,9 +119,12 @@ class Usage:
             "outcome": EnumAttr(_OUTCOMES),
             "duration_ms": DurationAttr(),
         }
-        self._schemas = tuple(
-            SignalSchema(_SIGNAL_PREFIX + gate, SCHEMA_VERSION, "event", attributes)
-            for gate in gates
+        self._schemas = (
+            *(
+                SignalSchema(_SIGNAL_PREFIX + gate, SCHEMA_VERSION, "event", attributes)
+                for gate in gates
+            ),
+            _PROPOSAL_SCHEMA,
         )
         self._telemetry = open_telemetry(TOOL, (), TelemetryConfig(enabled=False))
         return self
@@ -94,6 +139,10 @@ class Usage:
         self._telemetry = open_telemetry(
             TOOL, self._schemas, config if config is not None else TelemetryConfig()
         )
+
+    def proposal_sink(self) -> ProposalSink:
+        """Return the sink that records the advisor's proposals while capture is on."""
+        return _ProposalSink(self._telemetry)
 
     def stop(self) -> None:
         """Stop capture, bounding the wait for the store to flush."""

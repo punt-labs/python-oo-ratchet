@@ -10,7 +10,7 @@ from oo_ratchet.core.domain.errors import GitError
 
 from .basegoal import BaseGoal
 from .gitrepo import GitRepo
-from .goalsettings import GoalSettings
+from .goalconfig import GoalConfig
 from .scratchtree import GitScratchTree
 
 if TYPE_CHECKING:
@@ -31,8 +31,9 @@ class GoalPost:
 
     def spec(self) -> GoalSpec:
         """Return the goal the work tree declares; raises when it declares none."""
-        pyproject = self._selection.layer_settings(parse=False).path
-        return GoalSettings(pyproject).spec()
+        config = GoalConfig(self._selection.layer_settings(parse=False).path)
+        config.llm()  # show and propose refuse a bad [goal.llm] table, used or not
+        return config.spec()
 
     def check(self, ref: str | None, now: GoalSpec) -> Guarded | None:
         """Return how ``now`` loosened the goal at the merge base of ``ref``.

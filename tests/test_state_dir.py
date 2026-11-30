@@ -178,3 +178,32 @@ def test_a_base_commit_holding_the_legacy_files_is_still_the_base(
     assert gate.main(_check_against(gate, base)) == 0  # moves the files
     git_sandbox.commit("state directory")
     assert gate.main(_check_against(gate, base)) == 0
+
+
+def test_one_gate_run_moves_the_legacy_files_of_every_gate(
+    gate: Gate, git_sandbox: GitSandbox
+) -> None:
+    root = git_sandbox.root
+    for other in GATES:
+        _adopt(other)
+        _legacy_layout(root, other)
+    base = git_sandbox.commit("every gate's legacy files")
+    assert gate.main(_check_against(gate, base)) == 0
+    assert _root_state(root) == []
+    for other in GATES:
+        for _, new in other.written:
+            assert (root / STATE / new).is_file(), new
+
+
+def test_a_symlinked_state_directory_is_refused_and_nothing_leaves_the_repo(
+    gate: Gate,
+    git_sandbox: GitSandbox,
+    tmp_path_factory: pytest.TempPathFactory,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    outside = tmp_path_factory.mktemp("outside")
+    (git_sandbox.root / ".punt-labs").symlink_to(outside, target_is_directory=True)
+    capsys.readouterr()
+    assert gate.main([gate.src, "--update"]) == 1
+    assert "symbolic link" in capsys.readouterr().out
+    assert list(outside.iterdir()) == []

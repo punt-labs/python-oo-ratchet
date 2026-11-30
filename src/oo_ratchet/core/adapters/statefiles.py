@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 STATE_DIR = ".punt-labs/oo-ratchet"
 
 
-class Committed(Protocol):
+class _Committed(Protocol):
     """What a state file needs of a repository: a file's text at a commit."""
 
     def show(self, ref: str, path: str) -> str | None:
@@ -50,7 +50,7 @@ class StateFile:
         """Return where an older version kept the file, in the repository root."""
         return root / self.legacy
 
-    def committed_at(self, repository: Committed, ref: str) -> str | None:
+    def committed_at(self, repository: _Committed, ref: str) -> str | None:
         """Return the file as committed at ``ref``, wherever that commit kept it.
 
         A commit made before the state directory held the file in the repository
@@ -78,26 +78,42 @@ SUPPRESSION_RELAX = StateFile("suppression-relax.json", ".suppression-relax.json
 LAYERS_BASELINE = StateFile("layers-baseline.json", ".oo-layers-baseline.json")
 LAYERS_AUDIT = StateFile("layers-audit.jsonl", ".oo-layers-audit.jsonl")
 
+_EVERY_FILE = (
+    OO_BASELINE,
+    OO_AUDIT,
+    COUPLING_BASELINE,
+    COUPLING_AUDIT,
+    SUPPRESSION_BASELINE,
+    SUPPRESSION_AUDIT,
+    SUPPRESSION_RELAX,
+    LAYERS_BASELINE,
+    LAYERS_AUDIT,
+)
+
 
 class StateMigration:
-    """Move a gate's legacy root files into the state directory.
+    """Prepare the state directory and move every gate's legacy root files into it.
 
-    Nothing happens when no legacy file exists. A file that exists in both places
-    is an error that names both and moves nothing, because the standard leaves
-    reconciling two copies to a person.
+    Every gate run does all nine files, so one run moves a repository's whole
+    legacy layout. The state directory must be a real directory: a symbolic
+    link for ``.punt-labs`` or ``.punt-labs/oo-ratchet`` would send writes out of
+    the repository, so it is refused. Nothing moves when no legacy file exists.
+    A file that exists in both places is an error that names both and moves
+    nothing, because the standard leaves reconciling two copies to a person.
     """
 
     _root: Path
     _files: Sequence[StateFile]
 
-    def __new__(cls, root: Path, files: Sequence[StateFile]) -> Self:
+    def __new__(cls, root: Path, files: Sequence[StateFile] = _EVERY_FILE) -> Self:
         self = super().__new__(cls)
         self._root = root
         self._files = files
         return self
 
     def run(self) -> None:
-        """Move each legacy file that has no counterpart; refuse a clash."""
+        """Refuse a linked state directory; move each legacy file; refuse a clash."""
+        self._refuse_links()
         pending = [f for f in self._files if f.legacy_path(self._root).is_file()]
         if not pending:
             return
@@ -110,6 +126,15 @@ class StateMigration:
                 raise StateError(msg)
         for file in pending:
             self._move(file)
+
+    def _refuse_links(self) -> None:
+        for part in (self._root / ".punt-labs", self._root / STATE_DIR):
+            if part.is_symlink():
+                msg = (
+                    f"{part.relative_to(self._root)} is a symbolic link; the state "
+                    "directory must be a real directory inside the repository"
+                )
+                raise StateError(msg)
 
     def _move(self, file: StateFile) -> None:
         try:

@@ -45,7 +45,7 @@ class TallyState:
         self = super().__new__(cls)
         self._files = files
         self._root = root
-        StateMigration(root, (files.baseline, files.audit, files.ledger)).run()
+        StateMigration(root).run()
         return self
 
     @staticmethod

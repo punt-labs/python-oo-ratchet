@@ -22,7 +22,7 @@ class OoState:
     def __new__(cls, root: Path) -> Self:
         self = super().__new__(cls)
         self._root = root
-        StateMigration(root, (OO_BASELINE, OO_AUDIT)).run()
+        StateMigration(root).run()
         return self
 
     @property

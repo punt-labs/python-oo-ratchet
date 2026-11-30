@@ -24,7 +24,7 @@ class EdgeState:
     def __new__(cls, root: Path) -> Self:
         self = super().__new__(cls)
         self._root = root
-        StateMigration(root, (cls.BASELINE, cls.AUDIT)).run()
+        StateMigration(root).run()
         return self
 
     @classmethod

@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5b5ce3bd62ae7d310f6766e830ec00c37ec16095b8d1638b79830c3b7514e066",
+  "claims": [
+    {
+      "id": "claim_0c6a79c45ae143ac8723dce0d0a58c96",
+      "statement": "make test runs the whole suite with pytest -m \"\" including the slow tier, and pytest is configured with addopts -ra -q, test paths tests and docs/architecture/tools, and slow and integration markers.",
+      "evidence": [
+        {
+          "resource": "repo://Makefile",
+          "version": "repo-file-v1:sha256:b87f67210ccba4dbae8b2c684b827d91864835e0693286f91c006e50bfd5ee92"
+        },
+        {
+          "resource": "repo://pyproject.toml#L37-L43",
+          "version": "repo-lines-v1:sha256:0fc879cce49a287aebe4c73ab61d52515e70036edb3d1091a6eb7fb87ae02f00:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY3NmU2NDE0NjVhNjU1MWU5ZTljZmZkN2ZhYTFlNmE0MmY5YjcyNDgwOTgxM2M5MDNkN2VkY2I1MmYzMDA2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTA1MmZhNDljYzQ4Y2FiYzgzNTA3YTczNDBlZWE4Zjk4M2ZjZjBkOGFjN2E3NTJlZWUxNmI2YTcwZTg3YWYzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODY4ZDJiMjFjZGNhOGQxMTRiYzhmYjViYmNmNTY5YzVhYzRhNjQ3ZGM1ZjUxNDQyYzdkYTc4ZGI2NTc0YzEyOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_28b15b0bfae14aa4909d31887a3888b0",
+      "statement": "GitSandbox creates a real throwaway git repository with a test identity and no commit signing, writes files, commits and runs arbitrary git commands, because the merge-base gates must be tested against a real commit graph.",
+      "evidence": [
+        {
+          "resource": "repo://tests/conftest.py#L15-L84",
+          "version": "repo-lines-v1:sha256:729c1919c7da27be65f9cb3c1affc6399c880369b6e9448b29a7260f623e4ed8:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxOTQxNDVmNjM5ODhlMmE1MDJmZDg0ZGQ5MDljNmE1ODllMjA5ZmE1ZjQyOWQ5YjZjMWM5NTlmMDYyZTExNTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0ZTVjYjZlMzJkMzI2ZDIzYjk1ZjhhNzJiZTY2N2Y4YjRiMTNlZTJlZTU0OTg0ZTI5YTk1OTEwZTc1OGNmY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyZjk4MzY4MDQ2MDc0OWU4ZGM1ZDg3ZDk0Zjc2ZjE5MTdjYjJmODY5MmEwNGU2YzIyOGVhYWQ3ZDZiNzc5MTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a062e6c5efcc43ef9c6c1536dc176560",
+      "statement": "An autouse private_home fixture points HOME at a scratch directory, clears the telemetry variables and restores the root logger handlers so tests never write the real log or telemetry store.",
+      "evidence": [
+        {
+          "resource": "repo://tests/conftest.py#L92-L117",
+          "version": "repo-lines-v1:sha256:59c7ace17836741a34ca040ea92ac6be2c9c82a46de0adc88134159678b5cb2f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiMzE0MTQwNjZhNmQ5YjhkNDRiZWU0MjZkODk3NzMwY2YzOTdmM2QzOGYyYWE5NGQ4ODU3NDYwMTNmNzFjZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5MTI3NjA5MjdhODQwNDQzYjRiYmVjZDg4ZDA4YmQxNjhmOTE0MzM1MDZkMDU1MmJlYzVlODBlZmYyYWY2OWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5882ba715fbd4dab8bed917ee04c1de7",
+      "statement": "tests/core uses in-memory fakes such as FakeHistory and policy builders for the OO and coupling gates, with no git and no filesystem.",
+      "evidence": [
+        {
+          "resource": "repo://tests/core/doubles.py#L1-L50",
+          "version": "repo-lines-v1:sha256:83f555dc734279d3b993cab3d57f1006762da3674b652b12ae40a4e5537c6fe9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1M2RmMGM4ZmJjNzkwYTlkZjM0MWNjZmM1ZjhjOTQ5ZmFjMDMwYzllMzVhMTA0ZmRhMDVlNTIyODQ3MmU5OGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZTg3ZTA5MGUzOWE0NWQyN2FkOGMyMmExODg1ZjExNWU2YTVmZDRlY2QyNzE0MDQxN2RjOTk1ZjVmZmFjYzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2NTE2NmFiNjc1NWIzNzRkZjE0OWZlZjc2ZTYzZmNiYjQ5ZWE1OGFhZGI2ZWIzZmI0MDMxMzllMGI0OTQ0YTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_067c8d01292f42068b5861e2e92bca39",
+      "statement": "The layers equivalence test runs the layers gate step by step against real git repositories and compares each step's exit code, output and state files, with timestamps and hashes masked, with layers_golden.json.",
+      "evidence": [
+        {
+          "resource": "repo://tests/core_real/test_layers_equivalence.py#L1-L60",
+          "version": "repo-lines-v1:sha256:428a70264dfb0f710d0e4e53bfa8d8792de58a7c8dff84cc89a878f8132f56aa:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmYTljZWM1NzE5OWRhMDdjZWIxMmNkY2ZlZmI1MjA4YzA1M2FjZDcxMzkwYWY0YTg1ZTVmNGUwZjRlMzkyYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMTY5NGE1YWMzMWFmOGZjYWY4MjhmZDUxMDlhYzA2YzkzNTA0NjM1N2M4YmQ5ZWMyNThiNDUyZDI2NDUzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4ZjQwODI3MzdmZGJkZjAyYWViYzg2MDU0YzVmNzViOGNmMzAxNjExNTNkZDRjNDg0NzkzNmQ3MTEzZGZkNjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e600551702de4720ade130ceb17cb32e",
+      "statement": "tests/test_docs_structure.py requires the README to be at most 220 lines with the required sections in order and requires every guide to have a table of contents and every relative link to resolve.",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_docs_structure.py#L64-L120",
+          "version": "repo-lines-v1:sha256:a6ba36bd2c6924b7e22e8c675457b97c30b5ab74356c5edda325e062affcacbf:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYjY2YTZjMjUzNzA3YzM0NGQ4MDZlNDBiOGZhYTdjZWQ5OTFlMjJjMTkxMjllZDIzNzM5ODI5OTk2YzM2MmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNDdkNzE0ZTAxZDZmOTVhNWZlNGY4NGIyNjY4MzQ5N2MzYmIxZTEyOTMzYzQ0NjRkNDJmNmE1YWUyOWU1YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NTVkNjYxYjRjZmIyOTdlNzlmNTgzNmM4YTQ3ZTM0ZGRhYzQ0YThmNjllMGQ3OGYyYjBkOTg5ZDgyNzY3MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZmQzMzliNjk5Y2Q3MTY4MmM3ZjhiYTI3YjMzZDFlMmUxYjJmYWZlZjMzZjFkYjVmNTgzZmNlZjZjMWM3NDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eb1a728ca3934de394d158dbfe25b779",
+      "statement": "tests/test_goal_self_target.py pins that layers stays enforced at 0 and is the only enforcing target, that check-goal exists and is part of make check, and that exit codes follow the enforce and advise modes.",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_goal_self_target.py#L54-L200",
+          "version": "repo-lines-v1:sha256:c7726e563e2a933300b7dd4c81d312fb4fbf5dc8256cb5401c1ced49efd86974:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5ZmUwNDRjNzk0NzhhOTFhMGNiNDQwNDQyMmY5ZjczNzg0NmFkNWM3MTkxOGU2NWVlNjU2NTQ2MThjMDVlOTVhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkOTE1Y2NmYjZjNjI1Njg1M2Y4NDk4ZGUxNGJiNDQ0NjE4YWMwN2FjNjEzZWY0NWQzMjgwZjk3ZWM4MWJjYTNjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1MzYyYjAyNmYwNGM2YTI5NjEzMjMwYjljNTBmNzVmNDA2OTJlZWNjOTNjMDc2NWU1NjIxOTJjMGM4MzBhMzlhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MSwiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0ZDZkMzFiY2EyMWZiYWY5OGQ3ZmIyY2RlNGNhNDhmMWNhMGI2MWM0ZTg3NzNlMzY5YTIyMDA5ZDA3YjcxZWQ5In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_bdc9f0da106a4558aa7ce16f124c735a",
+      "statement": "tests/test_readme_guide.py checks that every oo-ratchet command in the configuring guide names a real gate with flags its parser knows.",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_readme_guide.py#L1-L6",
+          "version": "repo-lines-v1:sha256:7b031c8dd8560dcaedf0840d9ce38f7e2a1a5324aa6bc060d6bb3b1d5780294d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjgzMjY4ZWNmYTY4Yjc3ZjcwYzhiNDlhZDY2MWUyOGVjYzczNDJjNWQxYjE1ZTdmM2E1MDRiODRmZTI2YzBmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwM2VjZGQ0YTRkMTBmMTljNzNmZDQyZmQxMjQzN2ZkMzM1NGE4MjY4MTYwNWRhNTI1NWE5N2EzOTA2OGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T10:53:43.594Z"
+  }
+}

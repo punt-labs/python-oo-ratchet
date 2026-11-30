@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b6a666bce67f088c9cb28eeae6b68e1870abb5c2dbcd21a6f0952cca906525a8",
+  "claims": [
+    {
+      "id": "claim_23c75be8715f414a96c6ebbbc3608fe5",
+      "statement": "flow_for picks NextFlow when no --cause is given and ProposeFlow for --cause ID, and GoalProposeRun turns every refusal into a GoalInputError that exits 2 before any network use.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/goal/flows.py#L25-L35",
+          "version": "repo-lines-v1:sha256:58bc75900b5f3750ea815fc7517b5c8fe674a3ecaee6c3e0afa8540fed8a0180:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNTg5ZTJiMjM1NDAxMTI4MTQ4NzNmZmIyODJlZmQ3ZmY3Y2Q5MzI2MDRmMDExOWRlMjYwNGY2YjdiNzg5MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzNGUxZjIxMDdkZTBkZDhjMGEzMmVlMTc4ODcxYzgyZDNjMGU3ZDU3OTgyYzBkYjVhM2NiODJjZDQyOTJkYTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/goal/proposerun.py#L34-L53",
+          "version": "repo-lines-v1:sha256:b15a21d5b213c3d4c855d4d83ec9ce7e6918671c19cac325f4927477f7696cb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4OTY0OTk3OTY0ODNjOTljOWZjNDRjMDE5OGJhYzhhOTQ0MGNlNzFkZGUzMjlkMDg5Y2I1Y2JhMzA4ZTgxZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZGNhOGZjMTZlNmQ2MjgyYTllZjc2YmE1NTE3MmY4ZjJlYmZjODgzZjI3YzhhMjA3Njk0NTdmZTMzYmI5MGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_77d981f3179746bf86c5eaaa7e735f50",
+      "statement": "The whole-goal flow asks the model for at most three next steps in a first request that carries every finding but no source, then plans those steps in a second request with the source of the modules involved.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/application/nextsteps.py#L29-L69",
+          "version": "repo-lines-v1:sha256:8b6a3fd9bb7ee6ce8b87f8f6dfe46684d1c074ece547bfe0dbc6b726fbe87ea3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxNDBkMWM2YWVkMWVhY2UxMzUzOTEyYWVhYWVmZjE3NGIwMmU5ZTBmYTQ1ZDcyYjViMDg4NWM1OTBiYjgwY2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZDhlOWM5NmMzMDE2Nzk1ZWJjNDVhNDRmMjEyODI4NjU2MjViNTdhNTcwMDQ4NDU3NzQ0NWM3Yzg1YTg2MjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjN2MxMmUyMDkzYjA5Y2E5MTg3NDExOTdhMjBkYWY5ZjZjNzkxZGZiNTEyYjQ3Y2MyZmEyOWNlYmJmMGQ1MjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhZmU3Y2Y4ZjlkNjA4N2U1NGI3YzkyOWE3ZWJkZmVmOGI4YzUwMTViOGE0YzQ3MDMxNDQ2ODUzZjA3MjY5NWYifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/application/survey.py#L19-L49",
+          "version": "repo-lines-v1:sha256:95c55805cc12c1f3fd71f3ace9f91610179dbaf4dfb84b62db4670ebdda295c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiY2ExNTNkZmIzZGI1ZDBiOWU2MzNjNGQ4NjgzMjYwYzg4NGMyNTNmM2RiMjNmMGJmNWFkZGE3Mjc3MDVkNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYmEyOTc4MjBkOTYyMTgzMWFjMzM2ZTg3MDMwNTBkYzcyZjM0MWEzZWVlMTgzZDhhNDY3NmJmZmU0MDM3N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMGRmOTMyYmQwMzY4ZTA2ZGQ1NTdmYzQzYjFhMzVmNDgzOTNjNDc5MTk1YzRjM2QwMTc4NDU2ZWMyMTU5YmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/application/surveyprompt.py#L12-L32",
+          "version": "repo-lines-v1:sha256:616d91b64650be8e976618730d81d31e1430af7eb05317e4e8d9d6ff696f3bfa:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NGI5YmI4NWQyMWE0ZDA5MzZhNTgyMGFiNjM1MzQwYjcyZTM0ZDk4YjMzMzhkOTM2NGNlOTRhMGI3NzA5YTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxZmExMGZlMGE1NGJkN2M4ZGMxYzAxNmNkYTIyNGE0ODlhODZiYmRhYzc4M2I4Y2Y0ZjNmOWFlZjQ4YjFhZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiYWUzYmQ1ZjE1NzRlMGE0ZWQwYzBhYjgyM2M4YTUzNTRkZGVlYzM2ODMzNWZiN2VmYzVmNmViZDcxZTU2OTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_45a04e959d4e40cb9b37d9c7a83bcf54",
+      "statement": "The first reply must be an object with exactly one key steps holding one to three steps, each with exactly causes, why and read; an unoffered cause id is refused and unsafe read paths are dropped, keeping at most eight.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/application/nextsteps.py#L24-L116",
+          "version": "repo-lines-v1:sha256:35b189a5adadbea4bb955a600a4c59311fbbad1792b37249af24f4b54288b5a4:eyJzZWxlY3RlZExpbmVDb3VudCI6OTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3NGEzZjE0YmJlM2FiY2Q4N2YzYWNjNWVmNGM2MjZiYzk4Nzg1ZWUwYTBkZjhjZTUzZmJiZTUzZmYxZTMwZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhMWFhYmRiOTI3NDNlYjVjZWRlOWU1MTMxMTRiNDdkNDE5ZDk2MGNmZDcxYmY1NDRlMzlmYmEyMzM0NGY4MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_859268437294464b89be032c11b0b863",
+      "statement": "The plan reply shape asks for a summary that ends with Predicted impact on the score, a prediction and not a measurement, and PlanLimits only refuses control characters in the summary.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/application/prompts.py#L12-L17",
+          "version": "repo-lines-v1:sha256:d77f81864a7037dcdb992ca9c01d9332eeda57743505d3dbe49b9d2c69410f66:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGNiN2FhM2NhOGYxNjc5OGY0ZWM5OGFmYmJiZTdlYmFlZTcwZGI0ZDZhZGM5YTgzNTI1MjQ3YTNmMWM4OTQ5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTM4ZDYyMWY4MTJiNzA2NDEwOTRkNGVjYmY3NjRiYWNhYmQzNTQ1MmY2NTE3MmRlNzViM2QxNmU1MGJiNDZhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDM3OTYzZjBkNjRkNTE1MmJhODg5MDM2Mzg3YWM1NjYyOTNjMGRhOWVkN2E4ZGUzNTVhMjhiZTQxNDI3YWUzYSJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/domain/planlimits.py#L91-L98",
+          "version": "repo-lines-v1:sha256:c86ae76c984d645c8963484b9d6ace4131bb2a6a68409f83de95cc36414a63da:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGY2ODIwZjVlOGJlMmQwYTEwNjQ4ZTZiMDg0YzY0YjE4MWFhMzdkYmUzZmU2OGM2YTUxMGMxMDNjMTk1OTk5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTQ4OTM1NzhmMzJhN2M5MmExY2NjZTk1N2NlOThhM2JjY2FkZThhNmFhMGFjYzBiNzc4MGFjYTBmM2Y4ODE5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2U5Y2M0MDcxNjExZjliOGNmYWVjODljNTJlNGZiODNhYTRlMWQxZTBhOGM1MzEyOGRjMzIxM2U2ZTE4ZDgzYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ee307389b0964d22b3d3b545a9b71bb5",
+      "statement": "PlanLimits rejects plans with no steps, too many steps, blank steps, control characters, duplicate changes to the same file, paths outside the repository and protected paths, with fixed reason tokens.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/domain/planlimits.py#L42-L129",
+          "version": "repo-lines-v1:sha256:799b28103026bf8dcafcfad42b692b5856bbf9de78fe6741f73f7bf7e9de9597:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3MmNkMzZiZmIxNGE2NGRkNmIyNDczOWEwMWZjMzRkOGQ1MmRmZmZjYTU4MzBiOTYwODc2NDZiNDBlN2U3MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYmQ2YTBiODBmZjdmMjc5MDQxYWEzODZhZTVjNTA3ODFlMTlmZGIwNWQ5N2UyYTI4YmEyYTBjM2JmMjE1ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1ZGNiNzJhMGYxMDhjZGE2YjU0MjgzYTA5MWZlMTU5YTJkOTQ2ZmU0MjY1MDA1MGE0Y2NiNzY5YjA1MGFkNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1NDEyMWM4MWUxN2M2MDk0MmVlNDhkZmM4MzZhNTVjNzlmOTdhNDhmOWFiMWE1OTcxNWUwM2IyYTQzNzQ0ZTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_70098bc950f54c558cd3fc3153fd06e3",
+      "statement": "Proposals retries only an unparseable reply while attempts remain and returns planned, rejected-protected, rejected-reply or model-error without retrying other failures.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/application/proposals.py#L67-L114",
+          "version": "repo-lines-v1:sha256:8de4638f7462989780013439dbe7c8cc4b6f99c15cfc4bd3d5fe98e9773a376d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwYjQ3NGYyZTk3NTMxNjkyMzhkYmEzYzhhMWQ1MzNiMTY4ZGVmOGRhYmE2OGFkMjAzZTM0YjQ3MGU4YjI5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0ZTE1ZGIxNWNhMzM2YTg2YjE4MGZhNjVhMWJmZWFmZDZjMWEzZmFiMWFmY2VhNGYyNTIxZmMzODcyNWJmYWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhOGQ1ODBhMjQ4MjdlYTkwOGFjNTY1Yjk3MWU5M2IyYWJmNWY5ODY0Y2U5NDdmOTJmZmIzOTZiMTUxNDg2YzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e4061493f1fc43abb429557afbc7a4e8",
+      "statement": "OpenAiText sends store false on every request, reads the key once from the named environment variable into a masked wrapper, resolves the model from config then OO_RATCHET_MODEL then the high tier, and only allows an https base URL or http to loopback.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/openaitext.py#L233-L283",
+          "version": "repo-lines-v1:sha256:866640cc727a522b7c34b9d1abaaeac85e384f6f29eb91d0908f8bdc78d19a53:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1OTFjNGJjOWZkZTViOTdjYTU1YjQyODRhNDMwNjI2MzY1ZDkwZTkzMmEwYmY3MjBhZDdhZTU0NjdmY2NiNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzZWY3ODA2NjM2YzFiYmFjMWU3YzMwNGQ0MTI3ODJhYWRjMGY3Y2U3YjM0NTllNTA2MjZjMTcwNTY3NTgxOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZDE1NTU1OGM5MjAxOTIwMjdmNmNhMjU4YzY0NmNmZDFlMDI0NGRmZTNjNTJjMTgxNmY4Zjc1MjQ2MGM3MTAifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/openaitext.py#L297-L400",
+          "version": "repo-lines-v1:sha256:752e20f61e2cff07949c30cebb5b40fd3f3cc6b52441a3b2209e5d2904f7daac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2NjNjYjMwYzhhMWU2YjZmZThlYmVhNjE5YTgxZGM0YjA2ZWQzMTZhZTZhNzMyM2JhNDJiMTFjMmZiMjA3NzA1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4MjYyMmYwMDQ4ZjMxZDNjMWVjMjY1Y2MwODViZjQ0ZTI3ZTNjMTgwYmU5MzQxM2RiMzg2ZmViMjUyYzJhMjBhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmYzgyZDdhNzdkMzVjMGQ5Yjc4ZDAyYWU2NGVmNmMwYmFlODUwZGM0Y2I5YTY0ZmU1NmVjZTk5MWExNjFmNjQ3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhNWZlMWJhZjRmNzA1YTRlMTFiNmEyZTcwNTIzOGQyM2YzMjUwNGE3NTEyNDgzNGRiZTUyODkyYjdkOWVlN2YwIn0"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/openaitext.py#L52-L65",
+          "version": "repo-lines-v1:sha256:db2dd33f3211a6c9d764eeb8c3ea9008422d7ba2c23b91b70aac2d8c61d1d60c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzNTI4Mzc4MTJkNjkyMDI3N2IzMWVjZWNhMmU5YTc0M2EyN2MxMjNiZTczZjI3YTU4NjQ5NWZjMTZmN2NkZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1YzFjNDYyZTJhMzlkNzQ3NTlmNWUxYjEyNmY3NjgzYTJiNzMwMTE4ZTE4ZjUxMjJiMDhjZWRlZWI2NTBlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0MTEzODEzNzM2NmUwOWMwMmQ5NmExNzA5OWIzNmE4ZWM5ZDcxY2UwMDI4MDkwOGI5M2NkMjg4MjhiNjhlODcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7fddfc1bec664ca495026e380fe4e09b",
+      "statement": "LlmSpec defaults are enabled true, api-key-env OPENAI_API_KEY, timeout 60 seconds, max-prompt-bytes 60000, max-reply-bytes 1048576, max-steps 12 and attempts 2, an unknown key is an error, and the base URL is deliberately not a setting.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/domain/llmspec.py#L12-L149",
+          "version": "repo-lines-v1:sha256:5df36e926de2fa68310a4998829436e95ea36b4a0617ba7d78ce670648c6208e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTM4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlMTdkN2Y2ZTA3NTZkMjhjNzM1OTdlNWNkZTRjMzFkNzQxZGRkMGY4NDg1MjM3NzAwNTlkZWMxNDA1NDIyNWNmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1ZDBhNjEyYWE5OTkwODA4N2I1Y2RmOTJmY2ZiMDEyOGY2Y2RjYjRmNGE4NjNhOTk3ZDQ1MmI5Yjc0MGI4NDExIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5OGNhMjczNTlkZGI2MWJkZWFhZjBjZmZhOWU4MmM1M2ZiZDM2ZmQ4MDcyMTVhZGUxY2Y0NzU2NTI4ZDcyODRhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_ddc7d03b96784b38b21f0901a2837f0c",
+      "statement": "ModelPlanner reads source files with the room the prompt has left and refuses with PlanRefusedError before any call when the prompt without file text is over the limit.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/application/modelplanner.py#L22-L94",
+          "version": "repo-lines-v1:sha256:3fd15a51ef3117eb3ef78d8475f2f767a5c8de439ab5d9311337c294eb9d1124:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1YTVjZDUzOGE3YmYwYWY4N2Y3MDU2MDA3MTA2NWRiMDNmOTM5NDEzZWI2ZmE4ZWI4NzI1ZWJiMWNlZTc3MWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5MzgwMjQyYTNkN2M1N2Y5YzQ5NWEyNzE5OTAwNzFhM2Q5MjU2OGNiOTczNWUxMDZhYTcyMTEyY2I1MDQ4OWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5NDc1ZmMwNzcyYTNmZWNlZWYyNDQ2MmJiN2M2NmZkOTJhM2JmOGZmYWZhN2JmMzI3ZDcwMjQ1OTNhMTg4MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2NTAyNGYwNDI4MGVkNzI4ZDdkYmFhYWQ5M2Y2ZWYwMTJhZDk0ODRmNDg2Yjg3OTdlY2EwODEyYmIyMzk0OTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd654f157563435ab53696d0cbccc285",
+      "statement": "ScannedFiles maps requested modules to the scanner's own files and delegates reading to an inner SourceFiles, reading nothing when the scan found no files.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/scannedfiles.py#L13-L53",
+          "version": "repo-lines-v1:sha256:8d9926ce129f6691eeb7cbb3c3c1e7b7682862b822d7f95622d2abd16290131d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMDlhODExMzIxMTcyYzRjNGEyNTlkMzQ4Y2VmYWRkMDUyZjNlODUyY2ZjOGQyZDE0NTc4MmYwMmQzZTNmYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiZDU2YmJjNDczNzIyZjM5YTc2ZjA3MWQzMzkxYTIyZGI5OTM2NGM1ZTk1ZTQ4MWFiMGE2MzU1ZmEwMjJlMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiYzkwZmEwM2U3OTQ0MDhhMDc5ODQzZjJmOGE3NTMwMmQ1ZWM1NGIyYzg5ZTg1ZDcxZmJhYjFjYTMxNzhmY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_94b774d286594ee0b210ddaf9a04197a",
+      "statement": "goal propose records one oo-ratchet.goal.proposal telemetry event per plan with outcome, provider, duration and step count and exits 0, 1 or 2 as documented.",
+      "evidence": [
+        {
+          "resource": "repo://docs/CONFIGURING.md#L332-L341",
+          "version": "repo-lines-v1:sha256:244d1db1f87056adbbbbc3a7c2a02c7a4b3eca137e84004e0f1d077cfd7025f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NmM1YzIzZWNkNjYzMmI0NGI2NzJkMzgzZDA5MDM4MGY5Yzk0NTAzOTZmYTUwMjdmZDc4NjNkZTA0YWZjNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZmMxMjNjODI0MzI1N2Y5NjE5ZDdmOWI3OTAwNTc5YzlmNDk0NDk1OWE2ZDliMTkwZTM1NjczMmFkYTFjOGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZTgzM2NhZjBmNDFkMTBjOTQxYTcyNDlmN2RkZTAyZTBlMTBkYWNhNzRiMjA1NWYxN2RlYTY0ZmNjOTE2NmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2YjI3MjEzYTQ1NThlNzM0YmNjY2FkMmE3Yjg2OWQ3Mjg0MTViMjI0ZGZjY2Y0OWM4Mzc4YjY2ODQwYjk2ZjEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T10:53:43.594Z"
+  }
+}

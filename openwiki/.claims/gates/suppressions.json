@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a3fa122df7f1135075feaa601e4d26eb31ba6f8b519391587d0b9a86520dc906",
+  "claims": [
+    {
+      "id": "claim_6ff88bd9dbac45548bda9e4a7977b9a1",
+      "statement": "The suppressions gate counts noqa, type_ignore, pylint_disable, pyright_ignore, file_level and per_file_ignores categories.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L11-L31",
+          "version": "repo-lines-v1:sha256:99e7c01802989ab05358ac2e18c8327cd850a8032ecf2eac6c41e4c52ea94a18:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNDZmNTY2ODFlODY5YTNiMDk3OTQwNDNjNGIzZWRiMjgwMTJiNzA2NDMzOWNlNWRhY2ZhODE2NWMyZWQ2MjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1Y2IxNDE3OTgxNzhkYWZkOWU0OTYyNTQxMTI2YmEyMjMyMjYxNDlkZDJlZDUxNTc1YWE5ZGE5NGI0ZDNjNTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2MmVhNjIxZjQ5ZDlkMmNkMzc5ODczMGUzM2NiYmYxYmEwMDEzMjBmNmZiMTUwNmRmNWZiNDFhY2NlZTM0OTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1YWFmNWEzN2E3MTg3YjY1NzY3MzE0ZmQzMzMyN2MzMTk1NDc1YTI5ZWRiMzk5NmI0ZTM3OWU1OTIxZmQyZjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb2cb422edc84d66b635257c8ea62586",
+      "statement": "Suppression comments are found with the tokenize module and counted only on code lines, with file-level directives counted wherever they appear, so markers inside strings do not count.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L81-L149",
+          "version": "repo-lines-v1:sha256:369a2f042d7228bac5d98fcd86ce963df0f459fa1ee757c9f7541a130df84270:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhMDI3YjIyZjM5NzFkZGMwMTU0ZTVlMTUyOGJhMDU1YTg4MzM0ZDM0MWYxM2ZmYjFhZjNmYjViNTk1OWY5NjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkZmQ3MTI5MWJmNmI1ZmNlZDE4MTE5NTZmYWQ5Yzg1Y2QzMDM3OWJlNmNjNWVmZTcxMzgyY2ZlM2RmMGU5Y2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjZjQ3ODM1MTEyNDgyZmNmMTg0Y2U4NDQ1NTRkYjljZDRlMTI4MWJmMTQ2YWU3MzcxODQxMWVkYzg4YTM3MjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0OTIxYzZmMDY0YjZkMTIwOWQ3OTY1NzU1ZThmZjNkYmE3MzdiMmIyZjYwZWFhNDhjODVkNmFlMzYwZGVlMmYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f929b5900f004228a28c4309e39ebd2e",
+      "statement": "When a file cannot be tokenized the scan counts every marker-bearing line, deliberately over-counting so the total can only rise or hold.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L151-L161",
+          "version": "repo-lines-v1:sha256:01043c6150052f228f071fc9c1a7cfb61a8eb94b537457aa21db805a1e8e0221:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNDU0MjJkZDZmOWJmMWJkMjllMzZlZTFiOTdlOTJjMDNjYzM2OTNhZTc5NDFlZjI0NGIwOTU4OWIyMjQ4ZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjA1NzMyY2VlNDFlODdlNWI0ZjEyMmU4MGE3ZDVlOTcyY2IzOWQwMWVlYTJhMjM2MmQ1MmZhNTI2MzYwNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmNDVkNTVlNmJkYjUzYjg4NGRjMzQ3OTFmOTFiOTNlZTlmMDY1ZjVmNTg4NGVlZTQ3MGU5ZTgyYjljOWE3ZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L93-L107",
+          "version": "repo-lines-v1:sha256:82ac23e0bc348fa8c3915395a361e8fa3a0378b2e4c6f5a24b6e5d131579a65f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NjljYjA5MjgwZWUwNzgxOTQ1ZTQ4ZDQwNDFiZDJkZmFhZTY5MWFkMmVhYmY1ZDNjYmEwODQ2YzcyMTZjYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlN2JjZDM2ZWY1M2I0NDUyM2U2NWU5OGQxOTQ0OTkzZTBmZjE3NDZmNTUzNmMxYTUxMTc0NmYzZTAxZTc1NmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0OTZhZDU5MmU2YzYzMTgxOTJiYjMyNzBlNDQwNzAzMmNiNjZjNjZjYzE0N2RlNmNkMjc2YThhNzNiOWVmMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiZGE5ODMxNmRkM2NhYTVlZTFlNWFkYWI2ODI1MzBiMTZlODViYjA4NzkzNjdhYzBlOGE0YzBkZjc0ZWVkZGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bdc8f141500e40efb2c2cd5f03be14c4",
+      "statement": "The suppressions command keeps state in .suppression-baseline.json, .suppression-audit.jsonl and .suppression-relax.json and offers --check, --update, --rebaseline, --threshold, --json and --relax.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/suppression/cli.py#L24-L61",
+          "version": "repo-lines-v1:sha256:205c4ae0b8c5139bb08be953e0f235c3948a2757dced2c0d70a37a3404d5cdff:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMDJjMDViM2I4MDA5NGY3NmEwNTdhNDY3ZWUyYTY1MGM1NGE4ODczZTBhNzk4ODkwMDMwODI1NGY2YmJlY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkOGE3NzY2MzY5OWE1NjkxNTA3NzI3YTUxNGRiMDBiM2Q4YWUwYjgzOGE5OTk2YWVhOGRhYmM2OGFkNmZjYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5ZTY0OGZhYmNhNTEzNjEyOGIzMTE0YTdmMmFlY2Y1ZGYyY2QwYzUyZjc4NzdlYzgxMGI3MmQzMzA2ZGVhNTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ad1df1d405d48e6948d4248e1361831",
+      "statement": "SuppressionRun anchors the scan and state files to the repository root and turns state, pyproject, OS and decode errors into a FAIL line with exit code 1.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/suppression/cli.py#L84-L100",
+          "version": "repo-lines-v1:sha256:c952d4b60f91a4d8d1f461c8e8d5875aef470d2592f020d3cb7a317b2d83db27:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNDcxNjdhZmY3OTUyNzdiY2UzZTI0ZmQwZTJmY2YwMTc3OGQyYzk2OWRiNGM4ZjEzMWZhMWQwZmYyYTNiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZDVkNDFmYWI1YmEyMDU2OTU2OTg0NDk1MDRmYzAwM2JmYzE4Zjk3ZDQwMGU5NjM5ZjMyNDk0OWQ5YjBhYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmYThmZGI2OTBlYWMzYTVmMDAzMTc1NmVmZjJlMjYxODQwY2YyNjQ5YjMzMGU0Yzc5MWE2NWUyMTljMjM0YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YmI3MzBhYWMwMDU1M2YwY2FlZmJiZGVlM2NhYWQzMWI2Yzc5NmRlYjQzZjJiYzUxOTQzYzU1NzJkMGY5MWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c974333f0cb4ee8bbe6ddd4f38c4fe3",
+      "statement": "The per-file-ignores count comes from ruff's [tool.ruff.lint.per-file-ignores] table in pyproject.toml and a malformed table is an error, not a silent zero.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/suppression/pyproject.py",
+          "version": "repo-file-v1:sha256:3c549bf2ef294b192ac458e8fbf7dd1932d06ee4582786c3b8a7c4cbba822b62"
+        }
+      ]
+    },
+    {
+      "id": "claim_7d0e7217c3bf47efb17bd57ece878c23",
+      "statement": "Suppressions has no fixed numeric cap: the allowed total is the live base-tree total plus active audited waivers.",
+      "evidence": [
+        {
+          "resource": "repo://docs/REFERENCE.md#L132-L142",
+          "version": "repo-lines-v1:sha256:0247910a8a12194c131f5eb3618142b6225795467643f8db278e86f02169485c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2ZmNkNDk0ZWMwYzE2MmNjZjgzNjRkMmRiYmZjNDViMGIxMTU0MzEwYTViNmMwZDk0MmRlOGVhNTI4NWUzMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMDA1ZjRhOWU5ZjllNDJjNTRmMDFlODFiZDBmYzY3Zjk1ZTU0MmVjMDIxMDg5Zjc3MmFiMzkxMTk2ZWQzMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlZmRhNTAyZmQwMDQwODM2YjA4NDE5NWY1MDA5NTA0NTlhMmRiM2JhZmFjMmMxNjI2MjBlYTdlY2JlM2NhNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2JhNzdhNzc2YTQwMDVlOTc2NTRhZTZhMGIwMGI3M2YyZDYxOGNlOTFmZmM2NTIxMzM2ZWI4NTgyMTU2ODcifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T10:53:43.594Z"
+  }
+}

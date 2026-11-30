@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ca2cbf495c5f1e7f960e987903f644df3865cf6a8037f8a6f9c0cc45b7401eaa",
+  "claims": [
+    {
+      "id": "claim_e39571d316a04e46b2c9b494123a00fc",
+      "statement": "oo-ratchet goal has four verbs: show, summary, propose and guide, with exit 0 or 1 as an answer and exit 2 as no answer, and an exit-2 failure under --json also prints an error object.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L34-L54",
+          "version": "repo-lines-v1:sha256:ca4ef9a9a25c0850dfd8b7ff119b838a516bad3fd8fb2368dd8d993b565fdd5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNTI2ZDZhNmYxNTM4ZDI1OGI5OTc2ZTE5NWE1OTYyNWY0M2EzOTZhNTcxYTQyYmZhNDYyYzY4NWM3Mjg0YmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1YzFjNDYyZTJhMzlkNzQ3NTlmNWUxYjEyNmY3NjgzYTJiNzMwMTE4ZTE4ZjUxMjJiMDhjZWRlZWI2NTBlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3ZTlkZDJjY2YyMTg1MTgwNWQ1YTg4ZTYzZDVmNDdmZmI2MmExMjhmNDE0YTk0ZGU0ZThiMTI5NjE4YzI5OWMifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L97-L188",
+          "version": "repo-lines-v1:sha256:721d2da8dc50431e6acf8c0be224606442ac9a22377778a537e73e28c80e9a5a:eyJzZWxlY3RlZExpbmVDb3VudCI6OTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2N2U0YWY0ZjY4ZTNiNjM1OGQ4ODZkMmVmZTQ2MTYwNTdjN2RmY2JkOWZiM2JiZGQ3NzU0NDdlNmNlNjIwMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlMWJlNzQ3NWJmZjQzMWRiYWRmMDM2NWJjOWZhNmJlN2FmNjMxY2Q4MDNhNDkyMDQ3YTRjMzFlYjk1ZjJlMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1ZTExNTE5YTBhMTBlNjgyNmVlMGI5NTY1MmMyZTc3ZDM2MTk3YjhhYjI2ZmQ1ZDI3ODEwMTFmMjBlN2U0OGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwODFlZWMyMGYzOGY1ZWY3NDNhMzI4NWFlY2VhNTJlYTlmMzMxMGY1YzFjZWQzNWFiOGQzMjdkM2JlNTcwY2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c570fb78ad19405aaea1500dc8a60008",
+      "statement": "goal show takes --json, --next N, --all, --cause ID and --base-ref REF, and goal guide prints the packaged improve.md and takes no arguments.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L131-L138",
+          "version": "repo-lines-v1:sha256:108809bc324708fdd31af7075afde8164c314301396bdc0eb965b4aeb830dc4d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ0ZjdhYmI1OTQ1MGE5MjJkZmNhNjJmYThiYTBiNzE5NzQ2ZGQ0ODQzMjhkZDI4NjBhYWQxMjlkODBmOTBmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWExNjgwOWMwNzVkYjMwOWUwOWJiYzlhYjdlZmVlNjllZmI1ZjQxOWJkNGQ4OTMwZDAzODA2NjAyZGQwMmZkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ3M2UxMzM2MTA2YTc3ZTg2MmQ2YTRmNGRjNWVkMGU3MTc4OWZlZTBkMTI5MWQwZmEzYzAzMjMxNWVmNmI3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFmZDE2M2E0ZDY5YmQyNGEwOGY5NjA1M2M0OTUzMzEzMDI2NDgzN2Y0OTI4OGVjYTljMDY3MzAzOGY4NDQxMyJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L43-L54",
+          "version": "repo-lines-v1:sha256:61e0d95df97a310b3b5034d1a4fc57592fca1b71dd7b5d2e73e18726d54e1b81:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZTg0ODZiOGExNjhlYWU5OTIxMjRkYjk3OWVkYzg5ODNhMDQ2MTc1ZGMwMmU1NGYxZmRjZWM2NjIwYzI0NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlMmY1YmQ5YWQyYjU5NThmYzU5OGEyODMwMzUwZWNhYzRkNDkyZGViOTFhNTBlY2VmOGQ3ZmUyMGI1NDQxNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3ZTlkZDJjY2YyMTg1MTgwNWQ1YTg4ZTYzZDVmNDdmZmI2MmExMjhmNDE0YTk0ZGU0ZThiMTI5NjE4YzI5OWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_675eb5fd2ac54a5793dff6954b6e4773",
+      "statement": "goal summary requires --since SHA and measures the goal in scratch checkouts at that commit and after each later one.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/goal/summaryrun.py#L16-L60",
+          "version": "repo-lines-v1:sha256:3c69d001783932c3de901397d9b5ef12a9c029ab2adc6a4d7cd8d46843275c8c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmZWYxNTU4NDA4NjU2YTM2Zjc5NjRhMjFlNzVlNTA5OTRmMjk4M2Y3ZjhiYzVmNTAxOTIyNzE2MTliYTZhM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMTk0MmE5YjM1MDFiZDg3NjZkZmUyZjAyOWI5ZjNhZjcwMmQ4NjNjYzlhYjg4NjFiYTUxNmI3OTAxNzAyMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5Njc4NmZhMDRlNjQwMjg2M2I4NzgxNTc3Njk0YTIzNDViZTIxYmZjMWRkMmUyMmE3ODYzMDg0NWZhZTI4NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiOWMzMTY2MjU2YTM3Mzg5YThlMGE5MDQ2NWI0NjY2MGMyNTBkNzVjY2Q4YTgxNjA5ZGQ0NzM5MmViYTcyMmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ed5819832a2e426eab31818d2d245df8",
+      "statement": "GoalSpec parses [tool.oo-ratchet.goal] with keys mode, trade-cap and llm plus at least one of the checks layers, design, design-advisory, oo, coupling and suppressions, each a Target with an allow count and a mode.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/domain/goalspec.py#L150-L205",
+          "version": "repo-lines-v1:sha256:060dd8cb06e0d5a8d9cb8565960534e79baccf47f35675de9d0e71103aaff0fd:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlM2ZiMWU1OGZiYzkwNDc5NGQ1MDczMTRmYTkxYzlmMmYxOThjODhkM2ZmMzk1ZTAwODI4OTAxYzM3ZGM5MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ODNmOTAyNDFkZmYwOWExOGQzZDg3Nzk3Y2QwZmRmZDdjYjE4ZThiM2Q0NzExODU3ZTI2Mjc1ZGIxMWM3YTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxZDE5NjlkOGJiODA5MjZiYWVlY2QyOGY5ZTBhYWU1Yjg1NmUxMDFiYWNkNzkxM2RkMzJmMjk0ODc3OWViNDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwMWQ2N2VlNjVhNDM4ZWYzNzZhMzVjODhjODRkMGQ3NmY2ODVhODliYTZlNmJmYTA3ZTk2ZWYzMjA5MDlkYWIifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/domain/goalspec.py#L24-L48",
+          "version": "repo-lines-v1:sha256:e9fe13a3c0d1fac170b05c3686bfa86fa89cb88f52a3819aebbae75c37df3071:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlM2ZiMWU1OGZiYzkwNDc5NGQ1MDczMTRmYTkxYzlmMmYxOThjODhkM2ZmMzk1ZTAwODI4OTAxYzM3ZGM5MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMzk1YTljMDVjZmRkODFhZGFjYjMxOGIxMjg4NTI0ZDc3MzAxYmRmZThjOTA5M2MwYWIyMzYxNWM0ODQ1ZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5NzNiZGFlOTFiNDEwNGM3YzkzNTg5Y2E2NDUzN2RlMTM5Yzg5NjE0NGI4OTAxMGU3YzNkZjRlYmQ0MDM5MDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2YTJmNDVkZjBjMzVhOWE5NmI1NzMxZjg1MDZiMTJjMGFlZTE5N2RlZmVjMWVkM2VlM2M1YjU2ZjkzOWY5MjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2acb7d7cf8a14c68865c7bbecfe9df43",
+      "statement": "design-advisory always advises and refuses mode enforce, design may only enforce gate-capable rules, and a declared layers target takes layer-import, domain-io and unlayered-module out of design.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/domain/goalspec.py#L51-L147",
+          "version": "repo-lines-v1:sha256:8effbd4b2b3ef819448c7daf9811006e63ef30798896d5fc38b18ec62cfbf3df:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiMjI4ODgzNDU5YjM4OTM4NGNmYjUwMmFhMjY2ZTg5NzVmMmEzNGUxMWJiMGY0Y2I2OWE3NGFmZDU1YjkyYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljZjk3MzM4N2IyODRlYTFjZWIzY2IwNWYyMGM5NDBmYWFkZjFkMzZmMjczMGMyODhhODU3NDI2MmU4NWZmMTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhZDkyNzI2NmQxNGRlMTg5ZGYyMGIzOTM3ZTQxYzljMTE2NWM2NTMwMzFmMTQ4MmJjNmE4NDkxNTdhOTU1OGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhOGI5Y2MwZmJmZGU2Y2ZlMGRiNjFlMTBjOGFmYTkzNzg4NDkxZTY5ZWViZGRhMjJkNWZjOWUzODkxODNlMzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a58c2519dd2409c96c1e5854b94f5c0",
+      "statement": "A Gap has a check, rule, module, symbol, tier and detail, its identity excludes the detail, and tier 0 is layer and size problems, tier 1 design smells and tier 2 file metrics and suppressions.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/domain/gaps.py",
+          "version": "repo-file-v1:sha256:ea874a43caa452772295fd62e2fd84068c6475a30dc1f01faa97eefb0d777155"
+        }
+      ]
+    },
+    {
+      "id": "claim_7a0f51d385764f60a70ae453ade32320",
+      "statement": "Causes group gaps under ids of the form check:body with percent and colon escaped, and a Cause reports its tier, clears, modules and up to five gaps in facts.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/domain/causes.py#L20-L150",
+          "version": "repo-lines-v1:sha256:c82fda40e68de9cbd8c6b66b364ffe7b54144f631cee2f315812ad24bfee2941:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwZTNmYjFlNThmYmM5MDQ3OTRkNTA3MzE0ZmE5MWM5ZjJmMTk4Yzg4ZDNmZjM5NWUwMDgyODkwMWMzN2RjOTFiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhZjI3YjEyYWE1ZDM2MTBmOWM3MzVlOWQxZDBlMDVhMDQxMzIzMzE1ZmM4ODIxNWFhODY3NzZkODBhM2E1OGI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjZGE2MjkwOTA1ZTY2YjdhNmUyZDU0ZTU4NDlhOTE1YmE4YWI1OTA4NThlMmFkYTk1MjgwYTA5MTM4NzZjOWViIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyZDNjYmEzMmUyNjkxODU5ZDNiMDIxOTVkNzNmNTI2ZjljY2Y2NTJmNjQzNzdlZDA1NDI1ZjhmMGVhMzlmNTc5In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_ed6859675fc845a392654795c7a56282",
+      "statement": "Ranker orders causes by enforced checks first, then lowest tier, then most gaps cleared, then fewest modules, then id.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/domain/ranking.py#L27-L46",
+          "version": "repo-lines-v1:sha256:d52d4e75a524c52e7734c87330d4bdb6a9dbaca8adaf99e3893efccad5473b75:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlM2ZiMWU1OGZiYzkwNDc5NGQ1MDczMTRmYTkxYzlmMmYxOThjODhkM2ZmMzk1ZTAwODI4OTAxYzM3ZGM5MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyZmQxYjdlMTFiNTYyY2NjZWIxNjgyZmVhMDU3NmU0ZjRlNmE0YmQyNzA2MWMzNjlmOGI0ODNhNzU3ZDk0MGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3OWRmZGVkNjNmM2E5MGMzZjQ1ZTNmMDI1ZTRjMTNkNDUwOTk5YWIzMWFiYjA1YzdjZmU3MTExMGRkNWYwMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_71257ecab12f4d40aea9ab49f960efbb",
+      "statement": "The goalpost guard prints a WARNING: target changed since <sha> line for each kind of loosening found against the merge base.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/application/goalguard.py#L12-L45",
+          "version": "repo-lines-v1:sha256:7a49a9093924985b66308bb11e69d9ca416f96372fecb3a50a664358550f97ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNTIxNmE4NjFmNjkwMWE2YjA3ZGViNDk0OTM1NDFjMmI0ZDk4N2E0ZTEwYWFkZDYwOWI0NDg5MTg2ODUxNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxYjQ3N2MxNjU3Zjc5YWMyNmMxZDNlNGNhZjZhMzhlYTYxZDg4NGFjNGQ2NTE4MGE0NzY1Zjg5Mjk3NzhjY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExYTdjMTc3NDcwNTU0OTNmYmFkNjc2MTRkYzYxNmNlZGQ1ZjY0Njc1ZTk0M2QwY2MxY2Y4ZThkMmI4ZDlhN2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b710531375b4711a27630d8a33c35d2",
+      "statement": "The improve guide tells an agent to keep a change only if the cause cleared or it is a trade, the first changed level went down, added lower-level gaps stay within the trade cap and the repository checks pass, and never to edit the goal tables, baselines or audit files.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/goal/improve.md#L22-L66",
+          "version": "repo-lines-v1:sha256:48fb80864085d1b19217784f6558a72a20614554ebcbe10e928855c1127be254:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0MTI4NGRmMjE3ZjcyZTM1MDJmYjJlZGU5MjhhNTk2OTM0MzQ2M2M4OTM2NTdhMDc4MDUyMjZkYWJiOWU0YzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxZmEzZWQ0ODlhZDgwZjViNDA1YTJhMTgyN2VjNjZjYTZiMDVkM2ZiMjRjNDFmMjhjYTdjNzMwYzNiOGQwNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiMGVhZTFjOWQyNDcwYWViM2ZiMjE2N2ZjYTA1NzU4OGNjZmM2YzE2YWJkOGY4M2IwMjgyMGE5MGZiMzQ0YTAifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T10:53:43.594Z"
+  }
+}

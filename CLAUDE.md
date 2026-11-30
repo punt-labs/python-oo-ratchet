@@ -220,3 +220,11 @@ publishes to PyPI.
 
 @.punt-labs/beadle/CLAUDE.md
 @.punt-labs/vox/CLAUDE.md
+
+<!-- OPENWIKI:START -->
+
+## OpenWiki
+
+@AGENTS.md
+
+<!-- OPENWIKI:END -->

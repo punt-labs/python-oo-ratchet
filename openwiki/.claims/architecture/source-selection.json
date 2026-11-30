@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c7049d83796a68c5423f6b71d1e61e35a1157ec93425288b62ee069db65e2045",
+  "claims": [
+    {
+      "id": "claim_1f4852273cc64767b1aa7e9abffa6e9f",
+      "statement": "Sources.select returns a plain Path when exactly one root is given and no namespace is named; otherwise it builds a Sources, reading namespace and roots from the nearest pyproject.toml's [tool.oo-ratchet] table when needed.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/sources.py#L134-L148",
+          "version": "repo-lines-v1:sha256:c7327f4c10542f8f3b774e4833292cb5f207c2f0562d552bc56761e412f27e4f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxYWJjZDBjYzY5MTNkNGY1MWViMjFlNGY1YWZjMmU5MGY4NmQzNmE0NTBiYjQyY2IwNWM2ZjNlMGQ3MDZmOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzN2Y5NTUzMjFmY2M3MjY1YmJiNWJkMTg4ZTIxNjM3ZGU0ZGIzODUxMTZmZTI4MTVhNGU0OGQ2N2Q1YzUzMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyMzZhYzM0MzNhYWRiMGI0MTc5NmEwZTZjOTcyYzFkNGMxODVlMWNjNjU0NWMyMjc2Y2IwM2FlYmQwMWRjZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3ODM1ZWI5NjI1NDA2NTM1ZDQ1YmQyNmUzYWJkNTdjMWZhMmFmYWZjMWQyZmUzNWIyZTIwZDUwNDAxN2UzMDgifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/sources.py#L81-L95",
+          "version": "repo-lines-v1:sha256:0e8fd2924d4b54cdf749796b99f47384ddcf14cbbf2620d6ecabb3a475b188c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMGI0NTNmNWUwYzkyZDVmNmMyNTFhNWVhMTk2MGQ3MmYzYmQwNzk1NmFlODU3ZGEyMGUzMWE4OGM1NTk2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4NWY1ZDRkM2VkOTgyZDc3NmIxOTk1YmFlOTc4OWVhYWM0MzdhZTcwYjQ2M2FiMmFlZGE0MTEyNDNjMmQxZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2OWQ0MGY1ZmUzYjYyMTA2NDE3ZDY1NWZjNDM1ZGZmMmJmYjRjMjNkOWM4ZDhmZThkOTc3YjZlMWEzMTljNDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2055b299789049deae61e0a4aec8fd21",
+      "statement": "Sources validates that the namespace is a Python identifier and not a keyword, that every root is a directory named like the namespace, that no module key is duplicated, and that at least one module exists.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/sources.py#L21-L40",
+          "version": "repo-lines-v1:sha256:bbd0e1ecadf6ddb60e7ca12f4d09293da6829b9d054cbcd21745f9b1ef6ab1aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmZTQ3NzMwMTdjZTIzMzI5YmVmZmFjY2NmMGY5ZGFjZWE1NmE2YmYwNmYxNmIyNzdmNGJkZjE1NzNiOGMxYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5ODE2M2U2Y2Q4NTRhMzM2Y2M4MzU5NTZiMmJmMzdmMGYzOTZmMDE4NmQ5NGE5ZDg1NjE1MzA5YjVjOGZlZDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiY2E2OGRmMGY1MDNhYTcyNTk2Yjc5ZTUyM2NhMzc0ZGUxY2QzN2E4MWJjNmNiYTYzNjc0MmQ0ZTk1NzRjMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiMGMyNGVmYjE5NWUxMGEyNjU1ZTI2ODQ5OGNjNGJhODlkYTQzNzhhMTQxZDkwM2NkNDI3MDFhMjY1YTNkMTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e608a39fd5f8473ba044e9d998ccdc9d",
+      "statement": "SourceArchive scans a base ref by archiving only matching tracked paths into a temporary directory, pairing git renames (diff --name-status -M) and re-keying the base report from old paths to new paths.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/source_archive.py#L34-L47",
+          "version": "repo-lines-v1:sha256:2dd6555d03c0a6b96d14adbb0268b3e6468254fac01bbfe3864538b2782421ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZWJiODRkOWQxNjMzNWZjNTgwNzY3NjBjNDczZWFlODM5ZjdmYjA1OGE0MzJhNzQ2NmVlNzkyYmZiZWQzZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzNjJlOTQwMmFiMDE4MmRkMzk2NzEyN2I2YjBiNDJlZTEwMjRjNmFmMGJiNDg3ZDZiNzAzNzY4ZDgyZmQwOTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwY2ExMzBhYTkxNjEyMWViZTFkZjdmZTA3NDI2MDEwNmVkZWFjZWMxMWM4NjdkNjJhZWE3MjM5YWQxZDI1MzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlOTliYjgyZDcxOTgxNjk1OWE4MjUyZjdlOTBlMmI4OTFmMTM3NGE0NDUzZTRmY2NkZGE2YzU5NDgwMWRlZDUifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/source_archive.py#L64-L99",
+          "version": "repo-lines-v1:sha256:dab5806b87f03e288f90b6710ef446193cc5890c1f05caf99605af70bf76199c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0Y2RkOGEyYWZmNGZlZjM1NTlmN2MwYjg0ZTQxZjY1Mjc4Y2U3ZjM2NzM2Njg1N2EzYjMwZjQ5ODU1MmYwNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkNGFmYmYxNDNiYjIxMjRlNmIyNjg0OTU5OGFhYTQ2NWZiMmMzOWNkYzQ5NzFlMDYzYjA0OGEzZjdiZjE0ZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9c208a05b1fb4eed8a246fd2ca968aee",
+      "statement": "SourceHistory builds the historical Sources from the current root patterns and from renames whose old path contains the namespace, and refuses a historical root that escapes the checkout.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/source_history.py#L21-L71",
+          "version": "repo-lines-v1:sha256:2e60f256b9689685b373e39b44f65ab5e540be56cfbeaa17170ff84b4fc6ea0b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0MGI5YjcwZjgwMjg1MmZmMDk0NzNkZjI4OThlYTY0MzEzNTM4YTc4OWM4MDI1ZmFiODg1YmRjYTI0ZDBhMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4YzY4MDljNjAwYWRkYjIxZGE0NWVmNmVlMWU0NThjZGEwZmVlN2QyYmU3NzAxZDBkNmU2ZjFkZDg4ZDAyOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmNzE0ZDVkNTNlMDJiMWJjYTRjMjMyMTA2Y2Q1MzFkMzUxMDA0NmJhY2VjNDNkNjcyZTJjYTVjYTE0OTQ5N2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0NTZjMTllZDViYWY4YmJhYTBmNjUzZmY0N2IzODI1YTI3ZjMyOWUyMzc0MmI5ZmZhMDhmZjgyYWQ4OTJlZTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f2adc03ba3a34dd49262dd42354deb6d",
+      "statement": "The shared src and --namespace arguments are added once in gate_options.py and a failed selection becomes an argparse error.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/gate_options.py#L166-L187",
+          "version": "repo-lines-v1:sha256:7f844b87eaed04d87e45183b3693dd0d31a0ecdd99ff5c00ee1c4354f4ba3c1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MWNjYWNjM2Q2ZDg4NDk0OWQ1MDJiZDAwYWIxZTQ0ZGRmZGUwMWQ5OWUyYTkyZGJkOGU3NGJiYTg5MGQ4NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjODg0YTg2NDAzZTIxY2JiMmJkODAwYTY4NTllZTFkYjFlZmM5Y2Y2NDAyMWQxZmUwMTI5YjU0ZjZkZjMwZTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkNmQwZTA4OGE3MmY5Mjg0YjIxMmNlZWZmZWI2YTkzYTk3MGI1YjJlOTgxNGEyMGFhZmVhZjNmYTgzNDRiMmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T10:53:43.594Z"
+  }
+}

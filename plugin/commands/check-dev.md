@@ -24,7 +24,10 @@ person to run `git fetch origin main` and stop.
 Run each gate from the repository root, in this order, with that SHA in place of
 `SHA`:
 
-1. `oo-ratchet oo --check --base-ref SHA --require-base SRC`
+1. `oo-ratchet oo --check --base-ref SHA --require-base SRC`, with
+   `--allow-no-improvement` added when the current branch matches `release/*`
+   or `post-release/*`. Get the branch name from `git rev-parse --abbrev-ref HEAD`.
+   CI adds that flag on those branches, so this step must too.
 2. `oo-ratchet coupling --check --base-ref SHA --require-base SRC`
 3. `oo-ratchet suppressions --check --base-ref SHA --require-base SRC`
 4. `oo-ratchet layers --check --base-ref SHA --require-base SRC`

@@ -4,6 +4,12 @@
 
 ### Added
 
+- `oo-ratchet goal propose SRC` with no `--cause` now asks the model what to do
+  next from every finding, including those within an allowance, the allowance and
+  ring of each check and module, and the source of the files involved. It returns
+  the next step or the next few, from the large structure down to the details, not
+  a plan for the whole codebase. `--cause ID` keeps the one-cause plan. A reply
+  that names a cause that was not offered, or has unknown keys, is refused.
 - `oo-ratchet goal propose SRC [--cause ID] [--json] [--dry-run-prompt]` asks a
   language model for a step-by-step plan to fix the first cause (or `--cause`)
   and prints it as a numbered list. It writes no file. It needs two consents: the

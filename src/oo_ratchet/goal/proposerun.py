@@ -9,7 +9,7 @@ from oo_ratchet.gate_command import Flag, GateOptions, GateSpec, Kind, Report
 from oo_ratchet.source_set import SourceSelection
 
 from .failures import UNANSWERABLE, GoalInputError
-from .proposeflow import ProposeFlow
+from .flows import Ask, flow_for
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.proposalports import ProposalSink
@@ -46,12 +46,8 @@ class GoalProposeRun:
     def run(self) -> Report:
         """Return the plan lines and the exit code, or raise GoalInputError."""
         try:
-            return ProposeFlow(
-                SourceSelection(self._opts.src),
-                self._opts.cause,
-                dry_run=self._opts.dry_run_prompt,
-                as_json=self._opts.json,
-                sink=self._sink,
-            ).report()
+            ask = Ask(self._opts.dry_run_prompt, self._opts.json, self._sink)
+            selection = SourceSelection(self._opts.src)
+            return flow_for(selection, self._opts.cause, ask).report()
         except REFUSALS as exc:
             raise GoalInputError(str(exc)) from exc

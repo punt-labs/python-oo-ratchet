@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from oo_ratchet.core.application.proposals import Proposal
     from oo_ratchet.core.domain.causes import Cause
     from oo_ratchet.core.domain.llmspec import LlmSpec
+    from oo_ratchet.core.domain.planlimits import PlanLimits
 
 
 class ProposalRefusedError(Exception):
@@ -73,10 +74,10 @@ class ProposalSession:
         ``timeout`` is an option of the SDK call, not a field of the body, so it
         is not shown.
         """
-        planner, model = self._built()
+        planner, model = self.built()
         try:
             prompt = planner.prompt(cause, advice)
-            self._within(prompt.size)
+            self.within(prompt.size)
             request = model.request(prompt.text)
         except (ModelError, PlanRefusedError) as exc:
             raise ProposalRefusedError(str(exc)) from exc
@@ -84,19 +85,28 @@ class ProposalSession:
 
     def ask(self, cause: Cause, advice: str, sink: ProposalSink | None) -> Proposal:
         """Return the proposal for ``cause``; ``sink`` is told how it ended."""
-        planner, _ = self._built()
+        planner, _ = self.built()
         try:
             return Proposals(planner, self._llm.limits(), sink).run(cause, advice)
         except (ModelError, PlanRefusedError) as exc:
             raise ProposalRefusedError(str(exc)) from exc
 
-    def _within(self, size: int) -> None:
+    def prompt_limit(self) -> int:
+        """Return the most bytes a prompt may hold."""
+        return self._llm.max_prompt_bytes
+
+    def limits(self) -> PlanLimits:
+        """Return what a plan may hold under the settings."""
+        return self._llm.limits()
+
+    def within(self, size: int) -> None:
+        """Raise ProposalRefusedError when a prompt of ``size`` bytes is too big."""
         limit = self._llm.max_prompt_bytes
         if size > limit:
             msg = f"prompt is {size} bytes, over the limit of {limit}"
             raise ProposalRefusedError(msg)
 
-    def _built(self) -> tuple[ModelPlanner, OpenAiText]:
+    def built(self) -> tuple[ModelPlanner, OpenAiText]:
         try:
             model = OpenAiText(
                 OpenAiSettings(**self._llm.model_settings(), json_output=True)

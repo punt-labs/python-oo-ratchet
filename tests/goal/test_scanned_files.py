@@ -51,7 +51,8 @@ def test_an_unknown_module_reads_nothing() -> None:
     assert read("nothing.py") == []
 
 
-def test_without_modules_the_request_goes_through() -> None:
+def test_with_no_scanned_modules_nothing_can_be_read() -> None:
+    """A scan that found no files names nothing; a model-chosen path is not followed."""
     inner = MemoryFiles(FILES)
-    ScannedFiles(inner, {}).read(["a/b.py"], 10)
-    assert inner.asked == [(("a/b.py",), 10)]
+    ScannedFiles(inner, {}).read(["src/app/kernel.py", "a/b.py"], 10)
+    assert inner.asked == [((), 10)]

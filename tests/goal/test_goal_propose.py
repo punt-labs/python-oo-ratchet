@@ -14,7 +14,7 @@ import pytest
 
 from oo_ratchet.__main__ import main as dispatch
 from tests.goal.fake_openai import FakeOpenAi
-from tests.goal.propose_support import GOAL, KEY, MARKER, Propose, plan_reply
+from tests.goal.propose_support import CAUSE, GOAL, KEY, MARKER, Propose, plan_reply
 from tests.layers_repo import PYPROJECT, LayersRepo
 
 
@@ -221,7 +221,7 @@ def test_json_nothing_to_propose_is_one_object(
     propose: Propose, fake: FakeOpenAi, repo: LayersRepo
 ) -> None:
     repo.write("src/app/kernel.py", "")
-    code, out, _ = propose.run("--json")
+    code, out, _ = propose.whole("--json")
     document = json.loads(out)
     assert code == 0
     assert (document["outcome"], document["cause"]) == ("nothing-to-propose", None)
@@ -291,12 +291,12 @@ def test_fallback_advice_names_the_source_that_was_scanned(
     body = f"{PYPROJECT}\n[tool.oo-ratchet.goal.suppressions]\nallow = 0\n"
     repo.write("pyproject.toml", body)
     repo.write("src/app/kernel.py", "x = 1  # noqa: E501\n")
-    code, _, _ = propose.run()
+    code, _, _ = propose.run_relative("--cause", "suppressions:src/app/kernel.py")
     assert code == 0
     prompt = fake.requests[0]["input"]
     assert "<src>" not in prompt
     assert "oo-ratchet suppressions" in prompt
-    assert str(repo.root / "src" / "app") in prompt
+    assert "src/app" in prompt
 
 
 def test_proposing_from_the_current_directory_finds_the_package_source(
@@ -306,7 +306,7 @@ def test_proposing_from_the_current_directory_finds_the_package_source(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.chdir(repo.root / "src" / "app")
-    code = dispatch(["goal", "propose", "."])
+    code = dispatch(["goal", "propose", ".", "--cause", CAUSE])
     assert code == 0
     assert MARKER in fake.requests[0]["input"]
 
@@ -316,6 +316,6 @@ def test_a_source_path_through_a_symlinked_checkout_finds_the_source(
 ) -> None:
     link = tmp_path / "checkout-link"
     link.symlink_to(repo.root, target_is_directory=True)
-    code = dispatch(["goal", "propose", str(link / "src" / "app")])
+    code = dispatch(["goal", "propose", str(link / "src" / "app"), "--cause", CAUSE])
     assert code == 0
     assert MARKER in fake.requests[0]["input"]

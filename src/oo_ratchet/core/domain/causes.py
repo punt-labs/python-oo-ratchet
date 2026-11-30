@@ -44,6 +44,25 @@ class Cause:
         """Return how many distinct modules the cause touches."""
         return len({g.module for g in self.gaps})
 
+    def facts(self) -> dict[str, str]:
+        """Return what a prompt says about the cause: id, tier, size, where, what."""
+        return {
+            "id": self.id,
+            "tier": str(self.tier),
+            "clears": str(self.clears),
+            "modules": ", ".join(sorted({g.module for g in self.gaps})),
+            "problem": self._problems(),
+        }
+
+    def _problems(self) -> str:
+        """Describe up to five gaps (rule, symbol, detail) and count the rest."""
+        shown = [
+            ": ".join(p for p in (g.rule, g.symbol, g.detail) if p)
+            for g in self.gaps[:5]
+        ]
+        more = len(self.gaps) - len(shown)
+        return " | ".join(shown) + (f" | (+{more} more)" if more else "")
+
 
 @dataclass(frozen=True, slots=True)
 class Causes:

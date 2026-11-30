@@ -184,8 +184,8 @@ and an unresolvable `REF` exits 2. Details:
 `oo-ratchet goal propose SRC` asks a language model what to do next. It sees
 every finding, even those within an allowance, and chooses the next step or few
 steps, large structure first, then plans them with the source open; not a full
-plan. `--cause ID` plans one cause. It writes no file; it sends source only with
-`OPENAI_API_KEY` set. [Goal Advisor](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#goal-advisor-goal-propose).
+plan, with a guessed (never checked) score impact. `--cause ID` plans one cause.
+It writes no file; it sends source only with `OPENAI_API_KEY` set. [Goal Advisor](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#goal-advisor-goal-propose).
 
 `oo-ratchet goal guide` prints the instructions the `improve` slash command
 tells an agent to follow. The text ships inside the package, so it matches the

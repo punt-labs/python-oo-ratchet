@@ -1133,7 +1133,9 @@ The model gets one cause, not the goal. The prompt holds: the cause's gaps
 those gaps (read through `SourceFiles`, capped, with `exclude` globs applied),
 the ring table, and an instruction to reply with one JSON object
 `{"steps": [{"file": "<path>", "change": "<what to change>", "why": "<reason>"}],
-"summary": "<one sentence>"}` and nothing else. Request parameters follow the
+"summary": "<what the steps do, then 'Predicted impact on the score:' a guess at
+which problems they clear and how the tier counts should move; a prediction, not
+a measurement>"}` and nothing else. The prediction is not checked. Request parameters follow the
 model's profile (see "Request rules"). The tool parses the reply and prints it
 as a numbered list the agent can follow. A plan is advice, so the model never
 returns file contents or a diff.

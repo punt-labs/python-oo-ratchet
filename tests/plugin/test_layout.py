@@ -172,9 +172,16 @@ def _known_flags(help_text: str) -> set[str]:
     return set(re.findall(r"(?<![\w-])--?[A-Za-z][\w-]*", help_text))
 
 
+def _dev_twins() -> list[str]:
+    return [f"{n}-dev.md" for n in NAMES if (COMMANDS / f"{n}-dev.md").is_file()]
+
+
 def test_plugin_manifest_declares_improve_command() -> None:
     manifest = _manifest()
-    assert manifest["name"] == "oo-ratchet-dev"
+    # Dev state (working tree) carries the -dev name and twins; release state
+    # (tagged commit) carries the production name and no twins.
+    assert manifest["name"] in {"oo-ratchet", "oo-ratchet-dev"}
+    assert (manifest["name"] == "oo-ratchet-dev") == bool(_dev_twins())
     assert IMPROVE.is_file()
 
 
@@ -199,7 +206,10 @@ def test_manifest_declares_no_mcp_server() -> None:
 
 
 def test_every_command_file_is_a_command_or_its_dev_twin() -> None:
-    expected = sorted([f"{n}.md" for n in NAMES] + [f"{n}-dev.md" for n in NAMES])
+    twins = _dev_twins()
+    # Twins are all present (dev state) or all absent (release state).
+    assert len(twins) in (0, len(NAMES))
+    expected = sorted([f"{n}.md" for n in NAMES] + twins)
     assert [p.name for p in sorted(COMMANDS.iterdir())] == expected
 
 
@@ -212,6 +222,8 @@ def test_the_dev_twin_is_the_command_marked_as_dev(name: str) -> None:
     binary name only because the dev install is editable (punt-kit plugins.md),
     so its body is the production body plus the rule that says so.
     """
+    if not (COMMANDS / f"{name}-dev.md").is_file():
+        pytest.skip("release state: the dev twins were removed")
     dev_fields, dev_body = _split_command(COMMANDS / f"{name}-dev.md")
     fields, body = _split_command(COMMANDS / f"{name}.md")
     assert dev_body.startswith(body)
@@ -779,6 +791,11 @@ def test_the_advisor_cannot_override_the_rules() -> None:
 
 
 def test_improve_command_points_at_the_clean_tree_stop() -> None:
+    _, body = _split_command(IMPROVE)
+    flat = " ".join(body.split())
+    assert "clean-tree rule" in flat
+    assert "git status --porcelain --untracked-files=no" in flat
+t_improve_command_points_at_the_clean_tree_stop() -> None:
     _, body = _split_command(IMPROVE)
     flat = " ".join(body.split())
     assert "clean-tree rule" in flat

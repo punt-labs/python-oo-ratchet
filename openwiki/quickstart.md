@@ -4,7 +4,7 @@ title: "Quickstart"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T14:23:07.111Z
+    at: 2026-11-30T16:03:30.310Z
 sources:
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
@@ -16,6 +16,8 @@ sources:
     resource: repo://plugin/README.md
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
+  - id: openwiki-source-23775c3de52f3ab95a13cb8b
+    resource: repo://README.md
   - id: openwiki-source-c8e5902f87e0ea565d7f3acc
     resource: repo://scripts/release-plugin.sh
   - id: openwiki-source-65d43ffdd4e676acd85f3b76
@@ -36,12 +38,12 @@ sources:
     resource: repo://tests/oo/__init__.py
   - id: openwiki-source-305249d74f156062a5ddca47
     resource: repo://tests/plugin/__init__.py
-generated: { by: "claude-code", at: "2026-11-30T14:23:07.111Z" }
+generated: { by: "claude-code", at: "2026-11-30T16:03:30.310Z" }
 ---
 
 # Quickstart
 
-`punt-oo-ratchet` (the PyPI package; version 0.7.0 in `pyproject.toml`, Python 3.13 or newer) ships one command-line tool, `oo-ratchet`. It runs quality gates over a Python package. A ratchet here is a gate that compares the current source against a committed baseline, or against a scan of the base commit, and fails if quality got worse.
+`punt-oo-ratchet` (the PyPI package; version 0.8.0 in `pyproject.toml`, Python 3.13 or newer) ships one command-line tool, `oo-ratchet`. It runs quality gates over a Python package. A ratchet here is a gate that compares the current source against a committed baseline, or against a scan of the base commit, and fails if quality got worse.
 
 This repository also runs its own gates on itself. Source is `src/oo_ratchet/`, the user-facing docs are `README.md` and `docs/`, and `CLAUDE.md` is the working guide for agents.
 
@@ -58,9 +60,9 @@ This repository also runs its own gates on itself. Source is `src/oo_ratchet/`, 
 | `design` | Advisory design smells; with `--base-ref REF --enforce` an added finding of a gate-capable rule exits 1. | [The design check](gates/design.md) |
 | `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, with `show`, `summary`, `propose` and `guide`. | [Goal mode](goal/goal-mode.md), [The goal advisor](goal/advisor.md) |
 
-`oo-ratchet doctor [--json]` is not a gate: it checks the installation (Python, git, `uv`, Claude Code, the repository's configuration and the advisor key) and exits 1 when a required check fails.
+`oo-ratchet doctor [--json]` is not a gate: it checks the installation (Python, the package, whether the install is editable, git, `uv`, Claude Code, the repository's configuration and the advisor key) and exits 1 when a required check fails.
 
-The Claude Code plugin in `plugin/` adds eight slash commands, `/oo-ratchet:setup`, `check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`; `install.sh` installs the CLI and the plugin. See [The plugin and improve command](plugin/improve-command.md).
+The Claude Code plugin in `plugin/` adds eight slash commands, `/oo-ratchet:setup`, `check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`; `install.sh` installs the CLI and the plugin; the README gives a one-line `curl` of it pinned to a commit SHA. See [The plugin and improve command](plugin/improve-command.md).
 
 ## Make targets
 

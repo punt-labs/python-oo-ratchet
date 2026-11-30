@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5cce24fa5eb7bca3bb891f3f499e7a2f22b11021f4092c1e142e79a790720fd4",
+  "pageVersion": "sha256:6f1c7914978849e81f9f334687125bfff6f80e3550faf990bad949ea7408bd4c",
   "claims": [
     {
       "id": "claim_0c6a79c45ae143ac8723dce0d0a58c96",
@@ -150,25 +150,29 @@
     },
     {
       "id": "claim_d45a99492eda44b8b4e3089a0a99cbec",
-      "statement": "tests/plugin/test_layout.py pins each command's allowed-tools, that only setup and update may carry --update, that no prefix could carry --relax or --rebaseline, that each -dev twin is its command plus the editable-install rule and that the improve guide asks the advisor before the ranking; tests/scripts/test_release_plugin.py and test_install.py run the release scripts and install.sh against a throwaway repository and stub commands.",
+      "statement": "tests/plugin/test_layout.py pins each command's allowed-tools, that only setup and update may carry --update, that no prefix could carry --relax or --rebaseline, that each -dev twin is its command with follow-ups renamed into the dev namespace plus the rule that runs oo-ratchet doctor and reads its install line (skipped on the twin-less release commit), and that the improve guide asks the advisor before the ranking; tests/scripts/test_release_plugin.py and test_install.py run the release scripts and install.sh against a throwaway repository and stub commands.",
       "evidence": [
         {
-          "resource": "repo://tests/plugin/test_layout.py",
-          "version": "repo-file-v1:sha256:181b10f65f9b0a65f2fdc58655eaca0718aa1d1abfa80bc8ee89b0374f7d626a"
+          "resource": "repo://tests/plugin/test_layout.py#L175-L248",
+          "version": "repo-lines-v1:sha256:05e28964ab99892152be5763a37615b6d79eb97188dab82fd6e1d98602328f7b:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhNTI5MDQ2OWZhNGZlMzNkNWQ2MTkxMjZlZDA2YjYyYTJlYTg4MmYxZTI2OTk1ODAxNGJjMWZkZDQzMjNkMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjMTI4NzE1Y2I2NmYxNWQzNmVhZWVlYzI4MDg4ZGQ0ODI3NmE3ZmJlOTg1OTBjYjgxMTljYmUxZjk5ZjNjNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhYWQ1Y2Y0MjczNDgxMDdhNDNlZmFmMzEzNTc2ZTllYjk1N2QxYWI0NTczOWU5NzI5MTEwM2VkMDYzYjk5Y2MifQ"
+        },
+        {
+          "resource": "repo://tests/plugin/test_layout.py#L826-L832",
+          "version": "repo-lines-v1:sha256:e3c44ee3482ab3a2f5d0dc60342598415b0f378d2bf79097a4d0bdd9ac3905ad:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmM1ZjhiZTY5ZjY3MzJjNDBkZGU4NzFjMTNkYWNkNmNhNzdlYTAyMGE2Y2FiMGZjZjM5M2Y5MzYyOGQwNjlmNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGY3ZjdlY2EyNDg4N2NhOWM4NmQ0ZDM3M2QyODg4NjQ2NWI3MzkxMThkMGEyNDAyM2RjM2QyNmIyYzA4MDg3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzEwZmM1ZWIyYjFiOTBiNzRlY2I3M2JkOTdhMDRlODkxOWE3ZTc4MGE4N2ZkYTViYWU5ZjhhNzYxYjQ4NzU5YSJ9"
         },
         {
           "resource": "repo://tests/scripts/test_install.py",
           "version": "repo-file-v1:sha256:03827c2e0572c61f97c3a85a71545fb7f456161561779af05efcbe7d759ade94"
         },
         {
-          "resource": "repo://tests/scripts/test_release_plugin.py",
-          "version": "repo-file-v1:sha256:2bf6d9c9711b0520453f0c1ab67d95d96889e83eb949859eaec4ae7f3f00325d"
+          "resource": "repo://tests/scripts/test_release_plugin.py#L1-L118",
+          "version": "repo-lines-v1:sha256:6e1c48598dbbebe969ce265b85fe04973aeaa8d6b525bc19426d91d1955fa5b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5NzU4ZDA0MjA0MDIxZWYyMGY0ZTk0MzJjODUwZTNkYTBiYzVlY2U1MmU5MTE5MzU1NmU3YjM3MGRhMTkzYTcyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4YjUzMmU4OTk0M2Y3YjkwNmExOTIzYzE5Y2MzNDc3NTY3MDk5ZDJiM2Q0YTQ2ZjY1M2E0MDc3NzJmZTQzZWQxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T14:23:07.111Z"
+    "at": "2026-11-30T16:03:30.310Z"
   }
 }

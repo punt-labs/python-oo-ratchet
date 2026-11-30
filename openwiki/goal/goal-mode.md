@@ -4,7 +4,7 @@ title: "Goal mode"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T14:23:07.111Z
+    at: 2026-11-30T16:03:30.310Z
 sources:
   - id: openwiki-source-9658f49f53a0cacb18b5913e
     resource: repo://src/oo_ratchet/core/application/goalguard.py

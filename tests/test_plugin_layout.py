@@ -94,7 +94,7 @@ def _known_flags(help_text: str) -> set[str]:
 
 def test_plugin_manifest_declares_improve_command() -> None:
     manifest = _manifest()
-    assert manifest["name"] == "oo-ratchet"
+    assert manifest["name"] == "oo-ratchet-dev"
     assert IMPROVE.is_file()
 
 
@@ -118,8 +118,26 @@ def test_manifest_declares_no_mcp_server() -> None:
     assert "mcpServers" not in _manifest()
 
 
-def test_every_command_file_is_the_improve_command() -> None:
-    assert [p.name for p in sorted(COMMANDS.iterdir())] == ["improve.md"]
+def test_every_command_file_is_the_improve_command_or_its_dev_twin() -> None:
+    assert [p.name for p in sorted(COMMANDS.iterdir())] == [
+        "improve-dev.md",
+        "improve.md",
+    ]
+
+
+def test_the_dev_twin_is_the_improve_command_marked_as_dev() -> None:
+    """The working tree is the dev namespace; the twin runs the installed binary.
+
+    The release script removes every `*-dev.md` from the tagged commit, so the
+    marketplace plugin carries only `improve.md`.
+    """
+    dev_fields, dev_body = _split_command(COMMANDS / "improve-dev.md")
+    fields, body = _split_command(IMPROVE)
+    assert dev_body == body
+    assert dev_fields["description"] == f"[dev] {fields['description']}"
+    assert {k: v for k, v in dev_fields.items() if k != "description"} == {
+        k: v for k, v in fields.items() if k != "description"
+    }
 
 
 def test_improve_frontmatter_documents_rounds() -> None:

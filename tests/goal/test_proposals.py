@@ -105,9 +105,9 @@ def test_a_model_error_is_refused_and_not_retried() -> None:
     [
         "pyproject.toml",
         "Makefile",
-        ".oo-baseline.json",
-        ".oo-audit.jsonl",
-        ".suppression-baseline.json",
+        ".punt-labs/oo-ratchet/oo-baseline.json",
+        ".punt-labs/oo-ratchet/oo-audit.jsonl",
+        ".punt-labs/oo-ratchet/suppression-baseline.json",
         ".github/workflows/ci.yml",
         "sub/pyproject.toml",
         ".GITHUB/workflows/ci.yml",

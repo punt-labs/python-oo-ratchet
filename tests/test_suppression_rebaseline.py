@@ -27,7 +27,11 @@ def _setup(sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _baseline_total(root: Path) -> int:
-    return int(json.loads((root / ".suppression-baseline.json").read_text())["total"])
+    return int(
+        json.loads(
+            (root / ".punt-labs/oo-ratchet/suppression-baseline.json").read_text()
+        )["total"]
+    )
 
 
 def test_update_refuses_raise_but_rebaseline_writes_and_audits(
@@ -41,7 +45,11 @@ def test_update_refuses_raise_but_rebaseline_writes_and_audits(
     )
     assert code == 0
     assert _baseline_total(root) == 3
-    audit = (root / ".suppression-audit.jsonl").read_text().splitlines()
+    audit = (
+        (root / ".punt-labs/oo-ratchet/suppression-audit.jsonl")
+        .read_text()
+        .splitlines()
+    )
     entry = json.loads(audit[-1])
     assert entry["verdict"] == "rebaseline"
     assert (entry["before"], entry["total"]) == (2, 3)

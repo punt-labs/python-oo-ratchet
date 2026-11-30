@@ -28,7 +28,7 @@ Record today's scores for a package as the first baseline:
 uv run oo-ratchet oo src/pkg/ --update
 ```
 
-Commit `.oo-baseline.json` and merge it to `main`. The check compares your
+Commit `.punt-labs/oo-ratchet/oo-baseline.json` and merge it to `main`. The check compares your
 branch with the merge base of `origin/main` and `HEAD`, so it needs that
 baseline on `origin/main` and a fetched `origin/main`. Without them it exits 1
 with `cannot resolve merge-base`. On a branch, check a change:

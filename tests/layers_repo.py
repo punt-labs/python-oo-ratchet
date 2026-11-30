@@ -55,6 +55,7 @@ class LayersRepo:
         sandbox.write("src/app/kernel.py", BAD_KERNEL)
         sandbox.write("src/app/service.py", OK_SERVICE)
         sandbox.write("src/app/cli.py", "")
+        (sandbox.root / ".punt-labs/oo-ratchet").mkdir(parents=True)
         return self
 
     @property
@@ -65,12 +66,12 @@ class LayersRepo:
     @property
     def baseline(self) -> Path:
         """Return the baseline file path."""
-        return self._sandbox.root / ".oo-layers-baseline.json"
+        return self._sandbox.root / ".punt-labs/oo-ratchet/layers-baseline.json"
 
     @property
     def audit(self) -> list[dict[str, object]]:
         """Return the parsed audit entries, oldest first."""
-        path = self._sandbox.root / ".oo-layers-audit.jsonl"
+        path = self._sandbox.root / ".punt-labs/oo-ratchet/layers-audit.jsonl"
         return [json.loads(line) for line in path.read_text().splitlines()]
 
     def edit(self, module: str, text: str) -> None:

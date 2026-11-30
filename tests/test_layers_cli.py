@@ -62,7 +62,7 @@ class TestCheck:
         assert SERVICE_VIOLATION in out
 
     def test_missing_config_fails(self, repo: LayersRepo) -> None:
-        (repo.baseline.parent / "pyproject.toml").write_text("[tool.other]\n")
+        (repo.root / "pyproject.toml").write_text("[tool.other]\n")
         code, out = repo.run("--check")
         assert code == 1
         assert "oo-ratchet.layers" in out
@@ -128,7 +128,7 @@ class TestViews:
         self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
     ) -> None:
         repo.run()
-        assert dispatch(["layers", str(repo.baseline.parent / "src" / "app")]) == 0
+        assert dispatch(["layers", str(repo.root / "src" / "app")]) == 0
         assert KERNEL_VIOLATION in capsys.readouterr().out
 
 
@@ -239,7 +239,10 @@ class TestBaseResolution:
 
     def test_no_base_with_an_in_tree_baseline_fails(self, repo: LayersRepo) -> None:
         repo.commit()
-        repo.write(".oo-layers-baseline.json", '{"app.kernel": ["app.service"]}')
+        repo.write(
+            ".punt-labs/oo-ratchet/layers-baseline.json",
+            '{"app.kernel": ["app.service"]}',
+        )
         code, out = repo.run("--check")
         assert code == 1
         assert "cannot resolve merge-base" in out
@@ -275,7 +278,7 @@ class TestBaseResolution:
         assert "predates baseline adoption" in out
 
     def test_corrupt_in_tree_baseline_fails(self, repo: LayersRepo) -> None:
-        repo.write(".oo-layers-baseline.json", "not json")
+        repo.write(".punt-labs/oo-ratchet/layers-baseline.json", "not json")
         code, out = repo.run("--check")
         assert code == 1
         assert "unreadable layers baseline" in out
@@ -316,7 +319,10 @@ class TestBaseConfigLocation:
         self, repo: LayersRepo
     ) -> None:
         repo.write("pyproject.toml", "[tool.other]\nx = 1\n")
-        repo.write(".oo-layers-baseline.json", '{"app.kernel": ["app.service"]}')
+        repo.write(
+            ".punt-labs/oo-ratchet/layers-baseline.json",
+            '{"app.kernel": ["app.service"]}',
+        )
         repo.commit_as_origin_main()
         repo.write("pyproject.toml", PYPROJECT)
         code, out = repo.run("--check")

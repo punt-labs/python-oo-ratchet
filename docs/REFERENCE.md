@@ -216,13 +216,19 @@ Coupling is regression-only (no must-improve condition) and supports its own
 relax/bless flow. Suppression `--update` refuses a static-total increase;
 `--rebaseline --reason` may raise that snapshot, but does not waive a live
 base-tree increase. Suppression `--relax FILE --justify TEXT` records a per-file
-ceiling in `.suppression-relax.json`; only the current change can use it, and
+ceiling in `.punt-labs/oo-ratchet/suppression-relax.json`; only the current change can use it, and
 growth beyond the ceiling is not covered.
 
 ## Baseline and Audit Formats
 
-Files live at the repository root. `.oo-baseline.json` and
-`.oo-coupling-baseline.json` are JSON objects keyed by repository-relative POSIX
+Files live in `.punt-labs/oo-ratchet/` under the repository root, never in the
+project root. A run moves a legacy root file (`.oo-baseline.json`,
+`.oo-coupling-baseline.json`, `.suppression-relax.json` and the rest, each
+without its dot-prefix in the new name) into the directory by itself. It stops,
+naming both paths and moving nothing, when a file exists in both places. A
+check also reads a base commit that still holds the legacy files.
+`.punt-labs/oo-ratchet/oo-baseline.json` and
+`.punt-labs/oo-ratchet/coupling-baseline.json` are JSON objects keyed by repository-relative POSIX
 file path; each newly scored value has exactly the tracked
 metric fields in its table above, stored as numbers. There is no version,
 timestamp, cap or justification field in these two snapshots. OO scorer-only
@@ -256,7 +262,7 @@ For example, one complete row in each respective file:
 }
 ```
 
-`.oo-audit.jsonl` and `.oo-coupling-audit.jsonl` append one JSON object per
+`.punt-labs/oo-ratchet/oo-audit.jsonl` and `.punt-labs/oo-ratchet/coupling-audit.jsonl` append one JSON object per
 write. Their fields are:
 
 | Field | Meaning |
@@ -280,7 +286,7 @@ Example OO relax audit line (illustrative values):
 {"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":0,"files_regressed":1,"verdict":"relaxed","reason":"Required API change","deltas":{"src/pkg/model.py":{"max_complexity":[3.0,5.0]}},"removed":[]}
 ```
 
-`.suppression-baseline.json` has `total` (sum of categories), `by_category`
+`.punt-labs/oo-ratchet/suppression-baseline.json` has `total` (sum of categories), `by_category`
 (all six category totals), `by_file` (only nonzero categories per source path
 or literal per-file-ignore pattern), and `updated_at` (UTC timestamp).
 Unlike OO/coupling snapshots, it is not the comparison source for `--check`:
@@ -295,7 +301,7 @@ both current and base source are scanned with the current counter.
 }
 ```
 
-`.suppression-audit.jsonl` uses different records: plain updates contain `ts`,
+`.punt-labs/oo-ratchet/suppression-audit.jsonl` uses different records: plain updates contain `ts`,
 `total`, `by_category`; relax records contain `ts`, `verdict: "relaxed"`, `file`,
 `before`, `after` (file counts), `reason`, `commit`; resets contain `ts`,
 `verdict: "rebaseline"`, `before` (old total or null), `total`, `by_category`,
@@ -305,7 +311,7 @@ both current and base source are scanned with the current counter.
 {"ts":"2026-01-01T00:00:00Z","total":0,"by_category":{"noqa":0,"type_ignore":0,"pylint_disable":0,"pyright_ignore":0,"file_level":0,"per_file_ignores":0}}
 ```
 
-`.suppression-relax.json` is a JSON array of entries with `file` (path),
+`.punt-labs/oo-ratchet/suppression-relax.json` is a JSON array of entries with `file` (path),
 `ceiling` (positive integer allowed file total), `justify` (human explanation)
 and `added_at` (UTC timestamp). Re-relaxing a file replaces its entry:
 

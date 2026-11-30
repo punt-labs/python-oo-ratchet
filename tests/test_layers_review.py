@@ -64,7 +64,7 @@ class TestBaselineScope:
         other = self._checkout(repo.root / "other")
         code, _ = repo.run_on(other.root / "src" / "app", "--update")
         assert code == 0
-        assert (other.root / ".oo-layers-baseline.json").exists()
+        assert (other.root / ".punt-labs/oo-ratchet/layers-baseline.json").exists()
         assert not repo.baseline.exists()
 
     def test_src_outside_any_repository_is_refused(
@@ -125,7 +125,7 @@ class TestAtomicUpdate:
         repo.adopt()
         before = repo.baseline.read_text()
         repo.edit("kernel", "")
-        audit = repo.root / ".oo-layers-audit.jsonl"
+        audit = repo.root / ".punt-labs/oo-ratchet/layers-audit.jsonl"
         audit.unlink()
         audit.mkdir()
         code, out = repo.run("--update")
@@ -134,7 +134,7 @@ class TestAtomicUpdate:
         assert repo.baseline.read_text() == before
 
     def test_absent_baseline_stays_absent(self, repo: LayersRepo) -> None:
-        (repo.root / ".oo-layers-audit.jsonl").mkdir()
+        (repo.root / ".punt-labs/oo-ratchet/layers-audit.jsonl").mkdir(parents=True)
         code, _ = repo.run("--update")
         assert code == 1
         assert not repo.baseline.exists()

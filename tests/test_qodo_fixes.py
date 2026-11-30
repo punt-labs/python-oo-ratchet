@@ -12,6 +12,7 @@ import pytest
 
 from oo_ratchet.core.adapters.formats import AuditFormat
 from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
 from oo_ratchet.core.domain.errors import GitError, StateError
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.coupling.cli import main as coupling_main
@@ -131,7 +132,7 @@ def test_diff_keeps_non_ascii_python_paths(git_sandbox: GitSandbox) -> None:
     git_sandbox.write("src/pkg/\u00f1.py", _SRC)
     git_sandbox.commit("non-ascii module")
     touched = (
-        GitRepo(Path(git_sandbox.root), ".oo-baseline.json", ".oo-audit.jsonl")
+        GitRepo(Path(git_sandbox.root), OO_BASELINE, OO_AUDIT)
         .changes_since(base)
         .python_files()
     )
@@ -150,7 +151,7 @@ def test_coupling_update_audits_removed_paths(
     base = git_sandbox.commit("base")
     (Path(git_sandbox.root) / "src/pkg/b.py").unlink()
     coupling_main(["src/pkg", "--update", "--base-ref", base, "--allow-ci-write"])
-    audit = Path(git_sandbox.root) / ".oo-coupling-audit.jsonl"
+    audit = Path(git_sandbox.root) / ".punt-labs/oo-ratchet/coupling-audit.jsonl"
     last = json.loads(audit.read_text().splitlines()[-1])
     assert last["removed"] == ["src/pkg/b.py"]
 
@@ -162,14 +163,19 @@ def test_suppression_rescan_of_dot_target_keys_like_the_live_scan(
     git_sandbox.write("pkg/a.py", "x = 1  # noqa\n")
     base = git_sandbox.commit("base")
     from oo_ratchet.core.adapters.gitrepo import GitRepo as CoreGit
+    from oo_ratchet.core.adapters.statefiles import (
+        SUPPRESSION_AUDIT,
+        SUPPRESSION_BASELINE,
+        SUPPRESSION_RELAX,
+    )
     from oo_ratchet.core.adapters.tallyrepo import TallyRepo
 
     def scan(target: Source, project: Path) -> Tally:
         report = Scanner(target, project).report
         return Tally(report.by_category, report.by_file)
 
-    git = CoreGit(Path(), ".suppression-baseline.json", ".suppression-audit.jsonl")
-    history = TallyRepo(git, Path(), Path(), scan, ".suppression-relax.json")
+    git = CoreGit(Path(), SUPPRESSION_BASELINE, SUPPRESSION_AUDIT)
+    history = TallyRepo(git, Path(), Path(), scan, SUPPRESSION_RELAX)
     rescanned = history.tally_at(base)
     assert rescanned is not None
     assert set(rescanned.by_file) == set(Scanner(Path(), Path()).report.by_file)
@@ -202,7 +208,10 @@ def test_unscorable_single_file_fails_instead_of_viewing_clean(
     assert oo_main([target]) == 1
     assert oo_main([target, "--rebaseline", "--allow-ci-write"]) == 1
     assert (
-        "src/pkg/thing.py" in (Path(git_sandbox.root) / ".oo-baseline.json").read_text()
+        "src/pkg/thing.py"
+        in (
+            Path(git_sandbox.root) / ".punt-labs/oo-ratchet/oo-baseline.json"
+        ).read_text()
     )
 
 

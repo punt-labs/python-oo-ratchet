@@ -17,7 +17,7 @@ from oo_ratchet.coupling.config import CouplingConfig
 from oo_ratchet.coupling.gateinput import GateInput
 from oo_ratchet.coupling.trees import score_path
 
-FILE = ".oo-coupling-baseline.json"
+FILE = ".punt-labs/oo-ratchet/coupling-baseline.json"
 
 _MOD_A = (
     "from __future__ import annotations\n\n"

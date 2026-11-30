@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
 from oo_ratchet.core.domain.changes import Diff
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.metrics import Metric
@@ -362,7 +363,7 @@ class TestAuditCompleteness:
     ) -> None:
         monkeypatch.chdir(git_sandbox.root)
         git_sandbox.write("src/mod.py", _WIDGET_SOURCE)
-        git_sandbox.write(".oo-baseline.json", "{}\n")
+        git_sandbox.write(".punt-labs/oo-ratchet/oo-baseline.json", "{}\n")
         code = oo_main(["src", "--audit-completeness"])
         assert code == 1
         assert "missing from baseline" in capsys.readouterr().out
@@ -383,12 +384,12 @@ class TestFailClosedOnCorruptBlob:
 
     def _commit_baseline(self, sandbox: GitSandbox, blob: str) -> str:
         sandbox.write("src/mod.py", _WIDGET_SOURCE)
-        sandbox.write(".oo-baseline.json", blob)
+        sandbox.write(".punt-labs/oo-ratchet/oo-baseline.json", blob)
         return sandbox.commit("corrupt baseline")
 
     def test_non_dict_entry_raises(self, git_sandbox: GitSandbox) -> None:
         sha = self._commit_baseline(git_sandbox, '{"src/mod.py": "not-a-dict"}\n')
-        git = GitRepo(git_sandbox.root, ".oo-baseline.json", ".oo-audit.jsonl")
+        git = GitRepo(git_sandbox.root, OO_BASELINE, OO_AUDIT)
         with pytest.raises(StateError, match="non-dict entry"):
             git.baseline_at(sha)
 
@@ -396,7 +397,7 @@ class TestFailClosedOnCorruptBlob:
         sha = self._commit_baseline(
             git_sandbox, '{"src/mod.py": {"module_size": "big"}}\n'
         )
-        git = GitRepo(git_sandbox.root, ".oo-baseline.json", ".oo-audit.jsonl")
+        git = GitRepo(git_sandbox.root, OO_BASELINE, OO_AUDIT)
         with pytest.raises(StateError, match="non-numeric metric"):
             git.baseline_at(sha)
 
@@ -405,7 +406,7 @@ class TestFailClosedOnCorruptBlob:
         sha = self._commit_baseline(
             git_sandbox, '{"src/mod.py": {"future_annotations": true}}\n'
         )
-        git = GitRepo(git_sandbox.root, ".oo-baseline.json", ".oo-audit.jsonl")
+        git = GitRepo(git_sandbox.root, OO_BASELINE, OO_AUDIT)
         with pytest.raises(StateError, match="non-numeric metric"):
             git.baseline_at(sha)
 

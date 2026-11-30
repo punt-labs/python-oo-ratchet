@@ -4,32 +4,26 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.application.blessbase import BlessBase
 from oo_ratchet.core.application.check import Check
 from oo_ratchet.core.application.operation import Ports
-from oo_ratchet.core.application.policy import GatePolicy
 from oo_ratchet.core.application.update import Update
 from oo_ratchet.core.application.waive import Rebaseline, RebaselineFiles, Relax
-from oo_ratchet.core.domain.scores import Measurement
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .auditview import AuditView
-from .couplingformats import CouplingAuditFormat
 from .couplingview import CouplingView
 from .gatecli import GateCli
-from .gitrepo import GitRepo
-from .jsonstore import AuditFile, JsonBaselineStore
+from .metricstate import MetricFiles, MetricState
 from .scoredtree import ScoredTree
 
+if TYPE_CHECKING:
+    from oo_ratchet.core.application.policy import GatePolicy
+    from oo_ratchet.core.domain.scores import Measurement
 
-@dataclass(frozen=True, slots=True)
-class MetricFiles:
-    """The names of a gate's two state files, at the repository root."""
-
-    baseline: str
-    audit: str
+    from .gitrepo import GitRepo
 
 
 Report = tuple[list[str], int]
@@ -53,36 +47,38 @@ class MetricGate:
         base_ref: str | None
         require_base: bool
 
-    _files: MetricFiles
     _git: GitRepo
-    _root: Path
+    _state: MetricState
     _run: tuple[GatePolicy, Ports] | None
     _view: CouplingView
 
     def __new__(cls, files: MetricFiles) -> Self:
         self = super().__new__(cls)
-        self._files = files
-        self._git = GitRepo(Path.cwd(), files.baseline, files.audit)
-        self._root = self._git.root or Path.cwd()
+        self._git = MetricState.history(Path.cwd(), files)
+        self._state = MetricState(self._git.root or Path.cwd(), files)
         self._run = None
-        self._view = CouplingView(self._root / files.baseline)
+        self._view = CouplingView(self._state.baseline_path)
         return self
+
+    @classmethod
+    def coupling(cls) -> Self:
+        """Return the coupling gate, wired to its state files."""
+        return cls(MetricFiles.COUPLING)
 
     @property
     def root(self) -> Path:
         """Return the repository root, the working directory outside a repo."""
-        return self._root
+        return self._state.root
 
     def prepare(self, policy: GatePolicy, measurement: Measurement) -> None:
         """Bind the policy and the scored tree, and read the recorded rows.
 
         A corrupt in-tree baseline fails here, whichever operation follows.
         """
-        files, root = self._files, self._root
-        store = JsonBaselineStore(root / files.baseline)
+        store = self._state.baseline()
         store.rows()
-        audit = AuditFile(root / files.audit, CouplingAuditFormat)
-        tree = ScoredTree(root, measurement)
+        audit = self._state.audit()
+        tree = ScoredTree(self._state.root, measurement)
         self._run = (policy, Ports(self._git, store, audit, tree))
 
     def check(
@@ -146,7 +142,7 @@ class MetricGate:
 
     def log(self) -> Report:
         """Return the audit history."""
-        view = AuditView(self._root / self._files.audit, "coupling")
+        view = AuditView(self._state.audit_path, "coupling")
         return view.lines(), 0
 
     def _blessed(self, request: MetricGate.BlessRequest) -> Verdict:

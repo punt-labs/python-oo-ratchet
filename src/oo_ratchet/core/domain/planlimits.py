@@ -44,6 +44,7 @@ DEFAULT_PROTECTED = (
     "pyproject.toml",
     ".oo-*",
     ".suppression-*",
+    ".punt-labs/oo-ratchet/**",
     "Makefile",
     ".github/**",
     ".git/**",

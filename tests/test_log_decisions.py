@@ -88,7 +88,7 @@ def test_unresolvable_base_is_a_warning_naming_the_reason(
 def test_corrupt_baseline_is_a_warning_without_its_content(
     private_home: Path, repo: GitSandbox, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    repo.write(".oo-baseline.json", "{SECRET-CONTENT")
+    repo.write(".punt-labs/oo-ratchet/oo-baseline.json", "{SECRET-CONTENT")
 
     result = _run(
         private_home, repo.root, "oo", "pkg", "--check", monkeypatch=monkeypatch

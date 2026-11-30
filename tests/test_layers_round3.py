@@ -112,7 +112,7 @@ class TestAdoptionComesFromTheBase:
         shutil.move(str(repo.root / "src" / "app"), str(repo.root / "lib" / "app"))
         repo.write("lib/app/service.py", BAD_SERVICE)
         rows = {"app.kernel": ["app.service"], "app.service": ["app.cli"]}
-        repo.write(".oo-layers-baseline.json", json.dumps(rows))
+        repo.write(".punt-labs/oo-ratchet/layers-baseline.json", json.dumps(rows))
         code, out = repo.run_on(
             repo.root / "lib" / "app", "--check", "--base-ref", base
         )

@@ -99,14 +99,19 @@ def check_rename_unchanged(p: Play) -> None:
 
 def check_metric_missing_from_base_row(p: Play) -> None:
     p.write("pkg/a.py", HIGH)
-    p.write(".oo-coupling-baseline.json", '{"pkg/a.py": {"public_names": 2}}\n')
+    p.write(
+        ".punt-labs/oo-ratchet/coupling-baseline.json",
+        '{"pkg/a.py": {"public_names": 2}}\n',
+    )
     p.commit("base").tag("base")
     p.write("pkg/a.py", HIGH + "# c\n").commit("touch")
     p.run(*CHECK)
 
 
 def check_empty_base_baseline(p: Play) -> None:
-    p.write("pkg/a.py", LOW).write(".oo-coupling-baseline.json", "{}\n")
+    p.write("pkg/a.py", LOW).write(
+        ".punt-labs/oo-ratchet/coupling-baseline.json", "{}\n"
+    )
     p.commit("base").tag("base")
     p.write("pkg/a.py", HIGH).commit("change")
     p.run(*CHECK)
@@ -114,7 +119,9 @@ def check_empty_base_baseline(p: Play) -> None:
 
 
 def check_empty_base_baseline_parse(p: Play) -> None:
-    p.write("pkg/a.py", LOW).write(".oo-coupling-baseline.json", "{}\n")
+    p.write("pkg/a.py", LOW).write(
+        ".punt-labs/oo-ratchet/coupling-baseline.json", "{}\n"
+    )
     p.commit("base").tag("base")
     p.write("pkg/a.py", BROKEN).commit("break")
     p.run("pkg", "--check", "--base-ref", "base")
@@ -195,19 +202,24 @@ def check_relax_does_not_waive_other_metric(p: Play) -> None:
 
 def check_corrupt_in_tree_baseline(p: Play) -> None:
     _base(p)
-    p.write(".oo-coupling-baseline.json", "{not json")
+    p.write(".punt-labs/oo-ratchet/coupling-baseline.json", "{not json")
     p.run_state_error(*CHECK)
     p.run_state_error("pkg", "--json")
-    p.write(".oo-coupling-baseline.json", '{"pkg/a.py": []}')
+    p.write(".punt-labs/oo-ratchet/coupling-baseline.json", '{"pkg/a.py": []}')
     p.run_state_error(*CHECK)
-    p.write(".oo-coupling-baseline.json", '{"pkg/a.py": {"public_names": true}}')
+    p.write(
+        ".punt-labs/oo-ratchet/coupling-baseline.json",
+        '{"pkg/a.py": {"public_names": true}}',
+    )
     p.run_state_error(*CHECK)
-    p.write(".oo-coupling-baseline.json", "[]")
+    p.write(".punt-labs/oo-ratchet/coupling-baseline.json", "[]")
     p.run_state_error("pkg", "--update", "--allow-ci-write")
 
 
 def check_corrupt_base_baseline(p: Play) -> None:
-    p.write("pkg/a.py", LOW).write(".oo-coupling-baseline.json", "{oops")
+    p.write("pkg/a.py", LOW).write(
+        ".punt-labs/oo-ratchet/coupling-baseline.json", "{oops"
+    )
     p.commit("base").tag("base")
     p.seed().write("pkg/a.py", HIGH).commit("fix")
     p.run_state_error(*CHECK)
@@ -216,7 +228,7 @@ def check_corrupt_base_baseline(p: Play) -> None:
 def check_malformed_audit(p: Play) -> None:
     _base(p)
     p.write("pkg/a.py", HIGH).commit("regress")
-    p.write(".oo-coupling-audit.jsonl", "not json\n")
+    p.write(".punt-labs/oo-ratchet/coupling-audit.jsonl", "not json\n")
     p.run_state_error(*CHECK)
 
 
@@ -256,7 +268,7 @@ def update_refuses_in_tree_loosening_that_beats_base(p: Play) -> None:
 def update_ignores_row_rewritten_outside_the_diff(p: Play) -> None:
     p.write("pkg/a.py", LOW).write("pkg/b.py", LOW).seed().commit("base").tag("base")
     p.write(
-        ".oo-coupling-baseline.json",
+        ".punt-labs/oo-ratchet/coupling-baseline.json",
         '{"pkg/a.py": {"public_names": 5}, "pkg/b.py": {"public_names": 1}}\n',
     )
     p.run("pkg", "--update", "--base-ref", "base", "--allow-ci-write")
@@ -264,7 +276,10 @@ def update_ignores_row_rewritten_outside_the_diff(p: Play) -> None:
 
 def update_metric_missing_from_in_tree_row(p: Play) -> None:
     p.write("pkg/a.py", HIGHER)
-    p.write(".oo-coupling-baseline.json", '{"pkg/a.py": {"public_names": 3}}\n')
+    p.write(
+        ".punt-labs/oo-ratchet/coupling-baseline.json",
+        '{"pkg/a.py": {"public_names": 3}}\n',
+    )
     p.commit("base").tag("base")
     p.write("pkg/a.py", HIGHER + "# c\n")
     p.run("pkg", "--update", "--base-ref", "base", "--allow-ci-write")
@@ -278,7 +293,10 @@ def update_new_file_counts_as_improved(p: Play) -> None:
 
 def update_backfills_a_missing_row(p: Play) -> None:
     p.write("pkg/a.py", LOW).write("pkg/b.py", LOW).seed()
-    p.write(".oo-coupling-baseline.json", '{"pkg/a.py": {"public_names": 1}}\n')
+    p.write(
+        ".punt-labs/oo-ratchet/coupling-baseline.json",
+        '{"pkg/a.py": {"public_names": 1}}\n',
+    )
     p.commit("base").tag("base")
     p.write("pkg/a.py", LOW + "# c\n")
     p.run("pkg", "--update", "--base-ref", "base", "--allow-ci-write")
@@ -658,9 +676,9 @@ def log_views(p: Play) -> None:
     p.run("pkg", "--log")
     p.seed()
     p.run("pkg", "--log")
-    p.write(".oo-coupling-audit.jsonl", '{"verdict":"x"}\n\n[1]\n')
+    p.write(".punt-labs/oo-ratchet/coupling-audit.jsonl", '{"verdict":"x"}\n\n[1]\n')
     p.run("pkg", "--log")
-    p.write(".oo-coupling-audit.jsonl", "garbage\n")
+    p.write(".punt-labs/oo-ratchet/coupling-audit.jsonl", "garbage\n")
     p.run("pkg", "--log")
 
 
@@ -673,7 +691,7 @@ def check_audit_entries_of_odd_shape_waive_nothing(p: Play) -> None:
         '{"verdict":"relaxed","deltas":{"pkg/a.py":["public_names"]}}',
         '{"verdict":"relaxed"}',
     ]
-    p.write(".oo-coupling-audit.jsonl", "\n".join(entries) + "\n")
+    p.write(".punt-labs/oo-ratchet/coupling-audit.jsonl", "\n".join(entries) + "\n")
     p.seed().commit("regress with odd audit entries")
     p.run(*CHECK)
 
@@ -705,7 +723,9 @@ def no_repository(p: Play) -> None:
 
 def check_corrupt_baseline_at_the_main_tip(p: Play) -> None:
     p.write("pkg/a.py", LOW).commit("pre-adoption").tag("base")
-    p.write(".oo-coupling-baseline.json", "{oops").commit("corrupt").origin_main()
+    p.write(".punt-labs/oo-ratchet/coupling-baseline.json", "{oops").commit(
+        "corrupt"
+    ).origin_main()
     p.seed().commit("valid in-tree baseline")
     p.run_state_error("pkg", "--check", "--base-ref", "base")
 

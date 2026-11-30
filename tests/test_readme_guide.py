@@ -73,8 +73,8 @@ def test_guide_covers_the_adoption_path() -> None:
 def test_guide_names_state_files_and_ci_targets() -> None:
     guide = _guide()
     for needle in (
-        ".oo-layers-baseline.json",
-        ".oo-layers-audit.jsonl",
+        ".punt-labs/oo-ratchet/layers-baseline.json",
+        ".punt-labs/oo-ratchet/layers-audit.jsonl",
         "check-layers",
         "check-design",
         "__ring__",

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Self
 
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
-from oo_ratchet.core.adapters.tallygate import GateFiles, TallyGate
+from oo_ratchet.core.adapters.tallygate import TallyGate
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.gate_command import (
@@ -20,13 +20,6 @@ from oo_ratchet.gate_command import (
 from .gateinput import Scanner
 from .pyproject import PyprojectError
 from .report import SuppressionReport
-
-_FILES = GateFiles(
-    ".suppression-baseline.json",
-    ".suppression-audit.jsonl",
-    ".suppression-relax.json",
-)
-
 
 SPEC = GateSpec(
     prog="oo-ratchet suppressions",
@@ -70,8 +63,8 @@ class SuppressionRun:
     def __new__(cls, options: GateOptions) -> Self:
         self = super().__new__(cls)
         self._opts = options
-        self._gate = TallyGate(
-            _FILES, options.src, lambda target, root: Scanner(target, root).report.tally
+        self._gate = TallyGate.suppressions(
+            options.src, lambda target, root: Scanner(target, root).report.tally
         )
         return self
 

@@ -53,10 +53,10 @@ def _argv(gate: str, base: str) -> list[str]:
 
 
 BASELINES = {
-    "oo": ".oo-baseline.json",
-    "coupling": ".oo-coupling-baseline.json",
-    "suppressions": ".suppression-baseline.json",
-    "layers": ".oo-layers-baseline.json",
+    "oo": ".punt-labs/oo-ratchet/oo-baseline.json",
+    "coupling": ".punt-labs/oo-ratchet/coupling-baseline.json",
+    "suppressions": ".punt-labs/oo-ratchet/suppression-baseline.json",
+    "layers": ".punt-labs/oo-ratchet/layers-baseline.json",
 }
 
 

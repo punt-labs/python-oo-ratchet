@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.application.edgeops import EdgeCheck, EdgeUpdate
 from oo_ratchet.core.application.edgeports import EdgePorts, Survey
@@ -12,11 +12,13 @@ from oo_ratchet.core.domain.errors import GitError
 from oo_ratchet.source_set import Source, SourceSelection
 
 from .edgecli import EdgeCli
-from .edgefiles import EdgeAuditFile, JsonEdgeStore
 from .edgerepo import EdgeRepo
+from .edgestate import EdgeState
 from .gatecli import GateCli
-from .gitrepo import GitRepo
 from .treeviews import WorkingTree
+
+if TYPE_CHECKING:
+    from .gitrepo import GitRepo
 
 Report = tuple[list[str], int]
 
@@ -28,13 +30,11 @@ class EdgeGate:
     scanned package; ``git`` is built by ``repo`` for the package's directory.
     """
 
-    BASELINE = ".oo-layers-baseline.json"
-    AUDIT = ".oo-layers-audit.jsonl"
-
     _src: Source
     _scan: Survey
     _git: GitRepo
     _root: Path
+    _state: EdgeState
     _views: EdgeCli
 
     def __new__(cls, src: Source, scan: Survey, git: GitRepo) -> Self:
@@ -46,6 +46,7 @@ class EdgeGate:
         self._scan = scan
         self._git = git
         self._root = root
+        self._state = EdgeState(root)
         self._views = EdgeCli()
         return self
 
@@ -53,7 +54,7 @@ class EdgeGate:
     def repo(cls, src: Source) -> GitRepo:
         """Return the git adapter for the repository holding ``src``."""
         start = SourceSelection(src).start_dir or Path.cwd()
-        return GitRepo(start, cls.BASELINE, cls.AUDIT)
+        return EdgeState.history(start)
 
     def check(
         self,
@@ -93,9 +94,9 @@ class EdgeGate:
     def _open(self, tree: WorkingTree | None = None) -> EdgePorts:
         """Build the ports; a corrupt in-tree baseline fails here."""
         root = self._root
-        history = EdgeRepo(self._git, root, self._src, self.BASELINE)
-        store = JsonEdgeStore(root / self.BASELINE)
-        audit = EdgeAuditFile(root / self.AUDIT)
+        history = EdgeRepo(self._git, root, self._src, self._state.baseline_file)
+        store = self._state.baseline()
+        audit = self._state.audit()
         return EdgePorts(history, store, audit, tree or _NoTree())
 
     def _report(self, result: EdgeVerdict, *, advise: bool = False) -> Report:

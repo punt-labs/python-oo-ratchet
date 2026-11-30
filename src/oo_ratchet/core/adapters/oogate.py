@@ -9,25 +9,22 @@ from typing import TYPE_CHECKING, Self
 from oo_ratchet.core.application.check import Check
 from oo_ratchet.core.application.oowaive import OoRebaselineFiles
 from oo_ratchet.core.application.operation import Ports
-from oo_ratchet.core.application.policy import GatePolicy
 from oo_ratchet.core.application.reconcile import Reconcile
 from oo_ratchet.core.application.update import Update
 from oo_ratchet.core.application.waive import Rebaseline, Relax
 from oo_ratchet.source_set import Source, SourceSelection
 
 from .gatecli import GateCli
-from .gitrepo import GitRepo
-from .jsonstore import AuditFile
 from .oocli import OoCli
-from .oorequest import Requested
-from .oostore import OoBaselineStore
+from .oostate import OoState
 from .ootree import OoTree
 
 if TYPE_CHECKING:
+    from oo_ratchet.core.application.policy import GatePolicy
     from oo_ratchet.oo.tree import Scorer
 
-BASELINE = ".oo-baseline.json"
-AUDIT = ".oo-audit.jsonl"
+    from .gitrepo import GitRepo
+    from .oorequest import Requested
 
 Report = tuple[list[str], int]
 
@@ -41,7 +38,7 @@ class OoGate:
 
     _req: Requested
     _git: GitRepo
-    _root: Path
+    _state: OoState
     _views: OoCli
     _policy: GatePolicy
     _score: Callable[[Source, Path], Scorer]
@@ -55,9 +52,9 @@ class OoGate:
         self = super().__new__(cls)
         self._req = request
         self._score = score
-        self._git = GitRepo(Path.cwd(), BASELINE, AUDIT)
-        self._root = self._git.root or Path.cwd()
-        self._views = OoCli(self._root / BASELINE)
+        self._git = OoState.history(Path.cwd())
+        self._state = OoState(self._git.root or Path.cwd())
+        self._views = OoCli(self._state.baseline_path)
         self._policy = policy
         return self
 
@@ -69,7 +66,7 @@ class OoGate:
         req = self._req
         if not SourceSelection.path(req.src).exists():
             return [f"Not found: {req.src}"], 1
-        scorer = self._score(req.src, self._root)
+        scorer = self._score(req.src, self._state.root)
         return self._dispatch(scorer)
 
     def _rebaseline_files_guard(self) -> Report | None:
@@ -89,9 +86,9 @@ class OoGate:
             return [f"FAIL: cannot score {req.src}"], 1
         ports = Ports(
             self._git,
-            OoBaselineStore(self._root / BASELINE),
-            AuditFile(self._root / AUDIT),
-            OoTree(self._root, scorer, self._policy.names),
+            self._state.baseline(),
+            self._state.audit(),
+            OoTree(self._state.root, scorer, self._policy.names),
         )
         ports.store.rows()  # a corrupt baseline fails every command, views included
         action = self._action(ports, scorer)
@@ -179,7 +176,7 @@ class OoGate:
         return self._views.rebaseline(verdict), self._views.exit_code(verdict)
 
     def _log(self, ports: Ports) -> Report:
-        if not (self._root / AUDIT).exists():
+        if not self._state.audit_path.exists():
             return ["No audit log found"], 0
         return self._views.log(ports.audit.records()), 0
 

@@ -72,6 +72,7 @@ class JsonEdgeStore:
 
     def _write(self, text: str) -> None:
         mode = stat.S_IMODE(self._path.stat().st_mode) if self._path.exists() else 0o644
+        self._path.parent.mkdir(parents=True, exist_ok=True)
         fd, name = tempfile.mkstemp(dir=self._path.parent, prefix=self._path.name + ".")
         try:
             with os.fdopen(fd, "w") as handle:
@@ -102,6 +103,7 @@ class EdgeAuditFile:
         """
         now = datetime.datetime.now(datetime.UTC)
         line = EdgeAuditFormat.encode(record, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        self._path.parent.mkdir(parents=True, exist_ok=True)
         fd = os.open(self._path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
         try:
             if sys.platform != "win32":

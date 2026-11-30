@@ -65,8 +65,8 @@ def test_push_tripwire_passes_only_the_adoption_merge(
 @pytest.mark.parametrize(
     ("gate", "baseline"),
     [
-        (oo_main, ".oo-baseline.json"),
-        (coupling_main, ".oo-coupling-baseline.json"),
+        (oo_main, ".punt-labs/oo-ratchet/oo-baseline.json"),
+        (coupling_main, ".punt-labs/oo-ratchet/coupling-baseline.json"),
     ],
 )
 def test_scoped_update_keeps_rows_of_other_modified_files(

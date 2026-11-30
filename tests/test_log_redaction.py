@@ -28,21 +28,29 @@ def _written(home: Path, *emit: tuple[int, str, object]) -> str:
 def test_the_home_directory_prefix_becomes_a_tilde(private_home: Path) -> None:
     text = _written(
         private_home,
-        (logging.INFO, "Wrote baseline %s", f"{private_home}/proj/.oo-baseline.json"),
+        (
+            logging.INFO,
+            "Wrote baseline %s",
+            f"{private_home}/proj/.punt-labs/oo-ratchet/oo-baseline.json",
+        ),
     )
 
     assert str(private_home) not in text
-    assert "Wrote baseline ~/proj/.oo-baseline.json" in text
+    assert "Wrote baseline ~/proj/.punt-labs/oo-ratchet/oo-baseline.json" in text
 
 
 def test_a_path_outside_home_keeps_its_directory_names(private_home: Path) -> None:
     """Only the home prefix is masked: repository directory names stay visible."""
     text = _written(
         private_home,
-        (logging.INFO, "Wrote baseline %s", "/srv/acme-project/.oo-baseline.json"),
+        (
+            logging.INFO,
+            "Wrote baseline %s",
+            "/srv/acme-project/.punt-labs/oo-ratchet/oo-baseline.json",
+        ),
     )
 
-    assert "/srv/acme-project/.oo-baseline.json" in text
+    assert "/srv/acme-project/.punt-labs/oo-ratchet/oo-baseline.json" in text
 
 
 def test_url_credentials_and_path_are_masked_in_message_and_traceback(

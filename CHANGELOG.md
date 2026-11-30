@@ -57,6 +57,23 @@
 
 ### Changed
 
+- BREAKING: the gates keep their baselines and audit logs in
+  `.punt-labs/oo-ratchet/`, as the Punt Labs repository layout standard (PLD-1)
+  requires, and leave the project root empty. The names inside the directory
+  drop the dot-prefix: `.oo-baseline.json` is `oo-baseline.json`,
+  `.oo-audit.jsonl` is `oo-audit.jsonl`, `.oo-coupling-*` is `coupling-*`,
+  `.oo-layers-*` is `layers-*`, and `.suppression-baseline.json`,
+  `.suppression-audit.jsonl` and `.suppression-relax.json` keep their names
+  without the dot. A run moves any legacy root file into the directory by itself
+  (a plain rename, no new command), logs a warning to commit the moved file, and
+  refuses, naming both paths and moving nothing, when a file exists in both
+  places. A check also reads a base commit that still holds the legacy files, so
+  the pull request that moves a repository's files passes. The advisor now
+  protects `.punt-labs/oo-ratchet/**` as well. The formats are unchanged.
+  vox, quarry, lux, z-spec and punt-kit move their files by running any gate once
+  on the new version and committing the result; each also changes the paths its
+  Makefile, CI, docs and hooks name (punt-kit's `python-oo-adoption.md` and
+  `python.md` name the old files).
 - The `oo` gate no longer fails "no metric improved on any touched file" when
   every touched, already-baselined file meets all eight targets and nothing
   regressed: the only metric left that can still improve there is

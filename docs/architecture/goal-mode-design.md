@@ -369,7 +369,7 @@ Rules:
    avoids double counting a single import as an edge and as a design finding
    (the two count differently: `LAYERS.md` line 72 and `docs/clean-architecture-plan.md`
    lines 499-505).
-3. Baselines are ignored. A violation held in `.oo-layers-baseline.json` is
+3. Baselines are ignored. A violation held in `.punt-labs/oo-ratchet/layers-baseline.json` is
    still a gap. The baseline is the guard (the ratchet), the target is the
    destination; this repository's layers baseline is empty, so the difference
    shows only in adopters. Ruling R23 keeps
@@ -1491,7 +1491,7 @@ The model planner and the plan loop (`tests/goal/test_proposals.py`), a
 scripted `TextModel`:
 
 - a valid reply becomes a numbered plan and nothing is written to the work tree;
-- a plan that names `pyproject.toml`, `.oo-baseline.json` or a path outside the
+- a plan that names `pyproject.toml`, `.punt-labs/oo-ratchet/oo-baseline.json` or a path outside the
   repository is rejected (`rejected-protected`);
 - invalid JSON, a missing `steps` key, more than `max-steps` steps and an
   oversize reply are rejected (`rejected-reply`), retried only while `attempts`

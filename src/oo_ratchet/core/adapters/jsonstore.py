@@ -47,6 +47,7 @@ class JsonBaselineStore:
 
     def save(self, rows: Rows) -> None:
         """Replace the file, sorted by path."""
+        self._path.parent.mkdir(parents=True, exist_ok=True)
         self._path.write_text(BaselineFormat.encode(rows))
         logger.info("Wrote baseline %s: %d files", self._path, len(rows))
 
@@ -71,6 +72,7 @@ class AuditFile:
     def append(self, record: AuditRecord) -> None:
         """Stamp ``record`` with the current time and add its line."""
         stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self._path.parent.mkdir(parents=True, exist_ok=True)
         with self._path.open("a") as f:
             f.write(self._form.encode(record, stamp))
         logger.info("Appended %s entry to audit %s", record.verdict, self._path)

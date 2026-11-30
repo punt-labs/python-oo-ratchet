@@ -79,8 +79,9 @@ uv run oo-ratchet coupling src/shop/ --update
 
 The `oo` and `coupling` updates print each file they recorded as
 `backfilled`. The `suppressions` update prints the counts by category. Commit
-the new `.oo-baseline.json`, `.oo-coupling-baseline.json`,
-`.suppression-baseline.json` and the `.jsonl` audit logs next to them.
+the new files in `.punt-labs/oo-ratchet/`: `oo-baseline.json`,
+`coupling-baseline.json`, `suppression-baseline.json` and the `.jsonl` audit logs
+next to them.
 
 From then on, `--check` compares your branch with the main branch. In a pull
 request, pass the merge-base SHA, the commit where your branch left main. An
@@ -497,14 +498,14 @@ FAIL: layer violations not in the baseline:
 ```
 
 Adopt them as the first baseline. A first `--update` needs no extra flag. It
-writes `.oo-layers-baseline.json` and appends `.oo-layers-audit.jsonl`:
+writes `.punt-labs/oo-ratchet/layers-baseline.json` and appends `.punt-labs/oo-ratchet/layers-audit.jsonl`:
 
 ```bash
 uv run oo-ratchet layers src/shop/ --update
 ```
 
 ```text
-Wrote /path/to/repo/.oo-layers-baseline.json
+Wrote /path/to/repo/.punt-labs/oo-ratchet/layers-baseline.json
   violations: 2 (0 removed)
 ```
 
@@ -540,7 +541,7 @@ uv run oo-ratchet layers src/shop/ --update
 ```
 
 ```text
-Wrote /path/to/repo/.oo-layers-baseline.json
+Wrote /path/to/repo/.punt-labs/oo-ratchet/layers-baseline.json
   violations: 1 (1 removed)
 ```
 
@@ -568,7 +569,7 @@ uv run oo-ratchet layers src/shop/ --update --allow-config-change
 ```
 
 ```text
-Wrote /path/to/repo/.oo-layers-baseline.json
+Wrote /path/to/repo/.punt-labs/oo-ratchet/layers-baseline.json
   violations: 2 (0 removed)
 ```
 
@@ -704,7 +705,7 @@ take `--allow-config-change`, and the next change removes it.
 
 ### 7. What to Commit, and What Fails Closed
 
-Commit `.oo-layers-baseline.json` and `.oo-layers-audit.jsonl` with the code
+Commit `.punt-labs/oo-ratchet/layers-baseline.json` and `.punt-labs/oo-ratchet/layers-audit.jsonl` with the code
 that changes them, and the `[tool.oo-ratchet.layers]` table with
 `pyproject.toml`. The design gate has no state file. `--suggest` writes
 nothing. Both files live at the root of the git repository that holds the
@@ -817,18 +818,21 @@ branches.
 
 ## Where State Files Live
 
-All state files sit at the repository root, next to `pyproject.toml`. Commit
-them with the code change that causes them.
+All state files sit in `.punt-labs/oo-ratchet/` under the repository root; the
+project root holds none. Commit them with the code change that causes them. An
+older version kept them in the root as `.oo-baseline.json` and the like: the
+next run of any gate moves them, and a pull request that holds the move
+still passes against a base commit that has the old names.
 
 | Gate | Baseline | Audit log |
 |------|----------|-----------|
-| `oo` | `.oo-baseline.json` | `.oo-audit.jsonl` |
-| `coupling` | `.oo-coupling-baseline.json` | `.oo-coupling-audit.jsonl` |
-| `suppressions` | `.suppression-baseline.json` | `.suppression-audit.jsonl` |
-| `layers` | `.oo-layers-baseline.json` | `.oo-layers-audit.jsonl` |
+| `oo` | `.punt-labs/oo-ratchet/oo-baseline.json` | `.punt-labs/oo-ratchet/oo-audit.jsonl` |
+| `coupling` | `.punt-labs/oo-ratchet/coupling-baseline.json` | `.punt-labs/oo-ratchet/coupling-audit.jsonl` |
+| `suppressions` | `.punt-labs/oo-ratchet/suppression-baseline.json` | `.punt-labs/oo-ratchet/suppression-audit.jsonl` |
+| `layers` | `.punt-labs/oo-ratchet/layers-baseline.json` | `.punt-labs/oo-ratchet/layers-audit.jsonl` |
 | `design` | none | none |
 
-`suppressions` can also write `.suppression-relax.json`, the list of waivers
+`suppressions` can also write `.punt-labs/oo-ratchet/suppression-relax.json`, the list of waivers
 for the current change. The file formats are in
 [Baseline and Audit Formats](REFERENCE.md#baseline-and-audit-formats).
 

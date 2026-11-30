@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.application.tallyops import (
     TallyCheck,
@@ -14,24 +13,18 @@ from oo_ratchet.core.application.tallyops import (
     TallyUpdate,
 )
 from oo_ratchet.core.application.tallyports import TallyPorts
-from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.core.domain.tallyverdicts import TallyVerdict
-from oo_ratchet.source_set import Source
 
 from .gatecli import GateCli
-from .gitrepo import GitRepo
 from .tallycli import TallyCli
-from .tallyfiles import JsonLedger, JsonTallyStore, TallyAuditFile
 from .tallyrepo import TallyRepo
+from .tallystate import GateFiles, TallyState
 
+if TYPE_CHECKING:
+    from oo_ratchet.core.domain.tallies import Tally
+    from oo_ratchet.source_set import Source
 
-@dataclass(frozen=True, slots=True)
-class GateFiles:
-    """The names of a gate's three state files, at the repository root."""
-
-    baseline: str
-    audit: str
-    ledger: str
+    from .gitrepo import GitRepo
 
 
 Report = tuple[list[str], int]
@@ -50,6 +43,7 @@ class TallyGate:
     _scan: Callable[[Source, Path], Tally]
     _git: GitRepo
     _root: Path
+    _state: TallyState
     _ports: TallyPorts | None
     _views: TallyCli
 
@@ -60,11 +54,19 @@ class TallyGate:
         self._files = files
         self._target = target
         self._scan = scan
-        self._git = GitRepo(Path.cwd(), files.baseline, files.audit)
+        self._git = TallyState.history(Path.cwd(), files)
         self._root = self._git.project_root()
+        self._state = TallyState(self._root, files)
         self._ports = None
-        self._views = TallyCli(files.ledger)
+        self._views = TallyCli(files.ledger.relative)
         return self
+
+    @classmethod
+    def suppressions(
+        cls, target: Source, scan: Callable[[Source, Path], Tally]
+    ) -> Self:
+        """Return the suppressions gate, wired to its state files."""
+        return cls(GateFiles.SUPPRESSIONS, target, scan)
 
     @property
     def root(self) -> Path:
@@ -144,9 +146,9 @@ class TallyGate:
             history = TallyRepo(self._git, self._target, root, self._scan, files.ledger)
             self._ports = TallyPorts(
                 history,
-                JsonTallyStore(root / files.baseline),
-                JsonLedger(root / files.ledger),
-                TallyAuditFile(root / files.audit),
+                self._state.baseline(),
+                self._state.ledger(),
+                self._state.audit(),
             )
         return self._ports
 

@@ -8,8 +8,9 @@ import pytest
 
 from oo_ratchet.core.adapters.oostore import OoBaselineStore
 from oo_ratchet.core.domain.errors import StateError
+from tests.state_files import write_state
 
-FILENAME = ".oo-baseline.json"
+FILENAME = ".punt-labs/oo-ratchet/oo-baseline.json"
 
 
 class TestBaselineLoad:
@@ -21,7 +22,7 @@ class TestBaselineLoad:
         assert store.exists() is False
 
     def test_valid_file_loads(self, tmp_path: Path) -> None:
-        (tmp_path / FILENAME).write_text('{"a.py": {"module_size": 3.0}}')
+        write_state(tmp_path / FILENAME, '{"a.py": {"module_size": 3.0}}')
         assert OoBaselineStore(tmp_path / FILENAME).rows()["a.py"] == {
             "module_size": 3.0
         }
@@ -46,13 +47,13 @@ class TestBaselineLoad:
     def test_corrupt_file_raises_state_error(
         self, tmp_path: Path, content: str, message: str
     ) -> None:
-        (tmp_path / FILENAME).write_text(content)
+        write_state(tmp_path / FILENAME, content)
         with pytest.raises(StateError, match=message):
             OoBaselineStore(tmp_path / FILENAME).rows()
 
     def test_non_utf8_file_raises_state_error(self, tmp_path: Path) -> None:
         # A non-UTF8 baseline file raises UnicodeDecodeError on read_text; the
         # store must turn it into the typed error, not a traceback.
-        (tmp_path / FILENAME).write_bytes(b"\xff\xfe\x00")
+        write_state(tmp_path / FILENAME, b"\xff\xfe\x00")
         with pytest.raises(StateError, match="unreadable baseline file"):
             OoBaselineStore(tmp_path / FILENAME).rows()

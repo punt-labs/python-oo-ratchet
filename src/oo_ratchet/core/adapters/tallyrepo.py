@@ -5,7 +5,7 @@ from __future__ import annotations
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.errors import GitError
 from oo_ratchet.core.domain.ledgers import Ledger
@@ -15,6 +15,9 @@ from oo_ratchet.source_set import Source, SourceSelection
 
 from .gitrepo import GitRepo
 from .tallyformats import LedgerFormat
+
+if TYPE_CHECKING:
+    from .statefiles import StateFile
 
 
 class TallyRepo:
@@ -30,7 +33,7 @@ class TallyRepo:
     _target: Source
     _root: Path
     _scan: Callable[[Source, Path], Tally]
-    _ledger_file: str
+    _ledger_file: StateFile
 
     def __new__(
         cls,
@@ -38,7 +41,7 @@ class TallyRepo:
         target: Source,
         root: Path,
         scan: Callable[[Source, Path], Tally],
-        ledger_file: str,
+        ledger_file: StateFile,
     ) -> Self:
         self = super().__new__(cls)
         self._git = git
@@ -65,10 +68,10 @@ class TallyRepo:
 
         A malformed committed ledger fails closed, naming the in-tree path.
         """
-        text = self._git.show(ref, self._ledger_file)
+        text = self._ledger_file.committed_at(self._git, ref)
         if text is None:
             return None
-        return LedgerFormat.decode(text, str(self._root / self._ledger_file))
+        return LedgerFormat.decode(text, str(self._ledger_file.path(self._root)))
 
     def tally_at(self, ref: str) -> Tally | None:
         """Return a fresh count of the target as it existed at ``ref``.

@@ -51,6 +51,7 @@ class JsonTallyStore:
     def save(self, tally: Tally) -> None:
         """Replace the file with ``tally``'s counts."""
         text = TallyFormat.encode(tally, _now("%Y-%m-%dT%H:%M:%SZ"))
+        self._path.parent.mkdir(parents=True, exist_ok=True)
         self._path.write_text(text)
         self._entries = TallyFormat.decode(text, str(self._path))
         logger.info("Wrote suppression baseline %s: %d total", self._path, tally.total)
@@ -92,6 +93,7 @@ class JsonLedger:
         stamp = _now("%Y-%m-%dT%H:%M:%S.%fZ")
         entry = Ceiling(file, ceiling, justify, stamp)
         self._ledger = Ledger({**self._ledger.entries, file: entry})
+        self._path.parent.mkdir(parents=True, exist_ok=True)
         self._path.write_text(LedgerFormat.encode(self._ledger))
         logger.info("Wrote suppression relaxations %s", self._path)
 
@@ -119,6 +121,7 @@ class TallyAuditFile:
     def append(self, record: TallyRecord) -> None:
         """Stamp ``record`` with the current time and add its line."""
         line = TallyAuditFormat.encode(record, _now("%Y-%m-%dT%H:%M:%SZ"))
+        self._path.parent.mkdir(parents=True, exist_ok=True)
         with self._path.open("a") as f:
             f.write(line)
         logger.info("Appended %s entry to suppression audit", record.kind)

@@ -11,15 +11,15 @@ quality got worse:
 
 - `oo`: must-improve. No OO metric regresses on a touched file and at least
   one improves, unless every touched file already meets all eight targets and
-  nothing regressed. State: `.oo-baseline.json`, `.oo-audit.jsonl`.
-- `coupling`: regression-only. State: `.oo-coupling-baseline.json`,
-  `.oo-coupling-audit.jsonl`.
+  nothing regressed. State: `.punt-labs/oo-ratchet/oo-baseline.json`, `.punt-labs/oo-ratchet/oo-audit.jsonl`.
+- `coupling`: regression-only. State: `.punt-labs/oo-ratchet/coupling-baseline.json`,
+  `.punt-labs/oo-ratchet/coupling-audit.jsonl`.
 - `suppressions`: regression-only on the total `noqa` / `type: ignore` /
   `pylint: disable` / `pyright: ignore` / per-file-ignores count, compared to
-  a fresh scan of the base tree. State: `.suppression-baseline.json`,
-  `.suppression-audit.jsonl`.
+  a fresh scan of the base tree. State: `.punt-labs/oo-ratchet/suppression-baseline.json`,
+  `.punt-labs/oo-ratchet/suppression-audit.jsonl`.
 - `layers`: a baseline of forbidden import edges that may only shrink. State:
-  `.oo-layers-baseline.json`, `.oo-layers-audit.jsonl`. The four-ring table
+  `.punt-labs/oo-ratchet/layers-baseline.json`, `.punt-labs/oo-ratchet/layers-audit.jsonl`. The four-ring table
   (entry/adapters/application/domain) is `[tool.oo-ratchet.layers]` in
   `pyproject.toml`; `make check-layers` runs the gate.
 - `design`: advisory; findings exit 0, bad input exits 2. `--base-ref REF`
@@ -37,7 +37,9 @@ quality got worse:
   Raising any `allow` is forbidden by the guide, and the planned goalpost guard
   (Unit 15) will warn. No state files.
 
-All state files live at the repository root.
+All state files live in `.punt-labs/oo-ratchet/` under the repository root, never
+in the project root. A run moves a legacy root file (`.oo-baseline.json` and the
+like) into it by itself.
 
 `docs/REFERENCE.md` is the specification of every rule, metric and flag (the
 `layers` gate is in `docs/LAYERS.md`, the `design` check in `docs/DESIGN.md`);
@@ -115,7 +117,7 @@ Consequences for any change under `src/oo_ratchet/`:
   outside the adapters and entry rings). Existing findings do not fail. The
   default base is `origin/main`; CI uses the merge base on a PR and `HEAD~1`
   on main. The `--base-ref` scan reads the working tree, so uncommitted files count.
-- `check-layers` fails on a layer-import edge not in `.oo-layers-baseline.json`
+- `check-layers` fails on a layer-import edge not in `.punt-labs/oo-ratchet/layers-baseline.json`
   (the four-ring table is `[tool.oo-ratchet.layers]` in `pyproject.toml`; the
   baseline holds 106 edges at adoption). `make update-layers` only drops
   retired edges, or, with the flag, adopts domain-purity edges; an ordinary

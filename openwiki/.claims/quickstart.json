@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2514f66f9a9c5fa2b1dec81a64f694ed9c6db066d035880630ee8e1fdb7ab475",
+  "pageVersion": "sha256:c8ea33cbe3415ae02cf8e5ffd01af8fd23a8672bacb2512114587fee9e1042d9",
   "claims": [
     {
       "id": "claim_f5f97a78d6ce4cfb90a5abf02a397e7c",
@@ -133,10 +133,20 @@
           "version": "repo-lines-v1:sha256:a8c84976407bbfc768e2d5dee5069305473523345fdf723d3bb9e808d924074f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTNkMWU5N2UzOTcyNWQyOTIzYWY5OWU3M2EzZDU5NTI0NWM4NzQ1Mzg4ODc1ZjQxZWY1ZjAxMzFmODQ0YjVkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDllN2VmMTZlZWY1NTkzYzJjZjJhNWUxNDU1MDRjNDE0ZWNiMTlmOGNlZDU3OWU0NWZmOGQ5NTgwODhkOTJjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyOWYzMDgwN2JlMjZkZjczY2JiNGIyNjdhYTg0NmRlODlmMzFhMTA0ODk2OWQ0Mjk0ZjBmZjU3Y2E0NWExMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTEyYmMwZmQ5ZjNmYWExNGYzOTEzNDQ4YWY3ODAxOTYzYjVlOTIzNTMzYTk0NGNjZDVhMzJiZGE5YTQ1MjgzMyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_cda18450d67742f895c86bb8842040e9",
+      "statement": "A release is made with punt release, never by hand.",
+      "evidence": [
+        {
+          "resource": "repo://CLAUDE.md#L216-L218",
+          "version": "repo-lines-v1:sha256:de0b4b2d142dc816e5d91457ec838560fe0f9951d0cece58e593f0d260d83b68:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY4NTc2Y2I0ZDI1NzRmOWI5MTY0MTAwYThiZTUyNzNkZjYwMzE0MGNhNjRlZjhjMDAzOTMyNTUyZmU0OWY0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODlmMzllZmNkM2M4ZDRkMjgxOTEyYmI2Yzk5NDRhYjZjMTIxNjM5MzcyNzNlNjZlM2VmNWZkNTA2NTRhMjUyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjMwOTMzODYyY2Q5NWEyNzllNmJlMzk4MzEyZmMwMGI1MjdjYjliMDVkOGEwN2IxMTM5ODUxMGZjNGFhMzBjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTUwZDRkZTNkNGEyZTM2ZmRkOWEyNTYwMzA2ZDNkYzNmYjkwOTdlZGE1ZWFmNzE4NDI1NWE5NGViYmM5MTMxNiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T16:03:30.310Z"
+    "at": "2026-11-30T16:11:56.075Z"
   }
 }

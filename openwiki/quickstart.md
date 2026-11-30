@@ -4,7 +4,7 @@ title: "Quickstart"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:03:30.310Z
+    at: 2026-11-30T16:11:56.075Z
 sources:
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
@@ -38,7 +38,7 @@ sources:
     resource: repo://tests/oo/__init__.py
   - id: openwiki-source-305249d74f156062a5ddca47
     resource: repo://tests/plugin/__init__.py
-generated: { by: "claude-code", at: "2026-11-30T16:03:30.310Z" }
+generated: { by: "claude-code", at: "2026-11-30T16:11:56.075Z" }
 ---
 
 # Quickstart
@@ -107,7 +107,7 @@ After editing source, run `make update-oo` and `make update-coupling` with the s
 - `docs/REFERENCE.md`, `docs/LAYERS.md`, `docs/DESIGN.md`, `docs/CONFIGURING.md`: the specifications and the user setup guide. `docs/WORKFLOW.md` is how work moves in this repository.
 - `evals/design/`: seeded bad and good packages for the design scanner.
 - `tests/`: the test suite, in directories that mirror the source (`tests/oo/`, `tests/coupling/`, `tests/suppression/`, `tests/design/`, `tests/layers/`, `tests/goal/`, `tests/doctor/`, `tests/plugin/`, `tests/scripts/`, and `tests/core_real/` for golden equivalence tests); root-module tests and shared helpers stay in `tests/`.
-- `plugin/`: the Claude Code plugin (eight commands and their `-dev` twins). `scripts/` holds the release and restore scripts, and `install.sh` installs the CLI and plugin.
+- `plugin/`: the Claude Code plugin (eight commands and their `-dev` twins). `scripts/` holds the release and restore scripts, and `install.sh` installs the CLI and plugin. A release is made with `punt release`, never by hand; see [State files, CI and release](workflow/state-files-and-release.md).
 
 ## Wiki pages
 

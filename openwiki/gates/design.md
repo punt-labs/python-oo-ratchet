@@ -4,7 +4,7 @@ title: "The design check"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T14:23:07.111Z
+    at: 2026-11-30T16:11:56.075Z
 sources:
   - id: openwiki-source-f07520170d3d4915ae762528
     resource: repo://docs/DESIGN.md

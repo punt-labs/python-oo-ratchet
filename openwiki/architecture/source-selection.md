@@ -4,7 +4,7 @@ title: "Source selection and namespaces"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T10:53:43.594Z
+    at: 2026-11-30T16:11:56.075Z
 sources:
   - id: openwiki-source-d38b1baae12d5afd28492e79
     resource: repo://src/oo_ratchet/gate_options.py

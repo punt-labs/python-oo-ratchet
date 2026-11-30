@@ -4,7 +4,7 @@ title: "The coupling gate"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T12:08:19.722Z
+    at: 2026-11-30T16:11:56.075Z
 sources:
   - id: openwiki-source-16cd18f6b78a2077ad8de53b
     resource: repo://src/oo_ratchet/core/adapters/metricstate.py

@@ -4,7 +4,7 @@ title: "The oo gate"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T14:23:07.111Z
+    at: 2026-11-30T16:11:56.075Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md

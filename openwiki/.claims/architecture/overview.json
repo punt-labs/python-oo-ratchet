@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d4aa9d21041495513c37da4d932b73836d6ed68a5e20bbe31166cd599f11ae9f",
+  "pageVersion": "sha256:ad3b79a268be828c5dd4dfe4690e6965ccc8ea89d684ce8c1b687667ece07d69",
   "claims": [
     {
       "id": "claim_a3e286fe379545aba873902ed755e2d1",
@@ -89,10 +89,20 @@
           "version": "repo-file-v1:sha256:510614d4cf9245353cfbcea21c4d7116e3a267c55c52f8ca2361b204e4f50803"
         }
       ]
+    },
+    {
+      "id": "claim_429801609614436b952be8d1c48b2f6d",
+      "statement": "doctor reports state files left at the repository root as a warning, saying the next gate run moves them into the state directory.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/doctor/probes.py#L163-L173",
+          "version": "repo-lines-v1:sha256:2724f3253322b91658f5eb39b266b2bf3cbc957eb1c759721a31d9cf09984d74:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwOGVhZDEzNzRmMmEyNzAxODNiNjIyNTc0ZDRkOGU4NTljNTdjZjJlNjZmYzM1OTg1MDg1MWZiNGNkNGViODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmN2UxZDU5NmFhNWYzYjY5MjE0M2Y1YTlkYzA1YTEyZTYzNjU3MGM4NzU3MGM0NzRjZWNjMmUxNjY1NWU0ZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1YTc4NmFjYTViMjQxNTJhYTYxNWY1OWU1ZDY0NTVlZjQyODAyNTg2YjQwYTMyNjZkYzk4ZjM5MjM5ZDYyZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiMTAyODEyMTM4ZDUxNDljODc3YWZhNDM4MTBkYjNjZThhZjJmZGZlYTkyY2UyOTJkMGRjY2RkM2VkMzQzMmUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T16:03:30.310Z"
+    "at": "2026-11-30T16:11:56.075Z"
   }
 }

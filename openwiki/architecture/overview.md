@@ -4,7 +4,7 @@ title: "Architecture overview"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:03:30.310Z
+    at: 2026-11-30T16:11:56.075Z
 sources:
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
@@ -26,7 +26,7 @@ sources:
     resource: repo://src/oo_ratchet/goal/cli.py
   - id: openwiki-source-8209059b8d843fa2d2bf8422
     resource: repo://src/oo_ratchet/oo/cli.py
-generated: { by: "claude-code", at: "2026-11-30T16:03:30.310Z" }
+generated: { by: "claude-code", at: "2026-11-30T16:11:56.075Z" }
 ---
 
 # Architecture overview
@@ -48,7 +48,7 @@ Related pages: [Quickstart](../quickstart.md), [Source selection](source-selecti
 | `layers` | `oo_ratchet.layers.cli` |
 | `goal` | `oo_ratchet.goal.cli` |
 
-`doctor` is `oo_ratchet.doctor.cli`: its `Probes` (`doctor/probes.py`) check Python, the installed package, whether the install is editable (an `install` line that reads `editable install of <checkout>` or `not editable`, from the package's `direct_url.json`), git, `uv`, Claude Code, the repository's configuration and the advisor key, and a `Diagnosis` (`doctor/results.py`) prints one line per check and exits 1 only when a required check fails. Adding a gate means adding it to `GATES` and to the `Dispatcher.USAGE` text; adding a command that is not a gate means adding it to `COMMANDS`.
+`doctor` is `oo_ratchet.doctor.cli`: its `Probes` (`doctor/probes.py`) check Python, the installed package, whether the install is editable (an `install` line that reads `editable install of <checkout>` or `not editable`, from the package's `direct_url.json`), git, `uv`, Claude Code, the repository's configuration, state files left at the repository root (a warning that the next gate run moves them into `.punt-labs/oo-ratchet/`) and the advisor key, and a `Diagnosis` (`doctor/results.py`) prints one line per check and exits 1 only when a required check fails. Adding a gate means adding it to `GATES` and to the `Dispatcher.USAGE` text; adding a command that is not a gate means adding it to `COMMANDS`.
 
 The `Dispatcher` does four things around the call:
 

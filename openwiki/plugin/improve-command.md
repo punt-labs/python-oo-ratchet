@@ -4,7 +4,7 @@ title: "The oo-ratchet plugin and improve command"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:03:30.310Z
+    at: 2026-11-30T16:11:56.075Z
 sources:
   - id: openwiki-source-03ffc32a0ca502ab67c54b25
     resource: repo://install.sh
@@ -32,7 +32,7 @@ sources:
     resource: repo://tests/scripts/test_install.py
   - id: openwiki-source-97a56f5982ee237460abf935
     resource: repo://tests/scripts/test_release_plugin.py
-generated: { by: "claude-code", at: "2026-11-30T16:03:30.310Z" }
+generated: { by: "claude-code", at: "2026-11-30T16:11:56.075Z" }
 ---
 
 # The oo-ratchet plugin and improve command
@@ -59,7 +59,7 @@ At release, `scripts/release-plugin.sh` swaps the manifest name to `oo-ratchet` 
 
 ## Version coupling
 
-The manifest `version` must equal `project.version` in `pyproject.toml`; `test_manifest_version_is_the_package_version` fails when they differ. A release therefore bumps both. `CLAUDE.md` and `docs/WORKFLOW.md` name `plugin/.claude-plugin/plugin.json` in their release steps, and a test checks that they do.
+The manifest `version` must equal `project.version` in `pyproject.toml`; `test_manifest_version_is_the_package_version` fails when they differ. A release therefore bumps both. A release is made through `punt release`, never by hand, and it bumps five files: `pyproject.toml`, `src/oo_ratchet/__init__.py`, `plugin/.claude-plugin/plugin.json`, `install.sh` and `uv.lock`. `CLAUDE.md` and `docs/WORKFLOW.md` name the manifest, the other version files, `uv.lock`, the phrase "through `punt release`" and "never by hand" in their release sections, and `tests/plugin/test_layout.py` checks that they do.
 
 The plugin README says the plugin needs the `oo-ratchet` command-line tool on the `PATH`, at a release newer than 0.7.0 (one that has `oo-ratchet goal guide` and `oo-ratchet doctor`), installed with `uv tool install punt-oo-ratchet`.
 

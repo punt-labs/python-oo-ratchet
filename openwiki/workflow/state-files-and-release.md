@@ -4,7 +4,7 @@ title: "State files, CI and release"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:03:30.310Z
+    at: 2026-11-30T16:11:56.075Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml

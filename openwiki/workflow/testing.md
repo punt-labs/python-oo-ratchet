@@ -4,7 +4,7 @@ title: "Testing and self-ratcheting"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:03:30.310Z
+    at: 2026-11-30T16:11:56.075Z
 sources:
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
@@ -48,7 +48,7 @@ sources:
     resource: repo://tests/test_readme_guide.py
   - id: openwiki-source-a10574d46567571139916b8b
     resource: repo://tests/test_state_dir.py
-generated: { by: "claude-code", at: "2026-11-30T16:03:30.310Z" }
+generated: { by: "claude-code", at: "2026-11-30T16:11:56.075Z" }
 ---
 
 # Testing and self-ratcheting
@@ -98,7 +98,7 @@ An autouse fixture, `private_home`, points `HOME` at a scratch directory made ou
 
 ## Plugin, script and doctor tests
 
-`tests/plugin/test_layout.py` pins each of the eight commands' `allowed-tools` exactly, that only `setup` and `update` may carry `--update`, that no prefix could carry `--relax` or `--rebaseline`, that every `oo-ratchet` command a body names is real with flags its verb has, that each `-dev` twin is its command with follow-ups renamed into the `/oo-ratchet-dev:NAME-dev` namespace plus the rule that runs `oo-ratchet doctor` and reads its `install` line (the twin tests are skipped on the tagged release commit, which has no twins, and the other layout tests accept either state), that `setup` never gives an unclassified module a ring, that `check` waives the must-improve rule only on release branches, that `improve` takes a `SRC` argument, and that the improve loop's guide asks the advisor before the ranking. `tests/scripts/test_release_plugin.py` builds a throwaway dev-state git repository from the real production commands (so it also passes on the swapped release commit) and runs the release and restore scripts in it. `tests/scripts/test_install.py` runs `install.sh` in a scratch home against stub `uv`, `claude`, `ssh`, `python3` and `oo-ratchet` commands. `tests/doctor/` tests the checks, the report and the command's exit codes, and `tests/core/test_statefiles.py` tests `StateMigration.legacy_files()`.
+`tests/plugin/test_layout.py` pins each of the eight commands' `allowed-tools` exactly, that only `setup` and `update` may carry `--update`, that no prefix could carry `--relax` or `--rebaseline`, that every `oo-ratchet` command a body names is real with flags its verb has, that each `-dev` twin is its command with follow-ups renamed into the `/oo-ratchet-dev:NAME-dev` namespace plus the rule that runs `oo-ratchet doctor` and reads its `install` line (the twin tests are skipped on the tagged release commit, which has no twins, and the other layout tests accept either state), that `setup` never gives an unclassified module a ring, that `check` waives the must-improve rule only on release branches, that `improve` takes a `SRC` argument, that the improve loop's guide asks the advisor before the ranking, and that the release sections of `CLAUDE.md` and `docs/WORKFLOW.md` name every version file (`pyproject.toml`, `src/oo_ratchet/__init__.py`, `install.sh`, `uv.lock`), say a release runs "through `punt release`" and say "never by hand". `tests/scripts/test_release_plugin.py` builds a throwaway dev-state git repository from the real production commands (so it also passes on the swapped release commit) and runs the release and restore scripts in it. `tests/scripts/test_install.py` runs `install.sh` in a scratch home against stub `uv`, `claude`, `ssh`, `python3` and `oo-ratchet` commands. `tests/doctor/` tests the checks, the report and the command's exit codes, and `tests/core/test_statefiles.py` tests `StateMigration.legacy_files()`.
 
 ## The package ratchets itself
 

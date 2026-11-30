@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-30
+
 ### Added
 
 - The Claude Code plugin has eight slash commands: `/oo-ratchet:setup` (a

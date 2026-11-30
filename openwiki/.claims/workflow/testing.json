@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:55ce15b8516e65b936ef5a4866deba015c51e83457abaaea2ea09c2b1bcf732c",
+  "pageVersion": "sha256:5cce24fa5eb7bca3bb891f3f499e7a2f22b11021f4092c1e142e79a790720fd4",
   "claims": [
     {
       "id": "claim_0c6a79c45ae143ac8723dce0d0a58c96",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://Makefile",
-          "version": "repo-file-v1:sha256:b87f67210ccba4dbae8b2c684b827d91864835e0693286f91c006e50bfd5ee92"
+          "version": "repo-file-v1:sha256:c5e341e06de6f37bfd8d9a09506c5bd0aef0af9e99d91c777580ab51403842a0"
         },
         {
           "resource": "repo://pyproject.toml#L37-L43",
@@ -68,11 +68,11 @@
     },
     {
       "id": "claim_eb1a728ca3934de394d158dbfe25b779",
-      "statement": "tests/test_goal_self_target.py pins that layers stays enforced at 0 and is the only enforcing target, that check-goal exists and is part of make check, and that exit codes follow the enforce and advise modes.",
+      "statement": "tests/goal/test_goal_self_target.py pins that layers stays enforced at 0 and is the only enforcing target, that check-goal exists and is part of make check, and that exit codes follow the enforce and advise modes.",
       "evidence": [
         {
-          "resource": "repo://tests/test_goal_self_target.py#L54-L200",
-          "version": "repo-lines-v1:sha256:c7726e563e2a933300b7dd4c81d312fb4fbf5dc8256cb5401c1ced49efd86974:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5ZmUwNDRjNzk0NzhhOTFhMGNiNDQwNDQyMmY5ZjczNzg0NmFkNWM3MTkxOGU2NWVlNjU2NTQ2MThjMDVlOTVhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkOTE1Y2NmYjZjNjI1Njg1M2Y4NDk4ZGUxNGJiNDQ0NjE4YWMwN2FjNjEzZWY0NWQzMjgwZjk3ZWM4MWJjYTNjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1MzYyYjAyNmYwNGM2YTI5NjEzMjMwYjljNTBmNzVmNDA2OTJlZWNjOTNjMDc2NWU1NjIxOTJjMGM4MzBhMzlhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MSwiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0ZDZkMzFiY2EyMWZiYWY5OGQ3ZmIyY2RlNGNhNDhmMWNhMGI2MWM0ZTg3NzNlMzY5YTIyMDA5ZDA3YjcxZWQ5In0"
+          "resource": "repo://tests/goal/test_goal_self_target.py",
+          "version": "repo-file-v1:sha256:3361a9cc840994b50129dd0bc57580bd82b63d4e78eb5a3219b2e61f749d65d7"
         }
       ]
     },
@@ -99,10 +99,76 @@
           "version": "repo-file-v1:sha256:69769342399a9091578d1885602993e51309ea0f1fe9fae5678918e906a79395"
         }
       ]
+    },
+    {
+      "id": "claim_8e6d58158ceb4a07a45800c8884b30e2",
+      "statement": "Tests sit in directories that mirror the source: tests/oo, coupling, suppression, design and layers for the packages of those names, tests/core and core_real, tests/goal, tests/doctor, tests/plugin for plugin/ and tests/scripts for scripts/ and install.sh; root-module tests, shared helpers and whole-source checks stay in tests/.",
+      "evidence": [
+        {
+          "resource": "repo://tests/coupling/__init__.py",
+          "version": "repo-file-v1:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "resource": "repo://tests/design/__init__.py",
+          "version": "repo-file-v1:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "resource": "repo://tests/doctor/__init__.py",
+          "version": "repo-file-v1:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "resource": "repo://tests/layers/__init__.py",
+          "version": "repo-file-v1:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "resource": "repo://tests/oo/__init__.py",
+          "version": "repo-file-v1:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "resource": "repo://tests/plugin/__init__.py",
+          "version": "repo-file-v1:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "resource": "repo://tests/scripts/__init__.py",
+          "version": "repo-file-v1:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "resource": "repo://tests/suppression/__init__.py",
+          "version": "repo-file-v1:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "id": "claim_a8ec7ed2754b439e862ee51eb09ea59c",
+      "statement": "make format runs ruff format over src, tests and evals and rewrites files; make lint checks without rewriting.",
+      "evidence": [
+        {
+          "resource": "repo://Makefile#L19-L24",
+          "version": "repo-lines-v1:sha256:93b35343fdb15bea96d29d11001ab04f54cf0c5007c3aea2bc6537bdcb2332f6:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTNkMWU5N2UzOTcyNWQyOTIzYWY5OWU3M2EzZDU5NTI0NWM4NzQ1Mzg4ODc1ZjQxZWY1ZjAxMzFmODQ0YjVkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ1YTU0MjY0MDJlODk1NGU5YWZmNjc5NDgzY2FlYjJiMDFkNjI1Y2M5YmNjMzQ4ZjRiNmIwNzQ3ZjQ3YTEyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyOWYzMDgwN2JlMjZkZjczY2JiNGIyNjdhYTg0NmRlODlmMzFhMTA0ODk2OWQ0Mjk0ZjBmZjU3Y2E0NWExMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTQ3YTIxMDgwNTlkNjg2YjE5MjFlZjZhMzJhOTA1ODIwNDYyZmJkMGI3Y2Q4ODU3MGRlNGNjZmZiNGIyOTU4NCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d45a99492eda44b8b4e3089a0a99cbec",
+      "statement": "tests/plugin/test_layout.py pins each command's allowed-tools, that only setup and update may carry --update, that no prefix could carry --relax or --rebaseline, that each -dev twin is its command plus the editable-install rule and that the improve guide asks the advisor before the ranking; tests/scripts/test_release_plugin.py and test_install.py run the release scripts and install.sh against a throwaway repository and stub commands.",
+      "evidence": [
+        {
+          "resource": "repo://tests/plugin/test_layout.py",
+          "version": "repo-file-v1:sha256:181b10f65f9b0a65f2fdc58655eaca0718aa1d1abfa80bc8ee89b0374f7d626a"
+        },
+        {
+          "resource": "repo://tests/scripts/test_install.py",
+          "version": "repo-file-v1:sha256:03827c2e0572c61f97c3a85a71545fb7f456161561779af05efcbe7d759ade94"
+        },
+        {
+          "resource": "repo://tests/scripts/test_release_plugin.py",
+          "version": "repo-file-v1:sha256:2bf6d9c9711b0520453f0c1ab67d95d96889e83eb949859eaec4ae7f3f00325d"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T12:08:19.722Z"
+    "at": "2026-11-30T14:23:07.111Z"
   }
 }

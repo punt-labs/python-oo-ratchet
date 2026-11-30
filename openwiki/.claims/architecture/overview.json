@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fe4f87824f019268b8faa51f056e2f23cb51b78a8e08720d10dcdc98e11aef35",
+  "pageVersion": "sha256:3be9a75b9c31885c66faa62385fb3e01323a090660cc75b88eb8fe44e9995f93",
   "claims": [
     {
       "id": "claim_a3e286fe379545aba873902ed755e2d1",
@@ -45,18 +45,50 @@
       "statement": "The package declares a fixed four-ring layer table (entry, adapters, application, domain) in pyproject.toml, and only the layers goal target is enforced, with an allowance of 0.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L113-L211",
-          "version": "repo-lines-v1:sha256:10f25f191f251bdd9f1e042746c4e0e0e94576673ee3a1092bbb0dd30ab96006:eyJzZWxlY3RlZExpbmVDb3VudCI6OTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2MzQ3NzdjZjdhYTUzYzNlMWIxZGM2ZmM2OWViZDQ0NjBhMjIwNWFlODZiNWYxYzc5ZTE4Y2FjZDA3NjY4YjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NDE2ZTA5Zjc4YmEzMTZjMDMyNTY4MjEzYjg1NWVlNzU2ZTQxNTY1ZDkxOGYwOTUxOWM4MWZkNjIwZjQwNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyOTdhYTcyNmNjYjNhNGMyMDdiZGMwNTJlMzJlYjFjYmVhZGNlYmY3MjUyYjc0MDBjYTY4NDc1ZTI3YzE1ZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0NjYzNGM3Y2U5MGUxMzJlMThlNmM1MjA1NzIzOWM4MThlMWRkYWIzOGYwZDQxMjdlZTlmMTg5NTk2MmQ5YTIifQ"
+          "resource": "repo://pyproject.toml#L113-L215",
+          "version": "repo-lines-v1:sha256:9bb8da49de9bdf2726835494cfd3ec5c0479735e4ffa9f56dbaa9004b32e13df:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzNjM0Nzc3Y2Y3YWE1M2MzZTFiMWRjNmZjNjllYmQ0NDYwYTIyMDVhZTg2YjVmMWM3OWUxOGNhY2QwNzY2OGI2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmOTQxNmUwOWY3OGJhMzE2YzAzMjU2ODIxM2I4NTVlZTc1NmU0MTU2NWQ5MThmMDk1MTljODFmZDYyMGY0MDYwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwMjk3YWE3MjZjY2IzYTRjMjA3YmRjMDUyZTMyZWIxY2JlYWRjZWJmNzI1MmI3NDAwY2E2ODQ3NWUyN2MxNWZkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3NDY2MzRjN2NlOTBlMTMyZTE4ZTZjNTIwNTcyMzljODE4ZTFkZGFiMzhmMGQ0MTI3ZWU5ZjE4OTU5NjJkOWEyIn0"
         },
         {
-          "resource": "repo://pyproject.toml#L217-L238",
+          "resource": "repo://pyproject.toml#L221-L242",
           "version": "repo-lines-v1:sha256:9bc823294ceabdf1d63410934bf82034283ceb11af9d7d78e5e62af76c7df5c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NTc2NTQ4ZDY4YzU1OWM2NTBkODk5MmMzZWExNTEyZjMwMWE0ZGI3Mjk5OTRkZWZlZWM4NDg0NjU1ODhjZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYzg5MWZjYTM5MDEzZmNmMjk5MzAwYzM1NjIyN2FkMWM2YzliNjIzODgzNzk2OTk5NzI3MWI3NjliMTc4ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczYTcwNmIwZmQyM2ZkMzgwYTUyZjgzY2UxMWMyMjYxNThiNmM1OGRjOGRmMmQzYThjM2Q4ODQzYjk5ZmM2NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b16732f95d544e2ab33ca19883ccc25a",
+      "statement": "The dispatcher looks the first argument up in COMMANDS in src/oo_ratchet/commands.py, which is GATES plus the doctor command; doctor is not a ratchet gate and is the oo_ratchet.doctor.cli main.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/__main__.py",
+          "version": "repo-file-v1:sha256:a512c7e883a46566b0e76388ea66b17f079938c2558fa553900380b8de020d81"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/commands.py",
+          "version": "repo-file-v1:sha256:cfa45894ecf51933e891c975bc07e230b4e8c6f2449cba9122eee3ca75cc93e2"
+        }
+      ]
+    },
+    {
+      "id": "claim_18ce9a8626164c5d8ed292f3b03332bb",
+      "statement": "doctor's Probes check Python, git, uv, Claude Code, the repository's pyproject and goal tables, legacy state files and the advisor key, and a Diagnosis exits 1 only when a required check fails.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/doctor/cli.py",
+          "version": "repo-file-v1:sha256:afb37e03efd810177e06dbcc81f944e7b0cb255a5b723f3772ef5edf754d319d"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/doctor/probes.py",
+          "version": "repo-file-v1:sha256:7aca1e4d5ae4790ac77daa8d86f391bf62183339a94f0b81978a30202df1795a"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/doctor/results.py",
+          "version": "repo-file-v1:sha256:510614d4cf9245353cfbcea21c4d7116e3a267c55c52f8ca2361b204e4f50803"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T10:53:43.594Z"
+    "at": "2026-11-30T14:23:07.111Z"
   }
 }

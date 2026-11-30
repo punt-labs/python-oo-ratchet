@@ -4,7 +4,7 @@ title: "State files, CI and release"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T12:08:19.722Z
+    at: 2026-11-30T14:23:07.111Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -16,13 +16,25 @@ sources:
     resource: repo://docs/REFERENCE.md
   - id: openwiki-source-5b9a638a7ae319876bbe900e
     resource: repo://docs/WORKFLOW.md
+  - id: openwiki-source-03ffc32a0ca502ab67c54b25
+    resource: repo://install.sh
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
+  - id: openwiki-source-c8e5902f87e0ea565d7f3acc
+    resource: repo://scripts/release-plugin.sh
+  - id: openwiki-source-1075601fba7013359b12d81e
+    resource: repo://scripts/restore-dev-plugin.sh
+  - id: openwiki-source-54ed8c00e449d7934a7b76cc
+    resource: repo://src/oo_ratchet/__init__.py
   - id: openwiki-source-7e3c7fed6d8378410b7cbb4e
     resource: repo://src/oo_ratchet/core/adapters/statefiles.py
+  - id: openwiki-source-a32d2a174e00775e0152707b
+    resource: repo://tests/core/test_statefiles.py
+  - id: openwiki-source-97a56f5982ee237460abf935
+    resource: repo://tests/scripts/test_release_plugin.py
   - id: openwiki-source-a10574d46567571139916b8b
     resource: repo://tests/test_state_dir.py
-generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
+generated: { by: "claude-code", at: "2026-11-30T14:23:07.111Z" }
 ---
 
 # State files, CI and release
@@ -52,7 +64,7 @@ Each gate's state class (`OoState`, `MetricState`, `TallyState`, `EdgeState`) ru
 - A symbolic link at `.punt-labs` or `.punt-labs/oo-ratchet` is refused, so the state cannot leave the repository.
 - A check that reads a base commit still holding the legacy names finds the files there (`StateFile.committed_at` reads the new path first, then the legacy name), so the pull request that moves a repository's files passes against its own base.
 
-`tests/test_state_dir.py` drives these rules through the real gates in real git repositories.
+`StateMigration.legacy_files()` lists the legacy root files that still exist and moves nothing; `oo-ratchet doctor` uses it to warn about them. `tests/test_state_dir.py` drives these rules through the real gates in real git repositories.
 
 The OO and coupling baselines are JSON objects keyed by repository-relative POSIX file path. Each row holds exactly that gate's tracked metrics as numbers, with no version, timestamp, cap or justification field. The suppressions baseline holds `total`, `by_category`, `by_file` and `updated_at`, and unlike the other two it is not the comparison source for `--check`: the current tree and the base tree are both scanned with the current counter. The layers baseline holds forbidden import edges and may only shrink.
 
@@ -74,7 +86,7 @@ Writes refuse under `GITHUB_ACTIONS=true` unless `--allow-ci-write` is passed. `
 
 ## `make` targets
 
-`Makefile` wraps every command. `make check` runs `lint`, `type`, `test` and then the gate targets `check-oo`, `check-coupling`, `check-suppressions`, `check-layers`, `check-design` and `check-goal`. The gate targets run over `src/oo_ratchet/` only, not `tests/` or `evals/`. Their base comparison is set through variables: `OO_BASE`, `COUPLING_BASE`, `SUPPRESSION_BASE`, `LAYERS_BASE`, `DESIGN_BASE` (default `--base-ref origin/main`) and `GOAL_BASE`. `check-design` runs `design ... --enforce`, and `check-goal` runs `goal show`. `test` runs `pytest -m ""`, which includes the slow real-git tier, and `type` runs mypy once per design-eval variant, then mypy on `src tests` and pyright on `tests evals`.
+`Makefile` wraps every command. `make format` runs `ruff format` over `src`, `tests` and `evals` and rewrites files; `make lint` checks without rewriting. `make check` runs `lint`, `type`, `test` and then the gate targets `check-oo`, `check-coupling`, `check-suppressions`, `check-layers`, `check-design` and `check-goal`. The gate targets run over `src/oo_ratchet/` only, not `tests/` or `evals/`. Their base comparison is set through variables: `OO_BASE`, `COUPLING_BASE`, `SUPPRESSION_BASE`, `LAYERS_BASE`, `DESIGN_BASE` (default `--base-ref origin/main`) and `GOAL_BASE`. `check-design` runs `design ... --enforce`, and `check-goal` runs `goal show`. `test` runs `pytest -m ""`, which includes the slow real-git tier, and `type` runs mypy once per design-eval variant, then mypy on `src tests` and pyright on `tests evals`.
 
 Without `--base-ref`, `check-oo` and `check-coupling` compare the working tree with the merge base of `origin/main` and `HEAD`, so on a clean `main` they see no touched files and pass trivially.
 
@@ -94,6 +106,8 @@ A release is its own pull request on a `release/vX.Y.Z` branch:
 1. Bump `version` in `pyproject.toml` and the same value in `plugin/.claude-plugin/plugin.json` (a test fails when they differ), and move the `CHANGELOG.md` entries under the new version.
 2. Merge the pull request. CI lets `release/*` and `post-release/*` branches pass the OO gate without a metric improvement.
 3. Push the `vX.Y.Z` tag.
+
+The version also appears in `src/oo_ratchet/__init__.py` (`__version__`), in the `VERSION` line of `install.sh` and in `uv.lock`. The project is a hybrid (a CLI and a plugin), so a release also swaps the plugin: the working tree's manifest is `oo-ratchet-dev`, `scripts/release-plugin.sh` renames it to `oo-ratchet` and removes the `-dev` command files from the tagged commit, and `scripts/restore-dev-plugin.sh` brings them back on `main`. The marketplace installs the plugin from the tag, from an `oo-ratchet` entry in the `claude-plugins` repository whose `ref` and `version` each release updates.
 
 `.github/workflows/release.yml` runs on `v*` tag pushes (and manual dispatch, which must still be on a tag). It has four jobs in order:
 

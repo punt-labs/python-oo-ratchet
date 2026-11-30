@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:37e7b76ff50abc89a757720db1f7afa7758cdd5aa2b05179c4b3e85bd563052c",
+  "pageVersion": "sha256:80c882ce8880ee49cd7147d6c7d6547545cf80b1ff69a806ea1863f65ca0bceb",
   "claims": [
     {
       "id": "claim_faf9caaf12e647e9b1e4870aa9930015",
@@ -86,13 +86,13 @@
         },
         {
           "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
-          "version": "repo-file-v1:sha256:414e4fe06c87dc05257a11fb0a4cbf2419e67b8892a09d9e5e25de630ebdc947"
+          "version": "repo-file-v1:sha256:fc197389931a9679fef3a29d78368e0feb2d138ba8cb60aa5b5ec03dcd21f42e"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T12:08:19.722Z"
+    "at": "2026-11-30T14:23:07.111Z"
   }
 }

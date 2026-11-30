@@ -4,23 +4,39 @@ title: "Quickstart"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T12:08:19.722Z
+    at: 2026-11-30T14:23:07.111Z
 sources:
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
+  - id: openwiki-source-03ffc32a0ca502ab67c54b25
+    resource: repo://install.sh
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
+  - id: openwiki-source-0f6af6c5f732c3798e563653
+    resource: repo://plugin/README.md
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
+  - id: openwiki-source-c8e5902f87e0ea565d7f3acc
+    resource: repo://scripts/release-plugin.sh
+  - id: openwiki-source-65d43ffdd4e676acd85f3b76
+    resource: repo://src/oo_ratchet/commands.py
   - id: openwiki-source-7e3c7fed6d8378410b7cbb4e
     resource: repo://src/oo_ratchet/core/adapters/statefiles.py
+  - id: openwiki-source-3487167776443220762bb37a
+    resource: repo://src/oo_ratchet/doctor/cli.py
   - id: openwiki-source-6c15464dfe5ec0975f581d2d
     resource: repo://src/oo_ratchet/gates.py
   - id: openwiki-source-a0331bf8ace673748c4cfaed
     resource: repo://src/oo_ratchet/oo/thresholds.py
   - id: openwiki-source-fd21b2349f1600604d4e15ce
     resource: repo://src/oo_ratchet/suppression/patterns.py
-generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
+  - id: openwiki-source-4d00baa2e8ea6e14fad7bbaf
+    resource: repo://tests/layers/__init__.py
+  - id: openwiki-source-e7aab793bc197abd47fe742d
+    resource: repo://tests/oo/__init__.py
+  - id: openwiki-source-305249d74f156062a5ddca47
+    resource: repo://tests/plugin/__init__.py
+generated: { by: "claude-code", at: "2026-11-30T14:23:07.111Z" }
 ---
 
 # Quickstart
@@ -31,7 +47,7 @@ This repository also runs its own gates on itself. Source is `src/oo_ratchet/`, 
 
 ## The command
 
-`oo-ratchet <gate> <src> [flags]` dispatches on the first argument. The gate names are `oo`, `coupling`, `suppressions`, `design`, `layers` and `goal`. The entry point is `oo_ratchet.__main__:main`, and the name-to-function table is `GATES` in `src/oo_ratchet/gates.py`. See [Architecture overview](architecture/overview.md) and [Source selection](architecture/source-selection.md).
+`oo-ratchet <gate> <src> [flags]` dispatches on the first argument. The gate names are `oo`, `coupling`, `suppressions`, `design`, `layers` and `goal`. The entry point is `oo_ratchet.__main__:main`, and the name-to-function table is `COMMANDS` in `src/oo_ratchet/commands.py`: the `GATES` of `src/oo_ratchet/gates.py` plus `doctor`. See [Architecture overview](architecture/overview.md) and [Source selection](architecture/source-selection.md).
 
 | Gate | What it does | Page |
 | --- | --- | --- |
@@ -42,7 +58,9 @@ This repository also runs its own gates on itself. Source is `src/oo_ratchet/`, 
 | `design` | Advisory design smells; with `--base-ref REF --enforce` an added finding of a gate-capable rule exits 1. | [The design check](gates/design.md) |
 | `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, with `show`, `summary`, `propose` and `guide`. | [Goal mode](goal/goal-mode.md), [The goal advisor](goal/advisor.md) |
 
-The Claude Code plugin in `plugin/` adds `/oo-ratchet:improve`; see [The plugin and improve command](plugin/improve-command.md).
+`oo-ratchet doctor [--json]` is not a gate: it checks the installation (Python, git, `uv`, Claude Code, the repository's configuration and the advisor key) and exits 1 when a required check fails.
+
+The Claude Code plugin in `plugin/` adds eight slash commands, `/oo-ratchet:setup`, `check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`; `install.sh` installs the CLI and the plugin. See [The plugin and improve command](plugin/improve-command.md).
 
 ## Make targets
 
@@ -51,6 +69,7 @@ Always use `make` targets; Python 3.13+ is managed by `uv` (`uv sync` installs).
 ```text
 make check            # lint type test check-oo check-coupling check-suppressions
                       # check-layers check-design check-goal
+make format           # ruff format (rewrites files)
 make lint             # ruff check + ruff format --check (src tests evals)
 make type             # mypy --strict on src+tests, pyright on tests+evals,
                       # plus a separate mypy run per evals/design/*/{bad,good}
@@ -80,13 +99,13 @@ After editing source, run `make update-oo` and `make update-coupling` with the s
 ## Where things live
 
 - `.punt-labs/oo-ratchet/`: the committed baselines and audit logs of the `oo`, `coupling`, `suppressions` and `layers` gates, never the project root. A gate run moves legacy root files (`.oo-baseline.json` and the rest) here by itself.
-- `src/oo_ratchet/<gate>/`: one subpackage per gate (`oo`, `coupling`, `suppression`, `design`, `layers`, `goal`).
+- `src/oo_ratchet/<gate>/`: one subpackage per gate (`oo`, `coupling`, `suppression`, `design`, `layers`, `goal`), and `src/oo_ratchet/doctor/` for `doctor`.
 - `src/oo_ratchet/core/{domain,application,adapters}/`: the shared core built as rings.
 - `src/oo_ratchet/source_set.py`, `sources.py`, `source_history.py`, `source_archive.py`: how source is selected and reproduced at a base commit.
 - `docs/REFERENCE.md`, `docs/LAYERS.md`, `docs/DESIGN.md`, `docs/CONFIGURING.md`: the specifications and the user setup guide. `docs/WORKFLOW.md` is how work moves in this repository.
 - `evals/design/`: seeded bad and good packages for the design scanner.
-- `tests/`: the test suite, including `tests/goal/` for goal mode and `tests/core_real/` for golden equivalence tests.
-- `plugin/`: the Claude Code plugin.
+- `tests/`: the test suite, in directories that mirror the source (`tests/oo/`, `tests/coupling/`, `tests/suppression/`, `tests/design/`, `tests/layers/`, `tests/goal/`, `tests/doctor/`, `tests/plugin/`, `tests/scripts/`, and `tests/core_real/` for golden equivalence tests); root-module tests and shared helpers stay in `tests/`.
+- `plugin/`: the Claude Code plugin (eight commands and their `-dev` twins). `scripts/` holds the release and restore scripts, and `install.sh` installs the CLI and plugin.
 
 ## Wiki pages
 

@@ -4,7 +4,7 @@ title: "The layers gate"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T12:08:19.722Z
+    at: 2026-11-30T14:23:07.111Z
 sources:
   - id: openwiki-source-b2fb5b7292706f1f79a76a0f
     resource: repo://docs/LAYERS.md

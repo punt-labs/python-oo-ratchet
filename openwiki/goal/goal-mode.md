@@ -4,7 +4,7 @@ title: "Goal mode"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T10:53:43.594Z
+    at: 2026-11-30T14:23:07.111Z
 sources:
   - id: openwiki-source-9658f49f53a0cacb18b5913e
     resource: repo://src/oo_ratchet/core/application/goalguard.py
@@ -22,7 +22,11 @@ sources:
     resource: repo://src/oo_ratchet/goal/improve.md
   - id: openwiki-source-d0d813f1a7babede573222d5
     resource: repo://src/oo_ratchet/goal/summaryrun.py
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+  - id: openwiki-source-9cf4a4de924a947766541eee
+    resource: repo://tests/goal/test_goal_self_target.py
+  - id: openwiki-source-73fa7a20bfec3bb21e342f5f
+    resource: repo://tests/plugin/test_layout.py
+generated: { by: "claude-code", at: "2026-11-30T14:23:07.111Z" }
 ---
 
 # Goal mode
@@ -57,7 +61,7 @@ Each check table is a `Target` with an `allow` count (an integer of 0 or more, d
 - A `rules` list may name which rules each counts; unknown rules, an empty list, a rule in both tables, and advisory rules in an enforced `design` are all errors.
 - When a `layers` target is declared, it counts `layer-import`, `domain-io` and `unlayered-module`, so `design` leaves those out.
 
-This repository declares a table for every check: `layers` is enforced with 0 allowed, and the rest advise with allowances measured on 2026-11-29. `tests/test_goal_self_target.py` pins the `layers` allowance at 0 and `layers` as the only enforced target.
+This repository declares a table for every check: `layers` is enforced with 0 allowed, and the rest advise with allowances measured on 2026-11-29. `tests/goal/test_goal_self_target.py` pins the `layers` allowance at 0 and `layers` as the only enforced target.
 
 ## Gaps, tiers and causes
 
@@ -84,9 +88,9 @@ An agent that cannot reach its target could edit the target. `goal show --base-r
 `goal guide` prints the packaged `improve.md` (`goal/improve.md`), the instructions an agent follows. In outline:
 
 - Check for a clean tree and record the starting commit with `git rev-parse HEAD`.
-- Each round runs `oo-ratchet goal show SOURCE_DIR --next 3`, takes the first fix, makes only that change, runs the repository's checks and measures again.
+- Each round first runs `oo-ratchet goal propose SOURCE_DIR`, the advisor, and takes the first step of its plan; typing the improve command is the consent to that call. If the advisor exits 2 (no key, switched off, or a setting refused) or exits 1 (no usable plan), the round runs `oo-ratchet goal show SOURCE_DIR --next 3` and takes the first fix instead. Either way it says in one line which of the two chose the cause. The plan's "Predicted impact on the score" is a guess and is never proved before the work. The round then makes only that change, runs the repository's checks and measures again.
 - Keep the change only if the selected cause cleared (or it is a trade), the first level whose count changed went down, the gaps added at lower levels do not exceed the trade cap, and the repository's checks pass. Otherwise revert and try another way; after three failed tries on one cause, stop and ask a person.
-- Never edit the goal tables, a baseline or an audit file to reach the target, never add a suppression comment to hide a finding, and never open a pull request during the session.
+- Never edit the goal tables, a baseline or an audit file to reach the target, never add a suppression comment to hide a finding, and never open a pull request during the session. The advisor only plans: a step that would break one of these rules is skipped and the next ranked fix is used.
 - Exit 1 from `goal show` means an enforce target is not yet met and is not a failure; only exit 2 means no answer.
 - When it stops, it replies with why it stopped (target met, rounds used up, or a person is needed), a table of kept rounds with the counts by level after each (which `goal summary SOURCE_DIR --since START` prints from git), the reverted rounds and why, the net change, and each trade made.
 

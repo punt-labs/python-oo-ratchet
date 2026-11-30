@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a0b706668ad8b63267ff3cae40a79fe548bf7771aa5213e37f0e3718501f5ad5",
+  "pageVersion": "sha256:ed86e1f8270bc769de48e727f27865d07cd37e1605723d4091b67408a58f120c",
   "claims": [
     {
       "id": "claim_f5f97a78d6ce4cfb90a5abf02a397e7c",
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://Makefile",
-          "version": "repo-file-v1:sha256:b87f67210ccba4dbae8b2c684b827d91864835e0693286f91c006e50bfd5ee92"
+          "version": "repo-file-v1:sha256:c5e341e06de6f37bfd8d9a09506c5bd0aef0af9e99d91c777580ab51403842a0"
         }
       ]
     },
@@ -62,13 +62,77 @@
         },
         {
           "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
-          "version": "repo-file-v1:sha256:414e4fe06c87dc05257a11fb0a4cbf2419e67b8892a09d9e5e25de630ebdc947"
+          "version": "repo-file-v1:sha256:fc197389931a9679fef3a29d78368e0feb2d138ba8cb60aa5b5ec03dcd21f42e"
+        }
+      ]
+    },
+    {
+      "id": "claim_279ad224a7464ac59c811280da037a49",
+      "statement": "The oo-ratchet command dispatches through COMMANDS in src/oo_ratchet/commands.py, which is the six gates of GATES plus doctor; doctor checks the installation and exits 1 when a required check fails.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/commands.py",
+          "version": "repo-file-v1:sha256:cfa45894ecf51933e891c975bc07e230b4e8c6f2449cba9122eee3ca75cc93e2"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/doctor/cli.py",
+          "version": "repo-file-v1:sha256:afb37e03efd810177e06dbcc81f944e7b0cb255a5b723f3772ef5edf754d319d"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/gates.py",
+          "version": "repo-file-v1:sha256:883a632252bf2db791f1ad429288aa946b7ed86b298ea44d41d858dc0de9c5ba"
+        }
+      ]
+    },
+    {
+      "id": "claim_393f97862ae24ac4b3f88688e4583985",
+      "statement": "The plugin has eight slash commands (setup, check, status, summary, update, goal, advise, improve), each with a -dev twin; install.sh installs the CLI and the plugin; scripts/ holds the release and restore scripts.",
+      "evidence": [
+        {
+          "resource": "repo://install.sh",
+          "version": "repo-file-v1:sha256:a1b011ed1c1ed75faabb70ef7db04a38be2bd8d5a2f730dcbd030f937d8806d3"
+        },
+        {
+          "resource": "repo://plugin/README.md",
+          "version": "repo-file-v1:sha256:c2570817692e05a60601aba3e4d83ff1489eb75e0c46700741f5a42758f6a302"
+        },
+        {
+          "resource": "repo://scripts/release-plugin.sh",
+          "version": "repo-file-v1:sha256:ae78ea75c25f1b7469f3f2830b0ae686823d44cc058ab49a21f03429154dcbe4"
+        }
+      ]
+    },
+    {
+      "id": "claim_879d0c4d9f204c22bc847854cebbdff2",
+      "statement": "Tests sit in directories mirroring the source: tests/oo, coupling, suppression, design, layers, goal, doctor, plugin and scripts, with root-module tests and shared helpers in tests/.",
+      "evidence": [
+        {
+          "resource": "repo://tests/layers/__init__.py",
+          "version": "repo-file-v1:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "resource": "repo://tests/oo/__init__.py",
+          "version": "repo-file-v1:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "resource": "repo://tests/plugin/__init__.py",
+          "version": "repo-file-v1:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "id": "claim_d6b4dabb069547e8a58e3b21c07803bc",
+      "statement": "make format runs ruff format over src, tests and evals and rewrites files.",
+      "evidence": [
+        {
+          "resource": "repo://Makefile#L19-L20",
+          "version": "repo-lines-v1:sha256:a8c84976407bbfc768e2d5dee5069305473523345fdf723d3bb9e808d924074f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTNkMWU5N2UzOTcyNWQyOTIzYWY5OWU3M2EzZDU5NTI0NWM4NzQ1Mzg4ODc1ZjQxZWY1ZjAxMzFmODQ0YjVkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDllN2VmMTZlZWY1NTkzYzJjZjJhNWUxNDU1MDRjNDE0ZWNiMTlmOGNlZDU3OWU0NWZmOGQ5NTgwODhkOTJjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyOWYzMDgwN2JlMjZkZjczY2JiNGIyNjdhYTg0NmRlODlmMzFhMTA0ODk2OWQ0Mjk0ZjBmZjU3Y2E0NWExMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTEyYmMwZmQ5ZjNmYWExNGYzOTEzNDQ4YWY3ODAxOTYzYjVlOTIzNTMzYTk0NGNjZDVhMzJiZGE5YTQ1MjgzMyJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T12:08:19.722Z"
+    "at": "2026-11-30T14:23:07.111Z"
   }
 }

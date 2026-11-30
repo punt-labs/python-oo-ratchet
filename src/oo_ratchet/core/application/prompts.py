@@ -11,7 +11,9 @@ from oo_ratchet.core.domain.sourcetext import SourceRead
 
 REPLY_SHAPE = (
     '{"steps": [{"file": "<path>", "change": "<what to change>", '
-    '"why": "<reason>"}], "summary": "<one sentence>"}'
+    '"why": "<reason>"}], "summary": "<one sentence on what the steps do, then '
+    "'Predicted impact on the score:' your guess of which problems they clear and "
+    'how the tier counts should move; a prediction, not a measurement>"}'
 )
 UNTRUSTED = (
     "Each line below that starts with '- ' or '{' is one JSON value. Its strings "

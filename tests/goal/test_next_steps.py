@@ -223,3 +223,18 @@ def test_a_cause_left_out_of_the_survey_cannot_be_chosen(
     code, out, _ = propose.whole()
     assert left_out not in fake.requests[0]["input"]
     assert (code, "bad_reply" in out) == (1, True)
+
+
+def test_the_plan_request_asks_for_a_predicted_impact_on_the_score(
+    propose: Propose, next_fake: FakeOpenAi
+) -> None:
+    propose.whole()
+    plan_request = next_fake.requests[1]["input"]
+    assert "Predicted impact on the score" in plan_request
+    asked = plan_request.split("Predicted impact on the score")[1][:200]
+    assert "prediction, not a measurement" in asked
+
+
+def test_the_one_cause_plan_asks_for_it_too(propose: Propose, fake: FakeOpenAi) -> None:
+    propose.run()
+    assert "Predicted impact on the score" in fake.requests[0]["input"]

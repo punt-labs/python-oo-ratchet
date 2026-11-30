@@ -2,27 +2,21 @@
 
 from __future__ import annotations
 
-import os
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.goalconfig import GoalConfig
-from oo_ratchet.core.adapters.goalfixes import FixRequest
 from oo_ratchet.core.adapters.goalpost import GoalPost
 from oo_ratchet.core.adapters.planview import PlanView, PreviewView
 from oo_ratchet.core.adapters.proposalsession import ProposalSession
-from oo_ratchet.core.application.goalplanner import DefaultPlanner
 from oo_ratchet.core.application.proposals import Proposal
-from oo_ratchet.core.domain.remedies import Remedies
 
+from .causestep import CauseStep
 from .failures import GoalInputError
 from .measured import require_directories, standings_of
+from .scanmodules import scanned_modules
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
-    from oo_ratchet.core.application.goalplanner import Step
     from oo_ratchet.core.application.proposalports import ProposalSink
-    from oo_ratchet.core.domain.standings import Standings
     from oo_ratchet.source_set import SourceSelection
 
 
@@ -35,7 +29,7 @@ class ProposeFlow:
     """
 
     _selection: SourceSelection
-    _cause: str | None
+    _cause: str
     _dry_run: bool
     _json: bool
     _sink: ProposalSink | None
@@ -43,7 +37,7 @@ class ProposeFlow:
     def __new__(
         cls,
         selection: SourceSelection,
-        cause: str | None,
+        cause: str,
         *,
         dry_run: bool,
         as_json: bool,
@@ -73,12 +67,12 @@ class ProposeFlow:
         root = pyproject.absolute().parent
         session = ProposalSession(
             GoalConfig(pyproject).llm(),
-            self._modules(selection, root),
+            scanned_modules(selection, root),
             {m: r for s in standings.each for m, r in s.rings.items()},
             root,
         )
         session.permit()
-        step = self._step(standings)
+        step = CauseStep(selection, standings).of(self._cause)
         if step is None:
             return self._shown(PlanView(self._cause, Proposal("nothing-to-propose")))
         if self._dry_run:
@@ -92,30 +86,3 @@ class ProposeFlow:
     def _shown(self, view: PlanView | PreviewView) -> tuple[list[str], int]:
         """Return ``view`` as one JSON object under ``--json``, else as text; exit 0."""
         return ([view.json_text()] if self._json else view.lines()), 0
-
-    @staticmethod
-    def _modules(selection: SourceSelection, root: Path) -> dict[str, list[str]]:
-        """Map each scanned module's key, bare and package-qualified, to its path.
-
-        The layers gauge names a module ``app.kernel`` while the design gauge
-        names it ``kernel``, so both spellings point at the file.
-        """
-        prefix = selection.package_name
-        modules: dict[str, list[str]] = {}
-        for path in selection.files():
-            relative = os.path.relpath(path.absolute(), root)
-            if relative.startswith(".."):
-                continue
-            key = selection.key_for(path)
-            qualified = prefix if key == "__init__" else f"{prefix}.{key}"
-            for name in (key, qualified):
-                modules.setdefault(name, []).append(relative)
-        return modules
-
-    def _step(self, standings: Standings) -> Step | None:
-        source = FixRequest.arguments(self._selection.roots, self._selection.namespace)
-        planner = DefaultPlanner(Remedies(source=source))
-        if self._cause is not None:
-            return planner.step(standings, self._cause)
-        steps = planner.steps(standings)
-        return steps[0] if steps else None

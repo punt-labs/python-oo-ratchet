@@ -281,7 +281,21 @@ takes no arguments.
 
 `goal propose SRC [--cause ID] [--json] [--dry-run-prompt]` is the only command
 that can send source to a model. It needs the key variable and the verb itself;
-there is no repository switch to turn it on. All settings are optional, in
+there is no repository switch to turn it on.
+
+With no `--cause`, the model chooses the next step. Two requests are made. The
+first carries every finding (each cause with its tier, size, modules and
+problem, including causes within a check's allowance), the allowance and mode of
+each check and each module's ring, and asks which step, or at most three steps,
+comes next, working from the large structure down to the details. It carries no
+source. The reply names the causes each step clears and files to read first; a
+cause that was not offered is refused and a file path that is not a plain
+relative path is dropped. The second request carries the source of the modules
+involved and asks for the plan of those steps. The plan is not comprehensive: the
+agent makes the change, the gauges measure it, and the next run asks again. When
+the findings do not fit in `max-prompt-bytes`, the least important causes are left
+out and the count is stated. `--dry-run-prompt` prints the first request. With
+`--cause ID`, one request plans that cause. All settings are optional, in
 `[tool.oo-ratchet.goal.llm]`:
 
 | Key | Default | Meaning |

@@ -44,6 +44,17 @@ class Cause:
         """Return how many distinct modules the cause touches."""
         return len({g.module for g in self.gaps})
 
+    def facts(self) -> dict[str, str]:
+        """Return what a prompt says about the cause: id, tier, size, where, what."""
+        first = self.gaps[0]
+        return {
+            "id": self.id,
+            "tier": str(self.tier),
+            "clears": str(self.clears),
+            "modules": ", ".join(sorted({g.module for g in self.gaps})),
+            "problem": f"{first.rule}: {first.detail}",
+        }
+
 
 @dataclass(frozen=True, slots=True)
 class Causes:

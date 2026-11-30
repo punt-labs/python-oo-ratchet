@@ -216,6 +216,20 @@
     "max_lcom": 0.582,
     "avg_lcom": 0.582
   },
+  "src/oo_ratchet/core/adapters/nextstepsession.py": {
+    "efferent_coupling": 6.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.2,
+    "avg_lcom": 0.2
+  },
+  "src/oo_ratchet/core/adapters/nextview.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
   "src/oo_ratchet/core/adapters/nullisting.py": {
     "efferent_coupling": 1.0,
     "public_names": 1.0,
@@ -290,8 +304,8 @@
     "efferent_coupling": 7.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.333,
-    "avg_lcom": 0.333
+    "max_lcom": 0.25,
+    "avg_lcom": 0.25
   },
   "src/oo_ratchet/core/adapters/pyprojectconfig.py": {
     "efferent_coupling": 1.0,
@@ -489,6 +503,13 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
+  "src/oo_ratchet/core/application/nextsteps.py": {
+    "efferent_coupling": 6.0,
+    "public_names": 3.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.333,
+    "avg_lcom": 0.333
+  },
   "src/oo_ratchet/core/application/oowaive.py": {
     "efferent_coupling": 2.0,
     "public_names": 1.0,
@@ -506,6 +527,13 @@
   "src/oo_ratchet/core/application/pathtargets.py": {
     "efferent_coupling": 1.0,
     "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/oo_ratchet/core/application/planreply.py": {
+    "efferent_coupling": 2.0,
+    "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -569,6 +597,13 @@
   "src/oo_ratchet/core/application/summaryports.py": {
     "efferent_coupling": 0.0,
     "public_names": 3.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/oo_ratchet/core/application/surveyprompt.py": {
+    "efferent_coupling": 1.0,
+    "public_names": 4.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -1357,6 +1392,13 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
+  "src/oo_ratchet/goal/causestep.py": {
+    "efferent_coupling": 3.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
   "src/oo_ratchet/goal/cli.py": {
     "efferent_coupling": 8.0,
     "public_names": 6.0,
@@ -1367,6 +1409,13 @@
   "src/oo_ratchet/goal/failures.py": {
     "efferent_coupling": 4.0,
     "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/oo_ratchet/goal/flows.py": {
+    "efferent_coupling": 2.0,
+    "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -1399,16 +1448,30 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
-  "src/oo_ratchet/goal/proposeflow.py": {
+  "src/oo_ratchet/goal/nextflow.py": {
     "efferent_coupling": 10.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.167,
-    "avg_lcom": 0.167
+    "max_lcom": 0.5,
+    "avg_lcom": 0.5
+  },
+  "src/oo_ratchet/goal/proposeflow.py": {
+    "efferent_coupling": 9.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/oo_ratchet/goal/proposerun.py": {
     "efferent_coupling": 5.0,
     "public_names": 2.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/oo_ratchet/goal/scanmodules.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0

@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.domain.modelerror import ModelError
-from oo_ratchet.core.domain.plans import Plan, PlanRefusedError, PlanStep
+from oo_ratchet.core.domain.plans import Plan, PlanRefusedError
 
+from .planreply import read_plan
 from .prompts import Prompt
 
 if TYPE_CHECKING:
@@ -92,10 +91,7 @@ class ModelPlanner:
         if prompt.size > self._limit:
             msg = f"prompt is {prompt.size} bytes, over the limit of {self._limit}"
             raise PlanRefusedError(msg)
-        reply = self._model.complete(prompt.text)
-        if len(reply.encode("utf-8", "surrogatepass")) > self._max_reply:
-            raise ModelError("reply_too_large")
-        return self._parse(reply)
+        return read_plan(self._model.complete(prompt.text), self._max_reply)
 
     @staticmethod
     def _paths(module: str) -> list[str]:
@@ -104,52 +100,3 @@ class ModelPlanner:
             return [module]
         base = module.replace(".", "/")
         return [f"{base}.py", f"{base}/__init__.py"]
-
-    @classmethod
-    def _parse(cls, reply: str) -> Plan:
-        """Return the plan in ``reply``, a JSON object of ``steps`` and ``summary``.
-
-        Strict and fail-closed: any other shape (a missing or extra key, at the
-        top or in a step), NaN or Infinity, or nesting too deep to parse is a
-        ModelError. The limits on the plan itself (step count, empty or
-        duplicate steps, paths) are ``PlanLimits``.
-        """
-        try:
-            data = json.loads(
-                reply,
-                parse_constant=cls._refuse_constant,
-                object_pairs_hook=cls._unique,
-            )
-        except (ValueError, RecursionError):
-            raise ModelError("bad_reply") from None
-        if not isinstance(data, dict) or set(data) != {"steps", "summary"}:
-            raise ModelError("bad_reply")
-        if not isinstance(data["summary"], str):
-            raise ModelError("bad_reply")
-        steps = data["steps"]
-        if not isinstance(steps, list):
-            raise ModelError("bad_reply")
-        return Plan(tuple(cls._step(s) for s in steps), data["summary"])
-
-    @staticmethod
-    def _refuse_constant(name: str) -> None:
-        raise ValueError(name)
-
-    @staticmethod
-    def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-        """Return the object, refusing a repeated key (the decoder keeps the last)."""
-        found = dict(pairs)
-        if len(found) != len(pairs):
-            raise ValueError("repeated key")
-        return found
-
-    @staticmethod
-    def _step(raw: Any) -> PlanStep:
-        keys = ("file", "change", "why")
-        if (
-            not isinstance(raw, Mapping)
-            or set(raw) != set(keys)
-            or not all(isinstance(raw[k], str) for k in keys)
-        ):
-            raise ModelError("bad_reply")
-        return PlanStep(raw["file"], raw["change"], raw["why"])

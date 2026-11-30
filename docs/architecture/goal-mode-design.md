@@ -114,8 +114,12 @@ Rulings that bind this design:
   stub per repository, an MCP tool, text written into `CLAUDE.md` (forbidden by
   `tool-enable-disable.md` 2.1). Cost to reverse: low.
 - R26. The model never ranks. Ranking is deterministic and model-free, and the
-  advisor only proposes a plan for the cause the ranking picked. The `Planner`
-  Protocol would allow otherwise later, at the price of golden tests.
+  advisor only proposes a plan. With `--cause` it plans the named cause. With no
+  cause it is given every finding, including those within an allowance, and
+  chooses the next step or few steps itself, large structure first, then plans
+  them with the source of the modules involved open; it never returns a plan for
+  the whole codebase (greedy, one move at a time, measured after each). The
+  deterministic ranking still decides what `goal show` lists.
 - R27. The plan has the form of an ordered list of steps (file, change, reason)
   as JSON. The tool prints it as a numbered list, writes no files and never
   commits, and `--propose` needs no clean work tree. Rejected: a model-written
@@ -206,7 +210,7 @@ and Design 8 give the details.
 | Agent | A language-model coding assistant, such as Claude Code, that edits the code and runs the tool. |
 | Trade | A change that removes a higher-level gap and adds some lower-level gaps. |
 | Trade cap | The most new lower-level gaps one round may add and still be kept. Config key `trade-cap`, default 5. |
-| Advisor | The optional language model the tool asks for a step-by-step plan for one cause (Design 8). It plans; it does not write code. |
+| Advisor | The optional language model the tool asks what to do next: given every finding it picks the next step or few steps and plans them (Design 8). It plans; it does not write code. |
 | Plan | An ordered list of steps (file, change, reason) a model proposes for one cause. The tool prints it; the agent carries it out. |
 | Scratch tree | A throwaway checkout of one commit, used by `goal summary` to measure past rounds. Nothing in it reaches the real work tree. |
 | Ring | One of the four layers `entry`, `adapters`, `application`, `domain` (`docs/LAYERS.md`). |

@@ -38,3 +38,9 @@ pre-approved.
 
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.
+
+This is the dev command: it must exercise the working tree, so the
+`oo-ratchet` on the PATH has to be an editable install of this checkout. If it
+is not, or `oo-ratchet goal guide` reports an older CLI than the working tree,
+tell the person to run `uv tool install --editable .` from the repository root
+and stop.

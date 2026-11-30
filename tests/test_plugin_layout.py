@@ -129,11 +129,16 @@ def test_the_dev_twin_is_the_improve_command_marked_as_dev() -> None:
     """The working tree is the dev namespace; the twin runs the installed binary.
 
     The release script removes every `*-dev.md` from the tagged commit, so the
-    marketplace plugin carries only `improve.md`.
+    marketplace plugin carries only `improve.md`. The twin may use the binary
+    name only because the dev install is editable (punt-kit plugins.md), so its
+    body is the improve body plus the rule that says so.
     """
     dev_fields, dev_body = _split_command(COMMANDS / "improve-dev.md")
     fields, body = _split_command(IMPROVE)
-    assert dev_body == body
+    assert dev_body.startswith(body)
+    rule = dev_body[len(body) :]
+    assert "editable install of this checkout" in rule
+    assert "uv tool install --editable ." in rule
     assert dev_fields["description"] == f"[dev] {fields['description']}"
     assert {k: v for k, v in dev_fields.items() if k != "description"} == {
         k: v for k, v in fields.items() if k != "description"

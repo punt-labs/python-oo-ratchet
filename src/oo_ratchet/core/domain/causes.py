@@ -63,6 +63,13 @@ class Cause:
         more = len(self.gaps) - len(shown)
         return " | ".join(shown) + (f" | (+{more} more)" if more else "")
 
+    def rank_key(self, *, enforced: bool) -> tuple[bool, int, int, int, str]:
+        """Return the sort key: enforced, tier, most cleared, fewest modules, id.
+
+        ``enforced`` is whether the cause's check is enforced.
+        """
+        return (not enforced, self.tier, -self.clears, self.modules, self.id)
+
 
 @dataclass(frozen=True, slots=True)
 class Causes:
@@ -88,6 +95,17 @@ class Causes:
     RULES: ClassVar[frozenset[str]] = frozenset(str(r) for r in Rules)
     RAW_PERCENT: ClassVar[re.Pattern[str]] = re.compile(r"%(?!25|3A)")
     CLUMP: ClassVar[re.Pattern[str]] = re.compile(r"[0-9a-f]{8}")
+    #: The id prefix of each layers rule whose cause is named for one module.
+    LAYER_PREFIXES: ClassVar[dict[str, str]] = {
+        "io-edge": "io",
+        "unmatched-layer": "layer",
+        "unassigned-module": "unassigned",
+        "unresolvable-import": "unassigned",
+    }
+    #: The layers rules whose cause is named for the module's package.
+    PACKAGE_RULES: ClassVar[frozenset[str]] = frozenset(
+        ("unassigned-module", "unresolvable-import")
+    )
 
     @staticmethod
     def escape(part: str) -> str:
@@ -170,14 +188,13 @@ class Causes:
         if gap.rule == "layer-edge":
             ring, target = self._ring(module), self.escape(gap.symbol)
             return f"edge:{self.escape(ring)}:{target}"
-        if gap.rule == "io-edge":
-            return f"io:{self.escape(module)}"
-        if gap.rule == "unmatched-layer":
-            return f"layer:{self.escape(module)}"
-        if gap.rule in ("unassigned-module", "unresolvable-import"):
-            return f"unassigned:{self.escape(module.rpartition('.')[0] or module)}"
-        msg = f"no cause is defined for the layers rule {gap.rule!r}"
-        raise GoalConfigError(msg)
+        prefix = self.LAYER_PREFIXES.get(gap.rule)
+        if prefix is None:
+            msg = f"no cause is defined for the layers rule {gap.rule!r}"
+            raise GoalConfigError(msg)
+        if gap.rule in self.PACKAGE_RULES:
+            module = module.rpartition(".")[0] or module
+        return f"{prefix}:{self.escape(module)}"
 
     def _ring(self, module: str) -> str:
         if module not in self.rings:

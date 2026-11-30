@@ -29,9 +29,9 @@ class Mode(Enum):
     @property
     def advises(self) -> bool:
         """Return whether a measured failure is reported but does not fail the run."""
-        return self is Mode.ADVISE
+        return self.value == Mode.ADVISE.value
 
     @property
     def enforces(self) -> bool:
         """Return whether a failing verdict fails the run."""
-        return self is Mode.ENFORCE
+        return self.value == Mode.ENFORCE.value

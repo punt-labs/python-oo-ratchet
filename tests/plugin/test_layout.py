@@ -215,6 +215,11 @@ def test_every_command_file_is_a_command_or_its_dev_twin() -> None:
     assert [p.name for p in sorted(COMMANDS.iterdir())] == sorted(expected)
 
 
+def _to_dev(body: str) -> str:
+    """A production body as its twin writes it: follow-ups name the dev commands."""
+    return re.sub(r"/oo-ratchet:([a-z]+)", r"/oo-ratchet-dev:\1-dev", body)
+
+
 @DEV_ONLY
 @pytest.mark.parametrize("name", NAMES)
 def test_the_dev_twin_is_the_command_marked_as_dev(name: str) -> None:
@@ -223,14 +228,20 @@ def test_the_dev_twin_is_the_command_marked_as_dev(name: str) -> None:
     The release script removes every `*-dev.md` from the tagged commit, so the
     marketplace plugin carries only the production commands. The twin may use the
     binary name only because the dev install is editable (punt-kit plugins.md),
-    so its body is the production body plus the rule that says so.
+    so its body is the production body, with every follow-up command renamed into
+    the dev namespace, plus the rule that checks the install.
     """
     dev_fields, dev_body = _split_command(COMMANDS / f"{name}-dev.md")
     fields, body = _split_command(COMMANDS / f"{name}.md")
-    assert dev_body.startswith(body)
-    rule = dev_body[len(body) :]
-    assert "editable install of this checkout" in rule
+    expected = _to_dev(body)
+    assert dev_body.startswith(expected)
+    assert "/oo-ratchet:" not in dev_body
+    rule = " ".join(dev_body[len(expected) :].split())
+    assert "run `oo-ratchet doctor`" in rule
+    assert "read its `install` line" in rule
+    assert "editable install of" in rule
     assert "uv tool install --editable ." in rule
+    assert "a release prints the same guide" in rule
     assert dev_fields["description"] == f"[dev] {fields['description']}"
     assert {k: v for k, v in dev_fields.items() if k != "description"} == {
         k: v for k, v in fields.items() if k != "description"
@@ -505,6 +516,44 @@ def test_each_command_body_says_what_it_does(name: str) -> None:
     _, body = _split_command(COMMANDS / f"{name}.md")
     for text in REQUIRED_TEXT[name]:
         assert text in body, f"{name}: {text!r}"
+
+
+def _text(name: str) -> str:
+    """A production command's body with its line wrapping flattened."""
+    _, body = _split_command(COMMANDS / f"{name}.md")
+    return " ".join(body.split())
+
+
+def test_setup_never_gives_an_unclassified_module_a_ring() -> None:
+    text = _text("setup")
+    assert "joins `domain`" not in text
+    assert "stays unassigned" in text
+    assert "an IO-free module can belong to any ring" in text
+
+
+def test_setup_does_not_call_unresolved_layers_a_met_goal() -> None:
+    text = _text("setup")
+    assert "gap to resolve, not an allowance" in text
+    assert "setup is not complete" in text
+    assert "confirm that every check is met" not in text
+
+
+def test_check_waives_the_must_improve_rule_only_where_ci_does() -> None:
+    text = _text("check")
+    assert "git rev-parse --abbrev-ref HEAD" in text
+    assert "`release/*` or `post-release/*`" in text
+    assert "add `--allow-no-improvement` to the `oo` gate" in text
+    assert "on any other branch run it without the flag" in text
+    assert "If it prints `HEAD`, the checkout is detached" in text
+    assert "ask the person which branch is being checked" in text
+
+
+def test_improve_resolves_the_source_directory_the_guide_names() -> None:
+    fields, body = _split_command(IMPROVE)
+    assert "[SRC]" in fields["argument-hint"]
+    flat = " ".join(body.split())
+    assert "replaces `SOURCE_DIR` everywhere in the guide" in flat
+    assert "If neither names one, ask the person" in flat
 
 
 @pytest.mark.parametrize("name", ["setup", "update"])

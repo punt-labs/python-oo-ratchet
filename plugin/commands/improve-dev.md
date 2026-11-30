@@ -1,6 +1,6 @@
 ---
 description: "[dev] Improve the package toward its oo-ratchet goal, one fix per round"
-argument-hint: "[--rounds N]"
+argument-hint: "[SRC] [--rounds N]"
 allowed-tools: Bash(oo-ratchet goal:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git restore --:*), Bash(make check), Bash(make lint), Bash(make test), Bash(make type), Read, Edit, Write, Glob, Grep
 ---
 <!-- markdownlint-disable MD041 -->
@@ -13,6 +13,12 @@ Arguments: $ARGUMENTS
 ends in one commit. If `--rounds` is missing, is not a whole number, or is less
 than 1, ask the person how many rounds (a positive whole number) before doing
 anything else.
+
+`SRC` is the package directory, for example `src/shop/`; it replaces
+`SOURCE_DIR` everywhere in the guide. If the arguments name no source directory,
+use the one the repository already names: the roots and namespace under
+`[tool.oo-ratchet]` in `pyproject.toml`, or the directory its `Makefile` passes
+to `oo-ratchet`. If neither names one, ask the person.
 
 ## Task
 
@@ -39,8 +45,10 @@ pre-approved.
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.
 
-This is the dev command: it must exercise the working tree, so the
-`oo-ratchet` on the PATH has to be an editable install of this checkout. If it
-is not, or `oo-ratchet goal guide` reports an older CLI than the working tree,
-tell the person to run `uv tool install --editable .` from the repository root
-and stop.
+This is the dev command: it must exercise the working tree. Before anything
+else, run `oo-ratchet doctor` (the person approves it when prompted) and read
+its `install` line. It must say `editable install of` followed by this
+repository's root. If it says `not editable`, or names another directory, tell
+the person to run `uv tool install --editable .` from the repository root and
+stop. Do not take `oo-ratchet goal guide` as proof of the install: a release
+prints the same guide.

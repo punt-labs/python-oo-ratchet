@@ -1,6 +1,6 @@
 ---
 description: "Improve the package toward its oo-ratchet goal, one fix per round"
-argument-hint: "[--rounds N]"
+argument-hint: "[SRC] [--rounds N]"
 allowed-tools: Bash(oo-ratchet goal:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git restore --:*), Bash(make check), Bash(make lint), Bash(make test), Bash(make type), Read, Edit, Write, Glob, Grep
 ---
 <!-- markdownlint-disable MD041 -->
@@ -13,6 +13,12 @@ Arguments: $ARGUMENTS
 ends in one commit. If `--rounds` is missing, is not a whole number, or is less
 than 1, ask the person how many rounds (a positive whole number) before doing
 anything else.
+
+`SRC` is the package directory, for example `src/shop/`; it replaces
+`SOURCE_DIR` everywhere in the guide. If the arguments name no source directory,
+use the one the repository already names: the roots and namespace under
+`[tool.oo-ratchet]` in `pyproject.toml`, or the directory its `Makefile` passes
+to `oo-ratchet`. If neither names one, ask the person.
 
 ## Task
 

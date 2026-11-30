@@ -25,9 +25,12 @@ say what exists and do only the steps still missing.
    It writes nothing. Copy the suggested `[tool.oo-ratchet.layers]` table into
    `pyproject.toml`. A conflict stays out of the table, so keep each conflicting
    module unassigned and list it with its reason for the person to decide. A
-   module under `# Unclassified:` whose reason says it reaches no IO joins
-   `domain`; any other unclassified module is listed, not assigned. A wrong ring
-   silently passes forbidden imports, so report every assignment and its reason.
+   module under `# Unclassified:` stays unassigned, whatever its evidence says,
+   even `reaches no IO`: the suggester leaves a module with no declared or named
+   intent unclassified on purpose, and an IO-free module can belong to any ring.
+   List each one with its reason for the person to classify. A wrong ring
+   silently passes forbidden imports, so report every assignment the suggester
+   made and its reason.
 
 2. **Baselines.** Run these in this order. Each writes the first baseline for its
    gate into `.punt-labs/oo-ratchet/`:
@@ -40,9 +43,13 @@ say what exists and do only the steps still missing.
    each of `layers`, `design`, `oo`, `coupling` and `suppressions`, each with
    `mode = "advise"` and `allow = 0`, and `[tool.oo-ratchet.goal.design-advisory]`
    with `allow = 0`. Run `oo-ratchet goal show SRC` and read the gap count of each
-   check. Set each `allow` to that count: today's gaps are the starting
-   allowances, and `/oo-ratchet:goal` tightens them from there. Run
-   `oo-ratchet goal show SRC` again and confirm that every check is met.
+   check. Set each `allow` to that count, except `layers` when step 1 left
+   modules unassigned: leave its `allow` at 0, because an unassigned module is a
+   gap to resolve, not an allowance. Today's gaps are the starting allowances,
+   and `/oo-ratchet:goal` tightens them from there. Run `oo-ratchet goal show SRC`
+   again and confirm that every other check is met. If `layers` is not met, say
+   so, list the unassigned modules, and say that setup is not complete until the
+   person classifies them.
 
 4. **Report.** Run `git status` and list what changed: `pyproject.toml` and the
    files in `.punt-labs/oo-ratchet/`. Tell the person to commit them, and that

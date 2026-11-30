@@ -25,9 +25,12 @@ say what exists and do only the steps still missing.
    It writes nothing. Copy the suggested `[tool.oo-ratchet.layers]` table into
    `pyproject.toml`. A conflict stays out of the table, so keep each conflicting
    module unassigned and list it with its reason for the person to decide. A
-   module under `# Unclassified:` whose reason says it reaches no IO joins
-   `domain`; any other unclassified module is listed, not assigned. A wrong ring
-   silently passes forbidden imports, so report every assignment and its reason.
+   module under `# Unclassified:` stays unassigned, whatever its evidence says,
+   even `reaches no IO`: the suggester leaves a module with no declared or named
+   intent unclassified on purpose, and an IO-free module can belong to any ring.
+   List each one with its reason for the person to classify. A wrong ring
+   silently passes forbidden imports, so report every assignment the suggester
+   made and its reason.
 
 2. **Baselines.** Run these in this order. Each writes the first baseline for its
    gate into `.punt-labs/oo-ratchet/`:
@@ -40,20 +43,26 @@ say what exists and do only the steps still missing.
    each of `layers`, `design`, `oo`, `coupling` and `suppressions`, each with
    `mode = "advise"` and `allow = 0`, and `[tool.oo-ratchet.goal.design-advisory]`
    with `allow = 0`. Run `oo-ratchet goal show SRC` and read the gap count of each
-   check. Set each `allow` to that count: today's gaps are the starting
-   allowances, and `/oo-ratchet:goal` tightens them from there. Run
-   `oo-ratchet goal show SRC` again and confirm that every check is met.
+   check. Set each `allow` to that count, except `layers` when step 1 left
+   modules unassigned: leave its `allow` at 0, because an unassigned module is a
+   gap to resolve, not an allowance. Today's gaps are the starting allowances,
+   and `/oo-ratchet-dev:goal-dev` tightens them from there. Run `oo-ratchet goal show SRC`
+   again and confirm that every other check is met. If `layers` is not met, say
+   so, list the unassigned modules, and say that setup is not complete until the
+   person classifies them.
 
 4. **Report.** Run `git status` and list what changed: `pyproject.toml` and the
    files in `.punt-labs/oo-ratchet/`. Tell the person to commit them, and that
-   `/oo-ratchet:check` runs the gates as CI does, `/oo-ratchet:status` shows the
-   goal, and `/oo-ratchet:improve` works the fixes. Do not commit.
+   `/oo-ratchet-dev:check-dev` runs the gates as CI does, `/oo-ratchet-dev:status-dev` shows the
+   goal, and `/oo-ratchet-dev:improve-dev` works the fixes. Do not commit.
 
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.
 
-This is the dev command: it must exercise the working tree, so the
-`oo-ratchet` on the PATH has to be an editable install of this checkout. If it
-is not, or `oo-ratchet goal guide` reports an older CLI than the working tree,
-tell the person to run `uv tool install --editable .` from the repository root
-and stop.
+This is the dev command: it must exercise the working tree. Before anything
+else, run `oo-ratchet doctor` (the person approves it when prompted) and read
+its `install` line. It must say `editable install of` followed by this
+repository's root. If it says `not editable`, or names another directory, tell
+the person to run `uv tool install --editable .` from the repository root and
+stop. Do not take `oo-ratchet goal guide` as proof of the install: a release
+prints the same guide.

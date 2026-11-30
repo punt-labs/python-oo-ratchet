@@ -21,6 +21,14 @@ of `main`, so find that commit first. Run `git merge-base origin/main HEAD` and
 keep the SHA it prints. If it fails because `origin/main` is missing, tell the
 person to run `git fetch origin main` and stop.
 
+Find the branch with `git rev-parse --abbrev-ref HEAD`. On a `release/*` or
+`post-release/*` branch CI passes `--allow-no-improvement` to the OO gate, so a
+release branch need not improve a metric. On such a branch, add
+`--allow-no-improvement` to the `oo` gate and nowhere else; on any other branch
+run it without the flag. If it prints `HEAD`, the checkout is detached and the
+branch name is unknown: ask the person which branch is being checked and decide
+by that name; do not treat `HEAD` as a branch that is not a release.
+
 Run each gate from the repository root, in this order, with that SHA in place of
 `SHA`:
 
@@ -39,7 +47,8 @@ the `FAIL:` lines verbatim. Exit 0 is a pass, exit 1 is a failure, and exit 2
 means the input was bad (a missing source directory, an unresolvable base, an
 invalid layer table): quote the message.
 
-Change no file. Do not retry with a flag that waives a rule. If a gate fails,
+Change no file. Apart from that one flag, do not retry with a flag that waives a
+rule. If a gate fails,
 say that `/oo-ratchet:improve` works the fixes, and that `/oo-ratchet:update`
 refreshes the baselines once the code is right.
 

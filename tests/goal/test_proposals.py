@@ -305,3 +305,11 @@ def test_the_same_change_to_the_same_file_twice_is_still_a_repeat() -> None:
     text = json.dumps({"steps": [step, again], "summary": "s"})
     done = proposals(ScriptedModel(text)).run(CAUSE, "Split.")
     assert (done.outcome, done.reason) == ("rejected-reply", "duplicate-step")
+
+
+def test_a_repeat_spelled_with_a_trailing_dot_is_still_a_repeat() -> None:
+    step = {"file": "a/b.py", "change": "move it", "why": "w"}
+    again = {"file": "a/b.py.", "change": "move it", "why": "w"}
+    text = json.dumps({"steps": [step, again], "summary": "s"})
+    done = proposals(ScriptedModel(text)).run(CAUSE, "Split.")
+    assert (done.outcome, done.reason) == ("rejected-reply", "duplicate-step")

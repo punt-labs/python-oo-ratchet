@@ -24,10 +24,11 @@ say what exists and do only the steps still missing.
 1. **Layers table.** Run `oo-ratchet layers --suggest SRC` and show its output.
    It writes nothing. Copy the suggested `[tool.oo-ratchet.layers]` table into
    `pyproject.toml`. A conflict stays out of the table, so keep each conflicting
-   module unassigned and list it with its reason for the person to decide. A
-   module under `# Unclassified:` whose reason says it reaches no IO joins
-   `domain`; any other unclassified module is listed, not assigned. A wrong ring
-   silently passes forbidden imports, so report every assignment and its reason.
+   module unassigned and list it with its reason for the person to decide. Any
+   unclassified module, including one that reaches no IO, is listed with its
+   reason and evidence, not assigned: the person decides its ring. Copy only
+   assignments the suggester actually makes. A wrong ring silently passes
+   forbidden imports, so report every assignment and its reason.
 
 2. **Baselines.** Run these in this order. Each writes the first baseline for its
    gate into `.punt-labs/oo-ratchet/`:
@@ -42,7 +43,11 @@ say what exists and do only the steps still missing.
    with `allow = 0`. Run `oo-ratchet goal show SRC` and read the gap count of each
    check. Set each `allow` to that count: today's gaps are the starting
    allowances, and `/oo-ratchet:goal` tightens them from there. Run
-   `oo-ratchet goal show SRC` again and confirm that every check is met.
+   `oo-ratchet goal show SRC` again. If any modules remain unassigned, do not
+   claim that every check is met or that setup is complete: report the unresolved
+   modules and the layers check as failed or skipped, and defer declaring the
+   layers target complete until the person resolves the assignments. Otherwise
+   confirm that every check is met.
 
 4. **Report.** Run `git status` and list what changed: `pyproject.toml` and the
    files in `.punt-labs/oo-ratchet/`. Tell the person to commit them, and that

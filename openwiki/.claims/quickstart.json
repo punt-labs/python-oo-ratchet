@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:27e720660526262e59d3e44fdb04cac255debbdbb0ecc7bcfea1824b93e8da03",
+  "pageVersion": "sha256:a0b706668ad8b63267ff3cae40a79fe548bf7771aa5213e37f0e3718501f5ad5",
   "claims": [
     {
       "id": "claim_f5f97a78d6ce4cfb90a5abf02a397e7c",
@@ -51,10 +51,24 @@
           "version": "repo-lines-v1:sha256:99e7c01802989ab05358ac2e18c8327cd850a8032ecf2eac6c41e4c52ea94a18:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNDZmNTY2ODFlODY5YTNiMDk3OTQwNDNjNGIzZWRiMjgwMTJiNzA2NDMzOWNlNWRhY2ZhODE2NWMyZWQ2MjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1Y2IxNDE3OTgxNzhkYWZkOWU0OTYyNTQxMTI2YmEyMjMyMjYxNDlkZDJlZDUxNTc1YWE5ZGE5NGI0ZDNjNTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2MmVhNjIxZjQ5ZDlkMmNkMzc5ODczMGUzM2NiYmYxYmEwMDEzMjBmNmZiMTUwNmRmNWZiNDFhY2NlZTM0OTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1YWFmNWEzN2E3MTg3YjY1NzY3MzE0ZmQzMzMyN2MzMTk1NDc1YTI5ZWRiMzk5NmI0ZTM3OWU1OTIxZmQyZjUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_ff46db2a9d8e4a8b8efe3a4c1240cf59",
+      "statement": "The oo, coupling, suppressions and layers gates keep their committed baselines and audit logs in .punt-labs/oo-ratchet/, and any gate run moves legacy root files there.",
+      "evidence": [
+        {
+          "resource": "repo://CLAUDE.md#L40-L45",
+          "version": "repo-lines-v1:sha256:526174db5a058c390e6f2b597df959b4249a55530c41d003b0ca3326e98bc7aa:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWRjYzliZjhlOWY5OWUxNDI2Y2Y0ODY0Nzk0NDU2YWQ4YTRmZmFiNDQ2NzU1ZjBlMDdiMWEyODk2ZmExZTI3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY2MzY3Njc0ZDNiY2FlNWFjMTEyMDU5YzJmOTg2MTc1YjhlNGE2OTIzOWQ0ZmJkMDRjMDc3NmQ1YzJlODQzYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmZjN2I4Y2YzYWViZDVjOGViYTE1NDU4NjhkZjhjNDYwMmM1NTk4ZmFlMWJiNGM3MzZhMTI0MzUzYWNiYTY0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2UwZjgzZjBmMTgyMzBmMzVkYmE2NTg0NmVmZWU0MDNhOWYyZWFlMDhhYTA0MTQyMDNhZjZhYzE3ODc1YzkzMiJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
+          "version": "repo-file-v1:sha256:414e4fe06c87dc05257a11fb0a4cbf2419e67b8892a09d9e5e25de630ebdc947"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T11:54:27.898Z"
+    "at": "2026-11-30T12:08:19.722Z"
   }
 }

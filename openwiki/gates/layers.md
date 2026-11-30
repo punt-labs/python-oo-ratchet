@@ -4,17 +4,21 @@ title: "The layers gate"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T10:53:43.594Z
+    at: 2026-11-30T12:08:19.722Z
 sources:
   - id: openwiki-source-b2fb5b7292706f1f79a76a0f
     resource: repo://docs/LAYERS.md
+  - id: openwiki-source-9226e286386633d8c96e94cc
+    resource: repo://src/oo_ratchet/core/adapters/edgestate.py
+  - id: openwiki-source-7e3c7fed6d8378410b7cbb4e
+    resource: repo://src/oo_ratchet/core/adapters/statefiles.py
   - id: openwiki-source-66e8caf0278d4ca2fe5d37d3
     resource: repo://src/oo_ratchet/core/domain/layer_table.py
   - id: openwiki-source-958097f5bbfa493f96f5b02c
     resource: repo://src/oo_ratchet/core/domain/layer_violations.py
   - id: openwiki-source-3d666284d7cab09707a134de
     resource: repo://src/oo_ratchet/layers/cli.py
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
 ---
 
 # The layers gate
@@ -52,9 +56,9 @@ The `SPEC` in `layers/cli.py` defines four actions: `--check`, `--update`, `--js
 
 ## Check and update behaviour
 
-- `--check` fails on a violating edge that is not in `.oo-layers-baseline.json` and on a baseline entry that no longer violates (a stale entry). It also fails when a non-root module matches no layer, or a layer matches no module, so a misspelled prefix cannot hide a package.
+- `--check` fails on a violating edge that is not in `.punt-labs/oo-ratchet/layers-baseline.json` and on a baseline entry that no longer violates (a stale entry). It also fails when a non-root module matches no layer, or a layer matches no module, so a misspelled prefix cannot hide a package.
 - Against a base commit, `--check` fails if the baseline gained an edge, if an edge violates under the base commit's layer configuration and is not in the base baseline, if a layer's `imports` widened, or, in the fixed form, if a module moved to an outer ring or lost its layer.
-- `--update` adopts a first baseline and afterwards only shrinks it. It refuses a package the layers do not fully cover and appends an entry to `.oo-layers-audit.jsonl`. It drops rows of packages whose directory no longer exists and records them as retired.
+- `--update` adopts a first baseline and afterwards only shrinks it. It refuses a package the layers do not fully cover and appends an entry to `.punt-labs/oo-ratchet/layers-audit.jsonl`. Building the gate's state (`EdgeState`, `core/adapters/edgestate.py`) first moves any legacy root file (`.oo-layers-baseline.json`, `.oo-layers-audit.jsonl`) into that directory. It drops rows of packages whose directory no longer exists and records them as retired.
 - The baseline is replaced atomically, and the previous baseline is restored if the audit entry cannot be written. The baseline is shared by the repository's packages, and each run reads and rewrites only the scanned package's rows.
 - `--tripwire` is the post-merge mode for pushes to `main`: an absent base baseline is the one-time adoption merge and passes.
 

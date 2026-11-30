@@ -4,10 +4,14 @@ title: "The oo gate"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T10:53:43.594Z
+    at: 2026-11-30T12:08:19.722Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
+  - id: openwiki-source-b8f69a6ddebefb86afb9a257
+    resource: repo://src/oo_ratchet/core/adapters/oostate.py
+  - id: openwiki-source-7e3c7fed6d8378410b7cbb4e
+    resource: repo://src/oo_ratchet/core/adapters/statefiles.py
   - id: openwiki-source-584be7b46cbff9f4351f45dc
     resource: repo://src/oo_ratchet/core/application/oowaive.py
   - id: openwiki-source-31fd14f70f558538e1daf200
@@ -16,7 +20,7 @@ sources:
     resource: repo://src/oo_ratchet/oo/cli.py
   - id: openwiki-source-a0331bf8ace673748c4cfaed
     resource: repo://src/oo_ratchet/oo/thresholds.py
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
 ---
 
 # The oo gate
@@ -81,4 +85,4 @@ Relax and bless audit entries that are absent from the comparison base waive onl
 
 ## State files
 
-State lives at the repository root: `.oo-baseline.json` (one row of the eight metrics per repository-relative path) and `.oo-audit.jsonl` (one JSON object per audited operation). See [State files, CI and release](../workflow/state-files-and-release.md).
+State lives in `.punt-labs/oo-ratchet/`, not the repository root: `oo-baseline.json` (one row of the eight metrics per repository-relative path) and `oo-audit.jsonl` (one JSON object per audited operation). Building the gate's state (`OoState`, `core/adapters/oostate.py`) first moves any legacy root file (`.oo-baseline.json`, `.oo-audit.jsonl`) into that directory. See [State files, CI and release](../workflow/state-files-and-release.md).

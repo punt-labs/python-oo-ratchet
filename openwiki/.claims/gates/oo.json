@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a045b8be43b28d95f1700ca43891651dc16d303088de8949bc0ffe0ac534b4b6",
+  "pageVersion": "sha256:14625d00c1a7a7ab58acc0e11650af4fadad3d6c4dcee7a0385d5b7e395aa2d8",
   "claims": [
     {
       "id": "claim_e7b8475138ea4e678adea3d04006f5ec",
@@ -65,10 +65,24 @@
           "version": "repo-lines-v1:sha256:52990521eb5b5f03ec94b65520c5e74a61f1d381abddda7736731cd9fa6cf806:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MDYwYzA2ZWQ5YWY0ZWU2MTkwZTBhZmMyZWUwMGMxZTBlODlhYzZhZmNjMDk0MGRhMzQ1MjNjMTg5YTU1NTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNmFmYjRjN2JmOGIxNDU3NmM2NmZlMWRiZmNjOTcyMDhjMGUxYmU2MTc3YmU5ZDIyOTYxYWZhN2RmZGRiYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1M2FhMzNiZTJjNzMwYTRiN2E4ODUyMDY4OTdkMmFlMmZiYjMyMzM0ZTE3NzkxNjQ3M2FiMjJjMDJhNmJkYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmZWRlYzNmZGFjNGNjMDQ2NzIwZjc2OGE4YjFiYTA3ZjYyYTE1ZTk1OTdlODczNzNiZjg4ZjBjZGExYThjNjUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_7e6e36e984ec40a6ba6450578ae2afe8",
+      "statement": "The oo gate keeps its baseline and audit log at .punt-labs/oo-ratchet/oo-baseline.json and oo-audit.jsonl, and building OoState moves any legacy root file into that directory.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/oostate.py",
+          "version": "repo-file-v1:sha256:bc98e163a550a55245eb74633b1dce4964d0aa582c14d8f38d60683cc3a9c168"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
+          "version": "repo-file-v1:sha256:414e4fe06c87dc05257a11fb0a4cbf2419e67b8892a09d9e5e25de630ebdc947"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T10:53:43.594Z"
+    "at": "2026-11-30T12:08:19.722Z"
   }
 }

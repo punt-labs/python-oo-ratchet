@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1489e314d1fb7f71304e7ae847515ae77361abfd6cd563d02c9db18bbae60b2e",
+  "pageVersion": "sha256:b3dcaa2ca33376f07ea71623eda66154dfd2acc8ae84d02d8d9b123b81598f44",
   "claims": [
     {
       "id": "claim_47ab5fa50d534f049c59937f1d1bc9c1",
-      "statement": "The oo, coupling, suppressions and layers gates keep their baseline and audit files at the repository root, and design and goal keep none.",
+      "statement": "The oo, coupling, suppressions and layers gates keep their baseline and audit files in .punt-labs/oo-ratchet/, not the repository root, and design and goal keep none.",
       "evidence": [
         {
-          "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:1ebcb6200c4319d9483842d0b9a0f633947adcc31c7bde341561be508730e00f"
+          "resource": "repo://CLAUDE.md#L14-L40",
+          "version": "repo-lines-v1:sha256:b6ace55e8c458358c08d17601638343045a124fdc8ec7e9e1b7a2aa2f32edf71:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4NjE4MTBiZmFiN2JjNTNlMzAyN2YwNDFlZjUzODdhOTcyNWQ3YjJhMjQzODc5MzdmN2MxNDczZTAxZDdhNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkY2M5YmY4ZTlmOTllMTQyNmNmNDg2NDc5NDQ1NmFkOGE0ZmZhYjQ0Njc1NWYwZTA3YjFhMjg5NmZhMWUyNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhMzQyNjhiMDg2N2ZhZDE3OThkMGI0NjI1ZjQxYjRjODhkMmNhMTY0OWIyZmJmMTlkNDA1ZDBhY2M4OTQzMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYWU0ODdlNDE3NDI5ZWEzYTEyMjRjNDg5ZWM1YjJmYjVkMzc0MzYxNjE1MGVhNjg3OTZhNGU2YTIwYjU1MGMifQ"
         },
         {
-          "resource": "repo://Makefile",
-          "version": "repo-file-v1:sha256:b87f67210ccba4dbae8b2c684b827d91864835e0693286f91c006e50bfd5ee92"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
+          "version": "repo-file-v1:sha256:414e4fe06c87dc05257a11fb0a4cbf2419e67b8892a09d9e5e25de630ebdc947"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:1ebcb6200c4319d9483842d0b9a0f633947adcc31c7bde341561be508730e00f"
+          "version": "repo-file-v1:sha256:36a0fdf99fa7d254aee8369b980a6e1cdcd96a86de49938efcd211f9f9eff6c4"
         },
         {
           "resource": "repo://docs/WORKFLOW.md",
@@ -35,8 +35,8 @@
       "statement": "Audit files append one JSON object per write with fields including ts, commit, source, files_scored, files_improved, files_regressed, verdict, reason, deltas, removed, improved and backfilled.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L259-L275",
-          "version": "repo-lines-v1:sha256:d03f9d969909453931bf2cf09b833cc3e3763934cd9651568bfc58c8a5c33910:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3MDg2OWU1MWNkMWFiNzA1YTBmMjllNzg0ZWM0OWEyNWNkYjE2OWZkYjM2YjI3NDgxMTllZmUyMjIwMjU5NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4ZGZlZDI2YTNiMjBhMTJkYWNkMjUxNDRhOTYzODZhZjMyNzc3M2Y0OWM3MWVhZTg4ODFkMDk3MjIwNDZiNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4MDkxOGFjNjQzMDcwNDAzMDA0MzI3OGFiYjE2NzAwMWM2ODM0M2ZjNWEzYWRmN2Y4MmI2MTY5NTI5Yjg0YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2NDBjOTYxNjg2ODUyYWVmZjE3ZTcyMDViZGUwODBlODBiYTIxNmI2NjQ2ZjU1NGYxYjdhYzcyMmU4YTgzYzgifQ"
+          "resource": "repo://docs/REFERENCE.md#L265-L281",
+          "version": "repo-lines-v1:sha256:1b3b577d16506d89d69af64364ec687c274dd870aaaa4e0a06a3de4543f9e47e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhYjExMzgyZmU3N2RlNjIyODI1ODE1YmEyMWM3OGFmMGRjMDg2ZDc0MDZiMzYwYjkxODIyZTlmNDQ4NmM0NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4ZGZlZDI2YTNiMjBhMTJkYWNkMjUxNDRhOTYzODZhZjMyNzc3M2Y0OWM3MWVhZTg4ODFkMDk3MjIwNDZiNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4MDkxOGFjNjQzMDcwNDAzMDA0MzI3OGFiYjE2NzAwMWM2ODM0M2ZjNWEzYWRmN2Y4MmI2MTY5NTI5Yjg0YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2NDBjOTYxNjg2ODUyYWVmZjE3ZTcyMDViZGUwODBlODBiYTIxNmI2NjQ2ZjU1NGYxYjdhYzcyMmU4YTgzYzgifQ"
         }
       ]
     },
@@ -96,17 +96,35 @@
       "evidence": [
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:1ebcb6200c4319d9483842d0b9a0f633947adcc31c7bde341561be508730e00f"
+          "version": "repo-file-v1:sha256:36a0fdf99fa7d254aee8369b980a6e1cdcd96a86de49938efcd211f9f9eff6c4"
         },
         {
           "resource": "repo://docs/WORKFLOW.md",
           "version": "repo-file-v1:sha256:b875e9f5936c5a158d35a7446e88b4d17ba094cf622bc256a3a830bc0db5b5fb"
         }
       ]
+    },
+    {
+      "id": "claim_151675fe24e0438bacacf5ef2cffedb7",
+      "statement": "Any gate run moves legacy root state files into .punt-labs/oo-ratchet/ through StateMigration; a name present in both places is an error that moves nothing, a symbolic link at .punt-labs or .punt-labs/oo-ratchet is refused, and a check reads a base commit that still holds the legacy names.",
+      "evidence": [
+        {
+          "resource": "repo://docs/REFERENCE.md#L222-L229",
+          "version": "repo-lines-v1:sha256:fc3f819a3d7670e9093e8152fe95249f36ba63eb75d9d91b9456248164f19cd4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTgzYjdjNzE0YzkwNTBhOWQzMWVlZTk2NTEzODBlNTY2NmQ2NTMxODdjOGM1MTBmZDZlMjBlYTlkMmY2OGM2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q4ZTUzZWI4ODAxN2FhYjAwYzcxMTk5OTAwY2UwZGY5ZTM4ZmQ2ZDdlZWYxNjM0ZDEwMmJjNWRhOTE2OTlmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFhM2RmMjNmYTFkNDkzNDdiMDdlYWViNjJkZWQ5MDA0N2ZmYmI2ZDVmYjljZWNiM2YyMzU5YjM3YzVlMWEwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWJhZDMxNTE3MjU0NGZjOTQyZWEyNmQ0ZWFjYTY3OTZlNWQ0NDg1NWVlMzljNTY1NWNmNDE2MjE3ZDFhNmM3NiJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
+          "version": "repo-file-v1:sha256:414e4fe06c87dc05257a11fb0a4cbf2419e67b8892a09d9e5e25de630ebdc947"
+        },
+        {
+          "resource": "repo://tests/test_state_dir.py",
+          "version": "repo-file-v1:sha256:69769342399a9091578d1885602993e51309ea0f1fe9fae5678918e906a79395"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T11:54:27.898Z"
+    "at": "2026-11-30T12:08:19.722Z"
   }
 }

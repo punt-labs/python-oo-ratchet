@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b6a666bce67f088c9cb28eeae6b68e1870abb5c2dbcd21a6f0952cca906525a8",
+  "pageVersion": "sha256:899668081328c3c2b01a34d22dc51c808c33817036632f09de8b4952ec7b1378",
   "claims": [
     {
       "id": "claim_23c75be8715f414a96c6ebbbc3608fe5",
@@ -53,18 +53,18 @@
           "version": "repo-lines-v1:sha256:d77f81864a7037dcdb992ca9c01d9332eeda57743505d3dbe49b9d2c69410f66:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGNiN2FhM2NhOGYxNjc5OGY0ZWM5OGFmYmJiZTdlYmFlZTcwZGI0ZDZhZGM5YTgzNTI1MjQ3YTNmMWM4OTQ5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTM4ZDYyMWY4MTJiNzA2NDEwOTRkNGVjYmY3NjRiYWNhYmQzNTQ1MmY2NTE3MmRlNzViM2QxNmU1MGJiNDZhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDM3OTYzZjBkNjRkNTE1MmJhODg5MDM2Mzg3YWM1NjYyOTNjMGRhOWVkN2E4ZGUzNTVhMjhiZTQxNDI3YWUzYSJ9"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/domain/planlimits.py#L91-L98",
+          "resource": "repo://src/oo_ratchet/core/domain/planlimits.py#L92-L99",
           "version": "repo-lines-v1:sha256:c86ae76c984d645c8963484b9d6ace4131bb2a6a68409f83de95cc36414a63da:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGY2ODIwZjVlOGJlMmQwYTEwNjQ4ZTZiMDg0YzY0YjE4MWFhMzdkYmUzZmU2OGM2YTUxMGMxMDNjMTk1OTk5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTQ4OTM1NzhmMzJhN2M5MmExY2NjZTk1N2NlOThhM2JjY2FkZThhNmFhMGFjYzBiNzc4MGFjYTBmM2Y4ODE5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2U5Y2M0MDcxNjExZjliOGNmYWVjODljNTJlNGZiODNhYTRlMWQxZTBhOGM1MzEyOGRjMzIxM2U2ZTE4ZDgzYiJ9"
         }
       ]
     },
     {
       "id": "claim_ee307389b0964d22b3d3b545a9b71bb5",
-      "statement": "PlanLimits rejects plans with no steps, too many steps, blank steps, control characters, duplicate changes to the same file, paths outside the repository and protected paths, with fixed reason tokens.",
+      "statement": "PlanLimits rejects plans with no steps, too many steps, blank steps, control characters, the same change to the same file twice, paths outside the repository and protected paths (by default including .punt-labs/oo-ratchet/**), with fixed reason tokens.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/domain/planlimits.py#L42-L129",
-          "version": "repo-lines-v1:sha256:799b28103026bf8dcafcfad42b692b5856bbf9de78fe6741f73f7bf7e9de9597:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3MmNkMzZiZmIxNGE2NGRkNmIyNDczOWEwMWZjMzRkOGQ1MmRmZmZjYTU4MzBiOTYwODc2NDZiNDBlN2U3MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYmQ2YTBiODBmZjdmMjc5MDQxYWEzODZhZTVjNTA3ODFlMTlmZGIwNWQ5N2UyYTI4YmEyYTBjM2JmMjE1ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1ZGNiNzJhMGYxMDhjZGE2YjU0MjgzYTA5MWZlMTU5YTJkOTQ2ZmU0MjY1MDA1MGE0Y2NiNzY5YjA1MGFkNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1NDEyMWM4MWUxN2M2MDk0MmVlNDhkZmM4MzZhNTVjNzlmOTdhNDhmOWFiMWE1OTcxNWUwM2IyYTQzNzQ0ZTEifQ"
+          "resource": "repo://src/oo_ratchet/core/domain/planlimits.py#L42-L130",
+          "version": "repo-lines-v1:sha256:faaef4484b7dc5e3c21dceb552ed24c71dd1b7b8a3bd585d8cd851b807af4bb5:eyJzZWxlY3RlZExpbmVDb3VudCI6ODksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3MmNkMzZiZmIxNGE2NGRkNmIyNDczOWEwMWZjMzRkOGQ1MmRmZmZjYTU4MzBiOTYwODc2NDZiNDBlN2U3MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYmQ2YTBiODBmZjdmMjc5MDQxYWEzODZhZTVjNTA3ODFlMTlmZGIwNWQ5N2UyYTI4YmEyYTBjM2JmMjE1ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1ZGNiNzJhMGYxMDhjZGE2YjU0MjgzYTA5MWZlMTU5YTJkOTQ2ZmU0MjY1MDA1MGE0Y2NiNzY5YjA1MGFkNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1NDEyMWM4MWUxN2M2MDk0MmVlNDhkZmM4MzZhNTVjNzlmOTdhNDhmOWFiMWE1OTcxNWUwM2IyYTQzNzQ0ZTEifQ"
         }
       ]
     },
@@ -131,7 +131,7 @@
       "statement": "goal propose records one oo-ratchet.goal.proposal telemetry event per plan with outcome, provider, duration and step count and exits 0, 1 or 2 as documented.",
       "evidence": [
         {
-          "resource": "repo://docs/CONFIGURING.md#L332-L341",
+          "resource": "repo://docs/CONFIGURING.md#L333-L342",
           "version": "repo-lines-v1:sha256:244d1db1f87056adbbbbc3a7c2a02c7a4b3eca137e84004e0f1d077cfd7025f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NmM1YzIzZWNkNjYzMmI0NGI2NzJkMzgzZDA5MDM4MGY5Yzk0NTAzOTZmYTUwMjdmZDc4NjNkZTA0YWZjNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZmMxMjNjODI0MzI1N2Y5NjE5ZDdmOWI3OTAwNTc5YzlmNDk0NDk1OWE2ZDliMTkwZTM1NjczMmFkYTFjOGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZTgzM2NhZjBmNDFkMTBjOTQxYTcyNDlmN2RkZTAyZTBlMTBkYWNhNzRiMjA1NWYxN2RlYTY0ZmNjOTE2NmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2YjI3MjEzYTQ1NThlNzM0YmNjY2FkMmE3Yjg2OWQ3Mjg0MTViMjI0ZGZjY2Y0OWM4Mzc4YjY2ODQwYjk2ZjEifQ"
         }
       ]
@@ -139,6 +139,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T10:53:43.594Z"
+    "at": "2026-11-30T12:08:19.722Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3c8b9a55dbd5e40e6ac433201d842dc9cfd87c7152936cda62da488586c14686",
+  "pageVersion": "sha256:2d80fd22f76d20270dde56307708c16e8c8f523c50fb55d6793f5056a172818d",
   "claims": [
     {
       "id": "claim_6ff88bd9dbac45548bda9e4a7977b9a1",
@@ -38,11 +38,15 @@
     },
     {
       "id": "claim_bdc8f141500e40efb2c2cd5f03be14c4",
-      "statement": "The suppressions command keeps state in .suppression-baseline.json, .suppression-audit.jsonl and .suppression-relax.json and offers --check, --update, --rebaseline, --threshold, --json and --relax.",
+      "statement": "The suppressions command keeps state in .punt-labs/oo-ratchet/suppression-baseline.json, suppression-audit.jsonl and suppression-relax.json and offers --check, --update, --rebaseline, --threshold, --json and --relax.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/suppression/cli.py#L24-L61",
-          "version": "repo-lines-v1:sha256:205c4ae0b8c5139bb08be953e0f235c3948a2757dced2c0d70a37a3404d5cdff:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMDJjMDViM2I4MDA5NGY3NmEwNTdhNDY3ZWUyYTY1MGM1NGE4ODczZTBhNzk4ODkwMDMwODI1NGY2YmJlY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkOGE3NzY2MzY5OWE1NjkxNTA3NzI3YTUxNGRiMDBiM2Q4YWUwYjgzOGE5OTk2YWVhOGRhYmM2OGFkNmZjYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5ZTY0OGZhYmNhNTEzNjEyOGIzMTE0YTdmMmFlY2Y1ZGYyY2QwYzUyZjc4NzdlYzgxMGI3MmQzMzA2ZGVhNTYifQ"
+          "resource": "repo://src/oo_ratchet/core/adapters/tallystate.py",
+          "version": "repo-file-v1:sha256:bf21ae8e5ed5f74cdf7e19b1cf6e7d339365d40b4ccdacb1203e1e0c64d2cd8c"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/suppression/cli.py",
+          "version": "repo-file-v1:sha256:08d0d7826f14131f3da85a1b09b57a539fcc1306fde81eda488fd4792ea54717"
         }
       ]
     },
@@ -51,7 +55,7 @@
       "statement": "SuppressionRun anchors the scan and state files to the repository root and turns state, pyproject, OS and decode errors into a FAIL line with exit code 1.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/suppression/cli.py#L84-L100",
+          "resource": "repo://src/oo_ratchet/suppression/cli.py#L77-L93",
           "version": "repo-lines-v1:sha256:c952d4b60f91a4d8d1f461c8e8d5875aef470d2592f020d3cb7a317b2d83db27:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNDcxNjdhZmY3OTUyNzdiY2UzZTI0ZmQwZTJmY2YwMTc3OGQyYzk2OWRiNGM4ZjEzMWZhMWQwZmYyYTNiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZDVkNDFmYWI1YmEyMDU2OTU2OTg0NDk1MDRmYzAwM2JmYzE4Zjk3ZDQwMGU5NjM5ZjMyNDk0OWQ5YjBhYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmYThmZGI2OTBlYWMzYTVmMDAzMTc1NmVmZjJlMjYxODQwY2YyNjQ5YjMzMGU0Yzc5MWE2NWUyMTljMjM0YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YmI3MzBhYWMwMDU1M2YwY2FlZmJiZGVlM2NhYWQzMWI2Yzc5NmRlYjQzZjJiYzUxOTQzYzU1NzJkMGY5MWMifQ"
         }
       ]
@@ -89,6 +93,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T11:54:27.898Z"
+    "at": "2026-11-30T12:08:19.722Z"
   }
 }

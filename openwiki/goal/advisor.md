@@ -4,7 +4,7 @@ title: "The goal advisor"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T10:53:43.594Z
+    at: 2026-11-30T12:08:19.722Z
 sources:
   - id: openwiki-source-43b6dd85113798e83cc299c0
     resource: repo://docs/CONFIGURING.md
@@ -32,7 +32,7 @@ sources:
     resource: repo://src/oo_ratchet/goal/flows.py
   - id: openwiki-source-71e7ef8de225540a04ed08d4
     resource: repo://src/oo_ratchet/goal/proposerun.py
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
 ---
 
 # The goal advisor
@@ -75,7 +75,7 @@ The plan reply is one JSON object. `REPLY_SHAPE` in `core/application/prompts.py
 - Any control, format, surrogate or line-break character in a summary or step (`control-character`).
 - The same change to the same file twice (`duplicate-step`); names are Unicode-folded and trailing dots and spaces are dropped, as Windows resolves them.
 - A path that is not a plain relative path inside the repository, such as one with `..`, a backslash, a NUL or a drive-style colon in its first part (`outside-repo`).
-- A path that matches a protected pattern (`protected-path`). The defaults are `pyproject.toml`, `.oo-*`, `.suppression-*`, `Makefile`, `.github/**` and `.git/**`. A configured `protected` list adds to these.
+- A path that matches a protected pattern (`protected-path`). The defaults are `pyproject.toml`, `.oo-*`, `.suppression-*`, `.punt-labs/oo-ratchet/**` (the gates' state directory), `Makefile`, `.github/**` and `.git/**`. A configured `protected` list adds to these.
 
 `Proposals` (`core/application/proposals.py`) runs the loop. It retries only an unparseable reply (`bad_reply`) while `attempts` remain. A plan that breaks a limit, a model error and a refused path are not retried. It returns a `Proposal` whose outcome is `planned`, `rejected-protected`, `rejected-reply` or `model-error`. A failing event sink never changes the result.
 

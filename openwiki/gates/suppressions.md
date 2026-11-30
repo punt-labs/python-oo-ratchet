@@ -4,19 +4,21 @@ title: "The suppressions gate"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T11:54:27.898Z
+    at: 2026-11-30T12:08:19.722Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
+  - id: openwiki-source-b397a73987c1fed367b03c0a
+    resource: repo://src/oo_ratchet/core/adapters/tallystate.py
   - id: openwiki-source-0b54f50bddcb9f3ae1092ac5
     resource: repo://src/oo_ratchet/suppression/cli.py
   - id: openwiki-source-fd21b2349f1600604d4e15ce
     resource: repo://src/oo_ratchet/suppression/patterns.py
   - id: openwiki-source-9b024fc794d075fc27b8a2f3
     resource: repo://src/oo_ratchet/suppression/pyproject.py
-generated: { by: "claude-code", at: "2026-11-30T11:54:27.898Z" }
+generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
 ---
 
 # The suppressions gate
@@ -52,18 +54,20 @@ When a file cannot be tokenized (`tokenize.TokenError`, `SyntaxError` or `Indent
 
 The `SPEC` in `suppression/cli.py` defines the actions `--check`, `--update`, `--rebaseline`, `--threshold`, `--json` and `--relax FILE`. Modifiers are `--justify`, `--reason`, `--source`, `--base-ref`, `--require-base`, `--allow-ci-write` and `--tripwire`. `SuppressionRun` scans the target with `Scanner`, anchoring the scan and the state files to the repository root so that running from a subdirectory reads the right `pyproject.toml` and baseline. A read error, a corrupt baseline or ledger, or a pyproject error produces a `FAIL:` line and exit code 1.
 
-The gate itself is `TallyGate` (`core/adapters/tallygate.py`), shared with the tally operations in the core package. It runs with these three state files at the repository root:
+The gate itself is `TallyGate` (`core/adapters/tallygate.py`), shared with the tally operations in the core package. It runs with these three state files in `.punt-labs/oo-ratchet/`, not the repository root:
 
-- `.suppression-baseline.json`, the snapshot of counts.
-- `.suppression-audit.jsonl`, the append-only audit log.
-- `.suppression-relax.json`, the per-file waivers.
+- `suppression-baseline.json`, the snapshot of counts.
+- `suppression-audit.jsonl`, the append-only audit log.
+- `suppression-relax.json`, the per-file waivers.
+
+`TallyGate.suppressions()` opens them through `TallyState` (`core/adapters/tallystate.py`), which first moves any legacy root file (`.suppression-baseline.json`, `.suppression-audit.jsonl`, `.suppression-relax.json`) into the directory.
 
 ## Check and write operations
 
 - `--check` compares the current total with a scan of the base tree. Adding a suppression fails the gate unless the same change removes another. With no action, the command prints a report or JSON counts and exits 0, and `--threshold` adds a per-file table.
 - `--update` refuses a static-total increase.
 - `--rebaseline --reason TEXT` is an audited reset to the current counts. It can raise the snapshot but does not waive a live base-tree increase.
-- `--relax FILE --justify TEXT` records a per-file ceiling in `.suppression-relax.json`. Only the current change can use it, and growth beyond the ceiling is not covered.
+- `--relax FILE --justify TEXT` records a per-file ceiling in `.punt-labs/oo-ratchet/suppression-relax.json`. Only the current change can use it, and growth beyond the ceiling is not covered.
 - All writes refuse under `GITHUB_ACTIONS=true` unless `--allow-ci-write` is passed.
 - `--tripwire` is the post-merge mode for pushes to `main`: an absent base baseline is treated as the one-time adoption merge.
 

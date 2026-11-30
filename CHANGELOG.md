@@ -18,7 +18,7 @@
 - `Proposals`, the advisor's plan loop (internal; the `--propose` flag arrives with
   its wiring). It asks for a plan, retries only an unparseable reply (`attempts`),
   and refuses with a fixed reason a reply with extra or missing keys, no steps,
-  more than `max-steps`, a blank or duplicate step, a path outside the repository
+  more than `max-steps`, a blank step, the same change to the same file twice, a path outside the repository
   or a protected path (`pyproject.toml`, `.oo-*`, `.suppression-*`, `Makefile`, `.git/**`,
   `.github/**`). It writes no file and never commits.
 - `oo-ratchet goal show SRC --base-ref REF` prints

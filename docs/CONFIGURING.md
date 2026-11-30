@@ -315,7 +315,7 @@ oo-ratchet goal propose src/shop                    # ask for the plan
 | Exit | Meaning |
 |------|---------|
 | 0 | A plan was printed, nothing was left to propose, or `--dry-run-prompt` printed the request |
-| 1 | No usable plan: the model call failed, the reply did not parse within `attempts`, or the plan was rejected (a protected or outside path, too many steps, a blank or repeated step) |
+| 1 | No usable plan: the model call failed, the reply did not parse within `attempts`, or the plan was rejected (a protected or outside path, too many steps, a blank step, the same change to the same file twice) |
 | 2 | Refused before any network use: the key variable is unset, `enabled = false`, the prompt is over `max-prompt-bytes` (the message gives both numbers), a bad `llm` key, or an unknown `--cause` |
 
 Telemetry records one `oo-ratchet.goal.proposal` event per plan asked for: the

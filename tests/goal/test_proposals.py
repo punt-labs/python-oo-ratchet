@@ -284,3 +284,32 @@ def test_a_configured_pattern_with_a_trailing_dot_protects_the_bare_name_too() -
     for path in ("release", "notes", "dir/x.py"):
         done = proposals(ScriptedModel(reply(path)), limits).run(CAUSE, "Split.")
         assert (done.outcome, done.reason) == ("rejected-protected", "protected-path")
+
+
+def test_several_steps_may_change_one_file() -> None:
+    """A real plan edits a file for more than one reason; only a repeat is junk."""
+    steps = [
+        {"file": "a/b.py", "change": "move the method", "why": "it envies c"},
+        {"file": "a/b.py", "change": "update the caller", "why": "the move"},
+        {"file": "a/c.py", "change": "receive the method", "why": "it owns the data"},
+    ]
+    text = json.dumps({"steps": steps, "summary": "move it"})
+    done = proposals(ScriptedModel(text)).run(CAUSE, "Split.")
+    assert done.outcome == "planned"
+    assert done.steps == 3
+
+
+def test_the_same_change_to_the_same_file_twice_is_still_a_repeat() -> None:
+    step = {"file": "a/b.py", "change": "Move the method", "why": "w"}
+    again = {"file": "A/B.py", "change": "move the METHOD", "why": "other reason"}
+    text = json.dumps({"steps": [step, again], "summary": "s"})
+    done = proposals(ScriptedModel(text)).run(CAUSE, "Split.")
+    assert (done.outcome, done.reason) == ("rejected-reply", "duplicate-step")
+
+
+def test_a_repeat_spelled_with_a_trailing_dot_is_still_a_repeat() -> None:
+    step = {"file": "a/b.py", "change": "move it", "why": "w"}
+    again = {"file": "a/b.py.", "change": "move it", "why": "w"}
+    text = json.dumps({"steps": [step, again], "summary": "s"})
+    done = proposals(ScriptedModel(text)).run(CAUSE, "Split.")
+    assert (done.outcome, done.reason) == ("rejected-reply", "duplicate-step")

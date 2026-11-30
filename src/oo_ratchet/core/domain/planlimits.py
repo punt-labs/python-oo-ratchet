@@ -107,7 +107,7 @@ class PlanLimits:
             if not (step.file.strip() and step.change.strip() and step.why.strip()):
                 raise PlanRejectedError("rejected-reply", "empty-step")
             self._check_path(step.file)
-            key = _fold(step.file)
+            key = f"{_bare(_fold(step.file))}\0{_fold(step.change)}"
             if key in seen:
                 raise PlanRejectedError("rejected-reply", "duplicate-step")
             seen.add(key)

@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/github/license/punt-labs/python-oo-ratchet)](https://github.com/punt-labs/python-oo-ratchet/blob/main/LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/punt-labs/python-oo-ratchet/ci.yml?label=CI)](https://github.com/punt-labs/python-oo-ratchet/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/punt-oo-ratchet)](https://pypi.org/project/punt-oo-ratchet/)
-[![Python](https://img.shields.io/pypi/pyversions/punt-oo-ratchet)](https://pypi.org/project/punt-oo-ratchet/)
+[![Python](https://img.shields.io/badge/python-%E2%89%A53.13-blue)](https://pypi.org/project/punt-oo-ratchet/)
 
 `oo-ratchet` is a command line tool that runs five checks over a Python
 package. Most of them are ratchets: a ratchet compares the code with a

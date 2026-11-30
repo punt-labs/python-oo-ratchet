@@ -89,12 +89,16 @@ class SurveyPrompt:
         ]
         return self
 
-    def fit(self, limit: int) -> str:
-        """Return the prompt text, with as many causes as fit in ``limit`` bytes."""
+    def fit(self, limit: int) -> tuple[str, int]:
+        """Return the prompt text and how many causes it shows, best first.
+
+        As many causes are shown as fit in ``limit`` bytes. With no cause the
+        text can still pass ``limit``: the caller must check.
+        """
         shown = len(self._causes)
         while shown > 0 and len(self._text(shown).encode("utf-8")) > limit:
             shown -= 1
-        return self._text(shown)
+        return self._text(shown), shown
 
     def _text(self, shown: int) -> str:
         left = len(self._causes) - shown

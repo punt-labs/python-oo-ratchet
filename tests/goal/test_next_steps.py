@@ -187,3 +187,39 @@ def test_the_key_and_enabled_still_gate_the_whole_goal_mode(
     monkeypatch.setenv("OPENAI_API_KEY", KEY)
     assert propose.whole()[0] == 2
     assert fake.requests == []
+
+
+def test_a_survey_that_cannot_fit_even_with_no_causes_is_refused_before_any_call(
+    propose: Propose, fake: FakeOpenAi
+) -> None:
+    """The live request obeys the limit exactly as the dry run does."""
+    propose.configure("max-prompt-bytes = 300\n")
+    code, _, err = propose.whole()
+    assert code == 2
+    assert "limit of 300" in err
+    assert fake.requests == []
+
+
+def test_a_cause_left_out_of_the_survey_cannot_be_chosen(
+    propose: Propose, fake: FakeOpenAi, repo: LayersRepo
+) -> None:
+    body = f"{PYPROJECT}\n[tool.oo-ratchet.goal.layers]\nallow = 0\n\n{TOLERATED}"
+    repo.write("pyproject.toml", body)
+    repo.write("src/app/kernel.py", "import app.service  # noqa: E501\n")
+    _, whole, _ = propose.whole("--dry-run-prompt", "--json")
+    full = json.loads(whole)
+    left_out = next(
+        line.split('"id": "')[1].split('"')[0]
+        for line in full["request"]["input"].splitlines()
+        if '"id": "suppressions:' in line
+    )
+    repo.write(
+        "pyproject.toml",
+        body
+        + "\n[tool.oo-ratchet.goal.llm]\n"
+        + f"max-prompt-bytes = {full['prompt_bytes'] - 1}\n",
+    )
+    fake.script(choice(left_out), plan_reply("src/app/kernel.py"))
+    code, out, _ = propose.whole()
+    assert left_out not in fake.requests[0]["input"]
+    assert (code, "bad_reply" in out) == (1, True)

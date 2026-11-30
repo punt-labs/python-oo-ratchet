@@ -5,24 +5,22 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any, Self
 
-from oo_ratchet.core.domain.causes import Cause, Causes
+from oo_ratchet.core.domain.causes import Cause
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.modelerror import ModelError
-from oo_ratchet.core.domain.ranking import Ranker
 
 from .planreply import read_json
-from .surveyprompt import SurveyPrompt
+from .survey import MOST_STEPS
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Mapping
 
     from oo_ratchet.core.domain.plans import Plan
-    from oo_ratchet.core.domain.standings import Standings
 
     from .modelplanner import ModelPlanner
     from .modelports import TextModel
+    from .survey import Survey
 
-MOST_STEPS = 3
 MOST_READS = 8
 _REPLY_BYTES = 65536
 _SAFE_READ = re.compile(r"^[A-Za-z0-9_./-]{1,200}$")
@@ -31,53 +29,34 @@ _SAFE_READ = re.compile(r"^[A-Za-z0-9_./-]{1,200}$")
 class NextSteps:
     """The advisor for the whole goal: choose the next step, then plan it.
 
-    One call sees every cause (``SurveyPrompt``) and names at most ``MOST_STEPS``
-    next steps, the causes each clears and the files to read first. A second call
+    One call sees every cause (``Survey``) and names at most ``MOST_STEPS`` next
+    steps, the causes each clears and the files to read first. A second call
     plans those steps with the source of the modules involved. The reply of the
-    first call is untrusted: a cause id that was not offered is refused, and a
-    file to read that is not a plain relative path is dropped.
+    first call is untrusted: a cause id that was not shown is refused, and a file
+    to read that is not a plain relative path is dropped.
     """
 
     _model: TextModel
     _planner: ModelPlanner
-    _standings: Standings
-    _limit: int
+    _survey: Survey
 
-    def __new__(
-        cls,
-        model: TextModel,
-        planner: ModelPlanner,
-        standings: Standings,
-        max_prompt_bytes: int,
-    ) -> Self:
+    def __new__(cls, model: TextModel, planner: ModelPlanner, survey: Survey) -> Self:
         self = super().__new__(cls)
         self._model = model
         self._planner = planner
-        self._standings = standings
-        self._limit = max_prompt_bytes
+        self._survey = survey
         return self
 
     def plan(self, cause: Cause, advice: str) -> Plan:
         """Return the plan for the next step; ``cause`` holds every gap.
 
-        Raises ModelError when either reply is not usable.
+        Raises PlanRefusedError when the survey cannot fit in the prompt limit,
+        and ModelError when either reply is not usable. Only a cause the survey
+        showed can be chosen.
         """
-        offered = self._offered(cause)
-        reply = self._model.complete(self.survey(cause))
-        chosen, why = _chosen(reply, {c.id: c for c in offered})
+        text, shown = self._survey.ask(cause)
+        chosen, why = _chosen(self._model.complete(text), {c.id: c for c in shown})
         return self._planner.plan(chosen, f"{advice} {why}".strip())
-
-    def survey(self, cause: Cause) -> str:
-        """Return the first prompt, the one that asks which step comes next."""
-        rings = {m: r for s in self._standings.each for m, r in s.rings.items()}
-        prompt = SurveyPrompt(self._standings, self._offered(cause), rings, MOST_STEPS)
-        return prompt.fit(self._limit)
-
-    def _offered(self, cause: Cause) -> Sequence[Cause]:
-        """Return every cause of ``cause.gaps``, best first."""
-        rings = {m: r for s in self._standings.each for m, r in s.rings.items()}
-        modes = {s.check: s.target.mode for s in self._standings.each}
-        return Ranker(modes).rank(Causes(rings).group(cause.gaps)).causes
 
 
 def _chosen(reply: str, offered: Mapping[str, Cause]) -> tuple[Cause, str]:

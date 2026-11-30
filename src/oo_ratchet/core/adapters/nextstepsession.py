@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 from oo_ratchet.core.application.nextsteps import NextSteps
 from oo_ratchet.core.application.proposals import Proposals
+from oo_ratchet.core.application.survey import Survey
 from oo_ratchet.core.domain.causes import Cause
 from oo_ratchet.core.domain.modelerror import ModelError
 from oo_ratchet.core.domain.plans import PlanRefusedError
@@ -41,10 +42,12 @@ class NextStepSession:
         gaps = tuple(g for s in self._standings.each for g in s.distance.gaps)
         return Cause("next-steps", gaps) if gaps else None
 
+    def _survey(self) -> Survey:
+        return Survey(self._standings, self._session.prompt_limit())
+
     def _advisor(self) -> NextSteps:
         planner, model = self._session.built()
-        limit = self._session.prompt_limit()
-        return NextSteps(model, planner, self._standings, limit)
+        return NextSteps(model, planner, self._survey())
 
     def ask(self, sink: ProposalSink | None) -> Proposal | None:
         """Return the next steps; ``None`` when no check found anything."""
@@ -62,7 +65,7 @@ class NextStepSession:
         everything = self._everything()
         if everything is None:
             return None
-        text = self._advisor().survey(everything)
+        text = self._survey().ask(everything)[0]
         size = len(text.encode("utf-8"))
         self._session.within(size)
         request = self._session.built()[1].request(text)

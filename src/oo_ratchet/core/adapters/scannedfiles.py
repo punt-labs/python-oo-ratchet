@@ -18,7 +18,7 @@ class ScannedFiles:
     paths a module may live at (``a/b.py``, ``a/b/__init__.py``); this reads the
     files the scanner keyed by that module instead. ``modules`` maps each
     module key to its project-relative paths. A path that is itself a scanned
-    file names itself. With no modules, the request goes through unchanged.
+    file names itself. A scan that found no files names nothing, so nothing is read.
     """
 
     _inner: SourceFiles
@@ -35,7 +35,7 @@ class ScannedFiles:
     def read(self, paths: Sequence[str], max_bytes: int) -> SourceRead:
         """Return the excerpts of the scanned files ``paths`` name, up to a cap."""
         if not self._modules:
-            return self._inner.read(paths, max_bytes)
+            return self._inner.read([], max_bytes)
         found: set[str] = set()
         for path in paths:
             if path in self._known:

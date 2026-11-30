@@ -22,6 +22,16 @@ logger = logging.getLogger(__name__)
 STATE_DIR = ".punt-labs/oo-ratchet"
 
 
+def _refuse_symlinked_state_dir(root: Path) -> None:
+    """Raise ``StateError`` when a component of the state directory is a symlink."""
+    current = root
+    for part in STATE_DIR.split("/"):
+        current = current / part
+        if current.is_symlink():
+            msg = f"refusing to use state path {current}: it is a symbolic link"
+            raise StateError(msg)
+
+
 class Committed(Protocol):
     """What a state file needs of a repository: a file's text at a commit."""
 
@@ -43,7 +53,12 @@ class StateFile:
         return f"{STATE_DIR}/{self.name}"
 
     def path(self, root: Path) -> Path:
-        """Return the file's path under the repository ``root``."""
+        """Return the file's path under the repository ``root``.
+
+        Refuses a state directory whose components are symlinks, so a checkout
+        cannot redirect reads or writes outside the repository.
+        """
+        _refuse_symlinked_state_dir(root)
         return root / self.relative
 
     def legacy_path(self, root: Path) -> Path:

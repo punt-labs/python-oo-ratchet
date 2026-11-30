@@ -1,0 +1,93 @@
+---
+type: "Reference"
+title: "Goal mode"
+openwiki_generated: true
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-30T10:53:43.594Z
+sources:
+  - id: openwiki-source-9658f49f53a0cacb18b5913e
+    resource: repo://src/oo_ratchet/core/application/goalguard.py
+  - id: openwiki-source-61945fecd51f9fc9bf5d58a4
+    resource: repo://src/oo_ratchet/core/domain/causes.py
+  - id: openwiki-source-2e32fc72adebadce015ebf49
+    resource: repo://src/oo_ratchet/core/domain/gaps.py
+  - id: openwiki-source-f756a685b07de6d5140cfd77
+    resource: repo://src/oo_ratchet/core/domain/goalspec.py
+  - id: openwiki-source-856036fccde969db18b49ca8
+    resource: repo://src/oo_ratchet/core/domain/ranking.py
+  - id: openwiki-source-dbb79dd4dabdaa01d8c9423b
+    resource: repo://src/oo_ratchet/goal/cli.py
+  - id: openwiki-source-59a91e50d47ac1a74fab44e1
+    resource: repo://src/oo_ratchet/goal/improve.md
+  - id: openwiki-source-d0d813f1a7babede573222d5
+    resource: repo://src/oo_ratchet/goal/summaryrun.py
+generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+---
+
+# Goal mode
+
+`oo-ratchet goal` reports how far a package is from a target the repository declares, ranks the work that would close the distance, and supports an agent that works toward the target one fix at a time. Unlike the other gates it has no baseline file: the target lives in `pyproject.toml` and everything else is measured fresh (or derived from git history).
+
+Related pages: [The design check](../gates/design.md), [The goal advisor](advisor.md), [The plugin and improve command](../plugin/improve-command.md). The design record is `docs/architecture/goal-mode-design.md`.
+
+## Verbs
+
+`_GoalCommand` (`goal/cli.py`) routes `oo-ratchet goal <verb>` to one of four verbs:
+
+| Verb | What it does |
+| --- | --- |
+| `show [SRC ...] [--namespace NS] [--json] [--next N \| --all \| --cause ID] [--base-ref REF]` | Measures every declared target and prints where the code stands and the next fixes in order (three by default). `--cause ID` prints status and advice for one cause; `--base-ref REF` adds the goalpost guard. |
+| `summary [SRC ...] --since SHA [--json]` | Reports how the code moved since a commit, measured from git history in scratch checkouts at the starting commit and after each later one. `--since` is required. |
+| `propose [SRC ...] [--cause ID] [--json] [--dry-run-prompt]` | The model advisor; see [The goal advisor](advisor.md). |
+| `guide` | Prints `improve.md`, the instructions the improve slash command follows. It takes no arguments. |
+
+The exit codes are meaningful to an agent that loops on them. Exit 0 or 1 is an answer; exit 2 is no answer (bad configuration, a file that does not parse, a missing directory, an unknown cause). `goal show` exits 1 only when an enforce-mode target is not met. A target in advise mode that is over its allowance prints `NOT MET` and still exits 0. Under `--json`, an exit-2 failure also prints one `{"error": ...}` object on standard output. An unexpected exception is logged and also exits 2.
+
+## Declaring the target
+
+The target is the `[tool.oo-ratchet.goal]` table in `pyproject.toml`, parsed by `GoalSpec.from_table` (`core/domain/goalspec.py`). Top-level keys are `mode` (default `advise`), `trade-cap` (default 5, a non-negative integer) and `llm` (the advisor settings). Every other key must be a supported check, and at least one must be declared. The supported checks are `layers`, `design`, `design-advisory`, `oo`, `coupling` and `suppressions`.
+
+Each check table is a `Target` with an `allow` count (an integer of 0 or more, default 0) and an optional `mode`, `enforce` or `advise`, which defaults to the goal's mode. Unknown keys are errors.
+
+`DesignTargets` splits the design findings between two checks:
+
+- `design` counts the gate-capable rules and may be enforced.
+- `design-advisory` counts the rest, always advises, and refuses `mode = "enforce"` because those rules are wrong too often to fail a build on.
+- A `rules` list may name which rules each counts; unknown rules, an empty list, a rule in both tables, and advisory rules in an enforced `design` are all errors.
+- When a `layers` target is declared, it counts `layer-import`, `domain-io` and `unlayered-module`, so `design` leaves those out.
+
+This repository declares a table for every check: `layers` is enforced with 0 allowed, and the rest advise with allowances measured on 2026-11-29. `tests/test_goal_self_target.py` pins the `layers` allowance at 0 and `layers` as the only enforced target.
+
+## Gaps, tiers and causes
+
+A `Gap` (`core/domain/gaps.py`) is one problem a check found, with a check, rule, module, symbol, tier and detail. Its identity (`key`) is check, rule, module and symbol; the detail is for people. The tiers rank importance, lowest first:
+
+- Tier 0: layer and size problems.
+- Tier 1: design smells.
+- Tier 2: file metrics and suppressions.
+
+Gaps that one fix clears together form a `Cause` with a stable id, `<check>:<body>`. `Causes.group` assigns each gap to a cause by an id built from its check and an escaped body, with `%` and `:` encoded so a colon is always a separator. For layers, an edge cause is named by the importing ring and the target module, so three domain modules importing one adapter module are one cause. `Causes.check_of` rejects an id that is malformed or that no check would print, with `UnknownCauseError`.
+
+A cause reports its `tier` (that of its worst gap), `clears` (its gap count), `modules` (distinct modules touched) and `facts()`, which describes up to five gaps and counts the rest.
+
+## Ranking
+
+`Ranker` (`core/domain/ranking.py`) orders causes by a fixed, model-free key, ascending: enforced checks first, then the lowest tier of the cause's worst gap, then the most gaps cleared, then the fewest modules touched, then the id string. Only the first two parts are policy; the rest make the order total. `goal show` lists the first N causes of this ranking, and the advisor's survey is built from the same ranking.
+
+## The goalpost guard
+
+An agent that cannot reach its target could edit the target. `goal show --base-ref REF` compares the goal tables at the merge base of `REF` and `HEAD` with the working tree and prints `WARNING: target changed since <sha>: <kind>: <detail>` (`core/application/goalguard.py`) when the goal loosened. The loosening kinds include an `allow` that rose, a removed target, an `enforce` mode that became `advise`, a design target that stopped counting a rule, and a raised `trade-cap`. It is a warning only: exit codes do not change, and an unresolvable `REF` exits 2.
+
+## The improve loop
+
+`goal guide` prints the packaged `improve.md` (`goal/improve.md`), the instructions an agent follows. In outline:
+
+- Check for a clean tree and record the starting commit with `git rev-parse HEAD`.
+- Each round runs `oo-ratchet goal show SOURCE_DIR --next 3`, takes the first fix, makes only that change, runs the repository's checks and measures again.
+- Keep the change only if the selected cause cleared (or it is a trade), the first level whose count changed went down, the gaps added at lower levels do not exceed the trade cap, and the repository's checks pass. Otherwise revert and try another way; after three failed tries on one cause, stop and ask a person.
+- Never edit the goal tables, a baseline or an audit file to reach the target, never add a suppression comment to hide a finding, and never open a pull request during the session.
+- Exit 1 from `goal show` means an enforce target is not yet met and is not a failure; only exit 2 means no answer.
+- When it stops, it replies with why it stopped (target met, rounds used up, or a person is needed), a table of kept rounds with the counts by level after each (which `goal summary SOURCE_DIR --since START` prints from git), the reverted rounds and why, the net change, and each trade made.
+
+See [The plugin and improve command](../plugin/improve-command.md) for how the slash command ships this guide.

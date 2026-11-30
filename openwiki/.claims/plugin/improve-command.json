@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7da80a05bd3e1e87ff02823a5cadd97d8e34b43e4fe3e77c561b66c4fb7ef3d4",
+  "claims": [
+    {
+      "id": "claim_f7134cd07aee496499db51d2b4a3f006",
+      "statement": "The plugin ships one command, improve, in plugin/commands, with a manifest at plugin/.claude-plugin/plugin.json that declares no MCP server and is covered by layout tests.",
+      "evidence": [
+        {
+          "resource": "repo://plugin/.claude-plugin/plugin.json",
+          "version": "repo-file-v1:sha256:c3c6764b64ca97c728f5c4ea16a90a19ba2ff20877a22a1f89ae0b1de4e5a713"
+        },
+        {
+          "resource": "repo://tests/test_plugin_layout.py#L95-L127",
+          "version": "repo-lines-v1:sha256:b4fa9cfbc3e1159873de1b12d7fbf8569f6e48d12d746cd7254150f6810f8dee:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMTg5ODc3NDI5MjdiN2Q0NjE5NThiODI4OGE2NTc5Yjg1ZDc4NzY0NDM2MzRlODdhOGM3ZTZiYjZiNzA0NWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5Yjg3Mzg1ZTI0YzUxZWFkNzY1ZDZiMjNiZmI0OWNhZWY4NmNhZjE2Y2ViMzdhZjQyMGZkOGZlNzljNjEzNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFjMTI4NzE1Y2I2NmYxNWQzNmVhZWVlYzI4MDg4ZGQ0ODI3NmE3ZmJlOTg1OTBjYjgxMTljYmUxZjk5ZjNjNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5NTJmZDljMGEyNGExZjUxMGY0YmUwZmJjNmUwNzRjMDY4NmRhNzc4NWM2OWMwYTI2ZDg0Yjc1MTkwMTUxNTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1a5d9bb3d7d4424ebb71ebb0cf9ad08f",
+      "statement": "The manifest version must equal the package version in pyproject.toml, and the release docs name the plugin manifest.",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_plugin_layout.py#L112-L115",
+          "version": "repo-lines-v1:sha256:49635d7df0ce8f8e9ccece6b857e09fe8e9430ff0dc31acbeac97d08975ca00c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM1M2NkYzQ3YjY5ODYxMzc1ZjllNzA1MTliNzZjZDYwOGVkMWJlY2M2YTg1OTMzNDJjZGQzNGEyNWFiMWI2ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGYzZTY0ZWU2ZjNlOTM0ZDQ3MmI2ZjhjZjMyMjZhM2M4ZDljM2FlZTgwNmExNWZmYzU1ODY1OTllOGRkZWQ3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzQ4OTExMDIzMjgzNTQwNDUzMmNkNzJkMDY3NmE4Njk1NDgyYWUyZjFiZDI5Y2VhZGUxZTk5NTRhZmZlMzViYSJ9"
+        },
+        {
+          "resource": "repo://tests/test_plugin_layout.py#L387-L391",
+          "version": "repo-lines-v1:sha256:bedb4568a9277f6f44bfba7b28789511d5e272d9fd50169c3ea099715fc3e10b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzA4M2ZhMzNhOTNjMDQ4YWM2NjQzZjQyMjVhYjM1ZTQ5MTNjZDRlN2JjMDJhMzI1ZmUyNzQwMDNlMWFlZWJkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjg2MDM1ZWRkYWVmODY0ZmQwNDgxOTM5ZWU5MzlhMGY2OWE1MzVhMTA4OTRjNmM2YjAxMGViMjA2MmI0YjUxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2RmY2VhOTY1NjA0ZmFmYzIzNzhkZmIxNjg3MjIwNzhhZmU2YzEwYjBiNGUxOGVlMDYzZjM0ODcyN2VhZWY2MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f883b5ce86c4cc1b6db3251fcfceac8",
+      "statement": "The improve command runs oo-ratchet goal guide and follows its output, takes --rounds N and asks when it is missing or not a positive whole number, and tells the person to upgrade or install the CLI when goal is unknown or oo-ratchet is absent.",
+      "evidence": [
+        {
+          "resource": "repo://plugin/commands/improve.md",
+          "version": "repo-file-v1:sha256:f0d95d7a0ca8439e3a2869c649f300daace169ad9401f9b97e681ed1aaa95e82"
+        }
+      ]
+    },
+    {
+      "id": "claim_e390635d4cc346439742b6441efaf01e",
+      "statement": "The improve command pre-approves only oo-ratchet goal, a fixed set of read and commit git subcommands, git restore --, the exact make targets check, lint, test and type, and file tools, and tests reject wrappers, push, remote and MCP tools.",
+      "evidence": [
+        {
+          "resource": "repo://plugin/commands/improve.md#L1-L5",
+          "version": "repo-lines-v1:sha256:da177636330a1775b9d791bf5e52374495243e17dea1ca28df72e19ee1038a23:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyZDcxMTEwM2Q1MGE0Mzc4MzBjNmZiY2QwNGZiNGJhYjQ5YTBmODJmNmQyNmQxYzc5MWM2ZTg0ODhkZDA5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMwNmQ2M2EzNTVlYzg3MzIzN2UxMjMwZjBmZDEwNDc1NDlmNGE5ODk5MWYxZGY4ZDg3YTFlZWNhODIwODBhMSJ9"
+        },
+        {
+          "resource": "repo://tests/test_plugin_layout.py#L131-L226",
+          "version": "repo-lines-v1:sha256:5bcaf0b2dc3fe38d2eee8d2aba27e94b24bfbf069d9b363bab3f8596e4dd43ef:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjM2FlMGI5OTNkZTVlNzFmMTJjNTIwZWYyYjFiMThkMWU2ZjFmMmE1MmI2OTE2ODUwZGNlYzhiYmQ4MTQxNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlY2ViMWJhYzgzN2QxNTRlNTFlMjUxNTk1N2IzZTEwYjUwYjc1YTVmNWExOTA4MWNiMjY0ZDkxOGM5NmJjNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5NTJmZDljMGEyNGExZjUxMGY0YmUwZmJjNmUwNzRjMDY4NmRhNzc4NWM2OWMwYTI2ZDg0Yjc1MTkwMTUxNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0OTk1ZWVjZTgwNTMzMWQzODU1OWM3M2U3NzBjZGI3NDIyOTg2ZTZmNzQwOGFjMzA2ZDJjZDE1NTg5NTc3MWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9a878d7fc73e410682729b4eed6e4b7e",
+      "statement": "goal guide prints src/oo_ratchet/goal/improve.md through importlib.resources, tests pin the CLEAN TREE section and its position, and the design document must carry the guide verbatim.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L131-L138",
+          "version": "repo-lines-v1:sha256:108809bc324708fdd31af7075afde8164c314301396bdc0eb965b4aeb830dc4d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ0ZjdhYmI1OTQ1MGE5MjJkZmNhNjJmYThiYTBiNzE5NzQ2ZGQ0ODQzMjhkZDI4NjBhYWQxMjlkODBmOTBmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWExNjgwOWMwNzVkYjMwOWUwOWJiYzlhYjdlZmVlNjllZmI1ZjQxOWJkNGQ4OTMwZDAzODA2NjAyZGQwMmZkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ3M2UxMzM2MTA2YTc3ZTg2MmQ2YTRmNGRjNWVkMGU3MTc4OWZlZTBkMTI5MWQwZmEzYzAzMjMxNWVmNmI3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFmZDE2M2E0ZDY5YmQyNGEwOGY5NjA1M2M0OTUzMzEzMDI2NDgzN2Y0OTI4OGVjYTljMDY3MzAzOGY4NDQxMyJ9"
+        },
+        {
+          "resource": "repo://tests/test_plugin_layout.py#L393-L520",
+          "version": "repo-lines-v1:sha256:c2164e0ecec92fd21c4d616902df9c9acef39fef7f565661f4b95675ac4b02bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1NzE5MjYxYmY1MWJkYzU0ZjRlNzM4OTdjNzJlZDRlNmQ5YjBiYWE4ZjMxYWY1NTY0NmZlZmM3NmVkMzljYmZjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmYWU1ODZhMTQ2MmU2Mjg3MjZkMmRhYWFhZjZkNzBkZjgwOTE3YTk1NGVlYjNiM2JlMTljMTI1MGVhM2ZjMDIwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3NzJhNjA4NzNiNDA1NDExY2QxZmNlOTQ0ZDhkNWU2ZDQxYWI4ZGZhY2EyZDFjNjdjMTk0OGZhMTY1ZWQ1NTZiIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_aad681be8006476e9d63ed4178fb2d2f",
+      "statement": "The plugin README says it needs the oo-ratchet CLI at a release newer than 0.7.0 that contains goal guide.",
+      "evidence": [
+        {
+          "resource": "repo://plugin/README.md#L7-L12",
+          "version": "repo-lines-v1:sha256:02b54dc5918ccf595bed5bebe5540d14d3abf37b766b4890f1f6b674b4ab4cdc:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTZjYjBlN2RiZWRjODg0MzEyM2Y4ZmEwNzc5MGQyOWM4ODdlMzAwZjE1NTJkNGNlODRjMmVjMzE4MGUzOTIzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdjMDZjNTYxZDVjMzI3MzQzNjg1MjY4YTQ2YjMzOTFmMzk5OGVlZTg5MGQyYmU1MWYwZDIxY2M0YTUzYWU2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzhkMDg3NTBjNzFjOGM4MWYwMmVjZmZhOWFlM2MyODI0ZGIxY2I5ZGU5ZmRlYTNkYmEzOGE1OTMyZWMxZmM5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc5MGFkYzVhYmQ4MDE4MGNlZjRkODNmMmQ0NDUzYzE0MTlmODc4MGI5OTBiOWM3YjY5MzJlMTE0ODFlMjM1YiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-30T10:53:43.594Z"
+  }
+}

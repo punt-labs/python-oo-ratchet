@@ -1,0 +1,70 @@
+---
+type: "Reference"
+title: "The suppressions gate"
+openwiki_generated: true
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-30T11:54:27.898Z
+sources:
+  - id: openwiki-source-a07ffcd730be257a809b03b3
+    resource: repo://docs/REFERENCE.md
+  - id: openwiki-source-05ccef8d4cf1698187f20464
+    resource: repo://pyproject.toml
+  - id: openwiki-source-0b54f50bddcb9f3ae1092ac5
+    resource: repo://src/oo_ratchet/suppression/cli.py
+  - id: openwiki-source-fd21b2349f1600604d4e15ce
+    resource: repo://src/oo_ratchet/suppression/patterns.py
+  - id: openwiki-source-9b024fc794d075fc27b8a2f3
+    resource: repo://src/oo_ratchet/suppression/pyproject.py
+generated: { by: "claude-code", at: "2026-11-30T11:54:27.898Z" }
+---
+
+# The suppressions gate
+
+`oo-ratchet suppressions <src>` counts the comments and configuration entries that switch off a linter or type checker, and fails if the total rose compared with a fresh scan of the base tree. It is regression-only and has no fixed numeric cap: the allowed total is the live base-tree total plus any active audited waivers.
+
+Related pages: [State files, CI and release](../workflow/state-files-and-release.md). The full specification is `docs/REFERENCE.md`.
+
+## What is counted
+
+`FileSuppressions` (`suppression/patterns.py`) counts these categories per file:
+
+| Category | Matches |
+| --- | --- |
+| `noqa` | `# noqa` on a code line |
+| `type_ignore` | `# type: ignore` on a code line |
+| `pylint_disable` | `# pylint: disable` on a code line |
+| `pyright_ignore` | `# pyright: ignore` on a code line |
+| `file_level` | File-wide directives: `# ruff: noqa`, `# flake8: noqa`, `# mypy: ignore-errors`, `# pyright: basic`, `# pylint: skip-file`, `# pyright: report... = false`; an own-line `# pylint: disable`; and a `# type: ignore` placed before the first code line |
+| `per_file_ignores` | Entries of Ruff's `[tool.ruff.lint.per-file-ignores]`, counting each listed code for each literal pattern rather than each matching file |
+
+The full list of categories is `CATEGORIES` in `patterns.py`: the five comment patterns plus `per_file_ignores`.
+
+## How the scan works
+
+The scanner uses Python's `tokenize` module, not a regular expression over the text, so a `# noqa` inside a string literal does not count. A line counts as code when it carries any token other than newline, indentation, comment or end markers; each line spanned by a string or other token is marked as code. An inline marker counts once per matching category on a code line, not once per rule code. File-level directives count wherever they appear.
+
+When a file cannot be tokenized (`tokenize.TokenError`, `SyntaxError` or `IndentationError`) the scan falls back to counting every line that contains a marker, with no code-line check. This deliberately over-counts, so a broken file can only raise or hold the total. The reason in the source: the base side is never re-tokenized, so counting zero would let a pull request that added suppressions and broke tokenization read as a decrease.
+
+`SuppressionCensus` (`suppression/census.py`) builds one `FileSuppressions` per named source text, in the order given, from texts that have already been read. The pyproject reader (`suppression/pyproject.py`) supplies the per-file-ignores count.
+
+## Command line
+
+The `SPEC` in `suppression/cli.py` defines the actions `--check`, `--update`, `--rebaseline`, `--threshold`, `--json` and `--relax FILE`. Modifiers are `--justify`, `--reason`, `--source`, `--base-ref`, `--require-base`, `--allow-ci-write` and `--tripwire`. `SuppressionRun` scans the target with `Scanner`, anchoring the scan and the state files to the repository root so that running from a subdirectory reads the right `pyproject.toml` and baseline. A read error, a corrupt baseline or ledger, or a pyproject error produces a `FAIL:` line and exit code 1.
+
+The gate itself is `TallyGate` (`core/adapters/tallygate.py`), shared with the tally operations in the core package. It runs with these three state files at the repository root:
+
+- `.suppression-baseline.json`, the snapshot of counts.
+- `.suppression-audit.jsonl`, the append-only audit log.
+- `.suppression-relax.json`, the per-file waivers.
+
+## Check and write operations
+
+- `--check` compares the current total with a scan of the base tree. Adding a suppression fails the gate unless the same change removes another. With no action, the command prints a report or JSON counts and exits 0, and `--threshold` adds a per-file table.
+- `--update` refuses a static-total increase.
+- `--rebaseline --reason TEXT` is an audited reset to the current counts. It can raise the snapshot but does not waive a live base-tree increase.
+- `--relax FILE --justify TEXT` records a per-file ceiling in `.suppression-relax.json`. Only the current change can use it, and growth beyond the ceiling is not covered.
+- All writes refuse under `GITHUB_ACTIONS=true` unless `--allow-ci-write` is passed.
+- `--tripwire` is the post-merge mode for pushes to `main`: an absent base baseline is treated as the one-time adoption merge.
+
+On this repository, `make check-suppressions` compares the total against the base. The `suppressions` target in `[tool.oo-ratchet.goal]` allows 19 gaps in advise mode. That number is an allowance measured on 2026-11-29, which the improve loop tightens over time; the live total comes from running the gate. See [Goal mode](../goal/goal-mode.md).

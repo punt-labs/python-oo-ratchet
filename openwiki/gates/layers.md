@@ -1,0 +1,75 @@
+---
+type: "Reference"
+title: "The layers gate"
+openwiki_generated: true
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-30T10:53:43.594Z
+sources:
+  - id: openwiki-source-b2fb5b7292706f1f79a76a0f
+    resource: repo://docs/LAYERS.md
+  - id: openwiki-source-66e8caf0278d4ca2fe5d37d3
+    resource: repo://src/oo_ratchet/core/domain/layer_table.py
+  - id: openwiki-source-958097f5bbfa493f96f5b02c
+    resource: repo://src/oo_ratchet/core/domain/layer_violations.py
+  - id: openwiki-source-3d666284d7cab09707a134de
+    resource: repo://src/oo_ratchet/layers/cli.py
+generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+---
+
+# The layers gate
+
+`oo-ratchet layers <src>` turns the design check's layer rules into a baseline of forbidden import edges that may only shrink. It is the one gate whose baseline holds relationships between modules, not scores of files. This repository runs it on itself with `make check-layers`.
+
+Related pages: [Architecture overview](../architecture/overview.md), [The design check](design.md). The full reference is `docs/LAYERS.md`.
+
+## The layer table
+
+The gate reads `[tool.oo-ratchet.layers]`, from the nearest `pyproject.toml` or the supplied configuration. Two forms exist, chosen by `LayerTable.build` (`core/domain/layer_table.py`):
+
+- **Fixed form:** four lists named `entry`, `adapters`, `application` and `domain`. The package's own table is this form; see [Architecture overview](../architecture/overview.md).
+- **Declared form:** when any layer is itself a table, each layer needs a non-empty `prefixes` list and an `imports` list naming the layers it may import. The longest prefix wins, an exact prefix beats a `*` prefix of equal length, and the package root is exempt.
+
+A scalar `mode` key in the table is the gate's advise or enforce setting, not a layer; a table named `mode` is a layer.
+
+## What counts as a violation
+
+`LayerViolations` (`core/domain/layer_violations.py`) resolves each module's imports against the module index and keeps those whose target layer is not in the importing layer's allowed set. In the fixed form an outer ring may import inward but not the reverse, so `domain` imports only `domain`, `application` imports `application` and `domain`, and `adapters` may import anything but `entry`.
+
+The gate over-approximates: it must never pass a forbidden import, and a rare false positive is fixed by restructuring. It counts imports anywhere in a module, including inside functions, and `TYPE_CHECKING` imports. It also counts:
+
+- **Re-exports.** `from pkg import X` is an edge to every module the package's `__init__` imports `X` from. A wildcard import in an `__init__` extends this transitively.
+- **Dynamic imports.** A call whose callee's final name is `import_module` or `__import__` with a literal module name is an edge when the name is a module of the scanned package.
+- **Domain purity edges** (fixed form only). Each IO module a `domain` module imports (subprocess, socket, json, `os` and so on, from the design check's `domain-io` list) is an edge such as `pkg.domain.model -> subprocess`. A bare `open(...)` call is an edge to `builtins.open`, and a file-system method on a `Path`-evidenced receiver is an edge to `pathlib`. Declared layers have no domain and no purity edges.
+
+A relative import that climbs above the package root fails the check with "unresolvable relative import".
+
+## Command line
+
+The `SPEC` in `layers/cli.py` defines four actions: `--check`, `--update`, `--json` and `--suggest`. Modifiers are `--base-ref`, `--require-base`, `--allow-ci-write`, `--source`, `--allow-config-change` and `--tripwire`. Two argument rules are declared: `--base-ref`, `--require-base` and `--tripwire` need `--check`, and `--allow-config-change` needs `--check` or `--update`.
+
+`LayersRun` scans the package with `LayerScan` and routes the request. `--check` and `--update` go to `EdgeGate` (`core/adapters/edgegate.py`) and need the source to be inside a git repository; otherwise the run fails with a message. `--suggest` reads no git state. With no action, the command prints a report or, with `--json`, one JSON object.
+
+## Check and update behaviour
+
+- `--check` fails on a violating edge that is not in `.oo-layers-baseline.json` and on a baseline entry that no longer violates (a stale entry). It also fails when a non-root module matches no layer, or a layer matches no module, so a misspelled prefix cannot hide a package.
+- Against a base commit, `--check` fails if the baseline gained an edge, if an edge violates under the base commit's layer configuration and is not in the base baseline, if a layer's `imports` widened, or, in the fixed form, if a module moved to an outer ring or lost its layer.
+- `--update` adopts a first baseline and afterwards only shrinks it. It refuses a package the layers do not fully cover and appends an entry to `.oo-layers-audit.jsonl`. It drops rows of packages whose directory no longer exists and records them as retired.
+- The baseline is replaced atomically, and the previous baseline is restored if the audit entry cannot be written. The baseline is shared by the repository's packages, and each run reads and rewrites only the scanned package's rows.
+- `--tripwire` is the post-merge mode for pushes to `main`: an absent base baseline is the one-time adoption merge and passes.
+
+### Adopting domain purity edges
+
+An adopter whose domain modules already import IO adopts those edges once with `oo-ratchet layers src/pkg/ --update --allow-config-change --source <ref>`. With `--allow-config-change`, `--update` may add edges whose layer class is `io`, and `--check` does not count them as growth. Any other new edge is still refused. CI runs the flag in that one pull request and in the post-merge push run, and the flag is removed from both afterwards.
+
+## `--suggest`
+
+`--suggest` prints a starter fixed-form table, three lists and a summary, and never applies them. A ring comes from intent someone wrote down: a module-level `__ring__ = "domain"` constant, an existing fixed-form table, or a package name such as `domain`, `model`, `application` or `adapters`. Evidence can only refuse intent: a module whose intent is `domain` but which reaches IO, or whose imports break the ring rules, is reported as a conflict instead of placed. The one ring taken from evidence is `entry`, for a module that imports `argparse` or `typer` or is a `[project.scripts]` target. `--suggest` cannot combine with `--check`, `--update` or `--json`.
+
+## JSON output
+
+`--json` prints `modules`, `violations` (each with source, target, source layer and target layer) and `unassigned`, plus three keys for drawing a diagram: `module_rings`, `ring_edges` (counts per pair of rings) and `marked_violations` (each tagged `layer` or `io`).
+
+## Relation to the design check
+
+The gate builds on the design check's layer modules rather than duplicating them. The same table drives the design check's `layer-import`, `domain-io` and `unlayered-module` findings, but the design check compares counted findings by `(rule, module, symbol)` while the layers gate baselines exact module-pair edges. For an exact edge-by-edge check of forbidden imports use this gate. See [The design check](design.md).

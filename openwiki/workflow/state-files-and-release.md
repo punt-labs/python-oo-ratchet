@@ -1,0 +1,91 @@
+---
+type: "Reference"
+title: "State files, CI and release"
+openwiki_generated: true
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-30T11:54:27.898Z
+sources:
+  - id: openwiki-source-164e2da859b5277df81c7d94
+    resource: repo://.github/workflows/ci.yml
+  - id: openwiki-source-4d1d392666be6dfdd7a91a2e
+    resource: repo://.github/workflows/release.yml
+  - id: openwiki-source-a2371d6362e5db4bc834ad03
+    resource: repo://CLAUDE.md
+  - id: openwiki-source-a07ffcd730be257a809b03b3
+    resource: repo://docs/REFERENCE.md
+  - id: openwiki-source-5b9a638a7ae319876bbe900e
+    resource: repo://docs/WORKFLOW.md
+  - id: openwiki-source-012f2c78e3b1446dfc35803f
+    resource: repo://Makefile
+generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+---
+
+# State files, CI and release
+
+The ratchet gates keep their state in files at the repository root and run those gates on this package in CI. This page covers the files and their compatibility contract, the audited operations that loosen a gate, how CI runs the gates on pull requests and on `main`, and how a release is cut.
+
+Related pages: [The oo gate](../gates/oo.md), [The coupling gate](../gates/coupling.md), [The suppressions gate](../gates/suppressions.md), [The layers gate](../gates/layers.md). The specification of the formats is `docs/REFERENCE.md`, section "Baseline and Audit Formats".
+
+## State files
+
+All state files live at the repository root, not in the scanned package directory.
+
+| Gate | Files |
+| --- | --- |
+| `oo` | `.oo-baseline.json`, `.oo-audit.jsonl` |
+| `coupling` | `.oo-coupling-baseline.json`, `.oo-coupling-audit.jsonl` |
+| `suppressions` | `.suppression-baseline.json`, `.suppression-audit.jsonl`, `.suppression-relax.json` |
+| `layers` | `.oo-layers-baseline.json`, `.oo-layers-audit.jsonl` |
+| `design` | none |
+| `goal` | none; the target is in `pyproject.toml` |
+
+The OO and coupling baselines are JSON objects keyed by repository-relative POSIX file path. Each row holds exactly that gate's tracked metrics as numbers, with no version, timestamp, cap or justification field. The suppressions baseline holds `total`, `by_category`, `by_file` and `updated_at`, and unlike the other two it is not the comparison source for `--check`: the current tree and the base tree are both scanned with the current counter. The layers baseline holds forbidden import edges and may only shrink.
+
+The audit files are append-only JSON Lines. Each write appends one object with fields such as `ts`, `commit`, `source`, `files_scored`, `files_improved`, `files_regressed`, `verdict`, `reason`, `deltas`, `removed`, `improved` and `backfilled`. The `verdict` is one of `pass`, `fail`, `relaxed`, `rebaseline-files` or `rebaseline`.
+
+### Compatibility contract
+
+The baseline and audit file names and formats are a compatibility contract with adopter repositories (vox, quarry, lux and z-spec) that switched to this tool without rebaselining. The formats are documented in `docs/REFERENCE.md`. `docs/WORKFLOW.md` states the rule: change them only with a release note naming each adopter.
+
+## Audited loosening
+
+A gate only moves forward unless someone loosens it through an audited operation, each of which appends to the gate's audit log:
+
+- `--relax FILE --justify TEXT` records a waiver for one file (for the suppressions gate, a per-file ceiling in `.suppression-relax.json` that only the current change can use).
+- `--rebaseline-files PATHS --reason TEXT` is a bounded bless of named files.
+- `--rebaseline` resets a baseline to the current snapshot.
+
+Writes refuse under `GITHUB_ACTIONS=true` unless `--allow-ci-write` is passed. `--source` records a pull request or issue reference in the audit entry and is not authorization. After editing source, a contributor runs `make update-oo` and `make update-coupling` (with the same `--base-ref` flags used by the check) and commits the rewritten baseline and audit files with the source change. The layers baseline is updated with `make update-layers`, which only drops retired edges unless extra flags are passed.
+
+## `make` targets
+
+`Makefile` wraps every command. `make check` runs `lint`, `type`, `test` and then the gate targets `check-oo`, `check-coupling`, `check-suppressions`, `check-layers`, `check-design` and `check-goal`. The gate targets run over `src/oo_ratchet/` only, not `tests/` or `evals/`. Their base comparison is set through variables: `OO_BASE`, `COUPLING_BASE`, `SUPPRESSION_BASE`, `LAYERS_BASE`, `DESIGN_BASE` (default `--base-ref origin/main`) and `GOAL_BASE`. `check-design` runs `design ... --enforce`, and `check-goal` runs `goal show`. `test` runs `pytest -m ""`, which includes the slow real-git tier, and `type` runs mypy once per design-eval variant, then mypy on `src tests` and pyright on `tests evals`.
+
+Without `--base-ref`, `check-oo` and `check-coupling` compare the working tree with the merge base of `origin/main` and `HEAD`, so on a clean `main` they see no touched files and pass trivially.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. It checks out with full history (the ratchets read baselines at the merge base), installs with `uv sync` on Python 3.13, runs `make lint type test`, then one of two gate steps:
+
+- **Pull requests (merge-base compare).** It fetches the base branch, computes the merge base and runs `check-oo` with `--base-ref <sha> --require-base`, `check-coupling`, `check-suppressions` and `check-layers` with the same flags, and `check-design` with `--base-ref <sha>`. For head branches matching `release/*` or `post-release/*`, the OO gate also gets `--allow-no-improvement`.
+- **Pushes to `main` (post-merge tripwire).** It runs the gates against `HEAD~1` with `--require-base --tripwire`; the OO gate additionally gets `--allow-no-improvement`, and the design check gets `--base-ref HEAD~1`.
+
+A final step runs `make check-goal` with `GOAL_BASE="--base-ref <base>"`, using the merge base on a pull request and `HEAD~1` on a push, so it warns when the goal target loosened but never fails for that. It then runs `uv build`.
+
+## Release
+
+A release is its own pull request on a `release/vX.Y.Z` branch:
+
+1. Bump `version` in `pyproject.toml` and the same value in `plugin/.claude-plugin/plugin.json` (a test fails when they differ), and move the `CHANGELOG.md` entries under the new version.
+2. Merge the pull request. CI lets `release/*` and `post-release/*` branches pass the OO gate without a metric improvement.
+3. Push the `vX.Y.Z` tag.
+
+`.github/workflows/release.yml` runs on `v*` tag pushes (and manual dispatch, which must still be on a tag). It has four jobs in order:
+
+1. **build.** Validates that the ref is a `v*` tag, checks that the tag equals `v` plus the `pyproject.toml` version, then runs `uv build` and `twine check` and uploads the build as an artifact.
+2. **testpypi.** Publishes to TestPyPI with trusted publishing and `skip-existing`.
+3. **test-install.** Polls TestPyPI until it lists this run's files, verifies that the served SHA-256 digests equal this run's build, downloads the wheel and verifies it again, installs that wheel with no dependencies, installs its dependencies from PyPI only, and runs `oo-ratchet --help`.
+4. **pypi.** Publishes the artifact to PyPI with trusted publishing.
+
+The release recap in `docs/WORKFLOW.md` names the adopter repositories that pin `punt-oo-ratchet` and the version each pins.

@@ -16,7 +16,7 @@ warn() { printf '  %b!%b %s\n' "$YELLOW" "$NC" "$1"; }
 fail() { printf '  %b✗%b %s\n' "$YELLOW" "$NC" "$1"; exit 1; }
 
 PACKAGE="punt-oo-ratchet"
-VERSION="0.7.0"
+VERSION="0.8.0"
 BINARY="oo-ratchet"
 PLUGIN="oo-ratchet@punt-labs"
 

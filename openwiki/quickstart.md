@@ -4,19 +4,23 @@ title: "Quickstart"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T11:54:27.898Z
+    at: 2026-11-30T12:08:19.722Z
 sources:
+  - id: openwiki-source-a2371d6362e5db4bc834ad03
+    resource: repo://CLAUDE.md
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
+  - id: openwiki-source-7e3c7fed6d8378410b7cbb4e
+    resource: repo://src/oo_ratchet/core/adapters/statefiles.py
   - id: openwiki-source-6c15464dfe5ec0975f581d2d
     resource: repo://src/oo_ratchet/gates.py
   - id: openwiki-source-a0331bf8ace673748c4cfaed
     resource: repo://src/oo_ratchet/oo/thresholds.py
   - id: openwiki-source-fd21b2349f1600604d4e15ce
     resource: repo://src/oo_ratchet/suppression/patterns.py
-generated: { by: "claude-code", at: "2026-11-30T11:54:27.898Z" }
+generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
 ---
 
 # Quickstart
@@ -75,6 +79,7 @@ After editing source, run `make update-oo` and `make update-coupling` with the s
 
 ## Where things live
 
+- `.punt-labs/oo-ratchet/`: the committed baselines and audit logs of the `oo`, `coupling`, `suppressions` and `layers` gates, never the project root. A gate run moves legacy root files (`.oo-baseline.json` and the rest) here by itself.
 - `src/oo_ratchet/<gate>/`: one subpackage per gate (`oo`, `coupling`, `suppression`, `design`, `layers`, `goal`).
 - `src/oo_ratchet/core/{domain,application,adapters}/`: the shared core built as rings.
 - `src/oo_ratchet/source_set.py`, `sources.py`, `source_history.py`, `source_archive.py`: how source is selected and reproduced at a base commit.

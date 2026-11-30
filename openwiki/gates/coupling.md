@@ -4,8 +4,10 @@ title: "The coupling gate"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T10:53:43.594Z
+    at: 2026-11-30T12:08:19.722Z
 sources:
+  - id: openwiki-source-16cd18f6b78a2077ad8de53b
+    resource: repo://src/oo_ratchet/core/adapters/metricstate.py
   - id: openwiki-source-f83ed2bb9f723e3c46d3a546
     resource: repo://src/oo_ratchet/coupling/cli.py
   - id: openwiki-source-2772980cd27f7ec6073ce10a
@@ -14,7 +16,7 @@ sources:
     resource: repo://src/oo_ratchet/coupling/scorer.py
   - id: openwiki-source-df67352cf13688d05b8b278f
     resource: repo://src/oo_ratchet/coupling/thresholds.py
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
 ---
 
 # The coupling gate
@@ -70,6 +72,6 @@ Behaviour worth knowing:
 
 ## State files
 
-The gate keeps its state at the repository root: `.oo-coupling-baseline.json`, a JSON object keyed by repository-relative POSIX path whose rows hold the five metrics, and `.oo-coupling-audit.jsonl`, an append-only log with one JSON object per audited operation. They are wired in `coupling/cli.py` as `MetricFiles(".oo-coupling-baseline.json", ".oo-coupling-audit.jsonl")`, and the shared `MetricGate` (in `core/adapters/metricgate.py`) runs the check, update, relax, bless and rebaseline operations. See [State files, CI and release](../workflow/state-files-and-release.md) for the formats and the audited loosening operations.
+The gate keeps its state in the directory `.punt-labs/oo-ratchet/`, never the repository root: `coupling-baseline.json`, a JSON object keyed by repository-relative POSIX path whose rows hold the five metrics, and `coupling-audit.jsonl`, an append-only log with one JSON object per audited operation. `coupling/cli.py` builds the gate with `MetricGate.coupling()`, which opens the files through `MetricState` (`core/adapters/metricstate.py`); the shared `MetricGate` (in `core/adapters/metricgate.py`) runs the check, update, relax, bless and rebaseline operations. Building the state first moves any legacy root file (`.oo-coupling-baseline.json`, `.oo-coupling-audit.jsonl`) into the directory. See [State files, CI and release](../workflow/state-files-and-release.md) for the formats, the move and the audited loosening operations.
 
 Scoped `--update` also backfills missing rows for parse-clean files outside the diff, and drops the row of any file that no longer exists.

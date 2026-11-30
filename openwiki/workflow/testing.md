@@ -4,7 +4,7 @@ title: "Testing and self-ratcheting"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T10:53:43.594Z
+    at: 2026-11-30T12:08:19.722Z
 sources:
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
@@ -16,13 +16,17 @@ sources:
     resource: repo://tests/core_real/test_layers_equivalence.py
   - id: openwiki-source-3945437f4b1236436664d5a1
     resource: repo://tests/core/doubles.py
+  - id: openwiki-source-b5079f4729fc4a8522d26a90
+    resource: repo://tests/state_files.py
   - id: openwiki-source-b7ad93c75758b06920c50007
     resource: repo://tests/test_docs_structure.py
   - id: openwiki-source-573d7b4d9b8a3c2f86b105a5
     resource: repo://tests/test_goal_self_target.py
   - id: openwiki-source-efc0633f94f5e9c5d6670ff1
     resource: repo://tests/test_readme_guide.py
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+  - id: openwiki-source-a10574d46567571139916b8b
+    resource: repo://tests/test_state_dir.py
+generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
 ---
 
 # Testing and self-ratcheting
@@ -49,6 +53,10 @@ An autouse fixture, `private_home`, points `HOME` at a scratch directory made ou
 
 - `tests/core` tests the shared core with in-memory ports. `tests/core/doubles.py` provides fakes (for example `FakeHistory`, holding refs, baselines and audit logs) and policy builders (`oo_policy` and a regression-only `coupling_policy`), so operations run with no git and no filesystem.
 - `tests/core_real` runs gates end to end against real repositories and compares them with recorded answers. `test_layers_equivalence.py` runs the layers gate step by step through `oo_ratchet.layers.cli.main`; each step's exit code, standard output and state files, with timestamps, commit hashes and the repository path masked, must equal `layers_golden.json`. The golden file records the output of the implementation the core replaced, and the module notes that the old and new code agreed on every step before the old code was deleted. Other golden files sit beside it for the coupling, design and OO gates.
+
+## State directory tests
+
+`tests/test_state_dir.py` runs the real gates in real git repositories to prove that state is written to `.punt-labs/oo-ratchet/` with a clean project root, that legacy root files move on any gate run (one run moves every gate's files), that a file in both places is an error naming both, that a symlinked state directory is refused, and that a check reads a base commit still holding the legacy names. Tests that seed baseline or audit files call `write_state` in `tests/state_files.py`, which writes into the state directory, and `tests/layers_repo.py` creates the directory before it commits.
 
 ## Goal and advisor tests
 

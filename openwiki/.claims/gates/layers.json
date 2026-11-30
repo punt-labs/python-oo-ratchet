@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a765f9c1f76e525377adaf336e9f241a3e72381aea6b7e79d782d53481e9513c",
+  "pageVersion": "sha256:37e7b76ff50abc89a757720db1f7afa7758cdd5aa2b05179c4b3e85bd563052c",
   "claims": [
     {
       "id": "claim_faf9caaf12e647e9b1e4870aa9930015",
@@ -75,10 +75,24 @@
           "version": "repo-lines-v1:sha256:d9f0bb1424bd259855089dfc6b11fca737ca929df64e0ae072456272f991a754:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlY2I1NjE1ZTU0NmU5N2RhYzIwZTdiMDU0OGI3ZTI2N2RiMGFiYjMxZTM1OTVlMzdjZGRiOTJmZTAxNGQ5NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhYTNhMzRhZWNhZGIwMDY5ZWZhY2FhYmRkNGYwMDdkNDBlYjNlMTcwYTg0ZWMyMjFiZmJiNTQ4MWIzMTcxNTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4NTE3NjhkOTEzMThhY2ExY2MyOWNiM2UzNDdkYTRkY2VkNzhhMWE0MDk0MGVlZjlmOTYyNjQ3NWY0NTQ2MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxMmFkMGFhM2NlN2E4N2RiMjg3NmM5N2E1ODYxMTdjMDBiOWM5NDY4YTc1ODg3ODU5NTc3NjlmNjBhNjMxMmQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_302b6dc1b43c4bcb90492ba9d6c7a7e4",
+      "statement": "The layers gate keeps its baseline and audit log at .punt-labs/oo-ratchet/layers-baseline.json and layers-audit.jsonl, and building EdgeState moves any legacy root file into that directory.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/edgestate.py",
+          "version": "repo-file-v1:sha256:c8da0aeba1079291e9476586a1749e3bb3a64be3cbea31c4bfe0b399c4eb421d"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
+          "version": "repo-file-v1:sha256:414e4fe06c87dc05257a11fb0a4cbf2419e67b8892a09d9e5e25de630ebdc947"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T10:53:43.594Z"
+    "at": "2026-11-30T12:08:19.722Z"
   }
 }

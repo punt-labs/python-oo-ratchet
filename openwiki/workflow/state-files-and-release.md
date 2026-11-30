@@ -4,7 +4,7 @@ title: "State files, CI and release"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T11:54:27.898Z
+    at: 2026-11-30T12:08:19.722Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -18,27 +18,41 @@ sources:
     resource: repo://docs/WORKFLOW.md
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+  - id: openwiki-source-7e3c7fed6d8378410b7cbb4e
+    resource: repo://src/oo_ratchet/core/adapters/statefiles.py
+  - id: openwiki-source-a10574d46567571139916b8b
+    resource: repo://tests/test_state_dir.py
+generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
 ---
 
 # State files, CI and release
 
-The ratchet gates keep their state in files at the repository root and run those gates on this package in CI. This page covers the files and their compatibility contract, the audited operations that loosen a gate, how CI runs the gates on pull requests and on `main`, and how a release is cut.
+The ratchet gates keep their state in files in the directory `.punt-labs/oo-ratchet/` and run those gates on this package in CI. This page covers the files and their compatibility contract, the audited operations that loosen a gate, how CI runs the gates on pull requests and on `main`, and how a release is cut.
 
 Related pages: [The oo gate](../gates/oo.md), [The coupling gate](../gates/coupling.md), [The suppressions gate](../gates/suppressions.md), [The layers gate](../gates/layers.md). The specification of the formats is `docs/REFERENCE.md`, section "Baseline and Audit Formats".
 
 ## State files
 
-All state files live at the repository root, not in the scanned package directory.
+All state files live in `.punt-labs/oo-ratchet/` under the repository root, never in the project root and not in the scanned package directory.
 
-| Gate | Files |
-| --- | --- |
-| `oo` | `.oo-baseline.json`, `.oo-audit.jsonl` |
-| `coupling` | `.oo-coupling-baseline.json`, `.oo-coupling-audit.jsonl` |
-| `suppressions` | `.suppression-baseline.json`, `.suppression-audit.jsonl`, `.suppression-relax.json` |
-| `layers` | `.oo-layers-baseline.json`, `.oo-layers-audit.jsonl` |
-| `design` | none |
-| `goal` | none; the target is in `pyproject.toml` |
+| Gate | Files in `.punt-labs/oo-ratchet/` | Legacy name at the repository root |
+| --- | --- | --- |
+| `oo` | `oo-baseline.json`, `oo-audit.jsonl` | `.oo-baseline.json`, `.oo-audit.jsonl` |
+| `coupling` | `coupling-baseline.json`, `coupling-audit.jsonl` | `.oo-coupling-baseline.json`, `.oo-coupling-audit.jsonl` |
+| `suppressions` | `suppression-baseline.json`, `suppression-audit.jsonl`, `suppression-relax.json` | `.suppression-baseline.json`, `.suppression-audit.jsonl`, `.suppression-relax.json` |
+| `layers` | `layers-baseline.json`, `layers-audit.jsonl` | `.oo-layers-baseline.json`, `.oo-layers-audit.jsonl` |
+| `design` | none | none |
+| `goal` | none; the target is in `pyproject.toml` | none |
+
+### The automatic move
+
+Each gate's state class (`OoState`, `MetricState`, `TallyState`, `EdgeState`) runs `StateMigration` (`core/adapters/statefiles.py`) when it is built, so any gate run moves a repository's legacy root files into the directory, all nine names at once, and logs a warning to commit the moved files. There is no separate command. Three rules bound it:
+
+- A name present in both the legacy and the new place is an error that names both paths; nothing is moved.
+- A symbolic link at `.punt-labs` or `.punt-labs/oo-ratchet` is refused, so the state cannot leave the repository.
+- A check that reads a base commit still holding the legacy names finds the files there (`StateFile.committed_at` reads the new path first, then the legacy name), so the pull request that moves a repository's files passes against its own base.
+
+`tests/test_state_dir.py` drives these rules through the real gates in real git repositories.
 
 The OO and coupling baselines are JSON objects keyed by repository-relative POSIX file path. Each row holds exactly that gate's tracked metrics as numbers, with no version, timestamp, cap or justification field. The suppressions baseline holds `total`, `by_category`, `by_file` and `updated_at`, and unlike the other two it is not the comparison source for `--check`: the current tree and the base tree are both scanned with the current counter. The layers baseline holds forbidden import edges and may only shrink.
 
@@ -52,7 +66,7 @@ The baseline and audit file names and formats are a compatibility contract with 
 
 A gate only moves forward unless someone loosens it through an audited operation, each of which appends to the gate's audit log:
 
-- `--relax FILE --justify TEXT` records a waiver for one file (for the suppressions gate, a per-file ceiling in `.suppression-relax.json` that only the current change can use).
+- `--relax FILE --justify TEXT` records a waiver for one file (for the suppressions gate, a per-file ceiling in `.punt-labs/oo-ratchet/suppression-relax.json` that only the current change can use).
 - `--rebaseline-files PATHS --reason TEXT` is a bounded bless of named files.
 - `--rebaseline` resets a baseline to the current snapshot.
 

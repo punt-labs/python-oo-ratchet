@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5b5ce3bd62ae7d310f6766e830ec00c37ec16095b8d1638b79830c3b7514e066",
+  "pageVersion": "sha256:55ce15b8516e65b936ef5a4866deba015c51e83457abaaea2ea09c2b1bcf732c",
   "claims": [
     {
       "id": "claim_0c6a79c45ae143ac8723dce0d0a58c96",
@@ -51,8 +51,8 @@
       "statement": "The layers equivalence test runs the layers gate step by step against real git repositories and compares each step's exit code, output and state files, with timestamps and hashes masked, with layers_golden.json.",
       "evidence": [
         {
-          "resource": "repo://tests/core_real/test_layers_equivalence.py#L1-L60",
-          "version": "repo-lines-v1:sha256:428a70264dfb0f710d0e4e53bfa8d8792de58a7c8dff84cc89a878f8132f56aa:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmYTljZWM1NzE5OWRhMDdjZWIxMmNkY2ZlZmI1MjA4YzA1M2FjZDcxMzkwYWY0YTg1ZTVmNGUwZjRlMzkyYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMTY5NGE1YWMzMWFmOGZjYWY4MjhmZDUxMDlhYzA2YzkzNTA0NjM1N2M4YmQ5ZWMyNThiNDUyZDI2NDUzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4ZjQwODI3MzdmZGJkZjAyYWViYzg2MDU0YzVmNzViOGNmMzAxNjExNTNkZDRjNDg0NzkzNmQ3MTEzZGZkNjgifQ"
+          "resource": "repo://tests/core_real/test_layers_equivalence.py#L1-L63",
+          "version": "repo-lines-v1:sha256:b18c282990aa30ad72186d40fd6ae47d0ff414fba874e06089d3c64824dc19fb:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmYTljZWM1NzE5OWRhMDdjZWIxMmNkY2ZlZmI1MjA4YzA1M2FjZDcxMzkwYWY0YTg1ZTVmNGUwZjRlMzkyYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMTY5NGE1YWMzMWFmOGZjYWY4MjhmZDUxMDlhYzA2YzkzNTA0NjM1N2M4YmQ5ZWMyNThiNDUyZDI2NDUzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4ZjQwODI3MzdmZGJkZjAyYWViYzg2MDU0YzVmNzViOGNmMzAxNjExNTNkZDRjNDg0NzkzNmQ3MTEzZGZkNjgifQ"
         }
       ]
     },
@@ -85,10 +85,24 @@
           "version": "repo-lines-v1:sha256:7b031c8dd8560dcaedf0840d9ce38f7e2a1a5324aa6bc060d6bb3b1d5780294d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjgzMjY4ZWNmYTY4Yjc3ZjcwYzhiNDlhZDY2MWUyOGVjYzczNDJjNWQxYjE1ZTdmM2E1MDRiODRmZTI2YzBmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwM2VjZGQ0YTRkMTBmMTljNzNmZDQyZmQxMjQzN2ZkMzM1NGE4MjY4MTYwNWRhNTI1NWE5N2EzOTA2OGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_86b217a50b79478497aa78d03b1b89a6",
+      "statement": "tests/test_state_dir.py runs the real gates in real git repositories to prove state is written to .punt-labs/oo-ratchet/, legacy root files move on any gate run, a file in both places is an error, a symlinked state directory is refused, and a base commit holding legacy names is read.",
+      "evidence": [
+        {
+          "resource": "repo://tests/state_files.py",
+          "version": "repo-file-v1:sha256:7ad784dc9a2881aa8cdd4f0b0434a8dc51a140dc3e33a9202f5007bfdf0bf903"
+        },
+        {
+          "resource": "repo://tests/test_state_dir.py",
+          "version": "repo-file-v1:sha256:69769342399a9091578d1885602993e51309ea0f1fe9fae5678918e906a79395"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T10:53:43.594Z"
+    "at": "2026-11-30T12:08:19.722Z"
   }
 }

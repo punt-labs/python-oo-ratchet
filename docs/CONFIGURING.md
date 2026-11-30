@@ -292,7 +292,10 @@ source. The reply names the causes each step clears and files to read first; a
 cause that was not offered is refused and a file path that is not a plain
 relative path is dropped. The second request carries the source of the modules
 involved and asks for the plan of those steps. The plan is not comprehensive: the
-agent makes the change, the gauges measure it, and the next run asks again. When
+agent makes the change, the gauges measure it, and the next run asks again. The
+plan's summary ends with "Predicted impact on the score:", the model's guess at
+which problems the steps clear and how the tier counts should move. It is a
+prediction, not a measurement; nothing checks it. When
 the findings do not fit in `max-prompt-bytes`, the least important causes are left
 out and the count is stated. `--dry-run-prompt` prints the first request. With
 `--cause ID`, one request plans that cause. All settings are optional, in

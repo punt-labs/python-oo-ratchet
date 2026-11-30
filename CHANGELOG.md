@@ -4,6 +4,11 @@
 
 ### Added
 
+- The advisor's plan summary now ends with "Predicted impact on the score:", the
+  model's guess at which problems the steps clear and how the tier counts should
+  move. It is a prediction, not a measurement: nothing checks it, and the agent
+  does not try to prove it before coding. It appears in the one-cause plan and in
+  the next-step plan.
 - `oo-ratchet goal propose SRC` with no `--cause` now asks the model what to do
   next from every finding, including those within an allowance, the allowance and
   ring of each check and module, and the source of the files involved. It returns

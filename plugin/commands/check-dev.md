@@ -21,6 +21,12 @@ of `main`, so find that commit first. Run `git merge-base origin/main HEAD` and
 keep the SHA it prints. If it fails because `origin/main` is missing, tell the
 person to run `git fetch origin main` and stop.
 
+Find the branch with `git rev-parse --abbrev-ref HEAD`. On a `release/*` or
+`post-release/*` branch CI passes `--allow-no-improvement` to the OO gate, so a
+release branch need not improve a metric. On such a branch, add
+`--allow-no-improvement` to the `oo` gate and nowhere else; on any other branch
+run it without the flag.
+
 Run each gate from the repository root, in this order, with that SHA in place of
 `SHA`:
 
@@ -39,15 +45,18 @@ the `FAIL:` lines verbatim. Exit 0 is a pass, exit 1 is a failure, and exit 2
 means the input was bad (a missing source directory, an unresolvable base, an
 invalid layer table): quote the message.
 
-Change no file. Do not retry with a flag that waives a rule. If a gate fails,
-say that `/oo-ratchet:improve` works the fixes, and that `/oo-ratchet:update`
+Change no file. Apart from that one flag, do not retry with a flag that waives a
+rule. If a gate fails,
+say that `/oo-ratchet-dev:improve-dev` works the fixes, and that `/oo-ratchet-dev:update-dev`
 refreshes the baselines once the code is right.
 
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.
 
-This is the dev command: it must exercise the working tree, so the
-`oo-ratchet` on the PATH has to be an editable install of this checkout. If it
-is not, or `oo-ratchet goal guide` reports an older CLI than the working tree,
-tell the person to run `uv tool install --editable .` from the repository root
-and stop.
+This is the dev command: it must exercise the working tree. Before anything
+else, run `oo-ratchet doctor` (the person approves it when prompted) and read
+its `install` line. It must say `editable install of` followed by this
+repository's root. If it says `not editable`, or names another directory, tell
+the person to run `uv tool install --editable .` from the repository root and
+stop. Do not take `oo-ratchet goal guide` as proof of the install: a release
+prints the same guide.

@@ -35,7 +35,7 @@ Run these from the repository root, in this order, with that SHA in place of
 Skip `layers` if `pyproject.toml` has no `[tool.oo-ratchet.layers]` table, and say
 that you skipped it. Report one line per gate: what it wrote, or its refusal
 quoted verbatim. If a gate refuses, stop there, say which file and metric got
-worse, and say that `/oo-ratchet:improve` works the fixes. Do not look for a way
+worse, and say that `/oo-ratchet-dev:improve-dev` works the fixes. Do not look for a way
 around the refusal.
 
 When all four finish, run `git status` and list the files that changed in
@@ -46,8 +46,10 @@ commit them.
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.
 
-This is the dev command: it must exercise the working tree, so the
-`oo-ratchet` on the PATH has to be an editable install of this checkout. If it
-is not, or `oo-ratchet goal guide` reports an older CLI than the working tree,
-tell the person to run `uv tool install --editable .` from the repository root
-and stop.
+This is the dev command: it must exercise the working tree. Before anything
+else, run `oo-ratchet doctor` (the person approves it when prompted) and read
+its `install` line. It must say `editable install of` followed by this
+repository's root. If it says `not editable`, or names another directory, tell
+the person to run `uv tool install --editable .` from the repository root and
+stop. Do not take `oo-ratchet goal guide` as proof of the install: a release
+prints the same guide.

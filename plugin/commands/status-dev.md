@@ -29,7 +29,7 @@ output in full. Then say, in plain words:
 Exit 0 means the table was printed. Exit 1 means a check in enforce mode is not
 met: report that as the status, not as an error. Exit 2 means no answer was
 possible (no goal table in `pyproject.toml`, a missing source directory, an
-unparseable file): quote the message and tell the person that `/oo-ratchet:setup`
+unparseable file): quote the message and tell the person that `/oo-ratchet-dev:setup-dev`
 creates the goal tables.
 
 Change no file. This command only reports.
@@ -37,8 +37,10 @@ Change no file. This command only reports.
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.
 
-This is the dev command: it must exercise the working tree, so the
-`oo-ratchet` on the PATH has to be an editable install of this checkout. If it
-is not, or `oo-ratchet goal guide` reports an older CLI than the working tree,
-tell the person to run `uv tool install --editable .` from the repository root
-and stop.
+This is the dev command: it must exercise the working tree. Before anything
+else, run `oo-ratchet doctor` (the person approves it when prompted) and read
+its `install` line. It must say `editable install of` followed by this
+repository's root. If it says `not editable`, or names another directory, tell
+the person to run `uv tool install --editable .` from the repository root and
+stop. Do not take `oo-ratchet goal guide` as proof of the install: a release
+prints the same guide.

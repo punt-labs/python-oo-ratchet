@@ -51,6 +51,101 @@ def test_a_missing_package_warns(
     assert "punt-oo-ratchet" in result.detail
 
 
+class _Installed:
+    """A stand-in for an installed distribution that holds one metadata file."""
+
+    def __init__(self, text: str | None) -> None:
+        self._text = text
+
+    def read_text(self, filename: str) -> str | None:
+        assert filename == "direct_url.json"
+        return self._text
+
+
+def _install(monkeypatch: pytest.MonkeyPatch, text: str | None) -> None:
+    """Make the package look installed with `text` as its direct_url.json."""
+
+    def installed(name: str) -> _Installed:
+        return _Installed(text)
+
+    monkeypatch.setattr("oo_ratchet.doctor.probes.distribution", installed)
+
+
+def test_the_install_check_reads_the_direct_url_of_the_package(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    text = '{"url": "file:///work/oo-ratchet", "dir_info": {"editable": true}}'
+    _install(monkeypatch, text)
+    result = _probe(tmp_path)["install"]
+    assert result.status is Status.OK
+    assert result.detail == "editable install of /work/oo-ratchet"
+
+
+def test_a_package_with_no_direct_url_is_a_release(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install(monkeypatch, None)
+    result = _probe(tmp_path)["install"]
+    assert result.detail == "not editable: a release from a package index"
+
+
+@pytest.mark.parametrize(
+    ("text", "detail"),
+    [
+        (
+            '{"url": "file:///work/my%20checkout", "dir_info": {"editable": true}}',
+            "editable install of /work/my checkout",
+        ),
+        (
+            '{"url": "file:///work/oo-ratchet", "dir_info": {}}',
+            "not editable: installed from file:///work/oo-ratchet",
+        ),
+        (
+            '{"url": "https://example.com/x.whl", "archive_info": {"hashes": {}}}',
+            "not editable: installed from https://example.com/x.whl",
+        ),
+    ],
+)
+def test_the_install_check_tells_an_editable_install_from_any_other(
+    text: str, detail: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install(monkeypatch, text)
+    result = _probe(tmp_path)["install"]
+    assert result.status is Status.OK
+    assert result.detail == detail
+
+
+@pytest.mark.parametrize("text", ['["file:///work/oo-ratchet"]', '{"dir_info": {}}'])
+def test_a_direct_url_that_is_not_an_object_with_a_url_warns(
+    text: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install(monkeypatch, text)
+    result = _probe(tmp_path)["install"]
+    assert result.status is Status.WARN
+    assert "direct_url.json" in result.detail
+
+
+def test_an_unreadable_direct_url_warns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install(monkeypatch, "{not json")
+    result = _probe(tmp_path)["install"]
+    assert result.status is Status.WARN
+    assert "direct_url.json" in result.detail
+
+
+def test_the_install_check_warns_when_the_package_is_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def missing(name: str) -> _Installed:
+        raise PackageNotFoundError(name)
+
+    monkeypatch.setattr("oo_ratchet.doctor.probes.distribution", missing)
+    result = _probe(tmp_path)["install"]
+    assert result.status is Status.WARN
+    assert "punt-oo-ratchet" in result.detail
+
+
 def test_git_missing_from_the_path_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

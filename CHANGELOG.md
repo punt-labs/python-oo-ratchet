@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### Added
+
+- `oo-ratchet doctor` has an `install` line: `editable install of <checkout>` for
+  an editable install, and `not editable: ...` for a release or any other
+  install. The dev commands run it before their work, because `oo-ratchet goal
+  guide` prints the same guide for a release.
+
+### Fixed
+
+- `/oo-ratchet:setup` no longer puts an unclassified module into `domain` because
+  it reaches no IO: the suggester leaves a module with no declared or named intent
+  unclassified, and setup now does the same. When modules stay unassigned, setup
+  leaves the `layers` allowance at 0 and says that setup is not complete, rather
+  than reporting the goal as met.
+- `/oo-ratchet:check` adds `--allow-no-improvement` to the `oo` gate on
+  `release/*` and `post-release/*` branches, as CI does, so it no longer reports a
+  failure CI would not.
+- `/oo-ratchet:improve` takes a `SRC` argument, or finds the package directory the
+  way the other commands do, and uses it for `SOURCE_DIR` in the guide.
+- The `-dev` twins name `/oo-ratchet-dev:NAME-dev` as their follow-up commands,
+  not the production commands.
+
 ## [0.8.0] - 2026-11-30
 
 ### Added

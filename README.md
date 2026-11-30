@@ -61,8 +61,8 @@ uvx --from punt-oo-ratchet oo-ratchet --help
 uv run oo-ratchet doctor
 ```
 
-It checks Python, git, `uv`, Claude Code, this repository's configuration and the
-advisor key. It exits 1 when a required check fails.
+It checks Python, git, `uv`, Claude Code, whether the install is editable, this
+repository's configuration and the advisor key. It exits 1 on a required failure.
 
 </details>
 
@@ -189,8 +189,8 @@ It writes no file; it sends source only with `OPENAI_API_KEY` set. [Goal Advisor
 
 ### Claude Code plugin
 
-`install.sh` installs the CLI and the plugin, which adds eight slash commands, from
-`/oo-ratchet:setup` to the `/oo-ratchet:improve` loop (`oo-ratchet goal guide` prints
+Install the CLI and the plugin with `curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/82e8401/install.sh | sh`.
+The plugin adds eight slash commands, from `/oo-ratchet:setup` to the `/oo-ratchet:improve` loop (`oo-ratchet goal guide` prints
 its instructions); see the [plugin guide](https://github.com/punt-labs/python-oo-ratchet/blob/main/plugin/README.md).
 
 A ring is a named layer of the package: `entry`, `adapters`, `application` or

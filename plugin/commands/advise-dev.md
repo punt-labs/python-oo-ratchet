@@ -37,14 +37,16 @@ set, the advisor is switched off by `enabled = false`, or a setting is invalid.
 Quote the message and name the setting. Exit 1 means no usable plan came back:
 quote the message and say that running the command again asks again.
 
-Change no file. The advisor only plans. `/oo-ratchet:improve` is the command that
+Change no file. The advisor only plans. `/oo-ratchet-dev:improve-dev` is the command that
 makes changes.
 
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.
 
-This is the dev command: it must exercise the working tree, so the
-`oo-ratchet` on the PATH has to be an editable install of this checkout. If it
-is not, or `oo-ratchet goal guide` reports an older CLI than the working tree,
-tell the person to run `uv tool install --editable .` from the repository root
-and stop.
+This is the dev command: it must exercise the working tree. Before anything
+else, run `oo-ratchet doctor` (the person approves it when prompted) and read
+its `install` line. It must say `editable install of` followed by this
+repository's root. If it says `not editable`, or names another directory, tell
+the person to run `uv tool install --editable .` from the repository root and
+stop. Do not take `oo-ratchet goal guide` as proof of the install: a release
+prints the same guide.

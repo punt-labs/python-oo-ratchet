@@ -120,16 +120,9 @@ class Check(Operation):
     ) -> Verdict:
         gated = self._policy.must_improve and not allow_no_improvement
         failures = (*integrity, *review.failures(gated=gated))
-        note = self._pass_note(review, allow_no_improvement=allow_no_improvement)
+        note = (
+            review.pass_note(waived=allow_no_improvement)
+            if self._policy.must_improve
+            else "no regressions"
+        )
         return Verdict(failures=failures, note=note, review=review)
-
-    def _pass_note(self, review: Review, *, allow_no_improvement: bool) -> str:
-        if not self._policy.must_improve:
-            return "no regressions"
-        if allow_no_improvement and not review.improvement_satisfied:
-            return "no regressions (must-improve gate waived)"
-        if review.at_target_only:
-            return "all touched files at target, no regressions"
-        if review.has_waiver and not any(r.improved for r in review.files):
-            return "no regressions (waived regression satisfies must-improve)"
-        return "at least one metric improved, no regressions"

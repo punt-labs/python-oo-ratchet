@@ -25,7 +25,9 @@ Find the branch with `git rev-parse --abbrev-ref HEAD`. On a `release/*` or
 `post-release/*` branch CI passes `--allow-no-improvement` to the OO gate, so a
 release branch need not improve a metric. On such a branch, add
 `--allow-no-improvement` to the `oo` gate and nowhere else; on any other branch
-run it without the flag.
+run it without the flag. If it prints `HEAD`, the checkout is detached and the
+branch name is unknown: ask the person which branch is being checked and decide
+by that name; do not treat `HEAD` as a branch that is not a release.
 
 Run each gate from the repository root, in this order, with that SHA in place of
 `SHA`:

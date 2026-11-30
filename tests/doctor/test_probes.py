@@ -125,6 +125,29 @@ def test_a_direct_url_that_is_not_an_object_with_a_url_warns(
     assert "direct_url.json" in result.detail
 
 
+def test_a_windows_checkout_url_is_shown_as_a_windows_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def windows(path: str) -> str:
+        """What url2pathname does on Windows: drop the slash before the drive."""
+        return path.removeprefix("/").replace("/", "\\")
+
+    monkeypatch.setattr("oo_ratchet.doctor.probes.url2pathname", windows)
+    text = '{"url": "file:///C:/work/oo-ratchet", "dir_info": {"editable": true}}'
+    _install(monkeypatch, text)
+    detail = _probe(tmp_path)["install"].detail
+    assert detail == "editable install of C:\\work\\oo-ratchet"
+
+
+def test_a_malformed_url_warns_instead_of_crashing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install(monkeypatch, '{"url": "file://[bad", "dir_info": {"editable": true}}')
+    result = _probe(tmp_path)["install"]
+    assert result.status is Status.WARN
+    assert "direct_url.json" in result.detail
+
+
 def test_an_unreadable_direct_url_warns(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

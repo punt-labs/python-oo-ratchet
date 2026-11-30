@@ -544,6 +544,8 @@ def test_check_waives_the_must_improve_rule_only_where_ci_does() -> None:
     assert "`release/*` or `post-release/*`" in text
     assert "add `--allow-no-improvement` to the `oo` gate" in text
     assert "on any other branch run it without the flag" in text
+    assert "If it prints `HEAD`, the checkout is detached" in text
+    assert "ask the person which branch is being checked" in text
 
 
 def test_improve_resolves_the_source_directory_the_guide_names() -> None:

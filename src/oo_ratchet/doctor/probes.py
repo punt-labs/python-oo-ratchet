@@ -10,7 +10,8 @@ import tomllib
 from importlib.metadata import PackageNotFoundError, distribution, version
 from pathlib import Path
 from typing import Self, cast
-from urllib.parse import unquote, urlparse
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 from oo_ratchet.core.adapters.statefiles import STATE_DIR, StateMigration
 
@@ -88,7 +89,7 @@ class Probes:
             return CheckResult("install", Status.OK, detail)
         try:
             return cls._described(json.loads(text))
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:  # bad JSON, or a URL urlparse refuses
             return cls._unreadable(str(exc))
 
     @classmethod
@@ -101,7 +102,7 @@ class Probes:
             return cls._unreadable("no url")
         info = fields.get("dir_info")
         if isinstance(info, dict) and cast("dict[str, object]", info).get("editable"):
-            path = unquote(urlparse(url).path)
+            path = url2pathname(urlparse(url).path)
             return CheckResult("install", Status.OK, f"editable install of {path}")
         return CheckResult("install", Status.OK, f"not editable: installed from {url}")
 

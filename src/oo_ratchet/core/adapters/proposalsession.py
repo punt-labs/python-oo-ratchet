@@ -91,6 +91,10 @@ class ProposalSession:
         except (ModelError, PlanRefusedError) as exc:
             raise ProposalRefusedError(str(exc)) from exc
 
+    def modules(self) -> Mapping[str, Sequence[str]]:
+        """Return the scanned module keys and the project paths each names."""
+        return self._modules
+
     def prompt_limit(self) -> int:
         """Return the most bytes a prompt may hold."""
         return self._llm.max_prompt_bytes

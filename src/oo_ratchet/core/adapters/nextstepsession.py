@@ -44,7 +44,9 @@ class NextStepSession:
     def _advisor(self) -> NextSteps:
         planner, model = self._session.built()
         limit = self._session.prompt_limit()
-        return NextSteps(model, planner, self._standings, limit)
+        return NextSteps(
+            model, planner, self._standings, limit, self._session.modules()
+        )
 
     def ask(self, sink: ProposalSink | None) -> Proposal | None:
         """Return the next steps; ``None`` when no check found anything."""

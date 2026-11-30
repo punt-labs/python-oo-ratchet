@@ -42,6 +42,7 @@ class NextSteps:
     _planner: ModelPlanner
     _standings: Standings
     _limit: int
+    _modules: Mapping[str, Sequence[str]]
 
     def __new__(
         cls,
@@ -49,22 +50,27 @@ class NextSteps:
         planner: ModelPlanner,
         standings: Standings,
         max_prompt_bytes: int,
+        modules: Mapping[str, Sequence[str]],
     ) -> Self:
         self = super().__new__(cls)
         self._model = model
         self._planner = planner
         self._standings = standings
         self._limit = max_prompt_bytes
+        self._modules = modules
         return self
 
     def plan(self, cause: Cause, advice: str) -> Plan:
         """Return the plan for the next step; ``cause`` holds every gap.
 
-        Raises ModelError when either reply is not usable.
+        Raises ModelError when either reply is not usable or the prompt is too big.
         """
         offered = self._offered(cause)
-        reply = self._model.complete(self.survey(cause))
-        chosen, why = _chosen(reply, {c.id: c for c in offered})
+        text = self.survey(cause)
+        if len(text.encode("utf-8")) > self._limit:
+            raise ModelError("prompt_too_large")
+        reply = self._model.complete(text)
+        chosen, why = _chosen(reply, {c.id: c for c in offered}, self._modules)
         return self._planner.plan(chosen, f"{advice} {why}".strip())
 
     def survey(self, cause: Cause) -> str:
@@ -80,14 +86,35 @@ class NextSteps:
         return Ranker(modes).rank(Causes(rings).group(cause.gaps)).causes
 
 
-def _chosen(reply: str, offered: Mapping[str, Cause]) -> tuple[Cause, str]:
+def _chosen(
+    reply: str, offered: Mapping[str, Cause], modules: Mapping[str, Sequence[str]]
+) -> tuple[Cause, str]:
     """Return the cause the chosen steps make together, and why they were chosen."""
     steps = _steps(read_json(reply, _REPLY_BYTES))
     ids = _ids(steps, offered)
-    reads = [r for s in steps for r in s["read"] if _SAFE_READ.match(r)]
+    reads = [
+        r
+        for s in steps
+        for r in s["read"]
+        if _SAFE_READ.match(r) and _scanned(r, modules)
+    ]
     gaps = [g for i in ids for g in offered[i].gaps]
     gaps += [_context(p) for p in dict.fromkeys(reads) if ".." not in p][:MOST_READS]
     return Cause("+".join(sorted(ids)), tuple(gaps)), " ".join(s["why"] for s in steps)
+
+
+def _scanned(path: str, modules: Mapping[str, Sequence[str]]) -> bool:
+    """Return whether ``path`` names a scanned file or a module the scanner keyed.
+
+    With no scanned modules nothing is admitted, so the advisor never reads
+    a file the scan did not find.
+    """
+    if any(path in paths for paths in modules.values()):
+        return True
+    parts = path.removesuffix(".py").split("/")
+    if parts[-1] == "__init__" and len(parts) > 1:
+        parts = parts[:-1]
+    return bool(modules.get(".".join(parts)))
 
 
 def _context(path: str) -> Gap:

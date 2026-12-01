@@ -11,3 +11,8 @@ dist/
 .punt-labs/vox/ephemeral/
 .punt-labs/vox/call/
 .punt-labs/local/
+.punt-labs/**/*.local.*
+CLAUDE.local.md
+.claude/settings.local.json
+.*.punt-import.lock
+.*.lock

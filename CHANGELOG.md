@@ -9,8 +9,32 @@
   install. The dev commands run it before their work, because `oo-ratchet goal
   guide` prints the same guide for a release.
 
+### Changed
+
+- `oo --rebaseline`, `coupling --rebaseline` and `suppressions --rebaseline`
+  require a non-blank `--reason TEXT` and exit 2 without one. Adopters vox,
+  quarry, lux, z-spec and punt-kit: any script or Makefile target that runs
+  `--rebaseline` without `--reason` now stops with a usage error; add the
+  reason. `suppressions --rebaseline` without a reason exited 1 before.
+- `oo --rebaseline-files` and `coupling --rebaseline-files` without a
+  non-blank `--reason` exit 2, not 1, like every other usage error.
+- The `oo --rebaseline` audit line records the reason and every changed metric
+  as `deltas` (`{file: {metric: [before, after]}}`), the shape coupling's
+  `--rebaseline` already wrote. It wrote `deltas: {}` and no reason before. No
+  key is added to the audit format.
+
 ### Fixed
 
+- `oo --rebaseline`, `coupling --rebaseline` and `oo --reconcile` given a source
+  that covers only part of the baseline (one file, or a subpackage) no longer
+  rewrite the baseline with that part alone, which turned the gate off for
+  every other file. They refuse with exit 2 and write nothing, naming the
+  recorded files the source leaves out and pointing to `--rebaseline-files
+  PATH --reason TEXT`. A row whose file was deleted from disk is still dropped.
+- `oo --rebaseline` and `coupling --rebaseline` no longer drop the row of a
+  recorded file that fails to parse, which stopped gating that file. The
+  reset refuses (exit 1, nothing written) and names the file, as `--update`
+  keeps such a row and refuses.
 - `/oo-ratchet:setup` no longer puts an unclassified module into `domain` because
   it reaches no IO: the suggester leaves a module with no declared or named intent
   unclassified, and setup now does the same. When modules stay unassigned, setup

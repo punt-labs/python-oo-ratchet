@@ -8,6 +8,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from oo_ratchet.core.adapters.presence import Presence
+
 
 @dataclass(frozen=True)
 class Sources:
@@ -107,7 +109,7 @@ class Sources:
 
     @staticmethod
     def _project(base: Path, paths: set[Path]) -> Path | None:
-        if not (base / "pyproject.toml").is_file():
+        if not Presence(base / "pyproject.toml").is_file():
             return None
         return base if all(p.is_relative_to(base) for p in paths) else None
 
@@ -134,7 +136,7 @@ class Sources:
     @staticmethod
     def _config() -> tuple[dict[str, object], Path]:
         for parent in (Path.cwd(), *Path.cwd().parents):
-            if (file := parent / "pyproject.toml").is_file():
+            if Presence(file := parent / "pyproject.toml").is_file():
                 table = tomllib.loads(file.read_text(encoding="utf-8"))
                 tool = table.get("tool", {})
                 if not isinstance(tool, dict):
@@ -143,7 +145,7 @@ class Sources:
                 if not isinstance(config, dict):
                     raise ValueError("[tool.oo-ratchet] must be a table")
                 return config, parent
-            if (parent / ".git").exists():
+            if Presence(parent / ".git").exists():
                 break
         return {}, Path.cwd()
 

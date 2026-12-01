@@ -24,6 +24,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Self
 
+from oo_ratchet.core.adapters.presence import Presence
+
 from .thresholds import COUPLING_METRICS
 
 STATELESS_MODES = frozenset({"dataclass", "any"})
@@ -44,9 +46,9 @@ class CouplingConfig:
     def load(cls, root: Path) -> Self:
         """Read ``root/pyproject.toml``; absent file or table means defaults."""
         path = root / "pyproject.toml"
-        if not path.is_file():
-            return cls()
         try:
+            if not Presence(path).is_file():
+                return cls()
             data = tomllib.loads(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
             msg = f"cannot read {path}: {exc}"

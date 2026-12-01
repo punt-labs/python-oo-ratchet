@@ -23,6 +23,8 @@ from typing import Self, final
 
 from punt_observe.telemetry import TelemetryConfig
 
+from oo_ratchet.core.adapters.presence import Presence
+
 __all__ = ["TelemetrySettings"]
 
 logger = logging.getLogger(__name__)
@@ -67,14 +69,14 @@ def _directories(start: Path) -> Iterator[Path]:
     """Yield ``start`` and its parents, ending at the repository root."""
     for directory in (start, *start.parents):
         yield directory
-        if (directory / ".git").exists():
+        if Presence(directory / ".git").exists():
             return
 
 
 def _nearest(start: Path) -> Path | None:
     """Return the nearest ``pyproject.toml`` from ``start`` up to the repository."""
     for directory in _directories(start):
-        if (file := directory / "pyproject.toml").is_file():
+        if Presence(file := directory / "pyproject.toml").is_file():
             return file
     return None
 

@@ -11,6 +11,16 @@
 
 ### Fixed
 
+- On Python 3.14 the gates fail on an unreadable `pyproject.toml`, baseline,
+  audit log or relax ledger instead of reading it as missing. Python 3.14's
+  `Path.exists`, `is_file` and `is_dir` return `False` on a permission error,
+  where 3.13 raised, so `oo-ratchet suppressions` passed on default settings
+  when its config sat behind a permission error. Every gate now asks the file
+  system directly: only a missing path is absent, and any other error fails the
+  run with `Gate state unreadable`. An unreadable telemetry setting still turns
+  capture off and never fails a gate. CI tests Python 3.13 and 3.14. Adopters
+  vox, quarry, lux, z-spec and punt-kit running on Python 3.14 get the
+  fail-closed behavior on upgrade; no baseline or audit format changed.
 - `/oo-ratchet:setup` no longer puts an unclassified module into `domain` because
   it reaches no IO: the suggester leaves a module with no declared or named intent
   unclassified, and setup now does the same. When modules stay unassigned, setup

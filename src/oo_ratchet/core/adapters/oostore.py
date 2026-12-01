@@ -7,6 +7,7 @@ from oo_ratchet.core.domain.scores import Rows
 
 from .formats import BaselineFormat
 from .jsonstore import JsonBaselineStore
+from .presence import Presence
 
 
 class OoBaselineStore(JsonBaselineStore):
@@ -14,7 +15,7 @@ class OoBaselineStore(JsonBaselineStore):
 
     def rows(self) -> Rows:
         """Return the recorded rows, ``{}`` when there is no file."""
-        if not self.path.exists():
+        if not Presence(self.path).exists():
             return {}
         try:
             text = self.path.read_text()

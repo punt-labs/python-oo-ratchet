@@ -8,6 +8,8 @@ from typing import Self
 
 from oo_ratchet.core.domain.errors import StateError
 
+from .presence import Presence
+
 
 class PyprojectConfig:
     """The pyproject.toml of a project, read once, queried by table path."""
@@ -38,9 +40,9 @@ class PyprojectConfig:
 
     @staticmethod
     def _load(path: Path) -> dict[str, object]:
-        if not path.exists():
-            return {}  # no pyproject.toml legitimately configures nothing
         try:
+            if not Presence(path).exists():
+                return {}  # no pyproject.toml legitimately configures nothing
             return tomllib.loads(path.read_text())
         except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
             raise StateError(f"cannot read {path}: {exc}") from exc

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Self
 
 from . import nullisting
+from .presence import Presence
 
 
 class PackageTree:
@@ -31,7 +32,9 @@ class PackageTree:
         """Read tracked and untracked files that still exist."""
         args = ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]
         return cls(
-            p for p in nullisting.nul_listing(root, args) if (root / p).is_file()
+            p
+            for p in nullisting.nul_listing(root, args)
+            if Presence(root / p).is_file()
         )
 
     def package_at(self, name: str) -> bool:

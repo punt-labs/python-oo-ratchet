@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 
+import pytest
+
 from tests.layers_repo import LayersRepo
 
 TABLE = """\
@@ -121,7 +123,10 @@ class TestPlainPackageEdges:
     """Stray files, nested namesakes and a missing initializer at the base."""
 
     def test_non_utf8_filename_elsewhere_does_not_block(self, repo: LayersRepo) -> None:
-        repo.write(os.fsdecode(b"stray\xff.txt"), "x\n")
+        try:
+            repo.write(os.fsdecode(b"stray\xff.txt"), "x\n")
+        except OSError:
+            pytest.skip("filesystem rejects non-UTF-8 names")
         _adopted(repo, TABLE)
         repo.write("pyproject.toml", PROMOTED)
         code, out = repo.run("--check")

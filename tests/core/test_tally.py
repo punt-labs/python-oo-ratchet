@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 
 import pytest
@@ -71,6 +72,10 @@ class FakeStore:
         self.saved = tally
         self.recorded = tally.total
 
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold no lock: the store lives in memory."""
+        return nullcontext()
+
     def checkpoint(self) -> object:
         return (self.saved, self.recorded)
 
@@ -97,6 +102,10 @@ class FakeLedger:
 
     def save(self, ledger: Ledger) -> None:
         self.held = ledger
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold no lock: the store lives in memory."""
+        return nullcontext()
 
     def checkpoint(self) -> object:
         return self.held

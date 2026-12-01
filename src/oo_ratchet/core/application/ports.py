@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Protocol
 
@@ -61,6 +62,10 @@ class BaselineStore(Protocol):
 
     def checkpoint(self) -> object:
         """Return the recorded state, absence included, for ``restore``."""
+        ...
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold the state directory's exclusive lock for the ``with`` block."""
         ...
 
     def restore(self, checkpoint: object, /) -> None:

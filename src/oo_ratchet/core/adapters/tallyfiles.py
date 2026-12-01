@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Self
 
@@ -56,6 +57,10 @@ class JsonTallyStore:
         self._entries = TallyFormat.decode(text, self.path)
         logger.info("Wrote suppression baseline %s: %d total", self.path, tally.total)
 
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold the state directory's exclusive lock (see ``AtomicFile.locked``)."""
+        return self._file.locked()
+
     def checkpoint(self) -> str | None:
         """Return the file's text, ``None`` when there is no file."""
         return self._file.text()
@@ -107,6 +112,10 @@ class JsonLedger:
         self._file.write(LedgerFormat.encode(ledger))
         self._ledger = ledger
         logger.info("Wrote suppression relaxations %s", self.path)
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold the state directory's exclusive lock (see ``AtomicFile.locked``)."""
+        return self._file.locked()
 
     def checkpoint(self) -> str | None:
         """Return the file's text, ``None`` when there is no file."""

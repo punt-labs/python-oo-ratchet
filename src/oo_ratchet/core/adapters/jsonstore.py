@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Self
 
@@ -49,6 +50,10 @@ class JsonBaselineStore:
         """Replace the file whole, sorted by path; a failed save leaves it as it was."""
         self._file.write(BaselineFormat.encode(rows))
         logger.info("Wrote baseline %s: %d files", self._file.path, len(rows))
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold the state directory's exclusive lock (see ``AtomicFile.locked``)."""
+        return self._file.locked()
 
     def checkpoint(self) -> str | None:
         """Return the file's text, ``None`` when there is no file."""

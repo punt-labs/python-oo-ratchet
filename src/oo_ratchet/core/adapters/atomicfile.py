@@ -7,7 +7,8 @@ import os
 import stat
 import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Self
 
@@ -60,6 +61,25 @@ class AtomicFile:
     def exists(self) -> bool:
         """Return whether the file is there."""
         return Presence(self._path).exists()
+
+    @contextmanager
+    def locked(self) -> Iterator[None]:
+        """Hold an exclusive lock on the file's directory for the ``with`` block.
+
+        The directory is locked, not the file: a write replaces the file's
+        inode, and no lock file is added to the directory.
+        """
+        try:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            fd = os.open(self._path.parent, os.O_RDONLY)
+        except OSError as exc:
+            raise self._unwritable(exc) from exc
+        try:
+            if sys.platform != "win32":
+                fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(fd)
 
     def text(self) -> str | None:
         """Return the file's text, ``None`` when it is absent."""

@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 import logging
+from contextlib import AbstractContextManager
 from typing import Protocol, Self
 
 logger = logging.getLogger(__name__)
 
 
-class Restorable[T](Protocol):
+class StateLock(Protocol):
+    """The exclusive, cross-process lock on one gate's state directory."""
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold the state directory's exclusive lock for the ``with`` block."""
+        ...
+
+
+class Restorable[T](StateLock, Protocol):
     """A recorded baseline that can be put back exactly as it was.
 
     ``checkpoint`` captures the recorded state, absence included; ``restore``
@@ -52,6 +61,10 @@ class AuditedWrite[T, R]:
     back fails too, the baseline is left without its audit entry: that is
     logged as an error, and the append's error is raised with the restore's
     error as its cause.
+
+    The store's ``StateLock`` is held from the checkpoint to the end, so a
+    second writer waits: a rollback can never put back a checkpoint over
+    another writer's completed change.
     """
 
     _store: Restorable[T]
@@ -65,13 +78,14 @@ class AuditedWrite[T, R]:
 
     def save(self, value: T, record: R) -> None:
         """Write ``value`` and append ``record``; undo the write if the append fails."""
-        checkpoint = self._store.checkpoint()
-        self._store.save(value)
-        try:
-            self._audit.append(record)
-        except BaseException as original:
-            self._undo(checkpoint, original)
-            raise
+        with self._store.locked():
+            checkpoint = self._store.checkpoint()
+            self._store.save(value)
+            try:
+                self._audit.append(record)
+            except BaseException as original:
+                self._undo(checkpoint, original)
+                raise
 
     def _undo(self, checkpoint: object, original: BaseException) -> None:
         try:

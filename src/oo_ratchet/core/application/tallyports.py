@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -60,6 +61,10 @@ class TallyStore(Protocol):
         """Return the recorded state, absence included, for ``restore``."""
         ...
 
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold the state directory's exclusive lock for the ``with`` block."""
+        ...
+
     def restore(self, checkpoint: object, /) -> None:
         """Put the recorded state back as ``checkpoint`` captured it."""
         ...
@@ -87,6 +92,10 @@ class LedgerStore(Protocol):
 
     def checkpoint(self) -> object:
         """Return the recorded ceilings, absence included, for ``restore``."""
+        ...
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold the state directory's exclusive lock for the ``with`` block."""
         ...
 
     def restore(self, checkpoint: object, /) -> None:

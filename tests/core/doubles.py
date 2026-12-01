@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 
 from oo_ratchet.core.application.operation import Ports
@@ -86,6 +87,10 @@ class MemoryStore:
     def path(self) -> str:
         """Return a name for the log."""
         return "baseline.json"
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold no lock: the store lives in memory."""
+        return nullcontext()
 
     def checkpoint(self) -> object:
         """Return a copy of the rows, ``None`` when there is no baseline."""

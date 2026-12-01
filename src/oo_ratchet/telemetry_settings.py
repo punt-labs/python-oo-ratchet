@@ -23,6 +23,7 @@ from typing import Self, final
 
 from punt_observe.telemetry import TelemetryConfig
 
+from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
 from oo_ratchet.core.adapters.presence import Presence
 
 __all__ = ["TelemetrySettings"]
@@ -66,10 +67,13 @@ def _read(file: Path) -> dict[str, object] | None:
 
 
 def _directories(start: Path) -> Iterator[Path]:
-    """Yield ``start`` and its parents, ending at the repository root."""
+    """Yield ``start`` and its parents, ending at a checkout root.
+
+    A submodule is no root (``CheckoutRoot``): it belongs to the project above.
+    """
     for directory in (start, *start.parents):
         yield directory
-        if Presence(directory / ".git").exists():
+        if CheckoutRoot.ends_search(directory):
             return
 
 
@@ -108,7 +112,9 @@ class TelemetrySettings:
         """Return ``[tool.oo-ratchet]``, ``{}`` when absent, ``None`` when unusable."""
         try:
             file = _nearest(self._start)
-        except OSError:
-            logger.warning("Cannot search for the telemetry settings; capture is off")
+        except (OSError, ValueError) as exc:  # ValueError: an unclassifiable .git
+            logger.warning(
+                "Cannot search for the telemetry settings; capture is off: %s", exc
+            )
             return None
         return {} if file is None else _read(file)

@@ -13,6 +13,7 @@ from oo_ratchet.__main__ import main as dispatch
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.goal.gateinput import SuppressionsGauge
 from oo_ratchet.suppression.gateinput import Scanner
+from tests.conftest import GitSandbox
 from tests.layers_repo import PYPROJECT, LayersRepo
 
 if TYPE_CHECKING:
@@ -361,9 +362,32 @@ class TestSelectedCheckout:
 
 
 class TestNestedCheckoutWithoutPyproject:
-    """A submodule without its own pyproject belongs to the project above it."""
+    """A submodule without its own pyproject belongs to the project above it.
 
-    def test_parent_ignores_are_counted_for_a_nested_git_repo(
+    An independent repository nested inside the project (a ``.git`` directory)
+    does not: its policy is never read from above its root.
+    """
+
+    def test_parent_ignores_are_counted_for_a_submodule(
+        self,
+        repo: LayersRepo,
+        tmp_path_factory: pytest.TempPathFactory,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        repo.write("pyproject.toml", TestProjectRoot.IGNORES + _suppressions(0))
+        repo.commit()
+        origin = GitSandbox(tmp_path_factory.mktemp("origin"))
+        origin.write("src/app/__init__.py", "")
+        origin.commit("sub")
+        sandbox = GitSandbox(repo.root)  # re-running git init keeps the history
+        assert (sandbox.add_submodule(origin, "sub") / ".git").is_file()
+        capsys.readouterr()
+        code = dispatch(["goal", "show", str(repo.root / "sub" / "src" / "app")])
+        out = capsys.readouterr().out
+        assert code == 1
+        assert "2 gaps remain" in out
+
+    def test_parent_goal_is_not_read_for_an_independent_nested_repo(
         self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
     ) -> None:
         repo.write("pyproject.toml", TestProjectRoot.IGNORES + _suppressions(0))
@@ -371,6 +395,7 @@ class TestNestedCheckoutWithoutPyproject:
         subprocess.run(["git", "init", "-q", str(repo.root / "sub")], check=True)
         capsys.readouterr()
         code = dispatch(["goal", "show", str(repo.root / "sub" / "src" / "app")])
-        out = capsys.readouterr().out
-        assert code == 1
-        assert "2 gaps remain" in out
+        captured = capsys.readouterr()
+        assert code == 2
+        assert "gaps remain" not in captured.out
+        assert "no pyproject.toml found" in captured.err

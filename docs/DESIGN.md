@@ -20,7 +20,9 @@ Protocol/ABC. Findings exit 0 unless `--base-ref REF --enforce` is given (below)
 input/configuration exits 2. It has no baseline file.
 
 Optional layers come from the **nearest** `pyproject.toml` above the scanned
-package, or `--layers FILE` (the same TOML table):
+package, searched up to the root of the git repository or linked worktree that
+holds it and never past it; a submodule reads the project above it (the rule is
+in [CONFIGURING.md](CONFIGURING.md)). Or `--layers FILE` (the same TOML table):
 
 ```toml
 [tool.oo-ratchet.layers]

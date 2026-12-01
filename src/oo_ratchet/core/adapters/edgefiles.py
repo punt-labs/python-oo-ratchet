@@ -14,6 +14,7 @@ from typing import Self
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord
 
 from .edgeformats import EdgeAuditFormat, EdgeFormat
+from .presence import Presence
 
 if sys.platform != "win32":
     import fcntl
@@ -45,7 +46,7 @@ class JsonEdgeStore:
 
     def exists(self) -> bool:
         """Return whether the file is present."""
-        return self._path.exists()
+        return Presence(self._path).exists()
 
     def book(self) -> EdgeBook:
         """Return the recorded edges."""
@@ -53,7 +54,7 @@ class JsonEdgeStore:
 
     def snapshot(self) -> str | None:
         """Return the file text, or ``None`` when there is no file."""
-        return self._path.read_text() if self._path.exists() else None
+        return self._path.read_text() if Presence(self._path).exists() else None
 
     def save(self, book: EdgeBook) -> None:
         """Write ``book`` sorted by source and refresh the in-memory view."""
@@ -71,7 +72,11 @@ class JsonEdgeStore:
         self._book = EdgeFormat.decode(text, str(self._path))
 
     def _write(self, text: str) -> None:
-        mode = stat.S_IMODE(self._path.stat().st_mode) if self._path.exists() else 0o644
+        mode = (
+            stat.S_IMODE(self._path.stat().st_mode)
+            if Presence(self._path).exists()
+            else 0o644
+        )
         self._path.parent.mkdir(parents=True, exist_ok=True)
         fd, name = tempfile.mkstemp(dir=self._path.parent, prefix=self._path.name + ".")
         try:

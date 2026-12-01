@@ -9,6 +9,8 @@ from pathlib import Path
 from oo_ratchet.core.domain.layer_config import LayerConfigError
 from oo_ratchet.core.domain.layer_table import LayerTable
 
+from .presence import Presence
+
 
 @dataclass(frozen=True)
 class LayerRead:
@@ -28,7 +30,7 @@ class LayerTableFile:
             (
                 parent / "pyproject.toml"
                 for parent in (anchor.resolve(), *anchor.resolve().parents)
-                if (parent / "pyproject.toml").is_file()
+                if Presence(parent / "pyproject.toml").is_file()
             ),
             None,
         )

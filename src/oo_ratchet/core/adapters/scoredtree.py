@@ -7,6 +7,8 @@ from typing import Self
 
 from oo_ratchet.core.domain.scores import Measurement
 
+from .presence import Presence
+
 
 class ScoredTree:
     """Answer a gate's questions about a tree scored before the gate started.
@@ -32,7 +34,7 @@ class ScoredTree:
 
     def exists(self, path: str) -> bool:
         """Return whether the repo-relative ``path`` is on disk."""
-        return (self._root / path).exists()
+        return Presence(self._root / path).exists()
 
     def key(self, requested: str) -> str:
         """Return the scored key ``requested`` names, else ``requested`` itself.

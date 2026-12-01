@@ -4,15 +4,22 @@ on:
   push:
     branches: [main]
 jobs:
-  check:
+  test:
+    name: test (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.14's Path.exists answers False on a permission error where 3.13
+        # raised; both are tested so neither can hide an unreadable state file.
+        python: ["3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # the ratchets read the baseline at the merge base
       - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python }}
       - run: uv sync
       - run: make lint type test
       - name: Ratchets (PR, merge-base compare)
@@ -53,3 +60,17 @@ jobs:
           fi
           make check-goal GOAL_BASE="--base-ref ${BASE}"
       - run: uv build
+  # The main ruleset requires a status check named exactly "check". It passes
+  # only when every Python leg of the test matrix succeeded.
+  check:
+    name: check
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every Python leg passed
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: |
+          echo "test matrix result: ${RESULT}"
+          test "${RESULT}" = "success"

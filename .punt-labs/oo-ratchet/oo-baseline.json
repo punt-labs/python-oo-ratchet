@@ -67,10 +67,10 @@
   },
   "src/oo_ratchet/core/adapters/atomicfile.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.46,
+    "avg_params": 1.43,
     "max_complexity": 5.0,
-    "avg_complexity": 2.46,
-    "module_size": 128.0,
+    "avg_complexity": 2.43,
+    "module_size": 133.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -150,7 +150,7 @@
     "avg_params": 0.56,
     "max_complexity": 2.0,
     "avg_complexity": 1.22,
-    "module_size": 52.0,
+    "module_size": 49.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

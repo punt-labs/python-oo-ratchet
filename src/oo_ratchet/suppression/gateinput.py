@@ -40,14 +40,15 @@ class Scanner:
     def _read(path: Path) -> str:
         """Decode ``path`` honoring its PEP 263 coding cookie.
 
-        Without a usable cookie it is read as strict UTF-8, so undecodable
-        bytes still raise and the CLI fails closed.
+        Without a usable cookie, or when the read fails, it is read again as
+        strict UTF-8 through ``SourceSelection.text``: a module that cannot be
+        read or decoded raises ``IncompleteScanError`` and the run exits 2.
         """
         try:
             with tokenize.open(path) as f:
                 return f.read()
-        except SyntaxError:
-            return path.read_text(encoding="utf-8")
+        except (SyntaxError, OSError, UnicodeDecodeError):
+            return SourceSelection.text(path)
 
     @staticmethod
     def _read_all(target: Source) -> dict[str, str]:

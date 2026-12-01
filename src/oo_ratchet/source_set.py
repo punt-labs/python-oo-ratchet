@@ -148,8 +148,11 @@ class SourceSelection:
 
     @staticmethod
     def read_source(path: Path) -> str:
-        """Return the UTF-8 text of the Python file ``path``."""
-        return path.read_text(encoding="utf-8")
+        """Return the UTF-8 text of the Python file ``path``.
+
+        A file that cannot be read or decoded raises ``IncompleteScanError``.
+        """
+        return Sources.text(path)
 
     def package_dirs(self) -> list[Path]:
         """Return non-root regular packages from the selected portions."""

@@ -389,16 +389,24 @@ It never passes over the part it could read, and it never reports a plain
   action (`--check`, `--update`, `--reconcile`, `--rebaseline`, `--relax`,
   `--rebaseline-files`) stops before any verdict or write with `incomplete
   scan: pkg/bad.py could not be parsed`, whether or not the diff touches the
-  module.
+  module. `oo --audit-completeness` stops the same way: it cannot tell whether
+  a module it could not score is in the baseline. `layers` stops with the same
+  message. `design` is advisory and keeps such a module in its
+  `skipped (unparseable)` list (the `skipped` array in `--json`) and exits 0;
+  with `--base-ref` it exits 2.
 - **A directory the scan cannot list.** The `oo`, `coupling`, `suppressions`,
   `design` and `layers` gates stop before scoring with `oo-ratchet <gate>:
   error: incomplete scan: cannot read pkg/locked: Permission denied` on stderr.
   `goal` stops the same way with `oo-ratchet goal: cannot read pkg/locked: the
-  scan would be incomplete`.
+  scan would be incomplete`. A configured root pattern (`roots =
+  ["parts/*/ns"]`) that must list a directory it cannot read, such as
+  `parts/b`, stops the gate the same way instead of dropping that portion.
 - **A module the scan cannot read** (no read permission, not UTF-8, a
-  package `__init__.py` coupling reads for its package metrics). `oo` and
-  `coupling` stop with `incomplete scan: cannot read pkg/a.py: Permission
-  denied`, a different message from a module that does not parse.
+  package `__init__.py` coupling reads for its package metrics). Every gate,
+  `design` included, stops with `incomplete scan: cannot read pkg/a.py:
+  Permission denied` or `cannot read pkg/a.py: not UTF-8 (<reason>)`, a
+  different message from a module that does not parse. `suppressions` honors a
+  PEP 263 coding cookie and reads a module without one as UTF-8.
 - **A checkout git refuses to open.** Only git's answer "not a git repository
   (or any of the parent directories)" means the source is outside a repository,
   a state the gates handle (the cwd stands in for the repository root). Any other

@@ -29,7 +29,7 @@ class ModuleSource(Protocol):
         ...
 
     def read_source(self, path: Path) -> str:
-        """Return the text of the Python file ``path``; ``OSError`` if unreadable."""
+        """Return the text of ``path``; ``IncompleteScanError`` if unreadable."""
         ...
 
     def package_dirs(self) -> list[Path]:

@@ -18,7 +18,7 @@ from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import SUPPRESSION_AUDIT, SUPPRESSION_BASELINE
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
 from oo_ratchet.core.adapters.tallyformats import TallyFormat
-from oo_ratchet.core.domain.errors import GitError, StateError
+from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.suppression.cli import main
@@ -656,11 +656,12 @@ class TestSuppressionFailClosed:
     def test_non_utf8_source_is_controlled_nonzero_via_cli(
         self, gfx: GitFixture, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # A non-UTF8 .py file raises UnicodeDecodeError on read_text; the CLI must
-        # surface a controlled non-zero, not a traceback and not a silent skip.
+        # A non-UTF8 .py file is an incomplete scan, which the dispatcher turns
+        # into exit 2 -- not a traceback, not a plain FAIL, not a silent skip.
         gfx.write_source("x = 1\n")
         (gfx.root / "pkg" / "bad.py").write_bytes(b"\xff\xfe# noqa\n")
-        assert main(["pkg", "--json"]) == 1
+        with pytest.raises(IncompleteScanError, match=r"pkg/bad\.py: not UTF-8"):
+            main(["pkg", "--json"])
 
     def test_scanner_propagates_unreadable_file(self, gfx: GitFixture) -> None:
         # An unreadable path that matches *.py (here a directory named like a
@@ -668,7 +669,7 @@ class TestSuppressionFailClosed:
         # undercount a file's suppressions and let a real rise pass (fail-open).
         gfx.write_source("x = 1\n")
         (gfx.root / "pkg" / "isdir.py").mkdir()
-        with pytest.raises(OSError):
+        with pytest.raises(IncompleteScanError, match=r"isdir\.py"):
             Scanner(gfx.root / "pkg", gfx.root)
 
     def test_unreadable_file_is_controlled_nonzero_via_cli(
@@ -676,9 +677,10 @@ class TestSuppressionFailClosed:
     ) -> None:
         gfx.write_source("x = 1\n")
         (gfx.root / "pkg" / "isdir.py").mkdir()
-        # The OSError surfaces as a clean non-zero through the CLI, not a
-        # traceback -- and not a silent skip.
-        assert main(["pkg", "--json"]) == 1
+        # The unreadable module is an incomplete scan (exit 2 at the
+        # dispatcher), never a plain FAIL and never a silent skip.
+        with pytest.raises(IncompleteScanError, match=r"cannot read pkg/isdir\.py"):
+            main(["pkg", "--json"])
 
 
 class TestCiWriteGuard:

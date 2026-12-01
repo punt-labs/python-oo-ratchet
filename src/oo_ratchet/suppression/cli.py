@@ -81,13 +81,13 @@ class SuppressionRun:
         try:
             # Anchor the scan's project root and the state files to the repo
             # root, not cwd, so running from a subdirectory still reads the
-            # right pyproject.toml and baseline. Scan and read the state inside
-            # the try: an unreadable .py file or a corrupt baseline or ledger
-            # must surface as a clean non-zero, not a traceback.
+            # right pyproject.toml and baseline. A corrupt baseline or ledger
+            # is a clean FAIL; an unreadable .py file raises
+            # IncompleteScanError, which the dispatcher turns into exit 2.
             report = Scanner(self._opts.src, self._gate.root).report
             self._gate.prepare()
             lines, code = self._dispatch(report)
-        except (StateError, PyprojectError, OSError, UnicodeDecodeError) as exc:
+        except (StateError, PyprojectError) as exc:
             OutcomeLog.unreadable(exc)
             lines, code = [f"FAIL: {exc}"], 1
         return lines, code

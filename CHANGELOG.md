@@ -66,7 +66,18 @@
     the touched one and wrote the rest. Nothing is written now.
   - A module the scan cannot read (permissions, not UTF-8, a package
     `__init__.py` coupling reads) exits 2 with `cannot read <file>: <reason>`,
-    no longer `FAIL: touched file(s) failed to parse` or an error row.
+    no longer `FAIL: touched file(s) failed to parse` or an error row. This
+    holds in every gate: `suppressions` and `layers` exited 1 with a plain
+    `FAIL`, and `design` exited 0 listing the module as skipped.
+  - `layers` exits 2 on a module that does not parse (`incomplete scan: <file>
+    could not be parsed`); it exited 1 with `FAIL: cannot read or parse`.
+    `design` without `--base-ref` still lists such a module as skipped and
+    exits 0.
+  - `oo --audit-completeness` printed `PASS: baseline complete` while a module
+    absent from the baseline did not parse. It now exits 2 naming the module.
+  - A configured root glob (`roots = ["parts/*/ns"]`) silently dropped a
+    directory it could not list, so `oo --check` and `coupling --check` passed
+    a regression inside it. It now exits 2 with `cannot read <dir>`.
   - A git command that fails (a ref that points at a missing object, a merge
     base git cannot compute, a missing git binary) exits 2 with git's message.
     Only a ref that does not exist is "unresolved"; before, every git failure

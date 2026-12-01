@@ -16,8 +16,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 0.83,
     "max_complexity": 3.0,
-    "avg_complexity": 2.17,
-    "module_size": 60.0,
+    "avg_complexity": 2.33,
+    "module_size": 65.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -217,10 +217,10 @@
   },
   "src/oo_ratchet/core/adapters/gitrepo.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.45,
+    "avg_params": 1.43,
     "max_complexity": 6.0,
-    "avg_complexity": 2.55,
-    "module_size": 178.0,
+    "avg_complexity": 2.62,
+    "module_size": 202.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -389,7 +389,7 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 1.19,
     "max_complexity": 9.0,
-    "avg_complexity": 2.81,
+    "avg_complexity": 2.75,
     "module_size": 165.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
@@ -1090,7 +1090,7 @@
     "avg_params": 0.0,
     "max_complexity": 0.0,
     "avg_complexity": 0.0,
-    "module_size": 3.0,
+    "module_size": 4.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1287,10 +1287,10 @@
   },
   "src/oo_ratchet/core/domain/modulesource.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.5,
+    "avg_params": 0.57,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 23.0,
+    "module_size": 20.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1640,10 +1640,10 @@
   },
   "src/oo_ratchet/coupling/report.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.2,
+    "avg_params": 0.17,
     "max_complexity": 6.0,
-    "avg_complexity": 3.4,
-    "module_size": 68.0,
+    "avg_complexity": 3.33,
+    "module_size": 74.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2548,10 +2548,10 @@
   },
   "src/oo_ratchet/oo/scoring.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.23,
+    "avg_params": 0.21,
     "max_complexity": 8.0,
-    "avg_complexity": 3.31,
-    "module_size": 90.0,
+    "avg_complexity": 3.29,
+    "module_size": 96.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2598,10 +2598,10 @@
   },
   "src/oo_ratchet/source_set.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.64,
+    "avg_params": 0.67,
     "max_complexity": 4.0,
     "avg_complexity": 1.92,
-    "module_size": 113.0,
+    "module_size": 110.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2610,8 +2610,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 1.0,
     "max_complexity": 7.0,
-    "avg_complexity": 4.0,
-    "module_size": 122.0,
+    "avg_complexity": 3.82,
+    "module_size": 134.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

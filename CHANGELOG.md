@@ -11,6 +11,24 @@
 
 ### Fixed
 
+- A gate that cannot see all of its input now stops with exit 2 and names the
+  cause, instead of passing over the part it read (PL-1822). Adopters vox,
+  quarry, lux, z-spec and punt-kit see this when their tree has one of these:
+  - `oo-ratchet coupling SRC` (with or without `--threshold` or `--json`) exited 0
+    when a module did not parse, printing an empty row for it. It now exits 2
+    and prints `ERROR: <file> could not be parsed: <cause>`. The `oo` views,
+    which exited 1 with the same empty row, also exit 2 with that line.
+  - A subdirectory the scan cannot list (no read permission) was skipped, so
+    every gate could pass without measuring it. Every gate now exits 2 with
+    `incomplete scan: cannot read <dir>: <reason>`.
+  - A checkout git refuses to open (for example "detected dubious ownership")
+    was read as "not in a repository", and the gates fell back to the cwd for
+    their configuration and cap keys. Only git's "not a git repository" answer
+    is read that way now; any other refusal exits 2 with git's message.
+  - `oo-ratchet coupling .` run inside the package named the package `""`, so
+    no absolute import resolved and a real import cycle reported 0. The package
+    name now comes from the absolute path, and the result matches a run from
+    the parent directory.
 - `/oo-ratchet:setup` no longer puts an unclassified module into `domain` because
   it reaches no IO: the suggester leaves a module with no declared or named intent
   unclassified, and setup now does the same. When modules stay unassigned, setup

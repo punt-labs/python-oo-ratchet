@@ -1,7 +1,8 @@
 # Reference
 
 The detailed specification of every gate: targets, counting rules,
-updates and exceptions, file formats, namespace workspaces, diagnostics, and
+updates and exceptions, file formats, namespace workspaces, incomplete scans,
+diagnostics, and
 what the gates do not measure. For setup, see
 [Configuring a Repo](CONFIGURING.md). The `layers` gate is in
 [LAYERS.md](LAYERS.md) and the `design` check in [DESIGN.md](DESIGN.md).
@@ -12,6 +13,7 @@ what the gates do not measure. For setup, see
 - [Updating and Making Exceptions](#updating-and-making-exceptions)
 - [Baseline and Audit Formats](#baseline-and-audit-formats)
 - [Namespace Workspaces](#namespace-workspaces)
+- [Incomplete Scans](#incomplete-scans)
 - [Diagnostics and Usage Telemetry](#diagnostics-and-usage-telemetry)
 - [What the Ratchet Measures and Does Not](#what-the-ratchet-measures-and-does-not)
 - [Provenance](#provenance)
@@ -372,6 +374,35 @@ ignores.
 
 The usual `--check`, `--update`, `--base-ref` and `--require-base` flags apply
 to the baseline gates; design retains its advisory `--base-ref REF`.
+
+## Incomplete Scans
+
+A gate that cannot see all of its input stops with exit 2 and names the cause.
+It never passes over the part it could read, and it never reports a plain
+`FAIL`, which would read as a measured regression.
+
+- **A module that does not parse.** The `oo` and `coupling` views (no action,
+  `--threshold`, `--json`) exit 2. The table views end with one line per such
+  module, `ERROR: pkg/bad.py could not be parsed: invalid syntax (bad.py, line
+  1)`; the JSON keeps the module's `{"file", "error"}` row. `--check` and
+  `--update` keep their own rule: a touched module that does not parse fails
+  the run.
+- **A directory the scan cannot list.** The `oo`, `coupling`, `suppressions`,
+  `design` and `layers` gates stop before scoring with `oo-ratchet <gate>:
+  error: incomplete scan: cannot read pkg/locked: Permission denied` on stderr.
+  `goal` stops the same way with `oo-ratchet goal: cannot read pkg/locked: the
+  scan would be incomplete`.
+- **A checkout git refuses to open.** Only git's answer "not a git repository
+  (or any of the parent directories)" means the source is outside a repository,
+  a state the gates handle (the cwd stands in for the repository root). Any other
+  refusal, such as "detected dubious ownership" or an unsupported repository
+  format, stops the gate with `incomplete scan: git refused the repository at
+  <dir>: <git's message>`.
+
+The import name of a scanned package does not depend on the cwd: `oo-ratchet
+coupling .` run inside `pkg/`, `coupling ../pkg` and `coupling pkg` from its
+parent all resolve `from pkg.a import x` and report the same coupling and
+cycles.
 
 ## Diagnostics and Usage Telemetry
 

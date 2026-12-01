@@ -6,6 +6,7 @@ import tokenize
 from pathlib import Path
 from typing import Self
 
+from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.source_set import Source, SourceSelection
 
 from .census import SuppressionCensus
@@ -40,15 +41,21 @@ class Scanner:
     def _read(path: Path) -> str:
         """Decode ``path`` honoring its PEP 263 coding cookie.
 
-        Without a usable cookie, or when the read fails, it is read again as
-        strict UTF-8 through ``SourceSelection.text``: a module that cannot be
-        read or decoded raises ``IncompleteScanError`` and the run exits 2.
+        Without a usable cookie, or when the file cannot be opened, it is read
+        again as strict UTF-8 through ``SourceSelection.text``. A decode failure
+        under a valid declared encoding means the source contradicts its own
+        cookie, so it raises ``IncompleteScanError`` and the run exits 2.
         """
         try:
             with tokenize.open(path) as f:
                 return f.read()
-        except (SyntaxError, OSError, UnicodeDecodeError):
+        except (SyntaxError, OSError):
             return SourceSelection.text(path)
+        except UnicodeDecodeError as exc:
+            raise IncompleteScanError(
+                f"cannot read {path}: not valid under its declared encoding "
+                f"({exc.reason})"
+            ) from exc
 
     @staticmethod
     def _read_all(target: Source) -> dict[str, str]:

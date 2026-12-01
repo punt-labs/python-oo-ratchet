@@ -111,7 +111,7 @@ class GateRun:
         return self.run("--relax", file, "--justify", justify, *flags)
 
     def rebaseline(
-        self, *, allow_ci_write: bool, source: str | None, reason: str = ""
+        self, *, allow_ci_write: bool, source: str | None, reason: str
     ) -> Outcome:
         """Run ``--rebaseline``."""
         flags = ["--allow-ci-write"] if allow_ci_write else []
@@ -528,7 +528,7 @@ class TestRelaxWaiver:
         )
         base = fx.commit("adopt with historical relaxation")
         fx.write("pkg/a.py", HIGHER)  # fresh regression: public_names 3 vs base 2
-        fx.writer().rebaseline(allow_ci_write=True, source=None)
+        fx.writer().rebaseline(allow_ci_write=True, source=None, reason="r")
         fx.commit("regress then rebaseline")
         outcome = fx.ratchet().check(base_ref=base, require_base=True)
         assert outcome.exit_code == 1

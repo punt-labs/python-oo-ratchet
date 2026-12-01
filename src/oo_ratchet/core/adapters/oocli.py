@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import ClassVar, Self
 
+from oo_ratchet.core.adapters.gatecli import GateCli
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.verdicts import Failure, MetricRow, Verdict
@@ -119,7 +120,11 @@ class OoCli:
         """Return the report of an update or a reconcile."""
         plain = [f for f in verdict.failures if f.kind not in self.REFUSALS]
         if plain:
-            return [self._failure(f, self.UPDATE) for f in plain]
+            return [
+                line
+                for f in plain
+                for line in GateCli.refusal(f, self._failure(f, self.UPDATE))
+            ]
         lines = [
             f"\nBaseline updated: {self._baseline}",
             f"  files improved: {verdict.improved}",
@@ -172,7 +177,15 @@ class OoCli:
     def rebaseline(self, verdict: Verdict) -> list[str]:
         """Return the report of a rebaseline."""
         if not verdict.passed:
-            return [self._failure(f, {}) for f in verdict.failures]
+            messages = {
+                "blank-reason": "--rebaseline requires a non-blank --reason",
+                "parse-error": ("recorded file(s) fail to parse; nothing written"),
+            }
+            return [
+                line
+                for f in verdict.failures
+                for line in GateCli.refusal(f, self._failure(f, messages))
+            ]
         return [
             f"\nBaseline reset: {self._baseline}",
             f"  files scored: {len(verdict.written)}",

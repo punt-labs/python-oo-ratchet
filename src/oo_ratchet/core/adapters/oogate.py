@@ -76,8 +76,6 @@ class OoGate:
             return None
         if not paths:
             return ["FAIL: --rebaseline-files requires at least one path"], 1
-        if not self._req.reason.strip():
-            return ["FAIL: --rebaseline-files requires --reason <text>"], 1
         return None
 
     def _dispatch(self, scorer: Scorer) -> Report:
@@ -172,7 +170,10 @@ class OoGate:
         return self._views.bless(verdict, req.reason), self._views.exit_code(verdict)
 
     def _rebaseline(self, ports: Ports) -> Report:
-        verdict = Rebaseline(self._policy, ports).run(source=self._req.source)
+        req = self._req
+        verdict = Rebaseline(self._policy, ports).run(
+            reason=req.reason, source=req.source
+        )
         return self._views.rebaseline(verdict), self._views.exit_code(verdict)
 
     def _log(self, ports: Ports) -> Report:

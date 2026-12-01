@@ -24,10 +24,7 @@ from .trees import score_path
 if TYPE_CHECKING:
     from .scorer import CouplingScorer
 
-_GUARDS = {
-    "paths": "FAIL: --rebaseline-files requires at least one path",
-    "reason": "FAIL: --rebaseline-files requires --reason <text>",
-}
+_NO_PATHS = "FAIL: --rebaseline-files requires at least one path"
 
 
 SPEC = GateSpec(
@@ -39,7 +36,11 @@ SPEC = GateSpec(
     actions=(
         Flag("--check", Kind.SWITCH, "ratchet check"),
         Flag("--update", Kind.SWITCH, "scoped update"),
-        Flag("--rebaseline", Kind.SWITCH, "reset baseline"),
+        Flag(
+            "--rebaseline",
+            Kind.SWITCH,
+            "reset baseline over the whole tree, --reason required",
+        ),
         Flag("--threshold", Kind.SWITCH, "per-file table"),
         Flag("--relax", Kind.OPTIONAL, "relax one file's baseline", "FILE"),
         Flag(
@@ -104,13 +105,9 @@ class CouplingRun:
         return lines, code
 
     def _rebaseline_files_guard(self) -> str | None:
-        """Reject an empty path list or blank ``--reason`` before scoring."""
-        if self._opts.rebaseline_files is None:
-            return None
-        if not self._opts.rebaseline_files:
-            return _GUARDS["paths"]
-        if not self._opts.reason.strip():
-            return _GUARDS["reason"]
+        """Reject an empty path list before scoring."""
+        if self._opts.rebaseline_files == ():
+            return _NO_PATHS
         return None
 
     def _dispatch(self, scorer: CouplingScorer) -> Report:

@@ -33,7 +33,10 @@ def _adopt(sandbox: GitSandbox) -> str:
     pre = sandbox.commit("pre-adoption")
     sandbox.write("src/pkg/__init__.py", "")
     sandbox.write("src/pkg/thing.py", _SRC)
-    assert oo_main(["src/pkg", "--rebaseline", "--allow-ci-write"]) == 0
+    assert (
+        oo_main(["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"])
+        == 0
+    )
     assert suppression_main(["src/pkg", "--update", "--allow-ci-write"]) == 0
     adoption = sandbox.commit("adoption")
     sandbox.run_git("update-ref", "refs/remotes/origin/main", adoption)
@@ -81,7 +84,7 @@ def test_scoped_update_keeps_rows_of_other_modified_files(
     git_sandbox.write("src/pkg/__init__.py", "")
     git_sandbox.write("src/pkg/a.py", _SRC)
     git_sandbox.write("src/pkg/b.py", _SRC)
-    assert run(["src/pkg", "--rebaseline", "--allow-ci-write"]) == 0
+    assert run(["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]) == 0
     base = git_sandbox.commit("base")
     git_sandbox.write("src/pkg/a.py", _SRC + "# edited\n")
     git_sandbox.write("src/pkg/b.py", _SRC + "# edited\n")

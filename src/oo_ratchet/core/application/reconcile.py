@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
+from .coverage import Coverage
 from .operation import Operation
 from .update import PlanApplier, UpdatePlan
 
@@ -18,11 +19,18 @@ class Reconcile(Operation):
     """
 
     def run(self, *, source: str | None) -> Verdict:
-        """Sweep the tree; a regression is refused, as in an update."""
+        """Sweep the tree; a regression is refused, as in an update.
+
+        A source that leaves out a recorded file still on disk refuses, as
+        ``Rebaseline`` does: its row would be pruned as a deletion.
+        """
         measured = self._source.measure()
         renames = self._renames()
         if renames is None:
             return Verdict.refused(Failure("reconcile-no-base"))
+        gap = Coverage(self._store.rows(), measured, self._source).gap()
+        if gap is not None:
+            return Verdict.refused(gap)
         plan = UpdatePlan.reconciling(measured, self._store.rows(), renames)
         return PlanApplier(self._policy, self._ports).apply(plan, source)
 

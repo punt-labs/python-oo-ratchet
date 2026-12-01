@@ -113,6 +113,6 @@ def test_coupling_rebaseline_counts_improved_files(
     _hub(fx, 9)
     fx.snapshot()
     _hub(fx, 8)
-    fx.writer().rebaseline(allow_ci_write=True, source=None)
+    fx.writer().rebaseline(allow_ci_write=True, source=None, reason="r")
     entry = _last(fx.root / AUDIT)
     assert (entry["files_improved"], entry["files_regressed"]) == (1, 0)

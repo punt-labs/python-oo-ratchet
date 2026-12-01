@@ -395,13 +395,13 @@ def test_update_refuses_growth_and_writes_a_reduction(gate: Gate) -> None:
     assert len(gate.audit()) == 3
 
 
-def test_rebaseline_is_audited(gate: Gate) -> None:
+def test_rebaseline_is_audited(gate: Gate, capsys: pytest.CaptureFixture[str]) -> None:
     gate.source(ONE)
     baseline = gate.box.root / ".punt-labs/oo-ratchet/suppression-baseline.json"
-    assert gate.run("pkg", "--rebaseline") == (
-        1,
-        out("FAIL: --rebaseline requires --reason <text>"),
-    )
+    with pytest.raises(SystemExit) as stop:
+        gate.run("pkg", "--rebaseline")
+    assert stop.value.code == 2
+    assert "--rebaseline requires a non-blank --reason TEXT" in capsys.readouterr().err
     assert gate.run("pkg", "--rebaseline", "--reason", "reset", "--source", "PL-1") == (
         0,
         out(

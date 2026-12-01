@@ -268,12 +268,12 @@ def _check_against_base(
     """Seat base=base_src, move to head_src, and run --check against the base."""
     monkeypatch.chdir(sandbox.root)
     sandbox.write("src/mod.py", base_src)
-    assert _seat(["src", "--rebaseline"]) == 0
+    assert _seat(["src", "--rebaseline", "--reason", "seed"]) == 0
     base = sandbox.commit("base")
     sandbox.write("src/mod.py", head_src)
     # Reseat the in-tree lock to the head scores; the comparison floor stays the
     # base-commit blob, so a laundered in-tree edit cannot lower it.
-    assert _seat(["src", "--rebaseline"]) == 0
+    assert _seat(["src", "--rebaseline", "--reason", "seed"]) == 0
     return _check(base)
 
 
@@ -343,7 +343,7 @@ class TestMergeBaseCheck:
     ) -> None:
         monkeypatch.chdir(git_sandbox.root)
         git_sandbox.write("src/mod.py", _BASE_SOURCE)
-        assert _seat(["src", "--rebaseline"]) == 0
+        assert _seat(["src", "--rebaseline", "--reason", "seed"]) == 0
         git_sandbox.commit("base")
         code = oo_main(
             ["src", "--check", "--base-ref", "nonexistent", "--require-base"]
@@ -375,7 +375,7 @@ class TestAuditCompleteness:
     ) -> None:
         monkeypatch.chdir(git_sandbox.root)
         git_sandbox.write("src/mod.py", _WIDGET_SOURCE)
-        assert _seat(["src", "--rebaseline"]) == 0
+        assert _seat(["src", "--rebaseline", "--reason", "seed"]) == 0
         assert oo_main(["src", "--audit-completeness"]) == 0
 
 
@@ -439,7 +439,7 @@ class TestScorerRepoRelativeKeys:
     ) -> None:
         monkeypatch.chdir(git_sandbox.root)
         git_sandbox.write("src/mod.py", _WIDGET_SOURCE)
-        assert _seat(["src", "--rebaseline"]) == 0
+        assert _seat(["src", "--rebaseline", "--reason", "seed"]) == 0
         base = git_sandbox.commit("base")
         git_sandbox.write("README.md", "# docs only\n")
         ratchet = Ratchet(git_sandbox.root)

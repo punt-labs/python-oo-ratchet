@@ -98,7 +98,12 @@ def _seat_package(sandbox: GitSandbox, hub_imports: str) -> None:
     sandbox.write("src/pkg/b.py", "x = 2\n")
     sandbox.write("src/pkg/c.py", "x = 3\n")
     sandbox.write("src/pkg/hub.py", hub_imports)
-    assert coupling_main(["src/pkg", "--rebaseline", "--allow-ci-write"]) == 0
+    assert (
+        coupling_main(
+            ["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]
+        )
+        == 0
+    )
 
 
 class TestRegressionOnlyVerdict:
@@ -115,7 +120,12 @@ class TestRegressionOnlyVerdict:
         base = git_sandbox.commit("base")
         # hub now imports three siblings — efferent 1 -> 3 regresses.
         git_sandbox.write("src/pkg/hub.py", "from . import a, b, c\n")
-        assert coupling_main(["src/pkg", "--rebaseline", "--allow-ci-write"]) == 0
+        assert (
+            coupling_main(
+                ["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]
+            )
+            == 0
+        )
         code = coupling_main(
             ["src/pkg", "--check", "--base-ref", base, "--require-base"]
         )
@@ -136,7 +146,12 @@ class TestRegressionOnlyVerdict:
         # A brand-new module with efferent 1 is INFO, never a regression. It must
         # be committed to appear in `git diff <base>` (untracked files do not).
         git_sandbox.write("src/pkg/d.py", "from . import a\n")
-        assert coupling_main(["src/pkg", "--rebaseline", "--allow-ci-write"]) == 0
+        assert (
+            coupling_main(
+                ["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]
+            )
+            == 0
+        )
         git_sandbox.commit("add d")
         code = coupling_main(
             ["src/pkg", "--check", "--base-ref", base, "--require-base"]
@@ -221,7 +236,12 @@ class TestPushTripwireAdoption:
         sandbox.write("src/pkg/a.py", "x = 1\n")
         sandbox.write("src/pkg/hub.py", "from . import a\n")
         pre = sandbox.commit("pre-adoption (no coupling baseline)")
-        assert coupling_main(["src/pkg", "--rebaseline", "--allow-ci-write"]) == 0
+        assert (
+            coupling_main(
+                ["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]
+            )
+            == 0
+        )
         adoption = sandbox.commit("adoption (adds coupling baseline)")
         sandbox.run_git("update-ref", "refs/remotes/origin/main", adoption)
         return pre

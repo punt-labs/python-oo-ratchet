@@ -81,6 +81,38 @@ class GateCli:
             lines.append(f"PASS: {verdict.note}" if verdict.note else "PASS")
         return lines
 
+    @classmethod
+    def refusal(cls, failure: Failure, head: str) -> list[str]:
+        """Return the lines of a write refused before it wrote anything.
+
+        ``head`` is the gate's own ``FAIL:`` line; the files it concerns follow.
+        A partial source has its own report.
+        """
+        if failure.kind == "partial-source":
+            return cls.partial_source(failure)
+        return [head, *(f"  {path}" for path in failure.subjects)]
+
+    @staticmethod
+    def partial_source(failure: Failure, *, shown: int = 10) -> list[str]:
+        """Return the refusal of a whole-tree write over part of the baseline.
+
+        It names the first ``shown`` recorded files the source leaves out and
+        the two ways forward.
+        """
+        outside = failure.subjects
+        head = f"FAIL: the source leaves out {len(outside)} file(s) the baseline "
+        lines = [
+            head + "records; nothing written:",
+            *(f"  {path}" for path in outside[:shown]),
+        ]
+        if len(outside) > shown:
+            lines.append(f"  ... and {len(outside) - shown} more")
+        lines.append(
+            "  run it on the whole source tree, or write named files with "
+            "--rebaseline-files PATH --reason TEXT"
+        )
+        return lines
+
     @staticmethod
     def json(verdict: Verdict) -> str:
         """Return the verdict as one JSON object."""

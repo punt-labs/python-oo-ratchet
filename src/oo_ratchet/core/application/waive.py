@@ -9,6 +9,7 @@ from oo_ratchet.core.domain.scores import Rows
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .blessbase import BlessBase
+from .coverage import Coverage
 from .operation import Operation
 from .rowchanges import RowChanges
 
@@ -75,21 +76,28 @@ class Relax(Operation):
 
 
 class Rebaseline(Operation):
-    """Reset the baseline unconditionally to the current scores."""
+    """Reset the baseline to the current scores of the whole source tree."""
 
-    def run(
-        self, *, source: str | None, reason: str = "", detail: bool = False
-    ) -> Verdict:
-        """Replace every row; the audit names the rows that left.
+    def run(self, *, reason: str, source: str | None) -> Verdict:
+        """Replace every row; the audit names the reason and what changed.
 
-        With ``detail`` the audit also carries each changed metric as
-        ``[old, new]``, the files that gained and the files that lost, and the
-        stripped ``reason``.
+        A blank ``reason`` refuses. So does a scan that would lose a recorded
+        row (see ``Coverage``): a file outside the source, or one that fails
+        to parse. A row whose file is gone from disk is dropped. The
+        audit carries each changed metric as ``[old, new]``, the files that
+        gained and the files that lost, the rows that left, and the stripped
+        ``reason``.
         """
-        current = self._source.measure().metrics()
+        if not reason.strip():
+            return Verdict.refused(Failure("blank-reason"))
+        measured = self._source.measure()
+        current = measured.metrics()
         stored = self._store.rows()
         removed = stored.keys() - current.keys()
-        changes = RowChanges(self._policy, stored if detail else current, current)
+        refusal = Coverage(stored, measured, self._source).reset_refusal()
+        if refusal is not None:
+            return Verdict.refused(refusal)
+        changes = RowChanges(self._policy, stored, current)
         self._store.save(current)
         self._audit.append(
             AuditRecord(
@@ -99,7 +107,7 @@ class Rebaseline(Operation):
                 files_improved=changes.gained,
                 files_regressed=changes.lost,
                 removed=tuple(sorted(removed)),
-                reason=reason.strip() or None,
+                reason=reason.strip(),
                 source=source,
                 commit=self._history.head(),
             )

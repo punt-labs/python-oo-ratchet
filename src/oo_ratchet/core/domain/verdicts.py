@@ -210,6 +210,13 @@ class Failure:
     refused write) means the gate did not learn the answer, so it always fails.
     """
 
+    USAGE: ClassVar[frozenset[str]] = frozenset({"partial-source"})
+    """The kinds that say the command line asked for the wrong thing: exit 2.
+
+    ``partial-source``: a whole-tree write named a source that leaves out
+    files the baseline records.
+    """
+
     ADVISED: ClassVar[str] = "advise mode: exit 0; enforce mode would exit 1"
 
     kind: str
@@ -218,9 +225,12 @@ class Failure:
     @classmethod
     def exit_code(cls, failures: Iterable[Failure], *, advise: bool = False) -> int:
         """Return the exit code for a verdict's failures: 0 only for none, or when
-        ``advise`` is set and every failure is a measured one.
+        ``advise`` is set and every failure is a measured one; 2 for a usage
+        error.
         """
         found = tuple(failures)
+        if any(f.kind in cls.USAGE for f in found):
+            return 2
         if advise and cls._all_measured(found):
             return 0
         return int(bool(found))

@@ -121,10 +121,8 @@
     "r",
     "--allow-ci-write"
    ],
-   "code": 1,
-   "out": [
-    "FAIL: --rebaseline-files requires at least one path"
-   ],
+   "code": "exit 2",
+   "out": [],
    "state": {
     ".punt-labs/oo-ratchet/coupling-audit.jsonl": [
      "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":\"seed\",\"deltas\":{\"pkg/a.py\":{\"efferent_coupling\":[0.0,0.0],\"public_names\":[0.0,1.0],\"circular_imports\":[0.0,0.0],\"max_lcom\":[0.0,0.0],\"avg_lcom\":[0.0,0.0]}}}"
@@ -141,10 +139,8 @@
     " ",
     "--allow-ci-write"
    ],
-   "code": 1,
-   "out": [
-    "FAIL: --rebaseline-files requires --reason <text>"
-   ],
+   "code": "exit 2",
+   "out": [],
    "state": {
     ".punt-labs/oo-ratchet/coupling-audit.jsonl": [
      "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":\"seed\",\"deltas\":{\"pkg/a.py\":{\"efferent_coupling\":[0.0,0.0],\"public_names\":[0.0,1.0],\"circular_imports\":[0.0,0.0],\"max_lcom\":[0.0,0.0],\"avg_lcom\":[0.0,0.0]}}}"
@@ -159,10 +155,8 @@
     "pkg/a.py",
     "--allow-ci-write"
    ],
-   "code": 1,
-   "out": [
-    "FAIL: --rebaseline-files requires --reason <text>"
-   ],
+   "code": "exit 2",
+   "out": [],
    "state": {
     ".punt-labs/oo-ratchet/coupling-audit.jsonl": [
      "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":\"seed\",\"deltas\":{\"pkg/a.py\":{\"efferent_coupling\":[0.0,0.0],\"public_names\":[0.0,1.0],\"circular_imports\":[0.0,0.0],\"max_lcom\":[0.0,0.0],\"avg_lcom\":[0.0,0.0]}}}"
@@ -1794,7 +1788,9 @@
    "argv": [
     "pkg",
     "--rebaseline",
-    "--allow-ci-write"
+    "--allow-ci-write",
+    "--reason",
+    "r"
    ],
    "code": 0,
    "out": [
@@ -1806,7 +1802,7 @@
     ".punt-labs/oo-ratchet/coupling-audit.jsonl": [
      "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":\"seed\",\"deltas\":{\"pkg/a.py\":{\"efferent_coupling\":[0.0,0.0],\"public_names\":[0.0,1.0],\"circular_imports\":[0.0,0.0],\"max_lcom\":[0.0,0.0],\"avg_lcom\":[0.0,0.0]}}}",
      "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline-files\",\"reason\":\"r\",\"deltas\":{},\"improved\":{}}",
-     "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":null,\"deltas\":{}}"
+     "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":\"r\",\"deltas\":{}}"
     ],
     ".punt-labs/oo-ratchet/coupling-baseline.json": "{\n  \"pkg/a.py\": {\n    \"efferent_coupling\": 0.0,\n    \"public_names\": 1.0,\n    \"circular_imports\": 0.0,\n    \"max_lcom\": 0.0,\n    \"avg_lcom\": 0.0\n  }\n}\n"
    }
@@ -1829,7 +1825,7 @@
     ".punt-labs/oo-ratchet/coupling-audit.jsonl": [
      "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":\"seed\",\"deltas\":{\"pkg/a.py\":{\"efferent_coupling\":[0.0,0.0],\"public_names\":[0.0,1.0],\"circular_imports\":[0.0,0.0],\"max_lcom\":[0.0,0.0],\"avg_lcom\":[0.0,0.0]}}}",
      "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline-files\",\"reason\":\"r\",\"deltas\":{},\"improved\":{}}",
-     "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":null,\"deltas\":{}}"
+     "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":\"r\",\"deltas\":{}}"
     ],
     ".punt-labs/oo-ratchet/coupling-baseline.json": "{\n  \"pkg/a.py\": {\n    \"efferent_coupling\": 0.0,\n    \"public_names\": 1.0,\n    \"circular_imports\": 0.0,\n    \"max_lcom\": 0.0,\n    \"avg_lcom\": 0.0\n  }\n}\n"
    }
@@ -1866,17 +1862,14 @@
     "--rebaseline",
     "--allow-ci-write"
    ],
-   "code": 0,
+   "code": 2,
    "out": [
-    "",
-    "Baseline reset: <root>/.punt-labs/oo-ratchet/coupling-baseline.json",
-    "  files scored: 3"
+    "FAIL: --rebaseline needs a non-blank --reason once a baseline exists"
    ],
    "state": {
     ".punt-labs/oo-ratchet/coupling-audit.jsonl": [
      "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":3,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":\"seed\",\"deltas\":{\"pkg/a.py\":{\"efferent_coupling\":[0.0,0.0],\"public_names\":[0.0,1.0],\"circular_imports\":[0.0,0.0],\"max_lcom\":[0.0,0.0],\"avg_lcom\":[0.0,0.0]},\"pkg/b.py\":{\"efferent_coupling\":[0.0,0.0],\"public_names\":[0.0,2.0],\"circular_imports\":[0.0,0.0],\"max_lcom\":[0.0,0.0],\"avg_lcom\":[0.0,0.0]},\"pkg/c.py\":{\"efferent_coupling\":[0.0,0.0],\"public_names\":[0.0,1.0],\"circular_imports\":[0.0,0.0],\"max_lcom\":[0.0,0.0],\"avg_lcom\":[0.0,0.0]}}}",
-     "{\"ts\":\"<ts>\",\"commit\":null,\"source\":\"PL-2\",\"files_scored\":3,\"files_improved\":1,\"files_regressed\":1,\"verdict\":\"rebaseline\",\"reason\":\"why\",\"deltas\":{\"pkg/a.py\":{\"public_names\":[1.0,2.0]},\"pkg/b.py\":{\"public_names\":[2.0,1.0]},\"pkg/d.py\":{\"efferent_coupling\":[0.0,0.0],\"public_names\":[0.0,1.0],\"circular_imports\":[0.0,0.0],\"max_lcom\":[0.0,0.0],\"avg_lcom\":[0.0,0.0]}},\"removed\":[\"pkg/c.py\"]}",
-     "{\"ts\":\"<ts>\",\"commit\":null,\"source\":null,\"files_scored\":3,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":null,\"deltas\":{}}"
+     "{\"ts\":\"<ts>\",\"commit\":null,\"source\":\"PL-2\",\"files_scored\":3,\"files_improved\":1,\"files_regressed\":1,\"verdict\":\"rebaseline\",\"reason\":\"why\",\"deltas\":{\"pkg/a.py\":{\"public_names\":[1.0,2.0]},\"pkg/b.py\":{\"public_names\":[2.0,1.0]},\"pkg/d.py\":{\"efferent_coupling\":[0.0,0.0],\"public_names\":[0.0,1.0],\"circular_imports\":[0.0,0.0],\"max_lcom\":[0.0,0.0],\"avg_lcom\":[0.0,0.0]}},\"removed\":[\"pkg/c.py\"]}"
     ],
     ".punt-labs/oo-ratchet/coupling-baseline.json": "{\n  \"pkg/a.py\": {\n    \"efferent_coupling\": 0.0,\n    \"public_names\": 2.0,\n    \"circular_imports\": 0.0,\n    \"max_lcom\": 0.0,\n    \"avg_lcom\": 0.0\n  },\n  \"pkg/b.py\": {\n    \"efferent_coupling\": 0.0,\n    \"public_names\": 1.0,\n    \"circular_imports\": 0.0,\n    \"max_lcom\": 0.0,\n    \"avg_lcom\": 0.0\n  },\n  \"pkg/d.py\": {\n    \"efferent_coupling\": 0.0,\n    \"public_names\": 1.0,\n    \"circular_imports\": 0.0,\n    \"max_lcom\": 0.0,\n    \"avg_lcom\": 0.0\n  }\n}\n"
    }
@@ -1886,7 +1879,9 @@
   {
    "argv": [
     "pkg",
-    "--rebaseline"
+    "--rebaseline",
+    "--reason",
+    "r"
    ],
    "code": 1,
    "out": [

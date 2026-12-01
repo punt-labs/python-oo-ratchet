@@ -425,8 +425,12 @@ class TestCouplingBless:
         self, fx: GitFixture, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.chdir(fx.root)
-        assert main(["pkg", "--rebaseline-files", "pkg/hub.py"]) == 1
-        assert main(["pkg", "--rebaseline-files", ",", "--reason", "x"]) == 1
+        with pytest.raises(SystemExit) as stop:
+            main(["pkg", "--rebaseline-files", "pkg/hub.py"])
+        assert stop.value.code == 2
+        with pytest.raises(SystemExit) as empty:
+            main(["pkg", "--rebaseline-files", ",", "--reason", "x"])
+        assert empty.value.code == 2
 
     def test_cli_bad_config_fails_cleanly(
         self, fx: GitFixture, monkeypatch: pytest.MonkeyPatch

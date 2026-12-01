@@ -520,7 +520,8 @@ class TestSuppressionRelaxLedger:
 
     def test_round_trips_through_disk(self, gfx: GitFixture) -> None:
         path = gfx.root / ".punt-labs/oo-ratchet/suppression-relax.json"
-        JsonLedger(path).add("a.py", 2, "reason")
+        ledger = JsonLedger(path)
+        ledger.save(ledger.with_ceiling("a.py", 2, "reason"))
         reloaded = JsonLedger(path).ledger()
         assert reloaded.ceiling("a.py") == 2
         assert reloaded.ceiling("missing.py") is None

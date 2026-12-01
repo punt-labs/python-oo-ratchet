@@ -42,6 +42,14 @@ class GateCli:
         "no-row": "no baseline entry to relax",
         "nothing-to-relax": "nothing to relax: no metric is worse than its baseline",
     }
+    NARROWER: ClassVar[tuple[str, ...]] = (
+        "  to reset every row, run it on a source that covers these files;",
+        (
+            "  if this source is the whole gated tree, their rows stay and --check "
+            "ignores them: write the files you changed with "
+            "--rebaseline-files PATH --reason TEXT"
+        ),
+    )
     HEADER: ClassVar[str] = (
         f"\n{'File':<40} {'Metric':<26} {'Baseline':>10} "
         f"{'Current':>10} {'Delta':>8} {'Status':>10}"
@@ -78,6 +86,36 @@ class GateCli:
         if verdict.passed:
             lines.append(f"PASS: {verdict.note}" if verdict.note else "PASS")
         return lines
+
+    @classmethod
+    def refusal(cls, failure: Failure, head: str) -> list[str]:
+        """Return the lines of a write refused before it wrote anything.
+
+        ``head`` is the gate's own ``FAIL:`` line; the files it concerns follow.
+        A partial source has its own report.
+        """
+        if failure.kind == "partial-source":
+            return cls.partial_source(failure)
+        return [head, *(f"  {path}" for path in failure.subjects)]
+
+    @staticmethod
+    def partial_source(failure: Failure, *, shown: int = 10) -> list[str]:
+        """Return the refusal of a whole-tree write over part of the baseline.
+
+        It names the first ``shown`` recorded files the source leaves out and
+        the two ways forward.
+        """
+        outside = failure.subjects
+        lines = [
+            (
+                f"FAIL: {len(outside)} file(s) the baseline records are on disk but "
+                "outside this source; nothing written:"
+            ),
+            *(f"  {path}" for path in outside[:shown]),
+        ]
+        if len(outside) > shown:
+            lines.append(f"  ... and {len(outside) - shown} more")
+        return [*lines, *GateCli.NARROWER]
 
     @staticmethod
     def json(verdict: Verdict) -> str:

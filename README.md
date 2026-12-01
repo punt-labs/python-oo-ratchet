@@ -127,8 +127,8 @@ folder that holds `__init__.py`.
 
 | Gate | What it does | Main flags |
 |------|--------------|------------|
-| `oo` | Must-improve: no metric regresses on a touched file and at least one improves, unless every touched file already meets all eight targets | `--check`, `--update`, `--relax FILE --justify`, `--rebaseline-files --reason`, `--json` |
-| `coupling` | Regression-only: import counts, cycles and cohesion must not get worse | `--check`, `--update`, `--rebaseline-files --reason`, `--json` |
+| `oo` | Must-improve: no metric regresses on a touched file and at least one improves, unless every touched file already meets all eight targets | `--check`, `--update`, `--relax FILE --justify`, `--rebaseline-files --reason`, `--rebaseline --reason`, `--json` |
+| `coupling` | Regression-only: import counts, cycles and cohesion must not get worse | `--check`, `--update`, `--rebaseline-files --reason`, `--rebaseline --reason`, `--json` |
 | `suppressions` | Regression-only: the total of lint and type-ignore comments must not rise | `--check`, `--update`, `--rebaseline --reason`, `--relax FILE --justify` |
 | `layers` | A baseline of imports that break the layer rules; it may only shrink | `--check`, `--update`, `--suggest`, `--json`, `--allow-config-change` |
 | `design` | Advisory report of design smells; exits 1 only with `--enforce` | `--base-ref REF`, `--enforce`, `--layers FILE`, `--json` |

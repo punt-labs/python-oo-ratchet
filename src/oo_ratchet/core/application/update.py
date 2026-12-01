@@ -9,6 +9,7 @@ from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Measurement, Rows
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
+from .auditedwrite import AuditedWrite
 from .operation import Operation
 
 Deltas = dict[str, dict[str, list[float]]]
@@ -213,13 +214,12 @@ class PlanApplier(Operation):
             else:
                 tally.drop(path)
         improved = self._improved(plan, stored, tally.deltas)
-        self._store.save(tally.rows)
         record = tally.audit(
             len(plan.current),
             (improved, backfilled),
             (self._history.head(), source),
         )
-        self._audit.append(record)
+        AuditedWrite(self._store, self._audit).save(tally.rows, record)
         failures = tuple(
             Failure(kind, tuple(subjects))
             for kind, subjects in (("regression", tally.refused),)

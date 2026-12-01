@@ -7,22 +7,6 @@
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 3.0,\n    \"avg_complexity\": 2.0,\n    \"module_size\": 13.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
   }
  },
- "test_bless_guards_run_before_scoring#0": {
-  "code": 1,
-  "out": "FAIL: --rebaseline-files requires --reason <text>\n",
-  "state": {
-   ".punt-labs/oo-ratchet/oo-audit.jsonl": null,
-   ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
-  }
- },
- "test_bless_guards_run_before_scoring#1": {
-  "code": 1,
-  "out": "FAIL: --rebaseline-files requires at least one path\n",
-  "state": {
-   ".punt-labs/oo-ratchet/oo-audit.jsonl": null,
-   ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
-  }
- },
  "test_bless_refuses_an_over_cap_regression#0": {
   "code": 1,
   "out": "\nBaseline blessed for 1 file(s) (reason: needed):\n  files:\n    sub/z.py\n  REFUSED (2 file(s), nothing written):\n    sub/w.py: max_complexity=13 fails <= 10 (over cap and regressed); avg_complexity=5.67 fails <= 5.0 (over cap and regressed)\n    sub/absent.py: not found in scored tree\n",
@@ -297,9 +281,9 @@
  },
  "test_log_lists_the_history#0": {
   "code": 0,
-  "out": "\nTimestamp              Commit      Scored  Improved  Regressed  Verdict\n----------------------------------------------------------------------\nT C          1         0          0 rebaseline\n",
+  "out": "\nTimestamp              Commit      Scored  Improved  Regressed  Verdict\n----------------------------------------------------------------------\nT C          1         0          1 rebaseline\n",
   "state": {
-   ".punt-labs/oo-ratchet/oo-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"C\",\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"deltas\":{},\"removed\":[]}\n",
+   ".punt-labs/oo-ratchet/oo-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"C\",\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":1,\"verdict\":\"rebaseline\",\"reason\":\"r\",\"deltas\":{\"sub/w.py\":{\"max_complexity\":[1.0,3.0],\"avg_complexity\":[1.0,2.0],\"module_size\":[9.0,13.0]}},\"removed\":[]}\n",
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 3.0,\n    \"avg_complexity\": 2.0,\n    \"module_size\": 13.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
   }
  },
@@ -307,7 +291,7 @@
   "code": 0,
   "out": "\nBaseline reset: <root>/.punt-labs/oo-ratchet/oo-baseline.json\n  files scored: 1\n",
   "state": {
-   ".punt-labs/oo-ratchet/oo-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"C\",\"source\":\"PR-3\",\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"deltas\":{},\"removed\":[\"sub/gone.py\"]}\n",
+   ".punt-labs/oo-ratchet/oo-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"C\",\"source\":\"PR-3\",\"files_scored\":1,\"files_improved\":0,\"files_regressed\":1,\"verdict\":\"rebaseline\",\"reason\":\"r\",\"deltas\":{\"sub/w.py\":{\"max_complexity\":[1.0,3.0],\"avg_complexity\":[1.0,2.0],\"module_size\":[9.0,13.0]}},\"removed\":[\"sub/gone.py\"]}\n",
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 3.0,\n    \"avg_complexity\": 2.0,\n    \"module_size\": 13.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
   }
  },
@@ -507,7 +491,7 @@
   "code": 0,
   "out": "\nBaseline reset: <root>/.punt-labs/oo-ratchet/oo-baseline.json\n  files scored: 1\n",
   "state": {
-   ".punt-labs/oo-ratchet/oo-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"C\",\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"deltas\":{},\"removed\":[]}\n",
+   ".punt-labs/oo-ratchet/oo-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"C\",\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline\",\"reason\":\"r\",\"deltas\":{},\"removed\":[]}\n",
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
   }
  },

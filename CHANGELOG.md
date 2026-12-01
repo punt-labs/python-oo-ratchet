@@ -9,6 +9,24 @@
   install. The dev commands run it before their work, because `oo-ratchet goal
   guide` prints the same guide for a release.
 
+### Changed
+
+- `oo --rebaseline`, `coupling --rebaseline` and `suppressions --rebaseline`
+  require a non-blank `--reason TEXT` once a baseline exists, and exit 2
+  without one. The first baseline needs none, so the adoption step in
+  punt-kit's `python-oo-adoption.md` runs as before. Adopters vox, quarry, lux,
+  z-spec and punt-kit: a script or Makefile target that resets an existing
+  baseline without `--reason` now stops with a usage error; add the reason.
+  `suppressions --rebaseline` without a reason exited 1 before.
+- `oo --rebaseline-files` and `coupling --rebaseline-files` without a
+  non-blank `--reason`, or with an empty path list (`,`), exit 2, not 1, like
+  every other usage error.
+- The `oo --rebaseline` audit line records the reason and every changed metric
+  as `deltas` (`{file: {metric: [before, after]}}`), the shape coupling's
+  `--rebaseline` already wrote. It wrote `deltas: {}` and no reason before. No
+  key is added to the audit format. A metric the scorer no longer emits is
+  recorded as `[before, 0.0]`, for oo and coupling.
+
 ### Fixed
 
 - On Python 3.14 the gates fail on an unreadable `pyproject.toml`, baseline,
@@ -44,6 +62,33 @@
   that a config above a `.git` file is not adopted. For the adopters vox, quarry,
   lux, z-spec and punt-kit, a `pyproject.toml` inside their own repository is
   read as before.
+- `oo --rebaseline`, `coupling --rebaseline` and `oo --reconcile` given a source
+  that covers only part of the baseline (one file, or a subpackage) no longer
+  rewrite the baseline with that part alone, which turned the gate off for
+  every other file. They refuse with exit 2 and write nothing, naming the
+  recorded files the source leaves out and pointing to `--rebaseline-files
+  PATH --reason TEXT`. A row whose file was deleted from disk is still dropped.
+- `oo --rebaseline` and `coupling --rebaseline` no longer drop the row of a
+  recorded file that fails to parse, which stopped gating that file. The
+  reset stops with exit 2 (`incomplete scan: <file> could not be parsed`) and
+  writes nothing, as every ratchet action does.
+- Every write that drops a row for a deleted file (`--update`, `--reconcile`,
+  `--rebaseline`, oo and coupling) now treats a file as deleted only when its
+  exact name is missing from its directory. A directory the file system will
+  not answer for fails the gate as unreadable state (`Gate state unreadable`),
+  writing nothing, rather than dropping its rows; a file renamed only in case
+  (`a.py` to `A.py`) on macOS no longer makes every reset refuse.
+- A baseline or ledger never changes without its audit line, for oo,
+  coupling and suppressions (`--update`, `--reconcile`, `--rebaseline`,
+  `--rebaseline-files`, `--relax`). The file is replaced whole, keeping its
+  mode, so a failed save leaves it byte-identical. When the audit line cannot
+  be written, the audit log is cut back to its previous length (no torn line
+  breaks a later `--check`) and the previous file is restored, or a first one
+  removed. A read-only state directory fails the gate with `cannot write
+  <file>`, exit 1, instead of a traceback.
+- `--rebaseline` over a baseline that still records a metric the scorer no
+  longer emits no longer crashes; the audit line records the metric as
+  `[before, 0.0]`.
 - A gate that cannot see all of its input now stops with exit 2 and names the
   cause, instead of passing over the part it read (PL-1822). Adopters vox,
   quarry, lux, z-spec and punt-kit see this when their tree has one of these:

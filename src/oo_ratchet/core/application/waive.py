@@ -8,7 +8,9 @@ from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
+from .auditedwrite import AuditedWrite
 from .blessbase import BlessBase
+from .coverage import Coverage
 from .operation import Operation
 from .rowchanges import RowChanges
 
@@ -59,8 +61,8 @@ class Relax(Operation):
             return Verdict.refused(Failure("nothing-to-relax", (path,)))
         rows = dict(self._store.rows())
         rows[path] = entry
-        self._store.save(rows)
-        self._audit.append(
+        AuditedWrite(self._store, self._audit).save(
+            rows,
             AuditRecord(
                 verdict="relaxed",
                 deltas={path: {m: [recorded[m], entry[m]] for m in loosened}},
@@ -69,29 +71,38 @@ class Relax(Operation):
                 source=source,
                 commit=self._history.head(),
                 reason=justify,
-            )
+            ),
         )
         return Verdict.ok(f"relaxed {path}", written=(path,))
 
 
 class Rebaseline(Operation):
-    """Reset the baseline unconditionally to the current scores."""
+    """Reset the baseline to the current scores of the whole source tree."""
 
-    def run(
-        self, *, source: str | None, reason: str = "", detail: bool = False
-    ) -> Verdict:
-        """Replace every row; the audit names the rows that left.
+    def run(self, *, reason: str, source: str | None) -> Verdict:
+        """Replace every row; the audit names the reason and what changed.
 
-        With ``detail`` the audit also carries each changed metric as
-        ``[old, new]``, the files that gained and the files that lost, and the
-        stripped ``reason``.
+        A blank ``reason`` refuses once a baseline exists: the reason
+        justifies what the reset discards, and a first baseline discards
+        nothing. So does a scan that would lose a recorded
+        row (see ``Coverage``): a file outside the source, or one that fails
+        to parse. A row whose file is gone from disk is dropped. The
+        audit carries each changed metric as ``[old, new]``, the files that
+        gained and the files that lost, the rows that left, and the stripped
+        ``reason``.
         """
-        current = self._source.measure().complete().metrics()
+        if self._store.exists() and not reason.strip():
+            return Verdict.refused(Failure("blank-reason"))
+        measured = self._source.measure().complete()
+        current = measured.metrics()
         stored = self._store.rows()
         removed = stored.keys() - current.keys()
-        changes = RowChanges(self._policy, stored if detail else current, current)
-        self._store.save(current)
-        self._audit.append(
+        refusal = Coverage(stored, measured, self._source).reset_refusal()
+        if refusal is not None:
+            return Verdict.refused(refusal)
+        changes = RowChanges(self._policy, stored, current)
+        AuditedWrite(self._store, self._audit).save(
+            current,
             AuditRecord(
                 verdict="rebaseline",
                 deltas=changes.deltas,
@@ -102,7 +113,7 @@ class Rebaseline(Operation):
                 reason=reason.strip() or None,
                 source=source,
                 commit=self._history.head(),
-            )
+            ),
         )
         return Verdict.ok("baseline reset", written=tuple(sorted(current)))
 
@@ -177,7 +188,8 @@ class RebaselineFiles(Operation):
             base.forget_predecessor(rows, path)
             rows[path] = current[path]
         reason, source = meta
-        self._audit.append(
+        AuditedWrite(self._store, self._audit).save(
+            rows,
             AuditRecord(
                 verdict="rebaseline-files",
                 deltas=bless.waived,
@@ -188,9 +200,8 @@ class RebaselineFiles(Operation):
                 source=source,
                 commit=self._history.head(),
                 extra={"improved": bless.gains},
-            )
+            ),
         )
-        self._store.save(rows)
 
     def _classify(
         self,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 
 from oo_ratchet.core.application.operation import Ports
@@ -81,6 +82,26 @@ class MemoryStore:
     def save(self, rows: Rows) -> None:
         """Replace the rows."""
         self.data = copy.deepcopy(dict(sorted(rows.items())))
+
+    @property
+    def path(self) -> str:
+        """Return a name for the log."""
+        return "baseline.json"
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold no lock: the store lives in memory."""
+        return nullcontext()
+
+    def checkpoint(self) -> object:
+        """Return a copy of the rows, ``None`` when there is no baseline."""
+        return copy.deepcopy(self.data)
+
+    def restore(self, checkpoint: object, /) -> None:
+        """Put the checkpointed rows back, through ``save``."""
+        if checkpoint is None:
+            self.data = None
+        else:
+            self.save(checkpoint)  # type: ignore[arg-type]
 
 
 @dataclass

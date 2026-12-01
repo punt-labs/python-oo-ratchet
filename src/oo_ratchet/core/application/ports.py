@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Protocol
 
@@ -42,6 +43,11 @@ class History(Protocol):
 class BaselineStore(Protocol):
     """The in-tree baseline: rows of metric values per file."""
 
+    @property
+    def path(self) -> object:
+        """Return where the baseline lives."""
+        ...
+
     def exists(self) -> bool:
         """Return whether a baseline is present."""
         ...
@@ -52,6 +58,18 @@ class BaselineStore(Protocol):
 
     def save(self, rows: Rows) -> None:
         """Replace the recorded rows."""
+        ...
+
+    def checkpoint(self) -> object:
+        """Return the recorded state, absence included, for ``restore``."""
+        ...
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold the state directory's exclusive lock for the ``with`` block."""
+        ...
+
+    def restore(self, checkpoint: object, /) -> None:
+        """Put the recorded state back as ``checkpoint`` captured it."""
         ...
 
 

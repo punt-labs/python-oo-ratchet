@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.scores import Rows
 
 from .formats import BaselineFormat
 from .jsonstore import JsonBaselineStore
-from .presence import Presence
 
 
 class OoBaselineStore(JsonBaselineStore):
@@ -15,10 +13,7 @@ class OoBaselineStore(JsonBaselineStore):
 
     def rows(self) -> Rows:
         """Return the recorded rows, ``{}`` when there is no file."""
-        if not Presence(self.path).exists():
+        text = self._file.text()
+        if text is None:
             return {}
-        try:
-            text = self.path.read_text()
-        except (OSError, UnicodeDecodeError) as exc:
-            raise StateError(f"unreadable baseline file {self.path}: {exc}") from exc
         return BaselineFormat.decode(text, f"file {self.path}")

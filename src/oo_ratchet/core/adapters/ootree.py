@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.scores import Measurement, Score
 
-from .presence import Presence
+from .exactpath import ExactPath
 
 if TYPE_CHECKING:
     from oo_ratchet.oo.tree import Scorer
@@ -42,8 +42,12 @@ class OoTree:
         return self._measured
 
     def exists(self, path: str) -> bool:
-        """Return whether the repo-relative ``path`` is on disk."""
-        return Presence(self._root / path).exists()
+        """Return whether the repo-relative ``path`` is on disk, by exact name.
+
+        A path the file system will not answer for raises ``PresenceError``
+        (see ``ExactPath``); it is never read as deleted.
+        """
+        return ExactPath.present(self._root, path)
 
     def key(self, requested: str) -> str:
         """Return the scored-file key any spelling of a path names.

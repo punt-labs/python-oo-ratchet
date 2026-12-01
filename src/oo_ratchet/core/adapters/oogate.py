@@ -60,25 +60,11 @@ class OoGate:
 
     def run(self) -> Report:
         """Execute the requested operation and return its report."""
-        guard = self._rebaseline_files_guard()
-        if guard is not None:
-            return guard
         req = self._req
         if not req.present:
             return [f"Not found: {req.src}"], 1
         scorer = self._score(req.src, self._state.root)
         return self._dispatch(scorer)
-
-    def _rebaseline_files_guard(self) -> Report | None:
-        """Refuse a malformed ``--rebaseline-files`` before the target is scored."""
-        paths = self._req.rebaseline_files
-        if paths is None:
-            return None
-        if not paths:
-            return ["FAIL: --rebaseline-files requires at least one path"], 1
-        if not self._req.reason.strip():
-            return ["FAIL: --rebaseline-files requires --reason <text>"], 1
-        return None
 
     def _dispatch(self, scorer: Scorer) -> Report:
         ports = Ports(
@@ -163,7 +149,10 @@ class OoGate:
         return self._views.bless(verdict, req.reason), self._views.exit_code(verdict)
 
     def _rebaseline(self, ports: Ports) -> Report:
-        verdict = Rebaseline(self._policy, ports).run(source=self._req.source)
+        req = self._req
+        verdict = Rebaseline(self._policy, ports).run(
+            reason=req.reason, source=req.source
+        )
         return self._views.rebaseline(verdict), self._views.exit_code(verdict)
 
     def _log(self, ports: Ports) -> Report:

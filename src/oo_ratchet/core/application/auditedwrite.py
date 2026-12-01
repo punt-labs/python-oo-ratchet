@@ -3,7 +3,15 @@
 from __future__ import annotations
 
 import logging
+import os
+import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
 from typing import Protocol, Self
+
+if sys.platform != "win32":
+    import fcntl
 
 logger = logging.getLogger(__name__)
 
@@ -65,13 +73,34 @@ class AuditedWrite[T, R]:
 
     def save(self, value: T, record: R) -> None:
         """Write ``value`` and append ``record``; undo the write if the append fails."""
-        checkpoint = self._store.checkpoint()
-        self._store.save(value)
+        with self._locked():
+            checkpoint = self._store.checkpoint()
+            self._store.save(value)
+            try:
+                self._audit.append(record)
+            except BaseException as original:
+                self._undo(checkpoint, original)
+                raise
+
+    @contextmanager
+    def _locked(self) -> Iterator[None]:
+        """Hold an exclusive lock across the whole write, rollback included.
+
+        The baseline is replaced on every save, so its own inode cannot carry
+        the lock; a sibling ``.lock`` file is never replaced and serializes
+        writers across processes.
+        """
+        if sys.platform == "win32":
+            yield
+            return
+        lock_path = Path(f"{self._store.path}.lock")
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o666)
         try:
-            self._audit.append(record)
-        except BaseException as original:
-            self._undo(checkpoint, original)
-            raise
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(fd)
 
     def _undo(self, checkpoint: object, original: BaseException) -> None:
         try:

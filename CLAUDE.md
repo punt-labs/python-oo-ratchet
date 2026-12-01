@@ -60,6 +60,8 @@ before writing code.
 
 This repository requires a Linear issue even for T4 work (a typo or mechanical
 change), overriding the generic exception in the deposited punt guide.
+The ethos setup guide's ethos-repository exception applies only when developing
+ethos itself, not this repository; keep the ethos guide import here.
 
 ## Commands
 

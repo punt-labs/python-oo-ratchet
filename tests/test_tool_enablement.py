@@ -107,11 +107,21 @@ def _assert_no_relay_credentials(config: str) -> None:
         r"(?i)\b(?:auth|token|password|secret|credentials|nkeys_seed)[\"']?\s*:",
         config,
     )
+    urls = re.findall(r"tls://[^\s\"'\]}]+", config)
+    assert urls == ["tls://biff-relay.punt-labs.com:4222"]
 
 
-def test_the_relay_guard_rejects_inline_credentials() -> None:
+@pytest.mark.parametrize(
+    "config",
+    [
+        "relay: {auth: {token: DUMMY_NOT_A_SECRET}}",
+        "relay:\n  url: tls://biff-relay.punt-labs.com:4222?token=DUMMY",
+        "relay:\n  url: tls://user:DUMMY@biff-relay.punt-labs.com:4222",
+    ],
+)
+def test_the_relay_guard_rejects_embedded_credentials(config: str) -> None:
     with pytest.raises(AssertionError):
-        _assert_no_relay_credentials("relay: {auth: {token: DUMMY_NOT_A_SECRET}}")
+        _assert_no_relay_credentials(config)
 
 
 def test_quarry_delete_prompts_for_both_server_names() -> None:
@@ -151,6 +161,37 @@ def test_shared_vox_settings_remain_trackable(tmp_path: Path) -> None:
     assert result.returncode == 1
 
 
+def _assert_notification_contract(workflow: str) -> None:
+    assert re.search(
+        r"(?m)^\s+BIFF_RELAY_TOKEN: \$\{\{ secrets\.BIFF_RELAY_TOKEN \}\}\s*$",
+        workflow,
+    )
+    match = re.search(r"workflows:\s*(\[[^\n]*\])", workflow)
+    assert match is not None
+    watched: list[str] = json.loads(match[1])
+    assert set(watched) == {"CI", "Release"}
+
+
+@pytest.mark.parametrize("broken", ["token", "coverage"])
+def test_notification_guard_rejects_removed_credentials_or_coverage(
+    broken: str,
+) -> None:
+    workflow = (ROOT / ".github/workflows/biff-notify.yml").read_text("utf-8")
+    if broken == "token":
+        workflow = workflow.replace(
+            "          BIFF_RELAY_TOKEN: ${{ secrets.BIFF_RELAY_TOKEN }}\n", ""
+        )
+    else:
+        workflow = workflow.replace('workflows: ["CI", "Release"]', "workflows: []")
+    with pytest.raises(AssertionError):
+        _assert_notification_contract(workflow)
+
+
+def test_biff_installs_a_pinned_release_in_the_token_step() -> None:
+    workflow = (ROOT / ".github/workflows/biff-notify.yml").read_text("utf-8")
+    assert "uvx --from punt-biff==1.26.0 biff" in workflow
+
+
 def test_biff_ci_uses_the_workspace_network_relay_without_an_embedded_token() -> None:
     config = (ROOT / ".punt-labs/biff/config.yaml").read_text(encoding="utf-8")
     assert "url: tls://biff-relay.punt-labs.com:4222" in config
@@ -158,7 +199,7 @@ def test_biff_ci_uses_the_workspace_network_relay_without_an_embedded_token() ->
     assert "allow_env_override: true" in config
     _assert_no_relay_credentials(config)
     workflow = (ROOT / ".github/workflows/biff-notify.yml").read_text("utf-8")
-    assert "secrets.BIFF_RELAY_TOKEN" in workflow
+    _assert_notification_contract(workflow)
     assert "ref: ${{ github.event.repository.default_branch }}" in workflow
     assert "github.event.workflow_run.event == 'push'" in workflow
     assert "persist-credentials: false" in workflow

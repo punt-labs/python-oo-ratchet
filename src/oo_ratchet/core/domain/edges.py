@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Self
 
@@ -42,7 +42,11 @@ class EdgeBook:
 
 @dataclass(frozen=True, slots=True)
 class EdgeRecord:
-    """One audited baseline write: ``adopt`` a first baseline, or ``pass`` a shrink."""
+    """One audited baseline write: ``adopt`` a first baseline, or ``pass`` a shrink.
+
+    ``moved`` lists, for an update with ``config_change``, each module present
+    at the merge base whose layer changed, mapped to its base and new layer.
+    """
 
     verdict: str
     modules: int
@@ -53,6 +57,7 @@ class EdgeRecord:
     source: str | None
     config_change: bool = False
     retired: frozenset[Edge] = frozenset()
+    moved: Mapping[str, tuple[str | None, str | None]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +73,7 @@ class EdgeReview:
     widened: tuple[str, ...] = ()
     accepted: frozenset[Edge] = frozenset()
     problems: tuple[str, ...] = ()
+    relabelled: tuple[str, ...] = ()
 
     @property
     def violating(self) -> int:
@@ -84,6 +90,7 @@ class EdgeReview:
             ("baseline-grown", self._rows(self._grown())),
             ("under-base", self._rows(e for e in self.under_base if e not in new)),
             ("policy-widened", self.widened),
+            ("layer-moved", self.relabelled),
             ("not-covered", self.problems),
         )
         return tuple(Failure(kind, rows) for kind, rows in sections if rows)

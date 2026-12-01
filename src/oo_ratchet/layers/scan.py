@@ -87,9 +87,21 @@ class LayerScan:
         sources = set(shared)
         return sorted(e for e in found if e.source in sources)
 
-    def widened_over(self, base: LayerConfig, shared: Iterable[str]) -> list[str]:
-        """Return how this scan's layer config allows more than ``base``'s."""
-        return LayerWidening(self._config, base).lines(sorted(set(shared)))
+    def widened_over(self, base: LayerConfig) -> list[str]:
+        """Return each layer whose permitted imports grew over ``base``'s."""
+        return LayerWidening(self._config, base).lines()
+
+    def relabelled_over(self, base: LayerConfig, shared: Iterable[str]) -> list[str]:
+        """Return each new layer, then each ``shared`` module, loosening ``base``."""
+        widening = LayerWidening(self._config, base)
+        modules = sorted(set(shared))
+        return widening.newcomers(modules) + widening.moves(modules)
+
+    def moved_over(
+        self, base: LayerConfig, shared: Iterable[str]
+    ) -> dict[str, tuple[str | None, str | None]]:
+        """Map each ``shared`` module whose layer differs under ``base`` to both."""
+        return LayerWidening(self._config, base).moved(sorted(set(shared)))
 
     def rings(self) -> dict[str, str | None]:
         """Return each scanned module's layer, ``None`` when none claims it."""

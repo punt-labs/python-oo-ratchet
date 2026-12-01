@@ -100,11 +100,14 @@ class EdgeAuditFile:
         return self
 
     def append(self, record: EdgeRecord) -> None:
-        """Stamp ``record`` with the current time and add its line.
+        """Stamp ``record`` with the current time and add its line, or nothing.
 
-        The lock covers the write and, if it fails, the cut back to the size the
-        file had when the lock was taken, so a concurrent update can neither be
-        truncated away nor interleave with a partial record.
+        The append is all-or-nothing: if anything raises before it returns, an
+        interrupt included, the file is cut back to the size it had when the
+        lock was taken. The lock covers the write, its log line and the cut, so
+        a concurrent update can neither be truncated away nor interleave with a
+        partial record. A raise therefore always means no line was added, which
+        is what lets the caller put the previous baseline back.
         """
         now = datetime.datetime.now(datetime.UTC)
         line = EdgeAuditFormat.encode(record, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
@@ -113,14 +116,18 @@ class EdgeAuditFile:
         try:
             if sys.platform != "win32":
                 fcntl.flock(fd, fcntl.LOCK_EX)
-            before = os.fstat(fd).st_size
-            try:
-                pending = memoryview(line)
-                while pending:
-                    pending = pending[os.write(fd, pending) :]
-            except OSError:
-                os.ftruncate(fd, before)
-                raise
+            self._commit(fd, line, record.verdict)
         finally:
             os.close(fd)
-        logger.info("Appended %s entry to layers audit %s", record.verdict, self._path)
+
+    def _commit(self, fd: int, line: bytes, verdict: str) -> None:
+        """Write ``line`` and log it; on any raise, cut the file back."""
+        before = os.fstat(fd).st_size
+        try:
+            pending = memoryview(line)
+            while pending:
+                pending = pending[os.write(fd, pending) :]
+            logger.info("Appended %s entry to layers audit %s", verdict, self._path)
+        except BaseException:
+            os.ftruncate(fd, before)
+            raise

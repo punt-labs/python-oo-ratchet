@@ -13,7 +13,7 @@ class OoBaselineStore(JsonBaselineStore):
 
     def rows(self) -> Rows:
         """Return the recorded rows, ``{}`` when there is no file."""
-        text = self._text()
+        text = self._file.text()
         if text is None:
             return {}
         return BaselineFormat.decode(text, f"file {self.path}")

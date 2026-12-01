@@ -7,7 +7,6 @@ import logging
 from pathlib import Path
 from typing import Self
 
-from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
@@ -19,59 +18,46 @@ logger = logging.getLogger(__name__)
 
 
 class JsonBaselineStore:
-    """Read and write a baseline JSON file; implements ``BaselineStore``."""
+    """Read and write a baseline JSON file; implements ``BaselineStore``.
 
-    _path: Path
+    Every read and write goes through the file's ``AtomicFile``.
+    """
+
+    _file: AtomicFile
 
     def __new__(cls, path: Path) -> Self:
         self = super().__new__(cls)
-        self._path = path
+        self._file = AtomicFile(path, "baseline file")
         return self
 
     @property
     def path(self) -> Path:
         """Return the baseline file's path."""
-        return self._path
+        return self._file.path
 
     def exists(self) -> bool:
         """Return whether the file is present."""
-        return Presence(self._path).exists()
+        return self._file.exists()
 
     def rows(self) -> Rows:
         """Return the recorded rows, ``{}`` when there is no file."""
-        text = self._text()
+        text = self._file.text()
         if text is None:
             return {}
-        return BaselineFormat.decode(text, str(self._path))
+        return BaselineFormat.decode(text, str(self._file.path))
 
     def save(self, rows: Rows) -> None:
         """Replace the file whole, sorted by path; a failed save leaves it as it was."""
-        AtomicFile.write(self._path, BaselineFormat.encode(rows))
-        logger.info("Wrote baseline %s: %d files", self._path, len(rows))
+        self._file.write(BaselineFormat.encode(rows))
+        logger.info("Wrote baseline %s: %d files", self._file.path, len(rows))
 
     def checkpoint(self) -> str | None:
         """Return the file's text, ``None`` when there is no file."""
-        return self._text()
+        return self._file.text()
 
     def restore(self, checkpoint: object, /) -> None:
         """Write back the text ``checkpoint`` holds, or remove the file."""
-        if checkpoint is None:
-            self._path.unlink(missing_ok=True)
-        else:
-            AtomicFile.write(self._path, str(checkpoint))
-
-    def _text(self) -> str | None:
-        """Return the file's text, ``None`` when it is absent.
-
-        A file the system will not answer for, or cannot read or decode, is
-        unreadable state (``StateError``).
-        """
-        if not Presence(self._path).exists():
-            return None
-        try:
-            return self._path.read_text()
-        except (OSError, UnicodeDecodeError) as exc:
-            raise StateError(f"unreadable baseline file {self._path}: {exc}") from exc
+        self._file.put(None if checkpoint is None else str(checkpoint))
 
 
 class AuditFile:

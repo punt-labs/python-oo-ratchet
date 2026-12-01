@@ -25,26 +25,27 @@ def _now(fmt: str) -> str:
 class JsonTallyStore:
     """Read and write the baseline file; implements ``TallyStore``.
 
-    The file is read when the store is built: a corrupt file fails here.
+    The file is read when the store is built: a corrupt file fails here. Every
+    read and write goes through the file's ``AtomicFile``.
     """
 
-    _path: Path
+    _file: AtomicFile
     _entries: dict[str, object]
 
     def __new__(cls, path: Path) -> Self:
         self = super().__new__(cls)
-        self._path = path
+        self._file = AtomicFile(path, "suppression baseline file")
         self._entries = self._load()
         return self
 
     @property
     def path(self) -> str:
         """Return the baseline file's path."""
-        return str(self._path)
+        return str(self._file.path)
 
     def exists(self) -> bool:
         """Return whether the file is present."""
-        return Presence(self._path).exists()
+        return self._file.exists()
 
     def total(self) -> int:
         """Return the recorded total, 0 when there is no file."""
@@ -53,40 +54,24 @@ class JsonTallyStore:
     def save(self, tally: Tally) -> None:
         """Replace the file with ``tally``'s counts."""
         text = TallyFormat.encode(tally, _now("%Y-%m-%dT%H:%M:%SZ"))
-        AtomicFile.write(self._path, text)
-        self._entries = TallyFormat.decode(text, str(self._path))
-        logger.info("Wrote suppression baseline %s: %d total", self._path, tally.total)
+        self._file.write(text)
+        self._entries = TallyFormat.decode(text, self.path)
+        logger.info("Wrote suppression baseline %s: %d total", self.path, tally.total)
 
     def checkpoint(self) -> str | None:
         """Return the file's text, ``None`` when there is no file."""
-        return self._text()
+        return self._file.text()
 
     def restore(self, checkpoint: object, /) -> None:
         """Write back the text ``checkpoint`` holds, or remove the file."""
-        if checkpoint is None:
-            self._path.unlink(missing_ok=True)
-        else:
-            AtomicFile.write(self._path, str(checkpoint))
+        self._file.put(None if checkpoint is None else str(checkpoint))
         self._entries = self._load()
 
     def _load(self) -> dict[str, object]:
-        text = self._text()
+        text = self._file.text()
         if text is None:
             return {}
-        return TallyFormat.decode(text, str(self._path))
-
-    def _text(self) -> str | None:
-        """Return the file's text, ``None`` when absent.
-
-        A file that cannot be checked, read or decoded raises ``StateError``.
-        """
-        if not Presence(self._path).exists():
-            return None
-        try:
-            return self._path.read_text()
-        except (OSError, UnicodeDecodeError) as exc:
-            msg = f"unreadable suppression baseline file {self._path}: {exc}"
-            raise StateError(msg) from exc
+        return TallyFormat.decode(text, self.path)
 
 
 class JsonLedger:

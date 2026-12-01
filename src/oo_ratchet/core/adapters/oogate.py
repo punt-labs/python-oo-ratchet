@@ -91,7 +91,7 @@ class OoGate:
             OoTree(self._state.root, scorer, self._policy.names),
         )
         ports.store.rows()  # a corrupt baseline fails every command, views included
-        action = self._action(ports, scorer)
+        action = self._action(ports)
         return action if action is not None else self._view(scorer)
 
     def _unscorable(self, scorer: Scorer) -> bool:
@@ -100,7 +100,7 @@ class OoGate:
             scorer.parse_errors
         )
 
-    def _action(self, ports: Ports, scorer: Scorer) -> Report | None:
+    def _action(self, ports: Ports) -> Report | None:
         req = self._req
         if req.check:
             return self._check(ports)
@@ -117,7 +117,7 @@ class OoGate:
         if req.log:
             return self._log(ports)
         if req.audit_completeness:
-            return self._completeness(ports, scorer)
+            return self._completeness(ports)
         return None
 
     def _check(self, ports: Ports) -> Report:
@@ -181,15 +181,20 @@ class OoGate:
         return self._views.log(ports.audit.records()), 0
 
     @staticmethod
-    def _completeness(ports: Ports, scorer: Scorer) -> Report:
-        """Fail if any scored file is absent from the in-tree baseline."""
-        missing = sorted(scorer.files - set(ports.store.rows()))
+    def _completeness(ports: Ports) -> Report:
+        """Fail if any scored file is absent from the in-tree baseline.
+
+        A module that does not parse has no score to compare, so the audit
+        could not see it: the scan is incomplete, not complete.
+        """
+        scored = ports.source.measure().complete().paths
+        missing = sorted(scored - set(ports.store.rows()))
         if missing:
             return [
                 "FAIL: files missing from baseline:",
                 *(f"  {p}" for p in missing),
             ], 1
-        return [f"PASS: baseline complete for {len(scorer.files)} scored files"], 0
+        return [f"PASS: baseline complete for {len(scored)} scored files"], 0
 
     def _view(self, scorer: Scorer) -> Report:
         # A module that did not parse leaves the scan incomplete: exit 2.

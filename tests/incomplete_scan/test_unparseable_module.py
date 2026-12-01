@@ -53,3 +53,18 @@ def test_clean_package_still_passes(
     code, out = run(capsys, "coupling", "pkg", "--threshold")
     assert code == 0, out
     assert "ERROR" not in out
+
+
+def test_audit_completeness_exits_2_on_an_unbaselined_unparseable_module(
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    good = CLEAN + "\n\ndef one() -> int:\n    return 1\n"
+    root = commit(git_sandbox, {"pkg/__init__.py": CLEAN, "pkg/a.py": good})
+    monkeypatch.chdir(root)
+    assert run(capsys, "oo", "pkg", "--update")[0] == 0
+    git_sandbox.write("pkg/b.py", "def broken(:\n")
+    code, out = run(capsys, "oo", "pkg", "--audit-completeness")
+    assert code == 2, out
+    assert "incomplete scan: pkg/b.py could not be parsed" in out

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 
 
@@ -11,7 +12,9 @@ class Gap:
 
     Tier 0 is a layer or size problem, tier 1 a design smell, tier 2 a file
     metric or suppression. ``detail`` is for people and is never part of what
-    makes two gaps the same: that is ``key``.
+    makes two gaps the same: that is ``key``. The one exception is how design
+    gaps group into a cause (``design_key``): a data clump is the set of names
+    it shares, which only ``detail`` holds.
     """
 
     check: str
@@ -29,3 +32,13 @@ class Gap:
     def rank(self) -> tuple[int, tuple[str, str, str, str]]:
         """Return the sort key that puts the most important gaps first."""
         return (self.tier, self.key)
+
+    def design_key(self) -> tuple[str, str]:
+        """Return the rule and what design gaps of one cause share, unescaped.
+
+        A data clump is named for the first eight hex digits of the SHA-256 of
+        its shared names, so one clump in several modules is one cause; every
+        other rule is named for its module.
+        """
+        clump = hashlib.sha256(self.detail.encode()).hexdigest()[:8]
+        return (self.rule, {"data-clump": clump}.get(self.rule, self.module))

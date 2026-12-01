@@ -361,6 +361,26 @@ class TestMalformedDesignIds:
         assert Causes({}).check_of("design:data-clump:0123abcd") == "design"
 
 
+class TestDesignCauseIds:
+    """Design cause ids are a contract: a printed id must name the same cause later."""
+
+    def test_non_ascii_clump_id_is_pinned(self) -> None:
+        clump = gap("data-clump", "a.m", check="design", tier=1, detail="größe, ñame")
+        assert Causes({}).id_of(clump) == "design:data-clump:d5518117"
+
+    def test_module_with_percent_and_colon_id_is_pinned(self) -> None:
+        cap = gap("size-cap", "a%b:c", check="design-advisory", tier=1)
+        assert Causes({}).id_of(cap) == "design-advisory:size-cap:a%25b%3Ac"
+
+    def test_gap_names_the_clump_by_the_digest_of_its_shared_names(self) -> None:
+        clump = gap("data-clump", "a.m", check="design", tier=1, detail="größe, ñame")
+        assert clump.design_key() == ("data-clump", "d5518117")
+
+    def test_gap_names_other_rules_by_the_raw_module(self) -> None:
+        cap = gap("size-cap", "a%b:c", check="design-advisory", tier=1)
+        assert cap.design_key() == ("size-cap", "a%b:c")
+
+
 class TestReasonWording:
     @staticmethod
     def _text(gaps: list[Gap]) -> str:

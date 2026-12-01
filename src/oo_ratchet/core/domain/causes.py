@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -203,6 +202,5 @@ class Causes:
         return self.rings[module]
 
     def _design_body(self, gap: Gap) -> str:
-        if gap.rule == "data-clump":
-            return f"{gap.rule}:{hashlib.sha256(gap.detail.encode()).hexdigest()[:8]}"
-        return f"{gap.rule}:{self.escape(gap.module)}"
+        rule, key = gap.design_key()
+        return f"{rule}:{self.escape(key)}"

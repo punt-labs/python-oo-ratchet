@@ -141,10 +141,13 @@ class TestAtomicUpdate:
 
 
 class TestExternalConfig:
-    """A layer config outside the repository is a controlled failure."""
+    """A layer config outside the repository is never read: a controlled failure."""
 
     def test_pyproject_above_the_repository_fails_cleanly(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
         (tmp_path / "pyproject.toml").write_text(PYPROJECT)
         inner = tmp_path / "inner"
@@ -161,8 +164,10 @@ class TestExternalConfig:
         monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
         box.commit("one")
         src = str(inner / "src" / "app")
-        assert main([src, "--update"]) == 0
-        box.commit("two")
+        capsys.readouterr()
+        assert main([src, "--update"]) == 1
+        assert "no [tool.oo-ratchet.layers] table" in capsys.readouterr().out
+        assert not (inner / ".punt-labs/oo-ratchet/layers-baseline.json").exists()
         assert main([src, "--check", "--base-ref", "HEAD"]) == 1
 
 

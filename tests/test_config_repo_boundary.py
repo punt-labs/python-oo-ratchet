@@ -1,0 +1,207 @@
+"""A gate reads its own repository's policy, never an enclosing project's.
+
+The scanned package sits in a git checkout nested inside a project whose
+``pyproject.toml`` declares ``[tool.oo-ratchet.layers]``; the checkout has no
+``pyproject.toml`` of its own. An independent repository (a ``.git``
+directory) is a boundary: the outer layer table is never applied to it. A
+submodule (a ``.git`` file) is not: it belongs to the project above it and
+takes that project's table.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from tests.conftest import GitSandbox
+
+pytestmark = pytest.mark.slow
+
+_TIMEOUT_S = 120
+OUTER_POLICY = """[tool.oo-ratchet.layers]
+domain = ["elsewhere", "elsewhere.*"]
+"""
+OUTER_RULE = "layer 'domain' matches no module"
+
+
+def _fill(checkout: Path) -> None:
+    for name in ("__init__", "core"):
+        path = checkout / "pkg" / f"{name}.py"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("from __future__ import annotations\n")
+
+
+@pytest.fixture
+def independent(tmp_path: Path) -> Path:
+    """Return a committed repository with no pyproject, inside a configured dir."""
+    (tmp_path / "pyproject.toml").write_text(OUTER_POLICY)
+    (tmp_path / "inner").mkdir()
+    box = GitSandbox(tmp_path / "inner")
+    _fill(box.root)
+    box.commit("init")
+    assert (box.root / ".git").is_dir()
+    return box.root
+
+
+@pytest.fixture
+def submodule(tmp_path: Path) -> Path:
+    """Return a submodule-shaped checkout (a ``.git`` file) of a configured project."""
+    outer = GitSandbox(tmp_path)
+    outer.write("pyproject.toml", OUTER_POLICY)
+    outer.commit("outer")
+    inner = tmp_path / "inner"
+    gitdir = tmp_path / ".git" / "modules" / "inner"
+    gitdir.parent.mkdir()
+    subprocess.run(
+        ["git", "init", "-q", "--separate-git-dir", str(gitdir), str(inner)],
+        check=True,
+    )
+    _fill(inner)
+    assert (inner / ".git").is_file()
+    return inner
+
+
+@pytest.fixture
+def worktree(tmp_path: Path) -> Path:
+    """Return a linked worktree (a ``.git`` file) placed inside a configured dir."""
+    (tmp_path / "origin").mkdir()
+    box = GitSandbox(tmp_path / "origin")
+    _fill(box.root)
+    box.commit("init")
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "pyproject.toml").write_text(OUTER_POLICY)
+    tree = project / "tree"
+    box.run_git("worktree", "add", "--quiet", "--detach", str(tree))
+    assert (tree / ".git").is_file()
+    return tree
+
+
+def _run(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "oo_ratchet", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        env=dict(os.environ),
+        timeout=_TIMEOUT_S,
+        check=False,
+    )
+
+
+def _design_rules(cwd: Path) -> set[str]:
+    result = _run(cwd, "design", "pkg", "--json")
+    assert result.returncode == 0, result.stderr
+    return {f["rule"] for f in json.loads(result.stdout)["findings"]}
+
+
+def test_design_ignores_the_enclosing_projects_layer_table(independent: Path) -> None:
+    assert "unlayered-module" not in _design_rules(independent)
+
+
+def test_layers_does_not_read_the_enclosing_pyproject(independent: Path) -> None:
+    result = _run(independent, "layers", "pkg", "--check")
+    output = result.stdout + result.stderr
+    assert OUTER_RULE not in output, output
+    assert str(independent.parent / "pyproject.toml") not in output, output
+
+
+def test_a_namespace_run_from_the_project_does_not_claim_a_nested_repo(
+    independent: Path,
+) -> None:
+    result = _run(
+        independent.parent, "layers", "inner/pkg", "--namespace", "pkg", "--check"
+    )
+    output = result.stdout + result.stderr
+    assert OUTER_RULE not in output, output
+
+
+def test_design_ignores_the_enclosing_layer_table_in_a_linked_worktree(
+    worktree: Path,
+) -> None:
+    assert "unlayered-module" not in _design_rules(worktree)
+
+
+def test_design_applies_the_projects_layer_table_to_a_submodule(
+    submodule: Path,
+) -> None:
+    assert "unlayered-module" in _design_rules(submodule)
+
+
+def test_layers_reads_the_projects_pyproject_for_a_submodule(submodule: Path) -> None:
+    result = _run(submodule, "layers", "pkg", "--check")
+    assert result.returncode == 1
+    assert OUTER_RULE in result.stdout + result.stderr, result.stdout + result.stderr
+
+
+SELECTION = '[tool.oo-ratchet]\nnamespace = "pkg"\nroots = ["inner/pkg"]\n'
+TELEMETRY_OFF = "[tool.oo-ratchet]\ntelemetry = false\n"
+
+
+def _project(root: Path, policy: str) -> None:
+    (root / "pyproject.toml").write_text(policy)
+
+
+def test_source_selection_comes_from_the_projects_pyproject_for_a_submodule(
+    submodule: Path,
+) -> None:
+    _project(submodule.parent, SELECTION)
+    result = _run(submodule, "suppressions")
+    assert result.returncode == 0, result.stderr
+
+
+def test_source_selection_is_not_read_above_an_independent_repo(
+    independent: Path,
+) -> None:
+    _project(independent.parent, SELECTION)
+    result = _run(independent, "suppressions")
+    assert result.returncode == 2
+    assert "required: src" in result.stderr, result.stderr
+
+
+def _spans(home: Path) -> int:
+    db = home / ".punt-labs" / "oo-ratchet" / "telemetry.db"
+    if not db.exists():
+        return 0
+    conn = sqlite3.connect(db)
+    try:
+        return int(conn.execute("SELECT COUNT(*) FROM spans").fetchone()[0])
+    finally:
+        conn.close()
+
+
+def _captured(cwd: Path, home: Path) -> int:
+    env = {**os.environ, "HOME": str(home)}
+    env.pop("PUNT_TELEMETRY", None)
+    env.pop("OO_RATCHET_TELEMETRY", None)
+    result = subprocess.run(
+        [sys.executable, "-m", "oo_ratchet", "suppressions", "pkg"],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=_TIMEOUT_S,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    return _spans(home)
+
+
+def test_telemetry_setting_comes_from_the_project_for_a_submodule(
+    submodule: Path, private_home: Path
+) -> None:
+    _project(submodule.parent, TELEMETRY_OFF)
+    assert _captured(submodule, private_home) == 0
+
+
+def test_telemetry_setting_is_not_read_above_an_independent_repo(
+    independent: Path, private_home: Path
+) -> None:
+    _project(independent.parent, TELEMETRY_OFF)
+    assert _captured(independent, private_home) == 1

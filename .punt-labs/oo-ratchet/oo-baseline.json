@@ -85,6 +85,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/adapters/checkoutroot.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.0,
+    "max_complexity": 4.0,
+    "avg_complexity": 3.5,
+    "module_size": 22.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/adapters/checkoutselection.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 2.0,
@@ -309,7 +319,7 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 1.67,
     "max_complexity": 5.0,
-    "avg_complexity": 3.33,
+    "avg_complexity": 3.67,
     "module_size": 38.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
@@ -2608,10 +2618,10 @@
   },
   "src/oo_ratchet/sources.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.0,
+    "avg_params": 1.06,
     "max_complexity": 7.0,
-    "avg_complexity": 4.0,
-    "module_size": 122.0,
+    "avg_complexity": 4.06,
+    "module_size": 130.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2697,7 +2707,7 @@
     "avg_params": 0.6,
     "max_complexity": 3.0,
     "avg_complexity": 2.3,
-    "module_size": 65.0,
+    "module_size": 66.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

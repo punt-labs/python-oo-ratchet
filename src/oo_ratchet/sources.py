@@ -8,6 +8,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from .core.adapters.checkoutroot import CheckoutRoot
+
 
 @dataclass(frozen=True)
 class Sources:
@@ -109,7 +111,16 @@ class Sources:
     def _project(base: Path, paths: set[Path]) -> Path | None:
         if not (base / "pyproject.toml").is_file():
             return None
-        return base if all(p.is_relative_to(base) for p in paths) else None
+        return base if all(Sources._owned(base, p) for p in paths) else None
+
+    @staticmethod
+    def _owned(base: Path, path: Path) -> bool:
+        """Return whether ``path`` is in ``base``'s checkout, not a nested one."""
+        if not path.is_relative_to(base):
+            return False
+        rel = path.relative_to(base)
+        below = (d for d in (rel, *rel.parents) if d.parts)
+        return not any(CheckoutRoot.ends_search(base / d) for d in below)
 
     @staticmethod
     def _configured(config: dict[str, object], base: Path) -> list[str]:
@@ -143,7 +154,7 @@ class Sources:
                 if not isinstance(config, dict):
                     raise ValueError("[tool.oo-ratchet] must be a table")
                 return config, parent
-            if (parent / ".git").exists():
+            if CheckoutRoot.ends_search(parent):
                 break
         return {}, Path.cwd()
 

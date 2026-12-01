@@ -9,6 +9,8 @@ from pathlib import Path
 from oo_ratchet.core.domain.layer_config import LayerConfigError
 from oo_ratchet.core.domain.layer_table import LayerTable
 
+from .checkoutroot import CheckoutRoot
+
 
 @dataclass(frozen=True)
 class LayerRead:
@@ -23,15 +25,19 @@ class LayerTableFile:
 
     @staticmethod
     def nearest(anchor: Path) -> Path | None:
-        """Return the pyproject of ``anchor`` or its nearest ancestor, if any."""
-        return next(
-            (
-                parent / "pyproject.toml"
-                for parent in (anchor.resolve(), *anchor.resolve().parents)
-                if (parent / "pyproject.toml").is_file()
-            ),
-            None,
-        )
+        """Return the pyproject of ``anchor`` or its nearest ancestor, if any.
+
+        The search stops at a checkout root (``CheckoutRoot``): a repository's
+        policy is never read from a directory enclosing it, while a submodule
+        reads the project above it.
+        """
+        start = anchor.resolve()
+        for parent in (start, *start.parents):
+            if (parent / "pyproject.toml").is_file():
+                return parent / "pyproject.toml"
+            if CheckoutRoot.ends_search(parent):
+                return None
+        return None
 
     @classmethod
     def read(

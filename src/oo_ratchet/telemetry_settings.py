@@ -23,6 +23,8 @@ from typing import Self, final
 
 from punt_observe.telemetry import TelemetryConfig
 
+from .core.adapters.checkoutroot import CheckoutRoot
+
 __all__ = ["TelemetrySettings"]
 
 logger = logging.getLogger(__name__)
@@ -64,10 +66,13 @@ def _read(file: Path) -> dict[str, object] | None:
 
 
 def _directories(start: Path) -> Iterator[Path]:
-    """Yield ``start`` and its parents, ending at the repository root."""
+    """Yield ``start`` and its parents, ending at a checkout root.
+
+    A submodule is no root (``CheckoutRoot``): it belongs to the project above.
+    """
     for directory in (start, *start.parents):
         yield directory
-        if (directory / ".git").exists():
+        if CheckoutRoot.ends_search(directory):
             return
 
 

@@ -1,4 +1,4 @@
-"""Reading `[tool.oo-ratchet]` stops at the checkout root."""
+"""Reading `[tool.oo-ratchet]` stops at an independent repository's root."""
 
 from __future__ import annotations
 
@@ -38,15 +38,15 @@ def test_config_above_a_git_directory_is_not_adopted(
     assert excinfo.value.code == 2
 
 
-def test_config_above_a_git_file_is_not_adopted(
+def test_config_above_a_git_file_is_adopted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """A ``.git`` file marks a submodule, which belongs to the project above it."""
     inner = _outer_and_inner(tmp_path)
     (inner / ".git").write_text("gitdir: ../elsewhere\n", encoding="utf-8")
     monkeypatch.chdir(inner)
-    with pytest.raises(SystemExit) as excinfo:
-        _parse([])
-    assert excinfo.value.code == 2
+    src = _parse([]).src
+    assert src.namespace == "app"
 
 
 def test_config_is_found_without_a_git_boundary(

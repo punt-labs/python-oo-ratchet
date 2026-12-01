@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import logging
+import os
 import subprocess
 import tarfile
 from collections.abc import Sequence
@@ -11,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.changes import Diff
-from oo_ratchet.core.domain.errors import GitError
+from oo_ratchet.core.domain.errors import GitError, IncompleteScanError
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
@@ -51,11 +52,43 @@ class GitRepo:
         audit_file: StateFile | None,
     ) -> Self:
         self = super().__new__(cls)
-        out = cls._run(["git", "rev-parse", "--show-toplevel"], start)
-        self._root = Path(out.strip()) if out is not None else None
+        self._root = cls._toplevel(start)
         self._baseline_file = baseline_file
         self._audit_file = audit_file
         return self
+
+    @classmethod
+    def _toplevel(cls, start: Path) -> Path | None:
+        """Return the work tree containing ``start``; ``None`` outside any repo.
+
+        Only git's "not a git repository (or any parent ...)" answer is
+        absence. Any other refusal (dubious ownership, an unsupported
+        repository format, a broken ``.git``) raises ``IncompleteScanError``:
+        read as absence, it would send the gate to the cwd for its config.
+        """
+        try:
+            result = subprocess.run(
+                ["git", "rev-parse", "--show-toplevel"],
+                capture_output=True,
+                text=True,
+                timeout=TIMEOUT,
+                cwd=start,
+                # The absence test reads git's message: keep it untranslated.
+                env={**os.environ, "LC_ALL": "C", "LANGUAGE": "C"},
+            )
+        except FileNotFoundError as exc:
+            logger.warning("git did not run (%s); treating it as unavailable", exc)
+            return None
+        except (subprocess.TimeoutExpired, UnicodeDecodeError) as exc:
+            msg = f"git rev-parse in {start} failed to run: {exc}"
+            raise IncompleteScanError(msg) from exc
+        if result.returncode == 0:
+            return Path(result.stdout.strip())
+        if "not a git repository (or any" in result.stderr:
+            return None
+        detail = cls._detail(result.returncode, result.stderr)
+        msg = f"git refused the repository at {start}: {detail}"
+        raise IncompleteScanError(msg)
 
     @classmethod
     def stateless(cls, start: Path) -> Self:

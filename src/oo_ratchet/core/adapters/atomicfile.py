@@ -67,7 +67,9 @@ class AtomicFile:
         """Hold an exclusive lock on the file's directory for the ``with`` block.
 
         The directory is locked, not the file: a write replaces the file's
-        inode, and no lock file is added to the directory.
+        inode, and no lock file is added to the directory. A missing directory
+        (the first adoption) is created first. A directory that cannot be
+        created, opened or locked is a ``StateWriteError``.
         """
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
@@ -75,11 +77,19 @@ class AtomicFile:
         except OSError as exc:
             raise self._unwritable(exc) from exc
         try:
-            if sys.platform != "win32":
-                fcntl.flock(fd, fcntl.LOCK_EX)
+            self._lock(fd)
             yield
         finally:
             os.close(fd)
+
+    def _lock(self, fd: int) -> None:
+        """Take an exclusive ``flock`` on ``fd`` (a no-op on win32)."""
+        if sys.platform == "win32":
+            return
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        except OSError as exc:
+            raise self._unwritable(exc) from exc
 
     def text(self) -> str | None:
         """Return the file's text, ``None`` when it is absent."""
@@ -141,9 +151,8 @@ class AtomicFile:
             logger.warning("Closing %s failed after the append: %s", self._path, exc)
 
     def _append_locked(self, fd: int, data: bytes, then: Callable[[], object]) -> None:
+        self._lock(fd)
         try:
-            if sys.platform != "win32":
-                fcntl.flock(fd, fcntl.LOCK_EX)
             before = os.fstat(fd).st_size
         except OSError as exc:
             raise self._unwritable(exc) from exc

@@ -102,3 +102,38 @@ def test_a_held_lock_makes_a_second_write_wait(tmp_path: Path) -> None:
     writer.join(timeout=10)
     assert not writer.is_alive()
     assert OoBaselineStore(baseline).rows() == FROM_B
+
+
+def test_the_first_write_creates_and_locks_the_state_directory(tmp_path: Path) -> None:
+    baseline = tmp_path / "absent" / "state" / "oo-baseline.json"
+    audit = baseline.parent / "oo-audit.jsonl"
+    AuditedWrite(OoBaselineStore(baseline), AuditFile(audit)).save(
+        FIRST, AuditRecord(verdict="rebaseline")
+    )
+    assert OoBaselineStore(baseline).rows() == FIRST
+    assert sorted(p.name for p in baseline.parent.iterdir()) == [
+        "oo-audit.jsonl",
+        "oo-baseline.json",
+    ]
+
+
+def test_a_lock_that_cannot_be_taken_is_a_state_write_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import fcntl
+
+    from oo_ratchet.core.adapters.atomicfile import StateWriteError
+
+    baseline, audit_path = _state(tmp_path)
+    before = baseline.read_bytes()
+
+    def no_lock(_fd: int, _op: int) -> None:
+        raise OSError(errno.ENOLCK, "No locks available")
+
+    monkeypatch.setattr(fcntl, "flock", no_lock)
+    with pytest.raises(StateWriteError, match="cannot write baseline file"):
+        AuditedWrite(OoBaselineStore(baseline), AuditFile(audit_path)).save(
+            FROM_B, AuditRecord(verdict="rebaseline", reason="b")
+        )
+    monkeypatch.undo()
+    assert baseline.read_bytes() == before

@@ -162,7 +162,7 @@ OO actions are mutually exclusive. The write contracts, implemented in
 
 | Action | Allowed / refused |
 |--------|-------------------|
-| `--update` | Scopes to the base diff, carries rename history, removes vanished rows, writes new/non-regressing rows; refuses any metric regression against the baseline at the merge base (the in-tree baseline when the base has none) and preserves refused rows. A later commit on a branch may give back part of an earlier commit's gain while it stays no worse than the base. Parse-error rows are kept and refused. |
+| `--update` | Scopes to the base diff, carries rename history, removes vanished rows, writes new/non-regressing rows; refuses any metric regression against the baseline at the merge base (the in-tree baseline when the base has none) and preserves refused rows. A later commit on a branch may give back part of an earlier commit's gain while it stays no worse than the base. A module anywhere in the scan that does not parse stops it before anything is written (exit 2). |
 | `--reconcile` | Explicit whole-scored-tree never-loosening sweep, with rename carry and deletion pruning; not a reset. |
 | `--relax FILE --justify TEXT` | Writes all current metrics for an already-baselined scored file, even over target. Refuses blank justification, unscored files, new files, or a file with no actual regression. Audits only loosened metrics as waiver deltas. |
 | `--rebaseline-files PATH[,PATH...] --reason TEXT` | Bounded bless of only named scored files; refuses blank reason or an empty path list. A metric blocks its file only if both outside target and worse than its prior baseline. Unchanged/improved over-target debt carries; without a prior metric, outside target refuses. Accepted files are written even if others refuse (exit 1). |
@@ -191,7 +191,8 @@ passes once every row the branch rewrote matches the code: a file improved
 and then reverted to its base contents leaves its row out of date until
 `--update` refreshes it.
 `--allow-no-improvement` waives only the improvement requirement, not
-regressions, parse failures or baseline integrity.
+regressions or baseline integrity; a module that does not parse stops every
+action (see [Incomplete Scans](#incomplete-scans)).
 
 Relax/bless audit entries absent from the comparison base waive only their
 recorded file/metric pairs, and only while the current value is locked in the
@@ -211,8 +212,7 @@ nonzero and suppress the success-only backfill output. See
 Both scoped `--update` runs also drop the baseline row of any file that no
 longer exists in the tree, whether or not the diff names it, and report it under
 `removed` (in the printed summary and the audit entry). A rename source keeps its
-row until the rename target is written, and a row of an existing file that fails
-to parse is kept.
+row until the rename target is written.
 
 Coupling is regression-only (no must-improve condition) and supports its own
 relax/bless flow. Suppression `--update` refuses a static-total increase;
@@ -274,7 +274,7 @@ write. Their fields are:
 | `source` | Optional caller reference, otherwise null |
 | `files_scored` | Number of parse-clean files scored |
 | `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`) that stays under its target); coupling updates count changed accepted rows, including new rows, not backfills |
-| `files_regressed` | Writer's refused/regressed file count (updates also include parse failures); not necessarily zero for an intentional bless |
+| `files_regressed` | Writer's refused/regressed file count; not necessarily zero for an intentional bless |
 | `verdict` | Operation/result: `pass`, `fail`, `relaxed`, `rebaseline-files`, `rebaseline` |
 | `reason` | Human justification; OO omits it if unset, coupling writes null |
 | `deltas` | Path -> metric -> `[old, new]`; ordinary update changes, but only waived regressions for relax/bless |
@@ -384,14 +384,20 @@ It never passes over the part it could read, and it never reports a plain
 - **A module that does not parse.** The `oo` and `coupling` views (no action,
   `--threshold`, `--json`) exit 2. The table views end with one line per such
   module, `ERROR: pkg/bad.py could not be parsed: invalid syntax (bad.py, line
-  1)`; the JSON keeps the module's `{"file", "error"}` row. `--check` and
-  `--update` keep their own rule: a touched module that does not parse fails
-  the run.
+  1)`; the JSON keeps the module's `{"file", "error"}` row. Every ratchet
+  action (`--check`, `--update`, `--reconcile`, `--rebaseline`, `--relax`,
+  `--rebaseline-files`) stops before any verdict or write with `incomplete
+  scan: pkg/bad.py could not be parsed`, whether or not the diff touches the
+  module.
 - **A directory the scan cannot list.** The `oo`, `coupling`, `suppressions`,
   `design` and `layers` gates stop before scoring with `oo-ratchet <gate>:
   error: incomplete scan: cannot read pkg/locked: Permission denied` on stderr.
   `goal` stops the same way with `oo-ratchet goal: cannot read pkg/locked: the
   scan would be incomplete`.
+- **A module the scan cannot read** (no read permission, not UTF-8, a
+  package `__init__.py` coupling reads for its package metrics). `oo` and
+  `coupling` stop with `incomplete scan: cannot read pkg/a.py: Permission
+  denied`, a different message from a module that does not parse.
 - **A checkout git refuses to open.** Only git's answer "not a git repository
   (or any of the parent directories)" means the source is outside a repository,
   a state the gates handle (the cwd stands in for the repository root). Any other

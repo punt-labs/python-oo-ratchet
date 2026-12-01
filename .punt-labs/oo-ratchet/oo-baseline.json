@@ -107,10 +107,10 @@
   },
   "src/oo_ratchet/core/adapters/couplingview.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.36,
+    "avg_params": 1.4,
     "max_complexity": 7.0,
-    "avg_complexity": 3.82,
-    "module_size": 160.0,
+    "avg_complexity": 3.6,
+    "module_size": 146.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -200,7 +200,7 @@
     "avg_params": 1.25,
     "max_complexity": 9.0,
     "avg_complexity": 2.5,
-    "module_size": 85.0,
+    "module_size": 83.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -217,10 +217,10 @@
   },
   "src/oo_ratchet/core/adapters/gitrepo.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.43,
+    "avg_params": 1.46,
     "max_complexity": 6.0,
-    "avg_complexity": 2.62,
-    "module_size": 202.0,
+    "avg_complexity": 2.73,
+    "module_size": 232.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -379,8 +379,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 1.53,
     "max_complexity": 8.0,
-    "avg_complexity": 3.53,
-    "module_size": 203.0,
+    "avg_complexity": 3.27,
+    "module_size": 193.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -450,7 +450,7 @@
     "avg_params": 0.67,
     "max_complexity": 6.0,
     "avg_complexity": 2.67,
-    "module_size": 42.0,
+    "module_size": 41.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -689,8 +689,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 2.86,
     "max_complexity": 9.0,
-    "avg_complexity": 4.14,
-    "module_size": 108.0,
+    "avg_complexity": 4.0,
+    "module_size": 106.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -967,10 +967,10 @@
   },
   "src/oo_ratchet/core/application/update.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.12,
+    "avg_params": 2.27,
     "max_complexity": 7.0,
-    "avg_complexity": 3.5,
-    "module_size": 188.0,
+    "avg_complexity": 3.6,
+    "module_size": 178.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1407,10 +1407,10 @@
   },
   "src/oo_ratchet/core/domain/scores.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.33,
+    "avg_params": 0.25,
     "max_complexity": 2.0,
-    "avg_complexity": 1.67,
-    "module_size": 25.0,
+    "avg_complexity": 1.75,
+    "module_size": 31.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1682,8 +1682,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 1.0,
     "max_complexity": 3.0,
-    "avg_complexity": 2.3,
-    "module_size": 99.0,
+    "avg_complexity": 2.2,
+    "module_size": 96.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2568,10 +2568,10 @@
   },
   "src/oo_ratchet/oo/tree.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.6,
+    "avg_params": 1.5,
     "max_complexity": 3.0,
-    "avg_complexity": 1.8,
-    "module_size": 32.0,
+    "avg_complexity": 2.0,
+    "module_size": 30.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2598,20 +2598,20 @@
   },
   "src/oo_ratchet/source_set.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.67,
+    "avg_params": 0.68,
     "max_complexity": 4.0,
-    "avg_complexity": 1.92,
-    "module_size": 110.0,
+    "avg_complexity": 1.88,
+    "module_size": 113.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/sources.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.0,
+    "avg_params": 1.05,
     "max_complexity": 7.0,
-    "avg_complexity": 3.82,
-    "module_size": 134.0,
+    "avg_complexity": 3.63,
+    "module_size": 146.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

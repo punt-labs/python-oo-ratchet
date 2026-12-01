@@ -25,6 +25,22 @@
     was read as "not in a repository", and the gates fell back to the cwd for
     their configuration and cap keys. Only git's "not a git repository" answer
     is read that way now; any other refusal exits 2 with git's message.
+  - A module anywhere in the scan that does not parse stops every ratchet
+    action (`--check`, `--update`, `--reconcile`, `--rebaseline`, `--relax`,
+    `--rebaseline-files`) with exit 2, whether or not the diff touches it.
+    `--check` used to pass ("No Python files touched -- trivial pass") when
+    the unparseable module was outside the diff, and `--update` refused only
+    the touched one and wrote the rest. Nothing is written now.
+  - A module the scan cannot read (permissions, not UTF-8, a package
+    `__init__.py` coupling reads) exits 2 with `cannot read <file>: <reason>`,
+    no longer `FAIL: touched file(s) failed to parse` or an error row.
+  - A git command that fails (a ref that points at a missing object, a merge
+    base git cannot compute, a missing git binary) exits 2 with git's message.
+    Only a ref that does not exist is "unresolved"; before, every git failure
+    was, and without `--require-base` or a baseline it passed as a first
+    adoption. git runs in the C locale, so its messages are read the same in
+    every language. A single-file source finds its repository from the
+    file's directory.
   - `oo-ratchet coupling .` run inside the package named the package `""`, so
     no absolute import resolved and a real import cycle reported 0. The package
     name now comes from the absolute path, and the result matches a run from

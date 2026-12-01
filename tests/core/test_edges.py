@@ -122,10 +122,13 @@ class Store:
 class Audit:
     records: list[EdgeRecord] = field(default_factory=list)
     broken: bool = False
+    failure: Exception | None = None
 
     def append(self, record: EdgeRecord) -> None:
         if self.broken:
             raise OSError("disk full")
+        if self.failure is not None:
+            raise self.failure
         self.records.append(record)
 
 
@@ -253,6 +256,13 @@ class TestUpdate:
         with pytest.raises(OSError, match="disk full"):
             self._run(store, Scan((KERNEL,)), audit)
         assert store.restored == ["before"]
+
+    def test_any_audit_failure_puts_the_baseline_back(self) -> None:
+        store, audit = Store(), Audit(failure=RuntimeError("encoder broke"))
+        with pytest.raises(RuntimeError, match="encoder broke"):
+            self._run(store, Scan((KERNEL,)), audit)
+        assert store.restored == ["before"]
+        assert audit.records == []
 
 
 class TestUpdateWithConfigChange:

@@ -157,8 +157,9 @@ class EdgeUpdate(EdgeOperation):
         ``config_change`` lets the update add domain-purity edges, and only those,
         and records the modules whose layer changed since the merge base. That
         is measured before anything is written; an unresolvable merge base
-        refuses the update. If the audit entry cannot be written the previous
-        baseline is put back.
+        refuses the update. The audit record is built before the baseline is
+        saved; if appending it fails in any way, the previous baseline is put
+        back and the failure is raised.
         """
         store = self._ports.store
         permitted = scan.io_edges if config_change else frozenset()
@@ -173,8 +174,6 @@ class EdgeUpdate(EdgeOperation):
         recorded = book.scoped(scan.package)
         adopting = not recorded
         retired = book.rooted_in(self._dead(book, scan.package))
-        before = store.snapshot()
-        store.save(book.replaced(recorded | retired, current))
         record = EdgeRecord(
             "adopt" if adopting else "pass",
             len(scan.modules),
@@ -187,9 +186,11 @@ class EdgeUpdate(EdgeOperation):
             retired,
             moved,
         )
+        before = store.snapshot()
+        store.save(book.replaced(recorded | retired, current))
         try:
             self._ports.audit.append(record)
-        except OSError:
+        except BaseException:
             store.restore(before)
             raise
         return EdgeVerdict(Verdict.ok(written=(store.path,)), record=record)

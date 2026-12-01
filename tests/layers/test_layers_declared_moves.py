@@ -212,6 +212,56 @@ class TestLayerSplit:
         assert (
             "module 'app.helpers' changed layer from 'service' to 'service_core'"
         ) in out
+        assert "is new to the table" not in out
+
+    def test_a_split_layer_that_imports_more_than_its_source_is_named(
+        self, repo: LayersRepo
+    ) -> None:
+        repo.edit("kernel", "")
+        _adopted_clean(repo)
+        repo.write(
+            "pyproject.toml",
+            BASE + '\n[tool.oo-ratchet.layers.service_core]\nprefixes = ["helpers"]\n'
+            'imports = ["kernel", "cli"]\n',
+        )
+        code, out = repo.run("--check")
+        assert code == 1, out
+        assert "layer 'service_core' is new to the table and may import cli" in out
+
+
+class TestNewLayer:
+    """A layer new to the table that holds only new modules is a policy change."""
+
+    def test_check_fails_when_it_imports_beyond_itself(self, repo: LayersRepo) -> None:
+        repo.edit("kernel", "")
+        _adopted_clean(repo)
+        repo.edit("kernel_new", "import app.service\n")
+        repo.write(
+            "pyproject.toml",
+            BASE.replace('prefixes = ["service"]', 'prefixes = ["service", "helpers"]')
+            + '\n[tool.oo-ratchet.layers.free]\nprefixes = ["kernel_new"]\n'
+            'imports = ["kernel", "service"]\n',
+        )
+        code, out = repo.run("--check")
+        assert code == 1, out
+        assert "FAIL: layer membership changed" in out
+        assert (
+            "layer 'free' is new to the table and may import kernel, service"
+        ) in out
+        assert repo.run("--check", "--allow-config-change")[0] == 0
+
+    def test_check_passes_when_it_imports_only_itself(self, repo: LayersRepo) -> None:
+        repo.edit("kernel", "")
+        _adopted_clean(repo)
+        repo.edit("kernel_new", "")
+        repo.write(
+            "pyproject.toml",
+            BASE.replace('prefixes = ["service"]', 'prefixes = ["service", "helpers"]')
+            + '\n[tool.oo-ratchet.layers.free]\nprefixes = ["kernel_new"]\n'
+            "imports = []\n",
+        )
+        code, out = repo.run("--check")
+        assert code == 0, out
 
 
 class TestUpdateBase:

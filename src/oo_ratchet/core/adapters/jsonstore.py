@@ -52,10 +52,18 @@ class JsonBaselineStore:
         self._path.write_text(BaselineFormat.encode(rows))
         logger.info("Wrote baseline %s: %d files", self._path, len(rows))
 
-    def discard(self) -> None:
-        """Remove the file."""
-        self._path.unlink(missing_ok=True)
-        logger.info("Removed baseline %s", self._path)
+    def checkpoint(self) -> str | None:
+        """Return the file's text, ``None`` when there is no file."""
+        if not Presence(self._path).exists():
+            return None
+        return self._path.read_text()
+
+    def restore(self, checkpoint: object, /) -> None:
+        """Write back the text ``checkpoint`` holds, or remove the file."""
+        if checkpoint is None:
+            self._path.unlink(missing_ok=True)
+        else:
+            self._path.write_text(str(checkpoint))
 
 
 class AuditFile:

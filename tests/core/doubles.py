@@ -82,9 +82,21 @@ class MemoryStore:
         """Replace the rows."""
         self.data = copy.deepcopy(dict(sorted(rows.items())))
 
-    def discard(self) -> None:
-        """Remove the baseline."""
-        self.data = None
+    @property
+    def path(self) -> str:
+        """Return a name for the log."""
+        return "baseline.json"
+
+    def checkpoint(self) -> object:
+        """Return a copy of the rows, ``None`` when there is no baseline."""
+        return copy.deepcopy(self.data)
+
+    def restore(self, checkpoint: object, /) -> None:
+        """Put the checkpointed rows back, through ``save``."""
+        if checkpoint is None:
+            self.data = None
+        else:
+            self.save(checkpoint)  # type: ignore[arg-type]
 
 
 @dataclass

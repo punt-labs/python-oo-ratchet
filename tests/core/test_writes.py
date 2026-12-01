@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import pytest
 
+from oo_ratchet.core.application.reconcile import Reconcile
 from oo_ratchet.core.application.update import Update
 from oo_ratchet.core.application.waive import Rebaseline, RebaselineFiles, Relax
 from oo_ratchet.core.domain.changes import Diff
+from oo_ratchet.core.domain.scores import Rows
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
-from .doubles import BASE, World, oo_policy
+from .doubles import BASE, MemoryStore, World, oo_policy
 
 OLD = {"max_complexity": 10.0}
 BETTER = {"max_complexity": 8.0}
@@ -261,3 +265,64 @@ def test_a_later_rebaseline_without_a_reason_is_a_usage_error() -> None:
     v = Rebaseline(*w.args(oo_policy())).run(reason=" ", source=None)
     assert kinds(v) == ["blank-reason"]
     assert Failure.exit_code(v.failures) == 2
+
+
+@dataclass
+class _RaisingStore(MemoryStore):
+    """A baseline whose writes fail from the ``fail_from``-th save on."""
+
+    fail_from: int = 1
+    saves: int = 0
+
+    def save(self, rows: Rows) -> None:
+        self.saves += 1
+        if self.saves >= self.fail_from:
+            raise OSError("no space left on device")
+        super().save(rows)
+
+
+def test_a_failed_audit_restores_the_updated_rows() -> None:
+    w = _failing(world(BETTER))
+    with pytest.raises(OSError, match="disk full"):
+        update(w)
+    assert w.store.data == {"a.py": OLD}
+
+
+def test_a_failed_audit_restores_the_reconciled_rows() -> None:
+    w = _failing(world(BETTER))
+    w.history.refs = {None: BASE}
+    with pytest.raises(OSError, match="disk full"):
+        Reconcile(*w.args(oo_policy())).run(source=None)
+    assert w.store.data == {"a.py": OLD}
+
+
+def test_a_failed_bless_save_writes_no_audit_line() -> None:
+    w = world(BETTER)
+    store = _RaisingStore(data={"a.py": dict(OLD)})
+    w.store = store
+    with pytest.raises(OSError, match="no space"):
+        RebaselineFiles(*w.args(oo_policy())).run(["a.py"], reason="r", source=None)
+    assert w.audit.log == []
+
+
+def test_a_failed_bless_audit_restores_the_rows() -> None:
+    w = _failing(world(BETTER))
+    with pytest.raises(OSError, match="disk full"):
+        RebaselineFiles(*w.args(oo_policy())).run(["a.py"], reason="r", source=None)
+    assert w.store.data == {"a.py": OLD}
+
+
+def test_a_failed_restore_is_logged_and_the_audit_error_surfaces(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    w = _failing(world(WORSE))
+    store = _RaisingStore(data={"a.py": dict(OLD)}, fail_from=2)
+    w.store = store
+    with pytest.raises(OSError, match="disk full") as caught:
+        Rebaseline(*w.args(oo_policy())).run(reason="r", source=None)
+    assert isinstance(caught.value.__cause__, OSError)
+    assert "no space" in str(caught.value.__cause__)
+    assert any(
+        r.levelname == "ERROR" and "without its audit entry" in r.getMessage()
+        for r in caplog.records
+    )

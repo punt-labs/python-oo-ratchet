@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+import pytest
+
 from oo_ratchet.core.adapters.tallyformats import TallyAuditFormat
 from oo_ratchet.core.application.tallyops import (
     TallyCheck,
@@ -68,6 +70,12 @@ class FakeStore:
     def save(self, tally: Tally) -> None:
         self.saved = tally
         self.recorded = tally.total
+
+    def checkpoint(self) -> object:
+        return (self.saved, self.recorded)
+
+    def restore(self, checkpoint: object, /) -> None:
+        self.saved, self.recorded = checkpoint  # type: ignore[misc]
 
 
 @dataclass
@@ -265,3 +273,25 @@ def test_audit_lines_keep_each_kinds_key_order() -> None:
         '{"ts":"T","verdict":"rebaseline","before":null,"total":3,'
         '"by_category":{"noqa":3},"reason":"r","source":"s","commit":"c"}\n'
     )
+
+
+class _RaisingAudit:
+    def append(self, record: TallyRecord) -> None:
+        raise OSError("disk full")
+
+
+def test_a_failed_audit_restores_the_suppression_baseline() -> None:
+    w = World()
+    assert TallyRebaseline(w.ports).run(tally(a_py=1), reason="r", source=None).passed
+    w.audit = _RaisingAudit()  # type: ignore[assignment]
+    with pytest.raises(OSError, match="disk full"):
+        TallyRebaseline(w.ports).run(tally(a_py=9), reason="grow", source=None)
+    assert w.store.recorded == 1
+
+
+def test_a_failed_audit_removes_a_first_suppression_baseline() -> None:
+    w = World()
+    w.audit = _RaisingAudit()  # type: ignore[assignment]
+    with pytest.raises(OSError, match="disk full"):
+        TallyRebaseline(w.ports).run(tally(a_py=9), reason="", source=None)
+    assert not w.store.exists()

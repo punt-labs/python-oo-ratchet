@@ -188,7 +188,8 @@ class RebaselineFiles(Operation):
             base.forget_predecessor(rows, path)
             rows[path] = current[path]
         reason, source = meta
-        self._audit.append(
+        AuditedWrite(self._store, self._audit).save(
+            rows,
             AuditRecord(
                 verdict="rebaseline-files",
                 deltas=bless.waived,
@@ -199,9 +200,8 @@ class RebaselineFiles(Operation):
                 source=source,
                 commit=self._history.head(),
                 extra={"improved": bless.gains},
-            )
+            ),
         )
-        self._store.save(rows)
 
     def _classify(
         self,

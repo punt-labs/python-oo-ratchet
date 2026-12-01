@@ -56,6 +56,14 @@ class TallyStore(Protocol):
         """Replace the recorded counts."""
         ...
 
+    def checkpoint(self) -> object:
+        """Return the recorded state, absence included, for ``restore``."""
+        ...
+
+    def restore(self, checkpoint: object, /) -> None:
+        """Put the recorded state back as ``checkpoint`` captured it."""
+        ...
+
 
 class LedgerStore(Protocol):
     """The in-tree ceiling ledger."""

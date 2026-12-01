@@ -9,6 +9,7 @@ from oo_ratchet.core.domain.tallyverdicts import TallyVerdict
 from oo_ratchet.core.domain.totals import TotalReview
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
+from .auditedwrite import AuditedWrite
 from .bases import Bases
 from .tallyports import TallyPorts
 
@@ -132,7 +133,6 @@ class TallyRebaseline(TallyOperation):
         if store.exists() and not reason.strip():
             return self._refused("blank-reason")
         before = store.total() if store.exists() else None
-        store.save(tally)
         record = TallyRecord(
             "rebaseline",
             tally.total,
@@ -142,5 +142,5 @@ class TallyRebaseline(TallyOperation):
             source=source,
             commit=self._ports.history.head(),
         )
-        self._ports.audit.append(record)
+        AuditedWrite(store, self._ports.audit).save(tally, record)
         return self._written(store.path, record)

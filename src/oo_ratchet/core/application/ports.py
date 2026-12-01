@@ -42,6 +42,11 @@ class History(Protocol):
 class BaselineStore(Protocol):
     """The in-tree baseline: rows of metric values per file."""
 
+    @property
+    def path(self) -> object:
+        """Return where the baseline lives."""
+        ...
+
     def exists(self) -> bool:
         """Return whether a baseline is present."""
         ...
@@ -54,8 +59,12 @@ class BaselineStore(Protocol):
         """Replace the recorded rows."""
         ...
 
-    def discard(self) -> None:
-        """Remove the baseline, as before the first write."""
+    def checkpoint(self) -> object:
+        """Return the recorded state, absence included, for ``restore``."""
+        ...
+
+    def restore(self, checkpoint: object, /) -> None:
+        """Put the recorded state back as ``checkpoint`` captured it."""
         ...
 
 

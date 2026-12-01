@@ -57,6 +57,20 @@ class JsonTallyStore:
         self._entries = TallyFormat.decode(text, str(self._path))
         logger.info("Wrote suppression baseline %s: %d total", self._path, tally.total)
 
+    def checkpoint(self) -> str | None:
+        """Return the file's text, ``None`` when there is no file."""
+        if not Presence(self._path).exists():
+            return None
+        return self._path.read_text()
+
+    def restore(self, checkpoint: object, /) -> None:
+        """Write back the text ``checkpoint`` holds, or remove the file."""
+        if checkpoint is None:
+            self._path.unlink(missing_ok=True)
+        else:
+            self._path.write_text(str(checkpoint))
+        self._entries = self._load()
+
     def _load(self) -> dict[str, object]:
         if not Presence(self._path).exists():
             return {}

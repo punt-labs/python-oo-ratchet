@@ -58,6 +58,13 @@ before writing code.
 
 @docs/WORKFLOW.md
 
+This repository requires a Linear issue even for T4 work (a typo or mechanical
+change), overriding the generic exception in the deposited punt guide.
+The ethos setup guide's ethos-repository exception applies only when developing
+ethos itself, not this repository; keep the ethos guide import here.
+docs/WORKFLOW.md controls local review, including its small-diff exception and
+five-round limit, when deposited guides describe a different generic sequence.
+
 ## Commands
 
 Always use `make` targets; Python 3.13+, managed by `uv`.
@@ -235,7 +242,12 @@ release` pins the release commit in the marketplace (`claude-plugins`), in
 manual action; do those, then rerun it with `--resume-from verify`.
 
 @.punt-labs/beadle/CLAUDE.md
+@.punt-labs/biff/CLAUDE.md
+@.punt-labs/ethos/CLAUDE.md
+@.punt-labs/punt/CLAUDE.md
+@.punt-labs/quarry/CLAUDE.md
 @.punt-labs/vox/CLAUDE.md
+@.punt-labs/z-spec/CLAUDE.md
 
 <!-- OPENWIKI:START -->
 

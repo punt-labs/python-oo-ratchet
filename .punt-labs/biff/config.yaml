@@ -1,0 +1,10 @@
+# Shared relay settings match the parent workspace. Credentials stay local:
+# config.local.yaml for interactive sessions, BIFF_RELAY_TOKEN in Actions secrets.
+enabled: true
+relay:
+  url: tls://biff-relay.punt-labs.com:4222
+  tls_handshake_first: true
+  allow_env_override: true
+peers:
+  orgs:
+    - punt-labs

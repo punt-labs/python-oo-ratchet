@@ -64,7 +64,7 @@ class OoGate:
         if guard is not None:
             return guard
         req = self._req
-        if not SourceSelection.present(req.src):
+        if not SourceSelection(req.src).exists():
             return [f"Not found: {req.src}"], 1
         scorer = self._score(req.src, self._state.root)
         return self._dispatch(scorer)

@@ -227,10 +227,10 @@
   },
   "src/oo_ratchet/core/adapters/gitrepo.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.46,
+    "avg_params": 1.39,
     "max_complexity": 6.0,
-    "avg_complexity": 2.65,
-    "module_size": 206.0,
+    "avg_complexity": 2.64,
+    "module_size": 221.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -397,10 +397,10 @@
   },
   "src/oo_ratchet/core/adapters/oogate.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.06,
+    "avg_params": 1.07,
     "max_complexity": 9.0,
-    "avg_complexity": 2.75,
-    "module_size": 166.0,
+    "avg_complexity": 2.6,
+    "module_size": 159.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2106,10 +2106,10 @@
   },
   "src/oo_ratchet/gate_options.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.91,
+    "avg_params": 0.83,
     "max_complexity": 4.0,
-    "avg_complexity": 2.45,
-    "module_size": 137.0,
+    "avg_complexity": 2.33,
+    "module_size": 140.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2618,10 +2618,10 @@
   },
   "src/oo_ratchet/source_set.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.68,
+    "avg_params": 0.65,
     "max_complexity": 4.0,
-    "avg_complexity": 1.88,
-    "module_size": 113.0,
+    "avg_complexity": 1.85,
+    "module_size": 115.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2630,8 +2630,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 1.12,
     "max_complexity": 7.0,
-    "avg_complexity": 3.8,
-    "module_size": 196.0,
+    "avg_complexity": 3.73,
+    "module_size": 202.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

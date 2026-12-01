@@ -152,7 +152,7 @@ class GateOptions:
     @property
     def present(self) -> bool:
         """Return whether the source is there; "cannot tell" stops the scan."""
-        return SourceSelection.present(self.src)
+        return SourceSelection(self.src).exists()
 
     @classmethod
     def parse(cls, spec: GateSpec, argv: list[str] | None = None) -> Self:

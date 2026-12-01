@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import logging
 import os
+import stat
 import subprocess
 import tarfile
 from collections.abc import Sequence
@@ -17,7 +18,6 @@ from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
 from .formats import AuditFormat, BaselineFormat
-from .presence import Presence
 
 if TYPE_CHECKING:
     from .statefiles import StateFile
@@ -67,11 +67,11 @@ class GitRepo:
         repository format, a broken ``.git``) raises ``IncompleteScanError``:
         read as absence, it would send the gate to the cwd for its config.
         """
-        found = Presence(start)
-        if not found.exists():
+        mode = cls._mode(start)
+        if mode is None:
             return None  # nothing on disk to belong to a repository
         # A file source is looked up from its directory.
-        where = start if found.is_dir() else start.parent
+        where = start if stat.S_ISDIR(mode) else start.parent
         result = cls._call(["git", "rev-parse", "--show-toplevel"], where)
         if result.returncode == 0:
             return Path(result.stdout.strip())
@@ -80,6 +80,21 @@ class GitRepo:
         detail = cls._detail(result.returncode, result.stderr)
         msg = f"git refused the repository at {start}: {detail}"
         raise IncompleteScanError(msg)
+
+    @staticmethod
+    def _mode(start: Path) -> int | None:
+        """Return ``start``'s file mode, ``None`` only when it is not there.
+
+        Python 3.14's ``Path.exists`` is ``False`` when ``stat`` fails for any
+        reason; "cannot tell" (a permission error) is not "absent".
+        """
+        try:
+            return start.stat().st_mode
+        except (FileNotFoundError, NotADirectoryError):
+            return None
+        except OSError as exc:
+            msg = f"cannot tell whether {start} exists: {exc.strerror or exc}"
+            raise IncompleteScanError(msg) from exc
 
     @classmethod
     def stateless(cls, start: Path) -> Self:

@@ -210,7 +210,7 @@ def test_repository_lookup_under_an_unlistable_parent_raises(
     unlistable_parent: Path,
 ) -> None:
     from oo_ratchet.core.adapters.gitrepo import GitRepo
-    from oo_ratchet.core.adapters.presence import PresenceError
+    from oo_ratchet.core.domain.errors import IncompleteScanError
 
-    with pytest.raises(PresenceError, match="Permission denied"):
+    with pytest.raises(IncompleteScanError, match="Permission denied"):
         GitRepo.stateless(unlistable_parent / "outer" / "pkg")

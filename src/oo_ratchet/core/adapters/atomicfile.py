@@ -73,6 +73,12 @@ class AtomicFile:
         """
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise self._unwritable(exc) from exc
+        if sys.platform == "win32":
+            yield
+            return
+        try:
             fd = os.open(self._path.parent, os.O_RDONLY)
         except OSError as exc:
             raise self._unwritable(exc) from exc
@@ -83,9 +89,8 @@ class AtomicFile:
             os.close(fd)
 
     def _lock(self, fd: int) -> None:
-        """Take an exclusive ``flock`` on ``fd`` (a no-op on win32)."""
-        if sys.platform == "win32":
-            return
+        """Take an exclusive ``flock`` on ``fd``; win32 never opens one (it
+        cannot open a directory), so the lock there is a no-op."""
         try:
             fcntl.flock(fd, fcntl.LOCK_EX)
         except OSError as exc:

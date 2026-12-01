@@ -137,3 +137,30 @@ def test_a_lock_that_cannot_be_taken_is_a_state_write_error(
         )
     monkeypatch.undo()
     assert baseline.read_bytes() == before
+
+
+def test_on_windows_the_lock_never_opens_the_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows cannot ``os.open`` a directory; the lock there is a no-op."""
+    from oo_ratchet.core.adapters import atomicfile
+
+    opened: list[str] = []
+    real_open = os.open
+
+    def opening(path: str, flags: int, mode: int = 0o777) -> int:
+        if Path(path).is_dir():
+            opened.append(path)
+            raise PermissionError(errno.EACCES, "Permission denied")
+        return real_open(path, flags, mode)
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(os, "open", opening)
+    state = tmp_path / "state" / "baseline.json"
+    ran = False
+    with atomicfile.AtomicFile(state, "baseline").locked():
+        ran = True
+    monkeypatch.undo()
+    assert ran
+    assert opened == []
+    assert state.parent.is_dir()

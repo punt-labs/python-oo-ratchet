@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import fnmatch
 import keyword
-import os.path
+import os
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -180,12 +181,64 @@ class Sources:
     def _paths(roots: list[str]) -> set[Path]:
         paths: set[Path] = set()
         for pattern in roots:
-            path = Path(pattern).absolute()
-            matches = list(Path(path.anchor).glob(str(path.relative_to(path.anchor))))
+            matches = Sources._expand(Path(pattern).absolute())
             if not matches:
                 raise ValueError(f"source root matches nothing: {pattern}")
             paths.update(p.resolve() for p in matches)
         return paths
+
+    @staticmethod
+    def _expand(pattern: Path) -> list[Path]:
+        """Expand one absolute root pattern, as ``Path.glob`` would.
+
+        ``Path.glob`` skips a directory it cannot list, which would drop a
+        namespace portion from the scan without a word. Here a directory the
+        pattern needs to list raises ``IncompleteScanError`` instead.
+        """
+        found = [Path(pattern.anchor)]
+        for part in pattern.relative_to(pattern.anchor).parts:
+            found = [match for base in found for match in Sources._step(base, part)]
+        return found
+
+    @staticmethod
+    def _step(base: Path, part: str) -> list[Path]:
+        """Return the entries one pattern segment matches below ``base``."""
+        if part == "**":
+            return [base, *Sources._directories_under(base)]
+        if not any(char in part for char in "*?["):
+            return Sources._literal(base / part)
+        return [
+            base / name
+            for name in Sources._listing(base)
+            if fnmatch.fnmatchcase(name, part)
+        ]
+
+    @staticmethod
+    def _literal(path: Path) -> list[Path]:
+        try:
+            path.lstat()
+        except (FileNotFoundError, NotADirectoryError):
+            return []
+        except OSError as exc:
+            raise Sources._cannot_read(str(path.parent), exc) from exc
+        return [path]
+
+    @staticmethod
+    def _listing(directory: Path) -> list[str]:
+        try:
+            with os.scandir(directory) as entries:
+                return [entry.name for entry in entries]
+        except (FileNotFoundError, NotADirectoryError):
+            return []
+        except OSError as exc:
+            raise Sources._cannot_read(str(directory), exc) from exc
+
+    @staticmethod
+    def _directories_under(root: Path) -> Iterator[Path]:
+        if not root.is_dir():
+            return
+        for directory, dirs, _ in root.walk(on_error=Sources._unreadable):
+            yield from (directory / name for name in dirs)
 
     @staticmethod
     def _config() -> tuple[dict[str, object], Path]:

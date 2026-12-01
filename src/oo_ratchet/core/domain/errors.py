@@ -11,6 +11,13 @@ class GitError(StateError):
     """A git command a gate depends on failed; a failed diff is never "no changes"."""
 
 
+class BoundaryError(GitError, ValueError):
+    """A ``.git`` entry cannot be classified, so no policy search may pass it.
+
+    It is a ``ValueError`` too, so option parsing reports it as bad input.
+    """
+
+
 class IncompleteScanError(Exception):
     """A gate could not read all of its input; the run stops with exit 2.
 

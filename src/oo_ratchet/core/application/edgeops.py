@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Self
 
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord, EdgeReview, EdgeVerdict
@@ -10,6 +11,8 @@ from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .bases import Bases
 from .edgeports import EdgePorts, Survey
+
+_logger = logging.getLogger(__name__)
 
 
 class EdgeOperation:
@@ -81,32 +84,21 @@ class EdgeCheck(EdgeOperation):
         compare: bool = False,
         allow_config_change: bool,
     ) -> EdgeVerdict:
-        history = self._ports.history
         accepted = scan.io_edges if allow_config_change else frozenset()
-        config = None
-        if compare:
-            config = history.policy_at(
-                base, scan.config_path, strict=base_edges is not None
-            )
-        under_base: list[Edge] = []
-        widened: list[str] = []
-        if config is not None:
-            shared = history.shared_at(base, scan.modules, scan.package)
-            if base_edges is not None:
-                exclude = base_edges | accepted
-                under_base = scan.held_edges(config, shared, exclude)
-            if not allow_config_change:
-                widened = scan.widened_over(config, shared)
+        under_base, widened, relabelled = (
+            self._against(scan, base, base_edges, accepted) if compare else ((), (), ())
+        )
         review = EdgeReview(
             scan.violations,
             self._ports.store.book().scoped(scan.package),
             len(scan.modules),
             len(scan.unassigned),
             base_edges,
-            tuple(under_base),
-            tuple(widened),
+            under_base,
+            () if allow_config_change else widened,
             accepted,
             scan.problems,
+            () if allow_config_change else relabelled,
         )
         return EdgeVerdict(
             Verdict(failures=review.failures()),
@@ -114,6 +106,43 @@ class EdgeCheck(EdgeOperation):
             purity=scan.io_edges,
             base=base,
         )
+
+    def _against(
+        self,
+        scan: Survey,
+        base: str,
+        base_edges: frozenset[Edge] | None,
+        accepted: frozenset[Edge],
+    ) -> tuple[tuple[Edge, ...], tuple[str, ...], tuple[str, ...]]:
+        """Return the edges only the base config condemns, how the policy
+        widened, and the modules whose layer change loosens it.
+
+        A baselined edge the base config still condemns in this code, but the
+        current config does not, was dropped by the policy, not by a code fix:
+        it counts as a widening. With no config at the base there is nothing to
+        compare.
+        """
+        history = self._ports.history
+        config = history.policy_at(
+            base, scan.config_path, strict=base_edges is not None
+        )
+        if config is None:
+            return (), (), ()
+        shared = history.shared_at(base, scan.modules, scan.package)
+        held = frozenset(
+            () if base_edges is None else scan.held_edges(config, shared, accepted)
+        )
+        known = base_edges or frozenset()
+        dropped = sorted((held & known) - scan.edges)
+        widened = (
+            *scan.widened_over(config),
+            *(
+                f"baselined edge {e} no longer violates under the current layers"
+                for e in dropped
+            ),
+        )
+        relabelled = tuple(scan.relabelled_over(config, shared))
+        return tuple(sorted(held - known)), widened, relabelled
 
 
 class EdgeUpdate(EdgeOperation):
@@ -128,21 +157,29 @@ class EdgeUpdate(EdgeOperation):
     ) -> EdgeVerdict:
         """Write the baseline and the audit entry, or refuse and write nothing.
 
-        ``config_change`` lets the update add domain-purity edges, and only those.
-        If the audit entry cannot be written the previous baseline is put back.
+        ``config_change`` lets the update add domain-purity edges, and only those,
+        and records the modules whose layer changed since the merge base. That
+        is measured before anything is written; an unresolvable merge base
+        refuses the update. The audit record is built before the baseline is
+        saved; if appending it fails in any way, an interrupt included, the
+        previous baseline is put back and the failure is raised. That keeps the
+        two in step because an ``EdgeAudit`` append that raises adds no line.
         """
         store = self._ports.store
         permitted = scan.io_edges if config_change else frozenset()
         refusal = self._refusal(scan, permitted)
         if refusal is not None:
             return refusal
+        moved = self._moved(scan)
+        if moved is None:
+            if config_change:
+                return self._refused("update-base-unresolvable")
+            moved = {}
         book = store.book()
         current = scan.edges
         recorded = book.scoped(scan.package)
         adopting = not recorded
         retired = book.rooted_in(self._dead(book, scan.package))
-        before = store.snapshot()
-        store.save(book.replaced(recorded | retired, current))
         record = EdgeRecord(
             "adopt" if adopting else "pass",
             len(scan.modules),
@@ -153,13 +190,33 @@ class EdgeUpdate(EdgeOperation):
             source,
             config_change,
             retired,
+            moved,
         )
+        before = store.snapshot()
+        store.save(book.replaced(recorded | retired, current))
         try:
             self._ports.audit.append(record)
-        except OSError:
-            store.restore(before)
+        except BaseException as original:
+            self._put_back(before, original)
             raise
         return EdgeVerdict(Verdict.ok(written=(store.path,)), record=record)
+
+    def _put_back(self, before: str | None, original: BaseException) -> None:
+        """Restore the baseline ``before`` the failed audit append ``original``.
+
+        If the restore fails too, say which baseline is left without its audit
+        entry and raise ``original`` with the restore error as its cause.
+        """
+        store = self._ports.store
+        try:
+            store.restore(before)
+        except Exception as restore_error:
+            _logger.error(
+                "layers baseline %s was left without its audit entry: %s",
+                store.path,
+                restore_error,
+            )
+            raise original from restore_error
 
     def _refusal(self, scan: Survey, permitted: frozenset[Edge]) -> EdgeVerdict | None:
         known = self._ports.store.book().scoped(scan.package)
@@ -175,6 +232,22 @@ class EdgeUpdate(EdgeOperation):
                 verdict = Verdict(failures=(Failure(kind, tuple(rows)),))
                 return EdgeVerdict(verdict, purity=scan.io_edges)
         return None
+
+    def _moved(self, scan: Survey) -> dict[str, tuple[str | None, str | None]] | None:
+        """Return the modules whose layer changed since the merge base of main.
+
+        Nothing moved when the base has no layer config; ``None`` when the
+        merge base cannot be resolved, so the moves cannot be measured.
+        """
+        history = self._ports.history
+        base = history.resolve(None)
+        if base is None:
+            return None
+        config = history.policy_at(base, scan.config_path, strict=False)
+        if config is None:
+            return {}
+        shared = history.shared_at(base, scan.modules, scan.package)
+        return scan.moved_over(config, shared)
 
     def _dead(self, book: EdgeBook, package: str) -> set[str]:
         """Return the roots of other packages whose directory no longer exists."""

@@ -11,6 +11,7 @@ from oo_ratchet.core.domain.mode import Mode, ModeError
 from oo_ratchet.source_set import Source, SourceSelection
 
 from .gitrepo import GitRepo
+from .presence import Presence
 
 # The gates that read the same pyproject for their own settings and fail with
 # their own message when it is unreadable; ``oo`` reads none, so the mode lookup
@@ -80,12 +81,11 @@ class GateMode:
             return Config(
                 repo,
                 selection.layer_settings(parse=False).path,
-                anchor if anchor.is_dir() else anchor.parent,
+                anchor if Presence(anchor).is_dir() else anchor.parent,
             )
         repo = GitRepo.stateless(Path.cwd())
         root = repo.root or Path.cwd()
-        file = root / "pyproject.toml"
-        return Config(repo, file if file.is_file() else None, root)
+        return Config(repo, root / "pyproject.toml", root)
 
     @staticmethod
     def _head(config: Config, gate: str, *, check: bool) -> Mode:
@@ -109,9 +109,13 @@ class GateMode:
 
     @staticmethod
     def _document(config: Config, *, check: bool) -> dict[str, object] | None:
-        """Return the parsed pyproject; ``None`` when it is not trusted."""
+        """Return the parsed pyproject; ``None`` when it is not trusted.
+
+        The probe sits here, inside ``_head``'s error handling, so a file that
+        cannot be checked fails the same way as one that cannot be read.
+        """
         path = config.head
-        if path is None:
+        if path is None or not Presence(path).is_file():
             return {}
         if check and not GateMode._trusted(config.repo, path):
             return None

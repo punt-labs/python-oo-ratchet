@@ -11,6 +11,7 @@ from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
 from oo_ratchet.core.domain.tallies import Tally, TallyRecord
 
+from .presence import Presence
 from .tallyformats import LedgerFormat, TallyAuditFormat, TallyFormat
 
 logger = logging.getLogger(__name__)
@@ -42,7 +43,7 @@ class JsonTallyStore:
 
     def exists(self) -> bool:
         """Return whether the file is present."""
-        return self._path.exists()
+        return Presence(self._path).exists()
 
     def total(self) -> int:
         """Return the recorded total, 0 when there is no file."""
@@ -57,7 +58,7 @@ class JsonTallyStore:
         logger.info("Wrote suppression baseline %s: %d total", self._path, tally.total)
 
     def _load(self) -> dict[str, object]:
-        if not self._path.exists():
+        if not Presence(self._path).exists():
             return {}
         try:
             text = self._path.read_text()
@@ -98,7 +99,7 @@ class JsonLedger:
         logger.info("Wrote suppression relaxations %s", self._path)
 
     def _load(self) -> Ledger:
-        if not self._path.exists():
+        if not Presence(self._path).exists():
             return Ledger()
         try:
             text = self._path.read_text()

@@ -47,9 +47,11 @@ def _expected(pair: Path, variant: str) -> set[Key]:
 
 def _scan(root: Path) -> set[Key]:
     layers = root.parents[1] / "layers.toml"
-    # Scan a copy outside the checkout: the repository's own pyproject layer
-    # table must not reach the fixtures through the ancestor lookup.
+    # Scan a copy in a repository of its own: the checkout's pyproject layer
+    # table must not reach the fixtures through the ancestor lookup, even when
+    # TMPDIR lies inside the checkout.
     with tempfile.TemporaryDirectory() as scratch:
+        subprocess.run(["git", "init", "-q"], cwd=scratch, check=True)
         copy = Path(scratch) / root.name
         shutil.copytree(root, copy)
         doc = json.loads(design_json(copy, layers if layers.is_file() else None))

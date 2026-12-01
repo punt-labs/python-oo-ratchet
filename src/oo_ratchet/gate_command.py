@@ -12,7 +12,7 @@ from dataclasses import replace
 from typing import Protocol, Self
 
 from oo_ratchet.core.adapters.gatemode import Chosen, GateMode
-from oo_ratchet.core.domain.errors import StateError
+from oo_ratchet.core.domain.errors import BoundaryError, StateError
 from oo_ratchet.core.domain.mode import Mode, ModeError
 
 from .gate_options import Flag, GateOptions, GateSpec, Kind, Needs
@@ -61,7 +61,7 @@ class GateCommand:
         options = GateOptions.parse(self._spec, argv)
         try:
             chosen = self._mode(options)
-        except ModeError as exc:
+        except (ModeError, BoundaryError) as exc:
             sys.stderr.write(f"{self._spec.prog}: error: {exc}\n")
             return 2
         lines, code = self._run(replace(options, advise=chosen.mode.advises))

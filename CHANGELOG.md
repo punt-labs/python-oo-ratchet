@@ -11,6 +11,39 @@
 
 ### Fixed
 
+- On Python 3.14 the gates fail on an unreadable `pyproject.toml`, baseline,
+  audit log or relax ledger instead of reading it as missing. Python 3.14's
+  `Path.exists`, `is_file` and `is_dir` return `False` on a permission error,
+  where 3.13 raised, so `oo-ratchet suppressions` passed on default settings
+  when its config sat behind a permission error. Every gate now asks the file
+  system directly: only a missing path is absent, and any other error fails the
+  run with `Gate state unreadable`. An unreadable telemetry setting still turns
+  capture off and never fails a gate. CI tests Python 3.13 and 3.14. Adopters
+  vox, quarry, lux, z-spec and punt-kit running on Python 3.14 get the
+  fail-closed behavior on upgrade; no baseline or audit format changed.
+- An independent git repository nested inside another project no longer reads
+  that project's policy. The search for the nearest `pyproject.toml` (the
+  `layers` table used by `layers` and `design`, the goal, telemetry and
+  source-selection settings) stops at the first checkout root: a `.git`
+  directory, or a `.git` file of any checkout git does not place in a
+  superproject (`git rev-parse --show-superproject-working-tree` prints
+  nothing), such as a linked worktree or a `--separate-git-dir` repository. A
+  `.git` entry that cannot be classified (a missing, unreadable, empty or
+  non-directory gitdir, a dangling `.git` symlink, a fifo) fails the run with
+  an error naming it, exit 2. Before,
+  the `layers` and `design` search crossed it: a repository with no
+  `pyproject.toml` of its own, checked out inside a configured project, took
+  that project's layer table (`layers` failed and `design` reported every
+  module as `unlayered-module`). The same leak reached the base-commit scan of
+  `design --base-ref`, whose checkout is a linked worktree under `TMPDIR`. A
+  `--namespace` source inside a nested repository is no longer claimed by the
+  `pyproject.toml` of the directory the command runs from. A submodule, as git
+  identifies it, still reads the project above it when it has no
+  `pyproject.toml`; the telemetry and source-selection search, which used to
+  stop at every `.git` file, now reads it too. This reverses the PL-1712 rule
+  that a config above a `.git` file is not adopted. For the adopters vox, quarry,
+  lux, z-spec and punt-kit, a `pyproject.toml` inside their own repository is
+  read as before.
 - A gate that cannot see all of its input now stops with exit 2 and names the
   cause, instead of passing over the part it read (PL-1822). Adopters vox,
   quarry, lux, z-spec and punt-kit see this when their tree has one of these:
@@ -57,6 +90,25 @@
   way the other commands do, and uses it for `SOURCE_DIR` in the guide.
 - The `-dev` twins name `/oo-ratchet-dev:NAME-dev` as their follow-up commands,
   not the production commands.
+- `layers --check` with a base no longer lets a relabel of declared layers drop a
+  baselined edge without `--allow-config-change` (PL-1388). With declared layers,
+  a module present at the base that moves to a layer permitting an import its old
+  layer did not, or that a layer may now import when it could not import the
+  old layer, fails the check as `layer membership changed`; a move that narrows
+  both directions passes, and so a layer split needs the flag. A declared layer
+  new to the table that may import any layer besides itself fails the check
+  too, unless it is a split that imports no more than its source layers. In either layer
+  form, a baselined edge the base config still condemns in the current code, but
+  the current config does not, fails the check, so moving the imported module
+  into the importer's layer is caught too (in the fixed four-ring form this is
+  the one case where a move toward `domain` fails). Four-ring outward moves are
+  now reported as `layer membership changed` instead of `layer policy widened`.
+  `--update --allow-config-change` records the moved modules under a new
+  optional `moved` key of the audit entry, measured before anything is written,
+  and refuses when the merge base of `origin/main` and `HEAD` cannot be
+  resolved. This is a gate that now fails where it passed: adopters
+  vox, quarry, lux, z-spec and punt-kit may see `layers --check` fail on a layer
+  relabel they landed without the flag.
 
 ## [0.8.0] - 2026-11-30
 

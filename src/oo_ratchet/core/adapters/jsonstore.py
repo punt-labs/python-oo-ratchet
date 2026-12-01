@@ -12,6 +12,7 @@ from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
 from .formats import AuditFormat, BaselineFormat
+from .presence import Presence
 
 logger = logging.getLogger(__name__)
 
@@ -33,11 +34,11 @@ class JsonBaselineStore:
 
     def exists(self) -> bool:
         """Return whether the file is present."""
-        return self._path.exists()
+        return Presence(self._path).exists()
 
     def rows(self) -> Rows:
         """Return the recorded rows, ``{}`` when there is no file."""
-        if not self._path.exists():
+        if not Presence(self._path).exists():
             return {}
         try:
             text = self._path.read_text()
@@ -79,6 +80,6 @@ class AuditFile:
 
     def records(self) -> tuple[AuditRecord, ...]:
         """Return every record, oldest first; ``()`` when there is no file."""
-        if not self._path.exists():
+        if not Presence(self._path).exists():
             return ()
         return AuditFormat.decode(self._path.read_text())

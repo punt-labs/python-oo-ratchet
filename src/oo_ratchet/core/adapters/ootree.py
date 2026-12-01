@@ -8,6 +8,8 @@ from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.scores import Measurement, Score
 
+from .presence import Presence
+
 if TYPE_CHECKING:
     from oo_ratchet.oo.tree import Scorer
 
@@ -41,7 +43,7 @@ class OoTree:
 
     def exists(self, path: str) -> bool:
         """Return whether the repo-relative ``path`` is on disk."""
-        return (self._root / path).exists()
+        return Presence(self._root / path).exists()
 
     def key(self, requested: str) -> str:
         """Return the scored-file key any spelling of a path names.

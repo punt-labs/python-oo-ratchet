@@ -17,6 +17,8 @@ from typing import Protocol, Self
 
 from oo_ratchet.core.domain.errors import StateError
 
+from .presence import Presence
+
 logger = logging.getLogger(__name__)
 
 STATE_DIR = ".punt-labs/oo-ratchet"
@@ -113,7 +115,7 @@ class StateMigration:
 
     def legacy_files(self) -> list[StateFile]:
         """Return the state files still at their legacy root path; move nothing."""
-        return [f for f in self._files if f.legacy_path(self._root).is_file()]
+        return [f for f in self._files if Presence(f.legacy_path(self._root)).is_file()]
 
     def run(self) -> None:
         """Refuse a linked state directory; move each legacy file; refuse a clash."""
@@ -122,7 +124,7 @@ class StateMigration:
         if not pending:
             return
         for file in pending:
-            if file.path(self._root).exists():
+            if Presence(file.path(self._root)).exists():
                 msg = (
                     f"state file in two places: {file.legacy} and {file.relative}; "
                     "keep one and remove the other"

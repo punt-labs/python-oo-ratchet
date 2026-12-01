@@ -77,13 +77,15 @@ def test_split_matches_entire_graph_cycles_metrics_and_layers(
     assert a.cycle_members() == b.cycle_members() == {"a.core", "b.core"}
     old, new = score_path(single), score_path(split)
     by_module_old = {
-        before.key_for(Path(str(r["file"]))): {
+        before.key_for(Path.cwd() / str(r["file"])): {
             k: v for k, v in r.items() if k != "file"
         }
         for r in old.results
     }
     by_module_new = {
-        after.key_for(Path(str(r["file"]))): {k: v for k, v in r.items() if k != "file"}
+        after.key_for(Path.cwd() / str(r["file"])): {
+            k: v for k, v in r.items() if k != "file"
+        }
         for r in new.results
     }
     assert by_module_old == by_module_new

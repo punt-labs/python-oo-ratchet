@@ -6,6 +6,8 @@ import tomllib
 from pathlib import Path
 from typing import Self
 
+from oo_ratchet.core.adapters.presence import Presence
+
 
 class PyprojectError(Exception):
     """An existing ``pyproject.toml`` could not be read or parsed.
@@ -42,9 +44,9 @@ class PerFileIgnoresCounter:
         return dict(self._breakdown)
 
     def _parse(self, pyproject_path: Path) -> None:
-        if not pyproject_path.exists():
-            return  # no pyproject.toml legitimately contributes 0
         try:
+            if not Presence(pyproject_path).exists():
+                return  # no pyproject.toml legitimately contributes 0
             text = pyproject_path.read_text()
         except (OSError, UnicodeDecodeError) as exc:
             msg = f"cannot read {pyproject_path}: {exc}"

@@ -11,7 +11,7 @@ import pytest
 from oo_ratchet.core.application.edgeops import EdgeCheck, EdgeUpdate
 from oo_ratchet.core.application.edgeports import EdgePorts
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord, EdgeVerdict
-from oo_ratchet.core.domain.layer_config import LayerConfig
+from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.core.domain.layer_edges import Edge, Violation
 from oo_ratchet.core.domain.verdicts import Failure
 
@@ -46,8 +46,16 @@ class Scan:
     ) -> list[Edge]:
         return []
 
-    def widened_over(self, base: LayerConfig, shared: Iterable[str]) -> list[str]:
+    def widened_over(self, base: LayerConfig) -> list[str]:
         return []
+
+    def relabelled_over(self, base: LayerConfig, shared: Iterable[str]) -> list[str]:
+        return []
+
+    def moved_over(
+        self, base: LayerConfig, shared: Iterable[str]
+    ) -> dict[str, tuple[str | None, str | None]]:
+        return {}
 
 
 @dataclass
@@ -55,6 +63,7 @@ class History:
     refs: dict[str | None, str] = field(default_factory=lambda: {None: BASE})
     books: dict[str, EdgeBook] = field(default_factory=dict)
     exists: bool = False
+    broken_policy: bool = False
 
     def resolve(self, ref: str | None) -> str | None:
         return self.refs.get(ref)
@@ -71,6 +80,8 @@ class History:
     def policy_at(
         self, ref: str, config_path: Path | None, *, strict: bool
     ) -> LayerConfig | None:
+        if self.broken_policy:
+            raise LayerConfigError("layer config is outside the repository")
         return None
 
     def shared_at(self, ref: str, modules: Iterable[str], package: str) -> list[str]:
@@ -85,6 +96,7 @@ class Store:
     held: EdgeBook | None = None
     saves: list[EdgeBook] = field(default_factory=list)
     restored: list[str | None] = field(default_factory=list)
+    stuck: bool = False
 
     @property
     def path(self) -> str:
@@ -104,6 +116,8 @@ class Store:
         return "before"
 
     def restore(self, text: str | None) -> None:
+        if self.stuck:
+            raise PermissionError("read-only")
         self.restored.append(text)
 
 
@@ -111,10 +125,13 @@ class Store:
 class Audit:
     records: list[EdgeRecord] = field(default_factory=list)
     broken: bool = False
+    failure: Exception | None = None
 
     def append(self, record: EdgeRecord) -> None:
         if self.broken:
             raise OSError("disk full")
+        if self.failure is not None:
+            raise self.failure
         self.records.append(record)
 
 
@@ -242,3 +259,54 @@ class TestUpdate:
         with pytest.raises(OSError, match="disk full"):
             self._run(store, Scan((KERNEL,)), audit)
         assert store.restored == ["before"]
+
+    def test_any_audit_failure_puts_the_baseline_back(self) -> None:
+        store, audit = Store(), Audit(failure=RuntimeError("encoder broke"))
+        with pytest.raises(RuntimeError, match="encoder broke"):
+            self._run(store, Scan((KERNEL,)), audit)
+        assert store.restored == ["before"]
+        assert audit.records == []
+
+    def test_a_failed_restore_is_logged_and_the_audit_failure_raised(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        store = Store(stuck=True)
+        audit = Audit(failure=RuntimeError("encoder broke"))
+        with pytest.raises(RuntimeError, match="encoder broke") as raised:
+            self._run(store, Scan((KERNEL,)), audit)
+        assert isinstance(raised.value.__cause__, PermissionError)
+        errors = [r for r in caplog.records if r.levelname == "ERROR"]
+        assert len(errors) == 1
+        assert "layers.json" in errors[0].getMessage()
+        assert "without its audit entry" in errors[0].getMessage()
+
+
+class TestUpdateWithConfigChange:
+    """Moves are measured before anything is written, against a resolvable base."""
+
+    def test_a_failed_base_policy_read_writes_nothing(self) -> None:
+        store, audit = Store(), Audit()
+        update = EdgeUpdate(ports(History(broken_policy=True), store, audit))
+        with pytest.raises(LayerConfigError):
+            update.run(Scan((KERNEL,)), source=None, config_change=True)
+        assert (store.saves, store.restored, audit.records) == ([], [], [])
+
+    def test_an_unresolvable_merge_base_is_refused(self) -> None:
+        store, audit = Store(), Audit()
+        update = EdgeUpdate(ports(History(refs={}), store, audit))
+        result = update.run(Scan((KERNEL,)), source=None, config_change=True)
+        assert [f.kind for f in result.failures] == ["update-base-unresolvable"]
+        assert (store.saves, audit.records) == ([], [])
+
+    def test_without_the_flag_no_base_is_needed(self) -> None:
+        store, audit = Store(), Audit()
+        update = EdgeUpdate(ports(History(refs={}), store, audit))
+        assert update.run(Scan((KERNEL,)), source=None, config_change=False).passed
+        assert audit.records[0].moved == {}
+
+    def test_without_the_flag_the_base_policy_is_still_read(self) -> None:
+        store, audit = Store(), Audit()
+        update = EdgeUpdate(ports(History(broken_policy=True), store, audit))
+        with pytest.raises(LayerConfigError):
+            update.run(Scan((KERNEL,)), source=None, config_change=False)
+        assert (store.saves, audit.records) == ([], [])

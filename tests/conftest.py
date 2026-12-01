@@ -62,6 +62,19 @@ class GitSandbox:
         """
         return self._git(*args)
 
+    def add_submodule(self, origin: GitSandbox, relpath: str) -> Path:
+        """Add ``origin``'s committed tree as a real submodule at ``relpath``."""
+        self._git(
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "-q",
+            str(origin.root),
+            relpath,
+        )
+        return self._root / relpath
+
     def _git(self, *args: str) -> str:
         result = subprocess.run(
             ["git", *args],
@@ -77,6 +90,32 @@ class GitSandbox:
 def git_sandbox(tmp_path: Path) -> GitSandbox:
     """Return a fresh :class:`GitSandbox` rooted at ``tmp_path``."""
     return GitSandbox(tmp_path)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def separate_project(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Make the scratch root its own repository when it lies inside another one.
+
+    A gate reads the policy of the repository that holds its source. A test
+    package under ``tmp_path`` stands for a project of its own; when ``TMPDIR``
+    is inside a checkout (the workspace ``.envrc`` sets ``TMPDIR=$PWD/.tmp``),
+    that checkout would otherwise hold it, and its ``pyproject.toml`` would be
+    the test package's policy. Outside any repository nothing is changed.
+
+    Returns:
+        The scratch root.
+    """
+    base = tmp_path_factory.getbasetemp()
+    inside = subprocess.run(
+        ["git", "rev-parse", "--is-inside-work-tree"],
+        cwd=base,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if inside.stdout.strip() == "true":
+        subprocess.run(["git", "init", "-q"], cwd=base, check=True)
+    return base
 
 
 @pytest.fixture(autouse=True)

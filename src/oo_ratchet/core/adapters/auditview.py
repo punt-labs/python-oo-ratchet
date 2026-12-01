@@ -8,6 +8,8 @@ from typing import Self
 
 from oo_ratchet.core.domain.errors import StateError
 
+from .presence import Presence
+
 
 class AuditView:
     """Render an audit log file for a person.
@@ -26,7 +28,7 @@ class AuditView:
 
     def lines(self) -> list[str]:
         """Return the history, one row per entry, oldest first."""
-        if not self._path.exists():
+        if not Presence(self._path).exists():
             return ["No audit log found"]
         try:
             text = self._path.read_text()

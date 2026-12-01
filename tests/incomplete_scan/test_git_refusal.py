@@ -29,9 +29,16 @@ def test_dubious_ownership_exits_2_with_gits_message(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.chdir(commit(git_sandbox, {"pkg/__init__.py": CLEAN}))
+    root = commit(git_sandbox, {"pkg/__init__.py": CLEAN})
+    monkeypatch.chdir(root)
     # git's own test switch: every repository looks owned by someone else.
     monkeypatch.setenv("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
+    # A CI runner's global config trusts every directory (actions/checkout
+    # sets safe.directory '*'), which would hide the refusal.
+    empty = root.parent / "empty-gitconfig"
+    empty.write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     code, out = run(capsys, *argv)
     assert code == 2, out
     assert "incomplete scan: git refused the repository" in out

@@ -241,6 +241,7 @@ manual action; do those, then rerun it with `--resume-from verify`.
 @.punt-labs/punt/CLAUDE.md
 @.punt-labs/quarry/CLAUDE.md
 @.punt-labs/vox/CLAUDE.md
+@.punt-labs/z-spec/CLAUDE.md
 
 <!-- OPENWIKI:START -->
 
@@ -249,4 +250,3 @@ manual action; do those, then rerun it with `--resume-from verify`.
 @AGENTS.md
 
 <!-- OPENWIKI:END -->
-@.punt-labs/z-spec/CLAUDE.md

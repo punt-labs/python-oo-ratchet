@@ -11,7 +11,11 @@ dist/
 .punt-labs/vox/vox.local.md
 .punt-labs/vox/ephemeral/
 .punt-labs/vox/call/
+.punt-labs/quarry/captures/
 .punt-labs/local/
+.punt-labs/**/local
+.punt-labs/**/local/**
+.punt-labs/**/*.local
 .punt-labs/**/*.local.*
 CLAUDE.local.md
 .claude/settings.local.json

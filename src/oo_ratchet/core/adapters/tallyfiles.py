@@ -11,6 +11,7 @@ from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
 from oo_ratchet.core.domain.tallies import Tally, TallyRecord
 
+from .atomicfile import AtomicFile
 from .presence import Presence
 from .tallyformats import LedgerFormat, TallyAuditFormat, TallyFormat
 
@@ -52,34 +53,40 @@ class JsonTallyStore:
     def save(self, tally: Tally) -> None:
         """Replace the file with ``tally``'s counts."""
         text = TallyFormat.encode(tally, _now("%Y-%m-%dT%H:%M:%SZ"))
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(text)
+        AtomicFile.write(self._path, text)
         self._entries = TallyFormat.decode(text, str(self._path))
         logger.info("Wrote suppression baseline %s: %d total", self._path, tally.total)
 
     def checkpoint(self) -> str | None:
         """Return the file's text, ``None`` when there is no file."""
-        if not Presence(self._path).exists():
-            return None
-        return self._path.read_text()
+        return self._text()
 
     def restore(self, checkpoint: object, /) -> None:
         """Write back the text ``checkpoint`` holds, or remove the file."""
         if checkpoint is None:
             self._path.unlink(missing_ok=True)
         else:
-            self._path.write_text(str(checkpoint))
+            AtomicFile.write(self._path, str(checkpoint))
         self._entries = self._load()
 
     def _load(self) -> dict[str, object]:
-        if not Presence(self._path).exists():
+        text = self._text()
+        if text is None:
             return {}
+        return TallyFormat.decode(text, str(self._path))
+
+    def _text(self) -> str | None:
+        """Return the file's text, ``None`` when absent.
+
+        A file that cannot be checked, read or decoded raises ``StateError``.
+        """
+        if not Presence(self._path).exists():
+            return None
         try:
-            text = self._path.read_text()
+            return self._path.read_text()
         except (OSError, UnicodeDecodeError) as exc:
             msg = f"unreadable suppression baseline file {self._path}: {exc}"
             raise StateError(msg) from exc
-        return TallyFormat.decode(text, str(self._path))
 
 
 class JsonLedger:

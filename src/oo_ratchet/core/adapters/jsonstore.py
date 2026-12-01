@@ -11,6 +11,7 @@ from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
+from .atomicfile import AtomicFile
 from .formats import AuditFormat, BaselineFormat
 from .presence import Presence
 
@@ -38,32 +39,39 @@ class JsonBaselineStore:
 
     def rows(self) -> Rows:
         """Return the recorded rows, ``{}`` when there is no file."""
-        if not Presence(self._path).exists():
+        text = self._text()
+        if text is None:
             return {}
-        try:
-            text = self._path.read_text()
-        except (OSError, UnicodeDecodeError) as exc:
-            raise StateError(f"unreadable baseline file {self._path}: {exc}") from exc
         return BaselineFormat.decode(text, str(self._path))
 
     def save(self, rows: Rows) -> None:
-        """Replace the file, sorted by path."""
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(BaselineFormat.encode(rows))
+        """Replace the file whole, sorted by path; a failed save leaves it as it was."""
+        AtomicFile.write(self._path, BaselineFormat.encode(rows))
         logger.info("Wrote baseline %s: %d files", self._path, len(rows))
 
     def checkpoint(self) -> str | None:
         """Return the file's text, ``None`` when there is no file."""
-        if not Presence(self._path).exists():
-            return None
-        return self._path.read_text()
+        return self._text()
 
     def restore(self, checkpoint: object, /) -> None:
         """Write back the text ``checkpoint`` holds, or remove the file."""
         if checkpoint is None:
             self._path.unlink(missing_ok=True)
         else:
-            self._path.write_text(str(checkpoint))
+            AtomicFile.write(self._path, str(checkpoint))
+
+    def _text(self) -> str | None:
+        """Return the file's text, ``None`` when it is absent.
+
+        A file the system will not answer for, or cannot read or decode, is
+        unreadable state (``StateError``).
+        """
+        if not Presence(self._path).exists():
+            return None
+        try:
+            return self._path.read_text()
+        except (OSError, UnicodeDecodeError) as exc:
+            raise StateError(f"unreadable baseline file {self._path}: {exc}") from exc
 
 
 class AuditFile:

@@ -48,8 +48,8 @@ class EdgeFormat:
 class EdgeAuditFormat:
     """One compact JSON object per line."""
 
-    @staticmethod
-    def encode(record: EdgeRecord, stamp: str) -> bytes:
+    @classmethod
+    def encode(cls, record: EdgeRecord, stamp: str) -> bytes:
         """Return the line for ``record``, stamped ``stamp``, newline-terminated."""
         entry: dict[str, object] = {
             "ts": stamp,
@@ -60,9 +60,18 @@ class EdgeAuditFormat:
             "verdict": record.verdict,
             "added": sorted(str(e) for e in record.added),
             "removed": sorted(str(e) for e in record.removed),
+            **cls._optional(record),
         }
+        return (json.dumps(entry, separators=(",", ":")) + "\n").encode()
+
+    @staticmethod
+    def _optional(record: EdgeRecord) -> dict[str, object]:
+        """Return the keys written only when they carry something."""
+        entry: dict[str, object] = {}
         if record.config_change:
             entry["config_change"] = True
         if record.retired:
             entry["retired"] = sorted(str(e) for e in record.retired)
-        return (json.dumps(entry, separators=(",", ":")) + "\n").encode()
+        if record.moved:
+            entry["moved"] = dict(sorted(record.moved.items()))
+        return entry

@@ -61,8 +61,18 @@ class Survey(Protocol):
         """Return the sorted edges the package would violate under ``config``."""
         ...
 
-    def widened_over(self, base: LayerConfig, shared: Iterable[str]) -> list[str]:
-        """Return how the scan's layer config allows more than ``base``'s."""
+    def widened_over(self, base: LayerConfig) -> list[str]:
+        """Return each layer whose permitted imports grew over ``base``'s."""
+        ...
+
+    def relabelled_over(self, base: LayerConfig, shared: Iterable[str]) -> list[str]:
+        """Return each ``shared`` module whose layer change loosens ``base``'s."""
+        ...
+
+    def moved_over(
+        self, base: LayerConfig, shared: Iterable[str]
+    ) -> dict[str, tuple[str | None, str | None]]:
+        """Map each ``shared`` module whose layer differs under ``base`` to both."""
         ...
 
 

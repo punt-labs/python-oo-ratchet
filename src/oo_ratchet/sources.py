@@ -5,8 +5,11 @@ from __future__ import annotations
 import keyword
 import os.path
 import tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+
+from .core.domain.errors import IncompleteScanError
 
 
 @dataclass(frozen=True)
@@ -67,16 +70,33 @@ class Sources:
 
     @staticmethod
     def files(target: Path | Sources) -> list[Path]:
-        """Enumerate each Python file once, retaining legacy discovery rules."""
+        """Enumerate each Python file once, retaining legacy discovery rules.
+
+        A directory that cannot be listed raises ``IncompleteScanError``: a
+        scan that silently skips part of the package would pass unmeasured code.
+        """
         files: set[Path] = set()
         for root in Sources.portions(target):
             if root.is_file():
                 files.add(root)
             elif root.is_dir():
-                files.update(
-                    p for p in root.rglob("*.py") if not p.name.startswith(".")
-                )
+                files.update(Sources._modules_under(root))
         return sorted(files)
+
+    @staticmethod
+    def _modules_under(root: Path) -> Iterator[Path]:
+        """Yield every non-hidden ``*.py`` file below ``root``, failing closed."""
+        for directory, _, names in root.walk(on_error=Sources._unreadable):
+            yield from (
+                directory / name
+                for name in names
+                if name.endswith(".py") and not name.startswith(".")
+            )
+
+    @staticmethod
+    def _unreadable(exc: OSError) -> None:
+        msg = f"cannot read {exc.filename}: {exc.strerror or exc}"
+        raise IncompleteScanError(msg) from exc
 
     @classmethod
     def select(cls, roots: list[str], namespace: str | None) -> Path | Sources:

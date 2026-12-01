@@ -9,3 +9,12 @@ class StateError(Exception):
 
 class GitError(StateError):
     """A git command a gate depends on failed; a failed diff is never "no changes"."""
+
+
+class IncompleteScanError(Exception):
+    """A gate could not read all of its input; the run stops with exit 2.
+
+    It is deliberately neither an ``OSError`` nor a ``StateError``: no gate's
+    handler for an unreadable file may turn it into a scored error row or a
+    plain FAIL, so it reaches the dispatcher, which names the cause.
+    """

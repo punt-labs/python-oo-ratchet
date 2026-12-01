@@ -14,16 +14,21 @@
 - An independent git repository nested inside another project no longer reads
   that project's policy. The search for the nearest `pyproject.toml` (the
   `layers` table used by `layers` and `design`, the goal, telemetry and
-  source-selection settings) stops at the first directory that holds a `.git`
-  directory, or a `.git` file of a linked worktree (`git worktree add`). Before,
+  source-selection settings) stops at the first checkout root: a `.git`
+  directory, or a `.git` file of any checkout git does not place in a
+  superproject (`git rev-parse --show-superproject-working-tree` prints
+  nothing), such as a linked worktree or a `--separate-git-dir` repository. A
+  `.git` entry that cannot be classified (a missing, unreadable, empty or
+  non-directory gitdir, a dangling `.git` symlink, a fifo) fails the run with
+  an error naming it, exit 2. Before,
   the `layers` and `design` search crossed it: a repository with no
   `pyproject.toml` of its own, checked out inside a configured project, took
   that project's layer table (`layers` failed and `design` reported every
   module as `unlayered-module`). The same leak reached the base-commit scan of
   `design --base-ref`, whose checkout is a linked worktree under `TMPDIR`. A
   `--namespace` source inside a nested repository is no longer claimed by the
-  `pyproject.toml` of the directory the command runs from. A submodule, marked
-  by any other `.git` file, still reads the project above it when it has no
+  `pyproject.toml` of the directory the command runs from. A submodule, as git
+  identifies it, still reads the project above it when it has no
   `pyproject.toml`; the telemetry and source-selection search, which used to
   stop at every `.git` file, now reads it too. This reverses the PL-1712 rule
   that a config above a `.git` file is not adopted. For the adopters vox, quarry,

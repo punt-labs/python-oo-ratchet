@@ -144,15 +144,26 @@ Writes (`--update`, `--relax`, `--rebaseline`) are never softened.
 
 The `mode` is read from the pyproject the gate reads its own settings from:
 the repository root's for `oo`, `coupling` and `suppressions`, and the nearest
-one above the source for `layers`. That search stops at the root of an
-independent git repository (a directory holding a `.git` directory) and at the
-root of a linked worktree (`git worktree add`, whose `.git` file names a gitdir
-holding `commondir`): a repository nested inside another project never reads
-that project's policy. A submodule (any other `.git` file) is no boundary: it
-belongs to the project above it and reads that project's `pyproject.toml` when
-it has none of its own. This reverses the PL-1712 rule that a config above a
-`.git` file is not adopted. The goal, telemetry and source-selection settings
-are found the same way. In `layers`, a scalar `mode` is the setting;
+one above the source for `layers`. That search stops at every checkout root,
+so a repository nested inside another project never reads that project's
+policy:
+
+- A `.git` directory is a root.
+- A `.git` file is a root unless git places the checkout in a superproject
+  (`git rev-parse --show-superproject-working-tree` prints a path). A linked
+  worktree (`git worktree add`) and a `--separate-git-dir` repository are
+  roots.
+- A submodule, the one case git places in a superproject, is no root. It
+  belongs to the project above it and reads that project's `pyproject.toml`
+  when it has none of its own. This reverses the PL-1712 rule that a config
+  above a `.git` file is not adopted.
+- A `.git` entry that cannot be classified fails the run with an error naming
+  it (exit 2). That covers a `.git` file whose gitdir is missing, unreadable,
+  empty or not a directory, a `.git` symlink to a missing target, a `.git`
+  that is a fifo or other special file, and git failing to answer.
+
+The goal, telemetry and source-selection settings are found the same way;
+telemetry turns capture off instead of failing. In `layers`, a scalar `mode` is the setting;
 a table named `mode` is a layer called `mode`.
 
 The mode that binds a `--check` is the stricter of the working tree's and the

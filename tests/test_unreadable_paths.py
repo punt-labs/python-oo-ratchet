@@ -56,17 +56,16 @@ def deny(monkeypatch: pytest.MonkeyPatch) -> Iterator[Deny]:
     denied: set[str] = set()
     real_stat, real_lstat = os.stat, os.lstat
 
-    def refused(path: int | str | os.PathLike[str]) -> bool:
-        return not isinstance(path, int) and os.fspath(path) in denied
-
     def stat(path: int | str | os.PathLike[str], **kwargs: Any) -> os.stat_result:
-        if refused(path):
-            raise PermissionError(errno.EACCES, "Permission denied", os.fspath(path))
+        name = path if isinstance(path, int) else os.fspath(path)
+        if name in denied:
+            raise PermissionError(errno.EACCES, "Permission denied", name)
         return real_stat(path, **kwargs)
 
-    def lstat(path: int | str | os.PathLike[str], **kwargs: Any) -> os.stat_result:
-        if refused(path):
-            raise PermissionError(errno.EACCES, "Permission denied", os.fspath(path))
+    def lstat(path: str | os.PathLike[str], **kwargs: Any) -> os.stat_result:
+        name = os.fspath(path)
+        if name in denied:
+            raise PermissionError(errno.EACCES, "Permission denied", name)
         return real_lstat(path, **kwargs)
 
     def add(path: Path) -> Path:

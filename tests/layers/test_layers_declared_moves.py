@@ -82,9 +82,10 @@ class TestRelabelThatDropsAnEdge:
         assert '"app.kernel"' not in repo.baseline.read_text()
         code, out = repo.run("--check")
         assert code == 1, out
+        assert "FAIL: layer membership changed" in out
         assert (
-            "module 'app.kernel' moved from layer 'kernel' to 'service', "
-            "which may import service"
+            "module 'app.kernel' changed layer from 'kernel' to 'service'; "
+            "it may now import service"
         ) in out
         assert f"baselined edge {KERNEL_VIOLATION} no longer violates" in out
         assert "--allow-config-change" in out
@@ -114,13 +115,21 @@ class TestRelabelOfTheTarget:
         assert repo.run("--update")[0] == 0
         code, out = repo.run("--check")
         assert code == 1, out
-        assert KERNEL_VIOLATION in out
+        assert (
+            f"baselined edge {KERNEL_VIOLATION} no longer violates "
+            "under the current layers"
+        ) in out
 
 
-class TestStricterMove:
-    """A move to a layer that may import a subset of the old layer's imports."""
+class TestMoreImporters:
+    """A move that lets more layers import the module is a policy change.
 
-    def test_check_passes_without_the_flag(self, repo: LayersRepo) -> None:
+    ``helpers`` moves from ``service`` to ``kernel``: it may import less, but
+    ``kernel`` may now import it, so a later ``kernel -> helpers`` import would
+    never violate.
+    """
+
+    def test_check_fails_without_the_flag(self, repo: LayersRepo) -> None:
         repo.edit("kernel", "")
         _adopted_clean(repo)
         repo.write(
@@ -131,8 +140,37 @@ class TestStricterMove:
             ),
         )
         code, out = repo.run("--check")
+        assert code == 1, out
+        assert (
+            "module 'app.helpers' changed layer from 'service' to 'kernel'; "
+            "layers that may now import it: kernel"
+        ) in out
+        assert repo.run("--check", "--allow-config-change")[0] == 0
+
+
+class TestStricterMove:
+    """A move to a layer that may import less and be imported by fewer passes."""
+
+    def test_check_passes_without_the_flag(self, repo: LayersRepo) -> None:
+        mutual = UTIL.replace(
+            'imports = ["kernel", "service"]', 'imports = ["service"]'
+        )
+        repo.edit("kernel", "")
+        repo.edit("paths", "")
+        repo.edit("helpers", "")
+        repo.edit("util", "")
+        repo.write("pyproject.toml", UTIL)
+        repo.adopt()
+        repo.commit_as_origin_main()
+        repo.write(
+            "pyproject.toml",
+            mutual.replace('["service", "helpers"]', '["service"]').replace(
+                'prefixes = ["util"]', 'prefixes = ["util", "helpers"]'
+            ),
+        )
+        code, out = repo.run("--check")
         assert code == 0, out
-        assert "moved" not in out
+        assert "changed layer" not in out
 
 
 class TestPermissiveMove:
@@ -148,10 +186,101 @@ class TestPermissiveMove:
         code, out = repo.run("--check")
         assert code == 1, out
         assert (
-            "module 'app.helpers' moved from layer 'service' to 'cli', "
-            "which may import cli"
+            "module 'app.helpers' changed layer from 'service' to 'cli'; "
+            "it may now import cli"
         ) in out
         assert repo.run("--check", "--allow-config-change")[0] == 0
+
+
+class TestLayerSplit:
+    """A split into a new layer with the same imports is a membership change."""
+
+    def test_check_names_the_membership_change_not_a_widening(
+        self, repo: LayersRepo
+    ) -> None:
+        repo.edit("kernel", "")
+        _adopted_clean(repo)
+        repo.write(
+            "pyproject.toml",
+            BASE + '\n[tool.oo-ratchet.layers.service_core]\nprefixes = ["helpers"]\n'
+            'imports = ["kernel"]\n',
+        )
+        code, out = repo.run("--check")
+        assert code == 1, out
+        assert "widened" not in out
+        assert "FAIL: layer membership changed" in out
+        assert (
+            "module 'app.helpers' changed layer from 'service' to 'service_core'"
+        ) in out
+
+
+class TestUpdateBase:
+    """``--update --allow-config-change`` records moves against the merge base."""
+
+    def test_unresolvable_base_is_refused_and_writes_nothing(
+        self, repo: LayersRepo
+    ) -> None:
+        repo.edit("kernel", "")
+        repo.commit()
+        code, out = repo.run("--update", "--allow-config-change")
+        assert code == 1, out
+        assert "merge base" in out
+        assert not repo.baseline.exists()
+
+
+FOUR_RING = """\
+[tool.oo-ratchet.layers]
+entry = ["app.cli"]
+adapters = ["app.service", "app.helpers"]
+application = ["app.kernel"]
+domain = ["app.paths"]
+"""
+
+
+class TestFourRingTargetMovedInward:
+    """In the fixed form, moving the imported module inward can drop an edge."""
+
+    def test_check_fails_without_the_flag(self, repo: LayersRepo) -> None:
+        repo.edit("paths", "")
+        repo.edit("helpers", "")
+        repo.write("pyproject.toml", FOUR_RING)
+        repo.adopt()
+        repo.commit_as_origin_main()
+        assert '"app.kernel"' in repo.baseline.read_text()
+        repo.write(
+            "pyproject.toml",
+            FOUR_RING.replace(
+                '["app.service", "app.helpers"]', '["app.helpers"]'
+            ).replace('["app.kernel"]', '["app.kernel", "app.service"]'),
+        )
+        assert repo.run("--update")[0] == 0
+        code, out = repo.run("--check")
+        assert code == 1, out
+        assert (
+            f"baselined edge {KERNEL_VIOLATION} no longer violates "
+            "under the current layers"
+        ) in out
+        assert "changed layer" not in out
+        assert repo.run("--check", "--allow-config-change")[0] == 0
+
+
+UTIL = """\
+[tool.oo-ratchet.layers.kernel]
+prefixes = ["kernel", "paths"]
+imports = []
+
+[tool.oo-ratchet.layers.service]
+prefixes = ["service", "helpers"]
+imports = ["kernel", "util"]
+
+[tool.oo-ratchet.layers.util]
+prefixes = ["util"]
+imports = ["kernel", "service"]
+
+[tool.oo-ratchet.layers.cli]
+prefixes = ["cli"]
+imports = ["kernel", "service"]
+"""
 
 
 def _adopted_clean(repo: LayersRepo) -> None:

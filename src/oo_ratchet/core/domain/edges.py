@@ -73,6 +73,7 @@ class EdgeReview:
     widened: tuple[str, ...] = ()
     accepted: frozenset[Edge] = frozenset()
     problems: tuple[str, ...] = ()
+    relabelled: tuple[str, ...] = ()
 
     @property
     def violating(self) -> int:
@@ -89,6 +90,7 @@ class EdgeReview:
             ("baseline-grown", self._rows(self._grown())),
             ("under-base", self._rows(e for e in self.under_base if e not in new)),
             ("policy-widened", self.widened),
+            ("layer-moved", self.relabelled),
             ("not-covered", self.problems),
         )
         return tuple(Failure(kind, rows) for kind, rows in sections if rows)

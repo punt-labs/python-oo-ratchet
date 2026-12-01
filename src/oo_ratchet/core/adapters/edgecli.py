@@ -35,6 +35,11 @@ class EdgeCli:
             "the base has a layers baseline but the tree has none; "
             "restore it or run --update"
         ),
+        "update-base-unresolvable": (
+            "--update --allow-config-change records the modules whose layer "
+            "changed since the merge base of origin/main and HEAD, and that "
+            "merge base is unresolvable; fetch origin/main"
+        ),
         "ci-write": (
             "refusing to write layers baseline under GITHUB_ACTIONS "
             "without --allow-ci-write"
@@ -49,6 +54,9 @@ class EdgeCli:
         ),
         "policy-widened": (
             "layer policy widened (land it alone, --allow-config-change):"
+        ),
+        "layer-moved": (
+            "layer membership changed (land it alone, --allow-config-change):"
         ),
         "not-covered": "the layer contract does not cover the package:",
         "refuse-problems": "refusing to baseline a package the layers do not cover:",

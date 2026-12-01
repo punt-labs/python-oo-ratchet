@@ -82,10 +82,9 @@ class EdgeCheck(EdgeOperation):
         allow_config_change: bool,
     ) -> EdgeVerdict:
         accepted = scan.io_edges if allow_config_change else frozenset()
-        under_base: tuple[Edge, ...] = ()
-        widened: tuple[str, ...] = ()
-        if compare:
-            under_base, widened = self._against(scan, base, base_edges, accepted)
+        under_base, widened, relabelled = (
+            self._against(scan, base, base_edges, accepted) if compare else ((), (), ())
+        )
         review = EdgeReview(
             scan.violations,
             self._ports.store.book().scoped(scan.package),
@@ -96,6 +95,7 @@ class EdgeCheck(EdgeOperation):
             () if allow_config_change else widened,
             accepted,
             scan.problems,
+            () if allow_config_change else relabelled,
         )
         return EdgeVerdict(
             Verdict(failures=review.failures()),
@@ -110,8 +110,9 @@ class EdgeCheck(EdgeOperation):
         base: str,
         base_edges: frozenset[Edge] | None,
         accepted: frozenset[Edge],
-    ) -> tuple[tuple[Edge, ...], tuple[str, ...]]:
-        """Return the edges only the base config condemns, and how policy widened.
+    ) -> tuple[tuple[Edge, ...], tuple[str, ...], tuple[str, ...]]:
+        """Return the edges only the base config condemns, how the policy
+        widened, and the modules whose layer change loosens it.
 
         A baselined edge the base config still condemns in this code, but the
         current config does not, was dropped by the policy, not by a code fix:
@@ -123,7 +124,7 @@ class EdgeCheck(EdgeOperation):
             base, scan.config_path, strict=base_edges is not None
         )
         if config is None:
-            return (), ()
+            return (), (), ()
         shared = history.shared_at(base, scan.modules, scan.package)
         held = frozenset(
             () if base_edges is None else scan.held_edges(config, shared, accepted)
@@ -131,13 +132,14 @@ class EdgeCheck(EdgeOperation):
         known = base_edges or frozenset()
         dropped = sorted((held & known) - scan.edges)
         widened = (
-            *scan.widened_over(config, shared),
+            *scan.widened_over(config),
             *(
                 f"baselined edge {e} no longer violates under the current layers"
                 for e in dropped
             ),
         )
-        return tuple(sorted(held - known)), widened
+        relabelled = tuple(scan.relabelled_over(config, shared))
+        return tuple(sorted(held - known)), widened, relabelled
 
 
 class EdgeUpdate(EdgeOperation):
@@ -152,14 +154,20 @@ class EdgeUpdate(EdgeOperation):
     ) -> EdgeVerdict:
         """Write the baseline and the audit entry, or refuse and write nothing.
 
-        ``config_change`` lets the update add domain-purity edges, and only those.
-        If the audit entry cannot be written the previous baseline is put back.
+        ``config_change`` lets the update add domain-purity edges, and only those,
+        and records the modules whose layer changed since the merge base. That
+        is measured before anything is written; an unresolvable merge base
+        refuses the update. If the audit entry cannot be written the previous
+        baseline is put back.
         """
         store = self._ports.store
         permitted = scan.io_edges if config_change else frozenset()
         refusal = self._refusal(scan, permitted)
         if refusal is not None:
             return refusal
+        moved = self._moved(scan) if config_change else {}
+        if moved is None:
+            return self._refused("update-base-unresolvable")
         book = store.book()
         current = scan.edges
         recorded = book.scoped(scan.package)
@@ -177,7 +185,7 @@ class EdgeUpdate(EdgeOperation):
             source,
             config_change,
             retired,
-            self._moved(scan) if config_change else {},
+            moved,
         )
         try:
             self._ports.audit.append(record)
@@ -201,16 +209,18 @@ class EdgeUpdate(EdgeOperation):
                 return EdgeVerdict(verdict, purity=scan.io_edges)
         return None
 
-    def _moved(self, scan: Survey) -> dict[str, tuple[str | None, str | None]]:
-        """Return the modules whose layer changed since the merge base of main."""
+    def _moved(self, scan: Survey) -> dict[str, tuple[str | None, str | None]] | None:
+        """Return the modules whose layer changed since the merge base of main.
+
+        Nothing moved when the base has no layer config; ``None`` when the
+        merge base cannot be resolved, so the moves cannot be measured.
+        """
         history = self._ports.history
         base = history.resolve(None)
-        config = (
-            None
-            if base is None
-            else history.policy_at(base, scan.config_path, strict=False)
-        )
-        if base is None or config is None:
+        if base is None:
+            return None
+        config = history.policy_at(base, scan.config_path, strict=False)
+        if config is None:
             return {}
         shared = history.shared_at(base, scan.modules, scan.package)
         return scan.moved_over(config, shared)

@@ -785,19 +785,26 @@ class TestRenameCarry:
 class TestCompleteness:
     """Whole-tree completeness enumerates from the scorer's own file set."""
 
-    def test_missing_file_flagged_hidden_and_broken_excluded(
-        self, fx: GitFixture
-    ) -> None:
+    def test_missing_file_flagged_hidden_excluded(self, fx: GitFixture) -> None:
         fx.write("sub/good.py", GOOD)
         fx.write("sub/.hidden.py", WORSE)
-        fx.write("sub/broken.py", BROKEN)
         fx.write_baseline({})
         outcome = fx.ratchet().audit_completeness(fx.scorer())
         assert outcome.exit_code == 1
         joined = "\n".join(outcome.lines)
         assert "sub/good.py" in joined
         assert ".hidden.py" not in joined
-        assert "broken.py" not in joined
+
+    def test_unparseable_file_makes_the_audit_incomplete(self, fx: GitFixture) -> None:
+        # The audit cannot tell whether an unparseable module is baselined, so
+        # it stops instead of reporting the rest complete.
+        fx.write("sub/good.py", GOOD)
+        fx.write("sub/broken.py", BROKEN)
+        fx.snapshot("sub")
+        with pytest.raises(
+            IncompleteScanError, match=r"sub/broken\.py could not be parsed"
+        ):
+            fx.ratchet().audit_completeness(fx.scorer())
 
     def test_complete_baseline_passes(self, fx: GitFixture) -> None:
         fx.write("sub/good.py", GOOD)

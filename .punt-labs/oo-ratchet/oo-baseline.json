@@ -67,10 +67,10 @@
   },
   "src/oo_ratchet/core/adapters/atomicfile.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.09,
+    "avg_params": 1.46,
     "max_complexity": 5.0,
-    "avg_complexity": 2.27,
-    "module_size": 92.0,
+    "avg_complexity": 2.46,
+    "module_size": 128.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -147,10 +147,10 @@
   },
   "src/oo_ratchet/core/adapters/edgefiles.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.8,
-    "max_complexity": 3.0,
-    "avg_complexity": 1.5,
-    "module_size": 65.0,
+    "avg_params": 0.56,
+    "max_complexity": 2.0,
+    "avg_complexity": 1.22,
+    "module_size": 52.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -957,10 +957,10 @@
   },
   "src/oo_ratchet/core/application/rowchanges.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.0,
+    "avg_params": 1.33,
     "max_complexity": 7.0,
-    "avg_complexity": 3.2,
-    "module_size": 39.0,
+    "avg_complexity": 3.5,
+    "module_size": 46.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

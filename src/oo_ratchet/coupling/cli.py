@@ -173,13 +173,15 @@ class CouplingRun:
 
     def _view(self, scorer: CouplingScorer) -> Report:
         report = CouplingReport(scorer)
-        code = 1 if scorer.fail_count > 0 else 0
+        # A module that did not parse leaves the scan incomplete: exit 2, never
+        # a PASS over the modules that happened to parse.
+        code = 2 if scorer.parse_errors else int(scorer.fail_count > 0)
         if self._opts.json:
             return [report.to_json()], code
         lines = [*report.render_table(), *report.render_packages()]
         if self._opts.threshold:
             lines.extend(report.render_per_file())
-        return lines, code
+        return [*lines, *report.render_errors()], code
 
 
 def main(argv: list[str] | None = None) -> int:

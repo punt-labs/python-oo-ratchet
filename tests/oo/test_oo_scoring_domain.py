@@ -89,8 +89,9 @@ class TestCharacterization:
         monkeypatch.chdir(tmp_path)
         code = dispatch(["oo", "pkg"])
         out = capsys.readouterr().out
-        assert code == 1
+        assert code == 2  # pkg/broken.py does not parse: the scan is incomplete
         assert "Metric" in out
+        assert "ERROR: pkg/broken.py could not be parsed" in out
 
 
 def _imports(path: Path) -> set[str]:

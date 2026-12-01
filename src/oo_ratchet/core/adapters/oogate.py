@@ -192,13 +192,14 @@ class OoGate:
         return [f"PASS: baseline complete for {len(scorer.files)} scored files"], 0
 
     def _view(self, scorer: Scorer) -> Report:
-        code = 1 if scorer.fail_count > 0 or scorer.parse_errors else 0
+        # A module that did not parse leaves the scan incomplete: exit 2.
+        code = 2 if scorer.parse_errors else int(scorer.fail_count > 0)
         if self._req.json:
             return [scorer.to_json()], code
         lines = list(scorer.render_table())
         if self._req.threshold:
             lines.extend(scorer.render_per_file())
-        return lines, code
+        return [*lines, *scorer.render_errors()], code
 
 
 type _Write = Callable[[Ports], Report]

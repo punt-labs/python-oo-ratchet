@@ -73,9 +73,8 @@ class TallyUpdate(TallyOperation):
             return TallyVerdict(
                 Verdict.refused(Failure("raise-refused")), totals=review
             )
-        store.save(tally)
         record = TallyRecord("update", tally.total, tally.by_category)
-        self._ports.audit.append(record)
+        AuditedWrite(store, self._ports.audit).save(tally, record)
         return self._written(store.path, record)
 
 
@@ -108,7 +107,6 @@ class TallyRelax(TallyOperation):
         if current <= baseline:
             return self._refused("nothing-to-relax", file)
         ledger = self._ports.ledger
-        ledger.add(file, current, justify)
         record = TallyRecord(
             "relaxed",
             file=file,
@@ -117,7 +115,9 @@ class TallyRelax(TallyOperation):
             reason=justify,
             commit=history.head(),
         )
-        self._ports.audit.append(record)
+        AuditedWrite(ledger, self._ports.audit).save(
+            ledger.with_ceiling(file, current, justify), record
+        )
         return self._written(ledger.path, record)
 
 

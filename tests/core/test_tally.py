@@ -90,9 +90,19 @@ class FakeLedger:
         return self.held
 
     def add(self, file: str, ceiling: int, justify: str) -> None:
-        self.held = Ledger(
-            {**self.held.entries, file: Ceiling(file, ceiling, justify, "t")}
-        )
+        self.held = self.with_ceiling(file, ceiling, justify)
+
+    def with_ceiling(self, file: str, ceiling: int, justify: str) -> Ledger:
+        return Ledger({**self.held.entries, file: Ceiling(file, ceiling, justify, "t")})
+
+    def save(self, ledger: Ledger) -> None:
+        self.held = ledger
+
+    def checkpoint(self) -> object:
+        return self.held
+
+    def restore(self, checkpoint: object, /) -> None:
+        self.held = checkpoint  # type: ignore[assignment]
 
 
 @dataclass

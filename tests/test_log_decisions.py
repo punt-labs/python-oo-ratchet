@@ -129,7 +129,47 @@ def test_regression_refusal_is_an_info_line_with_a_subject_count(
     assert "Operation refused: suppression-increase (0 subjects)" in record
 
 
+_BREAK_THE_SCORER = """\
+import oo_ratchet.oo.cli
+
+
+def _broken(*_args, **_kwargs):
+    raise RuntimeError("injected scorer fault")
+
+
+oo_ratchet.oo.cli.Scorer = _broken
+"""
+
+
 def test_unexpected_failure_logs_an_error_with_the_traceback(
+    private_home: Path,
+    repo: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    # A fault the gate does not expect: the scorer itself raises. The child
+    # process imports this ``sitecustomize`` before it runs the gate.
+    (tmp_path / "sitecustomize.py").write_text(_BREAK_THE_SCORER)
+    path = os.pathsep.join([str(tmp_path), os.environ.get("PYTHONPATH", "")])
+
+    result = _run(
+        private_home,
+        repo.root,
+        "oo",
+        "pkg",
+        "--update",
+        monkeypatch=monkeypatch,
+        PYTHONPATH=path,
+    )
+
+    assert result.returncode != 0
+    text = _log(private_home)
+    assert "[ERROR]" in text
+    assert "RuntimeError" in text
+    assert "injected scorer fault" in text
+
+
+def test_an_unwritable_state_file_is_a_controlled_failure(
     private_home: Path, repo: GitSandbox, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     if os.geteuid() == 0:
@@ -143,10 +183,10 @@ def test_unexpected_failure_logs_an_error_with_the_traceback(
     finally:
         repo.root.chmod(0o755)
 
-    assert result.returncode != 0
-    text = _log(private_home)
-    assert "[ERROR]" in text
-    assert "PermissionError" in text
+    assert result.returncode == 1
+    assert "cannot write" in result.stdout
+    assert "Traceback" not in result.stderr
+    assert _records(private_home, "Gate state unreadable")
 
 
 def test_a_blessed_baseline_logs_what_was_written_not_why(

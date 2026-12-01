@@ -12,7 +12,6 @@ from oo_ratchet.core.domain.scores import Rows
 
 from .atomicfile import AtomicFile
 from .formats import AuditFormat, BaselineFormat
-from .presence import Presence
 
 logger = logging.getLogger(__name__)
 
@@ -61,32 +60,33 @@ class JsonBaselineStore:
 
 
 class AuditFile:
-    """Append to and read an audit log file; implements ``AuditSink``."""
+    """Append to and read an audit log file; implements ``AuditSink``.
 
-    _path: Path
+    An append that fails leaves the log at its previous length, so a torn or
+    rolled-back line never stays in the trail.
+    """
+
+    _file: AtomicFile
     _form: type[AuditFormat]
 
     def __new__(cls, path: Path, form: type[AuditFormat] = AuditFormat) -> Self:
         self = super().__new__(cls)
-        self._path = path
+        self._file = AtomicFile(path, "audit log")
         self._form = form
         return self
 
     @property
     def path(self) -> Path:
         """Return the audit log's path."""
-        return self._path
+        return self._file.path
 
     def append(self, record: AuditRecord) -> None:
         """Stamp ``record`` with the current time and add its line."""
         stamp = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        with self._path.open("a") as f:
-            f.write(self._form.encode(record, stamp))
-        logger.info("Appended %s entry to audit %s", record.verdict, self._path)
+        self._file.append(self._form.encode(record, stamp))
+        logger.info("Appended %s entry to audit %s", record.verdict, self._file.path)
 
     def records(self) -> tuple[AuditRecord, ...]:
         """Return every record, oldest first; ``()`` when there is no file."""
-        if not Presence(self._path).exists():
-            return ()
-        return AuditFormat.decode(self._path.read_text())
+        text = self._file.text()
+        return () if text is None else AuditFormat.decode(text)

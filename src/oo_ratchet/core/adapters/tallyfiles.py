@@ -7,12 +7,10 @@ import logging
 from pathlib import Path
 from typing import Self
 
-from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
 from oo_ratchet.core.domain.tallies import Tally, TallyRecord
 
 from .atomicfile import AtomicFile
-from .presence import Presence
 from .tallyformats import LedgerFormat, TallyAuditFormat, TallyFormat
 
 logger = logging.getLogger(__name__)
@@ -75,60 +73,72 @@ class JsonTallyStore:
 
 
 class JsonLedger:
-    """Read and write the ceiling ledger file; implements ``LedgerStore``."""
+    """Read and write the ceiling ledger file; implements ``LedgerStore``.
 
-    _path: Path
+    Every read and write goes through the file's ``AtomicFile``.
+    """
+
+    _file: AtomicFile
     _ledger: Ledger
 
     def __new__(cls, path: Path) -> Self:
         self = super().__new__(cls)
-        self._path = path
+        self._file = AtomicFile(path, "suppression relax ledger")
         self._ledger = self._load()
         return self
 
     @property
     def path(self) -> str:
         """Return the ledger file's path."""
-        return str(self._path)
+        return str(self._file.path)
 
     def ledger(self) -> Ledger:
         """Return the recorded ceilings."""
         return self._ledger
 
-    def add(self, file: str, ceiling: int, justify: str) -> None:
-        """Record a ceiling for ``file``, replacing any earlier entry."""
+    def with_ceiling(self, file: str, ceiling: int, justify: str) -> Ledger:
+        """Return the ledger with ``file``'s ceiling set now; nothing is written."""
         stamp = _now("%Y-%m-%dT%H:%M:%S.%fZ")
         entry = Ceiling(file, ceiling, justify, stamp)
-        self._ledger = Ledger({**self._ledger.entries, file: entry})
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(LedgerFormat.encode(self._ledger))
-        logger.info("Wrote suppression relaxations %s", self._path)
+        return Ledger({**self._ledger.entries, file: entry})
+
+    def save(self, ledger: Ledger) -> None:
+        """Replace the file with ``ledger``; a failed save leaves it as it was."""
+        self._file.write(LedgerFormat.encode(ledger))
+        self._ledger = ledger
+        logger.info("Wrote suppression relaxations %s", self.path)
+
+    def checkpoint(self) -> str | None:
+        """Return the file's text, ``None`` when there is no file."""
+        return self._file.text()
+
+    def restore(self, checkpoint: object, /) -> None:
+        """Write back the text ``checkpoint`` holds, or remove the file."""
+        self._file.put(None if checkpoint is None else str(checkpoint))
+        self._ledger = self._load()
 
     def _load(self) -> Ledger:
-        if not Presence(self._path).exists():
+        text = self._file.text()
+        if text is None:
             return Ledger()
-        try:
-            text = self._path.read_text()
-        except (OSError, UnicodeDecodeError) as exc:
-            msg = f"unreadable suppression relax ledger {self._path}: {exc}"
-            raise StateError(msg) from exc
-        return LedgerFormat.decode(text, str(self._path))
+        return LedgerFormat.decode(text, self.path)
 
 
 class TallyAuditFile:
     """Append to the audit log; implements ``TallyAudit``."""
 
-    _path: Path
+    _file: AtomicFile
 
     def __new__(cls, path: Path) -> Self:
         self = super().__new__(cls)
-        self._path = path
+        self._file = AtomicFile(path, "suppression audit log")
         return self
 
     def append(self, record: TallyRecord) -> None:
-        """Stamp ``record`` with the current time and add its line."""
+        """Stamp ``record`` with the current time and add its line.
+
+        An append that fails leaves the log at its previous length.
+        """
         line = TallyAuditFormat.encode(record, _now("%Y-%m-%dT%H:%M:%SZ"))
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        with self._path.open("a") as f:
-            f.write(line)
+        self._file.append(line)
         logger.info("Appended %s entry to suppression audit", record.kind)

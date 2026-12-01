@@ -78,9 +78,17 @@
   not answer for fails the gate as unreadable state (`Gate state unreadable`),
   writing nothing, rather than dropping its rows; a file renamed only in case
   (`a.py` to `A.py`) on macOS no longer makes every reset refuse.
-- `--rebaseline` and `--relax` restore the previous baseline (or remove a first
-  one) when the audit line cannot be written, so the baseline never changes
-  without its audit line.
+- A baseline or ledger never changes without its audit line, for oo,
+  coupling and suppressions (`--update`, `--reconcile`, `--rebaseline`,
+  `--rebaseline-files`, `--relax`). The file is replaced whole, keeping its
+  mode, so a failed save leaves it byte-identical. When the audit line cannot
+  be written, the audit log is cut back to its previous length (no torn line
+  breaks a later `--check`) and the previous file is restored, or a first one
+  removed. A read-only state directory fails the gate with `cannot write
+  <file>`, exit 1, instead of a traceback.
+- `--rebaseline` over a baseline that still records a metric the scorer no
+  longer emits no longer crashes; the audit line records the metric as
+  `[before, 0.0]`.
 - `/oo-ratchet:setup` no longer puts an unclassified module into `domain` because
   it reaches no IO: the suggester leaves a module with no declared or named intent
   unclassified, and setup now does the same. When modules stay unassigned, setup

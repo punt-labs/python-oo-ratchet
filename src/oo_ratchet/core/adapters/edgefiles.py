@@ -5,16 +5,14 @@ from __future__ import annotations
 import datetime
 import logging
 import os
-import stat
 import sys
-import tempfile
 from pathlib import Path
 from typing import Self
 
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord
 
+from .atomicfile import AtomicFile
 from .edgeformats import EdgeAuditFormat, EdgeFormat
-from .presence import Presence
 
 if sys.platform != "win32":
     import fcntl
@@ -29,12 +27,12 @@ class JsonEdgeStore:
     replaces the file atomically (a sibling temp file, then a rename).
     """
 
-    _path: Path
+    _file: AtomicFile
     _book: EdgeBook
 
     def __new__(cls, path: Path) -> Self:
         self = super().__new__(cls)
-        self._path = path
+        self._file = AtomicFile(path, "layers baseline file")
         text = self.snapshot()
         self._book = EdgeBook() if text is None else EdgeFormat.decode(text, str(path))
         return self
@@ -42,11 +40,11 @@ class JsonEdgeStore:
     @property
     def path(self) -> str:
         """Return the baseline file's path."""
-        return str(self._path)
+        return str(self._file.path)
 
     def exists(self) -> bool:
         """Return whether the file is present."""
-        return Presence(self._path).exists()
+        return self._file.exists()
 
     def book(self) -> EdgeBook:
         """Return the recorded edges."""
@@ -54,39 +52,18 @@ class JsonEdgeStore:
 
     def snapshot(self) -> str | None:
         """Return the file text, or ``None`` when there is no file."""
-        return self._path.read_text() if Presence(self._path).exists() else None
+        return self._file.text()
 
     def save(self, book: EdgeBook) -> None:
         """Write ``book`` sorted by source and refresh the in-memory view."""
-        self._write(EdgeFormat.encode(book))
+        self._file.write(EdgeFormat.encode(book))
         self._book = book
-        logger.info("Wrote layers baseline %s: %d edges", self._path, len(book.edges))
+        logger.info("Wrote layers baseline %s: %d edges", self.path, len(book.edges))
 
     def restore(self, text: str | None) -> None:
         """Put back what ``snapshot`` returned, deleting the file if there was none."""
-        if text is None:
-            self._path.unlink(missing_ok=True)
-            self._book = EdgeBook()
-            return
-        self._write(text)
-        self._book = EdgeFormat.decode(text, str(self._path))
-
-    def _write(self, text: str) -> None:
-        mode = (
-            stat.S_IMODE(self._path.stat().st_mode)
-            if Presence(self._path).exists()
-            else 0o644
-        )
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        fd, name = tempfile.mkstemp(dir=self._path.parent, prefix=self._path.name + ".")
-        try:
-            with os.fdopen(fd, "w") as handle:
-                handle.write(text)
-            Path(name).chmod(mode)
-            Path(name).replace(self._path)
-        except OSError:
-            Path(name).unlink(missing_ok=True)
-            raise
+        self._file.put(text)
+        self._book = EdgeBook() if text is None else EdgeFormat.decode(text, self.path)
 
 
 class EdgeAuditFile:

@@ -31,7 +31,12 @@ class RowChanges:
             if diff:
                 self._deltas[path] = diff
         tracked = self._deltas.keys() & old.keys()
-        self._lost = frozenset(p for p in tracked if policy.loosens(self._deltas[p]))
+        gated = set(policy.names)
+        self._lost = frozenset(
+            p
+            for p in tracked
+            if policy.loosens({m: d for m, d in self._deltas[p].items() if m in gated})
+        )
         self._gained = frozenset(tracked - self._lost)
         return self
 

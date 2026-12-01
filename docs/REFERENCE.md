@@ -179,9 +179,15 @@ refuse to drop them, and `--check` ignores them, because it compares only the
 scored files a change touches.
 
 All OO writes refuse when `GITHUB_ACTIONS=true` unless `--allow-ci-write` is
-passed. The baseline is written before its audit line; if the audit line
-cannot be written, `--rebaseline` and `--relax` restore the previous baseline
-(or remove a first one) and fail. Scoped update refuses an unresolved base when a baseline exists (or
+passed. Every write of a baseline or ledger (OO, coupling and suppressions:
+`--update`, `--reconcile`, `--rebaseline`, `--rebaseline-files`, `--relax`)
+saves the file first and then appends its audit line. The file is replaced
+whole (a temporary file, synced, then renamed over it, keeping its mode), so
+a failed save leaves it byte-identical and appends nothing. If the audit line
+cannot be written, the log is cut back to its previous length and the
+previous file is restored (a first one is removed), and the command fails. A
+state file or directory that cannot be written fails the gate as unreadable
+state (`cannot write <file>`), exit 1, with no traceback. Scoped update refuses an unresolved base when a baseline exists (or
 `--require-base` is set); only first adoption without an in-tree baseline may
 bootstrap the whole scored tree. Reconcile also needs a resolvable default base
 when a baseline exists, to preserve rename provenance. `--source` is optional
@@ -291,7 +297,7 @@ write. Their fields are:
 | `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`) that stays under its target); coupling updates count changed accepted rows, including new rows, not backfills |
 | `files_regressed` | Writer's refused/regressed file count (updates also include parse failures); not necessarily zero for an intentional bless |
 | `verdict` | Operation/result: `pass`, `fail`, `relaxed`, `rebaseline-files`, `rebaseline` |
-| `reason` | Human justification; always present for `relaxed`, `rebaseline-files` and `rebaseline`; otherwise OO omits it and coupling writes null |
+| `reason` | Human justification; always present for `relaxed`, `rebaseline-files`, and `rebaseline` once a baseline exists (the first `--rebaseline` writes it absent for OO, null for coupling); otherwise OO omits it and coupling writes null |
 | `deltas` | Path -> metric -> `[old, new]`; ordinary update changes, every changed metric for `rebaseline`, but only waived regressions for relax/bless. For `rebaseline`, a file with no previous row records each metric's before as `0.0`, and a metric the scorer no longer emits records its after as `0.0` |
 | `removed` | Deleted baseline paths; always present for OO, omitted when empty for coupling |
 | `improved` | Optional bless-only path/metric deltas for gains, separate from waivers |

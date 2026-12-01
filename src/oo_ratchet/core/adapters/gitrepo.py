@@ -66,22 +66,11 @@ class GitRepo:
         repository format, a broken ``.git``) raises ``IncompleteScanError``:
         read as absence, it would send the gate to the cwd for its config.
         """
-        try:
-            result = subprocess.run(
-                ["git", "rev-parse", "--show-toplevel"],
-                capture_output=True,
-                text=True,
-                timeout=TIMEOUT,
-                cwd=start,
-                # The absence test reads git's message: keep it untranslated.
-                env={**os.environ, "LC_ALL": "C", "LANGUAGE": "C"},
-            )
-        except FileNotFoundError as exc:
-            logger.warning("git did not run (%s); treating it as unavailable", exc)
-            return None
-        except (subprocess.TimeoutExpired, UnicodeDecodeError) as exc:
-            msg = f"git rev-parse in {start} failed to run: {exc}"
-            raise IncompleteScanError(msg) from exc
+        if not start.exists():
+            return None  # nothing on disk to belong to a repository
+        # A file source is looked up from its directory.
+        where = start if start.is_dir() else start.parent
+        result = cls._call(["git", "rev-parse", "--show-toplevel"], where)
         if result.returncode == 0:
             return Path(result.stdout.strip())
         if "not a git repository (or any" in result.stderr:
@@ -116,12 +105,58 @@ class GitRepo:
         )
 
     def resolve(self, ref: str | None) -> str | None:
-        """Return the comparison base: ``ref`` as a commit, else the merge base."""
+        """Return the comparison base: ``ref`` as a commit, else the merge base.
+
+        ``None`` means only that the ref does not exist (or, for the merge
+        base, that origin/main and HEAD share no history). A ref git cannot
+        read, or a merge base it cannot compute, raises ``IncompleteScanError``:
+        read as "unresolved" it would bootstrap-pass a first adoption.
+        """
+        if self._root is None:
+            return None
         if ref is not None:
-            out = self._git(["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"])
-        else:
-            out = self._git(["merge-base", "origin/main", "HEAD"])
-        return out.strip() if out else None
+            return self._commit(ref)
+        if self._named("origin/main") is None:
+            return None
+        found = self._answer(["merge-base", "origin/main", "HEAD"])
+        if found.returncode == 1 and not found.stderr.strip():
+            return None
+        return self._stdout(found, "compute the merge base of origin/main and HEAD")
+
+    def _commit(self, ref: str) -> str | None:
+        """Peel ``ref`` to a commit; a name whose object is missing raises.
+
+        A literal object id git does not have is a ref that does not exist
+        here (a shallow clone, a typo), so it is unresolved. A branch or tag
+        that points at a missing object is a damaged repository.
+        """
+        target = self._named(ref)
+        if target is None:
+            return None
+        found = self._answer(["rev-parse", "--verify", f"{ref}^{{commit}}"])
+        if found.returncode != 0 and target == ref.lower():
+            return None
+        return self._stdout(found, f"read the commit {ref}")
+
+    def _named(self, ref: str) -> str | None:
+        """Return the object id ``ref`` names, ``None`` if it names nothing."""
+        found = self._answer(["rev-parse", "--verify", "--quiet", ref])
+        if found.returncode == 1 and not found.stderr.strip():
+            return None
+        return self._stdout(found, f"look up {ref}")
+
+    def _answer(self, args: list[str]) -> subprocess.CompletedProcess[str]:
+        root = self._root
+        if root is None:
+            raise GitError("not inside a git repository")
+        return self._call(["git", "-c", "core.quotePath=false", *args], root)
+
+    @classmethod
+    def _stdout(cls, found: subprocess.CompletedProcess[str], what: str) -> str:
+        if found.returncode != 0:
+            detail = cls._detail(found.returncode, found.stderr)
+            raise IncompleteScanError(f"git cannot {what}: {detail}")
+        return found.stdout.strip()
 
     def head(self) -> str | None:
         """Return the abbreviated HEAD commit."""
@@ -228,18 +263,38 @@ class GitRepo:
             return None  # not in a repo: never run against the ambient CWD
         return self._run(["git", "-c", "core.quotePath=false", *args], self._root)
 
+    @classmethod
+    def _run(cls, args: list[str], cwd: Path, timeout: float = TIMEOUT) -> str | None:
+        result = cls._call(args, cwd, timeout)
+        return result.stdout if result.returncode == 0 else None
+
     @staticmethod
-    def _run(args: list[str], cwd: Path, timeout: float = TIMEOUT) -> str | None:
+    def _call(
+        args: list[str], cwd: Path, timeout: float = TIMEOUT
+    ) -> subprocess.CompletedProcess[str]:
+        """Run git in the C locale; a git that cannot run stops the scan.
+
+        The callers read git's messages ("not a git repository", a missing
+        ref), so they must stay untranslated whatever the user's locale.
+        """
         try:
-            result = subprocess.run(
-                args, capture_output=True, text=True, timeout=timeout, cwd=cwd
+            return subprocess.run(
+                args,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                cwd=cwd,
+                env={**os.environ, "LC_ALL": "C", "LANGUAGE": "C"},
             )
-        except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
-            logger.warning("git did not run (%s); treating it as unavailable", exc)
-            return None
+        except FileNotFoundError as exc:
+            msg = f"git did not run ({' '.join(args[:3])}): {exc}"
+            raise IncompleteScanError(msg) from exc
+        except subprocess.TimeoutExpired as exc:
+            # A failed call, never an answer: ``run`` callers read it as a
+            # failure, ``resolve`` and ``_toplevel`` raise with this message.
+            return subprocess.CompletedProcess(args, -1, "", f"timed out: {exc}")
         except UnicodeDecodeError as exc:
             raise GitError(f"git output is not valid UTF-8: {exc}") from exc
-        return result.stdout if result.returncode == 0 else None
 
     def show(self, ref: str, path: str) -> str | None:
         """Return ``git show ref:path``, ``None`` only when the path is absent."""

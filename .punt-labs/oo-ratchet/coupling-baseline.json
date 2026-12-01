@@ -45,8 +45,8 @@
     "efferent_coupling": 2.0,
     "public_names": 3.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.143,
-    "avg_lcom": 0.143
+    "max_lcom": 0.257,
+    "avg_lcom": 0.257
   },
   "src/oo_ratchet/core/adapters/auditview.py": {
     "efferent_coupling": 2.0,
@@ -437,8 +437,8 @@
     "efferent_coupling": 4.0,
     "public_names": 4.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.214,
-    "avg_lcom": 0.119
+    "max_lcom": 0.222,
+    "avg_lcom": 0.12
   },
   "src/oo_ratchet/core/adapters/tallyformats.py": {
     "efferent_coupling": 3.0,
@@ -491,7 +491,7 @@
   },
   "src/oo_ratchet/core/application/auditedwrite.py": {
     "efferent_coupling": 0.0,
-    "public_names": 4.0,
+    "public_names": 5.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0

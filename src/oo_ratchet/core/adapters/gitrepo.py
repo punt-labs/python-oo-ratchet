@@ -204,20 +204,7 @@ class GitRepo:
         if root is None:
             raise GitError("not inside a git repository")
         spec = f"{ref}:{path}"
-        try:
-            result = subprocess.run(
-                ["git", "cat-file", "-e", spec],
-                capture_output=True,
-                text=True,
-                timeout=TIMEOUT,
-                cwd=root,
-            )
-        except (
-            FileNotFoundError,
-            subprocess.TimeoutExpired,
-            UnicodeDecodeError,
-        ) as exc:
-            raise GitError(f"git cat-file -e {spec} failed to run: {exc}") from exc
+        result = self._call(["git", "cat-file", "-e", spec], root)
         if result.returncode == 0:
             return True
         if self._absent(result.returncode, result.stderr):
@@ -297,23 +284,14 @@ class GitRepo:
             raise GitError(f"git output is not valid UTF-8: {exc}") from exc
 
     def show(self, ref: str, path: str) -> str | None:
-        """Return ``git show ref:path``, ``None`` only when the path is absent."""
+        """Return ``git show ref:path``, ``None`` only when the path is absent.
+
+        git runs in the C locale (``_call``): ``_absent`` reads its English
+        "does not exist" answer.
+        """
         if self._root is None:
             return None
-        try:
-            result = subprocess.run(
-                ["git", "show", f"{ref}:{path}"],
-                capture_output=True,
-                text=True,
-                timeout=TIMEOUT,
-                cwd=self._root,
-            )
-        except (
-            FileNotFoundError,
-            subprocess.TimeoutExpired,
-            UnicodeDecodeError,
-        ) as exc:
-            raise GitError(f"git show {ref}:{path} failed to run: {exc}") from exc
+        result = self._call(["git", "show", f"{ref}:{path}"], self._root)
         if result.returncode == 0:
             return result.stdout
         if self._absent(result.returncode, result.stderr):

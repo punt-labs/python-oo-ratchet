@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from tests.incomplete_scan.scan_cli import CLEAN, commit, run
 
 if TYPE_CHECKING:
@@ -140,3 +141,22 @@ def test_git_is_read_in_the_c_locale(
     assert code == 0, out
     assert seen, "git was never run"
     assert all(e.get("LC_ALL") == "C" and e.get("LANGUAGE") == "C" for e in seen)
+
+
+def test_a_translated_git_still_reads_a_missing_path_as_absent(
+    git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``show`` and ``exists_at`` read git's "does not exist" in any locale.
+
+    git here translates its messages under ``LANGUAGE=de``; a ``show`` or
+    ``exists_at`` that ran git in the user's locale would read the German
+    answer as a failure instead of as an absent path.
+    """
+    root = commit(git_sandbox, {"pkg/__init__.py": CLEAN})
+    for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        monkeypatch.setenv(name, "de_DE.UTF-8")
+    monkeypatch.setenv("LANGUAGE", "de")
+    repo = GitRepo.stateless(root)
+    assert repo.show("HEAD", "missing.json") is None
+    assert repo.exists_at("HEAD", "missing.json") is False
+    assert repo.exists_at("HEAD", "pkg/__init__.py") is True

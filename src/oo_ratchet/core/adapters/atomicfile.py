@@ -89,8 +89,10 @@ class AtomicFile:
             os.close(fd)
 
     def _lock(self, fd: int) -> None:
-        """Take an exclusive ``flock`` on ``fd``; win32 never opens one (it
-        cannot open a directory), so the lock there is a no-op."""
+        """Take an exclusive ``flock`` on ``fd`` (a no-op on win32, which has no
+        ``fcntl``; there ``locked`` never opens the directory at all)."""
+        if sys.platform == "win32":
+            return
         try:
             fcntl.flock(fd, fcntl.LOCK_EX)
         except OSError as exc:

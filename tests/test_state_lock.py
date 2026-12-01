@@ -164,3 +164,22 @@ def test_on_windows_the_lock_never_opens_the_directory(
     assert ran
     assert opened == []
     assert state.parent.is_dir()
+
+
+def test_on_windows_an_append_never_calls_flock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows has no ``fcntl``; the audit append there must not reach it."""
+    import fcntl
+
+    from oo_ratchet.core.adapters.atomicfile import AtomicFile
+
+    def flocking(fd: int, operation: int) -> None:
+        raise AssertionError("flock called on win32")
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(fcntl, "flock", flocking)
+    log = tmp_path / "audit.jsonl"
+    AtomicFile(log, "audit log").append('{"a": 1}\n')
+    monkeypatch.undo()
+    assert log.read_text(encoding="utf-8") == '{"a": 1}\n'

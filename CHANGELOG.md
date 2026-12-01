@@ -33,6 +33,17 @@
   way the other commands do, and uses it for `SOURCE_DIR` in the guide.
 - The `-dev` twins name `/oo-ratchet-dev:NAME-dev` as their follow-up commands,
   not the production commands.
+- `layers --check` with a base no longer lets a relabel of declared layers drop a
+  baselined edge without `--allow-config-change` (PL-1388). With declared layers,
+  a module present at the base that moves to a layer permitting an import its old
+  layer did not fails the check; a move to a stricter layer passes. In either
+  layer form, a baselined edge the base config still condemns in the current
+  code, but the current config does not, fails the check, so moving the imported
+  module into the importer's layer is caught too. `--update
+  --allow-config-change` records the moved modules under a new optional `moved`
+  key of the audit entry. This is a gate that now fails where it passed: adopters
+  vox, quarry, lux, z-spec and punt-kit may see `layers --check` fail on a layer
+  relabel they landed without the flag.
 
 ## [0.8.0] - 2026-11-30
 

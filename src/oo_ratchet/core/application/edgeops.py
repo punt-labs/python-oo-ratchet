@@ -81,30 +81,19 @@ class EdgeCheck(EdgeOperation):
         compare: bool = False,
         allow_config_change: bool,
     ) -> EdgeVerdict:
-        history = self._ports.history
         accepted = scan.io_edges if allow_config_change else frozenset()
-        config = None
+        under_base: tuple[Edge, ...] = ()
+        widened: tuple[str, ...] = ()
         if compare:
-            config = history.policy_at(
-                base, scan.config_path, strict=base_edges is not None
-            )
-        under_base: list[Edge] = []
-        widened: list[str] = []
-        if config is not None:
-            shared = history.shared_at(base, scan.modules, scan.package)
-            if base_edges is not None:
-                exclude = base_edges | accepted
-                under_base = scan.held_edges(config, shared, exclude)
-            if not allow_config_change:
-                widened = scan.widened_over(config, shared)
+            under_base, widened = self._against(scan, base, base_edges, accepted)
         review = EdgeReview(
             scan.violations,
             self._ports.store.book().scoped(scan.package),
             len(scan.modules),
             len(scan.unassigned),
             base_edges,
-            tuple(under_base),
-            tuple(widened),
+            under_base,
+            () if allow_config_change else widened,
             accepted,
             scan.problems,
         )
@@ -114,6 +103,41 @@ class EdgeCheck(EdgeOperation):
             purity=scan.io_edges,
             base=base,
         )
+
+    def _against(
+        self,
+        scan: Survey,
+        base: str,
+        base_edges: frozenset[Edge] | None,
+        accepted: frozenset[Edge],
+    ) -> tuple[tuple[Edge, ...], tuple[str, ...]]:
+        """Return the edges only the base config condemns, and how policy widened.
+
+        A baselined edge the base config still condemns in this code, but the
+        current config does not, was dropped by the policy, not by a code fix:
+        it counts as a widening. With no config at the base there is nothing to
+        compare.
+        """
+        history = self._ports.history
+        config = history.policy_at(
+            base, scan.config_path, strict=base_edges is not None
+        )
+        if config is None:
+            return (), ()
+        shared = history.shared_at(base, scan.modules, scan.package)
+        held = frozenset(
+            () if base_edges is None else scan.held_edges(config, shared, accepted)
+        )
+        known = base_edges or frozenset()
+        dropped = sorted((held & known) - scan.edges)
+        widened = (
+            *scan.widened_over(config, shared),
+            *(
+                f"baselined edge {e} no longer violates under the current layers"
+                for e in dropped
+            ),
+        )
+        return tuple(sorted(held - known)), widened
 
 
 class EdgeUpdate(EdgeOperation):
@@ -153,6 +177,7 @@ class EdgeUpdate(EdgeOperation):
             source,
             config_change,
             retired,
+            self._moved(scan) if config_change else {},
         )
         try:
             self._ports.audit.append(record)
@@ -175,6 +200,20 @@ class EdgeUpdate(EdgeOperation):
                 verdict = Verdict(failures=(Failure(kind, tuple(rows)),))
                 return EdgeVerdict(verdict, purity=scan.io_edges)
         return None
+
+    def _moved(self, scan: Survey) -> dict[str, tuple[str | None, str | None]]:
+        """Return the modules whose layer changed since the merge base of main."""
+        history = self._ports.history
+        base = history.resolve(None)
+        config = (
+            None
+            if base is None
+            else history.policy_at(base, scan.config_path, strict=False)
+        )
+        if base is None or config is None:
+            return {}
+        shared = history.shared_at(base, scan.modules, scan.package)
+        return scan.moved_over(config, shared)
 
     def _dead(self, book: EdgeBook, package: str) -> set[str]:
         """Return the roots of other packages whose directory no longer exists."""

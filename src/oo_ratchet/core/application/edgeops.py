@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Self
 
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord, EdgeReview, EdgeVerdict
@@ -10,6 +11,8 @@ from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .bases import Bases
 from .edgeports import EdgePorts, Survey
+
+_logger = logging.getLogger(__name__)
 
 
 class EdgeOperation:
@@ -158,8 +161,9 @@ class EdgeUpdate(EdgeOperation):
         and records the modules whose layer changed since the merge base. That
         is measured before anything is written; an unresolvable merge base
         refuses the update. The audit record is built before the baseline is
-        saved; if appending it fails in any way, the previous baseline is put
-        back and the failure is raised.
+        saved; if appending it fails in any way, an interrupt included, the
+        previous baseline is put back and the failure is raised. That keeps the
+        two in step because an ``EdgeAudit`` append that raises adds no line.
         """
         store = self._ports.store
         permitted = scan.io_edges if config_change else frozenset()
@@ -190,10 +194,27 @@ class EdgeUpdate(EdgeOperation):
         store.save(book.replaced(recorded | retired, current))
         try:
             self._ports.audit.append(record)
-        except BaseException:
-            store.restore(before)
+        except BaseException as original:
+            self._put_back(before, original)
             raise
         return EdgeVerdict(Verdict.ok(written=(store.path,)), record=record)
+
+    def _put_back(self, before: str | None, original: BaseException) -> None:
+        """Restore the baseline ``before`` the failed audit append ``original``.
+
+        If the restore fails too, say which baseline is left without its audit
+        entry and raise ``original`` with the restore error as its cause.
+        """
+        store = self._ports.store
+        try:
+            store.restore(before)
+        except Exception as restore_error:
+            _logger.error(
+                "layers baseline %s was left without its audit entry: %s",
+                store.path,
+                restore_error,
+            )
+            raise original from restore_error
 
     def _refusal(self, scan: Survey, permitted: frozenset[Edge]) -> EdgeVerdict | None:
         known = self._ports.store.book().scoped(scan.package)

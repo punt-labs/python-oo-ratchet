@@ -96,6 +96,7 @@ class Store:
     held: EdgeBook | None = None
     saves: list[EdgeBook] = field(default_factory=list)
     restored: list[str | None] = field(default_factory=list)
+    stuck: bool = False
 
     @property
     def path(self) -> str:
@@ -115,6 +116,8 @@ class Store:
         return "before"
 
     def restore(self, text: str | None) -> None:
+        if self.stuck:
+            raise PermissionError("read-only")
         self.restored.append(text)
 
 
@@ -263,6 +266,19 @@ class TestUpdate:
             self._run(store, Scan((KERNEL,)), audit)
         assert store.restored == ["before"]
         assert audit.records == []
+
+    def test_a_failed_restore_is_logged_and_the_audit_failure_raised(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        store = Store(stuck=True)
+        audit = Audit(failure=RuntimeError("encoder broke"))
+        with pytest.raises(RuntimeError, match="encoder broke") as raised:
+            self._run(store, Scan((KERNEL,)), audit)
+        assert isinstance(raised.value.__cause__, PermissionError)
+        errors = [r for r in caplog.records if r.levelname == "ERROR"]
+        assert len(errors) == 1
+        assert "layers.json" in errors[0].getMessage()
+        assert "without its audit entry" in errors[0].getMessage()
 
 
 class TestUpdateWithConfigChange:

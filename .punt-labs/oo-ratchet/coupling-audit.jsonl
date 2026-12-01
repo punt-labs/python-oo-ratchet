@@ -455,3 +455,5 @@
 {"ts":"2026-12-01T17:18:11Z","commit":"d1a282f","source":null,"files_scored":269,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-01T17:37:01Z","commit":"f8daaab","source":null,"files_scored":269,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-01T18:02:18Z","commit":"498c894","source":null,"files_scored":270,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-01T18:31:22Z","commit":"7b181d7","source":null,"files_scored":270,"files_improved":0,"files_regressed":2,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-12-01T18:31:32Z","commit":"7b181d7","source":"PL-1822","files_scored":2,"files_improved":0,"files_regressed":2,"verdict":"rebaseline-files","reason":"IncompleteScanError is the new error a gate raises when it cannot read all its input; errors.py gains that one public name and sources.py imports it to raise on an unlistable directory","deltas":{"src/oo_ratchet/core/domain/errors.py":{"public_names":[3.0,4.0]},"src/oo_ratchet/sources.py":{"efferent_coupling":[2.0,3.0]}},"improved":{}}

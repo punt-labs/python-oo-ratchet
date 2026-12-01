@@ -170,9 +170,11 @@ class EdgeUpdate(EdgeOperation):
         refusal = self._refusal(scan, permitted)
         if refusal is not None:
             return refusal
-        moved = self._moved(scan) if config_change else {}
+        moved = self._moved(scan)
         if moved is None:
-            return self._refused("update-base-unresolvable")
+            if config_change:
+                return self._refused("update-base-unresolvable")
+            moved = {}
         book = store.book()
         current = scan.edges
         recorded = book.scoped(scan.package)

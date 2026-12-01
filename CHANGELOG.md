@@ -60,7 +60,8 @@
     is read that way now; any other refusal exits 2 with git's message.
   - A module anywhere in the scan that does not parse stops every ratchet
     action (`--check`, `--update`, `--reconcile`, `--rebaseline`, `--relax`,
-    `--rebaseline-files`) with exit 2, whether or not the diff touches it.
+    `--rebaseline-files`, `oo --audit-completeness`) with exit 2, whether or
+    not the diff touches it.
     `--check` used to pass ("No Python files touched -- trivial pass") when
     the unparseable module was outside the diff, and `--update` refused only
     the touched one and wrote the rest. Nothing is written now.
@@ -75,6 +76,18 @@
     exits 0.
   - `oo --audit-completeness` printed `PASS: baseline complete` while a module
     absent from the baseline did not parse. It now exits 2 naming the module.
+  - `oo-ratchet oo FILE` on a single file that does not parse exited 1 with
+    `FAIL: cannot score FILE`, for views and actions alike. It now exits 2 with
+    `ERROR: FILE could not be parsed: <cause>` (views) or `incomplete scan:
+    FILE could not be parsed` (actions), as for a directory.
+  - On Python 3.14 a source under a directory the user cannot search read as
+    missing: `oo`, `coupling`, `suppressions`, `layers` and `goal` printed
+    `Not found: <src>` and exited 1. They now exit 2 with `cannot tell whether
+    <src> exists: <reason>`.
+  - Under a translated git (for example `LC_ALL=de_DE.UTF-8`), `git show`
+    reported a missing baseline in German, and `oo --check` on a repository
+    with no committed baseline exited 1 instead of passing as a first
+    adoption. Every git call now runs in the C locale.
   - A configured root glob (`roots = ["parts/*/ns"]`) silently dropped a
     directory it could not list, so `oo --check` and `coupling --check` passed
     a regression inside it. It now exits 2 with `cannot read <dir>`.

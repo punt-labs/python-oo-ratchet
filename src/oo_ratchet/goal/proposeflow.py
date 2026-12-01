@@ -9,6 +9,7 @@ from oo_ratchet.core.adapters.goalpost import GoalPost
 from oo_ratchet.core.adapters.planview import PlanView, PreviewView
 from oo_ratchet.core.adapters.proposalsession import ProposalSession
 from oo_ratchet.core.application.proposals import Proposal
+from oo_ratchet.source_set import SourceSelection
 
 from .causestep import CauseStep
 from .failures import GoalInputError
@@ -17,7 +18,6 @@ from .scanmodules import scanned_modules
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.proposalports import ProposalSink
-    from oo_ratchet.source_set import SourceSelection
 
 
 class ProposeFlow:
@@ -54,7 +54,7 @@ class ProposeFlow:
     def report(self) -> tuple[list[str], int]:
         """Return the plan lines and the exit code."""
         selection = self._selection
-        if not selection.anchor.exists():
+        if not SourceSelection.present(selection):
             msg = f"Not found: {selection}"
             raise GoalInputError(msg)
         require_directories(selection)

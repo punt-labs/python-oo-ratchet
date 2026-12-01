@@ -452,13 +452,10 @@ def test_target_missing_and_unscorable(
     base = start(fx, GOOD)
     both(fx, capsys, check(base, target="nope"), code=1, has="Not found: nope")
     fx.write("sub/bad.py", BROKEN)
-    both(
-        fx,
-        capsys,
-        check(base, target="sub/bad.py"),
-        code=1,
-        has="FAIL: cannot score sub/bad.py",
-    )
+    # A single unparseable file is an incomplete scan (exit 2 at the
+    # dispatcher), as a directory holding it is.
+    with pytest.raises(IncompleteScanError, match=r"sub/bad\.py could not be parsed"):
+        main(check(base, target="sub/bad.py"))
 
 
 # --- update, reconcile ------------------------------------------------------

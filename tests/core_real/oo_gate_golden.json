@@ -399,14 +399,6 @@
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
   }
  },
- "test_target_missing_and_unscorable#1": {
-  "code": 1,
-  "out": "FAIL: cannot score sub/bad.py\n",
-  "state": {
-   ".punt-labs/oo-ratchet/oo-audit.jsonl": null,
-   ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
-  }
- },
  "test_update_backfills_a_missing_row#0": {
   "code": 0,
   "out": "\nBaseline updated: <root>/.punt-labs/oo-ratchet/oo-baseline.json\n  files improved: 1\n  files removed:  0\n  backfilled: sub/other.py\n",

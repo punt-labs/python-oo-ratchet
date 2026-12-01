@@ -212,8 +212,11 @@ def test_unscorable_single_file_fails_instead_of_viewing_clean(
     assert oo_main(["src/pkg", "--rebaseline", "--allow-ci-write"]) == 0
     git_sandbox.write("src/pkg/thing.py", "def broken(:\n")
     target = "src/pkg/thing.py"
-    assert oo_main([target]) == 1
-    assert oo_main([target, "--rebaseline", "--allow-ci-write"]) == 1
+    # The view reports the incomplete scan (exit 2); the action stops before
+    # writing, as for a directory source.
+    assert oo_main([target]) == 2
+    with pytest.raises(IncompleteScanError, match="could not be parsed"):
+        oo_main([target, "--rebaseline", "--allow-ci-write"])
     assert (
         "src/pkg/thing.py"
         in (

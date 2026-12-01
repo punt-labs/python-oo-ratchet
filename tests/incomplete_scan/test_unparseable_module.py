@@ -55,16 +55,27 @@ def test_clean_package_still_passes(
     assert "ERROR" not in out
 
 
-def test_audit_completeness_exits_2_on_an_unbaselined_unparseable_module(
+@pytest.mark.parametrize("argv", [(), ("--threshold",), ("--json",)])
+def test_single_file_view_exits_2_naming_the_file(
+    argv: tuple[str, ...],
     git_sandbox: GitSandbox,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    good = CLEAN + "\n\ndef one() -> int:\n    return 1\n"
-    root = commit(git_sandbox, {"pkg/__init__.py": CLEAN, "pkg/a.py": good})
-    monkeypatch.chdir(root)
-    assert run(capsys, "oo", "pkg", "--update")[0] == 0
-    git_sandbox.write("pkg/b.py", "def broken(:\n")
-    code, out = run(capsys, "oo", "pkg", "--audit-completeness")
+    monkeypatch.chdir(commit(git_sandbox, BROKEN))
+    code, out = run(capsys, "oo", "pkg/bad.py", *argv)
     assert code == 2, out
-    assert "incomplete scan: pkg/b.py could not be parsed" in out
+    assert "cannot score" not in out
+    if argv != ("--json",):
+        assert "ERROR: pkg/bad.py could not be parsed: invalid syntax" in out
+
+
+def test_single_file_check_exits_2_naming_the_file(
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(commit(git_sandbox, BROKEN))
+    code, out = run(capsys, "oo", "pkg/bad.py", "--check", "--base-ref", "HEAD")
+    assert code == 2, out
+    assert "incomplete scan: pkg/bad.py could not be parsed" in out

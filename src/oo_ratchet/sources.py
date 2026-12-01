@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
-from oo_ratchet.core.adapters.presence import Presence
+from oo_ratchet.core.adapters.presence import Presence, PresenceError
 
 from .core.domain.errors import IncompleteScanError
 
@@ -125,6 +125,19 @@ class Sources:
             return path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
             raise Sources._cannot_read(str(path), exc) from exc
+
+    @staticmethod
+    def present(path: Path) -> bool:
+        """Return whether a source path is there; "cannot tell" stops the scan.
+
+        Python 3.14's ``Path.exists`` answers ``False`` when ``stat`` fails, so
+        a source under a directory the user cannot search would read as "Not
+        found". That is an incomplete scan, not a missing source.
+        """
+        try:
+            return Presence(path).exists()
+        except PresenceError as exc:
+            raise IncompleteScanError(str(exc)) from exc
 
     @classmethod
     def select(cls, roots: list[str], namespace: str | None) -> Path | Sources:

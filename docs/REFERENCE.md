@@ -380,18 +380,22 @@ to the baseline gates; design retains its advisory `--base-ref REF`.
 
 A gate that cannot see all of its input stops with exit 2 and names the cause.
 It never passes over the part it could read, and it never reports a plain
-`FAIL`, which would read as a measured regression.
+`FAIL`, which would read as a measured regression. The one exception is the
+advisory `design` check without `--base-ref`: a module that does not parse is
+listed as skipped and the run exits 0 (below).
 
 - **A module that does not parse.** The `oo` and `coupling` views (no action,
   `--threshold`, `--json`) exit 2. The table views end with one line per such
   module, `ERROR: pkg/bad.py could not be parsed: invalid syntax (bad.py, line
   1)`; the JSON keeps the module's `{"file", "error"}` row. Every ratchet
   action (`--check`, `--update`, `--reconcile`, `--rebaseline`, `--relax`,
-  `--rebaseline-files`) stops before any verdict or write with `incomplete
-  scan: pkg/bad.py could not be parsed`, whether or not the diff touches the
-  module. `oo --audit-completeness` stops the same way: it cannot tell whether
-  a module it could not score is in the baseline. `layers` stops with the same
-  message. `design` is advisory and keeps such a module in its
+  `--rebaseline-files`, and `oo --audit-completeness`) stops before any
+  verdict or write with `incomplete scan: pkg/bad.py could not be parsed`,
+  whether or not the diff touches the module; the completeness audit cannot
+  tell whether a module it could not score is in the baseline. A single-file
+  source (`oo pkg/bad.py`) behaves the same as a directory: the views exit 2
+  with the `ERROR:` line and the actions with `incomplete scan:`. `layers`
+  stops with the same message. `design` is advisory and keeps such a module in its
   `skipped (unparseable)` list (the `skipped` array in `--json`) and exits 0;
   with `--base-ref` it exits 2.
 - **A directory the scan cannot list.** The `oo`, `coupling`, `suppressions`,
@@ -407,12 +411,19 @@ It never passes over the part it could read, and it never reports a plain
   Permission denied` or `cannot read pkg/a.py: not UTF-8 (<reason>)`, a
   different message from a module that does not parse. `suppressions` honors a
   PEP 263 coding cookie and reads a module without one as UTF-8.
+- **A source the gate cannot tell is there.** On Python 3.14 a source path
+  under a directory the user cannot search (for example `outer/` at mode 600)
+  stats with "Permission denied". `oo`, `coupling`, `suppressions`, `layers`
+  and `goal` stop with `incomplete scan: cannot tell whether outer/pkg exists:
+  Permission denied`, not `Not found: outer/pkg`.
 - **A checkout git refuses to open.** Only git's answer "not a git repository
   (or any of the parent directories)" means the source is outside a repository,
   a state the gates handle (the cwd stands in for the repository root). Any other
   refusal, such as "detected dubious ownership" or an unsupported repository
   format, stops the gate with `incomplete scan: git refused the repository at
-  <dir>: <git's message>`.
+  <dir>: <git's message>`. git runs in the C locale, so a translated git
+  gives the same answers: a baseline missing at the base commit is still a
+  first adoption.
 
 The import name of a scanned package does not depend on the cwd: `oo-ratchet
 coupling .` run inside `pkg/`, `coupling ../pkg` and `coupling pkg` from its

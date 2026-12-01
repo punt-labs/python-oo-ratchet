@@ -76,7 +76,7 @@ class SuppressionRun:
 
     def run(self) -> Report:
         """Execute the requested operation and return its report."""
-        if not self._opts.anchor.exists():
+        if not self._opts.present:
             return [f"not found: {self._opts.src}"], 1
         try:
             # Anchor the scan's project root and the state files to the repo

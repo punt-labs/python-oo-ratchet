@@ -11,6 +11,7 @@ from oo_ratchet.core.adapters.nextview import NextView
 from oo_ratchet.core.adapters.planview import PreviewView
 from oo_ratchet.core.adapters.proposalsession import ProposalSession
 from oo_ratchet.core.application.proposals import Proposal
+from oo_ratchet.source_set import SourceSelection
 
 from .failures import GoalInputError
 from .measured import require_directories, standings_of
@@ -18,7 +19,6 @@ from .scanmodules import scanned_modules
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.proposalports import ProposalSink
-    from oo_ratchet.source_set import SourceSelection
 
 type Report = tuple[list[str], int]
 
@@ -53,7 +53,7 @@ class NextFlow:
     def report(self) -> Report:
         """Return the next steps, or the request a dry run would send."""
         selection = self._selection
-        if not selection.anchor.exists():
+        if not SourceSelection.present(selection):
             msg = f"Not found: {selection}"
             raise GoalInputError(msg)
         require_directories(selection)

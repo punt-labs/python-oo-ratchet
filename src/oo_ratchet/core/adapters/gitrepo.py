@@ -17,6 +17,7 @@ from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
 from .formats import AuditFormat, BaselineFormat
+from .presence import Presence
 
 if TYPE_CHECKING:
     from .statefiles import StateFile
@@ -66,10 +67,11 @@ class GitRepo:
         repository format, a broken ``.git``) raises ``IncompleteScanError``:
         read as absence, it would send the gate to the cwd for its config.
         """
-        if not start.exists():
+        found = Presence(start)
+        if not found.exists():
             return None  # nothing on disk to belong to a repository
         # A file source is looked up from its directory.
-        where = start if start.is_dir() else start.parent
+        where = start if found.is_dir() else start.parent
         result = cls._call(["git", "rev-parse", "--show-toplevel"], where)
         if result.returncode == 0:
             return Path(result.stdout.strip())
@@ -230,6 +232,7 @@ class GitRepo:
                 capture_output=True,
                 timeout=TIMEOUT,
                 cwd=root,
+                env=self._c_locale(),
             )
         except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
             raise GitError(f"git archive {ref} failed to run: {exc}") from exc
@@ -271,7 +274,7 @@ class GitRepo:
                 text=True,
                 timeout=timeout,
                 cwd=cwd,
-                env={**os.environ, "LC_ALL": "C", "LANGUAGE": "C"},
+                env=GitRepo._c_locale(),
             )
         except FileNotFoundError as exc:
             msg = f"git did not run ({' '.join(args[:3])}): {exc}"
@@ -282,6 +285,11 @@ class GitRepo:
             return subprocess.CompletedProcess(args, -1, "", f"timed out: {exc}")
         except UnicodeDecodeError as exc:
             raise GitError(f"git output is not valid UTF-8: {exc}") from exc
+
+    @staticmethod
+    def _c_locale() -> dict[str, str]:
+        """Return the environment git runs in: the caller's, in the C locale."""
+        return {**os.environ, "LC_ALL": "C", "LANGUAGE": "C"}
 
     def show(self, ref: str, path: str) -> str | None:
         """Return ``git show ref:path``, ``None`` only when the path is absent.

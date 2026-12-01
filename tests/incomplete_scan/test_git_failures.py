@@ -160,3 +160,70 @@ def test_a_translated_git_still_reads_a_missing_path_as_absent(
     assert repo.show("HEAD", "missing.json") is None
     assert repo.exists_at("HEAD", "missing.json") is False
     assert repo.exists_at("HEAD", "pkg/__init__.py") is True
+
+
+def _german(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        monkeypatch.setenv(name, "de_DE.UTF-8")
+    monkeypatch.setenv("LANGUAGE", "de")
+
+
+def _spy(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], dict[str, str]]]:
+    """Record the argv and env of every ``subprocess.run`` call."""
+    seen: list[tuple[list[str], dict[str, str]]] = []
+    real = subprocess.run
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        env = kwargs.get("env")
+        seen.append(([str(a) for a in args[0]], dict(env) if env else {}))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", spy)
+    return seen
+
+
+def _c_locale(env: dict[str, str]) -> bool:
+    return env.get("LC_ALL") == "C" and env.get("LANGUAGE") == "C"
+
+
+def test_a_first_adoption_check_passes_under_a_translated_git(
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """No committed baseline is a first adoption in every language."""
+    monkeypatch.chdir(commit(git_sandbox, {"pkg/__init__.py": CLEAN}))
+    _german(monkeypatch)
+    code, out = run(capsys, "oo", "pkg", "--check", "--base-ref", "HEAD")
+    assert code == 0, out
+    assert "existiert nicht" not in out
+
+
+def test_a_check_reads_every_git_answer_in_the_c_locale(
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A ``--check`` reaches ``git show``; it too runs in the C locale."""
+    monkeypatch.chdir(commit(git_sandbox, {"pkg/__init__.py": CLEAN}))
+    _german(monkeypatch)
+    seen = _spy(monkeypatch)
+    code, out = run(capsys, "oo", "pkg", "--check", "--base-ref", "HEAD")
+    assert code == 0, out
+    gits = [(argv, env) for argv, env in seen if argv and argv[0] == "git"]
+    assert any("show" in argv for argv, _ in gits), gits
+    assert [argv for argv, env in gits if not _c_locale(env)] == []
+
+
+def test_archive_paths_runs_git_in_the_c_locale(
+    git_sandbox: GitSandbox, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = commit(git_sandbox, {"pkg/__init__.py": CLEAN})
+    _german(monkeypatch)
+    repo = GitRepo.stateless(root)
+    seen = _spy(monkeypatch)
+    repo.archive_paths("HEAD", ["pkg/__init__.py"], tmp_path / "out")
+    archives = [env for argv, env in seen if argv[:2] == ["git", "archive"]]
+    assert archives
+    assert all(_c_locale(env) for env in archives)
+    assert (tmp_path / "out" / "pkg" / "__init__.py").read_text() == CLEAN

@@ -87,7 +87,7 @@ class CouplingRun:
         guard = self._rebaseline_files_guard()
         if guard is not None:
             return [guard], 1
-        if not self._opts.anchor.exists():
+        if not self._opts.present:
             return [f"Not found: {self._opts.src}"], 1
         try:
             # Score inside the try: a read/decode failure (OSError,

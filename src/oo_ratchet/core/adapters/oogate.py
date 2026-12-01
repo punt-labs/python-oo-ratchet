@@ -64,7 +64,7 @@ class OoGate:
         if guard is not None:
             return guard
         req = self._req
-        if not SourceSelection.path(req.src).exists():
+        if not SourceSelection.present(req.src):
             return [f"Not found: {req.src}"], 1
         scorer = self._score(req.src, self._state.root)
         return self._dispatch(scorer)
@@ -81,9 +81,6 @@ class OoGate:
         return None
 
     def _dispatch(self, scorer: Scorer) -> Report:
-        req = self._req
-        if not (req.log or req.json) and self._unscorable(scorer):
-            return [f"FAIL: cannot score {req.src}"], 1
         ports = Ports(
             self._git,
             self._state.baseline(),
@@ -93,12 +90,6 @@ class OoGate:
         ports.store.rows()  # a corrupt baseline fails every command, views included
         action = self._action(ports)
         return action if action is not None else self._view(scorer)
-
-    def _unscorable(self, scorer: Scorer) -> bool:
-        """Return whether a single-file target produced only an error row."""
-        return SourceSelection.path(self._req.src).is_file() and bool(
-            scorer.parse_errors
-        )
 
     def _action(self, ports: Ports) -> Report | None:
         req = self._req

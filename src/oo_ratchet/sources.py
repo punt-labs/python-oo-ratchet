@@ -2,14 +2,87 @@
 
 from __future__ import annotations
 
+import fnmatch
 import keyword
-import os.path
+import os
 import tomllib
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
 from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
-from oo_ratchet.core.adapters.presence import Presence
+from oo_ratchet.core.adapters.presence import Presence, PresenceError
+
+from .core.domain.errors import IncompleteScanError
+
+
+class _RootPattern:
+    """Expand a configured source-root pattern, as ``Path.glob`` would.
+
+    ``Path.glob`` skips a directory it cannot list, which would drop a
+    namespace portion from the scan without a word. Here a directory the
+    pattern needs to list raises ``IncompleteScanError`` instead.
+    """
+
+    @staticmethod
+    def expand(pattern: Path) -> list[Path]:
+        """Return every path one absolute root pattern matches."""
+        found = [Path(pattern.anchor)]
+        for part in pattern.relative_to(pattern.anchor).parts:
+            found = [
+                match for base in found for match in _RootPattern._step(base, part)
+            ]
+        return found
+
+    @staticmethod
+    def _step(base: Path, part: str) -> list[Path]:
+        """Return the entries one pattern segment matches below ``base``."""
+        if part == "**":
+            return [base, *_RootPattern._directories_under(base)]
+        if not any(char in part for char in "*?["):
+            return _RootPattern._literal(base / part)
+        return [
+            base / name
+            for name in _RootPattern._listing(base)
+            if fnmatch.fnmatch(name, part)
+        ]
+
+    @staticmethod
+    def _literal(path: Path) -> list[Path]:
+        try:
+            path.lstat()
+        except (FileNotFoundError, NotADirectoryError):
+            return []
+        except OSError as exc:
+            raise _RootPattern._cannot_list(str(path.parent), exc) from exc
+        return [path]
+
+    @staticmethod
+    def _listing(directory: Path) -> list[str]:
+        try:
+            with os.scandir(directory) as entries:
+                return [entry.name for entry in entries]
+        except (FileNotFoundError, NotADirectoryError):
+            return []
+        except OSError as exc:
+            raise _RootPattern._cannot_list(str(directory), exc) from exc
+
+    @staticmethod
+    def _directories_under(root: Path) -> Iterator[Path]:
+        # Not ``root.is_dir()``: on 3.14 it is False when ``stat`` fails, so an
+        # unreadable root would be skipped. A non-directory is ``_unreadable``'s.
+        for directory, dirs, _ in root.walk(on_error=_RootPattern._unreadable):
+            yield from (directory / name for name in dirs)
+
+    @staticmethod
+    def _unreadable(exc: OSError) -> None:
+        if isinstance(exc, (FileNotFoundError, NotADirectoryError)):
+            return  # ``**`` below a file, or a directory gone: nothing to match
+        raise _RootPattern._cannot_list(str(exc.filename), exc) from exc
+
+    @staticmethod
+    def _cannot_list(name: str, exc: OSError) -> IncompleteScanError:
+        return IncompleteScanError(f"cannot read {name}: {exc.strerror or exc}")
 
 
 @dataclass(frozen=True)
@@ -70,16 +143,70 @@ class Sources:
 
     @staticmethod
     def files(target: Path | Sources) -> list[Path]:
-        """Enumerate each Python file once, retaining legacy discovery rules."""
+        """Enumerate each Python file once, retaining legacy discovery rules.
+
+        A directory that cannot be listed raises ``IncompleteScanError``: a
+        scan that silently skips part of the package would pass unmeasured code.
+        """
         files: set[Path] = set()
         for root in Sources.portions(target):
             if root.is_file():
                 files.add(root)
             elif root.is_dir():
-                files.update(
-                    p for p in root.rglob("*.py") if not p.name.startswith(".")
-                )
+                files.update(Sources._modules_under(root))
         return sorted(files)
+
+    @staticmethod
+    def _modules_under(root: Path) -> Iterator[Path]:
+        """Yield every non-hidden ``*.py`` path below ``root``, failing closed.
+
+        A directory named like a module is yielded too, as ``rglob`` did: the
+        scorers fail on reading it rather than skip it.
+        """
+        for directory, dirs, names in root.walk(on_error=Sources._unreadable):
+            yield from (
+                directory / name
+                for name in (*dirs, *names)
+                if name.endswith(".py") and not name.startswith(".")
+            )
+
+    @staticmethod
+    def _unreadable(exc: OSError) -> None:
+        raise Sources._cannot_read(str(exc.filename), exc) from exc
+
+    @staticmethod
+    def _cannot_read(
+        name: str, exc: OSError | UnicodeDecodeError
+    ) -> IncompleteScanError:
+        if isinstance(exc, UnicodeDecodeError):
+            return IncompleteScanError(f"cannot read {name}: not UTF-8 ({exc.reason})")
+        return IncompleteScanError(f"cannot read {name}: {exc.strerror or exc}")
+
+    @staticmethod
+    def text(path: Path) -> str:
+        """Return one listed module's source; an unreadable module stops the scan.
+
+        A module that cannot be read (permissions, not UTF-8, a directory named
+        like a module) was not measured: the scan is incomplete, which is a
+        different failure from a module that reads but does not parse.
+        """
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise Sources._cannot_read(str(path), exc) from exc
+
+    @staticmethod
+    def present(path: Path) -> bool:
+        """Return whether a source path is there; "cannot tell" stops the scan.
+
+        Python 3.14's ``Path.exists`` answers ``False`` when ``stat`` fails, so
+        a source under a directory the user cannot search would read as "Not
+        found". That is an incomplete scan, not a missing source.
+        """
+        try:
+            return Presence(path).exists()
+        except PresenceError as exc:
+            raise IncompleteScanError(str(exc)) from exc
 
     @classmethod
     def select(cls, roots: list[str], namespace: str | None) -> Path | Sources:
@@ -136,8 +263,7 @@ class Sources:
     def _paths(roots: list[str]) -> set[Path]:
         paths: set[Path] = set()
         for pattern in roots:
-            path = Path(pattern).absolute()
-            matches = list(Path(path.anchor).glob(str(path.relative_to(path.anchor))))
+            matches = _RootPattern.expand(Path(pattern).absolute())
             if not matches:
                 raise ValueError(f"source root matches nothing: {pattern}")
             paths.update(p.resolve() for p in matches)

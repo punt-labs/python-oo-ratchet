@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.coupling.cli import main as coupling_main
 from oo_ratchet.oo.cli import main as oo_main
 from oo_ratchet.suppression.cli import main as suppression_main
@@ -180,11 +181,9 @@ class TestUnparseableRowKept:
         state = OO_STATE if main is oo_main else COUPLING_STATE
         before = (fx.root / state).read_text()
         fx.write("pkg/a.py", BROKEN)
-        capsys.readouterr()
-        code = main(["pkg", "--rebaseline", "--reason", "x"])
-        out = capsys.readouterr().out
-        assert code == 1, out
-        assert "pkg/a.py" in out
+        # The scan is incomplete: the dispatcher turns this into exit 2.
+        with pytest.raises(IncompleteScanError, match=r"pkg/a\.py could not be parsed"):
+            main(["pkg", "--rebaseline", "--reason", "x"])
         assert (fx.root / state).read_text() == before
 
 
@@ -225,14 +224,11 @@ class TestUnreadableDirectoryIsNotDeleted:
         before = (fx.root / state).read_text()
         locked = fx.root / "pkg/sub"
         locked.chmod(0)
-        capsys.readouterr()
         try:
-            code = main(["pkg", "--rebaseline", "--reason", "again"])
+            with pytest.raises(IncompleteScanError, match="Permission denied"):
+                main(["pkg", "--rebaseline", "--reason", "again"])
         finally:
             locked.chmod(0o755)
-        out = capsys.readouterr().out
-        assert code == 1, out
-        assert "Permission denied" in out
         assert (fx.root / state).read_text() == before
 
     def test_reconcile_fails_as_unreadable(
@@ -242,14 +238,11 @@ class TestUnreadableDirectoryIsNotDeleted:
         before = (fx.root / OO_STATE).read_text()
         locked = fx.root / "pkg/sub"
         locked.chmod(0)
-        capsys.readouterr()
         try:
-            code = oo_main(["pkg", "--reconcile"])
+            with pytest.raises(IncompleteScanError, match="Permission denied"):
+                oo_main(["pkg", "--reconcile"])
         finally:
             locked.chmod(0o755)
-        out = capsys.readouterr().out
-        assert code == 1, out
-        assert "Permission denied" in out
         assert (fx.root / OO_STATE).read_text() == before
 
 

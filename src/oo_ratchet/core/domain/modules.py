@@ -112,7 +112,7 @@ class ModuleIndex:
 
     @property
     def skipped(self) -> list[Path]:
-        """Return files that could not be read or parsed."""
+        """Return files that were read but could not be parsed."""
         return list(self._skipped)
 
     def modules(self) -> list[Module]:
@@ -151,7 +151,7 @@ class ModuleIndex:
     def _add(self, path: Path) -> None:
         try:
             tree = ast.parse(self._source.read_source(path), filename=str(path))
-        except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+        except (SyntaxError, ValueError):
             self._skipped.append(path)
             return
         classes = {

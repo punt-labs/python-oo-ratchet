@@ -39,6 +39,7 @@ def test_checkout_timeout_and_cleanup(repo: ShadowTree, mode: str) -> None:
         text: bool,
         timeout: float,
         cwd: Path | None,
+        env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         calls.append((args, timeout))
         adding = args[3:5] == ["worktree", "add"]
@@ -47,7 +48,12 @@ def test_checkout_timeout_and_cleanup(repo: ShadowTree, mode: str) -> None:
             if mode == "early-error":
                 return subprocess.CompletedProcess(args, 1, "", "checkout failed")
         result = run(
-            args, capture_output=capture_output, text=text, timeout=timeout, cwd=cwd
+            args,
+            capture_output=capture_output,
+            text=text,
+            timeout=timeout,
+            cwd=cwd,
+            env=env,
         )
         if adding and mode in {"timeout", "locked-timeout", "error"}:
             (trees[-1] / "untracked.txt").write_text("partial checkout\n")

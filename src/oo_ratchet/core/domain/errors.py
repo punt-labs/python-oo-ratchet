@@ -16,3 +16,12 @@ class BoundaryError(GitError, ValueError):
 
     It is a ``ValueError`` too, so option parsing reports it as bad input.
     """
+
+
+class IncompleteScanError(Exception):
+    """A gate could not read all of its input; the run stops with exit 2.
+
+    It is deliberately neither an ``OSError`` nor a ``StateError``: no gate's
+    handler for an unreadable file may turn it into a scored error row or a
+    plain FAIL, so it reaches the dispatcher, which names the cause.
+    """

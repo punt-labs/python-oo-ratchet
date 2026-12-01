@@ -16,7 +16,7 @@
  },
  "encoding-error": {
   "code": 2,
-  "err": "oo-ratchet design: unreadable or unparseable Python: pkg/model.py\n",
+  "err": "oo-ratchet design: cannot read <ROOT>/pkg/model.py: not UTF-8 (invalid start byte)\n",
   "out": ""
  },
  "improvement": {

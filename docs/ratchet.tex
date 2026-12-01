@@ -91,22 +91,67 @@ and \texttt{dEq} means closer to a fixed target is better (\texttt{==}).
 Direction ::= dGeq | dLeq | dEq
 \end{zed}
 
-The four outcomes a ratchet operation can produce. \texttt{pass} and
+The five outcomes a ratchet operation can produce. \texttt{pass} and
 \texttt{bootstrapPass} exit zero; \texttt{fail} and \texttt{failClosedError}
-exit non-zero. \texttt{bootstrapPass} is reserved for a genuine first
-adoption (no baseline anywhere); \texttt{failClosedError} is a controlled
-non-zero raised when git or the baseline blob is broken.
+exit one; \texttt{incompleteScan} exits two. \texttt{bootstrapPass} is
+reserved for a genuine first adoption (no baseline anywhere);
+\texttt{failClosedError} is a controlled non-zero raised when the baseline
+blob is broken; \texttt{incompleteScan} is raised when the gate could not
+read all of its input (section~\ref{sec:incomplete}).
 
 \begin{zed}
-OUTCOME ::= pass | bootstrapPass | fail | failClosedError
+OUTCOME ::= pass | bootstrapPass | fail | failClosedError | incompleteScan
 \end{zed}
 
 \begin{axdef}
 exitCode : OUTCOME \fun \nat
 \where
 exitCode = \{ pass \mapsto 0, bootstrapPass \mapsto 0,
-fail \mapsto 1, failClosedError \mapsto 1 \}
+fail \mapsto 1, failClosedError \mapsto 1, incompleteScan \mapsto 2 \}
 \end{axdef}
+
+\section{Incomplete Scans}
+\label{sec:incomplete}
+
+Every gate first lists the modules of its source selection, then reads and
+parses each one. A module that cannot be read (permissions, not UTF-8) or does
+not parse was not measured, wherever it is: inside the diff or outside it. No
+verdict is possible over such a scan, so the run stops with
+\texttt{incompleteScan} before any comparison or write. A directory that
+cannot be listed, and a git command that fails (anything but ``this ref does
+not exist'' or ``not a git repository''), stop the run the same way; they are
+not modelled as files.
+
+\begin{schema}{Scan}
+listed : \finset FILE \\
+unreadable : \finset FILE \\
+unparsed : \finset FILE \\
+scored : \finset FILE
+\where
+unreadable \subseteq listed \\
+unparsed \subseteq listed \\
+unreadable \cap unparsed = \emptyset \\
+scored = listed \setminus (unreadable \cup unparsed)
+\end{schema}
+
+\begin{schema}{CompleteScan}
+Scan
+\where
+unreadable = \emptyset \\
+unparsed = \emptyset
+\end{schema}
+
+\begin{schema}{IncompleteScan}
+Scan \\
+out! : OUTCOME
+\where
+unreadable \cup unparsed \neq \emptyset \\
+out! = incompleteScan
+\end{schema}
+
+Every check and write schema below includes \texttt{CompleteScan}: it
+describes a run that got past this gate, and the current scores cover every
+listed module ($\dom current = scored = listed$).
 
 The fail-closed characterisation of the exit code is fixed by the
 definition above: \texttt{exitCode}$~o = 0$ exactly when $o = pass$ or
@@ -396,8 +441,9 @@ base baseline (\texttt{ratchet.py}'s \texttt{\_empty\_baseline}). Under
 bad merge --- fails closed before the comparison, exactly like
 \texttt{CplEmptyRequire}; otherwise every touched file would look new and no
 regression could be seen. Without \texttt{-{}-require-base} the empty
-baseline flows through the comparison, where the touched-file parse check
-and the in-tree lock and completeness checks still run.
+baseline flows through the comparison, where the in-tree lock and
+completeness checks still run; a module that does not parse has already
+stopped the run (section~\ref{sec:incomplete}).
 
 \begin{schema}{OoEmptyRequire}
 Proceed \\
@@ -458,18 +504,17 @@ absent from this set, so it cannot waive a regression introduced now.
 
 \texttt{OoCheck} carries the resolved base commit and the base-commit
 baseline (\texttt{baselineAt}$~$\texttt{baseCommit}, the authoritative
-comparison source --- \emph{never} the in-tree file); the current scores; the
-touched set (touched Python files that scored clean); and the touched files
-that failed to parse. The in-tree baseline, the waivable \texttt{(file,
+comparison source --- \emph{never} the in-tree file); a complete scan; the
+current scores, one row per scanned module; and the touched set. The in-tree baseline, the waivable \texttt{(file,
 metric)} pairs, and the derived waived/regressed partition all come from the
 included \texttt{Waiver} schema --- the same waiver check-coupling uses.
 
 \begin{schema}{OoCheck}
 Proceed \\
 Waiver \\
+CompleteScan \\
 baseCommit : COMMIT \\
 baselineAt : COMMIT \pfun BLINE \\
-brokenTouched : \finset FILE \\
 missingF : \finset FILE \\
 lockFailF : \finset FILE \\
 basePresent : \finset FILE \\
@@ -482,8 +527,8 @@ out! : OUTCOME
 baseCommit \in \dom baselineAt \\
 baseB = baselineAt~baseCommit \\
 \lnot (baseB = \emptyset \land requireBase = ztrue) \\
+\dom current = scored \\
 touched \subseteq \dom current \\
-touched \cap brokenTouched = \emptyset \\
 missingF = \{ f : touched | f \notin \dom inTree \} \\
 lockFailF = \{ f : touched | f \in \dom inTree \land (\exists m : \dom (current~f) @ m \notin \dom (inTree~f) \lor inTree~f~m \neq current~f~m) \} \\
 basePresent = touched \cap \dom baseB \\
@@ -499,13 +544,12 @@ improvementOk = ztrue \iff \\
 \quad~ \lor allAtTarget = ztrue \\
 \quad~ \lor (basePresent \neq \emptyset \land improvedExisting = ztrue) \\
 \quad~ \lor (basePresent = \emptyset \land newPasses = ztrue) \\
-brokenTouched \neq \emptyset \implies out! = fail \\
-brokenTouched = \emptyset \land touched = \emptyset \implies out! = pass \\
-brokenTouched = \emptyset \land touched \neq \emptyset \implies \\
+touched = \emptyset \implies out! = pass \\
+touched \neq \emptyset \implies \\
 \quad~ (out! = pass \iff \\
 \quad~ (missingF = \emptyset \land lockFailF = \emptyset \\
 \quad~ \land regressedP = \emptyset \land improvementOk = ztrue)) \\
-out! \neq bootstrapPass \land out! \neq failClosedError
+out! \in \{ pass, fail \}
 \end{schema}
 
 The waiver itself is modelled by \texttt{Waiver} above; \texttt{OoCheck} adds
@@ -561,21 +605,20 @@ relaxation recorded since the base commit is waived, and so falls out of
 \begin{schema}{CplCheck}
 Proceed \\
 Waiver \\
+CompleteScan \\
 baseCommit : COMMIT \\
 baselineAt : COMMIT \pfun BLINE \\
-brokenTouched : \finset FILE \\
 out! : OUTCOME
 \where
 baseCommit \in \dom baselineAt \\
 baseB = baselineAt~baseCommit \\
 \lnot (baseB = \emptyset \land requireBase = ztrue) \\
+\dom current = scored \\
 touched \subseteq \dom current \\
-touched \cap brokenTouched = \emptyset \\
-brokenTouched \neq \emptyset \implies out! = fail \\
-brokenTouched = \emptyset \land touched = \emptyset \implies out! = pass \\
-brokenTouched = \emptyset \land touched \neq \emptyset \implies \\
+touched = \emptyset \implies out! = pass \\
+touched \neq \emptyset \implies \\
 \quad~ (out! = pass \iff regressedP = \emptyset) \\
-out! \neq bootstrapPass \land out! \neq failClosedError
+out! \in \{ pass, fail \}
 \end{schema}
 
 The waiver is why \texttt{CplCheck} still counts as \emph{regression-only}: the
@@ -641,8 +684,9 @@ it scored clean and does not regress against its rename-aware in-tree base;
 \emph{refused} when it scored clean but regresses (its old entry is kept,
 so the carried base survives to the next run); dropped when it is gone from
 disk. Writing a rename target drops the stale source key. The write refuses
-under the CI guard, and fails the operation if anything was refused or
-unparseable.
+under the CI guard, and fails the operation if anything was refused. The scan
+is complete: a module that does not parse or cannot be read anywhere in the
+tree stopped the run before this schema, with nothing written.
 
 \begin{schema}{NeverLoosenUpdate}
 inTree : BLINE \\
@@ -650,7 +694,7 @@ inTree' : BLINE \\
 current : BLINE \\
 touched : \finset FILE \\
 renames : FILE \pinj FILE \\
-parseErrTouched : \finset FILE \\
+CompleteScan \\
 githubActions : ZBOOL \\
 allowCiWrite : ZBOOL \\
 guarded : ZBOOL \\
@@ -662,17 +706,18 @@ updates : BLINE \\
 out! : OUTCOME
 \where
 guarded = ztrue \iff (githubActions = ztrue \land allowCiWrite = zfalse) \\
-writable = \{ f : touched | f \notin parseErrTouched \land f \in \dom current \land worse(current~f, baseFor(inTree, renames, f)) = \emptyset \} \\
-refusedF = \{ f : touched | f \notin parseErrTouched \land f \in \dom current \land worse(current~f, baseFor(inTree, renames, f)) \neq \emptyset \} \\
-droppedMiss = \{ f : touched | f \notin parseErrTouched \land f \notin \dom current \} \\
+\dom current = scored \\
+writable = \{ f : touched | f \in \dom current \land worse(current~f, baseFor(inTree, renames, f)) = \emptyset \} \\
+refusedF = \{ f : touched | f \in \dom current \land worse(current~f, baseFor(inTree, renames, f)) \neq \emptyset \} \\
+droppedMiss = \{ f : touched | f \notin \dom current \} \\
 droppedSet = droppedMiss \cup \ran (writable \dres renames) \\
 updates = writable \dres current \\
 guarded = ztrue \implies (out! = fail \land inTree' = inTree) \\
 guarded = zfalse \implies \\
 \quad~ inTree' = (droppedSet \ndres inTree) \oplus updates \\
-guarded = zfalse \land refusedF = \emptyset \land parseErrTouched = \emptyset \\
+guarded = zfalse \land refusedF = \emptyset \\
 \quad~ \implies out! = pass \\
-guarded = zfalse \land (refusedF \neq \emptyset \lor parseErrTouched \neq \emptyset) \\
+guarded = zfalse \land refusedF \neq \emptyset \\
 \quad~ \implies out! = fail \\
 out! \neq bootstrapPass \land out! \neq failClosedError
 \end{schema}

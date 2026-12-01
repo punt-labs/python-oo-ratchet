@@ -66,7 +66,7 @@ class GoalRun:
 
     def run(self) -> Report:
         """Return the report lines and the exit code, or raise GoalInputError."""
-        if not self._opts.anchor.exists():
+        if not self._opts.present:
             msg = f"Not found: {self._opts.src}"
             raise GoalInputError(msg)
         try:

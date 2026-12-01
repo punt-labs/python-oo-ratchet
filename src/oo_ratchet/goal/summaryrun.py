@@ -42,7 +42,7 @@ class GoalSummaryRun:
         if since is None:
             msg = "--since SHA is required"
             raise GoalInputError(msg)
-        if not self._opts.anchor.exists():
+        if not self._opts.present:
             msg = f"Not found: {self._opts.src}"
             raise GoalInputError(msg)
         try:

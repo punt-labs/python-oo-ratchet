@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.oo.cli import main
 from tests.oo.test_oo_ratchet import (
     BROKEN,
@@ -267,13 +268,12 @@ def test_check_rename_carries_the_base_row(
     both(fx, capsys, check(base), code=1, has="regression detected")
 
 
-def test_check_parse_error_in_touched_file(
-    fx: GitFixture, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_check_parse_error_in_touched_file(fx: GitFixture) -> None:
     base = start(fx, GOOD)
     fx.write("sub/w.py", BROKEN)
     fx.commit("break it")
-    both(fx, capsys, check(base), code=1, has="failed to parse")
+    with pytest.raises(IncompleteScanError, match=r"sub/w\.py could not be parsed"):
+        main(check(base))
 
 
 def test_check_no_python_touched(
@@ -452,13 +452,10 @@ def test_target_missing_and_unscorable(
     base = start(fx, GOOD)
     both(fx, capsys, check(base, target="nope"), code=1, has="Not found: nope")
     fx.write("sub/bad.py", BROKEN)
-    both(
-        fx,
-        capsys,
-        check(base, target="sub/bad.py"),
-        code=1,
-        has="FAIL: cannot score sub/bad.py",
-    )
+    # A single unparseable file is an incomplete scan (exit 2 at the
+    # dispatcher), as a directory holding it is.
+    with pytest.raises(IncompleteScanError, match=r"sub/bad\.py could not be parsed"):
+        main(check(base, target="sub/bad.py"))
 
 
 # --- update, reconcile ------------------------------------------------------
@@ -522,13 +519,14 @@ def test_update_refuses_a_worsened_rename(
     both(fx, capsys, update(base), code=1, has="REFUSED")
 
 
-def test_update_refuses_an_unparseable_file(
-    fx: GitFixture, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_update_stops_on_an_unparseable_file(fx: GitFixture) -> None:
     base = start(fx, GOOD)
     fx.write("sub/w.py", BROKEN)
     fx.commit("break it")
-    both(fx, capsys, update(base), code=1, has="1 unparseable, baseline kept")
+    before = (fx.root / STATE[0]).read_text()
+    with pytest.raises(IncompleteScanError, match=r"sub/w\.py could not be parsed"):
+        main(update(base))
+    assert (fx.root / STATE[0]).read_text() == before
 
 
 def test_update_without_a_base(
@@ -766,7 +764,7 @@ def test_views(fx: GitFixture, capsys: pytest.CaptureFixture[str]) -> None:
         has="files missing from baseline",
     )
     fx.write("sub/w.py", BROKEN)
-    both(fx, capsys, ["sub", "--json"], code=1, has="error")
+    both(fx, capsys, ["sub", "--json"], code=2, has="error")
 
 
 def test_log_lists_the_history(

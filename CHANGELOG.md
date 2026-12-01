@@ -70,8 +70,8 @@
   PATH --reason TEXT`. A row whose file was deleted from disk is still dropped.
 - `oo --rebaseline` and `coupling --rebaseline` no longer drop the row of a
   recorded file that fails to parse, which stopped gating that file. The
-  reset refuses (exit 1, nothing written) and names the file, as `--update`
-  keeps such a row and refuses.
+  reset stops with exit 2 (`incomplete scan: <file> could not be parsed`) and
+  writes nothing, as every ratchet action does.
 - Every write that drops a row for a deleted file (`--update`, `--reconcile`,
   `--rebaseline`, oo and coupling) now treats a file as deleted only when its
   exact name is missing from its directory. A directory the file system will
@@ -89,6 +89,64 @@
 - `--rebaseline` over a baseline that still records a metric the scorer no
   longer emits no longer crashes; the audit line records the metric as
   `[before, 0.0]`.
+- A gate that cannot see all of its input now stops with exit 2 and names the
+  cause, instead of passing over the part it read (PL-1822). Adopters vox,
+  quarry, lux, z-spec and punt-kit see this when their tree has one of these:
+  - `oo-ratchet coupling SRC` (with or without `--threshold` or `--json`) exited 0
+    when a module did not parse, printing an empty row for it. It now exits 2
+    and prints `ERROR: <file> could not be parsed: <cause>`. The `oo` views,
+    which exited 1 with the same empty row, also exit 2 with that line.
+  - A subdirectory the scan cannot list (no read permission) was skipped, so
+    every gate could pass without measuring it. Every gate now exits 2 with
+    `incomplete scan: cannot read <dir>: <reason>`.
+  - A checkout git refuses to open (for example "detected dubious ownership")
+    was read as "not in a repository", and the gates fell back to the cwd for
+    their configuration and cap keys. Only git's "not a git repository" answer
+    is read that way now; any other refusal exits 2 with git's message.
+  - A module anywhere in the scan that does not parse stops every ratchet
+    action (`--check`, `--update`, `--reconcile`, `--rebaseline`, `--relax`,
+    `--rebaseline-files`, `oo --audit-completeness`) with exit 2, whether or
+    not the diff touches it.
+    `--check` used to pass ("No Python files touched -- trivial pass") when
+    the unparseable module was outside the diff, and `--update` refused only
+    the touched one and wrote the rest. Nothing is written now.
+  - A module the scan cannot read (permissions, not UTF-8, a package
+    `__init__.py` coupling reads) exits 2 with `cannot read <file>: <reason>`,
+    no longer `FAIL: touched file(s) failed to parse` or an error row. This
+    holds in every gate: `suppressions` and `layers` exited 1 with a plain
+    `FAIL`, and `design` exited 0 listing the module as skipped.
+  - `layers` exits 2 on a module that does not parse (`incomplete scan: <file>
+    could not be parsed`); it exited 1 with `FAIL: cannot read or parse`.
+    `design` without `--base-ref` still lists such a module as skipped and
+    exits 0.
+  - `oo --audit-completeness` printed `PASS: baseline complete` while a module
+    absent from the baseline did not parse. It now exits 2 naming the module.
+  - `oo-ratchet oo FILE` on a single file that does not parse exited 1 with
+    `FAIL: cannot score FILE`, for views and actions alike. It now exits 2 with
+    `ERROR: FILE could not be parsed: <cause>` (views) or `incomplete scan:
+    FILE could not be parsed` (actions), as for a directory.
+  - On Python 3.14 a source under a directory the user cannot search read as
+    missing: `oo`, `coupling`, `suppressions`, `layers` and `goal` printed
+    `Not found: <src>` and exited 1. They now exit 2 with `cannot tell whether
+    <src> exists: <reason>`.
+  - Under a translated git (for example `LC_ALL=de_DE.UTF-8`), `git show`
+    reported a missing baseline in German, and `oo --check` on a repository
+    with no committed baseline exited 1 instead of passing as a first
+    adoption. Every git call now runs in the C locale.
+  - A configured root glob (`roots = ["parts/*/ns"]`) silently dropped a
+    directory it could not list, so `oo --check` and `coupling --check` passed
+    a regression inside it. It now exits 2 with `cannot read <dir>`.
+  - A git command that fails (a ref that points at a missing object, a merge
+    base git cannot compute, a missing git binary) exits 2 with git's message.
+    Only a ref that does not exist is "unresolved"; before, every git failure
+    was, and without `--require-base` or a baseline it passed as a first
+    adoption. git runs in the C locale, so its messages are read the same in
+    every language. A single-file source finds its repository from the
+    file's directory.
+  - `oo-ratchet coupling .` run inside the package named the package `""`, so
+    no absolute import resolved and a real import cycle reported 0. The package
+    name now comes from the absolute path, and the result matches a run from
+    the parent directory.
 - `/oo-ratchet:setup` no longer puts an unclassified module into `domain` because
   it reaches no IO: the suggester leaves a module with no declared or named intent
   unclassified, and setup now does the same. When modules stay unassigned, setup

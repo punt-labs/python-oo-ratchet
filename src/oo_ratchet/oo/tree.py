@@ -35,16 +35,14 @@ class Scorer(Scoring):
             return path.as_posix()
 
     @classmethod
-    def _score_file(cls, path: Path, root: Path) -> dict[str, float | int | str]:
-        source = path.read_text(encoding="utf-8")
-        return ModuleMetrics(cls._normalize(path, root), source).compute()
-
-    @classmethod
     def _score_or_error(cls, path: Path, root: Path) -> dict[str, float | int | str]:
+        """Score one module; a syntax error is a row, an unreadable file stops."""
+        key = cls._normalize(path, root)
+        source = SourceSelection.text(path)
         try:
-            return cls._score_file(path, root)
-        except (SyntaxError, UnicodeDecodeError, OSError) as e:
-            return {"file": cls._normalize(path, root), "error": str(e)}
+            return ModuleMetrics(key, source).compute()
+        except SyntaxError as exc:
+            return {"file": key, "error": str(exc)}
 
     def to_json(self) -> str:
         """Return per-file, aggregate, grades, and thresholds as JSON."""

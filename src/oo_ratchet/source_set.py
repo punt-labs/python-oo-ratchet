@@ -88,13 +88,13 @@ class SourceSelection:
         return self.project or self.anchor
 
     @property
-    def name(self) -> str:
-        """Return the package spelling used by coupling import resolution."""
-        return self.namespace or self.anchor.name
-
-    @property
     def package_name(self) -> str:
-        """Return the logical design name, preserving legacy symlink spelling."""
+        """Return the import name of the package, whatever the cwd.
+
+        ``.`` from inside the package, ``../pkg`` and an absolute path all
+        name ``pkg``: the name comes from the normalized absolute anchor (not
+        resolved, so a symlinked package keeps the name it was given).
+        """
         return self.namespace or Path(os.path.normpath(self.anchor.absolute())).name
 
     @property
@@ -114,6 +114,11 @@ class SourceSelection:
     def files(self) -> list[Path]:
         """Return each selected Python file once in stable physical-path order."""
         return Sources.files(self._target)
+
+    @staticmethod
+    def text(path: Path) -> str:
+        """Return the source of one listed file; an unreadable file stops the scan."""
+        return Sources.text(path)
 
     def relative_path(self, path: Path) -> Path:
         """Return a path relative to its owning source portion."""
@@ -143,8 +148,11 @@ class SourceSelection:
 
     @staticmethod
     def read_source(path: Path) -> str:
-        """Return the UTF-8 text of the Python file ``path``."""
-        return path.read_text(encoding="utf-8")
+        """Return the UTF-8 text of the Python file ``path``.
+
+        A file that cannot be read or decoded raises ``IncompleteScanError``.
+        """
+        return Sources.text(path)
 
     def package_dirs(self) -> list[Path]:
         """Return non-root regular packages from the selected portions."""

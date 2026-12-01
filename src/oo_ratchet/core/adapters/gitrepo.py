@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import io
 import logging
+import os
+import stat
 import subprocess
 import tarfile
 from collections.abc import Sequence
@@ -11,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.changes import Diff
-from oo_ratchet.core.domain.errors import GitError
+from oo_ratchet.core.domain.errors import GitError, IncompleteScanError
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
@@ -51,11 +53,33 @@ class GitRepo:
         audit_file: StateFile | None,
     ) -> Self:
         self = super().__new__(cls)
-        out = cls._run(["git", "rev-parse", "--show-toplevel"], start)
-        self._root = Path(out.strip()) if out is not None else None
+        self._root = cls._toplevel(start)
         self._baseline_file = baseline_file
         self._audit_file = audit_file
         return self
+
+    @classmethod
+    def _toplevel(cls, start: Path) -> Path | None:
+        """Return the work tree containing ``start``; ``None`` outside any repo.
+
+        Only git's "not a git repository (or any parent ...)" answer is
+        absence. Any other refusal (dubious ownership, an unsupported
+        repository format, a broken ``.git``) raises ``IncompleteScanError``:
+        read as absence, it would send the gate to the cwd for its config.
+        """
+        mode = _mode(start)
+        if mode is None:
+            return None  # nothing on disk to belong to a repository
+        # A file source is looked up from its directory.
+        where = start if stat.S_ISDIR(mode) else start.parent
+        result = cls._call(["git", "rev-parse", "--show-toplevel"], where)
+        if result.returncode == 0:
+            return Path(result.stdout.strip())
+        if "not a git repository (or any" in result.stderr:
+            return None
+        detail = cls._detail(result.returncode, result.stderr)
+        msg = f"git refused the repository at {start}: {detail}"
+        raise IncompleteScanError(msg)
 
     @classmethod
     def stateless(cls, start: Path) -> Self:
@@ -83,12 +107,58 @@ class GitRepo:
         )
 
     def resolve(self, ref: str | None) -> str | None:
-        """Return the comparison base: ``ref`` as a commit, else the merge base."""
+        """Return the comparison base: ``ref`` as a commit, else the merge base.
+
+        ``None`` means only that the ref does not exist (or, for the merge
+        base, that origin/main and HEAD share no history). A ref git cannot
+        read, or a merge base it cannot compute, raises ``IncompleteScanError``:
+        read as "unresolved" it would bootstrap-pass a first adoption.
+        """
+        if self._root is None:
+            return None
         if ref is not None:
-            out = self._git(["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"])
-        else:
-            out = self._git(["merge-base", "origin/main", "HEAD"])
-        return out.strip() if out else None
+            return self._commit(ref)
+        if self._named("origin/main") is None:
+            return None
+        found = self._answer(["merge-base", "origin/main", "HEAD"])
+        if found.returncode == 1 and not found.stderr.strip():
+            return None
+        return self._stdout(found, "compute the merge base of origin/main and HEAD")
+
+    def _commit(self, ref: str) -> str | None:
+        """Peel ``ref`` to a commit; a name whose object is missing raises.
+
+        A literal object id git does not have is a ref that does not exist
+        here (a shallow clone, a typo), so it is unresolved. A branch or tag
+        that points at a missing object is a damaged repository.
+        """
+        target = self._named(ref)
+        if target is None:
+            return None
+        found = self._answer(["rev-parse", "--verify", f"{ref}^{{commit}}"])
+        if found.returncode != 0 and target == ref.lower():
+            return None
+        return self._stdout(found, f"read the commit {ref}")
+
+    def _named(self, ref: str) -> str | None:
+        """Return the object id ``ref`` names, ``None`` if it names nothing."""
+        found = self._answer(["rev-parse", "--verify", "--quiet", ref])
+        if found.returncode == 1 and not found.stderr.strip():
+            return None
+        return self._stdout(found, f"look up {ref}")
+
+    def _answer(self, args: list[str]) -> subprocess.CompletedProcess[str]:
+        root = self._root
+        if root is None:
+            raise GitError("not inside a git repository")
+        return self._call(["git", "-c", "core.quotePath=false", *args], root)
+
+    @classmethod
+    def _stdout(cls, found: subprocess.CompletedProcess[str], what: str) -> str:
+        if found.returncode != 0:
+            detail = cls._detail(found.returncode, found.stderr)
+            raise IncompleteScanError(f"git cannot {what}: {detail}")
+        return found.stdout.strip()
 
     def head(self) -> str | None:
         """Return the abbreviated HEAD commit."""
@@ -136,20 +206,7 @@ class GitRepo:
         if root is None:
             raise GitError("not inside a git repository")
         spec = f"{ref}:{path}"
-        try:
-            result = subprocess.run(
-                ["git", "cat-file", "-e", spec],
-                capture_output=True,
-                text=True,
-                timeout=TIMEOUT,
-                cwd=root,
-            )
-        except (
-            FileNotFoundError,
-            subprocess.TimeoutExpired,
-            UnicodeDecodeError,
-        ) as exc:
-            raise GitError(f"git cat-file -e {spec} failed to run: {exc}") from exc
+        result = self._call(["git", "cat-file", "-e", spec], root)
         if result.returncode == 0:
             return True
         if self._absent(result.returncode, result.stderr):
@@ -175,6 +232,7 @@ class GitRepo:
                 capture_output=True,
                 timeout=TIMEOUT,
                 cwd=root,
+                env=_c_locale(),
             )
         except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
             raise GitError(f"git archive {ref} failed to run: {exc}") from exc
@@ -195,37 +253,48 @@ class GitRepo:
             return None  # not in a repo: never run against the ambient CWD
         return self._run(["git", "-c", "core.quotePath=false", *args], self._root)
 
-    @staticmethod
-    def _run(args: list[str], cwd: Path, timeout: float = TIMEOUT) -> str | None:
-        try:
-            result = subprocess.run(
-                args, capture_output=True, text=True, timeout=timeout, cwd=cwd
-            )
-        except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
-            logger.warning("git did not run (%s); treating it as unavailable", exc)
-            return None
-        except UnicodeDecodeError as exc:
-            raise GitError(f"git output is not valid UTF-8: {exc}") from exc
+    @classmethod
+    def _run(cls, args: list[str], cwd: Path, timeout: float = TIMEOUT) -> str | None:
+        result = cls._call(args, cwd, timeout)
         return result.stdout if result.returncode == 0 else None
 
-    def show(self, ref: str, path: str) -> str | None:
-        """Return ``git show ref:path``, ``None`` only when the path is absent."""
-        if self._root is None:
-            return None
+    @staticmethod
+    def _call(
+        args: list[str], cwd: Path, timeout: float = TIMEOUT
+    ) -> subprocess.CompletedProcess[str]:
+        """Run git in the C locale; a git that cannot run stops the scan.
+
+        The callers read git's messages ("not a git repository", a missing
+        ref), so they must stay untranslated whatever the user's locale.
+        """
         try:
-            result = subprocess.run(
-                ["git", "show", f"{ref}:{path}"],
+            return subprocess.run(
+                args,
                 capture_output=True,
                 text=True,
-                timeout=TIMEOUT,
-                cwd=self._root,
+                timeout=timeout,
+                cwd=cwd,
+                env=_c_locale(),
             )
-        except (
-            FileNotFoundError,
-            subprocess.TimeoutExpired,
-            UnicodeDecodeError,
-        ) as exc:
-            raise GitError(f"git show {ref}:{path} failed to run: {exc}") from exc
+        except FileNotFoundError as exc:
+            msg = f"git did not run ({' '.join(args[:3])}): {exc}"
+            raise IncompleteScanError(msg) from exc
+        except subprocess.TimeoutExpired as exc:
+            # A failed call, never an answer: ``run`` callers read it as a
+            # failure, ``resolve`` and ``_toplevel`` raise with this message.
+            return subprocess.CompletedProcess(args, -1, "", f"timed out: {exc}")
+        except UnicodeDecodeError as exc:
+            raise GitError(f"git output is not valid UTF-8: {exc}") from exc
+
+    def show(self, ref: str, path: str) -> str | None:
+        """Return ``git show ref:path``, ``None`` only when the path is absent.
+
+        git runs in the C locale (``_call``): ``_absent`` reads its English
+        "does not exist" answer.
+        """
+        if self._root is None:
+            return None
+        result = self._call(["git", "show", f"{ref}:{path}"], self._root)
         if result.returncode == 0:
             return result.stdout
         if self._absent(result.returncode, result.stderr):
@@ -243,3 +312,27 @@ class GitRepo:
         return returncode == 128 and (
             "does not exist in" in lowered or "exists on disk, but not in" in lowered
         )
+
+
+def _c_locale() -> dict[str, str]:
+    """Return the environment git runs in: the caller's, in the C locale.
+
+    The gates read git's messages ("not a git repository", "does not exist"),
+    so they must stay untranslated whatever the user's locale.
+    """
+    return {**os.environ, "LC_ALL": "C", "LANGUAGE": "C"}
+
+
+def _mode(start: Path) -> int | None:
+    """Return ``start``'s file mode, ``None`` only when it is not there.
+
+    Python 3.14's ``Path.exists`` is ``False`` when ``stat`` fails for any
+    reason; "cannot tell" (a permission error) is not "absent".
+    """
+    try:
+        return start.stat().st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError as exc:
+        msg = f"cannot tell whether {start} exists: {exc.strerror or exc}"
+        raise IncompleteScanError(msg) from exc

@@ -80,9 +80,7 @@ class CouplingView(GateCli):
         ),
         "no scored Python files touched": "No scored Python files touched",
     }
-    REPORTED: ClassVar[frozenset[str]] = frozenset(
-        {"parse-refused", "regression", "refused"}
-    )
+    REPORTED: ClassVar[frozenset[str]] = frozenset({"regression", "refused"})
 
     _baseline: Path
 
@@ -161,16 +159,8 @@ class CouplingView(GateCli):
 
     def _plain(self, verdict: Verdict) -> list[str]:
         if not verdict.passed:
-            return [line for f in verdict.failures for line in self._parse_or(f)]
+            return [self._fail(f, update=False) for f in verdict.failures]
         return [self.BOOTSTRAPS.get(verdict.note, verdict.note)]
-
-    def _parse_or(self, failure: Failure) -> list[str]:
-        if failure.kind != "parse-error":
-            return [self._fail(failure, update=False)]
-        return [
-            "FAIL: touched file(s) failed to parse:",
-            *(f"  {path}" for path in failure.subjects),
-        ]
 
     def _early(self, verdict: Verdict) -> bool:
         return any(f.kind not in self.REPORTED for f in verdict.failures)
@@ -184,11 +174,6 @@ class CouplingView(GateCli):
     @staticmethod
     def _refusal(failure: Failure) -> list[str]:
         subjects = failure.subjects
-        if failure.kind == "parse-refused":
-            return [
-                f"  REFUSED ({len(subjects)} unparseable, baseline kept):",
-                *(f"    {path}: parse error" for path in subjects),
-            ]
         files = len({s.split(": ")[0] for s in subjects})
         return [
             f"  REFUSED ({files} files):",

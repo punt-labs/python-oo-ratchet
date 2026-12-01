@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.core.domain.layer_edges import Edge, Violation
 from oo_ratchet.core.domain.layer_table import LayerTable
@@ -61,8 +62,8 @@ class LayerScan:
         index = ModuleIndex(self._src)
         if index.skipped:
             names = ", ".join(sorted(str(p) for p in index.skipped))
-            msg = f"cannot read or parse: {names}"
-            raise LayersScanError(msg)
+            msg = f"{names} could not be parsed"
+            raise IncompleteScanError(msg)
         edges = PackageEdges(index, self._config)
         self._modules = tuple(edges.names())
         if all("." not in m for m in self._modules):

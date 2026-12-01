@@ -189,6 +189,11 @@ class GateOptions:
         """Return the physical path of the selected source."""
         return SourceSelection.path(self.src)
 
+    @property
+    def present(self) -> bool:
+        """Return whether the source is there; "cannot tell" stops the scan."""
+        return Sources.present(self.anchor)
+
     @classmethod
     def parse(cls, spec: GateSpec, argv: list[str] | None = None) -> Self:
         """Build options from ``argv`` (defaults to ``sys.argv``)."""

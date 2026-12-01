@@ -15,7 +15,8 @@ from typing import Self
 from oo_ratchet.core.adapters.oogate import OoGate
 from oo_ratchet.oo.cli import POLICY
 from oo_ratchet.oo.tree import Scorer
-from oo_ratchet.source_set import Source
+from oo_ratchet.source_set import Source, SourceSelection
+from oo_ratchet.sources import Sources
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,11 @@ class Request:
     allow_ci_write: bool = False
     source: str | None = None
     advise: bool = False
+
+    @property
+    def present(self) -> bool:
+        """Return whether ``src`` is there, as ``GateOptions.present`` does."""
+        return Sources.present(SourceSelection.path(self.src))
 
 
 class Scored(Scorer):

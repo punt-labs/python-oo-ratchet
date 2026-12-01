@@ -68,16 +68,15 @@ class TreeScan:
         for py_file in sorted(source.files()):
             key = source.key_for(py_file)
             try:
-                tree = ast.parse(py_file.read_text(), filename=str(py_file))
-            except (SyntaxError, OSError, UnicodeDecodeError):
-                # Unparseable/unreadable modules are omitted from the import
-                # graph; the scorer records the same file as an error so the
-                # ratchet still fails closed on it when it is touched.
+                tree = ast.parse(source.text(py_file), filename=str(py_file))
+            except SyntaxError:
+                # An unparseable module is omitted from the import graph; the
+                # scorer records it as an error row, which fails the run.
                 continue
             resolver = ImportResolver(
                 key,
                 self._tree.modules,
-                source.name,
+                source.package_name,
                 is_package=py_file.name == "__init__.py",
             )
             edges[key] = resolver.internal_imports(tree)
@@ -88,28 +87,22 @@ class TreeScan:
         name = self._tree.source.key_for(init)
         if not init.exists():
             return PackageInit(name, None)
-        try:
-            return PackageInit(name, init.read_text())
-        except (OSError, UnicodeDecodeError):
-            return PackageInit(name, None)
+        return PackageInit(name, self._tree.source.text(init))
 
     def _safe_score(
         self, py_file: Path, cycle: frozenset[str]
     ) -> dict[str, float | int | str]:
         key = self._normalize(py_file)
-        try:
-            tree = ast.parse(py_file.read_text(), filename=str(py_file))
-        except (SyntaxError, OSError, UnicodeDecodeError) as exc:
-            # A file that cannot be read or decoded is scored as an error, like a
-            # syntax error: the ratchet fails on it if it is a touched file
-            # (fail-closed), rather than crashing the whole scoring pass.
-            return {"file": key, "error": str(exc)}
         source = self._tree.source
+        try:
+            tree = ast.parse(source.text(py_file), filename=str(py_file))
+        except SyntaxError as exc:
+            return {"file": key, "error": str(exc)}
         mod_key = source.key_for(py_file)
         resolver = ImportResolver(
             mod_key,
             self._tree.modules,
-            source.name,
+            source.package_name,
             is_package=py_file.name == "__init__.py",
         )
         metrics = ModuleCouplingMetrics(

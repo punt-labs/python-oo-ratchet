@@ -278,7 +278,13 @@ are byte-identical on repeat runs against unchanged inputs.
 **`--base-ref` does not gate a build unless asked.** All findings and verdicts
 exit **0**, even `would-fail`. Invalid paths, refs, layer configuration,
 unreadable Python or parse errors exit **2** rather than presenting an incomplete
-scan as an improvement. Existing adopter gates, thresholds and release behavior
+scan as an improvement.
+
+**Without `--base-ref`**, a module that does not parse is listed under
+`skipped (unparseable)` (the `skipped` array in `--json`) and the run still
+exits 0. A module or directory the scan cannot read (no read permission, not
+UTF-8) exits **2** with `cannot read <path>: <reason>`: the findings of such a
+scan would describe only part of the package. Existing adopter gates, thresholds and release behavior
 are unchanged.
 
 `--base-ref REF --enforce` is the opt-in gate. It exits **1**, after printing

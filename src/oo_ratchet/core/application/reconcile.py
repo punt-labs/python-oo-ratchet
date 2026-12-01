@@ -24,7 +24,7 @@ class Reconcile(Operation):
         A source that leaves out a recorded file still on disk refuses, as
         ``Rebaseline`` does: its row would be pruned as a deletion.
         """
-        measured = self._source.measure()
+        measured = self._source.measure().complete()
         renames = self._renames()
         if renames is None:
             return Verdict.refused(Failure("reconcile-no-base"))

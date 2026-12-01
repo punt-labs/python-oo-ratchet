@@ -18,7 +18,7 @@ import pytest
 import oo_ratchet.oo.cli as cli_module
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
-from oo_ratchet.core.domain.errors import GitError, StateError
+from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.oo.cli import main
 from tests.gate_runs import Ratchet, Scored, Writer
 from tests.state_files import write_state
@@ -356,9 +356,8 @@ class TestEmptyBaseBaseline:
         base = fx.commit("base with empty baseline")
         fx.write("sub/w.py", BROKEN)  # unparseable, touched
         fx.commit("break")
-        outcome = fx.ratchet().check(fx.scorer(), base_ref=base, require_base=False)
-        assert outcome.exit_code == 1
-        assert any("failed to parse" in line for line in outcome.lines)
+        with pytest.raises(IncompleteScanError, match=r"sub/w\.py could not be parsed"):
+            fx.ratchet().check(fx.scorer(), base_ref=base, require_base=False)
 
 
 class TestScopedUpdate:
@@ -406,15 +405,14 @@ class TestScopedUpdate:
         fx.snapshot("sub")
         base = fx.commit("base")
         fx.write("sub/w.py", BROKEN)  # still on disk, now unparseable
-        outcome = fx.writer().update(
-            fx.scorer(),
-            base_ref=base,
-            require_base=False,
-            allow_ci_write=True,
-            source=None,
-        )
-        assert outcome.exit_code == 1
-        assert any("parse error" in line for line in outcome.lines)
+        with pytest.raises(IncompleteScanError, match=r"sub/w\.py could not be parsed"):
+            fx.writer().update(
+                fx.scorer(),
+                base_ref=base,
+                require_base=False,
+                allow_ci_write=True,
+                source=None,
+            )
         assert Stored(fx.root).get("sub/w.py") is not None
 
     def test_reconcile_preserves_broken_file_baseline(self, fx: GitFixture) -> None:
@@ -425,8 +423,8 @@ class TestScopedUpdate:
         base = fx.commit("base")
         fx.set_origin_main(base)  # reconcile resolves a base for rename provenance
         fx.write("sub/w.py", BROKEN)
-        outcome = fx.writer().reconcile(fx.scorer(), allow_ci_write=True, source=None)
-        assert outcome.exit_code == 1
+        with pytest.raises(IncompleteScanError, match=r"sub/w\.py could not be parsed"):
+            fx.writer().reconcile(fx.scorer(), allow_ci_write=True, source=None)
         assert Stored(fx.root).get("sub/w.py") is not None
 
     def test_reconcile_unresolvable_base_with_baseline_fails_closed(
@@ -722,15 +720,16 @@ class TestRenameCarry:
         base = fx.commit("base")
         fx.move("sub/old.py", "sub/new.py")
         fx.write("sub/new.py", broken_similar)  # rename target is unparseable
-        outcome = fx.writer().update(
-            fx.scorer(),
-            base_ref=base,
-            require_base=False,
-            allow_ci_write=True,
-            source=None,
-        )
-        assert outcome.exit_code == 1
-        assert any("parse error" in line for line in outcome.lines)
+        with pytest.raises(
+            IncompleteScanError, match=r"sub/new\.py could not be parsed"
+        ):
+            fx.writer().update(
+                fx.scorer(),
+                base_ref=base,
+                require_base=False,
+                allow_ci_write=True,
+                source=None,
+            )
         assert Stored(fx.root).get("sub/old.py") is not None
         assert Stored(fx.root).get("sub/new.py") is None
 
@@ -778,28 +777,36 @@ class TestRenameCarry:
         fx.move("sub/old.py", "sub/new.py")
         fx.write("sub/new.py", broken_similar)  # rename target is unparseable
         fx.commit("rename to unparseable")
-        outcome = fx.writer().reconcile(fx.scorer(), allow_ci_write=True, source=None)
-        assert outcome.exit_code == 1  # fails on the parse error
-        assert any("parse error" in line for line in outcome.lines)
+        with pytest.raises(
+            IncompleteScanError, match=r"sub/new\.py could not be parsed"
+        ):
+            fx.writer().reconcile(fx.scorer(), allow_ci_write=True, source=None)
         assert Stored(fx.root).get("sub/old.py") is not None  # carry preserved
 
 
 class TestCompleteness:
     """Whole-tree completeness enumerates from the scorer's own file set."""
 
-    def test_missing_file_flagged_hidden_and_broken_excluded(
-        self, fx: GitFixture
-    ) -> None:
+    def test_missing_file_flagged_hidden_excluded(self, fx: GitFixture) -> None:
         fx.write("sub/good.py", GOOD)
         fx.write("sub/.hidden.py", WORSE)
-        fx.write("sub/broken.py", BROKEN)
         fx.write_baseline({})
         outcome = fx.ratchet().audit_completeness(fx.scorer())
         assert outcome.exit_code == 1
         joined = "\n".join(outcome.lines)
         assert "sub/good.py" in joined
         assert ".hidden.py" not in joined
-        assert "broken.py" not in joined
+
+    def test_unparseable_file_makes_the_audit_incomplete(self, fx: GitFixture) -> None:
+        # The audit cannot tell whether an unparseable module is baselined, so
+        # it stops instead of reporting the rest complete.
+        fx.write("sub/good.py", GOOD)
+        fx.write("sub/broken.py", BROKEN)
+        fx.snapshot("sub")
+        with pytest.raises(
+            IncompleteScanError, match=r"sub/broken\.py could not be parsed"
+        ):
+            fx.ratchet().audit_completeness(fx.scorer())
 
     def test_complete_baseline_passes(self, fx: GitFixture) -> None:
         fx.write("sub/good.py", GOOD)
@@ -854,9 +861,8 @@ class TestTouchedParseError:
         base = fx.commit("base")
         fx.write("sub/w.py", BROKEN)  # now unparseable, still touched
         fx.commit("break")
-        outcome = fx.ratchet().check(fx.scorer(), base_ref=base, require_base=True)
-        assert outcome.exit_code == 1
-        assert any("failed to parse" in line for line in outcome.lines)
+        with pytest.raises(IncompleteScanError, match=r"sub/w\.py could not be parsed"):
+            fx.ratchet().check(fx.scorer(), base_ref=base, require_base=True)
 
 
 class TestGitFailClosed:

@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Self
 
+from .errors import IncompleteScanError
+
 Rows = dict[str, dict[str, float]]
 
 
@@ -41,6 +43,17 @@ class Measurement:
     def paths(self) -> frozenset[str]:
         """Return the scored (parse-clean) paths."""
         return frozenset(score.path for score in self.scores)
+
+    def complete(self) -> Self:
+        """Return this scan, or raise if any module in it did not parse.
+
+        A module that did not parse was not measured, wherever it is: a
+        ratchet that judged only the rest could pass unmeasured code.
+        """
+        if self.parse_errors:
+            names = ", ".join(sorted(self.parse_errors))
+            raise IncompleteScanError(f"{names} could not be parsed")
+        return self
 
     def metrics(self) -> dict[str, dict[str, float]]:
         """Return the scores as path to metric values."""

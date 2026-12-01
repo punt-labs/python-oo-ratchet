@@ -56,7 +56,7 @@ class Suggestion:
         index = ModuleIndex(SourceSelection(src))
         if index.skipped:
             names = ", ".join(sorted(str(p) for p in index.skipped))
-            raise LayersScanError(f"cannot read or parse: {names}")
+            raise LayersScanError(f"cannot parse: {names}")
         return index
 
     def outcome(self) -> Outcome:

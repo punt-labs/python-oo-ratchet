@@ -20,7 +20,7 @@ from oo_ratchet.core.adapters.auditview import AuditView
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.jsonstore import JsonBaselineStore
 from oo_ratchet.core.adapters.statefiles import COUPLING_AUDIT, COUPLING_BASELINE
-from oo_ratchet.core.domain.errors import GitError, StateError
+from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.core.domain.exits import Outcome
 from oo_ratchet.coupling.cli import main
 from oo_ratchet.coupling.config import CouplingConfig
@@ -382,9 +382,8 @@ class TestBaseCommitAuthoritative:
         base = fx.commit("base with empty baseline")
         fx.write("pkg/a.py", BROKEN)  # unparseable, touched
         fx.commit("break")
-        outcome = fx.ratchet().check(base_ref=base, require_base=False)
-        assert outcome.exit_code == 1
-        assert any("failed to parse" in line for line in outcome.lines)
+        with pytest.raises(IncompleteScanError, match=r"pkg/a\.py could not be parsed"):
+            fx.ratchet().check(base_ref=base, require_base=False)
 
 
 class TestScopedUpdate:
@@ -664,9 +663,8 @@ class TestTouchedParseError:
         base = fx.commit("base")
         fx.write("pkg/a.py", BROKEN)  # now unparseable, still touched
         fx.commit("break")
-        outcome = fx.ratchet().check(base_ref=base, require_base=True)
-        assert outcome.exit_code == 1
-        assert any("failed to parse" in line for line in outcome.lines)
+        with pytest.raises(IncompleteScanError, match=r"pkg/a\.py could not be parsed"):
+            fx.ratchet().check(base_ref=base, require_base=True)
 
 
 class TestFailClosed:
@@ -816,9 +814,10 @@ class TestFailClosed:
         base = fx.commit("base")
         (fx.root / "pkg" / "a.py").write_bytes(b"\xff\xfe# noqa\n")  # non-UTF8, touched
         fx.commit("break encoding")
-        outcome = fx.ratchet().check(base_ref=base, require_base=True)
-        assert outcome.exit_code == 1
-        assert any("failed to parse" in line for line in outcome.lines)
+        with pytest.raises(
+            IncompleteScanError, match=r"cannot read pkg/a\.py: not UTF-8"
+        ):
+            fx.ratchet().check(base_ref=base, require_base=True)
 
     def test_audit_view_raises_on_corrupt_audit(self, fx: GitFixture) -> None:
         fx.write(AUDIT, "not json\n")
@@ -889,11 +888,11 @@ class TestUpdateDropsDeletedRows:
         fx.snapshot()
         base = fx.commit("base")
         fx.write("pkg/b.py", BROKEN)
-        outcome = fx.writer().update(
-            base_ref=base,
-            require_base=False,
-            allow_ci_write=True,
-            source=None,
-        )
-        assert outcome.exit_code == 1
+        with pytest.raises(IncompleteScanError, match=r"pkg/b\.py could not be parsed"):
+            fx.writer().update(
+                base_ref=base,
+                require_base=False,
+                allow_ci_write=True,
+                source=None,
+            )
         assert fx.row("pkg/b.py") is not None

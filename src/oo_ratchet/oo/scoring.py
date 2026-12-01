@@ -119,6 +119,14 @@ class Scoring:
                 lines.append(f"    {k:<26} {v:>8} {g}")
         return lines
 
+    def render_errors(self) -> list[str]:
+        """Return one line per module the scan could not parse, with the cause."""
+        return [
+            f"ERROR: {r['file']} could not be parsed: {r['error']}"
+            for r in self._results
+            if "error" in r
+        ]
+
     def report(self) -> dict[str, object]:
         """Return per-file, aggregate, grades, and thresholds as a mapping."""
         return {

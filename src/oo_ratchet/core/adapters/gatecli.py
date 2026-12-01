@@ -28,8 +28,6 @@ class GateCli:
         "tripwire-no-baseline": "--tripwire with no baseline on main",
         "tip-unresolvable": "base has no baseline and origin/main is unresolvable",
         "base-predates-baseline": "base commit predates baseline adoption; rebase",
-        "parse-error": "touched file(s) failed to parse",
-        "parse-refused": "REFUSED, unparseable, baseline kept",
         "missing-row": "touched file(s) not in baseline",
         "stale-row": "baseline out of date",
         "regression": "regression detected",

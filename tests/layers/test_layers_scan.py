@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.core.domain.layer_config import LayerConfigError
 from oo_ratchet.core.domain.layer_edges import Edge
 from oo_ratchet.layers.scan import LayerScan, LayersScanError
@@ -174,7 +175,9 @@ class TestScanErrors:
 
     def test_unparseable_module_fails_the_scan(self, tmp_path: Path) -> None:
         pkg = _package(tmp_path, {"broken.py": "def (:\n"})
-        with pytest.raises(LayersScanError, match=r"broken\.py"):
+        with pytest.raises(
+            IncompleteScanError, match=r"broken\.py could not be parsed"
+        ):
             LayerScan(SourceSelection(pkg))
 
     def test_missing_table_is_an_error(self, tmp_path: Path) -> None:

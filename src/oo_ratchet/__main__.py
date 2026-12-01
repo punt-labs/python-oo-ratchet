@@ -10,6 +10,7 @@ from typing import ClassVar, Self
 
 from oo_ratchet import __version__
 from oo_ratchet.commands import COMMANDS as REGISTRY
+from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.logging_config import DiagnosticLog, LoggingSetupError
 from oo_ratchet.telemetry_settings import TelemetrySettings
 from oo_ratchet.usage import Usage
@@ -70,7 +71,13 @@ class Dispatcher:
     def _call(self, name: str, gate: Callable[..., int], usage: Usage) -> int:
         """Run ``gate``; the goal gate also gets the telemetry sink for proposals."""
         extra = (usage.proposal_sink(),) if name == "goal" else ()
-        return gate(self._args[1:], *extra)
+        try:
+            return gate(self._args[1:], *extra)
+        except IncompleteScanError as exc:
+            # The gate did not see all of its input: never a pass, never a
+            # plain FAIL that reads as a measured regression.
+            sys.stderr.write(f"oo-ratchet {name}: error: incomplete scan: {exc}\n")
+            return 2
 
 
 def main(argv: list[str] | None = None) -> int:

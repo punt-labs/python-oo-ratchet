@@ -87,7 +87,7 @@ class LayersRun:
 
     def run(self) -> Report:
         """Execute the requested operation and return its report."""
-        if not self._opts.anchor.exists():
+        if not self._opts.present:
             return [f"Not found: {self._opts.src}"], 1
         outcome = self._suggest() if self._opts.suggest else self._checked()
         return list(outcome.lines), outcome.exit_code

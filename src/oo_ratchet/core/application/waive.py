@@ -48,7 +48,7 @@ class Relax(Operation):
         """Record ``path``'s scores and a waiver for each metric they loosen."""
         if not justify.strip():
             return Verdict.refused(Failure("blank-justification"))
-        measured = self._source.measure()
+        measured = self._source.measure().complete()
         current = measured.metrics()
         entry = current.get(path)
         if entry is None:
@@ -93,7 +93,7 @@ class Rebaseline(Operation):
         """
         if self._store.exists() and not reason.strip():
             return Verdict.refused(Failure("blank-reason"))
-        measured = self._source.measure()
+        measured = self._source.measure().complete()
         current = measured.metrics()
         stored = self._store.rows()
         removed = stored.keys() - current.keys()
@@ -142,7 +142,7 @@ class RebaselineFiles(Operation):
         """
         if not reason.strip():
             return Verdict.refused(Failure("blank-reason"))
-        current = self._source.measure().metrics()
+        current = self._source.measure().complete().metrics()
         stored = self._store.rows()
         base = base or BlessBase(stored)
         accepted, refused = self._partition(paths, current, base)

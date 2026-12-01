@@ -25,7 +25,12 @@ class Check(Operation):
         allow_no_improvement: bool = False,
         tripwire: bool = False,
     ) -> Verdict:
-        """Return the verdict for the change from the base to the work tree."""
+        """Return the verdict for the change from the base to the work tree.
+
+        A module anywhere in the scan that did not parse stops the check
+        before any verdict, a first adoption included.
+        """
+        self._source.measure().complete()
         bases = Bases(self._history, self._store)
         base = self._history.resolve(base_ref)
         if base is None:
@@ -43,9 +48,6 @@ class Check(Operation):
         diff = self._history.changes_since(base)
         measured = self._source.measure()
         touched_py = diff.python_files()
-        broken = sorted(touched_py & measured.parse_errors)
-        if broken:
-            return Verdict(failures=(Failure("parse-error", tuple(broken)),))
         current = measured.metrics()
         touched = sorted(touched_py & measured.paths)
         rewritten = self._rewritten(base_rows, measured, touched)

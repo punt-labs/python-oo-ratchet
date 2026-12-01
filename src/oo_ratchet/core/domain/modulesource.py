@@ -12,13 +12,8 @@ class ModuleSource(Protocol):
     """The source files of one package tree: what an index needs to know."""
 
     @property
-    def name(self) -> str:
-        """Return the spelling that pairs with a key to form a dotted import name."""
-        ...
-
-    @property
     def package_name(self) -> str:
-        """Return the logical name of the scanned package."""
+        """Return the name that pairs with a key to form a dotted import name."""
         ...
 
     def files(self) -> list[Path]:
@@ -34,7 +29,7 @@ class ModuleSource(Protocol):
         ...
 
     def read_source(self, path: Path) -> str:
-        """Return the text of the Python file ``path``; ``OSError`` if unreadable."""
+        """Return the text of ``path``; ``IncompleteScanError`` if unreadable."""
         ...
 
     def package_dirs(self) -> list[Path]:

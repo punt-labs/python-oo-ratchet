@@ -3,22 +3,27 @@
 The scanned package sits in a git checkout nested inside a project whose
 ``pyproject.toml`` declares ``[tool.oo-ratchet.layers]``; the checkout has no
 ``pyproject.toml`` of its own. An independent repository (a ``.git``
-directory) is a boundary: the outer layer table is never applied to it. A
-submodule (a ``.git`` file) is not: it belongs to the project above it and
-takes that project's table.
+directory, a ``--separate-git-dir`` checkout, a linked worktree) is a boundary:
+the outer layer table is never applied to it. A submodule, as git identifies
+it, belongs to the project above it and takes that project's table. A ``.git``
+entry that cannot be classified fails the run, naming its path.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
+from oo_ratchet.core.adapters.layertablefile import LayerTableFile
+from oo_ratchet.core.domain.errors import BoundaryError
 from tests.conftest import GitSandbox
 
 pytestmark = pytest.mark.slow
@@ -50,16 +55,33 @@ def independent(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def submodule(tmp_path: Path) -> Path:
-    """Return a submodule-shaped checkout (a ``.git`` file) of a configured project."""
+def submodule(tmp_path: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Return a real submodule (``git submodule add``) of a configured project."""
+    origin = GitSandbox(tmp_path_factory.mktemp("origin"))
+    _fill(origin.root)
+    origin.commit("init")
     outer = GitSandbox(tmp_path)
     outer.write("pyproject.toml", OUTER_POLICY)
     outer.commit("outer")
+    inner = outer.add_submodule(origin, "inner")
+    assert (inner / ".git").is_file()
+    return inner
+
+
+@pytest.fixture
+def separate(tmp_path: Path) -> Path:
+    """Return an independent repository whose gitdir lives apart (a ``.git`` file)."""
+    (tmp_path / "pyproject.toml").write_text(OUTER_POLICY)
     inner = tmp_path / "inner"
-    gitdir = tmp_path / ".git" / "modules" / "inner"
-    gitdir.parent.mkdir()
     subprocess.run(
-        ["git", "init", "-q", "--separate-git-dir", str(gitdir), str(inner)],
+        [
+            "git",
+            "init",
+            "-q",
+            "--separate-git-dir",
+            str(tmp_path / "inner.git"),
+            str(inner),
+        ],
         check=True,
     )
     _fill(inner)
@@ -205,3 +227,83 @@ def test_telemetry_setting_is_not_read_above_an_independent_repo(
 ) -> None:
     _project(independent.parent, TELEMETRY_OFF)
     assert _captured(independent, private_home) == 1
+
+
+def test_a_separate_git_dir_repository_does_not_inherit(separate: Path) -> None:
+    assert "unlayered-module" not in _design_rules(separate)
+    result = _run(separate, "layers", "pkg", "--check")
+    assert OUTER_RULE not in result.stdout + result.stderr
+
+
+def _gitfile(inner: Path, text: str) -> Path:
+    marker = inner / ".git"
+    marker.write_text(text)
+    return marker
+
+
+def _missing_gitdir(inner: Path) -> Path:
+    return _gitfile(inner, "gitdir: ../no-such-gitdir\n")
+
+
+def _unreadable_gitdir(inner: Path) -> Path:
+    gitdir = inner.parent / "locked.git"
+    gitdir.mkdir()
+    gitdir.chmod(0)
+    return _gitfile(inner, f"gitdir: {gitdir}\n")
+
+
+def _dangling_symlink(inner: Path) -> Path:
+    marker = inner / ".git"
+    marker.symlink_to(inner.parent / "no-such-target")
+    return marker
+
+
+def _fifo(inner: Path) -> Path:
+    marker = inner / ".git"
+    os.mkfifo(marker)
+    return marker
+
+
+def _gitdir_is_a_file(inner: Path) -> Path:
+    (inner.parent / "plain.txt").write_text("x\n")
+    return _gitfile(inner, "gitdir: ../plain.txt\n")
+
+
+def _empty_gitdir(inner: Path) -> Path:
+    return _gitfile(inner, "gitdir:\n")
+
+
+BROKEN = {
+    "missing-gitdir": _missing_gitdir,
+    "unreadable-gitdir": _unreadable_gitdir,
+    "dangling-symlink": _dangling_symlink,
+    "fifo": _fifo,
+    "gitdir-is-a-file": _gitdir_is_a_file,
+    "empty-gitdir": _empty_gitdir,
+}
+
+
+@pytest.fixture(params=sorted(BROKEN))
+def broken(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Path]:
+    """Return a checkout under a configured dir whose ``.git`` is unclassifiable."""
+    (tmp_path / "pyproject.toml").write_text(OUTER_POLICY)
+    inner = tmp_path / "inner"
+    _fill(inner)
+    BROKEN[request.param](inner)
+    yield inner
+    locked = tmp_path / "locked.git"
+    if locked.exists():
+        locked.chmod(0o700)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory modes")
+def test_an_unclassifiable_git_entry_fails_closed(broken: Path) -> None:
+    marker = str(broken / ".git")
+    with pytest.raises(BoundaryError, match=re.escape(marker)):
+        LayerTableFile.nearest(broken / "pkg")
+    design = _run(broken, "design", "pkg", "--json")
+    assert design.returncode == 2, design.stdout + design.stderr
+    assert marker in design.stderr
+    layers = _run(broken, "layers", "pkg", "--check")
+    assert layers.returncode == 2, layers.stdout + layers.stderr
+    assert marker in layers.stderr

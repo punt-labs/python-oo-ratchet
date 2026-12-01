@@ -62,6 +62,19 @@ class GitSandbox:
         """
         return self._git(*args)
 
+    def add_submodule(self, origin: GitSandbox, relpath: str) -> Path:
+        """Add ``origin``'s committed tree as a real submodule at ``relpath``."""
+        self._git(
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "add",
+            "-q",
+            str(origin.root),
+            relpath,
+        )
+        return self._root / relpath
+
     def _git(self, *args: str) -> str:
         result = subprocess.run(
             ["git", *args],

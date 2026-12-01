@@ -111,7 +111,7 @@ class TelemetrySettings:
         """Return ``[tool.oo-ratchet]``, ``{}`` when absent, ``None`` when unusable."""
         try:
             file = _nearest(self._start)
-        except OSError:
+        except (OSError, ValueError):  # ValueError: an unclassifiable .git entry
             logger.warning("Cannot search for the telemetry settings; capture is off")
             return None
         return {} if file is None else _read(file)

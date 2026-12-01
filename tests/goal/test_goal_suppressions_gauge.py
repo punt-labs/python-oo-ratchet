@@ -13,6 +13,7 @@ from oo_ratchet.__main__ import main as dispatch
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.goal.gateinput import SuppressionsGauge
 from oo_ratchet.suppression.gateinput import Scanner
+from tests.conftest import GitSandbox
 from tests.layers_repo import PYPROJECT, LayersRepo
 
 if TYPE_CHECKING:
@@ -368,24 +369,18 @@ class TestNestedCheckoutWithoutPyproject:
     """
 
     def test_parent_ignores_are_counted_for_a_submodule(
-        self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+        self,
+        repo: LayersRepo,
+        tmp_path_factory: pytest.TempPathFactory,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
         repo.write("pyproject.toml", TestProjectRoot.IGNORES + _suppressions(0))
-        repo.write("sub/src/app/__init__.py", "")
-        gitdir = repo.root / ".git" / "modules" / "sub"
-        gitdir.parent.mkdir(exist_ok=True)
-        subprocess.run(
-            [
-                "git",
-                "init",
-                "-q",
-                "--separate-git-dir",
-                str(gitdir),
-                str(repo.root / "sub"),
-            ],
-            check=True,
-        )
-        assert (repo.root / "sub" / ".git").is_file()
+        repo.commit()
+        origin = GitSandbox(tmp_path_factory.mktemp("origin"))
+        origin.write("src/app/__init__.py", "")
+        origin.commit("sub")
+        sandbox = GitSandbox(repo.root)  # re-running git init keeps the history
+        assert (sandbox.add_submodule(origin, "sub") / ".git").is_file()
         capsys.readouterr()
         code = dispatch(["goal", "show", str(repo.root / "sub" / "src" / "app")])
         out = capsys.readouterr().out

@@ -570,7 +570,9 @@ class TestRelaxWaiver:
         )
         base = fx.commit("adopt with historical relaxation")
         fx.write("sub/w.py", WORSE)  # fresh regression vs base
-        fx.writer().rebaseline(fx.scorer(), allow_ci_write=True, source=None)
+        fx.writer().rebaseline(
+            fx.scorer(), reason="r", allow_ci_write=True, source=None
+        )
         fx.commit("regress then rebaseline")
         outcome = fx.ratchet().check(fx.scorer(), base_ref=base, require_base=True)
         assert outcome.exit_code == 1
@@ -1176,7 +1178,9 @@ class TestBaselineRowRemoval:
         )
         rows["sub/gone.py"] = dict(rows["sub/w.py"])
         fx.write_baseline(rows)
-        outcome = fx.writer().rebaseline(fx.scorer(), allow_ci_write=True, source=None)
+        outcome = fx.writer().rebaseline(
+            fx.scorer(), reason="r", allow_ci_write=True, source=None
+        )
         assert outcome.exit_code == 0
         assert Stored(fx.root).get("sub/gone.py") is None
         last = (
@@ -1208,8 +1212,9 @@ class TestRebaselineFilesGuards:
 
         monkeypatch.setattr(cli_module, "Scorer", _must_not_construct)
         monkeypatch.chdir(fx.root)
-        exit_code = main(["sub", "--rebaseline-files", "sub/w.py"])
-        assert exit_code == 1
+        with pytest.raises(SystemExit) as stop:
+            main(["sub", "--rebaseline-files", "sub/w.py"])
+        assert stop.value.code == 2
 
     def test_absolute_request_path_lands_on_existing_relative_key(
         self, fx: GitFixture

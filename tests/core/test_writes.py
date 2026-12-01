@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import pytest
+
 from oo_ratchet.core.application.update import Update
 from oo_ratchet.core.application.waive import Rebaseline, RebaselineFiles, Relax
 from oo_ratchet.core.domain.changes import Diff
-from oo_ratchet.core.domain.verdicts import Verdict
+from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .doubles import BASE, World, oo_policy
 
@@ -183,8 +185,79 @@ def test_rebaseline_files_needs_a_reason() -> None:
 def test_rebaseline_resets_everything_and_audits_removed_rows() -> None:
     w = world(WORSE)
     w.store.data["gone.py"] = dict(OLD)  # type: ignore[index]
-    v = Rebaseline(*w.args(oo_policy())).run(source="s")
+    v = Rebaseline(*w.args(oo_policy())).run(reason="r", source="s")
     assert v.passed
     assert w.store.data == {"a.py": WORSE}
     assert w.audit.log[-1].removed == ("gone.py",)
     assert w.audit.log[-1].verdict == "rebaseline"
+
+
+def test_rebaseline_refuses_a_source_that_leaves_out_a_file_on_disk() -> None:
+    w = world(WORSE)
+    w.store.data["other.py"] = dict(OLD)  # type: ignore[index]
+    w.source.disk = {"a.py", "other.py"}
+    before = dict(w.store.data)  # type: ignore[arg-type]
+    v = Rebaseline(*w.args(oo_policy())).run(reason="r", source=None)
+    assert v.failures == (Failure("partial-source", ("other.py",)),)
+    assert Failure.exit_code(v.failures) == 2
+    assert w.store.data == before
+    assert w.audit.log == []
+
+
+def test_rebaseline_refuses_a_blank_reason() -> None:
+    w = world(WORSE)
+    v = Rebaseline(*w.args(oo_policy())).run(reason="  ", source=None)
+    assert kinds(v) == ["blank-reason"]
+    assert w.audit.log == []
+
+
+class _RaisingAudit:
+    """An audit sink whose write fails, as a full disk would."""
+
+    def append(self, record: object) -> None:
+        raise OSError("disk full")
+
+    def records(self) -> tuple[()]:
+        return ()
+
+
+def _failing(w: World) -> World:
+    w.audit = _RaisingAudit()  # type: ignore[assignment]
+    return w
+
+
+def test_a_failed_audit_restores_the_rebaselined_rows() -> None:
+    w = _failing(world(WORSE))
+    with pytest.raises(OSError, match="disk full"):
+        Rebaseline(*w.args(oo_policy())).run(reason="r", source=None)
+    assert w.store.data == {"a.py": OLD}
+
+
+def test_a_failed_audit_removes_a_first_baseline() -> None:
+    w = _failing(world(WORSE))
+    w.store.data = None
+    with pytest.raises(OSError, match="disk full"):
+        Rebaseline(*w.args(oo_policy())).run(reason="", source=None)
+    assert not w.store.exists()
+
+
+def test_a_failed_audit_restores_the_relaxed_row() -> None:
+    w = _failing(world(WORSE))
+    with pytest.raises(OSError, match="disk full"):
+        Relax(*w.args(oo_policy())).run("a.py", justify="why", source=None)
+    assert w.store.data == {"a.py": OLD}
+
+
+def test_a_first_rebaseline_needs_no_reason() -> None:
+    w = world(WORSE)
+    w.store.data = None
+    v = Rebaseline(*w.args(oo_policy())).run(reason="", source=None)
+    assert v.passed
+    assert w.audit.log[-1].reason is None
+
+
+def test_a_later_rebaseline_without_a_reason_is_a_usage_error() -> None:
+    w = world(WORSE)
+    v = Rebaseline(*w.args(oo_policy())).run(reason=" ", source=None)
+    assert kinds(v) == ["blank-reason"]
+    assert Failure.exit_code(v.failures) == 2

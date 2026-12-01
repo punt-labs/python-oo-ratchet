@@ -398,10 +398,6 @@ def test_update_refuses_growth_and_writes_a_reduction(gate: Gate) -> None:
 def test_rebaseline_is_audited(gate: Gate) -> None:
     gate.source(ONE)
     baseline = gate.box.root / ".punt-labs/oo-ratchet/suppression-baseline.json"
-    assert gate.run("pkg", "--rebaseline") == (
-        1,
-        out("FAIL: --rebaseline requires --reason <text>"),
-    )
     assert gate.run("pkg", "--rebaseline", "--reason", "reset", "--source", "PL-1") == (
         0,
         out(
@@ -410,6 +406,10 @@ def test_rebaseline_is_audited(gate: Gate) -> None:
         ),
     )
     gate.source(THREE)
+    assert gate.run("pkg", "--rebaseline") == (
+        2,
+        out("FAIL: --rebaseline needs a non-blank --reason once a baseline exists"),
+    )
     assert gate.run("pkg", "--rebaseline", "--reason", "grow")[1].endswith(
         "  total: 1 -> 3\n"
     )

@@ -7,7 +7,7 @@ from typing import Self
 
 from oo_ratchet.core.domain.scores import Measurement
 
-from .presence import Presence
+from .exactpath import ExactPath
 
 
 class ScoredTree:
@@ -33,8 +33,12 @@ class ScoredTree:
         return self._measurement
 
     def exists(self, path: str) -> bool:
-        """Return whether the repo-relative ``path`` is on disk."""
-        return Presence(self._root / path).exists()
+        """Return whether the repo-relative ``path`` is on disk, by exact name.
+
+        A path the file system will not answer for raises ``PresenceError``
+        (see ``ExactPath``); it is never read as deleted.
+        """
+        return ExactPath.present(self._root, path)
 
     def key(self, requested: str) -> str:
         """Return the scored key ``requested`` names, else ``requested`` itself.

@@ -52,6 +52,11 @@ class JsonBaselineStore:
         self._path.write_text(BaselineFormat.encode(rows))
         logger.info("Wrote baseline %s: %d files", self._path, len(rows))
 
+    def discard(self) -> None:
+        """Remove the file."""
+        self._path.unlink(missing_ok=True)
+        logger.info("Removed baseline %s", self._path)
+
 
 class AuditFile:
     """Append to and read an audit log file; implements ``AuditSink``."""

@@ -124,10 +124,13 @@ class TallyRebaseline(TallyOperation):
     """Reset the baseline to the current counts: the one audited raise."""
 
     def run(self, tally: Tally, *, reason: str, source: str | None) -> TallyVerdict:
-        """Write ``tally`` and audit it, whatever the old total."""
-        if not reason.strip():
-            return self._refused("blank-reason")
+        """Write ``tally`` and audit it, whatever the old total.
+
+        Once a baseline exists a blank ``reason`` refuses; the first needs none.
+        """
         store = self._ports.store
+        if store.exists() and not reason.strip():
+            return self._refused("blank-reason")
         before = store.total() if store.exists() else None
         store.save(tally)
         record = TallyRecord(
@@ -135,7 +138,7 @@ class TallyRebaseline(TallyOperation):
             tally.total,
             tally.by_category,
             before=before,
-            reason=reason,
+            reason=reason.strip() or None,
             source=source,
             commit=self._ports.history.head(),
         )

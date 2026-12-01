@@ -82,6 +82,10 @@ class MemoryStore:
         """Replace the rows."""
         self.data = copy.deepcopy(dict(sorted(rows.items())))
 
+    def discard(self) -> None:
+        """Remove the baseline."""
+        self.data = None
+
 
 @dataclass
 class MemoryAudit:

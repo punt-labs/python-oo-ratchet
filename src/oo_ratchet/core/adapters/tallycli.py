@@ -40,7 +40,9 @@ class TallyCli:
             "without --allow-ci-write"
         ),
         "blank-justification": "--relax requires a non-empty --justify",
-        "blank-reason": "--rebaseline requires --reason <text>",
+        "blank-reason": (
+            "--rebaseline needs a non-blank --reason once a baseline exists"
+        ),
         "relax-no-base": (
             "cannot resolve comparison base for --relax (base_ref={0}); "
             "nothing was relaxed"

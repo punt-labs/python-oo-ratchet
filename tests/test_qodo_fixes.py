@@ -146,7 +146,7 @@ def test_coupling_update_audits_removed_paths(
     git_sandbox.write("src/pkg/__init__.py", "")
     git_sandbox.write("src/pkg/a.py", _SRC)
     git_sandbox.write("src/pkg/b.py", _SRC)
-    args = ["src/pkg", "--rebaseline", "--allow-ci-write"]
+    args = ["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]
     assert coupling_main(args) == 0
     base = git_sandbox.commit("base")
     (Path(git_sandbox.root) / "src/pkg/b.py").unlink()
@@ -202,11 +202,16 @@ def test_unscorable_single_file_fails_instead_of_viewing_clean(
 ) -> None:
     monkeypatch.chdir(git_sandbox.root)
     git_sandbox.write("src/pkg/thing.py", _SRC)
-    assert oo_main(["src/pkg", "--rebaseline", "--allow-ci-write"]) == 0
+    assert (
+        oo_main(["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"])
+        == 0
+    )
     git_sandbox.write("src/pkg/thing.py", "def broken(:\n")
     target = "src/pkg/thing.py"
     assert oo_main([target]) == 1
-    assert oo_main([target, "--rebaseline", "--allow-ci-write"]) == 1
+    assert (
+        oo_main([target, "--rebaseline", "--reason", "seed", "--allow-ci-write"]) == 1
+    )
     assert (
         "src/pkg/thing.py"
         in (

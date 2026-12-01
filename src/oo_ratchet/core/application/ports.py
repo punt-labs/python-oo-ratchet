@@ -54,6 +54,10 @@ class BaselineStore(Protocol):
         """Replace the recorded rows."""
         ...
 
+    def discard(self) -> None:
+        """Remove the baseline, as before the first write."""
+        ...
+
 
 class AuditSink(Protocol):
     """The append-only decision trail."""

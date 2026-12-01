@@ -161,18 +161,32 @@ OO actions are mutually exclusive. The write contracts, implemented in
 | Action | Allowed / refused |
 |--------|-------------------|
 | `--update` | Scopes to the base diff, carries rename history, removes vanished rows, writes new/non-regressing rows; refuses any metric regression against the baseline at the merge base (the in-tree baseline when the base has none) and preserves refused rows. A later commit on a branch may give back part of an earlier commit's gain while it stays no worse than the base. Parse-error rows are kept and refused. |
-| `--reconcile` | Explicit whole-scored-tree never-loosening sweep, with rename carry and deletion pruning; not a reset. |
+| `--reconcile` | Explicit whole-scored-tree never-loosening sweep, with rename carry and deletion pruning; not a reset. Refuses (exit 2, nothing written) when the source leaves out a baselined file that is still on disk. |
 | `--relax FILE --justify TEXT` | Writes all current metrics for an already-baselined scored file, even over target. Refuses blank justification, unscored files, new files, or a file with no actual regression. Audits only loosened metrics as waiver deltas. |
-| `--rebaseline-files PATH[,PATH...] --reason TEXT` | Bounded bless of only named scored files; refuses blank reason or an empty path list. A metric blocks its file only if both outside target and worse than its prior baseline. Unchanged/improved over-target debt carries; without a prior metric, outside target refuses. Accepted files are written even if others refuse (exit 1). |
-| `--rebaseline` | Unconditional structural reset to the parse-clean current snapshot, dropping other rows. Can loosen; audited, but unlike relax/bless does not itself grant a check-time regression waiver. No reason is required by the OO implementation. |
+| `--rebaseline-files PATH[,PATH...] --reason TEXT` | Bounded bless of only named scored files; refuses a blank reason (exit 2) or an empty path list. A metric blocks its file only if both outside target and worse than its prior baseline. Unchanged/improved over-target debt carries; without a prior metric, outside target refuses. Accepted files are written even if others refuse (exit 1). |
+| `--rebaseline --reason TEXT` | Reset of the whole source tree to the parse-clean current snapshot. Can loosen; audited with the reason and every changed metric, but unlike relax/bless does not itself grant a check-time regression waiver. Once a baseline exists, refuses a blank or missing reason (exit 2); the first baseline needs none and audits `reason` as absent (OO) or null (coupling, suppressions). Refuses (exit 2, nothing written) when the source leaves out a baselined file that is still on disk: run it on a source that covers those files, or name the changed files with `--rebaseline-files PATH --reason TEXT`. Refuses (exit 1, nothing written) when a baselined file fails to parse. Rows of files deleted from disk are dropped and listed under `removed`. |
+
+A write treats a baselined file as deleted, and drops its row, only when the
+file's exact name is missing from its directory (or the directory is
+missing). Any other error asking about the file (a directory it cannot
+read, an I/O fault) fails the gate as unreadable state, writing nothing, so a
+write never drops a row it could not check; a file renamed only in case is
+deleted under its old name.
+
+Rows for files outside the gated source (for example after the gated source is
+narrowed in `[tool.oo-ratchet]`) are kept: `--rebaseline` and `--reconcile`
+refuse to drop them, and `--check` ignores them, because it compares only the
+scored files a change touches.
 
 All OO writes refuse when `GITHUB_ACTIONS=true` unless `--allow-ci-write` is
-passed. Scoped update refuses an unresolved base when a baseline exists (or
+passed. The baseline is written before its audit line; if the audit line
+cannot be written, `--rebaseline` and `--relax` restore the previous baseline
+(or remove a first one) and fail. Scoped update refuses an unresolved base when a baseline exists (or
 `--require-base` is set); only first adoption without an in-tree baseline may
 bootstrap the whole scored tree. Reconcile also needs a resolvable default base
 when a baseline exists, to preserve rename provenance. `--source` is optional
 audit metadata (for example a PR/bead reference), not authorization;
-`--justify` belongs to relax and `--reason` to the bounded bless.
+`--justify` belongs to relax and `--reason` to the bounded bless and the reset.
 
 OO `--check` requires touched-file baseline values to equal current scores.
 It compares those scores against the baseline committed at the merge base,
@@ -213,7 +227,10 @@ row until the rename target is written, and a row of an existing file that fails
 to parse is kept.
 
 Coupling is regression-only (no must-improve condition) and supports its own
-relax/bless flow. Suppression `--update` refuses a static-total increase;
+relax/bless flow. Its `--rebaseline` has the OO contract: a non-blank
+`--reason` is required, a source that leaves out a baselined file still on
+disk refuses with exit 2, and the audit line carries the reason and every
+changed metric. Suppression `--update` refuses a static-total increase;
 `--rebaseline --reason` may raise that snapshot, but does not waive a live
 base-tree increase. Suppression `--relax FILE --justify TEXT` records a per-file
 ceiling in `.punt-labs/oo-ratchet/suppression-relax.json`; only the current change can use it, and
@@ -274,8 +291,8 @@ write. Their fields are:
 | `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`) that stays under its target); coupling updates count changed accepted rows, including new rows, not backfills |
 | `files_regressed` | Writer's refused/regressed file count (updates also include parse failures); not necessarily zero for an intentional bless |
 | `verdict` | Operation/result: `pass`, `fail`, `relaxed`, `rebaseline-files`, `rebaseline` |
-| `reason` | Human justification; OO omits it if unset, coupling writes null |
-| `deltas` | Path -> metric -> `[old, new]`; ordinary update changes, but only waived regressions for relax/bless |
+| `reason` | Human justification; always present for `relaxed`, `rebaseline-files` and `rebaseline`; otherwise OO omits it and coupling writes null |
+| `deltas` | Path -> metric -> `[old, new]`; ordinary update changes, every changed metric for `rebaseline`, but only waived regressions for relax/bless. For `rebaseline`, a file with no previous row records each metric's before as `0.0`, and a metric the scorer no longer emits records its after as `0.0` |
 | `removed` | Deleted baseline paths; always present for OO, omitted when empty for coupling |
 | `improved` | Optional bless-only path/metric deltas for gains, separate from waivers |
 | `backfilled` | Optional list of missing out-of-diff paths added, without implying improvement |
@@ -284,6 +301,12 @@ Example OO relax audit line (illustrative values):
 
 ```json
 {"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":0,"files_regressed":1,"verdict":"relaxed","reason":"Required API change","deltas":{"src/pkg/model.py":{"max_complexity":[3.0,5.0]}},"removed":[]}
+```
+
+Example OO rebaseline audit line (illustrative values):
+
+```json
+{"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":1,"files_regressed":1,"verdict":"rebaseline","reason":"Adopt the new scorer","deltas":{"src/pkg/model.py":{"max_complexity":[3.0,5.0]},"src/pkg/view.py":{"avg_params":[2.0,1.5]}},"removed":["src/pkg/old.py"]}
 ```
 
 `.punt-labs/oo-ratchet/suppression-baseline.json` has `total` (sum of categories), `by_category`

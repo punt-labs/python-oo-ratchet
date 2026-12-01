@@ -28,7 +28,11 @@ SPEC = GateSpec(
         Flag("--check", Kind.SWITCH, "ratchet check"),
         Flag("--update", Kind.SWITCH, "scoped update"),
         Flag("--reconcile", Kind.SWITCH, "whole-tree"),
-        Flag("--rebaseline", Kind.SWITCH, "reset baseline"),
+        Flag(
+            "--rebaseline",
+            Kind.SWITCH,
+            "reset baseline over the whole tree, --reason required",
+        ),
         Flag("--threshold", Kind.SWITCH, "per-file table"),
         Flag("--audit-completeness", Kind.SWITCH, "whole-tree completeness"),
         Flag("--relax", Kind.OPTIONAL, "relax one file's baseline", "FILE"),
@@ -43,7 +47,9 @@ SPEC = GateSpec(
     ),
     modifiers=(
         Flag("--justify", Kind.TEXT, "justification for --relax"),
-        Flag("--reason", Kind.TEXT, "justification for --rebaseline-files"),
+        Flag(
+            "--reason", Kind.TEXT, "justification for --rebaseline-files / --rebaseline"
+        ),
         Flag("--base-ref", Kind.OPTIONAL, "comparison base commit", "REF"),
         Flag("--require-base", Kind.SWITCH, "fail if base unresolvable"),
         Flag(

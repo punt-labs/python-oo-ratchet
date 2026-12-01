@@ -59,8 +59,8 @@ def test_rebaseline_requires_reason(
     git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = _setup(git_sandbox, monkeypatch)
-    assert main(["pkg", "--rebaseline"]) == 1
-    assert main(["pkg", "--rebaseline", "--reason", "  "]) == 1
+    for reason in ([], ["--reason", "  "]):
+        assert main(["pkg", "--rebaseline", *reason]) == 2
     assert _baseline_total(root) == 2
 
 

@@ -864,6 +864,11 @@ uv run oo-ratchet suppressions src/pkg/ --rebaseline --reason "Counter changed i
 `--relax` waives named metrics of one file. `--rebaseline-files` records the
 named files unless a metric is both over its target and worse than before.
 `suppressions --rebaseline` resets the suppression total, the one write that
-may raise it. Writes refuse under `GITHUB_ACTIONS=true` without
+may raise it. `oo --rebaseline` and `coupling --rebaseline` reset every row
+of the whole source tree. Once a baseline exists, each `--rebaseline` requires
+a non-blank `--reason` (exit 2 without one); the first baseline needs none. The OO and coupling resets refuse with exit 2, writing
+nothing, when the source you name leaves out a baselined file that is still
+on disk; to write some files only, use `--rebaseline-files PATH --reason
+TEXT`. Writes refuse under `GITHUB_ACTIONS=true` without
 `--allow-ci-write`. The rules for each are in
 [Updating and Making Exceptions](REFERENCE.md#updating-and-making-exceptions).

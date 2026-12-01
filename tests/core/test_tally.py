@@ -226,10 +226,10 @@ def test_relax_writes_the_ceiling_and_the_audit_record() -> None:
 def test_rebaseline_raises_the_baseline_with_a_reason() -> None:
     w = World()
     rebaseline = TallyRebaseline(w.ports)
+    assert rebaseline.run(tally(a_py=1), reason="r", source="PL-1").passed
     assert [
         f.kind for f in rebaseline.run(tally(), reason=" ", source=None).failures
     ] == ["blank-reason"]
-    assert rebaseline.run(tally(a_py=1), reason="r", source="PL-1").passed
     assert rebaseline.run(tally(a_py=9), reason="grow", source=None).passed
     first, second = w.audit.records
     assert (first.before, first.total, first.source) == (None, 1, "PL-1")

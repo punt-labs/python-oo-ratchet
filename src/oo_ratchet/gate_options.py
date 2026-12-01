@@ -85,6 +85,46 @@ class Needs:
 
 
 @dataclass(frozen=True, slots=True)
+class _Demands:
+    """An action that is an error unless a text modifier is non-blank."""
+
+    action: str
+    field: str
+    message: str
+
+    def violated(self, ns: argparse.Namespace) -> bool:
+        """Return whether the action is chosen with the modifier blank."""
+        chosen = getattr(ns, self.action, None) not in (None, False)
+        return chosen and not (getattr(ns, self.field, None) or "").strip()
+
+
+@dataclass(frozen=True, slots=True)
+class _NamesPaths:
+    """A path-list action that is an error when its list names no path."""
+
+    action: str
+    message: str
+
+    def violated(self, ns: argparse.Namespace) -> bool:
+        """Return whether the action is chosen with an empty list (``,``)."""
+        raw = getattr(ns, self.action, None)
+        return raw is not None and not _read_paths(raw)
+
+
+_REASON_REQUIRED = (
+    _Demands(
+        "rebaseline_files",
+        "reason",
+        "--rebaseline-files requires a non-blank --reason TEXT",
+    ),
+)
+"""Every reset and every bless says why; the audit line records it.
+
+Every gate's command line obeys these; a gate without the action is unaffected.
+"""
+
+
+@dataclass(frozen=True, slots=True)
 class GateSpec:
     """One gate's command line: its name, actions, modifiers and constraints."""
 
@@ -154,7 +194,14 @@ class GateOptions:
         """Build options from ``argv`` (defaults to ``sys.argv``)."""
         parser = spec.parser()
         ns = cls.namespace(parser, argv)
-        for rule in spec.needs:
+        rules: tuple[Needs | _Demands | _NamesPaths, ...] = (
+            *spec.needs,
+            *_REASON_REQUIRED,
+            _NamesPaths(
+                "rebaseline_files", "--rebaseline-files requires at least one path"
+            ),
+        )
+        for rule in rules:
             if rule.violated(ns):
                 parser.error(rule.message)
         fields: dict[str, Any] = {

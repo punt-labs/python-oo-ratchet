@@ -568,7 +568,7 @@ def test_writes_are_refused_under_ci(
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     refusal = "refusing to write baseline under GITHUB_ACTIONS"
     both(fx, capsys, update(base), code=1, has=refusal)
-    both(fx, capsys, ["sub", "--rebaseline"], code=1, has=refusal)
+    both(fx, capsys, ["sub", "--rebaseline", "--reason", "r"], code=1, has=refusal)
     both(fx, capsys, ["sub", "--reconcile"], code=1, has=refusal)
     both(fx, capsys, ["sub", "--relax", "sub/w.py", "--justify", "x"], code=1)
     both(
@@ -719,20 +719,14 @@ def test_bless_guards_run_before_scoring(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
     start(fx, GOOD)
-    both(
-        fx,
-        capsys,
-        ["nope", "--rebaseline-files", "sub/w.py", "--reason", " "],
-        code=1,
-        has="--rebaseline-files requires --reason <text>",
-    )
-    both(
-        fx,
-        capsys,
-        ["nope", "--rebaseline-files", ",", "--reason", "x"],
-        code=1,
-        has="--rebaseline-files requires at least one path",
-    )
+    with pytest.raises(SystemExit) as stop:
+        main(["nope", "--rebaseline-files", "sub/w.py", "--reason", " "])
+    assert stop.value.code == 2
+    assert "--rebaseline-files requires a non-blank --reason" in capsys.readouterr().err
+    with pytest.raises(SystemExit) as empty:
+        main(["nope", "--rebaseline-files", ",", "--reason", "x"])
+    assert empty.value.code == 2
+    assert "--rebaseline-files requires at least one path" in capsys.readouterr().err
 
 
 def test_rebaseline_resets_the_baseline(
@@ -745,7 +739,7 @@ def test_rebaseline_resets_the_baseline(
     both(
         fx,
         capsys,
-        ["sub", "--rebaseline", "--source", "PR-3"],
+        ["sub", "--rebaseline", "--reason", "r", "--source", "PR-3"],
         code=0,
         has="files scored: 1",
     )
@@ -761,7 +755,7 @@ def test_views(fx: GitFixture, capsys: pytest.CaptureFixture[str]) -> None:
     both(fx, capsys, ["sub", "--threshold"], code=0, has="Per-file breakdown")
     both(fx, capsys, ["sub", "--audit-completeness"], code=0, has="baseline complete")
     both(fx, capsys, ["sub", "--log"], code=0, has="No audit log found")
-    both(fx, capsys, ["sub", "--rebaseline"], code=0)
+    both(fx, capsys, ["sub", "--rebaseline", "--reason", "r"], code=0)
     fx.write("sub/w.py", WORSE)
     fx.write("sub/extra.py", GOOD)
     both(
@@ -781,7 +775,7 @@ def test_log_lists_the_history(
     start(fx, GOOD)
     fx.write("sub/w.py", WORSE)
     capsys.readouterr()
-    assert main(["sub", "--rebaseline"]) == 0
+    assert main(["sub", "--rebaseline", "--reason", "r"]) == 0
     both(fx, capsys, ["sub", "--log"], code=0, has="rebaseline")
 
 

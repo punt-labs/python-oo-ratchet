@@ -199,12 +199,13 @@ class Writer:
         return run(self._root, request)
 
     def rebaseline(
-        self, scorer: Scored, *, allow_ci_write: bool, source: str | None
+        self, scorer: Scored, *, reason: str, allow_ci_write: bool, source: str | None
     ) -> Outcome:
         """Run ``--rebaseline``."""
         request = replace(
             Request(scorer.target),
             rebaseline=True,
+            reason=reason,
             allow_ci_write=allow_ci_write,
             source=source,
         )

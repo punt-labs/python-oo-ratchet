@@ -130,9 +130,7 @@ class MetricGate:
         """Reset the baseline to the current scores."""
         verdict = GateCli.write_blocked(allow_ci_write=allow_ci_write)
         if verdict is None:
-            verdict = Rebaseline(*self._bound()).run(
-                source=source, reason=reason, detail=True
-            )
+            verdict = Rebaseline(*self._bound()).run(reason=reason, source=source)
         return self._view.rebaseline(verdict), self._code(verdict)
 
     def bless(self, request: MetricGate.BlessRequest) -> Report:

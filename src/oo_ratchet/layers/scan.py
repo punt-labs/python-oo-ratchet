@@ -92,8 +92,10 @@ class LayerScan:
         return LayerWidening(self._config, base).lines()
 
     def relabelled_over(self, base: LayerConfig, shared: Iterable[str]) -> list[str]:
-        """Return each ``shared`` module whose layer change loosens ``base``'s."""
-        return LayerWidening(self._config, base).moves(sorted(set(shared)))
+        """Return each new layer, then each ``shared`` module, loosening ``base``."""
+        widening = LayerWidening(self._config, base)
+        modules = sorted(set(shared))
+        return widening.newcomers(modules) + widening.moves(modules)
 
     def moved_over(
         self, base: LayerConfig, shared: Iterable[str]

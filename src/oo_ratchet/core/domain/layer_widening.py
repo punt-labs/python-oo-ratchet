@@ -7,6 +7,9 @@ from typing import Self
 
 from oo_ratchet.core.domain.layer_config import LayerConfig
 
+_Moves = dict[str, tuple[str | None, str | None]]
+"""Each moved module mapped to its base layer and its current layer."""
+
 
 class LayerWidening:
     """The current layer config measured against the base commit's.
@@ -22,8 +25,10 @@ class LayerWidening:
     unless the two layers import each other and the new one permits no more in
     either direction. A module that lost its layer takes part in no import, so
     that move is left to the scan, which reports it unassigned. With declared
-    layers, a layer new to the table is judged through the modules that moved
-    into it, not as a widening of its own. Only layers that match modules count.
+    layers, a layer new to the table is not an imports widening (``lines``) but
+    a newcomer (``newcomers``): it loosens the policy when it may import beyond
+    itself, unless it is a split of base layers that imports no more than they
+    could. Only layers that match modules count.
     """
 
     _current: LayerConfig
@@ -38,7 +43,11 @@ class LayerWidening:
         return self
 
     def lines(self) -> list[str]:
-        """Return one line per layer whose permitted imports grew since the base."""
+        """Return one line per layer whose permitted imports grew since the base.
+
+        In the fixed four-ring form a ring with no patterns at the base starts
+        from itself; a declared layer new to the table is left to ``newcomers``.
+        """
         was = self._permissions(self._base)
         now = self._permissions(self._current)
         fresh = {True: {}, False: now}[self._ordered]
@@ -63,7 +72,7 @@ class LayerWidening:
         active = set(config.layer_names())
         return {name: config.allowed(name) & active for name in active}
 
-    def moved(self, modules: Iterable[str]) -> dict[str, tuple[str | None, str | None]]:
+    def moved(self, modules: Iterable[str]) -> _Moves:
         """Map each of ``modules`` whose layer changed to its base and current layer."""
         pairs = {m: (self._base.layer(m), self._current.layer(m)) for m in modules}
         return dict(filter(self._changed, pairs.items()))
@@ -72,6 +81,41 @@ class LayerWidening:
     def _changed(item: tuple[str, tuple[str | None, str | None]]) -> bool:
         was, now = item[1]
         return was != now
+
+    def newcomers(self, modules: Iterable[str]) -> list[str]:
+        """Return one line per declared layer new to the table that permits more.
+
+        A new layer that may import only itself permits nothing new. Otherwise
+        it counts unless it is a split: every one of ``modules`` it holds came
+        from a layer of the base, it holds at least one, and it may import only
+        what those layers could. The fixed four-ring form has no new layers.
+        """
+        fresh = {True: {}, False: self._permissions(self._current)}[self._ordered]
+        new = sorted(fresh.keys() - self._permissions(self._base).keys())
+        moved = self.moved(modules)
+        return list(filter(None, (self._newcomer(name, moved) for name in new)))
+
+    def _newcomer(self, name: str, moved: _Moves) -> str:
+        """Return the line for new layer ``name``, or ``""`` when it is a split."""
+        sources = self._arrivals(name, moved)
+        inherited = self._inherited(sources) if all(sources) else frozenset()
+        extra = self._reach(self._current, name) - {name} - inherited
+        return self._listing(
+            f"layer {name!r} is new to the table and may import", extra
+        )
+
+    def _inherited(self, sources: Iterable[str | None]) -> frozenset[str]:
+        """Return what the base layers ``sources`` could import, together.
+
+        The caller passes only base layers; a module that had no layer at the
+        base inherits nothing, so its new layer is not a split.
+        """
+        return frozenset[str]().union(*(self._reach(self._base, s) for s in sources))
+
+    @staticmethod
+    def _arrivals(name: str, moved: _Moves) -> set[str | None]:
+        """Return the base layers of the modules that moved into ``name``."""
+        return {pair[0] for pair in filter(lambda p: p[1] == name, moved.values())}
 
     def moves(self, modules: Iterable[str]) -> list[str]:
         """Return one line per module of ``modules`` whose move loosens the policy."""
@@ -114,10 +158,16 @@ class LayerWidening:
         permitted = cls._permissions(config)
         return frozenset(filter(lambda name: layer in permitted[name], permitted))
 
-    @staticmethod
-    def _gained(what: str, layers: frozenset[str]) -> str:
+    @classmethod
+    def _gained(cls, what: str, layers: frozenset[str]) -> str:
         """Return ``; what a, b`` for the layers gained, or ``""`` for none."""
-        return f"; {what} {', '.join(sorted(layers))}" if layers else ""
+        listing = cls._listing(what, layers)
+        return listing and f"; {listing}"
+
+    @staticmethod
+    def _listing(what: str, layers: frozenset[str]) -> str:
+        """Return ``what a, b`` for the layers, or ``""`` for none."""
+        return f"{what} {', '.join(sorted(layers))}" if layers else ""
 
     @staticmethod
     def _label(layer: str | None) -> str:

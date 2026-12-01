@@ -80,7 +80,10 @@ class TestRelabelThatDropsAnEdge:
         code, out = repo.run("--update")
         assert code == 0, out
         assert '"app.kernel"' not in repo.baseline.read_text()
-        assert repo.audit[-1]["moved"] == {"app.kernel": ["kernel", "service"]}
+        entry = repo.audit[-1]
+        assert entry["removed"] == [KERNEL_VIOLATION]
+        assert "config_change" not in entry
+        assert entry["moved"] == {"app.kernel": ["kernel", "service"]}
         code, out = repo.run("--check")
         assert code == 1, out
         assert "FAIL: layer membership changed" in out

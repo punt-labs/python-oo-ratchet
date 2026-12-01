@@ -302,3 +302,11 @@ class TestUpdateWithConfigChange:
         store, audit = Store(), Audit()
         update = EdgeUpdate(ports(History(refs={}), store, audit))
         assert update.run(Scan((KERNEL,)), source=None, config_change=False).passed
+        assert audit.records[0].moved == {}
+
+    def test_without_the_flag_the_base_policy_is_still_read(self) -> None:
+        store, audit = Store(), Audit()
+        update = EdgeUpdate(ports(History(broken_policy=True), store, audit))
+        with pytest.raises(LayerConfigError):
+            update.run(Scan((KERNEL,)), source=None, config_change=False)
+        assert (store.saves, audit.records) == ([], [])

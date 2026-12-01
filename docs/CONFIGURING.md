@@ -144,7 +144,15 @@ Writes (`--update`, `--relax`, `--rebaseline`) are never softened.
 
 The `mode` is read from the pyproject the gate reads its own settings from:
 the repository root's for `oo`, `coupling` and `suppressions`, and the nearest
-one above the source for `layers`. In `layers`, a scalar `mode` is the setting;
+one above the source for `layers`. That search stops at the root of an
+independent git repository (a directory holding a `.git` directory) and at the
+root of a linked worktree (`git worktree add`, whose `.git` file names a gitdir
+holding `commondir`): a repository nested inside another project never reads
+that project's policy. A submodule (any other `.git` file) is no boundary: it
+belongs to the project above it and reads that project's `pyproject.toml` when
+it has none of its own. This reverses the PL-1712 rule that a config above a
+`.git` file is not adopted. The goal, telemetry and source-selection settings
+are found the same way. In `layers`, a scalar `mode` is the setting;
 a table named `mode` is a layer called `mode`.
 
 The mode that binds a `--check` is the stricter of the working tree's and the

@@ -317,10 +317,10 @@
   },
   "src/oo_ratchet/core/adapters/jsonstore.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.5,
-    "max_complexity": 3.0,
-    "avg_complexity": 1.42,
-    "module_size": 66.0,
+    "avg_params": 0.55,
+    "max_complexity": 2.0,
+    "avg_complexity": 1.27,
+    "module_size": 55.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -617,10 +617,10 @@
   },
   "src/oo_ratchet/core/adapters/tallyfiles.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.59,
+    "avg_params": 0.62,
     "max_complexity": 3.0,
-    "avg_complexity": 1.35,
-    "module_size": 96.0,
+    "avg_complexity": 1.25,
+    "module_size": 85.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

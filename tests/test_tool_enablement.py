@@ -142,7 +142,18 @@ def test_beadle_retains_unchecked_signature_guidance() -> None:
     assert "`verify_signature`" in text
 
 
-def test_shared_vox_settings_remain_trackable(tmp_path: Path) -> None:
+def test_repository_review_policy_has_precedence_over_deposited_guides() -> None:
+    text = " ".join((ROOT / "CLAUDE.md").read_text(encoding="utf-8").split())
+    assert "docs/WORKFLOW.md controls local review" in text
+    assert "including its small-diff exception and five-round limit" in text
+
+
+@pytest.mark.parametrize(
+    "path", [".punt-labs/vox/vox.md", ".claude/agents/reviewer.md"]
+)
+def test_shared_settings_and_generated_agents_remain_trackable(
+    path: str, tmp_path: Path
+) -> None:
     shutil.copyfile(ROOT / ".gitignore", tmp_path / ".gitignore")
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     result = subprocess.run(
@@ -152,7 +163,7 @@ def test_shared_vox_settings_remain_trackable(tmp_path: Path) -> None:
             str(tmp_path),
             "check-ignore",
             "--no-index",
-            ".punt-labs/vox/vox.md",
+            path,
         ],
         capture_output=True,
         text=True,
@@ -202,6 +213,11 @@ def test_biff_ci_uses_the_workspace_network_relay_without_an_embedded_token() ->
     _assert_notification_contract(workflow)
     assert "ref: ${{ github.event.repository.default_branch }}" in workflow
     assert "github.event.workflow_run.event == 'push'" in workflow
+    assert "github.event.workflow_run.event == 'workflow_dispatch'" in workflow
+    assert (
+        "github.event.workflow_run.head_repository.full_name == github.repository"
+        in workflow
+    )
     assert "persist-credentials: false" in workflow
 
 

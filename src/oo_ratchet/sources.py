@@ -44,7 +44,7 @@ class _RootPattern:
         return [
             base / name
             for name in _RootPattern._listing(base)
-            if fnmatch.fnmatchcase(name, part)
+            if fnmatch.fnmatch(name, part)
         ]
 
     @staticmethod

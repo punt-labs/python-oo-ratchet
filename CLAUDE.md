@@ -235,7 +235,13 @@ release` pins the release commit in the marketplace (`claude-plugins`), in
 manual action; do those, then rerun it with `--resume-from verify`.
 
 @.punt-labs/beadle/CLAUDE.md
+@.punt-labs/biff/CLAUDE.md
+@.punt-labs/ethos/CLAUDE.md
+@.punt-labs/lux/CLAUDE.md
+@.punt-labs/punt/CLAUDE.md
+@.punt-labs/quarry/CLAUDE.md
 @.punt-labs/vox/CLAUDE.md
+@.punt-labs/z-spec/CLAUDE.md
 
 <!-- OPENWIKI:START -->
 

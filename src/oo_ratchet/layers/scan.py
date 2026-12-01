@@ -91,6 +91,12 @@ class LayerScan:
         """Return how this scan's layer config allows more than ``base``'s."""
         return LayerWidening(self._config, base).lines(sorted(set(shared)))
 
+    def moved_over(
+        self, base: LayerConfig, shared: Iterable[str]
+    ) -> dict[str, tuple[str | None, str | None]]:
+        """Map each ``shared`` module whose layer differs under ``base`` to both."""
+        return LayerWidening(self._config, base).moved(sorted(set(shared)))
+
     def rings(self) -> dict[str, str | None]:
         """Return each scanned module's layer, ``None`` when none claims it."""
         return {m: self._config.layer(m) for m in self._modules}

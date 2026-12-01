@@ -65,6 +65,12 @@ class Survey(Protocol):
         """Return how the scan's layer config allows more than ``base``'s."""
         ...
 
+    def moved_over(
+        self, base: LayerConfig, shared: Iterable[str]
+    ) -> dict[str, tuple[str | None, str | None]]:
+        """Map each ``shared`` module whose layer differs under ``base`` to both."""
+        ...
+
 
 class EdgeHistory(Protocol):
     """The repository's past: the base, its baseline and the package at it."""

@@ -49,6 +49,11 @@ class Scan:
     def widened_over(self, base: LayerConfig, shared: Iterable[str]) -> list[str]:
         return []
 
+    def moved_over(
+        self, base: LayerConfig, shared: Iterable[str]
+    ) -> dict[str, tuple[str | None, str | None]]:
+        return {}
+
 
 @dataclass
 class History:

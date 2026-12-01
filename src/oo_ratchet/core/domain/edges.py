@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Self
 
@@ -42,7 +42,11 @@ class EdgeBook:
 
 @dataclass(frozen=True, slots=True)
 class EdgeRecord:
-    """One audited baseline write: ``adopt`` a first baseline, or ``pass`` a shrink."""
+    """One audited baseline write: ``adopt`` a first baseline, or ``pass`` a shrink.
+
+    ``moved`` lists, for an update with ``config_change``, each module present
+    at the merge base whose layer changed, mapped to its base and new layer.
+    """
 
     verdict: str
     modules: int
@@ -53,6 +57,7 @@ class EdgeRecord:
     source: str | None
     config_change: bool = False
     retired: frozenset[Edge] = frozenset()
+    moved: Mapping[str, tuple[str | None, str | None]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

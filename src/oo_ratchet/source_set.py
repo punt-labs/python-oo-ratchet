@@ -88,13 +88,13 @@ class SourceSelection:
         return self.project or self.anchor
 
     @property
-    def name(self) -> str:
-        """Return the package spelling used by coupling import resolution."""
-        return self.namespace or self.anchor.name
-
-    @property
     def package_name(self) -> str:
-        """Return the logical design name, preserving legacy symlink spelling."""
+        """Return the import name of the package, whatever the cwd.
+
+        ``.`` from inside the package, ``../pkg`` and an absolute path all
+        name ``pkg``: the name comes from the normalized absolute anchor (not
+        resolved, so a symlinked package keeps the name it was given).
+        """
         return self.namespace or Path(os.path.normpath(self.anchor.absolute())).name
 
     @property

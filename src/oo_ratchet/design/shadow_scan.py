@@ -38,7 +38,7 @@ class ShadowScan:
                 f.rule,
                 cls._module(
                     scanner.module_key(Path(f.path)),
-                    package_name or source.name,
+                    package_name or source.package_name,
                 ),
                 f.symbol,
             )

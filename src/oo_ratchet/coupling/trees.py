@@ -77,7 +77,7 @@ class TreeScan:
             resolver = ImportResolver(
                 key,
                 self._tree.modules,
-                source.name,
+                source.package_name,
                 is_package=py_file.name == "__init__.py",
             )
             edges[key] = resolver.internal_imports(tree)
@@ -109,7 +109,7 @@ class TreeScan:
         resolver = ImportResolver(
             mod_key,
             self._tree.modules,
-            source.name,
+            source.package_name,
             is_package=py_file.name == "__init__.py",
         )
         metrics = ModuleCouplingMetrics(

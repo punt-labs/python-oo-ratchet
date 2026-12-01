@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import stat
+import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Self
 
 from oo_ratchet.core.domain.errors import StateError
 
 from .presence import Presence
+
+if sys.platform != "win32":
+    import fcntl
+
+logger = logging.getLogger(__name__)
 
 
 class StateWriteError(StateError, OSError):
@@ -85,24 +93,40 @@ class AtomicFile:
             raise self._unwritable(exc) from exc
         self._replace(fd, Path(name), text, mode)
 
-    def append(self, text: str) -> None:
-        """Add ``text`` at the end; on any failure, cut back to the old length."""
+    def append(self, text: str, then: Callable[[], object] = lambda: None) -> None:
+        """Add ``text`` at the end, all or nothing, under an exclusive lock.
+
+        The length to cut back to is read once the lock is held, so a line
+        another writer finished first is never cut. ``then`` runs under the
+        lock after the line is synced. If anything fails, ``then`` included,
+        the file is cut back to that length.
+        """
         try:
-            size = self._path.stat().st_size if self.exists() else 0
             self._path.parent.mkdir(parents=True, exist_ok=True)
             fd = os.open(self._path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o666)
         except OSError as exc:
             raise self._unwritable(exc) from exc
         try:
-            AtomicFile._write_all(fd, text.encode("utf-8"))
-            os.fsync(fd)
-        except BaseException as exc:
-            os.ftruncate(fd, size)
+            self._append_locked(fd, text.encode("utf-8"), then)
+        finally:
             os.close(fd)
-            if isinstance(exc, OSError):
-                raise self._unwritable(exc) from exc
-            raise
-        os.close(fd)
+
+    def _append_locked(self, fd: int, data: bytes, then: Callable[[], object]) -> None:
+        try:
+            if sys.platform != "win32":
+                fcntl.flock(fd, fcntl.LOCK_EX)
+            before = os.fstat(fd).st_size
+        except OSError as exc:
+            raise self._unwritable(exc) from exc
+        try:
+            AtomicFile._write_all(fd, data)
+            os.fsync(fd)
+            then()
+        except BaseException as exc:
+            error = self._undo(exc, lambda: os.ftruncate(fd, before))
+            if error is None:
+                raise
+            raise error from exc
 
     def _replace(self, fd: int, temporary: Path, text: str, mode: int) -> None:
         try:
@@ -113,10 +137,35 @@ class AtomicFile:
             temporary.chmod(mode)
             temporary.replace(self._path)
         except BaseException as exc:
-            temporary.unlink(missing_ok=True)
-            if isinstance(exc, OSError):
-                raise self._unwritable(exc) from exc
-            raise
+            error = self._undo(exc, lambda: temporary.unlink(missing_ok=True))
+            if error is None:
+                raise
+            raise error from exc
+
+    def _undo(
+        self, original: BaseException, cleanup: Callable[[], object]
+    ) -> StateWriteError | None:
+        """Run ``cleanup`` after ``original``; return the one error to raise.
+
+        A failed cleanup is logged. A file system error becomes a
+        ``StateWriteError`` naming both failures, for the caller to raise with
+        ``original`` as its cause; for an interrupt it returns ``None`` and the
+        caller raises the interrupt again as it was.
+        """
+        failed: OSError | None = None
+        try:
+            cleanup()
+        except OSError as exc:
+            failed = exc
+            logger.error(
+                "Cleaning up %s failed (%s) after the write failed (%s)",
+                self._path,
+                exc,
+                original,
+            )
+        if not isinstance(original, OSError):
+            return None
+        return self._unwritable(original, failed)
 
     def _mode(self) -> int:
         """Return the target's mode, or the umask's default for a new file."""
@@ -126,9 +175,13 @@ class AtomicFile:
         os.umask(mask)
         return 0o666 & ~mask
 
-    def _unwritable(self, exc: OSError) -> StateWriteError:
-        reason = exc.strerror or str(exc)
-        return StateWriteError(f"cannot write {self._label} {self._path}: {reason}")
+    def _unwritable(
+        self, exc: OSError, cleanup: OSError | None = None
+    ) -> StateWriteError:
+        message = f"cannot write {self._label} {self._path}: {exc.strerror or exc}"
+        if cleanup is not None:
+            message += f"; cleanup also failed: {cleanup.strerror or cleanup}"
+        return StateWriteError(message)
 
     @staticmethod
     def _write_all(fd: int, data: bytes) -> None:

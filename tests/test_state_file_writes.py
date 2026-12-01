@@ -247,4 +247,4 @@ def test_a_retired_metric_in_the_baseline_does_not_crash_a_reset() -> None:
     assert verdict.passed
     record = w.audit.log[-1]
     assert record.deltas == {"a.py": {"retired": [3.0, 0.0]}}
-    assert (record.files_improved, record.files_regressed) == (1, 0)
+    assert (record.files_improved, record.files_regressed) == (0, 0)

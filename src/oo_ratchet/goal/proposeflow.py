@@ -54,7 +54,7 @@ class ProposeFlow:
     def report(self) -> tuple[list[str], int]:
         """Return the plan lines and the exit code."""
         selection = self._selection
-        if not selection.exists():
+        if not selection.anchor.exists():
             msg = f"Not found: {selection}"
             raise GoalInputError(msg)
         require_directories(selection)

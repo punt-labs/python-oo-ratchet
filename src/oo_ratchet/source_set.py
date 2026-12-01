@@ -40,10 +40,6 @@ class SourceSelection:
         """Return the physical anchor without changing legacy Path spelling."""
         return target.anchor if isinstance(target, SourceSelection) else target
 
-    def exists(self) -> bool:
-        """Return whether the anchor is there; "cannot tell" stops the scan."""
-        return Sources.present(Sources.path(self._target))
-
     def select[T](
         self, legacy: Callable[[Path], T], namespace: Callable[[Sources], T]
     ) -> T:

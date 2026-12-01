@@ -191,6 +191,7 @@ def unlistable_parent(git_sandbox: GitSandbox) -> Iterator[Path]:
         ("layers", "outer/pkg", "--json"),
         ("suppressions", "outer/pkg", "--json"),
         ("goal", "show", "outer/pkg"),
+        ("goal", "propose", "outer/pkg", "--dry-run-prompt"),
     ],
 )
 def test_source_under_an_unlistable_parent_exits_2(
@@ -212,5 +213,7 @@ def test_repository_lookup_under_an_unlistable_parent_raises(
     from oo_ratchet.core.adapters.gitrepo import GitRepo
     from oo_ratchet.core.domain.errors import IncompleteScanError
 
-    with pytest.raises(IncompleteScanError, match="Permission denied"):
+    with pytest.raises(
+        IncompleteScanError, match=r"cannot tell whether .*: Permission denied"
+    ):
         GitRepo.stateless(unlistable_parent / "outer" / "pkg")

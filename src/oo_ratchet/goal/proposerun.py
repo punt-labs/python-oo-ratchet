@@ -45,9 +45,16 @@ class GoalProposeRun:
 
     def run(self) -> Report:
         """Return the plan lines and the exit code, or raise GoalInputError."""
+        self._require_source()
         try:
             ask = Ask(self._opts.dry_run_prompt, self._opts.json, self._sink)
             selection = SourceSelection(self._opts.src)
             return flow_for(selection, self._opts.cause, ask).report()
         except REFUSALS as exc:
             raise GoalInputError(str(exc)) from exc
+
+    def _require_source(self) -> None:
+        """Refuse a missing source; "cannot tell" raises IncompleteScanError."""
+        if not self._opts.present:
+            msg = f"Not found: {self._opts.src}"
+            raise GoalInputError(msg)

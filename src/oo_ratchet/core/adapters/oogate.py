@@ -12,7 +12,7 @@ from oo_ratchet.core.application.operation import Ports
 from oo_ratchet.core.application.reconcile import Reconcile
 from oo_ratchet.core.application.update import Update
 from oo_ratchet.core.application.waive import Rebaseline, Relax
-from oo_ratchet.source_set import Source, SourceSelection
+from oo_ratchet.source_set import Source
 
 from .gatecli import GateCli
 from .oocli import OoCli
@@ -64,7 +64,7 @@ class OoGate:
         if guard is not None:
             return guard
         req = self._req
-        if not SourceSelection(req.src).exists():
+        if not req.present:
             return [f"Not found: {req.src}"], 1
         scorer = self._score(req.src, self._state.root)
         return self._dispatch(scorer)

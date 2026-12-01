@@ -53,7 +53,7 @@ class NextFlow:
     def report(self) -> Report:
         """Return the next steps, or the request a dry run would send."""
         selection = self._selection
-        if not selection.exists():
+        if not selection.anchor.exists():
             msg = f"Not found: {selection}"
             raise GoalInputError(msg)
         require_directories(selection)

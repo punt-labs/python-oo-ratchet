@@ -17,6 +17,11 @@ class Requested(Protocol):
     def src(self) -> Source: ...
 
     @property
+    def present(self) -> bool:
+        """Return whether ``src`` is there; raise when the scan cannot tell."""
+        ...
+
+    @property
     def check(self) -> bool: ...
 
     @property

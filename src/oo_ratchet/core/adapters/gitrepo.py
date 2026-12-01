@@ -67,7 +67,7 @@ class GitRepo:
         repository format, a broken ``.git``) raises ``IncompleteScanError``:
         read as absence, it would send the gate to the cwd for its config.
         """
-        mode = cls._mode(start)
+        mode = _mode(start)
         if mode is None:
             return None  # nothing on disk to belong to a repository
         # A file source is looked up from its directory.
@@ -80,21 +80,6 @@ class GitRepo:
         detail = cls._detail(result.returncode, result.stderr)
         msg = f"git refused the repository at {start}: {detail}"
         raise IncompleteScanError(msg)
-
-    @staticmethod
-    def _mode(start: Path) -> int | None:
-        """Return ``start``'s file mode, ``None`` only when it is not there.
-
-        Python 3.14's ``Path.exists`` is ``False`` when ``stat`` fails for any
-        reason; "cannot tell" (a permission error) is not "absent".
-        """
-        try:
-            return start.stat().st_mode
-        except (FileNotFoundError, NotADirectoryError):
-            return None
-        except OSError as exc:
-            msg = f"cannot tell whether {start} exists: {exc.strerror or exc}"
-            raise IncompleteScanError(msg) from exc
 
     @classmethod
     def stateless(cls, start: Path) -> Self:
@@ -247,7 +232,7 @@ class GitRepo:
                 capture_output=True,
                 timeout=TIMEOUT,
                 cwd=root,
-                env=self._c_locale(),
+                env=_c_locale(),
             )
         except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
             raise GitError(f"git archive {ref} failed to run: {exc}") from exc
@@ -289,7 +274,7 @@ class GitRepo:
                 text=True,
                 timeout=timeout,
                 cwd=cwd,
-                env=GitRepo._c_locale(),
+                env=_c_locale(),
             )
         except FileNotFoundError as exc:
             msg = f"git did not run ({' '.join(args[:3])}): {exc}"
@@ -300,11 +285,6 @@ class GitRepo:
             return subprocess.CompletedProcess(args, -1, "", f"timed out: {exc}")
         except UnicodeDecodeError as exc:
             raise GitError(f"git output is not valid UTF-8: {exc}") from exc
-
-    @staticmethod
-    def _c_locale() -> dict[str, str]:
-        """Return the environment git runs in: the caller's, in the C locale."""
-        return {**os.environ, "LC_ALL": "C", "LANGUAGE": "C"}
 
     def show(self, ref: str, path: str) -> str | None:
         """Return ``git show ref:path``, ``None`` only when the path is absent.
@@ -332,3 +312,27 @@ class GitRepo:
         return returncode == 128 and (
             "does not exist in" in lowered or "exists on disk, but not in" in lowered
         )
+
+
+def _c_locale() -> dict[str, str]:
+    """Return the environment git runs in: the caller's, in the C locale.
+
+    The gates read git's messages ("not a git repository", "does not exist"),
+    so they must stay untranslated whatever the user's locale.
+    """
+    return {**os.environ, "LC_ALL": "C", "LANGUAGE": "C"}
+
+
+def _mode(start: Path) -> int | None:
+    """Return ``start``'s file mode, ``None`` only when it is not there.
+
+    Python 3.14's ``Path.exists`` is ``False`` when ``stat`` fails for any
+    reason; "cannot tell" (a permission error) is not "absent".
+    """
+    try:
+        return start.stat().st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError as exc:
+        msg = f"cannot tell whether {start} exists: {exc.strerror or exc}"
+        raise IncompleteScanError(msg) from exc

@@ -16,6 +16,75 @@ from oo_ratchet.core.adapters.presence import Presence, PresenceError
 from .core.domain.errors import IncompleteScanError
 
 
+class _RootPattern:
+    """Expand a configured source-root pattern, as ``Path.glob`` would.
+
+    ``Path.glob`` skips a directory it cannot list, which would drop a
+    namespace portion from the scan without a word. Here a directory the
+    pattern needs to list raises ``IncompleteScanError`` instead.
+    """
+
+    @staticmethod
+    def expand(pattern: Path) -> list[Path]:
+        """Return every path one absolute root pattern matches."""
+        found = [Path(pattern.anchor)]
+        for part in pattern.relative_to(pattern.anchor).parts:
+            found = [
+                match for base in found for match in _RootPattern._step(base, part)
+            ]
+        return found
+
+    @staticmethod
+    def _step(base: Path, part: str) -> list[Path]:
+        """Return the entries one pattern segment matches below ``base``."""
+        if part == "**":
+            return [base, *_RootPattern._directories_under(base)]
+        if not any(char in part for char in "*?["):
+            return _RootPattern._literal(base / part)
+        return [
+            base / name
+            for name in _RootPattern._listing(base)
+            if fnmatch.fnmatchcase(name, part)
+        ]
+
+    @staticmethod
+    def _literal(path: Path) -> list[Path]:
+        try:
+            path.lstat()
+        except (FileNotFoundError, NotADirectoryError):
+            return []
+        except OSError as exc:
+            raise _RootPattern._cannot_list(str(path.parent), exc) from exc
+        return [path]
+
+    @staticmethod
+    def _listing(directory: Path) -> list[str]:
+        try:
+            with os.scandir(directory) as entries:
+                return [entry.name for entry in entries]
+        except (FileNotFoundError, NotADirectoryError):
+            return []
+        except OSError as exc:
+            raise _RootPattern._cannot_list(str(directory), exc) from exc
+
+    @staticmethod
+    def _directories_under(root: Path) -> Iterator[Path]:
+        # Not ``root.is_dir()``: on 3.14 it is False when ``stat`` fails, so an
+        # unreadable root would be skipped. A non-directory is ``_unreadable``'s.
+        for directory, dirs, _ in root.walk(on_error=_RootPattern._unreadable):
+            yield from (directory / name for name in dirs)
+
+    @staticmethod
+    def _unreadable(exc: OSError) -> None:
+        if isinstance(exc, (FileNotFoundError, NotADirectoryError)):
+            return  # ``**`` below a file, or a directory gone: nothing to match
+        raise _RootPattern._cannot_list(str(exc.filename), exc) from exc
+
+    @staticmethod
+    def _cannot_list(name: str, exc: OSError) -> IncompleteScanError:
+        return IncompleteScanError(f"cannot read {name}: {exc.strerror or exc}")
+
+
 @dataclass(frozen=True)
 class Sources:
     """Join namespace directories while retaining their real file paths."""
@@ -194,64 +263,11 @@ class Sources:
     def _paths(roots: list[str]) -> set[Path]:
         paths: set[Path] = set()
         for pattern in roots:
-            matches = Sources._expand(Path(pattern).absolute())
+            matches = _RootPattern.expand(Path(pattern).absolute())
             if not matches:
                 raise ValueError(f"source root matches nothing: {pattern}")
             paths.update(p.resolve() for p in matches)
         return paths
-
-    @staticmethod
-    def _expand(pattern: Path) -> list[Path]:
-        """Expand one absolute root pattern, as ``Path.glob`` would.
-
-        ``Path.glob`` skips a directory it cannot list, which would drop a
-        namespace portion from the scan without a word. Here a directory the
-        pattern needs to list raises ``IncompleteScanError`` instead.
-        """
-        found = [Path(pattern.anchor)]
-        for part in pattern.relative_to(pattern.anchor).parts:
-            found = [match for base in found for match in Sources._step(base, part)]
-        return found
-
-    @staticmethod
-    def _step(base: Path, part: str) -> list[Path]:
-        """Return the entries one pattern segment matches below ``base``."""
-        if part == "**":
-            return [base, *Sources._directories_under(base)]
-        if not any(char in part for char in "*?["):
-            return Sources._literal(base / part)
-        return [
-            base / name
-            for name in Sources._listing(base)
-            if fnmatch.fnmatchcase(name, part)
-        ]
-
-    @staticmethod
-    def _literal(path: Path) -> list[Path]:
-        try:
-            path.lstat()
-        except (FileNotFoundError, NotADirectoryError):
-            return []
-        except OSError as exc:
-            raise Sources._cannot_read(str(path.parent), exc) from exc
-        return [path]
-
-    @staticmethod
-    def _listing(directory: Path) -> list[str]:
-        try:
-            with os.scandir(directory) as entries:
-                return [entry.name for entry in entries]
-        except (FileNotFoundError, NotADirectoryError):
-            return []
-        except OSError as exc:
-            raise Sources._cannot_read(str(directory), exc) from exc
-
-    @staticmethod
-    def _directories_under(root: Path) -> Iterator[Path]:
-        if not root.is_dir():
-            return
-        for directory, dirs, _ in root.walk(on_error=Sources._unreadable):
-            yield from (directory / name for name in dirs)
 
     @staticmethod
     def _config() -> tuple[dict[str, object], Path]:

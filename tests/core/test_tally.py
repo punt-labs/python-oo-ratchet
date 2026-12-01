@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
+
+import pytest
 
 from oo_ratchet.core.adapters.tallyformats import TallyAuditFormat
 from oo_ratchet.core.application.tallyops import (
@@ -69,6 +72,16 @@ class FakeStore:
         self.saved = tally
         self.recorded = tally.total
 
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold no lock: the store lives in memory."""
+        return nullcontext()
+
+    def checkpoint(self) -> object:
+        return (self.saved, self.recorded)
+
+    def restore(self, checkpoint: object, /) -> None:
+        self.saved, self.recorded = checkpoint  # type: ignore[misc]
+
 
 @dataclass
 class FakeLedger:
@@ -82,9 +95,23 @@ class FakeLedger:
         return self.held
 
     def add(self, file: str, ceiling: int, justify: str) -> None:
-        self.held = Ledger(
-            {**self.held.entries, file: Ceiling(file, ceiling, justify, "t")}
-        )
+        self.held = self.with_ceiling(file, ceiling, justify)
+
+    def with_ceiling(self, file: str, ceiling: int, justify: str) -> Ledger:
+        return Ledger({**self.held.entries, file: Ceiling(file, ceiling, justify, "t")})
+
+    def save(self, ledger: Ledger) -> None:
+        self.held = ledger
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold no lock: the store lives in memory."""
+        return nullcontext()
+
+    def checkpoint(self) -> object:
+        return self.held
+
+    def restore(self, checkpoint: object, /) -> None:
+        self.held = checkpoint  # type: ignore[assignment]
 
 
 @dataclass
@@ -226,10 +253,10 @@ def test_relax_writes_the_ceiling_and_the_audit_record() -> None:
 def test_rebaseline_raises_the_baseline_with_a_reason() -> None:
     w = World()
     rebaseline = TallyRebaseline(w.ports)
+    assert rebaseline.run(tally(a_py=1), reason="r", source="PL-1").passed
     assert [
         f.kind for f in rebaseline.run(tally(), reason=" ", source=None).failures
     ] == ["blank-reason"]
-    assert rebaseline.run(tally(a_py=1), reason="r", source="PL-1").passed
     assert rebaseline.run(tally(a_py=9), reason="grow", source=None).passed
     first, second = w.audit.records
     assert (first.before, first.total, first.source) == (None, 1, "PL-1")
@@ -265,3 +292,25 @@ def test_audit_lines_keep_each_kinds_key_order() -> None:
         '{"ts":"T","verdict":"rebaseline","before":null,"total":3,'
         '"by_category":{"noqa":3},"reason":"r","source":"s","commit":"c"}\n'
     )
+
+
+class _RaisingAudit:
+    def append(self, record: TallyRecord) -> None:
+        raise OSError("disk full")
+
+
+def test_a_failed_audit_restores_the_suppression_baseline() -> None:
+    w = World()
+    assert TallyRebaseline(w.ports).run(tally(a_py=1), reason="r", source=None).passed
+    w.audit = _RaisingAudit()  # type: ignore[assignment]
+    with pytest.raises(OSError, match="disk full"):
+        TallyRebaseline(w.ports).run(tally(a_py=9), reason="grow", source=None)
+    assert w.store.recorded == 1
+
+
+def test_a_failed_audit_removes_a_first_suppression_baseline() -> None:
+    w = World()
+    w.audit = _RaisingAudit()  # type: ignore[assignment]
+    with pytest.raises(OSError, match="disk full"):
+        TallyRebaseline(w.ports).run(tally(a_py=9), reason="", source=None)
+    assert not w.store.exists()

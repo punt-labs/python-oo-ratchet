@@ -42,7 +42,10 @@ class CouplingView(GateCli):
             "without --allow-ci-write"
         ),
         "blank-justification": "--relax requires a non-empty --justify",
-        "blank-reason": "--rebaseline-files requires --reason <text>",
+        "parse-error": "recorded file(s) fail to parse; nothing written",
+        "blank-reason": (
+            "--rebaseline needs a non-blank --reason once a baseline exists"
+        ),
         "not-scored": "not a scored file: {0}",
         "no-row": (
             "{0} has no baseline entry to relax; "
@@ -131,7 +134,11 @@ class CouplingView(GateCli):
     def rebaseline(self, verdict: Verdict) -> list[str]:
         """Return the lines of a ``--rebaseline`` run."""
         if not verdict.passed:
-            return [self._fail(f, update=False) for f in verdict.failures]
+            return [
+                line
+                for f in verdict.failures
+                for line in self.refusal(f, self._fail(f, update=False))
+            ]
         return [
             f"\nBaseline reset: {self._baseline}",
             f"  files scored: {len(verdict.written)}",

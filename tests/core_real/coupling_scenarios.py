@@ -405,7 +405,7 @@ def rebaseline_records_changes(p: Play) -> None:
 def rebaseline_refused_under_ci(p: Play) -> None:
     p.write("pkg/a.py", LOW)
     p.env("GITHUB_ACTIONS", "true")
-    p.run("pkg", "--rebaseline")
+    p.run("pkg", "--rebaseline", "--reason", "r")
     p.run("pkg", "--rebaseline", "--allow-ci-write", "--reason", "r")
 
 
@@ -717,7 +717,7 @@ def no_repository(p: Play) -> None:
     p.run("pkg", "--check")
     p.run("pkg", "--update", "--allow-ci-write")
     p.run("pkg", "--rebaseline-files", "pkg/a.py", "--reason", "r", "--allow-ci-write")
-    p.run("pkg", "--rebaseline", "--allow-ci-write")
+    p.run("pkg", "--rebaseline", "--allow-ci-write", "--reason", "r")
     p.run("pkg", "--log")
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -56,6 +57,18 @@ class TallyStore(Protocol):
         """Replace the recorded counts."""
         ...
 
+    def checkpoint(self) -> object:
+        """Return the recorded state, absence included, for ``restore``."""
+        ...
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold the state directory's exclusive lock for the ``with`` block."""
+        ...
+
+    def restore(self, checkpoint: object, /) -> None:
+        """Put the recorded state back as ``checkpoint`` captured it."""
+        ...
+
 
 class LedgerStore(Protocol):
     """The in-tree ceiling ledger."""
@@ -69,8 +82,24 @@ class LedgerStore(Protocol):
         """Return the recorded ceilings."""
         ...
 
-    def add(self, file: str, ceiling: int, justify: str) -> None:
-        """Record a ceiling for ``file``, replacing any earlier one."""
+    def with_ceiling(self, file: str, ceiling: int, justify: str) -> Ledger:
+        """Return the ledger with ``file``'s ceiling set; nothing is written."""
+        ...
+
+    def save(self, ledger: Ledger) -> None:
+        """Replace the recorded ceilings."""
+        ...
+
+    def checkpoint(self) -> object:
+        """Return the recorded ceilings, absence included, for ``restore``."""
+        ...
+
+    def locked(self) -> AbstractContextManager[object]:
+        """Hold the state directory's exclusive lock for the ``with`` block."""
+        ...
+
+    def restore(self, checkpoint: object, /) -> None:
+        """Put the recorded ceilings back as ``checkpoint`` captured them."""
         ...
 
 

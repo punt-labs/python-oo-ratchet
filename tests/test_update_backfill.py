@@ -38,7 +38,7 @@ def test_update_backfills_missing_rows(
     monkeypatch.chdir(git_sandbox.root)
     for name in ("a", "b", "untouched"):
         git_sandbox.write(f"pkg/{name}.py", SOURCE)
-    assert run(["pkg", "--rebaseline", "--allow-ci-write"]) == 0
+    assert run(["pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]) == 0
     path = git_sandbox.root / baseline
     entries = json.loads(path.read_text())
     del entries["pkg/b.py"]
@@ -95,7 +95,7 @@ def test_update_backfill_reporting_exclusions(
     monkeypatch.chdir(git_sandbox.root)
     git_sandbox.write("pkg/a.py", SOURCE)
     if scenario != "bootstrap":
-        assert run(["pkg", "--rebaseline", "--allow-ci-write"]) == 0
+        assert run(["pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]) == 0
     git_sandbox.write("pkg/b.py", SOURCE)
     base = git_sandbox.commit("base")
     if scenario != "bootstrap":

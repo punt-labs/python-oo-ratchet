@@ -307,10 +307,10 @@
   },
   "src/oo_ratchet/core/adapters/jsonstore.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.5,
+    "avg_params": 0.55,
     "max_complexity": 3.0,
-    "avg_complexity": 1.3,
-    "module_size": 58.0,
+    "avg_complexity": 1.45,
+    "module_size": 64.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -607,10 +607,10 @@
   },
   "src/oo_ratchet/core/adapters/tallyfiles.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.64,
+    "avg_params": 0.62,
     "max_complexity": 3.0,
-    "avg_complexity": 1.29,
-    "module_size": 84.0,
+    "avg_complexity": 1.38,
+    "module_size": 94.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -687,10 +687,10 @@
   },
   "src/oo_ratchet/core/application/auditedwrite.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.0,
-    "max_complexity": 3.0,
-    "avg_complexity": 2.0,
-    "module_size": 26.0,
+    "avg_params": 1.12,
+    "max_complexity": 2.0,
+    "avg_complexity": 1.25,
+    "module_size": 45.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -887,10 +887,10 @@
   },
   "src/oo_ratchet/core/application/ports.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.72,
+    "avg_params": 0.7,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 46.0,
+    "module_size": 51.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -997,10 +997,10 @@
   },
   "src/oo_ratchet/core/application/tallyports.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.69,
+    "avg_params": 0.67,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 43.0,
+    "module_size": 47.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

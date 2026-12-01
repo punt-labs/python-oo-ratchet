@@ -276,8 +276,8 @@
     "efferent_coupling": 11.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.038,
-    "avg_lcom": 0.038
+    "max_lcom": 0.077,
+    "avg_lcom": 0.077
   },
   "src/oo_ratchet/core/adapters/oorequest.py": {
     "efferent_coupling": 1.0,
@@ -1816,8 +1816,8 @@
     "efferent_coupling": 2.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.395,
-    "avg_lcom": 0.395
+    "max_lcom": 0.411,
+    "avg_lcom": 0.411
   },
   "src/oo_ratchet/sources.py": {
     "efferent_coupling": 3.0,

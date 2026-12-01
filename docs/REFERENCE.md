@@ -362,7 +362,8 @@ portions, nonexistent roots, unmatched globs and entirely empty selections fail
 before any baseline is written. Repeated identical roots are deduplicated.
 
 Alternatively, configure the selection in the working directory's nearest
-`pyproject.toml` and omit positional sources:
+`pyproject.toml` (searched up to the root of the repository or linked worktree;
+a submodule reads the project above it) and omit positional sources:
 
 ```toml
 [tool.oo-ratchet]
@@ -479,7 +480,8 @@ leaves the machine: oo-ratchet imports no exporter, and network export is a
 
   `off`, `0`, `false` and `no` all mean off in the environment variables. The
   `pyproject.toml` is the nearest one found from the current directory up to
-  the repository root. A `telemetry` value that is not `true` or `false`, or a
+  the root of the repository or linked worktree; a submodule reads the project
+  above it. A `telemetry` value that is not `true` or `false`, or a
   `pyproject.toml` that cannot be parsed, turns capture off and logs a WARNING.
 
 ## What the Ratchet Measures and Does Not

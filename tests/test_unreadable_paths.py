@@ -30,7 +30,7 @@ from oo_ratchet.core.adapters.pyprojectconfig import PyprojectConfig
 from oo_ratchet.core.adapters.scoredtree import ScoredTree
 from oo_ratchet.core.adapters.statefiles import OO_BASELINE, StateMigration
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
-from oo_ratchet.core.domain.errors import StateError
+from oo_ratchet.core.domain.errors import BoundaryError, StateError
 from oo_ratchet.core.domain.mode import Mode, ModeError
 from oo_ratchet.core.domain.scores import Measurement
 from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
@@ -47,21 +47,33 @@ TELEMETRY_ON = "[tool.oo-ratchet]\ntelemetry = true\n"
 
 @pytest.fixture
 def deny(monkeypatch: pytest.MonkeyPatch) -> Iterator[Deny]:
-    """Make ``os.stat`` refuse the paths a test names, as a locked directory does."""
+    """Make ``os.stat`` and ``os.lstat`` refuse the paths a test names.
+
+    A locked directory refuses both, so a reader that inspects an entry with
+    ``lstat`` (``CheckoutRoot`` does, to see a dangling ``.git`` link) is
+    refused as well.
+    """
     denied: set[str] = set()
-    real = os.stat
+    real_stat, real_lstat = os.stat, os.lstat
 
     def stat(path: int | str | os.PathLike[str], **kwargs: Any) -> os.stat_result:
         name = path if isinstance(path, int) else os.fspath(path)
         if name in denied:
             raise PermissionError(errno.EACCES, "Permission denied", name)
-        return real(path, **kwargs)
+        return real_stat(path, **kwargs)
+
+    def lstat(path: str | os.PathLike[str], **kwargs: Any) -> os.stat_result:
+        name = os.fspath(path)
+        if name in denied:
+            raise PermissionError(errno.EACCES, "Permission denied", name)
+        return real_lstat(path, **kwargs)
 
     def add(path: Path) -> Path:
         denied.update({str(path), str(path.resolve())})
         return path
 
     monkeypatch.setattr(os, "stat", stat)
+    monkeypatch.setattr(os, "lstat", lstat)
     yield add
 
 
@@ -123,7 +135,9 @@ class TestConfigReaders:
         deny(tmp_path / "repo" / ".git")
         monkeypatch.chdir(tmp_path / "repo")
 
-        with pytest.raises(OSError, match="Permission denied"):
+        # CheckoutRoot cannot place the checkout, so the search stops with an
+        # error naming the marker (exit 2 at the gate), never reads the parent.
+        with pytest.raises(BoundaryError, match="Permission denied"):
             Sources.select(["a/pkg", "b/pkg"], None)
 
 

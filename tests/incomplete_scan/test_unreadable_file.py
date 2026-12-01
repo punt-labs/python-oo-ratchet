@@ -101,3 +101,19 @@ def test_design_keeps_an_unparseable_module_advisory(
     code, out = run(capsys, "design", "pkg")
     assert code == 0, out
     assert "skipped (unparseable): pkg/bad.py" in out
+
+
+def test_suppressions_refuses_a_module_its_coding_cookie_rejects(
+    package: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A module that is valid UTF-8 but declares ``ascii`` is not retried as
+    UTF-8: its declared decoding failed, so the scan is incomplete."""
+    (package / "pkg" / "liar.py").write_text(
+        "# coding: ascii\ny = 'é'\n", encoding="utf-8"
+    )
+    monkeypatch.chdir(package)
+    code, out = run(capsys, "suppressions", "pkg", "--json")
+    assert code == 2, out
+    assert "cannot read pkg/liar.py: not valid under its declared encoding" in out

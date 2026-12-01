@@ -41,10 +41,13 @@ class Scanner:
     def _read(path: Path) -> str:
         """Decode ``path`` honoring its PEP 263 coding cookie.
 
-        Without a usable cookie, or when the file cannot be opened, it is read
-        again as strict UTF-8 through ``SourceSelection.text``. A decode failure
-        under a valid declared encoding means the source contradicts its own
-        cookie, so it raises ``IncompleteScanError`` and the run exits 2.
+        Without a usable cookie, when the file cannot be opened, or when it is
+        not UTF-8 (the default encoding), it is read again as strict UTF-8
+        through ``SourceSelection.text``, which names the failure. A decode
+        failure under another declared encoding means the source contradicts
+        its own cookie. Either way it raises ``IncompleteScanError`` and the
+        run exits 2; a file is never retried under an encoding it did not
+        declare.
         """
         try:
             with tokenize.open(path) as f:
@@ -52,6 +55,8 @@ class Scanner:
         except (SyntaxError, OSError):
             return SourceSelection.text(path)
         except UnicodeDecodeError as exc:
+            if exc.encoding.replace("_", "-").lower() in {"utf-8", "utf-8-sig"}:
+                return SourceSelection.text(path)
             raise IncompleteScanError(
                 f"cannot read {path}: not valid under its declared encoding "
                 f"({exc.reason})"

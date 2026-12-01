@@ -133,3 +133,17 @@ def test_glob_root_over_unlistable_directory_exits_2(
     assert code == 2, out
     assert "incomplete scan: cannot read" in out
     assert "parts/b" in out
+
+
+def test_glob_root_matches_with_the_platforms_case_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Where the platform folds case (Windows' ``normcase``), a root pattern
+    ``parts/*/App*`` matches ``parts/x/app``, as ``Path.glob`` did."""
+    from oo_ratchet.sources import _RootPattern
+
+    (tmp_path / "parts" / "x" / "app").mkdir(parents=True)
+    monkeypatch.setattr(os.path, "normcase", str.lower)
+    found = _RootPattern.expand(tmp_path / "parts" / "*" / "App*")
+    monkeypatch.undo()
+    assert found == [tmp_path / "parts" / "x" / "app"]

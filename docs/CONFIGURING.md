@@ -152,7 +152,10 @@ policy:
 - A `.git` file is a root unless git places the checkout in a superproject
   (`git rev-parse --show-superproject-working-tree` prints a path). A linked
   worktree (`git worktree add`) and a `--separate-git-dir` repository are
-  roots.
+  roots. A linked worktree is recognized without git, because its gitdir holds
+  `commondir`; git runs only to tell a submodule from a `--separate-git-dir`
+  repository, with `core.fsmonitor` and hooks turned off and the caller's
+  `GIT_CONFIG_*` settings (such as `safe.directory`) kept.
 - A submodule, the one case git places in a superproject, is no root. It
   belongs to the project above it and reads that project's `pyproject.toml`
   when it has none of its own. This reverses the PL-1712 rule that a config

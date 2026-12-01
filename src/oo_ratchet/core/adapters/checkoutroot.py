@@ -10,6 +10,20 @@ from pathlib import Path
 from oo_ratchet.core.domain.errors import BoundaryError
 
 _TIMEOUT_S = 30
+# Git runs inside a nested repository whose own config could name programs to
+# run; these settings keep it from starting any.
+_HARDENED = ("-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null")
+# The variables that make git look at another repository than the one asked.
+_REDIRECTS = frozenset(
+    {
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_DISCOVERY_ACROSS_FILESYSTEM",
+    }
+)
 
 
 class CheckoutRoot:
@@ -33,7 +47,20 @@ class CheckoutRoot:
             return True
         if not stat.S_ISREG(mode):
             raise BoundaryError(f"{marker} is neither a directory nor a gitdir file")
-        CheckoutRoot._require_directory(marker, CheckoutRoot._named_gitdir(marker))
+        return CheckoutRoot._gitfile_is_root(marker)
+
+    @staticmethod
+    def _gitfile_is_root(marker: Path) -> bool:
+        """Classify a ``.git`` file: worktree from the file system, else ask git.
+
+        A linked worktree's gitdir holds ``commondir``, so it is a root with no
+        git call. Without one the checkout is a submodule or a
+        ``--separate-git-dir`` repository, and only git can tell them apart.
+        """
+        gitdir = CheckoutRoot._named_gitdir(marker)
+        CheckoutRoot._require_directory(marker, gitdir)
+        if (gitdir / "commondir").is_file():
+            return True
         return not CheckoutRoot._submodule(marker)
 
     @staticmethod
@@ -83,7 +110,7 @@ class CheckoutRoot:
     @staticmethod
     def _submodule(marker: Path) -> bool:
         """Return whether git places the checkout of ``marker`` in a superproject."""
-        args = ["git", "-C", str(marker.parent)]
+        args = ["git", *_HARDENED, "-C", str(marker.parent)]
         args += ["rev-parse", "--show-superproject-working-tree"]
         try:
             result = subprocess.run(
@@ -103,6 +130,11 @@ class CheckoutRoot:
 
     @staticmethod
     def _environment() -> dict[str, str]:
-        """Return the caller's environment in the C locale, without GIT_* overrides."""
-        kept = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        """Return the caller's environment in the C locale, minus repository redirects.
+
+        ``GIT_CONFIG_*`` (a CI job's ``safe.directory``, say) and a caller's
+        ``GIT_CEILING_DIRECTORIES`` are kept; only the variables that point git
+        at a different repository than the one being classified are dropped.
+        """
+        kept = {k: v for k, v in os.environ.items() if k not in _REDIRECTS}
         return {**kept, "LC_ALL": "C"}

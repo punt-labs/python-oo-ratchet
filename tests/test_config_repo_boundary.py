@@ -12,6 +12,7 @@ entry that cannot be classified fails the run, naming its path.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import sqlite3
@@ -19,11 +20,14 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Self
 
 import pytest
 
+from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
 from oo_ratchet.core.adapters.layertablefile import LayerTableFile
 from oo_ratchet.core.domain.errors import BoundaryError
+from oo_ratchet.telemetry_settings import TelemetrySettings
 from tests.conftest import GitSandbox
 
 pytestmark = pytest.mark.slow
@@ -307,3 +311,86 @@ def test_an_unclassifiable_git_entry_fails_closed(broken: Path) -> None:
     layers = _run(broken, "layers", "pkg", "--check")
     assert layers.returncode == 2, layers.stdout + layers.stderr
     assert marker in layers.stderr
+
+
+def test_telemetry_names_the_unclassifiable_entry_in_its_log(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    inner = tmp_path / "inner"
+    _fill(inner)
+    marker = _missing_gitdir(inner)
+    with caplog.at_level(logging.WARNING, logger="oo_ratchet.telemetry_settings"):
+        assert TelemetrySettings(inner / "pkg").config().enabled is False
+    assert str(marker) in caplog.text
+
+
+class _Recorder:
+    """Stand in for ``subprocess.run``: record the call, answer "submodule"."""
+
+    _calls: list[tuple[list[str], dict[str, str]]]
+
+    def __new__(cls) -> Self:
+        self = super().__new__(cls)
+        self._calls = []
+        return self
+
+    def __call__(
+        self, args: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
+        env = kwargs["env"]
+        assert isinstance(env, dict)
+        self._calls.append((args, env))
+        return subprocess.CompletedProcess(args, 0, "/superproject\n", "")
+
+    @property
+    def calls(self) -> list[tuple[list[str], dict[str, str]]]:
+        """Return the recorded ``(args, env)`` pairs."""
+        return self._calls
+
+
+def test_git_keeps_config_variables_and_drops_repository_redirects(
+    separate: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name, value in {
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "safe.directory",
+        "GIT_CONFIG_VALUE_0": "*",
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_CEILING_DIRECTORIES": "/nowhere",
+        "GIT_DIR": "/elsewhere/.git",
+        "GIT_WORK_TREE": "/elsewhere",
+        "GIT_INDEX_FILE": "/elsewhere/index",
+        "GIT_COMMON_DIR": "/elsewhere/common",
+        "GIT_OBJECT_DIRECTORY": "/elsewhere/objects",
+        "GIT_DISCOVERY_ACROSS_FILESYSTEM": "1",
+    }.items():
+        monkeypatch.setenv(name, value)
+    recorder = _Recorder()
+    monkeypatch.setattr(subprocess, "run", recorder)
+    assert CheckoutRoot.ends_search(separate) is False
+    [(args, env)] = recorder.calls
+    for kept in ("GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0"):
+        assert kept in env
+    assert env["GIT_CONFIG_GLOBAL"] == "/dev/null"
+    assert env["GIT_CEILING_DIRECTORIES"] == "/nowhere"
+    assert env["LC_ALL"] == "C"
+    for dropped in (
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_DISCOVERY_ACROSS_FILESYSTEM",
+    ):
+        assert dropped not in env
+    assert "core.fsmonitor=false" in args
+    assert "core.hooksPath=/dev/null" in args
+
+
+def test_a_linked_worktree_is_a_root_without_git(
+    worktree: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    empty = tmp_path / "no-git-here"
+    empty.mkdir()
+    monkeypatch.setenv("PATH", str(empty))
+    assert CheckoutRoot.ends_search(worktree) is True

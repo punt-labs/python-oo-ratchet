@@ -99,8 +99,28 @@ class Sources:
 
     @staticmethod
     def _unreadable(exc: OSError) -> None:
-        msg = f"cannot read {exc.filename}: {exc.strerror or exc}"
-        raise IncompleteScanError(msg) from exc
+        raise Sources._cannot_read(str(exc.filename), exc) from exc
+
+    @staticmethod
+    def _cannot_read(
+        name: str, exc: OSError | UnicodeDecodeError
+    ) -> IncompleteScanError:
+        if isinstance(exc, UnicodeDecodeError):
+            return IncompleteScanError(f"cannot read {name}: not UTF-8 ({exc.reason})")
+        return IncompleteScanError(f"cannot read {name}: {exc.strerror or exc}")
+
+    @staticmethod
+    def text(path: Path) -> str:
+        """Return one listed module's source; an unreadable module stops the scan.
+
+        A module that cannot be read (permissions, not UTF-8, a directory named
+        like a module) was not measured: the scan is incomplete, which is a
+        different failure from a module that reads but does not parse.
+        """
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise Sources._cannot_read(str(path), exc) from exc
 
     @classmethod
     def select(cls, roots: list[str], namespace: str | None) -> Path | Sources:

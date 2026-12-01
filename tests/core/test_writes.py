@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import pytest
+
 from oo_ratchet.core.application.update import Update
 from oo_ratchet.core.application.waive import Rebaseline, RebaselineFiles, Relax
 from oo_ratchet.core.domain.changes import Diff
+from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.core.domain.verdicts import Verdict
 
 from .doubles import BASE, World, oo_policy
@@ -108,12 +111,12 @@ def test_update_drops_the_row_of_a_vanished_file() -> None:
     assert w.store.data == {"a.py": BETTER}
 
 
-def test_update_refuses_a_parse_error_and_keeps_its_row() -> None:
+def test_update_stops_on_a_parse_error_and_writes_nothing() -> None:
     w = world(BETTER)
     w.source.scores = {}
     w.source.broken = frozenset({"a.py"})
-    v = update(w)
-    assert kinds(v) == ["parse-refused"]
+    with pytest.raises(IncompleteScanError, match=r"a\.py could not be parsed"):
+        update(w)
     assert w.store.data == {"a.py": OLD}
 
 

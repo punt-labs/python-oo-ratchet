@@ -17,6 +17,12 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.slow
 
 SOURCE = "class Thing:\n    def name(self) -> str:\n        return 'thing'\n"
+# A regression on both gates: more public names, more branches, a new import.
+WORSE = (
+    "import os\nimport sys\n\n\ndef one(a, b, c, d, e, f):\n"
+    + "".join(f"    if a == {i}:\n        return os.sep\n" for i in range(12))
+    + "    return sys.argv\n\n\ndef two(): return 2\n\n\ndef three(): return 3\n"
+)
 
 
 @pytest.mark.parametrize(
@@ -101,7 +107,7 @@ def test_update_backfill_reporting_exclusions(
     if scenario != "bootstrap":
         git_sandbox.run_git("update-ref", "refs/remotes/origin/main", base)
     if scenario == "failure":
-        git_sandbox.write("pkg/a.py", "def broken(\n")
+        git_sandbox.write("pkg/a.py", WORSE)
     elif scenario == "rename":
         git_sandbox.run_git("mv", "pkg/a.py", "pkg/renamed.py")
     capsys.readouterr()

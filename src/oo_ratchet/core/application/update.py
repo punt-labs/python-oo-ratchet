@@ -18,7 +18,7 @@ class _Reconciliation:
     """A measured tree set against the stored rows and the renames since the base.
 
     A stored row is stale when its file is neither present nor the source of a
-    rename whose target is present. Present means scored or unparseable.
+    rename whose target is present. The scan is complete: every file scored.
     """
 
     _measured: Measurement
@@ -38,35 +38,30 @@ class _Reconciliation:
         """Return the rows of every scored file."""
         return self._measured.metrics()
 
-    def unparsed(self) -> frozenset[str]:
-        """Return the files that failed to parse; their rows are kept."""
-        return self._measured.parse_errors
-
     def touched(self) -> frozenset[str]:
         """Return the scored files and the stale rows, which a rewrite drops."""
         return self._measured.paths | self._stale()
 
     def _stale(self) -> set[str]:
-        present = self._measured.paths | self._measured.parse_errors
+        present = self._measured.paths
         kept = present | {o for n, o in self._renames.items() if n in present}
         return {path for path in self._stored if path not in kept}
 
 
 @dataclass(frozen=True, slots=True)
 class UpdatePlan:
-    """Which files an update touches, plus rename, prune and broken-file intent.
+    """Which files an update touches, plus rename and prune intent.
 
-    ``parse_errors`` are files on disk that failed to parse: their rows are kept
-    and the update refuses, so a syntax error cannot erase a baseline row.
-    ``base_rows`` is the baseline at the merge base; rows are compared against
-    it as Check does, so a later commit may give back part of an earlier
-    commit's gain while no worse than the base.
+    It is built from a complete scan (``Measurement.complete``): a module that
+    did not parse stops the update before a plan exists. ``base_rows`` is
+    the baseline at the merge base; rows are compared against it as Check
+    does, so a later commit may give back part of an earlier commit's gain
+    while no worse than the base.
     """
 
     current: Rows
     touched: frozenset[str]
     renames: dict[str, str] = field(default_factory=dict)
-    parse_errors: frozenset[str] = frozenset()
     base_rows: Rows | None = None
 
     @classmethod
@@ -79,7 +74,7 @@ class UpdatePlan:
         of a rename whose target is present.
         """
         plan = _Reconciliation(measured, stored, renames)
-        return cls(plan.rows(), plan.touched(), renames, parse_errors=plan.unparsed())
+        return cls(plan.rows(), plan.touched(), renames)
 
 
 class Update(Operation):
@@ -93,7 +88,7 @@ class Update(Operation):
         Fails closed on an unresolvable base rather than sweeping the whole
         tree. Genuine first adoption (no in-tree baseline) bootstraps it.
         """
-        measured = self._source.measure()
+        measured = self._source.measure().complete()
         current = measured.metrics()
         base = self._history.resolve(base_ref)
         if base is None:
@@ -101,9 +96,7 @@ class Update(Operation):
                 return Verdict.refused(Failure("base-unresolvable"))
             if self._store.exists():
                 return Verdict.refused(Failure("base-stale"))
-            plan = UpdatePlan(
-                current, frozenset(current), parse_errors=measured.parse_errors
-            )
+            plan = UpdatePlan(current, frozenset(current))
         else:
             plan = self._scoped(base, measured)
         return PlanApplier(self._policy, self._ports).apply(plan, source)
@@ -113,7 +106,7 @@ class Update(Operation):
         diff = self._history.changes_since(base)
         in_tree_only = self._policy.in_tree_only
         base_rows = None if in_tree_only else self._history.baseline_at(base)
-        scored = current.keys() | measured.parse_errors
+        scored = current.keys()
         stored = self._store.rows()
         touched = (
             {
@@ -128,7 +121,6 @@ class Update(Operation):
             current,
             frozenset(touched),
             diff.renames,
-            parse_errors=frozenset(touched) & measured.parse_errors,
             base_rows=base_rows,
         )
 
@@ -177,21 +169,21 @@ class Tally:
     def audit(
         self,
         scored: int,
-        found: tuple[int, list[str], list[str]],
+        found: tuple[int, list[str]],
         origin: tuple[str | None, str | None],
     ) -> AuditRecord:
         """Return this run's audit record.
 
-        ``found`` is (improved, broken, backfilled); ``origin`` is (commit, source).
+        ``found`` is (improved, backfilled); ``origin`` is (commit, source).
         """
-        improved, broken, backfilled = found
+        improved, backfilled = found
         commit, source = origin
         return AuditRecord(
-            verdict="pass" if not self.refused and not broken else "fail",
+            verdict="pass" if not self.refused else "fail",
             deltas=self.deltas,
             files_scored=scored,
             files_improved=improved,
-            files_regressed=len({r.split(": ")[0] for r in self.refused}) + len(broken),
+            files_regressed=len({r.split(": ")[0] for r in self.refused}),
             removed=tuple(sorted(self.removed)),
             source=source,
             commit=commit,
@@ -215,26 +207,22 @@ class PlanApplier(Operation):
             plan.current.keys() - stored.keys() - plan.touched - plan.renames.keys()
         )
         tally.rows.update({p: plan.current[p] for p in backfilled})
-        for path in sorted(plan.touched - plan.parse_errors):
+        for path in sorted(plan.touched):
             if path in plan.current:
                 self._write(plan, stored, tally, path)
             else:
                 tally.drop(path)
-        broken = sorted(plan.parse_errors)
         improved = self._improved(plan, stored, tally.deltas)
         self._store.save(tally.rows)
         record = tally.audit(
             len(plan.current),
-            (improved, broken, backfilled),
+            (improved, backfilled),
             (self._history.head(), source),
         )
         self._audit.append(record)
         failures = tuple(
             Failure(kind, tuple(subjects))
-            for kind, subjects in (
-                ("parse-refused", broken),
-                ("regression", tally.refused),
-            )
+            for kind, subjects in (("regression", tally.refused),)
             if subjects
         )
         return Verdict(

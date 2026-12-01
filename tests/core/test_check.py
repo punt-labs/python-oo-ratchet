@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import pytest
+
 from oo_ratchet.core.application.check import Check
 from oo_ratchet.core.domain.changes import Diff
+from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.verdicts import Verdict
 
@@ -202,10 +205,18 @@ def test_new_file_must_meet_targets() -> None:
     assert kinds(check(w)) == ["regression", "no-improvement"]
 
 
-def test_parse_error_in_touched_file_fails() -> None:
+def test_parse_error_anywhere_stops_the_check() -> None:
     w = world(BETTER)
     w.source.broken = frozenset({"a.py"})
-    assert kinds(check(w)) == ["parse-error"]
+    with pytest.raises(IncompleteScanError, match=r"a\.py could not be parsed"):
+        check(w)
+
+
+def test_parse_error_stops_even_an_unresolved_first_adoption() -> None:
+    w = world(BETTER)
+    w.source.broken = frozenset({"elsewhere.py"})
+    with pytest.raises(IncompleteScanError, match=r"elsewhere\.py could not be"):
+        check(w, base_ref="missing")
 
 
 def test_unresolvable_base_fails_under_require_base() -> None:

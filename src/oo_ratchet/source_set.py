@@ -115,6 +115,11 @@ class SourceSelection:
         """Return each selected Python file once in stable physical-path order."""
         return Sources.files(self._target)
 
+    @staticmethod
+    def text(path: Path) -> str:
+        """Return the source of one listed file; an unreadable file stops the scan."""
+        return Sources.text(path)
+
     def relative_path(self, path: Path) -> Path:
         """Return a path relative to its owning source portion."""
         root = (

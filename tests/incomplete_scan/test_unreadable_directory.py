@@ -65,7 +65,9 @@ def test_gate_exits_2_naming_the_directory(
     monkeypatch.chdir(locked_dir.parents[1])
     code, out = run(capsys, *argv)
     assert code == 2, out
-    assert "incomplete scan: cannot read pkg/locked: Permission denied" in out
+    # design prints its own "oo-ratchet design: <cause>"; the rest go through
+    # the dispatcher's "incomplete scan: <cause>".
+    assert "cannot read pkg/locked: Permission denied" in out
 
 
 def test_namespace_scan_exits_2(

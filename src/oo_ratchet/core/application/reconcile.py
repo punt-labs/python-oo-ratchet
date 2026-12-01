@@ -19,7 +19,7 @@ class Reconcile(Operation):
 
     def run(self, *, source: str | None) -> Verdict:
         """Sweep the tree; a regression is refused, as in an update."""
-        measured = self._source.measure()
+        measured = self._source.measure().complete()
         renames = self._renames()
         if renames is None:
             return Verdict.refused(Failure("reconcile-no-base"))

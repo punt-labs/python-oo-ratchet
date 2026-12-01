@@ -13,7 +13,7 @@ import pytest
 from oo_ratchet.core.adapters.formats import AuditFormat
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
-from oo_ratchet.core.domain.errors import GitError, StateError
+from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.coupling.cli import main as coupling_main
 from oo_ratchet.coupling.imports import ImportResolver
@@ -73,10 +73,17 @@ def test_non_object_audit_line_is_a_controlled_audit_error(
 
 def test_single_file_target_records_an_error_row(tmp_path: Path) -> None:
     bad = tmp_path / "bad.py"
-    bad.write_bytes(b"\xff\xfe x = 1\n")
+    bad.write_text("def broken(:\n")
     results = Scorer(bad, tmp_path).results
     assert len(results) == 1
     assert "error" in results[0]
+
+
+def test_undecodable_single_file_target_stops_the_scan(tmp_path: Path) -> None:
+    bad = tmp_path / "bad.py"
+    bad.write_bytes(b"\xff\xfe x = 1\n")
+    with pytest.raises(IncompleteScanError, match="not UTF-8"):
+        Scorer(bad, tmp_path)
 
 
 @pytest.mark.parametrize(

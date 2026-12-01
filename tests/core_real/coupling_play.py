@@ -17,6 +17,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
+from oo_ratchet.core.domain.errors import IncompleteScanError
+
 if TYPE_CHECKING:
     import pytest
 
@@ -195,6 +197,10 @@ class Play:
             code: int | str = self._main(argv)
         except SystemExit as exc:
             code = f"exit {exc.code}"
+        except IncompleteScanError as exc:
+            # What the dispatcher prints and returns for every gate.
+            self._capsys.readouterr()
+            return 2, [f"incomplete scan: {exc}".replace(str(self._root), "<root>")]
         out = self._capsys.readouterr().out.replace(str(self._root), "<root>")
         return code, [self._volatile(line) for line in out.splitlines()]
 

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.oo.tree import Scorer
 
 GOOD = '''from __future__ import annotations
@@ -75,10 +78,9 @@ class TestNormalization:
         assert scorer.files == {"mod.py"}
 
 
-def test_undecodable_file_is_reported_not_raised(tmp_path: Path) -> None:
-    """A non-UTF-8 file becomes an error row instead of crashing the walk."""
+def test_undecodable_file_stops_the_scan(tmp_path: Path) -> None:
+    """A non-UTF-8 file was not measured: the scan is incomplete, named."""
     (tmp_path / "good.py").write_text("from __future__ import annotations\n")
     (tmp_path / "bad.py").write_bytes(b"x = '\xff\xfe'\n")
-    results = Scorer(tmp_path, tmp_path).results
-    errors = {r["file"]: r for r in results if "error" in r}
-    assert set(errors) == {"bad.py"}
+    with pytest.raises(IncompleteScanError, match=r"bad\.py: not UTF-8"):
+        Scorer(tmp_path, tmp_path)

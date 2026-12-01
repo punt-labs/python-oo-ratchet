@@ -80,7 +80,7 @@ class OoCli:
         "no Python files touched": "No Python files touched -- trivial pass",
     }
     FIX: ClassVar[str] = "make update-oo"
-    REFUSALS: ClassVar[frozenset[str]] = frozenset({"parse-refused", "regression"})
+    REFUSALS: ClassVar[frozenset[str]] = frozenset({"regression"})
 
     _baseline: Path
 
@@ -191,11 +191,6 @@ class OoCli:
 
     def _check_failure(self, failure: Failure) -> list[str]:
         subjects = failure.subjects
-        if failure.kind == "parse-error":
-            return [
-                "FAIL: touched file(s) failed to parse:",
-                *(f"  {s}" for s in subjects),
-            ]
         if failure.kind == "missing-row":
             return [self._fix("touched file(s) not in baseline", subjects)]
         if failure.kind == "stale-row":
@@ -213,11 +208,6 @@ class OoCli:
 
     def _refusal(self, failure: Failure) -> list[str]:
         subjects = failure.subjects
-        if failure.kind == "parse-refused":
-            return [
-                f"  REFUSED ({len(subjects)} unparseable, baseline kept):",
-                *(f"    {s}: parse error" for s in subjects),
-            ]
         files = {s.split(": ")[0] for s in subjects}
         return [
             f"  REFUSED ({len(files)} files):",

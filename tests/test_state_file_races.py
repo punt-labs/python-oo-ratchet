@@ -134,3 +134,25 @@ def test_a_retired_metric_that_held_zero_is_not_a_change() -> None:
     old = {"a.py": {"efferent": 5.0, "retired": 0.0}}
     new = {"a.py": {"efferent": 5.0}}
     assert RowChanges(policy(), old, new).deltas == {}
+
+
+def test_a_failed_close_after_a_synced_append_keeps_the_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Once the line is synced the append has happened; a failing ``close``
+    must not report it as failed, or the caller rolls back a baseline whose
+    audit line stays in the trail."""
+    log = tmp_path / "audit.jsonl"
+    real_close = os.close
+    closed: list[int] = []
+
+    def closing(fd: int) -> None:
+        closed.append(fd)
+        real_close(fd)
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr(os, "close", closing)
+    AtomicFile(log, "audit log").append('{"new": 3}\n')
+    monkeypatch.undo()
+    assert closed
+    assert log.read_text(encoding="utf-8") == '{"new": 3}\n'

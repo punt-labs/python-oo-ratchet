@@ -109,7 +109,16 @@ class AtomicFile:
         try:
             self._append_locked(fd, text.encode("utf-8"), then)
         finally:
+            self._release(fd)
+
+    def _release(self, fd: int) -> None:
+        """Close ``fd``; by now the line is synced or cut back, so a failed close
+        changes nothing on disk and is logged rather than reported as a failed
+        append (which would roll back a baseline whose audit line stays)."""
+        try:
             os.close(fd)
+        except OSError as exc:
+            logger.warning("Closing %s failed after the append: %s", self._path, exc)
 
     def _append_locked(self, fd: int, data: bytes, then: Callable[[], object]) -> None:
         try:

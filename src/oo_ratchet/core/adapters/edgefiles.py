@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime
 import logging
-import sys
 from pathlib import Path
 from typing import Self
 
@@ -12,9 +11,6 @@ from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord
 
 from .atomicfile import AtomicFile
 from .edgeformats import EdgeAuditFormat, EdgeFormat
-
-if sys.platform != "win32":
-    pass
 
 logger = logging.getLogger(__name__)
 

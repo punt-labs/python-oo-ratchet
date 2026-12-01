@@ -11,3 +11,8 @@ dist/
 .punt-labs/vox/ephemeral/
 .punt-labs/vox/call/
 .punt-labs/local/
+.envrc.local
+.tmp/
+*.punt-import.lock
+.*.lock
+.punt-labs/quarry/captures/

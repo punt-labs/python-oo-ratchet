@@ -19,6 +19,7 @@ import pytest
 
 from oo_ratchet.core.adapters.auditview import AuditView
 from oo_ratchet.core.adapters.edgefiles import JsonEdgeStore
+from oo_ratchet.core.adapters.gatemode import GateMode
 from oo_ratchet.core.adapters.jsonstore import AuditFile, JsonBaselineStore
 from oo_ratchet.core.adapters.layertablefile import LayerTableFile
 from oo_ratchet.core.adapters.oostore import OoBaselineStore
@@ -30,6 +31,7 @@ from oo_ratchet.core.adapters.scoredtree import ScoredTree
 from oo_ratchet.core.adapters.statefiles import OO_BASELINE, StateMigration
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
 from oo_ratchet.core.domain.errors import StateError
+from oo_ratchet.core.domain.mode import Mode, ModeError
 from oo_ratchet.core.domain.scores import Measurement
 from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
 from oo_ratchet.sources import Sources
@@ -175,6 +177,47 @@ class TestStateFiles:
 
         with pytest.raises(StateError, match="Permission denied"):
             StateMigration(tmp_path, [OO_BASELINE]).run()
+
+
+class TestGateMode:
+    """The mode lookup never reads an unanswerable pyproject as no pyproject."""
+
+    @pytest.fixture
+    def locked(
+        self, git_sandbox: GitSandbox, deny: Deny, monkeypatch: pytest.MonkeyPatch
+    ) -> GitSandbox:
+        git_sandbox.write("pkg/__init__.py", "")
+        git_sandbox.write("pyproject.toml", '[tool.oo-ratchet.oo]\nmode = "advise"\n')
+        git_sandbox.commit("init")
+        deny(git_sandbox.root / "pyproject.toml")
+        monkeypatch.chdir(git_sandbox.root)
+        return git_sandbox
+
+    def test_oo_check_raises_the_promised_mode_error(self, locked: GitSandbox) -> None:
+        with pytest.raises(ModeError, match="Permission denied"):
+            GateMode.choose(locked.root / "pkg", "oo", None, check=True)
+
+    def test_a_gate_that_reads_its_own_config_is_enforced(
+        self, locked: GitSandbox
+    ) -> None:
+        chosen = GateMode.choose(locked.root / "pkg", "suppressions", None, check=True)
+
+        assert chosen.mode is Mode.ENFORCE
+
+    def test_an_unanswerable_layers_source_never_advises(
+        self, git_sandbox: GitSandbox, deny: Deny, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        git_sandbox.write("pkg/__init__.py", "")
+        git_sandbox.write(
+            "pyproject.toml", '[tool.oo-ratchet.layers]\nmode = "advise"\n'
+        )
+        git_sandbox.commit("init")
+        deny(git_sandbox.root / "pkg")
+        monkeypatch.chdir(git_sandbox.root)
+
+        chosen = GateMode.choose(git_sandbox.root / "pkg", "layers", "HEAD", check=True)
+
+        assert chosen.mode is Mode.ENFORCE
 
 
 class TestSourceTrees:

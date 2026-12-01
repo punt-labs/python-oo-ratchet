@@ -85,11 +85,15 @@ class Sources:
 
     @staticmethod
     def _modules_under(root: Path) -> Iterator[Path]:
-        """Yield every non-hidden ``*.py`` file below ``root``, failing closed."""
-        for directory, _, names in root.walk(on_error=Sources._unreadable):
+        """Yield every non-hidden ``*.py`` path below ``root``, failing closed.
+
+        A directory named like a module is yielded too, as ``rglob`` did: the
+        scorers fail on reading it rather than skip it.
+        """
+        for directory, dirs, names in root.walk(on_error=Sources._unreadable):
             yield from (
                 directory / name
-                for name in names
+                for name in (*dirs, *names)
                 if name.endswith(".py") and not name.startswith(".")
             )
 

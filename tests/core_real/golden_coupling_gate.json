@@ -2681,7 +2681,7 @@
     "pkg",
     "--json"
    ],
-   "code": 0,
+   "code": 2,
    "out": [
     "{",
     "  \"per_file\": [",

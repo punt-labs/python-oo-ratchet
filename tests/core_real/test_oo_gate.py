@@ -772,7 +772,7 @@ def test_views(fx: GitFixture, capsys: pytest.CaptureFixture[str]) -> None:
         has="files missing from baseline",
     )
     fx.write("sub/w.py", BROKEN)
-    both(fx, capsys, ["sub", "--json"], code=1, has="error")
+    both(fx, capsys, ["sub", "--json"], code=2, has="error")
 
 
 def test_log_lists_the_history(

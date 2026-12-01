@@ -544,7 +544,7 @@
   }
  },
  "test_views#7": {
-  "code": 1,
+  "code": 2,
   "out": "{\n  \"per_file\": [\n    {\n      \"file\": \"sub/extra.py\",\n      \"module_size\": 9,\n      \"classes_per_module\": 1,\n      \"top_level_functions\": 0,\n      \"top_level_statements\": 0,\n      \"method_ratio\": 1.0,\n      \"class_to_func_ratio\": 1.0,\n      \"encapsulation_ratio\": 1.0,\n      \"avg_params\": 0.5,\n      \"max_complexity\": 1,\n      \"avg_complexity\": 1.0,\n      \"init_violations\": 0,\n      \"public_attr_violations\": 0,\n      \"future_annotations\": 1\n    },\n    {\n      \"file\": \"sub/w.py\",\n      \"error\": \"invalid syntax (w.py, line 1)\"\n    }\n  ],\n  \"aggregate\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  },\n  \"grades\": {\n    \"encapsulation_ratio\": \"PASS\",\n    \"avg_params\": \"PASS\",\n    \"max_complexity\": \"PASS\",\n    \"avg_complexity\": \"PASS\",\n    \"module_size\": \"PASS\",\n    \"init_violations\": \"PASS\",\n    \"public_attr_violations\": \"PASS\",\n    \"future_annotations\": \"PASS\"\n  },\n  \"thresholds\": {\n    \"encapsulation_ratio\": \">= 1.0\",\n    \"avg_params\": \"<= 4.0\",\n    \"max_complexity\": \"<= 10\",\n    \"avg_complexity\": \"<= 5.0\",\n    \"module_size\": \"<= 400\",\n    \"init_violations\": \"== 0\",\n    \"public_attr_violations\": \"== 0\",\n    \"future_annotations\": \"== 1\"\n  }\n}\n",
   "state": {
    ".punt-labs/oo-ratchet/oo-audit.jsonl": null,

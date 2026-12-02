@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-02
+
 ### Added
 
 - `oo-ratchet doctor` has an `install` line: `editable install of <checkout>` for

@@ -6,7 +6,7 @@ import logging
 from collections.abc import Iterator
 from typing import Any
 
-import httpx
+import httpx2
 import openai
 import pytest
 
@@ -46,29 +46,29 @@ class Wire:
     """Records every request and every proxy transport the HTTP layer builds."""
 
     def __init__(self) -> None:
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
         self.transport_args: list[dict[str, Any]] = []
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
-        return httpx.Response(200, json=BODY)
+        return httpx2.Response(200, json=BODY)
 
-    def transport(self, **kwargs: Any) -> httpx.MockTransport:
+    def transport(self, **kwargs: Any) -> httpx2.MockTransport:
         self.transport_args.append(kwargs)
-        return httpx.MockTransport(self.handler)
+        return httpx2.MockTransport(self.handler)
 
 
 @pytest.fixture
 def wire(monkeypatch: pytest.MonkeyPatch) -> Wire:
     stub = Wire()
-    monkeypatch.setattr("httpx._client.HTTPTransport", stub.transport)
+    monkeypatch.setattr("httpx2._client.HTTPTransport", stub.transport)
     return stub
 
 
 @pytest.fixture
 def sdk_loggers() -> Iterator[None]:
     """Reset the SDK loggers so the test sees what the adapter sets."""
-    names = ("openai", "httpx", "httpcore")
+    names = ("openai", "httpx2", "httpcore2")
     saved = [logging.getLogger(n).level for n in names]
     for name in names:
         logging.getLogger(name).setLevel(logging.NOTSET)

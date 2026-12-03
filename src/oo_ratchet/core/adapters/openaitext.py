@@ -7,7 +7,7 @@ never logged or placed in an error. Logs carry sizes and the model name only,
 never the prompt or the reply.
 
 Three guards keep the prompt and key on one request to the named host. The
-``openai``, ``httpx`` and ``httpcore`` loggers are raised to WARNING at
+``openai``, ``httpx2`` and ``httpcore2`` loggers are raised to WARNING at
 construction, because at DEBUG the SDK logs the whole request body and
 ``punt_observe`` writes the root logger's DEBUG records to a file. The SDK client
 is built without the environment: its ``OPENAI_*`` variables are hidden while it
@@ -42,7 +42,7 @@ from dataclasses import dataclass
 from typing import Any, Final, Protocol, Self, cast
 from urllib.parse import SplitResult, urlsplit
 
-import httpx
+import httpx2
 import openai
 
 from oo_ratchet.core.domain.modelerror import ModelError
@@ -174,7 +174,7 @@ class SdkFailure:
         return "api_error"
 
 
-_SDK_LOGGERS: Final = ("openai", "httpx", "httpcore")
+_SDK_LOGGERS: Final = ("openai", "httpx2", "httpcore2")
 _UNEXPECTED: Final = (
     ArithmeticError,
     AttributeError,
@@ -215,7 +215,7 @@ def _quiet_sdk_loggers() -> None:
 
 
 def _sdk_client(key: str, base_url: str, timeout: float) -> openai.OpenAI:
-    http = httpx.Client(trust_env=False, timeout=timeout)
+    http = httpx2.Client(trust_env=False, timeout=timeout)
     with _without_sdk_environment():
         return openai.OpenAI(
             api_key=key,

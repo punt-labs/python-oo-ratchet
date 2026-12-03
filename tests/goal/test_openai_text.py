@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NoReturn
 
-import httpx
+import httpx2
 import openai
 import pytest
 
@@ -92,9 +92,9 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 def status_error(cls: type[openai.APIStatusError], code: int) -> openai.APIStatusError:
-    request = httpx.Request("POST", "https://api.example/v1/responses")
+    request = httpx2.Request("POST", "https://api.example/v1/responses")
     body = {"type": "rate_limit_error", "message": f"{PROMPT} {KEY}"}
-    response = httpx.Response(code, request=request, json={"error": body})
+    response = httpx2.Response(code, request=request, json={"error": body})
     return cls(f"{PROMPT} {KEY}", response=response, body=body)
 
 
@@ -136,12 +136,12 @@ def test_profile_parameters_sent_only_when_listed() -> None:
     ("error", "reason", "status"),
     [
         (
-            openai.APITimeoutError(httpx.Request("POST", "https://x")),
+            openai.APITimeoutError(httpx2.Request("POST", "https://x")),
             "timeout",
             None,
         ),
         (
-            openai.APIConnectionError(request=httpx.Request("POST", "https://x")),
+            openai.APIConnectionError(request=httpx2.Request("POST", "https://x")),
             "connection_error",
             None,
         ),

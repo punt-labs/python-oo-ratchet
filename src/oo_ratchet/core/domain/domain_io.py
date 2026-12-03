@@ -28,6 +28,7 @@ class DomainIO:
         "json",
         "sqlite3",
         "httpx",
+        "httpx2",
         "requests",
         "urllib.request",
         "typer",

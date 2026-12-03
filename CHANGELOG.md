@@ -4,6 +4,12 @@
 
 ### Changed
 
+- Every gate, and `goal show`, `goal summary` and `goal propose`, now runs
+  without a source directory: with no positional source, no `--namespace` and
+  no configured `roots`, it uses the only `src/*/__init__.py`, or the one named
+  like the `[project]` name. It used to exit 2 with "the following arguments are
+  required: src". With several packages and no match it exits 2 and lists them.
+  A named source or configured roots still win (PL-1890).
 - The plugin commands no longer ask for what they can work out.
   `/oo-ratchet:improve`, and the guide that `oo-ratchet goal guide` prints,
   default to one round when `--rounds` is missing or invalid. A command with no `SRC` and no configured

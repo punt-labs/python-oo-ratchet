@@ -384,6 +384,13 @@ configured roots; specify `--namespace` with an explicit single root to opt in.
 A single positional source without `--namespace` retains legacy behavior.
 The namespace must be one top-level Python identifier.
 
+With no positional source, no `--namespace` and no configured `roots`, every
+gate (and `goal show`, `goal summary`, `goal propose`) uses the project's own
+package: the only `src/*/__init__.py` under the directory holding the nearest
+`pyproject.toml`, or among several the one named like the `[project]` name
+(hyphens as underscores). With several and no match, or none, the command exits
+2 and names what to pass.
+
 Import identity is the namespace plus the source-relative dotted key, e.g.
 `punt_lux.kernel.paths`. Internal coupling keys and design module keys retain
 the legacy namespace-relative spelling (`kernel.paths`); layer edges retain

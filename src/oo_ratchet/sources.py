@@ -9,6 +9,7 @@ import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
@@ -215,6 +216,8 @@ class Sources:
             return Path(roots[0])
         config, base = cls._config()
         roots = roots or cls._configured(config, base)
+        if not roots and namespace is None:
+            return cls._discovered(base)
         selected = cls._required(roots, namespace, config)
         paths = cls._paths(roots)
         return cls(
@@ -223,6 +226,37 @@ class Sources:
             cls._project(base, paths),
             tuple(Path(root).resolve() for root in roots),
         )
+
+    @staticmethod
+    def _discovered(base: Path) -> Path:
+        """Return the project's package when neither argv nor config names one.
+
+        The only ``src/*/__init__.py``, or among several the one named like the
+        ``[project]`` name (hyphens as underscores); else an error that says
+        what to pass.
+        """
+        found = {p.parent.name: p.parent for p in (base / "src").glob("*/__init__.py")}
+        if not found:
+            raise ValueError("the following arguments are required: src")
+        if len(found) == 1:
+            return next(iter(found.values()))
+        if Sources._project_name(base) in found:
+            return found[Sources._project_name(base)]
+        names = ", ".join(sorted(found))
+        raise ValueError(f"several packages under src ({names}): pass one as src")
+
+    @staticmethod
+    def _project_name(base: Path) -> str:
+        """Return the ``[project]`` name as a package name, or ``""`` if none."""
+        pyproject = base / "pyproject.toml"
+        if not Presence(pyproject).is_file():
+            return ""
+        table = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+        project: object = table.get("project")
+        if not isinstance(project, dict):
+            return ""
+        name: object = cast("dict[str, object]", project).get("name")
+        return name.replace("-", "_") if isinstance(name, str) else ""
 
     @staticmethod
     def _required(

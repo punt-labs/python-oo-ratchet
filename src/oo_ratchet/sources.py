@@ -130,7 +130,7 @@ class _Discovery:
     def _chosen(code: dict[str, Path], name: str) -> Path:
         packages = _Discovery._packages(code)
         if name in code:
-            return _Discovery._named(code[name], name in packages)
+            return _Discovery._named(code[name], is_package=name in packages)
         if not packages:
             raise ValueError("the following arguments are required: src")
         if len(code) == 1:
@@ -143,7 +143,7 @@ class _Discovery:
         return {n for n, p in code.items() if Presence(p / "__init__.py").is_file()}
 
     @staticmethod
-    def _named(entry: Path, is_package: bool) -> Path:
+    def _named(entry: Path, *, is_package: bool) -> Path:
         """Return the code named like the project, which must be a package."""
         if not is_package:
             raise ValueError(f"{entry} is not a package: pass one as src")

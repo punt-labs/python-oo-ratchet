@@ -901,6 +901,24 @@ def test_the_cli_call_carries_the_resolved_source_not_the_raw_arguments(
     assert f"Run `oo-ratchet goal {verb} SRC`" in flat
 
 
+@pytest.mark.parametrize("name", ("advise", "status"))
+@pytest.mark.parametrize("suffix", ("", "-dev"))
+def test_the_other_arguments_reach_the_cli_exactly_as_typed(
+    name: str, suffix: str
+) -> None:
+    _, body = _split_command(COMMANDS / f"{name}{suffix}.md")
+    flat = " ".join(body.split())
+    assert "exactly as typed, in order, none dropped" in flat
+
+
+@pytest.mark.parametrize("suffix", ("", "-dev"))
+def test_advise_never_drops_the_dry_run_flag(suffix: str) -> None:
+    _, body = _split_command(COMMANDS / f"advise{suffix}.md")
+    flat = " ".join(body.split())
+    assert "`--dry-run-prompt` must reach the command" in flat
+    assert "the real request is sent" in flat
+
+
 def test_guide_defaults_to_one_round_without_asking() -> None:
     guide = " ".join(GUIDE.read_text(encoding="utf-8").split())
     assert "ask the person how many" not in guide

@@ -21,8 +21,9 @@ names one, for example `src/shop/`.
 ## Task
 
 Run `oo-ratchet goal show SRC` from the repository root, with `SRC` the source
-directory above and any options from the arguments (`--all`, `--next N`,
-`--cause ID`) after it, and show its output in full. Then say, in plain words:
+directory above, followed by every other argument exactly as typed, in order,
+none dropped (`--all`, `--next N`, `--cause ID`), and show its output in full.
+Then say, in plain words:
 
 - which checks are met and which are not, with the gap count and the allowance
   of each;

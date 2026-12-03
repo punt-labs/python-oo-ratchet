@@ -16,10 +16,14 @@ namespace under `[tool.oo-ratchet]` in `pyproject.toml`, or the directory its
 
 ## Task
 
-CI compares your branch with the commit where it left `main`, not with the tip
-of `main`, so find that commit first. Run `git merge-base origin/main HEAD` and
-keep the SHA it prints. If it fails because `origin/main` is missing, tell the
-person to run `git fetch origin main` and stop.
+CI compares your branch with the commit where its pull request's base branch
+was left, not with the tip of that branch, so find that commit first. The base
+branch is `main` unless the pull request targets another branch. If you do not
+know the target, ask the person which branch it is. For `main`, run
+`git merge-base origin/main HEAD`; for another branch `B`, run
+`git merge-base origin/B HEAD`. Keep the SHA it prints. If it fails because the
+remote branch is missing, tell the person to fetch that branch (for `main`,
+`git fetch origin main`) and stop.
 
 Find the branch with `git rev-parse --abbrev-ref HEAD`. On a `release/*` or
 `post-release/*` branch CI passes `--allow-no-improvement` to the OO gate, so a
@@ -39,8 +43,10 @@ Run each gate from the repository root, in this order, with that SHA in place of
 5. `oo-ratchet design --base-ref SHA --enforce SRC`
 
 Skip `layers` if `pyproject.toml` has no `[tool.oo-ratchet.layers]` table, and
-say that you skipped it. A gate whose baseline does not exist yet passes as the
-first-adoption bootstrap; say so rather than reporting it as checked.
+say that you skipped it. A gate whose baseline does not exist yet may print the first-adoption
+bootstrap verdict; report it as a bootstrap only when the gate itself prints that
+verdict with exit 0. Otherwise report the gate's own status and message, even
+when it fails.
 
 Report one line per gate: pass or fail. For a failure, quote the failing rows and
 the `FAIL:` lines verbatim. Exit 0 is a pass, exit 1 is a failure, and exit 2

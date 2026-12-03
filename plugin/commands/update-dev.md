@@ -20,12 +20,9 @@ An update rewrites the recorded scores of the files the change touched, so the
 next check compares against the new code. It never loosens a recorded score: a
 gate that sees a regression refuses, and the code is what has to change.
 
-Find the commit where the branch left its base branch: `main` unless the pull
-request targets another branch (if you do not know the target, ask the person).
-For `main`, run `git merge-base origin/main HEAD`; for another branch `B`, run
-`git merge-base origin/B HEAD`. Keep the SHA it prints. If that fails because the
-remote branch is missing, tell the person to fetch that branch (for `main`,
-`git fetch origin main`) and stop.
+Find the commit where the branch left `main`. Run `git merge-base origin/main HEAD`
+and keep the SHA it prints. If that fails because `origin/main` is missing, tell
+the person to run `git fetch origin main` and stop.
 
 Run these from the repository root, in this order, with that SHA in place of
 `SHA`:

@@ -43,6 +43,7 @@ from dataclasses import dataclass
 from typing import Any, Final, Protocol, Self, cast
 from urllib.parse import SplitResult, urlsplit
 
+import anyio
 import httpx2
 import openai
 
@@ -175,6 +176,15 @@ class SdkFailure:
         return "api_error"
 
 
+# openai 3 wraps only httpx2.RequestError (and ssl, anyio.EndOfStream) in
+# APIConnectionError; these escape the SDK unwrapped.
+_TRANSPORT: Final = (
+    httpx2.HTTPError,
+    httpx2.InvalidURL,
+    httpx2.CookieConflict,
+    anyio.BrokenResourceError,
+    anyio.ClosedResourceError,
+)
 _SDK_LOGGERS: Final = ("openai", "httpx2", "httpcore2")
 _UNEXPECTED: Final = (
     ArithmeticError,
@@ -376,7 +386,7 @@ class OpenAiText:
             reply = client.responses.create(**request)
         except openai.OpenAIError as exc:
             return SdkFailure.to_model_error(exc)
-        except _UNEXPECTED:
+        except (*_TRANSPORT, *_UNEXPECTED):
             return ModelError("sdk_error")
         try:
             return reply.output_text

@@ -6,6 +6,7 @@ import logging
 from collections.abc import Iterator
 from typing import Any
 
+import anyio
 import httpx2
 import openai
 import pytest
@@ -259,3 +260,31 @@ def test_prompt_with_a_lone_surrogate_is_refused_not_a_crash() -> None:
     assert PROMPT not in str(caught.value)
     assert caught.value.__context__ is None
     assert client.responses.calls == []
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        httpx2.HTTPError("x"),
+        httpx2.InvalidURL("x"),
+        httpx2.CookieConflict("x"),
+        anyio.BrokenResourceError(),
+        anyio.ClosedResourceError(),
+    ],
+    ids=lambda e: type(e).__name__,
+)
+def test_transport_error_openai_does_not_wrap_is_a_model_error(
+    monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    """openai 3 wraps only httpx2.RequestError; every other transport error maps too."""
+
+    def fail(request: httpx2.Request) -> httpx2.Response:
+        raise error
+
+    def transport(**_: Any) -> httpx2.MockTransport:
+        return httpx2.MockTransport(fail)
+
+    monkeypatch.setattr("httpx2._client.HTTPTransport", transport)
+    with pytest.raises(ModelError) as caught:
+        real({}).complete(PROMPT)
+    assert caught.value.args[0] == "sdk_error"

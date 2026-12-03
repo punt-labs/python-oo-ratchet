@@ -8,8 +8,9 @@ never the prompt or the reply.
 
 Three guards keep the prompt and key on one request to the named host. The
 ``openai``, ``httpx2`` and ``httpcore2`` loggers are raised to WARNING at
-construction, because at DEBUG the SDK logs the whole request body and
-``punt_observe`` writes the root logger's DEBUG records to a file. The SDK client
+construction, because at DEBUG the HTTP layer logs request URLs and connection
+detail, the SDK logs request metadata, and ``punt_observe`` writes the root
+logger's DEBUG records to a file. The SDK client
 is built without the environment: its ``OPENAI_*`` variables are hidden while it
 is constructed, and only then. That is not thread-safe, so construct the adapter
 once, at startup, before other threads read the environment. Its HTTP client

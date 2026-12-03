@@ -998,7 +998,7 @@ The SDK is a plain dependency of oo-ratchet (ruling R13), declared in
 That import is allowed in the adapters only; the domain and application rings
 never import it, so the ring rules are unchanged. The base install grows from
 one dependency (`punt-observe`, `pyproject.toml` line 9) to include the SDK and
-its tree (httpx, pydantic, anyio and more). The cost is paid once: vox, quarry,
+its tree (httpx2, pydantic, anyio and more). The cost is paid once: vox, quarry,
 lux, z-spec and punt-kit, which install oo-ratchet, install the SDK too.
 
 | Option | Dependency weight | Testability | Verdict |

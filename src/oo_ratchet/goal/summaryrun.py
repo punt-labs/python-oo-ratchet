@@ -53,11 +53,30 @@ class GoalSummaryRun:
 
     def _since(self, repo: GitRepo) -> str:
         """Return ``--since``, else where the branch left main."""
-        since = self._opts.since or repo.resolve(None)
-        if since is None:
+        if self._opts.since is not None:
+            return self._opts.since
+        base = repo.resolve(None)
+        if base is None:
             msg = "--since SHA is required: there is no origin/main to measure from"
             raise GoalInputError(msg)
-        return since
+        return self._left_main(repo) or base
+
+    @staticmethod
+    def _left_main(repo: GitRepo) -> str | None:
+        """Return the first-parent commit HEAD's branch forked from origin/main.
+
+        The merge base can be a second-parent commit after main is merged in,
+        which the first-parent traversal rejects; this finds the fork point on
+        the first-parent path instead. ``None`` when there is no such point.
+        """
+        listing = repo.run(
+            ["rev-list", "--first-parent", "HEAD", "--not", "origin/main"]
+        )
+        if not listing or not listing.split():
+            return None
+        oldest = listing.split()[-1]
+        parent = repo.run(["rev-parse", "--verify", f"{oldest}^"])
+        return parent.strip() if parent else None
 
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)

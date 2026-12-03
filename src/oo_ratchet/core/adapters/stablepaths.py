@@ -8,10 +8,10 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.application.goalcheck import GoalCheck
+from oo_ratchet.core.application.goalports import Gauge
 from oo_ratchet.core.domain.standings import Standings
 
 if TYPE_CHECKING:
-    from oo_ratchet.core.application.goalports import Gauge
     from oo_ratchet.core.domain.gaps import Gap
     from oo_ratchet.core.domain.goalspec import Target
 
@@ -39,7 +39,7 @@ class RepoPaths:
         return PurePosixPath(placed.relative_to(self._repo).as_posix())
 
 
-class StablePaths:
+class StablePaths(Gauge):
     """A suppressions gauge whose gap identities do not name the scratch checkout."""
 
     _gauge: Gauge

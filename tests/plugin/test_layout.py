@@ -889,6 +889,18 @@ def test_a_missing_origin_main_is_fetched_not_handed_back(name: str) -> None:
     assert "try once more" in flat
 
 
+@pytest.mark.parametrize("name", ("advise", "status"))
+@pytest.mark.parametrize("suffix", ("", "-dev"))
+def test_the_cli_call_carries_the_resolved_source_not_the_raw_arguments(
+    name: str, suffix: str
+) -> None:
+    _, body = _split_command(COMMANDS / f"{name}{suffix}.md")
+    flat = " ".join(body.split())
+    verb = "show" if name == "status" else "propose"
+    assert f"Run `oo-ratchet goal {verb} $ARGUMENTS`" not in flat
+    assert f"Run `oo-ratchet goal {verb} SRC`" in flat
+
+
 def test_guide_defaults_to_one_round_without_asking() -> None:
     guide = " ".join(GUIDE.read_text(encoding="utf-8").split())
     assert "ask the person how many" not in guide

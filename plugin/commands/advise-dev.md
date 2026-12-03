@@ -20,7 +20,9 @@ names one, for example `src/shop/`.
 
 ## Task
 
-Run `oo-ratchet goal propose $ARGUMENTS` from the repository root. The person
+Run `oo-ratchet goal propose SRC` from the repository root, with `SRC` the
+source directory above and any options from the arguments (`--cause ID`,
+`--dry-run-prompt`) after it. The person
 typed this command, so do not ask first: the verb is the consent to send the
 findings, and then the source of the modules involved, to the configured model.
 The key variable (`OPENAI_API_KEY` unless `api-key-env` says otherwise in

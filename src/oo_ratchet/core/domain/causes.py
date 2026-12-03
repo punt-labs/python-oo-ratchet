@@ -2,18 +2,14 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import ClassVar
 
-from .findings import Rules
+from .causefields import CauseFields
+from .causeids import CauseEscape, CauseIds
+from .causeshapes import CauseShapes
+from .causeshapes import UnknownCauseError as UnknownCauseError
 from .gaps import Gap
-from .goalspec import GoalConfigError
-
-
-class UnknownCauseError(GoalConfigError):
-    """A cause id that is malformed or names a check that is not declared."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,133 +70,50 @@ class Cause:
 class Causes:
     """The grouping table: which gaps share a cause, given each module's ring.
 
-    ``rings`` maps a module to the layer that claims it. An edge cause is named
-    for the ring that imports, so three ``domain`` modules importing one adapter
-    module are one cause.
+    ``rings`` maps a module to the layer that claims it; ``CauseIds`` names each
+    gap's cause from it, ``CauseShapes`` validates an id and ``CauseFields``
+    reads one.
     """
 
     rings: Mapping[str, str]
 
-    #: The body of a well-formed id, per check; the check name comes first.
-    #: Every part is escaped (``escape``), so a colon is always a separator.
-    SHAPES: ClassVar[dict[str, re.Pattern[str]]] = {
-        "layers": re.compile(r"edge:[^:]+:[^:]+|io:[^:]+|unassigned:[^:]+|layer:[^:]+"),
-        "design": re.compile(r"[a-z-]+:[^:]+"),
-        "design-advisory": re.compile(r"[a-z-]+:[^:]+"),
-        "oo": re.compile(r"[^:]+"),
-        "coupling": re.compile(r"[^:]+"),
-        "suppressions": re.compile(r"[^:]+"),
-    }
-    RULES: ClassVar[frozenset[str]] = frozenset(str(r) for r in Rules)
-    RAW_PERCENT: ClassVar[re.Pattern[str]] = re.compile(r"%(?!25|3A)")
-    CLUMP: ClassVar[re.Pattern[str]] = re.compile(r"[0-9a-f]{8}")
-    #: The id prefix of each layers rule whose cause is named for one module.
-    LAYER_PREFIXES: ClassVar[dict[str, str]] = {
-        "io-edge": "io",
-        "unmatched-layer": "layer",
-        "unassigned-module": "unassigned",
-        "unresolvable-import": "unassigned",
-    }
-    #: The layers rules whose cause is named for the module's package.
-    PACKAGE_RULES: ClassVar[frozenset[str]] = frozenset(
-        ("unassigned-module", "unresolvable-import")
-    )
-
     @staticmethod
     def escape(part: str) -> str:
         """Return ``part`` with ``%`` and ``:`` encoded, so an id splits on colons."""
-        return part.replace("%", "%25").replace(":", "%3A")
+        return CauseEscape.escape(part)
 
     @staticmethod
     def unescape(part: str) -> str:
         """Return the text ``escape`` encoded."""
-        return part.replace("%3A", ":").replace("%25", "%")
+        return CauseEscape.unescape(part)
 
     def group(self, gaps: tuple[Gap, ...]) -> tuple[Cause, ...]:
-        """Return the causes of ``gaps``, ordered by id, gaps in first-seen order."""
+        """Return the causes of ``gaps``, ordered by id, gaps sorted by key, detail."""
+        ids = CauseIds(self.rings)
         by_id: dict[str, list[Gap]] = {}
         for gap in gaps:
-            by_id.setdefault(self.id_of(gap), []).append(gap)
+            by_id.setdefault(ids.id_of(gap), []).append(gap)
         return tuple(Cause(i, self._ordered(by_id[i])) for i in sorted(by_id))
 
     @staticmethod
     def _ordered(gaps: list[Gap]) -> tuple[Gap, ...]:
         return tuple(sorted(gaps, key=lambda g: (g.key, g.detail)))
 
-    def module_of(self, cause_id: str) -> str | None:
-        """Return the module a layers cause is about, ``None`` when it has none."""
-        parts = cause_id.split(":")
-        if parts[:2] == ["layers", "edge"]:
-            return self.unescape(parts[3])
-        return self.unescape(parts[2]) if parts[:2] == ["layers", "io"] else None
-
-    def ring_of(self, cause_id: str) -> str | None:
-        """Return the source ring a layers edge cause names, else ``None``."""
-        parts = cause_id.split(":")
-        if parts[:2] == ["layers", "edge"]:
-            return self.unescape(parts[2])
-        return None
-
     def id_of(self, gap: Gap) -> str:
         """Return the id of the cause ``gap`` belongs to."""
-        return f"{gap.check}:{self._body(gap)}"
+        return CauseIds(self.rings).id_of(gap)
 
-    def check_of(self, cause_id: str) -> str:
+    @staticmethod
+    def check_of(cause_id: str) -> str:
         """Return the check ``cause_id`` names, or raise if it is malformed."""
-        check, _, body = cause_id.partition(":")
-        shape = self.SHAPES.get(check)
-        if (
-            shape is None
-            or not shape.fullmatch(body)
-            or not self._canonical(check, body)
-        ):
-            msg = f"unknown cause id {cause_id!r}: not the id of any check's cause"
-            raise UnknownCauseError(msg)
-        return check
+        return CauseShapes().check_of(cause_id)
 
-    def _canonical(self, check: str, body: str) -> bool:
-        """Return whether ``body`` is in the escaped form ``id_of`` prints.
+    @staticmethod
+    def module_of(cause_id: str) -> str | None:
+        """Return the module a layers cause is about, ``None`` when it has none."""
+        return CauseFields.module_of(cause_id)
 
-        A ``%`` that is not part of ``%25`` or ``%3A`` is raw text ``escape``
-        would have encoded, so the id could never have been printed.
-        """
-        return self.RAW_PERCENT.search(body) is None and self._known(check, body)
-
-    def _known(self, check: str, body: str) -> bool:
-        """Return whether a design id names a rule a design scan can report."""
-        if check not in ("design", "design-advisory"):
-            return True
-        rule, _, rest = body.partition(":")
-        if rule == "data-clump":
-            return self.CLUMP.fullmatch(rest) is not None
-        return rule in self.RULES
-
-    def _body(self, gap: Gap) -> str:
-        if gap.check == "layers":
-            return self._layers_body(gap)
-        if gap.check in ("design", "design-advisory"):
-            return self._design_body(gap)
-        return self.escape(gap.module)
-
-    def _layers_body(self, gap: Gap) -> str:
-        module = gap.module
-        if gap.rule == "layer-edge":
-            ring, target = self._ring(module), self.escape(gap.symbol)
-            return f"edge:{self.escape(ring)}:{target}"
-        prefix = self.LAYER_PREFIXES.get(gap.rule)
-        if prefix is None:
-            msg = f"no cause is defined for the layers rule {gap.rule!r}"
-            raise GoalConfigError(msg)
-        if gap.rule in self.PACKAGE_RULES:
-            module = module.rpartition(".")[0] or module
-        return f"{prefix}:{self.escape(module)}"
-
-    def _ring(self, module: str) -> str:
-        if module not in self.rings:
-            msg = f"no layer claims {module}, so its import edge has no source ring"
-            raise GoalConfigError(msg)
-        return self.rings[module]
-
-    def _design_body(self, gap: Gap) -> str:
-        rule, key = gap.design_key()
-        return f"{rule}:{self.escape(key)}"
+    @staticmethod
+    def ring_of(cause_id: str) -> str | None:
+        """Return the source ring a layers edge cause names, else ``None``."""
+        return CauseFields.ring_of(cause_id)

@@ -21,7 +21,12 @@ SUMMARY_SPEC = GateSpec(
     actions=(),
     modifiers=(
         Flag("--json", Kind.SWITCH, "emit one JSON object"),
-        Flag("--since", Kind.OPTIONAL, "the commit the session started at", "SHA"),
+        Flag(
+            "--since",
+            Kind.OPTIONAL,
+            "the commit the session started at (default: where the branch left main)",
+            "SHA",
+        ),
     ),
 )
 
@@ -38,24 +43,30 @@ class GoalSummaryRun:
 
     def run(self) -> Report:
         """Return the summary lines and the exit code, or raise GoalInputError."""
-        since = self._opts.since
-        if since is None:
-            msg = "--since SHA is required"
-            raise GoalInputError(msg)
         if not self._opts.present:
             msg = f"Not found: {self._opts.src}"
             raise GoalInputError(msg)
         try:
-            return self._report(since)
+            return self._report()
         except UNANSWERABLE as exc:
             raise GoalInputError(str(exc)) from exc
 
-    def _report(self, since: str) -> Report:
+    def _since(self, repo: GitRepo) -> str:
+        """Return ``--since``, else where the branch left main."""
+        since = self._opts.since or repo.resolve(None)
+        if since is None:
+            msg = "--since SHA is required: there is no origin/main to measure from"
+            raise GoalInputError(msg)
+        return since
+
+    def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)
-        root = GitRepo.stateless(selection.anchor).root
+        repo = GitRepo.stateless(selection.anchor)
+        root = repo.root
         if root is None or not selection.inside(root):
             msg = f"{selection} is not inside a git repository"
             raise GoalInputError(msg)
+        since = self._since(repo)
         tree = GitScratchTree(root)
         spec = HeadGoal(tree, selection, root).spec()
         commits = GitCommitPath(root).since(since)

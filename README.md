@@ -153,8 +153,9 @@ exits 2.
 
 ### Goal: Summary and Guide
 
-`oo-ratchet goal summary SRC --since SHA` reports how the code moved since the
-commit `SHA`. It checks out `SHA`, and each later commit on the path from `SHA`
+`oo-ratchet goal summary [SRC] [--since SHA]` reports how the code moved since
+the commit `SHA`, by default where the branch left `main` (the merge base of
+`origin/main` and `HEAD`). It checks out `SHA`, and each later commit on the path from `SHA`
 to `HEAD` (first parents only), in a throwaway directory, and measures every
 target declared in `[tool.oo-ratchet.goal]` there. It prints the gap count of
 each check, by level, after each commit; the cause each commit worked, when the
@@ -167,7 +168,7 @@ JSON object instead.
 |------|---------|
 | 0 | The table was printed |
 | 1 | An enforce-mode target is not met at the last commit |
-| 2 | `SHA` does not resolve or is not on the first-parent path to `HEAD`, `HEAD` has no goal table, a source directory or `pyproject.toml` is missing at a commit, `--since` was not given, or a checkout failed; the message names the commit |
+| 2 | `SHA` does not resolve or is not on the first-parent path to `HEAD`, `HEAD` has no goal table, a source directory or `pyproject.toml` is missing at a commit, `--since` was not given and there is no `origin/main` to default to, or a checkout failed; the message names the commit |
 
 ### Goal: the goalpost guard
 

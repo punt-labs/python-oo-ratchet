@@ -42,7 +42,6 @@ import json, pathlib
 p = pathlib.Path('${PLUGIN_JSON}')
 d = json.loads(p.read_text())
 d['name'] = '${prod_name}'
-d['description'] = d['description'].replace('/${current_name}:improve-dev', '/${prod_name}:improve')
 p.write_text(json.dumps(d, indent=2) + '\n')
 "
 

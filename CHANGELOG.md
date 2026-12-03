@@ -9,6 +9,12 @@
   replaces `httpx` with `httpx2`; the advisor's HTTP client and its quieted
   loggers (`httpx2`, `httpcore2`) follow. On 0.9.0 with openai 3 installed,
   every `oo-ratchet` command failed at import with `No module named 'httpx'`.
+  `httpx2` and `anyio`, which the advisor imports, are declared dependencies
+  with openai's own ranges.
+- The advisor reports a transport error that openai 3 leaves unwrapped
+  (`httpx2.HTTPError`, `InvalidURL`, `CookieConflict`, anyio's
+  `BrokenResourceError` and `ClosedResourceError`) as a model failure, not a
+  traceback.
 
 ### Fixed
 

@@ -154,15 +154,14 @@ exits 2.
 ### Goal: Summary and Guide
 
 `oo-ratchet goal summary [SRC] [--since SHA]` reports how the code moved since
-the commit `SHA`, by default where the branch left `main` (the merge base of
-`origin/main` and `HEAD`). It checks out `SHA`, and each later commit on the path from `SHA`
-to `HEAD` (first parents only), in a throwaway directory, and measures every
-target declared in `[tool.oo-ratchet.goal]` there. It prints the gap count of
-each check, by level, after each commit; the cause each commit worked, when the
-counts show one; any trade (a commit that cleared a cause and added other
-gaps); and the net change from `SHA` to the last commit. It writes no file and
-leaves your work tree and the repository's refs unchanged. `--json` prints one
-JSON object instead.
+the commit `SHA` (default: where the branch left `main`). It checks out `SHA`,
+and each later commit on the path from `SHA` to `HEAD` (first parents only), in
+a throwaway directory, and measures every target declared in
+`[tool.oo-ratchet.goal]` there. It prints the gap count of each check, by level,
+after each commit; the cause each commit worked, when the counts show one; any
+trade (a commit that cleared a cause and added other gaps); and the net change
+from `SHA` to the last commit. It writes no file and leaves your work tree and
+the repository's refs unchanged. `--json` prints one JSON object instead.
 
 | Exit | Meaning |
 |------|---------|

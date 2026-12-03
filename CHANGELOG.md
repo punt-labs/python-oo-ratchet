@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-03
+
 ### Changed
 
 - `punt-oo-ratchet` requires `openai>=3.62,<4` (it required `>=2,<3`), so it

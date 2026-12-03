@@ -279,8 +279,9 @@ oo-ratchet goal summary src/shop --since 1a2b3c4 --json
 oo-ratchet goal guide
 ```
 
-`--since` is required and names the commit a session started at. It must be on
-the first-parent path to `HEAD`. The summary measures that commit and each later
+`--since` names the commit a session started at; without it the summary starts
+where the branch forked from `main` on its first-parent history (the merge base
+when `main` was never merged in). It must be on the first-parent path to `HEAD`. The summary measures that commit and each later
 commit on that path, each in a detached `git worktree` under the system
 temporary directory, and removes it afterwards (a removal that fails logs a
 warning with the path and says that `git worktree prune` clears a leftover
@@ -292,7 +293,8 @@ Uncommitted edits, including edits to the goal tables, are not measured.
 
 Exit codes: 0 the table was printed, 1 an enforce-mode target is not met at the
 last commit, 2 no answer was possible (a `SHA` that does not name a commit or is
-not on the first-parent path to `HEAD`, missing `--since`, `HEAD` with no goal
+not on the first-parent path to `HEAD`, no `--since` and no `origin/main` to
+default to, `HEAD` with no goal
 table, a source directory or `pyproject.toml` absent at a commit, a failed
 checkout, an unparseable file). An agent that loops on exit 1 never mistakes a
 failure to measure for "not met yet".

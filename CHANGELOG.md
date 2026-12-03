@@ -4,11 +4,22 @@
 
 ### Changed
 
+- Every gate, and `goal show`, `goal summary` and `goal propose`, now runs
+  without a source directory: with no positional source, no `--namespace`, and
+  neither `roots` nor `namespace` configured, it uses the package under `src/`
+  named like the `[project]` name, or the only code under `src/` when that is a
+  package, and names it on stderr. It used to exit 2 with "the following
+  arguments are required: src". It still exits 2, saying what to pass, when the
+  choice is ambiguous. A named source or configuration still wins (PL-1890).
+  `goal summary` without `--since` starts where the branch forked from `main`
+  on its first-parent history (the merge base when `main` was never merged
+  in), and exits 2 naming the missing
+  `origin/main` when there is none.
 - The plugin commands no longer ask for what they can work out.
   `/oo-ratchet:improve`, and the guide that `oo-ratchet goal guide` prints,
   default to one round when `--rounds` is missing or invalid. A command with no `SRC` and no configured
-  source directory uses the only `src/*/__init__.py`, or the one named like the
-  `[project]` name, and says which. `check`, `summary` and `update` run
+  source directory uses the package under `src/` named like the `[project]` name,
+  or the only code under `src/` when that is a package, and says which. `check`, `summary` and `update` run
   `git fetch origin main` (with a permission prompt) when `origin/main` is
   missing, instead of telling you to. `check` on a detached HEAD runs the
   stricter gate without the release waiver instead of asking for the branch.

@@ -149,14 +149,34 @@ def test_a_source_missing_at_the_start_commit_exits_2_naming_the_sha(
     assert f"is not a directory at {start}" in capsys.readouterr().err
 
 
-def test_since_is_required(
+def test_since_defaults_to_where_the_branch_left_main(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", start)
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    capsys.readouterr()
+    code = dispatch(["goal", "summary", str(repo.root / "src" / "app"), "--json"])
+    document = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert document["start"]["counts"]["layers"] == {"0": 1, "1": 0, "2": 0}
+    assert document["commits"][-1]["counts"]["layers"] == {"0": 0, "1": 0, "2": 0}
+
+
+def test_without_origin_main_since_must_be_named(
     repo: LayersRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
     repo.write("pyproject.toml", ENFORCED)
     repo.commit()
     capsys.readouterr()
     assert dispatch(["goal", "summary", str(repo.root / "src" / "app")]) == 2
-    assert "--since SHA is required" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "--since SHA" in err
+    assert "origin/main" in err
 
 
 def test_no_scratch_directory_and_no_worktree_is_left_behind(
@@ -362,3 +382,80 @@ def test_a_failed_worktree_removal_warns_with_the_path_and_the_prune_command(
     assert "git worktree prune" in text
     assert scratch.name in text
     assert "oo-scratch-" in text
+
+
+def test_the_default_since_survives_merging_main_into_the_branch(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    fork = repo.commit()
+    git_sandbox.run_git("checkout", "-q", "-b", "side")
+    repo.edit("service", "import app.kernel\n# main moved\n")
+    moved = repo.commit()
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", moved)
+    git_sandbox.run_git("checkout", "-q", "-b", "feature", fork)
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    git_sandbox.run_git("merge", "-q", "--no-edit", moved)
+    capsys.readouterr()
+    code = dispatch(["goal", "summary", str(repo.root / "src" / "app"), "--json"])
+    captured = capsys.readouterr()
+    assert code == 0, captured.err
+    assert len(json.loads(captured.out)["commits"]) == 2
+
+
+def test_an_empty_since_is_refused_not_defaulted(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", start)
+    capsys.readouterr()
+    assert summary(repo.root / "src" / "app", "") == 2
+    assert capsys.readouterr().out == ""
+
+
+def test_a_failed_fork_point_lookup_is_reported_not_replaced(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", start)
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    real = GitRepo.run
+
+    def fail_rev_list(
+        self: GitRepo, args: list[str], timeout: float = 30.0
+    ) -> str | None:
+        return None if args[0] == "rev-list" else real(self, args, timeout)
+
+    monkeypatch.setattr(GitRepo, "run", fail_rev_list)
+    capsys.readouterr()
+    assert dispatch(["goal", "summary", str(repo.root / "src" / "app")]) == 2
+    assert "git could not list the commits" in capsys.readouterr().err
+
+
+def test_an_unrelated_origin_main_is_not_called_missing(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    repo.commit()
+    git_sandbox.run_git("checkout", "-q", "--orphan", "other")
+    other = repo.commit()
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", other)
+    git_sandbox.run_git("checkout", "-q", "--orphan", "unrelated")
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    capsys.readouterr()
+    assert dispatch(["goal", "summary", str(repo.root / "src" / "app")]) == 2
+    assert "shares history with HEAD" in capsys.readouterr().err

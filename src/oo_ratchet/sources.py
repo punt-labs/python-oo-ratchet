@@ -4,16 +4,21 @@ from __future__ import annotations
 
 import fnmatch
 import keyword
+import logging
 import os
+import re
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Self, cast
 
 from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
 
 from .core.domain.errors import IncompleteScanError
+
+_LOG = logging.getLogger(__name__)
 
 
 class _RootPattern:
@@ -25,10 +30,16 @@ class _RootPattern:
     """
 
     @staticmethod
-    def expand(pattern: Path) -> list[Path]:
-        """Return every path one absolute root pattern matches."""
-        found = [Path(pattern.anchor)]
-        for part in pattern.relative_to(pattern.anchor).parts:
+    def expand(pattern: Path, project: Path | None = None) -> list[Path]:
+        """Return every path one absolute root pattern matches.
+
+        The part of a pattern that is the ``project`` directory is a path, not a
+        pattern: a project in ``p[1]`` must not match its neighbor ``p1``.
+        """
+        under = project is not None and pattern.is_relative_to(project)
+        start = project if project and under else Path(pattern.anchor)
+        found = [start]
+        for part in pattern.relative_to(start).parts:
             found = [
                 match for base in found for match in _RootPattern._step(base, part)
             ]
@@ -39,7 +50,7 @@ class _RootPattern:
         """Return the entries one pattern segment matches below ``base``."""
         if part == "**":
             return [base, *_RootPattern._directories_under(base)]
-        if not any(char in part for char in "*?["):
+        if not set("*?[") & set(part):
             return _RootPattern._literal(base / part)
         return [
             base / name
@@ -83,6 +94,107 @@ class _RootPattern:
     @staticmethod
     def _cannot_list(name: str, exc: OSError) -> IncompleteScanError:
         return IncompleteScanError(f"cannot read {name}: {exc.strerror or exc}")
+
+
+def _toml(file: Path) -> dict[str, object]:
+    """Parse one TOML file; a decode error names the file."""
+    try:
+        return tomllib.loads(file.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        raise ValueError(f"{file}: {exc}") from exc
+
+
+class _Discovery:
+    """Find the project's own package when neither argv nor config names one.
+
+    It guesses only what cannot be mistaken: the package named like the
+    ``[project]`` name (however it is spelled), or the only code under
+    ``src`` when that code is a package. Anything else is an error.
+    """
+
+    _base: Path
+
+    def __new__(cls, base: Path) -> Self:
+        self = super().__new__(cls)
+        self._base = base
+        return self
+
+    def package(self) -> Path:
+        """Return the package to scan and announce it, or raise ``ValueError``."""
+        code = self._code()
+        found = self._chosen(code, self._project_name())
+        if not found.resolve().is_relative_to(self._base.resolve()):
+            raise ValueError(f"{found} links outside the project checkout")
+        if CheckoutRoot.ends_search(found):
+            raise ValueError(f"{found} is its own checkout: pass it as src")
+        _LOG.warning("no source named; scanning %s", found)
+        return found
+
+    @staticmethod
+    def _chosen(code: dict[str, Path], name: str) -> Path:
+        packages = _Discovery._packages(code)
+        for match in _Discovery._spelled(code, name):
+            return _Discovery._named(code[match], is_package=match in packages)
+        if not packages:
+            raise ValueError("the following arguments are required: src")
+        if len(code) == 1:
+            return next(iter(code.values()))
+        names = ", ".join(sorted(code))
+        raise ValueError(f"cannot choose among {names} under src: pass one as src")
+
+    @staticmethod
+    def _spelled(code: dict[str, Path], name: str) -> list[str]:
+        """Return the one entry spelling the project's name, else nothing."""
+        found = [n for n in code if _Discovery._normal(n) == name]
+        return found if len(found) == 1 else []
+
+    @staticmethod
+    def _normal(name: str) -> str:
+        """Return a name with case ignored and ``-``, ``_`` and ``.`` alike."""
+        return re.sub(r"[-_.]+", "_", name).lower()
+
+    @staticmethod
+    def _packages(code: dict[str, Path]) -> set[str]:
+        return {n for n, p in code.items() if Presence(p / "__init__.py").is_file()}
+
+    @staticmethod
+    def _named(entry: Path, *, is_package: bool) -> Path:
+        """Return the code named like the project, which must be a package."""
+        if not is_package:
+            raise ValueError(f"{entry} is not a package: pass one as src")
+        return entry
+
+    def _code(self) -> dict[str, Path]:
+        """Return each module or directory holding Python under ``src``, by name.
+
+        Listing fails closed: an entry that cannot be listed raises rather than
+        being skipped, so a readable sibling cannot stand in for it.
+        """
+        src = self._base / "src"
+        return {
+            name.removesuffix(".py"): src / name
+            for name in _RootPattern._listing(src)
+            if name.removesuffix(".py").isidentifier() and self._holds_code(src / name)
+        }
+
+    @staticmethod
+    def _holds_code(entry: Path) -> bool:
+        if not entry.is_dir():
+            return entry.suffix == ".py"
+        return bool(Sources.files(entry))
+
+    def _project_name(self) -> str:
+        """Return the ``[project]`` name, normalized, or ``""`` if none."""
+        file = self._base / "pyproject.toml"
+        if not Presence(file).is_file():
+            return ""
+        project = _toml(file).get("project", {})
+        if not isinstance(project, dict):
+            raise ValueError(f"{file}: [project] must be a table")
+        name: object = cast("dict[str, object]", project).get("name", "")
+        if not isinstance(name, str):
+            raise ValueError(f"{file}: [project] name must be a string")
+        return _Discovery._normal(name)
 
 
 @dataclass(frozen=True)
@@ -215,14 +327,23 @@ class Sources:
             return Path(roots[0])
         config, base = cls._config()
         roots = roots or cls._configured(config, base)
+        if cls._unselected(roots, namespace, config):
+            return _Discovery(base).package()
         selected = cls._required(roots, namespace, config)
-        paths = cls._paths(roots)
+        paths = cls._paths(roots, base)
         return cls(
             tuple(sorted(paths)),
             selected,
             cls._project(base, paths),
             tuple(Path(root).resolve() for root in roots),
         )
+
+    @staticmethod
+    def _unselected(
+        roots: list[str], namespace: str | None, config: dict[str, object]
+    ) -> bool:
+        """Return whether neither argv nor config says anything about the source."""
+        return not (roots or namespace or config.keys() & {"roots", "namespace"})
 
     @staticmethod
     def _required(
@@ -260,10 +381,10 @@ class Sources:
         return [str(base / p) for p in configured]
 
     @staticmethod
-    def _paths(roots: list[str]) -> set[Path]:
+    def _paths(roots: list[str], project: Path) -> set[Path]:
         paths: set[Path] = set()
         for pattern in roots:
-            matches = _RootPattern.expand(Path(pattern).absolute())
+            matches = _RootPattern.expand(Path(pattern).absolute(), project)
             if not matches:
                 raise ValueError(f"source root matches nothing: {pattern}")
             paths.update(p.resolve() for p in matches)
@@ -273,7 +394,7 @@ class Sources:
     def _config() -> tuple[dict[str, object], Path]:
         for parent in (Path.cwd(), *Path.cwd().parents):
             if Presence(file := parent / "pyproject.toml").is_file():
-                table = tomllib.loads(file.read_text(encoding="utf-8"))
+                table = _toml(file)
                 tool = table.get("tool", {})
                 if not isinstance(tool, dict):
                     raise ValueError("[tool] must be a table")

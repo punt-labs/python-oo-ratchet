@@ -5,7 +5,9 @@
 ### Changed
 
 - `punt-oo-ratchet` requires `openai>=3.62,<4` (it required `>=2,<3`), so it
-  installs beside vox, which locks openai 3.x, without downgrading it. openai 3
+  installs beside vox, which locks openai 3.x, without downgrading it. An
+  adopter locked below 3.62 (vox locks 3.59.0) moves its openai to 3.62 in the
+  same change that bumps oo-ratchet. openai 3
   replaces `httpx` with `httpx2`; the advisor's HTTP client and its quieted
   loggers (`httpx2`, `httpcore2`) follow. On 0.9.0 with openai 3 installed,
   every `oo-ratchet` command failed at import with `No module named 'httpx'`.

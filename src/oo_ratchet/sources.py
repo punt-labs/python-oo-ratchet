@@ -235,7 +235,15 @@ class Sources:
         ``[project]`` name (hyphens as underscores); else an error that says
         what to pass.
         """
-        found = {p.parent.name: p.parent for p in (base / "src").glob("*/__init__.py")}
+        found: dict[str, Path] = {}
+        # ``_RootPattern`` lists fail-closed: an unlistable package raises rather
+        # than being skipped, so a readable sibling cannot stand in for it.
+        pattern = (base / "src" / "*" / "__init__.py").absolute()
+        for init in _RootPattern.expand(pattern):
+            package = init.parent
+            if not package.resolve().is_relative_to(base.resolve()):
+                raise ValueError(f"{package} links outside the project checkout")
+            found[package.name] = package
         if not found:
             raise ValueError("the following arguments are required: src")
         if len(found) == 1:

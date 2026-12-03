@@ -20,7 +20,9 @@ names one, for example `src/shop/`.
 
 ## Task
 
-Run `oo-ratchet goal show $ARGUMENTS` from the repository root and show its
+Run `oo-ratchet goal show SRC` from the repository root, where `SRC` is the
+source directory resolved above, adding any other options the person typed
+(`--all`, `--next N`, `--cause ID`). Show its
 output in full. Then say, in plain words:
 
 - which checks are met and which are not, with the gap count and the allowance

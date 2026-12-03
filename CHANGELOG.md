@@ -10,8 +10,9 @@
   like the `[project]` name. It used to exit 2 with "the following arguments are
   required: src". With several packages and no match it exits 2 and lists them.
   A named source or configured roots still win (PL-1890).
-  `goal summary` without `--since` starts where the branch left `main` (the
-  merge base of `origin/main` and `HEAD`), and exits 2 naming the missing
+  `goal summary` without `--since` starts where the branch forked from `main`
+  on its first-parent history (the merge base when `main` was never merged
+  in), and exits 2 naming the missing
   `origin/main` when there is none.
 - The plugin commands no longer ask for what they can work out.
   `/oo-ratchet:improve`, and the guide that `oo-ratchet goal guide` prints,

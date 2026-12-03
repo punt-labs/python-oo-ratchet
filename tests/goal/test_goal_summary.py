@@ -382,3 +382,38 @@ def test_a_failed_worktree_removal_warns_with_the_path_and_the_prune_command(
     assert "git worktree prune" in text
     assert scratch.name in text
     assert "oo-scratch-" in text
+
+
+def test_the_default_since_survives_merging_main_into_the_branch(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    fork = repo.commit()
+    git_sandbox.run_git("checkout", "-q", "-b", "side")
+    repo.edit("service", "import app.kernel\n# main moved\n")
+    moved = repo.commit()
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", moved)
+    git_sandbox.run_git("checkout", "-q", "-b", "feature", fork)
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    git_sandbox.run_git("merge", "-q", "--no-edit", moved)
+    capsys.readouterr()
+    code = dispatch(["goal", "summary", str(repo.root / "src" / "app"), "--json"])
+    captured = capsys.readouterr()
+    assert code == 0, captured.err
+    assert len(json.loads(captured.out)["commits"]) == 2
+
+
+def test_an_empty_since_is_refused_not_defaulted(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", start)
+    capsys.readouterr()
+    assert summary(repo.root / "src" / "app", "") == 2
+    assert capsys.readouterr().out == ""

@@ -280,8 +280,8 @@ oo-ratchet goal guide
 ```
 
 `--since` names the commit a session started at; without it the summary starts
-where the branch left `main`, the merge base of `origin/main` and `HEAD`. It must
-be on the first-parent path to `HEAD`. The summary measures that commit and each later
+where the branch forked from `main` on its first-parent history (the merge base
+when `main` was never merged in). It must be on the first-parent path to `HEAD`. The summary measures that commit and each later
 commit on that path, each in a detached `git worktree` under the system
 temporary directory, and removes it afterwards (a removal that fails logs a
 warning with the path and says that `git worktree prune` clears a leftover

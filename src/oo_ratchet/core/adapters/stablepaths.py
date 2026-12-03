@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.application.goalports import Gauge
+from oo_ratchet.core.application.goalports import Gauge, measure_gauge
 from oo_ratchet.core.domain.standings import Standings
 
 if TYPE_CHECKING:
@@ -90,4 +90,4 @@ class ScratchStandings:
     def standings(self) -> Standings:
         """Return the standings, with gap identities free of the scratch path."""
         stable = ((t, StablePaths.of(g, self._checkout)) for t, g in self._gauges)
-        return Standings(tuple(g.measure(t) for t, g in stable))
+        return Standings(tuple(measure_gauge(g, t) for t, g in stable))

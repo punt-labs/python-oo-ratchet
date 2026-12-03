@@ -25,17 +25,25 @@ class Gauge(Protocol):
 
     def measure(self, target: Target) -> Standing:
         """Measure this gauge against ``target``; rings only if it knows them."""
-        distance = Distance(tuple(self.gaps()))
-        if not isinstance(self, RingSource):
-            return Standing(self.check, target, distance)
-        return Standing(
-            self.check,
-            target,
-            distance,
-            self.rings(),
-            self.modules(),
-            self.layer_names(),
-        )
+        return measure_gauge(self, target)
+
+
+def measure_gauge(gauge: Gauge, target: Target) -> Standing:
+    """Measure any gauge, inheriting or structural, against ``target``.
+
+    Rings are read only from gauges that implement ``RingSource``.
+    """
+    distance = Distance(tuple(gauge.gaps()))
+    if not isinstance(gauge, RingSource):
+        return Standing(gauge.check, target, distance)
+    return Standing(
+        gauge.check,
+        target,
+        distance,
+        gauge.rings(),
+        gauge.modules(),
+        gauge.layer_names(),
+    )
 
 
 @runtime_checkable

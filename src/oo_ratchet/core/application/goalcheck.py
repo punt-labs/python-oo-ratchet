@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Self
 
+from .goalports import measure_gauge
+
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.distance import Standing
     from oo_ratchet.core.domain.goalspec import Target
@@ -25,4 +27,4 @@ class GoalCheck:
 
     def standing(self) -> Standing:
         """Measure the tree and return where the target stands."""
-        return self._gauge.measure(self._target)
+        return measure_gauge(self._gauge, self._target)

@@ -302,6 +302,22 @@ def test_a_gauge_without_rings_still_measures() -> None:
     assert standing.rings == {}
 
 
+class _StructuralGauge:
+    """A gauge that satisfies Gauge structurally, without inheriting it."""
+
+    @property
+    def check(self) -> str:
+        return "layers"
+
+    def gaps(self) -> tuple[Gap, ...]:
+        return ()
+
+
+def test_a_structural_gauge_still_measures() -> None:
+    standing = GoalCheck(Target(Mode.ADVISE, 0), _StructuralGauge()).standing()
+    assert standing.rings == {}
+
+
 COLON_RINGS = {"a.x": "core:api", "a.y": "core:api", "a.z": "domain"}
 
 

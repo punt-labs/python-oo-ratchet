@@ -545,7 +545,8 @@ def test_check_waives_the_must_improve_rule_only_where_ci_does() -> None:
     assert "add `--allow-no-improvement` to the `oo` gate" in text
     assert "on any other branch run it without the flag" in text
     assert "If it prints `HEAD`, the checkout is detached" in text
-    assert "ask the person which branch is being checked" in text
+    assert "ask the person which branch" not in text
+    assert "without the flag, the stricter reading" in " ".join(text.split())
 
 
 def test_improve_resolves_the_source_directory_the_guide_names() -> None:
@@ -553,7 +554,7 @@ def test_improve_resolves_the_source_directory_the_guide_names() -> None:
     assert "[SRC]" in fields["argument-hint"]
     flat = " ".join(body.split())
     assert "replaces `SOURCE_DIR` everywhere in the guide" in flat
-    assert "If neither names one, ask the person" in flat
+    assert "If neither names one, look for `src/*/__init__.py`" in flat
 
 
 @pytest.mark.parametrize("name", ["setup", "update"])
@@ -664,9 +665,12 @@ def test_improve_stages_by_explicit_path_only() -> None:
         assert banned not in body, banned
 
 
-def test_improve_asks_for_a_bad_rounds_value() -> None:
+def test_improve_defaults_to_one_round_without_asking() -> None:
     _, body = _split_command(IMPROVE)
-    assert "is not a whole number, or is less than 1" in " ".join(body.split())
+    flat = " ".join(body.split())
+    assert "If `--rounds` is missing" in flat
+    assert "use 1" in flat
+    assert "ask the person how many rounds" not in flat
 
 
 def test_improve_tells_an_old_cli_to_upgrade() -> None:
@@ -858,3 +862,64 @@ def test_improve_command_points_at_the_clean_tree_stop() -> None:
     flat = " ".join(body.split())
     assert "clean-tree rule" in flat
     assert "git status --porcelain --untracked-files=no" in flat
+
+
+FETCH_COMMANDS = ("check", "summary", "update")
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_no_command_asks_for_a_source_directory_it_can_find(name: str) -> None:
+    _, body = _split_command(COMMANDS / f"{name}.md")
+    flat = " ".join(body.split())
+    assert "If neither names one, ask the person" not in flat
+    # The one ask left: several packages, none named like the project.
+    assert "ask the person which" not in flat.replace(
+        "if none matches, ask the person which", ""
+    )
+    assert "`src/*/__init__.py`" in flat
+    assert "`[project]` name" in flat
+
+
+@pytest.mark.parametrize("name", FETCH_COMMANDS)
+def test_a_missing_origin_main_is_fetched_not_handed_back(name: str) -> None:
+    _, body = _split_command(COMMANDS / f"{name}.md")
+    flat = " ".join(body.split())
+    assert "tell the person to run `git fetch origin main`" not in flat
+    assert "run `git fetch origin main`" in flat
+    assert "try once more" in flat
+
+
+@pytest.mark.parametrize("name", ("advise", "status"))
+@pytest.mark.parametrize("suffix", ("", "-dev"))
+def test_the_cli_call_carries_the_resolved_source_not_the_raw_arguments(
+    name: str, suffix: str
+) -> None:
+    _, body = _split_command(COMMANDS / f"{name}{suffix}.md")
+    flat = " ".join(body.split())
+    verb = "show" if name == "status" else "propose"
+    assert f"Run `oo-ratchet goal {verb} $ARGUMENTS`" not in flat
+    assert f"Run `oo-ratchet goal {verb} SRC`" in flat
+
+
+@pytest.mark.parametrize("name", ("advise", "status"))
+@pytest.mark.parametrize("suffix", ("", "-dev"))
+def test_the_other_arguments_reach_the_cli_exactly_as_typed(
+    name: str, suffix: str
+) -> None:
+    _, body = _split_command(COMMANDS / f"{name}{suffix}.md")
+    flat = " ".join(body.split())
+    assert "exactly as typed, in order, none dropped" in flat
+
+
+@pytest.mark.parametrize("suffix", ("", "-dev"))
+def test_advise_never_drops_the_dry_run_flag(suffix: str) -> None:
+    _, body = _split_command(COMMANDS / f"advise{suffix}.md")
+    flat = " ".join(body.split())
+    assert "`--dry-run-prompt` must reach the command" in flat
+    assert "the real request is sent" in flat
+
+
+def test_guide_defaults_to_one_round_without_asking() -> None:
+    guide = " ".join(GUIDE.read_text(encoding="utf-8").split())
+    assert "ask the person how many" not in guide
+    assert "if it is not, use 1" in guide

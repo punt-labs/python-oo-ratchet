@@ -65,7 +65,7 @@ layout) installs the CLI, registers the plugin from the marketplace and runs it.
 `oo-ratchet goal guide` and follow the printed text, which is
 `src/oo_ratchet/goal/improve.md`. The instructions therefore change with the
 installed version. `--rounds N` caps how many causes get worked; without it the
-agent asks the person how many. Each round first asks the advisor
+run is one round. Each round first asks the advisor
 (`oo-ratchet goal propose`) and takes the first step of its plan; if the advisor
 exits 2 or 1 it takes the first fix of the ranking (`goal show --next 3`). It
 says in one line which of the two chose the cause. The plan's predicted impact is
@@ -99,6 +99,27 @@ granted prefixes. The controls for those are the rules in the guide
 text never asks for a pull request. `tests/plugin/test_layout.py` parses each
 entry against this list, and parses the frontmatter strictly (single-line
 `key: value` scalars only) so that no tool can hide on a continuation line.
+
+## Defaults
+
+A command asks the person only for what it cannot work out itself. Every
+other input has a default, and an argument the person passes overrides it.
+
+- **A default is used, and said.** `--rounds` is 1. `SRC` is the source
+  directory the repository already names under `[tool.oo-ratchet]` or in its
+  `Makefile`; if neither does, the only `src/*/__init__.py`, or the one named like
+  the `[project]` name. The command says in one line what it chose.
+- **A command asks only when guessing is costly and no default exists.** The one
+  case today: `setup` with several packages, none named like the project.
+- **A bad value is not a reason to stop.** A malformed `--rounds` is 1.
+- **A missing `origin/main` is fetched.** `check`, `summary` and `update` run
+  `git fetch origin main` (the person approves it when prompted) and try once
+  more, rather than telling the person to type it.
+- **A detached HEAD runs the stricter gate.** `check` skips the release waiver
+  and says so.
+
+`tests/plugin/test_layout.py` fails if a command says to ask for a source
+directory it can find, or hands a fetch back to the person.
 
 ## Version and dev variant
 

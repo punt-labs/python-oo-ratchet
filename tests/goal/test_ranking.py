@@ -11,6 +11,7 @@ import pytest
 from oo_ratchet.core.adapters.goalfixes import FixList
 from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.application.goalplanner import DefaultPlanner
+from oo_ratchet.core.application.goalports import Gauge
 from oo_ratchet.core.domain.causes import Causes, UnknownCauseError
 from oo_ratchet.core.domain.distance import Distance, Standing
 from oo_ratchet.core.domain.gaps import Gap
@@ -285,10 +286,12 @@ def test_default_trade_cap_is_the_one_constant() -> None:
     assert GoalSpec.from_table({"layers": {}}).trade_cap == GoalSpec.DEFAULT_TRADE_CAP
 
 
-class _BareGauge:
+class _BareGauge(Gauge):
     """A gauge that does not know rings: Units 2 to 4 gauges need not."""
 
-    check = "layers"
+    @property
+    def check(self) -> str:
+        return "layers"
 
     def gaps(self) -> tuple[Gap, ...]:
         return ()

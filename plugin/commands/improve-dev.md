@@ -11,14 +11,17 @@ Arguments: $ARGUMENTS
 
 `--rounds N` caps how many causes get worked. One round fixes one cause and
 ends in one commit. If `--rounds` is missing, is not a whole number, or is less
-than 1, ask the person how many rounds (a positive whole number) before doing
-anything else.
+than 1, use 1 and say so in one line. Do not ask the person for a number.
 
 `SRC` is the package directory, for example `src/shop/`; it replaces
 `SOURCE_DIR` everywhere in the guide. If the arguments name no source directory,
 use the one the repository already names: the roots and namespace under
 `[tool.oo-ratchet]` in `pyproject.toml`, or the directory its `Makefile` passes
-to `oo-ratchet`. If neither names one, ask the person.
+to `oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the only one, or
+when several exist the one named like the `[project]` name in
+`pyproject.toml` (hyphens as underscores), and say which you chose in one
+line. If none is found, stop with one line: no package was found, and `SRC`
+names one, for example `src/shop/`.
 
 ## Task
 

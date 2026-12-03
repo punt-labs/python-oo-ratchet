@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.application.goalports import Gauge
 from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.modules import ModuleIndex
@@ -17,7 +18,6 @@ from .metricscan import MetricGauges, ScanCompleteness, SourceRoot, TokenizableS
 from .metricscan import UnscannableSourceError as UnscannableSourceError
 
 if TYPE_CHECKING:
-    from oo_ratchet.core.application.goalports import Gauge
     from oo_ratchet.core.application.sourceports import SourceTree
     from oo_ratchet.core.domain.findings import Finding
     from oo_ratchet.core.domain.goalspec import GoalSpec, Target
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from oo_ratchet.source_set import SourceSelection
 
 
-class LayersGauge:
+class LayersGauge(Gauge):
     """The layers check as gaps: refused imports, IO imports, unplaced modules."""
 
     CHECK = "layers"
@@ -119,7 +119,7 @@ class LayersGauge:
         )
 
 
-class DesignGauge:
+class DesignGauge(Gauge):
     """The design check as gaps: one per finding of a rule the target counts."""
 
     _check: str
@@ -160,7 +160,7 @@ class DesignGauge:
         return Gap(self._check, f.rule, module, f.symbol, tier, f.detail)
 
 
-class SuppressionsGauge:
+class SuppressionsGauge(Gauge):
     """The suppressions check as gaps: one per suppression comment or ignore."""
 
     CHECK = "suppressions"

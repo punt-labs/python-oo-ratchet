@@ -29,10 +29,7 @@
       "Skill(commit-commands:*)",
       "Skill(code-review:*)",
       "Skill(pr-review-toolkit:*)",
-      "Bash(z-spec:*)",
       "mcp__plugin_vox_mic__*",
-      "mcp__plugin_z-spec_zspec__*",
-      "Skill(z-spec:*)",
       "mcp__quarry__*",
       "Skill(punt:*)",
       "Bash(ethos:*)",
@@ -100,13 +97,6 @@
       "Bash(vox install:*)",
       "Bash(vox mcp:*)",
       "Bash(vox uninstall:*)",
-      "Bash(z-spec enable:*)",
-      "Bash(z-spec disable:*)",
-      "Bash(z-spec mcp:*)",
-      "mcp__plugin_z-spec_zspec__enablement",
-      "Skill(z-spec:enable)",
-      "Skill(z-spec:disable)",
-      "Skill(z-spec:setup)",
       "mcp__quarry__delete",
       "Skill(punt:auto)",
       "Skill(punt:reconcile)",
@@ -159,7 +149,9 @@
       "Skill(ethos:gstack-review)",
       "Skill(ethos:gstack-ship)",
       "Skill(ethos:mission)",
-      "Skill(ethos:optimize-team)"
+      "Skill(ethos:optimize-team)",
+      "Bash(biff serve)",
+      "Bash(biff serve:*)"
     ]
   }
 }

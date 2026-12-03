@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.ootree import OoTree
+from oo_ratchet.core.application.goalports import Gauge
 from oo_ratchet.core.application.policy import GatePolicy
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.goalspec import GoalConfigError
@@ -26,7 +27,7 @@ class UnscannableSourceError(Exception):
     """A source file could not be parsed, so a scan would understate the gaps."""
 
 
-class MetricGauge:
+class MetricGauge(Gauge):
     """A check scored per file: one gap for each metric missing its target.
 
     A file that does not parse cannot be scored, so a count over the rest would

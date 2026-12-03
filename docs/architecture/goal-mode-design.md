@@ -664,8 +664,8 @@ problems ("gaps") are allowed. Reaching it completely is rare. Ending the
 session with the code measurably closer to it is a good result.
 
 BUDGET
-Work for at most N rounds. N is given to you; if it is not, ask the person
-how many. One round fixes one cause and ends in one commit.
+Work for at most N rounds. N is given to you; if it is not, use 1 and say so
+in one line. One round fixes one cause and ends in one commit.
 
 CLEAN TREE
 Before anything else, run: git status --porcelain --untracked-files=no

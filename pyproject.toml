@@ -229,7 +229,7 @@ mode = "advise"
 allow = 0
 
 [tool.oo-ratchet.goal.design-advisory]
-allow = 2
+allow = 0
 
 [tool.oo-ratchet.goal.oo]
 mode = "advise"

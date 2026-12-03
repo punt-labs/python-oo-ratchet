@@ -12,11 +12,18 @@ Arguments: $ARGUMENTS
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
 no source directory, use the one the repository already names: the roots and
 namespace under `[tool.oo-ratchet]` in `pyproject.toml`, or the directory its
-`Makefile` passes to `oo-ratchet`. If neither names one, ask the person.
+`Makefile` passes to `oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the only one, or
+when several exist the one named like the `[project]` name in
+`pyproject.toml` (hyphens as underscores), and say which you chose in one
+line. If none is found, stop with one line: no package was found, and `SRC`
+names one, for example `src/shop/`.
 
 ## Task
 
-Run `oo-ratchet goal propose $ARGUMENTS` from the repository root. The person
+Run `oo-ratchet goal propose SRC` from the repository root, with `SRC` the
+source directory above, followed by every other argument exactly as typed, in
+order, none dropped (`--cause ID`, `--dry-run-prompt`). `--dry-run-prompt` must
+reach the command: without it the real request is sent. The person
 typed this command, so do not ask first: the verb is the consent to send the
 findings, and then the source of the modules involved, to the configured model.
 The key variable (`OPENAI_API_KEY` unless `api-key-env` says otherwise in

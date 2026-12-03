@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin commands no longer ask for what they can work out.
+  `/oo-ratchet:improve`, and the guide that `oo-ratchet goal guide` prints,
+  default to one round when `--rounds` is missing or invalid. A command with no `SRC` and no configured
+  source directory uses the only `src/*/__init__.py`, or the one named like the
+  `[project]` name, and says which. `check`, `summary` and `update` run
+  `git fetch origin main` (with a permission prompt) when `origin/main` is
+  missing, instead of telling you to. `check` on a detached HEAD runs the
+  stricter gate without the release waiver instead of asking for the branch.
+  Every argument still works and overrides the default.
+
 ## [0.9.1] - 2026-12-03
 
 ### Changed

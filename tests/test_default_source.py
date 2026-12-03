@@ -218,3 +218,46 @@ def test_the_discovered_source_is_announced(
     monkeypatch.chdir(tmp_path)
     Sources.select([], None)
     assert f"no source named; scanning {tmp_path / 'src' / 'shop'}" in caplog.text
+
+
+def test_a_literal_star_directory_does_not_hide_the_wildcard_matches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for branch in ("*", "alpha"):
+        _module(tmp_path, f"../packages/{branch}/src/app/{len(branch)}m.py")
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.oo-ratchet]\nnamespace = "app"\nroots = ["packages/*/src/app"]\n',
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    selected = Sources.select([], None)
+    assert isinstance(selected, Sources)
+    assert len(selected.roots) == 2
+
+
+def test_configured_roots_under_a_bracketed_project_stay_in_that_project(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("p[1]", "p1"):
+        _module(tmp_path / name, "app/m.py")
+    project = tmp_path / "p[1]"
+    (project / "pyproject.toml").write_text(
+        '[tool.oo-ratchet]\nnamespace = "app"\nroots = ["src/app"]\n',
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(project)
+    selected = Sources.select([], None)
+    assert isinstance(selected, Sources)
+    assert selected.roots == ((project / "src" / "app").resolve(),)
+
+
+@pytest.mark.parametrize(
+    ("project", "package"),
+    (("my.pkg", "my_pkg"), ("My-Shop", "my_shop"), ("shop", "Shop")),
+)
+def test_the_project_name_matches_its_package_however_it_is_spelled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, project: str, package: str
+) -> None:
+    _project(tmp_path, project, (package, "helpers"))
+    monkeypatch.chdir(tmp_path)
+    assert Sources.select([], None) == tmp_path / "src" / package

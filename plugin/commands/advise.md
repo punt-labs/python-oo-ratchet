@@ -12,9 +12,9 @@ Arguments: $ARGUMENTS
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
 no source directory, use the one the repository already names: the roots and
 namespace under `[tool.oo-ratchet]` in `pyproject.toml`, or the directory its
-`Makefile` passes to `oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the only one, or
-when several exist the one named like the `[project]` name in
-`pyproject.toml` (hyphens as underscores), and say which you chose in one
+`Makefile` passes to `oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the package named like the `[project]` name in
+`pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
+under `src/` when that code is a package, and say which you chose in one
 line. If none is found, stop with one line: no package was found, and `SRC`
 names one, for example `src/shop/`.
 

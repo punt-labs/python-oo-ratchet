@@ -6,6 +6,7 @@ import fnmatch
 import keyword
 import logging
 import os
+import re
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -29,10 +30,16 @@ class _RootPattern:
     """
 
     @staticmethod
-    def expand(pattern: Path) -> list[Path]:
-        """Return every path one absolute root pattern matches."""
-        found = [Path(pattern.anchor)]
-        for part in pattern.relative_to(pattern.anchor).parts:
+    def expand(pattern: Path, project: Path | None = None) -> list[Path]:
+        """Return every path one absolute root pattern matches.
+
+        The part of a pattern that is the ``project`` directory is a path, not a
+        pattern: a project in ``p[1]`` must not match its neighbor ``p1``.
+        """
+        under = project is not None and pattern.is_relative_to(project)
+        start = project if project and under else Path(pattern.anchor)
+        found = [start]
+        for part in pattern.relative_to(start).parts:
             found = [
                 match for base in found for match in _RootPattern._step(base, part)
             ]
@@ -43,11 +50,8 @@ class _RootPattern:
         """Return the entries one pattern segment matches below ``base``."""
         if part == "**":
             return [base, *_RootPattern._directories_under(base)]
-        # A segment that exists as written is itself: a project directory named
-        # ``p[1]`` must not be read as a pattern that matches ``p1``.
-        literal = _RootPattern._literal(base / part)
-        if literal or not set("*?[") & set(part):
-            return literal
+        if not set("*?[") & set(part):
+            return _RootPattern._literal(base / part)
         return [
             base / name
             for name in _RootPattern._listing(base)
@@ -104,7 +108,7 @@ class _Discovery:
     """Find the project's own package when neither argv nor config names one.
 
     It guesses only what cannot be mistaken: the package named like the
-    ``[project]`` name (hyphens as underscores), or the only code under
+    ``[project]`` name (however it is spelled), or the only code under
     ``src`` when that code is a package. Anything else is an error.
     """
 
@@ -129,14 +133,25 @@ class _Discovery:
     @staticmethod
     def _chosen(code: dict[str, Path], name: str) -> Path:
         packages = _Discovery._packages(code)
-        if name in code:
-            return _Discovery._named(code[name], is_package=name in packages)
+        for match in _Discovery._spelled(code, name):
+            return _Discovery._named(code[match], is_package=match in packages)
         if not packages:
             raise ValueError("the following arguments are required: src")
         if len(code) == 1:
             return next(iter(code.values()))
         names = ", ".join(sorted(code))
         raise ValueError(f"cannot choose among {names} under src: pass one as src")
+
+    @staticmethod
+    def _spelled(code: dict[str, Path], name: str) -> list[str]:
+        """Return the one entry spelling the project's name, else nothing."""
+        found = [n for n in code if _Discovery._normal(n) == name]
+        return found if len(found) == 1 else []
+
+    @staticmethod
+    def _normal(name: str) -> str:
+        """Return a name with case ignored and ``-``, ``_`` and ``.`` alike."""
+        return re.sub(r"[-_.]+", "_", name).lower()
 
     @staticmethod
     def _packages(code: dict[str, Path]) -> set[str]:
@@ -169,7 +184,7 @@ class _Discovery:
         return bool(Sources.files(entry))
 
     def _project_name(self) -> str:
-        """Return the ``[project]`` name as a package name, or ``""`` if none."""
+        """Return the ``[project]`` name, normalized, or ``""`` if none."""
         file = self._base / "pyproject.toml"
         if not Presence(file).is_file():
             return ""
@@ -179,7 +194,7 @@ class _Discovery:
         name: object = cast("dict[str, object]", project).get("name", "")
         if not isinstance(name, str):
             raise ValueError(f"{file}: [project] name must be a string")
-        return name.replace("-", "_")
+        return _Discovery._normal(name)
 
 
 @dataclass(frozen=True)
@@ -315,7 +330,7 @@ class Sources:
         if cls._unselected(roots, namespace, config):
             return _Discovery(base).package()
         selected = cls._required(roots, namespace, config)
-        paths = cls._paths(roots)
+        paths = cls._paths(roots, base)
         return cls(
             tuple(sorted(paths)),
             selected,
@@ -366,10 +381,10 @@ class Sources:
         return [str(base / p) for p in configured]
 
     @staticmethod
-    def _paths(roots: list[str]) -> set[Path]:
+    def _paths(roots: list[str], project: Path) -> set[Path]:
         paths: set[Path] = set()
         for pattern in roots:
-            matches = _RootPattern.expand(Path(pattern).absolute())
+            matches = _RootPattern.expand(Path(pattern).absolute(), project)
             if not matches:
                 raise ValueError(f"source root matches nothing: {pattern}")
             paths.update(p.resolve() for p in matches)

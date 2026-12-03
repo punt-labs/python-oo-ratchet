@@ -388,7 +388,7 @@ With no positional source, no `--namespace`, and neither `roots` nor
 `namespace` in `[tool.oo-ratchet]`, every gate (and `goal show`, `goal summary`,
 `goal propose`) looks under `src/` beside the nearest `pyproject.toml` and names
 the package it scans on stderr. It takes the package named like the `[project]`
-name (hyphens as underscores), or the only code under `src/` when that is a
+name (ignoring case, with `-`, `_` and `.` alike), or the only code under `src/` when that is a
 package. It exits 2 and says what to pass when there is no package, when other
 code makes the choice ambiguous, when the code named like the project has no
 `__init__.py`, or when the package links outside the project or is its own

@@ -874,7 +874,7 @@ def test_no_command_asks_for_a_source_directory_it_can_find(name: str) -> None:
     assert "If neither names one, ask the person" not in flat
     # The one ask left: several packages, none named like the project.
     assert "ask the person which" not in flat.replace(
-        "if none matches, ask the person which", ""
+        "If other code makes the choice ambiguous, ask the person which", ""
     )
     assert "`src/*/__init__.py`" in flat
     assert "`[project]` name" in flat
@@ -923,3 +923,14 @@ def test_guide_defaults_to_one_round_without_asking() -> None:
     guide = " ".join(GUIDE.read_text(encoding="utf-8").split())
     assert "ask the person how many" not in guide
     assert "if it is not, use 1" in guide
+
+
+@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("suffix", ("", "-dev"))
+def test_a_command_never_guesses_a_source_the_cli_would_refuse(
+    name: str, suffix: str
+) -> None:
+    _, body = _split_command(COMMANDS / f"{name}{suffix}.md")
+    flat = " ".join(body.split())
+    assert "use the only one" not in flat
+    assert "only code under `src/` when that code is a package" in flat

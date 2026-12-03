@@ -11,9 +11,11 @@ Arguments: $ARGUMENTS
 
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
 none, find the package: look for `src/*/__init__.py` and the `[project]` name in
-`pyproject.toml`. If exactly one candidate exists use it; if several do, use the one
-named like the `[project]` name (hyphens as underscores) and say which you
-chose; if none matches, ask the person which. The person typed this command, so the files below are written
+`pyproject.toml`. Then use the package named like the `[project]` name in
+`pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
+under `src/` when that code is a package, and say which you chose in one
+line. If other code makes the choice
+ambiguous, ask the person which. The person typed this command, so the files below are written
 without asking first, and each decision is reported at the end.
 
 ## Task

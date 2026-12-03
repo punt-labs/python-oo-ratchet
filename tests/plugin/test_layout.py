@@ -664,9 +664,12 @@ def test_improve_stages_by_explicit_path_only() -> None:
         assert banned not in body, banned
 
 
-def test_improve_asks_for_a_bad_rounds_value() -> None:
+def test_improve_defaults_to_one_round_without_asking() -> None:
     _, body = _split_command(IMPROVE)
-    assert "is not a whole number, or is less than 1" in " ".join(body.split())
+    flat = " ".join(body.split())
+    assert "If `--rounds` is missing" in flat
+    assert "use 1" in flat
+    assert "ask the person how many rounds" not in flat
 
 
 def test_improve_tells_an_old_cli_to_upgrade() -> None:

@@ -11,8 +11,7 @@ Arguments: $ARGUMENTS
 
 `--rounds N` caps how many causes get worked. One round fixes one cause and
 ends in one commit. If `--rounds` is missing, is not a whole number, or is less
-than 1, ask the person how many rounds (a positive whole number) before doing
-anything else.
+than 1, use 1 and say so in one line. Do not ask the person for a number.
 
 `SRC` is the package directory, for example `src/shop/`; it replaces
 `SOURCE_DIR` everywhere in the guide. If the arguments name no source directory,

@@ -7,7 +7,7 @@ license = "MIT"
 requires-python = ">=3.13"
 authors = [{ name = "Punt Labs" }]
 dependencies = [
-    "openai>=2,<3",
+    "openai>=3.62,<4",
     "punt-observe==0.1.1",
 ]
 

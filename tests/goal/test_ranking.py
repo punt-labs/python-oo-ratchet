@@ -289,7 +289,9 @@ def test_default_trade_cap_is_the_one_constant() -> None:
 class _BareGauge(Gauge):
     """A gauge that does not know rings: Units 2 to 4 gauges need not."""
 
-    check = "layers"
+    @property
+    def check(self) -> str:
+        return "layers"
 
     def gaps(self) -> tuple[Gap, ...]:
         return ()

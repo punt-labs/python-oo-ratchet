@@ -21,3 +21,4 @@ CLAUDE.local.md
 .claude/settings.local.json
 .*.punt-import.lock
 .*.lock
+*.punt-import.lock

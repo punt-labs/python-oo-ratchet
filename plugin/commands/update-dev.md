@@ -12,7 +12,11 @@ Arguments: $ARGUMENTS
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
 no source directory, use the one the repository already names: the roots and
 namespace under `[tool.oo-ratchet]` in `pyproject.toml`, or the directory its
-`Makefile` passes to `oo-ratchet`. If neither names one, ask the person.
+`Makefile` passes to `oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the only one, or
+when several exist the one named like the `[project]` name in
+`pyproject.toml` (hyphens as underscores), and say which you chose in one
+line. If none is found, stop with one line: no package was found, and `SRC`
+names one, for example `src/shop/`.
 
 ## Task
 
@@ -21,8 +25,9 @@ next check compares against the new code. It never loosens a recorded score: a
 gate that sees a regression refuses, and the code is what has to change.
 
 Find the commit where the branch left `main`. Run `git merge-base origin/main HEAD`
-and keep the SHA it prints. If that fails because `origin/main` is missing, tell
-the person to run `git fetch origin main` and stop.
+and keep the SHA it prints. If that fails because `origin/main` is missing, run `git fetch origin main`
+(the person approves it when prompted) and try once more; if it still
+fails, quote the message and stop.
 
 Run these from the repository root, in this order, with that SHA in place of
 `SHA`:

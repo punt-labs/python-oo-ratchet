@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import fnmatch
 import keyword
+import logging
 import os
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import Self, cast
 
 from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
 
 from .core.domain.errors import IncompleteScanError
+
+_LOG = logging.getLogger(__name__)
 
 
 class _RootPattern:
@@ -40,8 +43,11 @@ class _RootPattern:
         """Return the entries one pattern segment matches below ``base``."""
         if part == "**":
             return [base, *_RootPattern._directories_under(base)]
-        if not any(char in part for char in "*?["):
-            return _RootPattern._literal(base / part)
+        # A segment that exists as written is itself: a project directory named
+        # ``p[1]`` must not be read as a pattern that matches ``p1``.
+        literal = _RootPattern._literal(base / part)
+        if literal or not set("*?[") & set(part):
+            return literal
         return [
             base / name
             for name in _RootPattern._listing(base)
@@ -84,6 +90,96 @@ class _RootPattern:
     @staticmethod
     def _cannot_list(name: str, exc: OSError) -> IncompleteScanError:
         return IncompleteScanError(f"cannot read {name}: {exc.strerror or exc}")
+
+
+def _toml(file: Path) -> dict[str, object]:
+    """Parse one TOML file; a decode error names the file."""
+    try:
+        return tomllib.loads(file.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as exc:
+        raise ValueError(f"{file}: {exc}") from exc
+
+
+class _Discovery:
+    """Find the project's own package when neither argv nor config names one.
+
+    It guesses only what cannot be mistaken: the package named like the
+    ``[project]`` name (hyphens as underscores), or the only code under
+    ``src`` when that code is a package. Anything else is an error.
+    """
+
+    _base: Path
+
+    def __new__(cls, base: Path) -> Self:
+        self = super().__new__(cls)
+        self._base = base
+        return self
+
+    def package(self) -> Path:
+        """Return the package to scan and announce it, or raise ``ValueError``."""
+        code = self._code()
+        found = self._chosen(code, self._project_name())
+        if not found.resolve().is_relative_to(self._base.resolve()):
+            raise ValueError(f"{found} links outside the project checkout")
+        if CheckoutRoot.ends_search(found):
+            raise ValueError(f"{found} is its own checkout: pass it as src")
+        _LOG.warning("no source named; scanning %s", found)
+        return found
+
+    @staticmethod
+    def _chosen(code: dict[str, Path], name: str) -> Path:
+        packages = _Discovery._packages(code)
+        if name in code:
+            return _Discovery._named(code[name], name in packages)
+        if not packages:
+            raise ValueError("the following arguments are required: src")
+        if len(code) == 1:
+            return next(iter(code.values()))
+        names = ", ".join(sorted(code))
+        raise ValueError(f"cannot choose among {names} under src: pass one as src")
+
+    @staticmethod
+    def _packages(code: dict[str, Path]) -> set[str]:
+        return {n for n, p in code.items() if Presence(p / "__init__.py").is_file()}
+
+    @staticmethod
+    def _named(entry: Path, is_package: bool) -> Path:
+        """Return the code named like the project, which must be a package."""
+        if not is_package:
+            raise ValueError(f"{entry} is not a package: pass one as src")
+        return entry
+
+    def _code(self) -> dict[str, Path]:
+        """Return each module or directory holding Python under ``src``, by name.
+
+        Listing fails closed: an entry that cannot be listed raises rather than
+        being skipped, so a readable sibling cannot stand in for it.
+        """
+        src = self._base / "src"
+        return {
+            name.removesuffix(".py"): src / name
+            for name in _RootPattern._listing(src)
+            if name.removesuffix(".py").isidentifier() and self._holds_code(src / name)
+        }
+
+    @staticmethod
+    def _holds_code(entry: Path) -> bool:
+        if not entry.is_dir():
+            return entry.suffix == ".py"
+        return bool(Sources.files(entry))
+
+    def _project_name(self) -> str:
+        """Return the ``[project]`` name as a package name, or ``""`` if none."""
+        file = self._base / "pyproject.toml"
+        if not Presence(file).is_file():
+            return ""
+        project = _toml(file).get("project", {})
+        if not isinstance(project, dict):
+            raise ValueError(f"{file}: [project] must be a table")
+        name: object = cast("dict[str, object]", project).get("name", "")
+        if not isinstance(name, str):
+            raise ValueError(f"{file}: [project] name must be a string")
+        return name.replace("-", "_")
 
 
 @dataclass(frozen=True)
@@ -216,8 +312,8 @@ class Sources:
             return Path(roots[0])
         config, base = cls._config()
         roots = roots or cls._configured(config, base)
-        if not roots and namespace is None:
-            return cls._discovered(base)
+        if cls._unselected(roots, namespace, config):
+            return _Discovery(base).package()
         selected = cls._required(roots, namespace, config)
         paths = cls._paths(roots)
         return cls(
@@ -228,43 +324,11 @@ class Sources:
         )
 
     @staticmethod
-    def _discovered(base: Path) -> Path:
-        """Return the project's package when neither argv nor config names one.
-
-        The only ``src/*/__init__.py``, or among several the one named like the
-        ``[project]`` name (hyphens as underscores); else an error that says
-        what to pass.
-        """
-        found: dict[str, Path] = {}
-        # ``_RootPattern`` lists fail-closed: an unlistable package raises rather
-        # than being skipped, so a readable sibling cannot stand in for it.
-        pattern = (base / "src" / "*" / "__init__.py").absolute()
-        for init in _RootPattern.expand(pattern):
-            package = init.parent
-            if not package.resolve().is_relative_to(base.resolve()):
-                raise ValueError(f"{package} links outside the project checkout")
-            found[package.name] = package
-        if not found:
-            raise ValueError("the following arguments are required: src")
-        if len(found) == 1:
-            return next(iter(found.values()))
-        if Sources._project_name(base) in found:
-            return found[Sources._project_name(base)]
-        names = ", ".join(sorted(found))
-        raise ValueError(f"several packages under src ({names}): pass one as src")
-
-    @staticmethod
-    def _project_name(base: Path) -> str:
-        """Return the ``[project]`` name as a package name, or ``""`` if none."""
-        pyproject = base / "pyproject.toml"
-        if not Presence(pyproject).is_file():
-            return ""
-        table = tomllib.loads(pyproject.read_text(encoding="utf-8"))
-        project: object = table.get("project")
-        if not isinstance(project, dict):
-            return ""
-        name: object = cast("dict[str, object]", project).get("name")
-        return name.replace("-", "_") if isinstance(name, str) else ""
+    def _unselected(
+        roots: list[str], namespace: str | None, config: dict[str, object]
+    ) -> bool:
+        """Return whether neither argv nor config says anything about the source."""
+        return not (roots or namespace or config.keys() & {"roots", "namespace"})
 
     @staticmethod
     def _required(
@@ -315,7 +379,7 @@ class Sources:
     def _config() -> tuple[dict[str, object], Path]:
         for parent in (Path.cwd(), *Path.cwd().parents):
             if Presence(file := parent / "pyproject.toml").is_file():
-                table = tomllib.loads(file.read_text(encoding="utf-8"))
+                table = _toml(file)
                 tool = table.get("tool", {})
                 if not isinstance(tool, dict):
                     raise ValueError("[tool] must be a table")

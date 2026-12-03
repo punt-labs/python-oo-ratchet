@@ -30,6 +30,8 @@ SUMMARY_SPEC = GateSpec(
     ),
 )
 
+_UNLISTED = "git could not list the commits since origin/main: pass --since SHA"
+
 
 class GoalSummaryRun:
     """Measure the goal at a commit and after each later one, in scratch checkouts."""
@@ -57,26 +59,37 @@ class GoalSummaryRun:
             return self._opts.since
         base = repo.resolve(None)
         if base is None:
-            msg = "--since SHA is required: there is no origin/main to measure from"
+            msg = (
+                "--since SHA is required: no origin/main shares history with HEAD"
+                " (it is missing, or the clone is shallow: git fetch --unshallow)"
+            )
             raise GoalInputError(msg)
-        return self._left_main(repo) or base
+        return self._left_main(repo, base)
 
     @staticmethod
-    def _left_main(repo: GitRepo) -> str | None:
+    def _left_main(repo: GitRepo, base: str) -> str:
         """Return the first-parent commit HEAD's branch forked from origin/main.
 
         The merge base can be a second-parent commit after main is merged in,
         which the first-parent traversal rejects; this finds the fork point on
-        the first-parent path instead. ``None`` when there is no such point.
+        the first-parent path instead. ``base`` serves only when ``HEAD`` adds
+        nothing to origin/main; a git failure is an error, never a fallback.
         """
         listing = repo.run(
             ["rev-list", "--first-parent", "HEAD", "--not", "origin/main"]
         )
-        if not listing or not listing.split():
-            return None
-        oldest = listing.split()[-1]
-        parent = repo.run(["rev-parse", "--verify", f"{oldest}^"])
-        return parent.strip() if parent else None
+        if listing is None:
+            raise GoalInputError(_UNLISTED)
+        if not listing.split():
+            return base
+        return GoalSummaryRun._parent(repo, listing.split()[-1])
+
+    @staticmethod
+    def _parent(repo: GitRepo, commit: str) -> str:
+        parent = repo.run(["rev-parse", "--verify", f"{commit}^"])
+        if not parent:
+            raise GoalInputError(_UNLISTED)
+        return parent.strip()
 
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)

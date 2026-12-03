@@ -5,11 +5,12 @@
 ### Changed
 
 - Every gate, and `goal show`, `goal summary` and `goal propose`, now runs
-  without a source directory: with no positional source, no `--namespace` and
-  no configured `roots`, it uses the only `src/*/__init__.py`, or the one named
-  like the `[project]` name. It used to exit 2 with "the following arguments are
-  required: src". With several packages and no match it exits 2 and lists them.
-  A named source or configured roots still win (PL-1890).
+  without a source directory: with no positional source, no `--namespace`, and
+  neither `roots` nor `namespace` configured, it uses the package under `src/`
+  named like the `[project]` name, or the only code under `src/` when that is a
+  package, and names it on stderr. It used to exit 2 with "the following
+  arguments are required: src". It still exits 2, saying what to pass, when the
+  choice is ambiguous. A named source or configuration still wins (PL-1890).
   `goal summary` without `--since` starts where the branch forked from `main`
   on its first-parent history (the merge base when `main` was never merged
   in), and exits 2 naming the missing

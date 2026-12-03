@@ -417,3 +417,45 @@ def test_an_empty_since_is_refused_not_defaulted(
     capsys.readouterr()
     assert summary(repo.root / "src" / "app", "") == 2
     assert capsys.readouterr().out == ""
+
+
+def test_a_failed_fork_point_lookup_is_reported_not_replaced(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    start = repo.commit()
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", start)
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    real = GitRepo.run
+
+    def fail_rev_list(
+        self: GitRepo, args: list[str], timeout: float = 30.0
+    ) -> str | None:
+        return None if args[0] == "rev-list" else real(self, args, timeout)
+
+    monkeypatch.setattr(GitRepo, "run", fail_rev_list)
+    capsys.readouterr()
+    assert dispatch(["goal", "summary", str(repo.root / "src" / "app")]) == 2
+    assert "git could not list the commits" in capsys.readouterr().err
+
+
+def test_an_unrelated_origin_main_is_not_called_missing(
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo.write("pyproject.toml", ENFORCED)
+    repo.commit()
+    git_sandbox.run_git("checkout", "-q", "--orphan", "other")
+    other = repo.commit()
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", other)
+    git_sandbox.run_git("checkout", "-q", "--orphan", "unrelated")
+    repo.edit("kernel", CLEAN_KERNEL)
+    repo.commit()
+    capsys.readouterr()
+    assert dispatch(["goal", "summary", str(repo.root / "src" / "app")]) == 2
+    assert "shares history with HEAD" in capsys.readouterr().err

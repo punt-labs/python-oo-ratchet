@@ -120,3 +120,101 @@ def test_an_unlistable_package_is_not_skipped_for_a_readable_one(
             Sources.select([], None)
     finally:
         locked.chmod(0o755)
+
+
+def _module(root: Path, relative: str) -> None:
+    path = root / "src" / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("X = 1\n", encoding="utf-8")
+
+
+def test_a_helper_never_stands_in_for_the_projects_namespace_package(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _project(tmp_path, "punt-shop", ("helpers",))
+    _module(tmp_path, "punt_shop/core.py")
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="punt_shop"):
+        Sources.select([], None)
+
+
+def test_a_sole_package_beside_other_code_is_not_guessed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _project(tmp_path, "shop", ("helpers",))
+    _module(tmp_path, "loose.py")
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="pass one as src"):
+        Sources.select([], None)
+
+
+@pytest.mark.parametrize("setting", ('namespace = "punt_x"', "roots = []"))
+def test_a_configured_selection_is_never_replaced_by_a_guess(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, setting: str
+) -> None:
+    _project(tmp_path, "shop", ("helpers",))
+    with (tmp_path / "pyproject.toml").open("a", encoding="utf-8") as file:
+        file.write(f"[tool.oo-ratchet]\n{setting}\n")
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="required: src"):
+        Sources.select([], None)
+
+
+def test_a_hidden_directory_is_not_a_package(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _project(tmp_path, "shop", (".hidden",))
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="required: src"):
+        Sources.select([], None)
+
+
+def test_a_nested_checkout_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _project(tmp_path, "shop", ("vendored",))
+    (tmp_path / "src" / "vendored" / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="its own checkout"):
+        Sources.select([], None)
+
+
+def test_glob_characters_in_the_projects_path_are_literal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / "p[1]"
+    project.mkdir()
+    _project(project, "shop", ("shop",))
+    (tmp_path / "p1" / "src" / "other").mkdir(parents=True)
+    (tmp_path / "p1" / "src" / "other" / "__init__.py").write_text("")
+    monkeypatch.chdir(project)
+    assert Sources.select([], None) == project / "src" / "shop"
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    (
+        ('project = "oops"\n', r"pyproject\.toml: \[project\] must be a table"),
+        ("[project]\nname = 3\n", r"pyproject\.toml: \[project\] name"),
+        ("[project\n", r"pyproject\.toml: "),
+    ),
+)
+def test_a_broken_pyproject_is_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str, message: str
+) -> None:
+    _project(tmp_path, "shop", ("a", "b"))
+    (tmp_path / "pyproject.toml").write_text(text, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match=message):
+        Sources.select([], None)
+
+
+def test_the_discovered_source_is_announced(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _project(tmp_path, "shop", ("shop",))
+    monkeypatch.chdir(tmp_path)
+    Sources.select([], None)
+    assert f"no source named; scanning {tmp_path / 'src' / 'shop'}" in caplog.text

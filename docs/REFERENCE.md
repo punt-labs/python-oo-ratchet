@@ -384,12 +384,15 @@ configured roots; specify `--namespace` with an explicit single root to opt in.
 A single positional source without `--namespace` retains legacy behavior.
 The namespace must be one top-level Python identifier.
 
-With no positional source, no `--namespace` and no configured `roots`, every
-gate (and `goal show`, `goal summary`, `goal propose`) uses the project's own
-package: the only `src/*/__init__.py` under the directory holding the nearest
-`pyproject.toml`, or among several the one named like the `[project]` name
-(hyphens as underscores). With several and no match, or none, the command exits
-2 and names what to pass.
+With no positional source, no `--namespace`, and neither `roots` nor
+`namespace` in `[tool.oo-ratchet]`, every gate (and `goal show`, `goal summary`,
+`goal propose`) looks under `src/` beside the nearest `pyproject.toml` and names
+the package it scans on stderr. It takes the package named like the `[project]`
+name (hyphens as underscores), or the only code under `src/` when that is a
+package. It exits 2 and says what to pass when there is no package, when other
+code makes the choice ambiguous, when the code named like the project has no
+`__init__.py`, or when the package links outside the project or is its own
+checkout.
 
 Import identity is the namespace plus the source-relative dotted key, e.g.
 `punt_lux.kernel.paths`. Internal coupling keys and design module keys retain

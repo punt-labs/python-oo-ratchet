@@ -7,8 +7,8 @@ from dataclasses import dataclass
 
 from .causefields import CauseFields
 from .causeids import CauseEscape, CauseIds
-from .causeshapes import CauseShapes
 from .causeshapes import UnknownCauseError as UnknownCauseError
+from .causeshapes import check_of as check_cause_id
 from .gaps import Gap
 
 
@@ -71,7 +71,7 @@ class Causes:
     """The grouping table: which gaps share a cause, given each module's ring.
 
     ``rings`` maps a module to the layer that claims it; ``CauseIds`` names each
-    gap's cause from it, ``CauseShapes`` validates an id and ``CauseFields``
+    gap's cause from it, ``check_cause_id`` validates an id and ``CauseFields``
     reads one.
     """
 
@@ -106,7 +106,7 @@ class Causes:
     @staticmethod
     def check_of(cause_id: str) -> str:
         """Return the check ``cause_id`` names, or raise if it is malformed."""
-        return CauseShapes().check_of(cause_id)
+        return check_cause_id(cause_id)
 
     @staticmethod
     def module_of(cause_id: str) -> str | None:

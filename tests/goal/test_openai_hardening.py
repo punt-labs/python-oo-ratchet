@@ -6,7 +6,8 @@ import logging
 from collections.abc import Iterator
 from typing import Any
 
-import httpx
+import anyio
+import httpx2
 import openai
 import pytest
 
@@ -46,29 +47,29 @@ class Wire:
     """Records every request and every proxy transport the HTTP layer builds."""
 
     def __init__(self) -> None:
-        self.requests: list[httpx.Request] = []
+        self.requests: list[httpx2.Request] = []
         self.transport_args: list[dict[str, Any]] = []
 
-    def handler(self, request: httpx.Request) -> httpx.Response:
+    def handler(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
-        return httpx.Response(200, json=BODY)
+        return httpx2.Response(200, json=BODY)
 
-    def transport(self, **kwargs: Any) -> httpx.MockTransport:
+    def transport(self, **kwargs: Any) -> httpx2.MockTransport:
         self.transport_args.append(kwargs)
-        return httpx.MockTransport(self.handler)
+        return httpx2.MockTransport(self.handler)
 
 
 @pytest.fixture
 def wire(monkeypatch: pytest.MonkeyPatch) -> Wire:
     stub = Wire()
-    monkeypatch.setattr("httpx._client.HTTPTransport", stub.transport)
+    monkeypatch.setattr("httpx2._client.HTTPTransport", stub.transport)
     return stub
 
 
 @pytest.fixture
 def sdk_loggers() -> Iterator[None]:
     """Reset the SDK loggers so the test sees what the adapter sets."""
-    names = ("openai", "httpx", "httpcore")
+    names = ("openai", "httpx2", "httpcore2")
     saved = [logging.getLogger(n).level for n in names]
     for name in names:
         logging.getLogger(name).setLevel(logging.NOTSET)
@@ -259,3 +260,31 @@ def test_prompt_with_a_lone_surrogate_is_refused_not_a_crash() -> None:
     assert PROMPT not in str(caught.value)
     assert caught.value.__context__ is None
     assert client.responses.calls == []
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        httpx2.HTTPError("x"),
+        httpx2.InvalidURL("x"),
+        httpx2.CookieConflict("x"),
+        anyio.BrokenResourceError(),
+        anyio.ClosedResourceError(),
+    ],
+    ids=lambda e: type(e).__name__,
+)
+def test_transport_error_openai_does_not_wrap_is_a_model_error(
+    monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    """openai 3 wraps only httpx2.RequestError; every other transport error maps too."""
+
+    def fail(request: httpx2.Request) -> httpx2.Response:
+        raise error
+
+    def transport(**_: Any) -> httpx2.MockTransport:
+        return httpx2.MockTransport(fail)
+
+    monkeypatch.setattr("httpx2._client.HTTPTransport", transport)
+    with pytest.raises(ModelError) as caught:
+        real({}).complete(PROMPT)
+    assert caught.value.args[0] == "sdk_error"

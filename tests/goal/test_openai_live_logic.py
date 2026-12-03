@@ -7,7 +7,7 @@ import types
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 import openai
 import pytest
 
@@ -81,7 +81,7 @@ def test_live_client_refuses_a_cleartext_remote_url_before_building(
 def test_live_client_has_the_adapters_timeout_and_ignores_the_environment() -> None:
     client = _live_client({"OPENAI_API_KEY": KEY})
     assert client.timeout == DEFAULT_TIMEOUT_SECONDS
-    assert client._client.timeout == httpx.Timeout(DEFAULT_TIMEOUT_SECONDS)
+    assert client._client.timeout == httpx2.Timeout(DEFAULT_TIMEOUT_SECONDS)
     assert vars(client._client)["_trust_env"] is False
     assert str(client.base_url) == DEFAULT_BASE_URL + "/"
 
@@ -142,8 +142,8 @@ def test_a_trailing_comma_is_ignored() -> None:
 
 
 def _rejection() -> openai.BadRequestError:
-    request = httpx.Request("POST", "https://api.example/v1/responses")
-    response = httpx.Response(400, request=request)
+    request = httpx2.Request("POST", "https://api.example/v1/responses")
+    response = httpx2.Response(400, request=request)
     return openai.BadRequestError(
         "x", response=response, body={"type": "invalid_request_error"}
     )
@@ -310,11 +310,11 @@ def _boom(error: Exception) -> Any:
 
 
 def _timeout() -> openai.APITimeoutError:
-    return openai.APITimeoutError(httpx.Request("POST", "https://x"))
+    return openai.APITimeoutError(httpx2.Request("POST", "https://x"))
 
 
 def _dropped() -> openai.APIConnectionError:
-    return openai.APIConnectionError(request=httpx.Request("POST", "https://x"))
+    return openai.APIConnectionError(request=httpx2.Request("POST", "https://x"))
 
 
 def test_only_a_400_invalid_request_counts_as_rejected() -> None:

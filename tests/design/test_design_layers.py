@@ -85,6 +85,7 @@ def test_nested_relative_import_and_inward_allowed(tmp_path: Path) -> None:
         "json",
         "sqlite3",
         "httpx",
+        "httpx2",
         "requests",
         "urllib.request",
         "typer",

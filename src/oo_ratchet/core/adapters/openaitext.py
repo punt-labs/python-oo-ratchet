@@ -7,9 +7,10 @@ never logged or placed in an error. Logs carry sizes and the model name only,
 never the prompt or the reply.
 
 Three guards keep the prompt and key on one request to the named host. The
-``openai``, ``httpx`` and ``httpcore`` loggers are raised to WARNING at
-construction, because at DEBUG the SDK logs the whole request body and
-``punt_observe`` writes the root logger's DEBUG records to a file. The SDK client
+``openai``, ``httpx2`` and ``httpcore2`` loggers are raised to WARNING at
+construction, because at DEBUG the HTTP layer logs request URLs and connection
+detail, the SDK logs request metadata, and ``punt_observe`` writes the root
+logger's DEBUG records to a file. The SDK client
 is built without the environment: its ``OPENAI_*`` variables are hidden while it
 is constructed, and only then. That is not thread-safe, so construct the adapter
 once, at startup, before other threads read the environment. Its HTTP client
@@ -42,7 +43,8 @@ from dataclasses import dataclass
 from typing import Any, Final, Protocol, Self, cast
 from urllib.parse import SplitResult, urlsplit
 
-import httpx
+import anyio
+import httpx2
 import openai
 
 from oo_ratchet.core.domain.modelerror import ModelError
@@ -174,7 +176,16 @@ class SdkFailure:
         return "api_error"
 
 
-_SDK_LOGGERS: Final = ("openai", "httpx", "httpcore")
+# openai 3 wraps only httpx2.RequestError (and ssl, anyio.EndOfStream) in
+# APIConnectionError; these escape the SDK unwrapped.
+_TRANSPORT: Final = (
+    httpx2.HTTPError,
+    httpx2.InvalidURL,
+    httpx2.CookieConflict,
+    anyio.BrokenResourceError,
+    anyio.ClosedResourceError,
+)
+_SDK_LOGGERS: Final = ("openai", "httpx2", "httpcore2")
 _UNEXPECTED: Final = (
     ArithmeticError,
     AttributeError,
@@ -215,7 +226,7 @@ def _quiet_sdk_loggers() -> None:
 
 
 def _sdk_client(key: str, base_url: str, timeout: float) -> openai.OpenAI:
-    http = httpx.Client(trust_env=False, timeout=timeout)
+    http = httpx2.Client(trust_env=False, timeout=timeout)
     with _without_sdk_environment():
         return openai.OpenAI(
             api_key=key,
@@ -375,7 +386,7 @@ class OpenAiText:
             reply = client.responses.create(**request)
         except openai.OpenAIError as exc:
             return SdkFailure.to_model_error(exc)
-        except _UNEXPECTED:
+        except (*_TRANSPORT, *_UNEXPECTED):
             return ModelError("sdk_error")
         try:
             return reply.output_text

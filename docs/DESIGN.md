@@ -40,7 +40,7 @@ No table means no layer findings; an empty table marks every module unlayered.
 
 - `layer-import`: imports an in-tree module in a layer further out, including
   relative, submodule and `TYPE_CHECKING` imports.
-- `domain-io`: imports subprocess, socket, shutil, json, sqlite3, httpx, requests,
+- `domain-io`: imports subprocess, socket, shutil, json, sqlite3, httpx, httpx2, requests,
   urllib.request, typer, rich, mcp, fastmcp, logging.handlers, os, os.path,
   pathlib, io, tempfile or glob. Findings are import-based, once per
   imported module per import statement, keyed by that module; `TYPE_CHECKING`

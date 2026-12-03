@@ -1,6 +1,6 @@
 {
   "name": "oo-ratchet-dev",
-  "description": "Improve a Python package's architecture toward its oo-ratchet goal: /oo-ratchet:improve",
+  "description": "Improve a Python package's architecture toward its oo-ratchet goal: /oo-ratchet-dev:improve-dev",
   "version": "0.9.1",
   "author": {
     "name": "Punt Labs",

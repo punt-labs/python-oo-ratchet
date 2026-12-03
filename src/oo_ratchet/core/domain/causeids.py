@@ -10,18 +10,14 @@ from .gaps import Gap
 from .goalspec import GoalConfigError
 
 
-class CauseEscape:
-    """Encode ``%`` and ``:`` in one part of an id, so an id splits on colons."""
+def escape(part: str) -> str:
+    """Return ``part`` with ``%`` and ``:`` encoded, so an id splits on colons."""
+    return part.replace("%", "%25").replace(":", "%3A")
 
-    @staticmethod
-    def escape(part: str) -> str:
-        """Return ``part`` with ``%`` and ``:`` encoded, so an id splits on colons."""
-        return part.replace("%", "%25").replace(":", "%3A")
 
-    @staticmethod
-    def unescape(part: str) -> str:
-        """Return the text ``escape`` encoded."""
-        return part.replace("%3A", ":").replace("%25", "%")
+def unescape(part: str) -> str:
+    """Return the text ``escape`` encoded."""
+    return part.replace("%3A", ":").replace("%25", "%")
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,20 +52,19 @@ class CauseIds:
             return self._layers_body(gap)
         if gap.check in ("design", "design-advisory"):
             return self._design_body(gap)
-        return CauseEscape.escape(gap.module)
+        return escape(gap.module)
 
     def _layers_body(self, gap: Gap) -> str:
         module = gap.module
         if gap.rule == "layer-edge":
-            ring, target = self._ring(module), CauseEscape.escape(gap.symbol)
-            return f"edge:{CauseEscape.escape(ring)}:{target}"
+            return f"edge:{escape(self._ring(module))}:{escape(gap.symbol)}"
         prefix = self.LAYER_PREFIXES.get(gap.rule)
         if prefix is None:
             msg = f"no cause is defined for the layers rule {gap.rule!r}"
             raise GoalConfigError(msg)
         if gap.rule in self.PACKAGE_RULES:
             module = module.rpartition(".")[0] or module
-        return f"{prefix}:{CauseEscape.escape(module)}"
+        return f"{prefix}:{escape(module)}"
 
     def _ring(self, module: str) -> str:
         if module not in self.rings:
@@ -80,4 +75,4 @@ class CauseIds:
     @staticmethod
     def _design_body(gap: Gap) -> str:
         rule, key = gap.design_key()
-        return f"{rule}:{CauseEscape.escape(key)}"
+        return f"{rule}:{escape(key)}"

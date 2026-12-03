@@ -1,9 +1,10 @@
-"""Whether a string is the id of some check's cause."""
+"""Reading a cause id: is it well formed, and which check, module and ring it names."""
 
 from __future__ import annotations
 
 import re
 
+from .causeids import unescape
 from .findings import Rules
 from .goalspec import GoalConfigError
 
@@ -13,8 +14,7 @@ class UnknownCauseError(GoalConfigError):
 
 
 #: The body of a well-formed id, per check; the check name comes first.
-#: Every part is escaped (``CauseEscape.escape``), so a colon is always a
-#: separator.
+#: Every part is escaped (``causeids.escape``), so a colon is always a separator.
 SHAPES: dict[str, re.Pattern[str]] = {
     "layers": re.compile(r"edge:[^:]+:[^:]+|io:[^:]+|unassigned:[^:]+|layer:[^:]+"),
     "design": re.compile(r"[a-z-]+:[^:]+"),
@@ -55,3 +55,24 @@ def _known(check: str, body: str) -> bool:
     if rule == "data-clump":
         return CLUMP.fullmatch(rest) is not None
     return rule in RULES
+
+
+def module_of(cause_id: str) -> str | None:
+    """Return the module a layers cause is about, ``None`` when it has none.
+
+    It reads the id as printed and does not validate it.
+    """
+    parts = cause_id.split(":")
+    if parts[:2] == ["layers", "edge"]:
+        return unescape(parts[3])
+    if parts[:2] == ["layers", "io"]:
+        return unescape(parts[2])
+    return None
+
+
+def ring_of(cause_id: str) -> str | None:
+    """Return the source ring a layers edge cause names, else ``None``."""
+    parts = cause_id.split(":")
+    if parts[:2] == ["layers", "edge"]:
+        return unescape(parts[2])
+    return None

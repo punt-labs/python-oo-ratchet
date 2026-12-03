@@ -5,10 +5,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from .causefields import CauseFields
-from .causeids import CauseEscape, CauseIds
-from .causeshapes import UnknownCauseError as UnknownCauseError
-from .causeshapes import check_of as check_cause_id
+from .causeids import CauseIds, escape, unescape
+from .causeparts import UnknownCauseError as UnknownCauseError
+from .causeparts import check_of, module_of, ring_of
 from .gaps import Gap
 
 
@@ -71,8 +70,7 @@ class Causes:
     """The grouping table: which gaps share a cause, given each module's ring.
 
     ``rings`` maps a module to the layer that claims it; ``CauseIds`` names each
-    gap's cause from it, ``check_cause_id`` validates an id and ``CauseFields``
-    reads one.
+    gap's cause from it, and ``causeparts`` validates an id and reads one.
     """
 
     rings: Mapping[str, str]
@@ -80,12 +78,12 @@ class Causes:
     @staticmethod
     def escape(part: str) -> str:
         """Return ``part`` with ``%`` and ``:`` encoded, so an id splits on colons."""
-        return CauseEscape.escape(part)
+        return escape(part)
 
     @staticmethod
     def unescape(part: str) -> str:
         """Return the text ``escape`` encoded."""
-        return CauseEscape.unescape(part)
+        return unescape(part)
 
     def group(self, gaps: tuple[Gap, ...]) -> tuple[Cause, ...]:
         """Return the causes of ``gaps``, ordered by id, gaps sorted by key, detail."""
@@ -106,14 +104,14 @@ class Causes:
     @staticmethod
     def check_of(cause_id: str) -> str:
         """Return the check ``cause_id`` names, or raise if it is malformed."""
-        return check_cause_id(cause_id)
+        return check_of(cause_id)
 
     @staticmethod
     def module_of(cause_id: str) -> str | None:
         """Return the module a layers cause is about, ``None`` when it has none."""
-        return CauseFields.module_of(cause_id)
+        return module_of(cause_id)
 
     @staticmethod
     def ring_of(cause_id: str) -> str | None:
         """Return the source ring a layers edge cause names, else ``None``."""
-        return CauseFields.ring_of(cause_id)
+        return ring_of(cause_id)

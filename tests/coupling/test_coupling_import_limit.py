@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from oo_ratchet.__main__ import main as oo_ratchet_main
 from oo_ratchet.core.adapters.jsonstore import JsonBaselineStore
 from oo_ratchet.coupling.cli import main as coupling_main
 
@@ -235,7 +236,8 @@ class TestOddCapTablesFailCleanly:
         base = hub.seat(2)
         _cap(git_sandbox, hub.path, "9" * digits)
         capsys.readouterr()
-        assert hub.check(base) == 1
+        argv = ["coupling", "src/pkg", "--check", "--base-ref", base]
+        assert oo_ratchet_main([*argv, "--require-base"]) == 1
         assert "FAIL:" in capsys.readouterr().out
 
     def test_a_tighter_cap_already_on_the_new_name_survives_a_rename(

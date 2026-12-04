@@ -206,7 +206,7 @@ stateless-values = "any"
   repository-relative file path. The example lets a wiring file import 20
   modules instead of 10. A cap applies to that file only. For
   `efferent_coupling` the cap is also how far the count may rise without a
-  regression.
+  regression, once the cap is on the base branch.
 
 ### Layers Settings
 

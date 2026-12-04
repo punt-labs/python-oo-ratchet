@@ -113,7 +113,7 @@ Coupling defaults come from
 | `max_lcom` | <= 0.8 | Maximum eligible class LCOM; 0 if none |
 | `avg_lcom` | <= 0.5 | Mean eligible class LCOM, rounded to 3 places; 0 if none |
 
-Paths ending in `__main__.py` instead get coupling <= 15 and public names
+Files named `__main__.py` instead get coupling <= 15 and public names
 <= 100. All five targets can be overridden for exact repository-relative paths
 using the coupling `caps` table (see
 [Configuring a Repo](CONFIGURING.md#coupling-settings); even `circular_imports`,
@@ -126,9 +126,14 @@ not a numeric target.
 regression, and falling is not an improvement; over the limit, any rise
 regresses and any fall improves. Moving code into layers usually makes an outer
 module import one more inner one; the `layers` gate judges the direction of
-that import. The other four coupling metrics are compared value by value. The
-limit is read from the working tree's `pyproject.toml`, so a change that raises
-a file's cap may use the new room in the same change; review the cap with it.
+that import. The other four coupling metrics are compared value by value.
+
+A cap loosens a comparison only as far as the comparison base's
+`pyproject.toml` already grants it (else the default limit). A change that
+raises a file's cap and uses the room records the rise with
+`--rebaseline-files PATH --reason TEXT`; once the cap is on the base, rises
+under it pass by themselves. A cap must be a finite number. A metric missing
+from a baseline row is judged by the file's target.
 
 [`LCOM`](../src/oo_ratchet/coupling/metrics.py) is the fraction of instance-method
 pairs with disjoint sets of `self` data attributes (public or private), rounded
@@ -312,6 +317,7 @@ write. Their fields are:
 | `deltas` | Path -> metric -> `[old, new]`; ordinary update changes, every changed metric for `rebaseline`, but only waived regressions for relax/bless. For `rebaseline`, a file with no previous row records each metric's before as `0.0`, and a metric the scorer no longer emits records its after as `0.0` |
 | `removed` | Deleted baseline paths; always present for OO, omitted when empty for coupling |
 | `improved` | Optional bless-only path/metric deltas for gains, separate from waivers |
+| `within_limit` | Optional coupling bless-only path/metric deltas that are neither: `efferent_coupling` moving under its limit |
 | `backfilled` | Optional list of missing out-of-diff paths added, without implying improvement |
 
 Example OO relax audit line (illustrative values):

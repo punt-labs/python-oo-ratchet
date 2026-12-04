@@ -91,7 +91,8 @@ class CouplingRun:
             # clean non-zero, not a traceback.
             config = CouplingConfig.load(self._gate.root)
             scorer = score_path(self._opts.src, self._gate.root, config)
-            gate_input = GateInput(config, scorer)
+            committed = CouplingConfig.at_base(self._gate.root, self._opts.base_ref)
+            gate_input = GateInput(config, scorer, committed)
             self._gate.prepare(gate_input.policy, gate_input.measurement)
             lines, code = self._dispatch(scorer)
         except (StateError, CouplingConfigError, OSError, UnicodeDecodeError) as exc:

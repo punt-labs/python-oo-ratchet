@@ -18,11 +18,18 @@ class GateInput:
 
     _config: CouplingConfig
     _scorer: CouplingScorer
+    _committed: CouplingConfig
 
-    def __new__(cls, config: CouplingConfig, scorer: CouplingScorer) -> Self:
+    def __new__(
+        cls,
+        config: CouplingConfig,
+        scorer: CouplingScorer,
+        committed: CouplingConfig | None = None,
+    ) -> Self:
         self = super().__new__(cls)
         self._config = config
         self._scorer = scorer
+        self._committed = committed or CouplingConfig()
         return self
 
     @property
@@ -52,6 +59,7 @@ class GateInput:
             detailed_refusals=True,
             targets=PathTargets(
                 (("__main__.py", MAIN_METRICS.items),),
-                CouplingTargets(self._config.caps).capped(),
+                CouplingTargets(self._config.caps, self._committed.caps).capped(),
             ),
+            names_neutral=True,
         )

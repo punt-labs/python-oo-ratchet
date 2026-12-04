@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import operator
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from operator import attrgetter
 from typing import ClassVar
 
@@ -16,13 +16,16 @@ class Metric:
     ``op`` is ``>=``, ``<=`` or ``==``. Values are ranked by badness, lower
     being better: the value for ``<=``, its negation for ``>=``, the distance
     to the target for ``==``. A ceiling metric is bad only above its target, so
-    every value under the target ranks the same.
+    every value under the target ranks the same. ``held`` ranks a ceiling
+    metric's values against that limit instead, while ``meets`` still reads the
+    target: a raised target that is not committed yet loosens no comparison.
     """
 
     name: str
     op: str
     target: float
     ceiling: bool = False
+    held: float | None = None
 
     @dataclass(frozen=True, slots=True)
     class Change:
@@ -48,6 +51,10 @@ class Metric:
         "<=": lambda value, _target: value,
         "==": lambda value, target: abs(value - target),
     }
+
+    def held_to(self, granted: float) -> Metric:
+        """Return this metric ranking against ``granted``, never above the target."""
+        return replace(self, held=min(self.target, granted))
 
     def meets(self, value: float) -> bool:
         """Return whether ``value`` satisfies the absolute target."""
@@ -81,8 +88,12 @@ class Metric:
         """Return the ``op target`` label."""
         return f"{self.op} {self.target}"
 
+    @property
+    def _limit(self) -> float:
+        return self.target if self.held is None else self.held
+
     def _rank(self, value: float) -> float:
-        floor = self.target if self.ceiling else float("-inf")
+        floor = self._limit if self.ceiling else float("-inf")
         return self.BADNESS[self.op](max(value, floor), self.target)
 
 

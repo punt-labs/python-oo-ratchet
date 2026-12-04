@@ -18,17 +18,22 @@ no private ``self._*`` state, whatever its shape.
 
 from __future__ import annotations
 
+import logging
+import math
 import posixpath
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Self
 
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.presence import Presence
 
 from .thresholds import COUPLING_METRICS
 
 STATELESS_MODES = frozenset({"dataclass", "any"})
+
+_LOG = logging.getLogger(__name__)
 
 
 class CouplingConfigError(Exception):
@@ -53,10 +58,33 @@ class CouplingConfig:
         except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
             msg = f"cannot read {path}: {exc}"
             raise CouplingConfigError(msg) from exc
+        return cls._from_document(data, str(path))
+
+    @classmethod
+    def at_base(cls, root: Path, base_ref: str | None) -> Self:
+        """Read the ``pyproject.toml`` committed at the comparison base.
+
+        Defaults without a base, without the file there, or when it cannot be
+        parsed: such a base vouches for no cap, which is the strict side, so a
+        change that repairs it is not blocked. A git failure raises.
+        """
+        repo = GitRepo.stateless(root)
+        ref = repo.resolve(base_ref)
+        text = None if ref is None else repo.show(ref, "pyproject.toml")
+        if text is None:
+            return cls()
+        try:
+            return cls._from_document(tomllib.loads(text), "committed pyproject.toml")
+        except (tomllib.TOMLDecodeError, CouplingConfigError) as exc:
+            _LOG.warning("committed coupling caps ignored: %s", exc)
+            return cls()
+
+    @classmethod
+    def _from_document(cls, data: dict[str, object], origin: str) -> Self:
         table: object = data
         for key in ("tool", "oo-ratchet", "coupling"):
             if not isinstance(table, dict):
-                msg = f"{path}: [tool.oo-ratchet.coupling] path is not a table"
+                msg = f"{origin}: [tool.oo-ratchet.coupling] path is not a table"
                 raise CouplingConfigError(msg)
             table = table.get(key, {})
         if not isinstance(table, dict):
@@ -100,6 +128,9 @@ class CouplingConfig:
             raise CouplingConfigError(msg)
         if isinstance(value, bool) or not isinstance(value, int | float):
             msg = f"caps for {path!r}: {metric} must be a number"
+            raise CouplingConfigError(msg)
+        if not math.isfinite(value):
+            msg = f"caps for {path!r}: {metric} must be a finite number"
             raise CouplingConfigError(msg)
         return float(value)
 

@@ -4,6 +4,9 @@
 target and is bad only above it. A correct layering fix usually makes an outer
 module import one more inner one, and comparing the count value by value
 refused that (PL-1900). Direction is the ``layers`` gate's job.
+
+A comparison honours a file's cap only as far as the comparison base's
+``pyproject.toml`` grants it, so a change cannot raise its own limit.
 """
 
 from __future__ import annotations
@@ -22,6 +25,8 @@ COUPLING_METRICS = MetricSet.from_table(
     },
     ceilings=("efferent_coupling",),
 )
+
+_MAIN_MODULE = "__main__.py"
 
 # ``__main__.py`` legitimately wires many modules and exposes many command
 # names, so it gets relaxed targets; the direction is the strict table's.
@@ -44,27 +49,55 @@ class CouplingTargets:
     ``caps`` (exact repo-relative path -> metric -> cap, from
     ``CouplingConfig``) override the target for the named files only; a cap on
     an ``==`` metric is a ceiling. ``__main__.py`` gets the relaxed targets
-    while every other file keeps the strict table.
+    while every other file keeps the strict table. ``committed`` are the caps at
+    the comparison base; with none, a ceiling is held at the default limit.
     """
 
     _caps: dict[str, dict[str, float]]
 
-    def __new__(cls, caps: dict[str, dict[str, float]] | None = None) -> Self:
+    _committed: dict[str, dict[str, float]]
+
+    def __new__(
+        cls,
+        caps: dict[str, dict[str, float]] | None = None,
+        committed: dict[str, dict[str, float]] | None = None,
+    ) -> Self:
         self = super().__new__(cls)
         self._caps = caps or {}
+        self._committed = committed or {}
         return self
 
     def capped(self) -> dict[str, tuple[Metric, ...]]:
         """Return each configured path's caps as metrics."""
         return {
-            path: tuple(self._capped(name, cap) for name, cap in caps.items())
+            path: tuple(
+                self._held(path, self._capped(name, cap), self._committed)
+                for name, cap in caps.items()
+            )
             for path, caps in self._caps.items()
         }
+
+    @staticmethod
+    def _is_main(path: str) -> bool:
+        """Return whether the repository key ``path`` names the entry module."""
+        return path.rsplit("/", 1)[-1] == _MAIN_MODULE
+
+    @staticmethod
+    def _held(
+        path: str, metric: Metric, committed: dict[str, dict[str, float]]
+    ) -> Metric:
+        """Hold a cap's comparisons at what the base already grants.
+
+        Only a ceiling metric ranks against the held limit.
+        """
+        table = MAIN_METRICS if CouplingTargets._is_main(path) else COUPLING_METRICS
+        default = table.metric(metric.name).target
+        return metric.held_to(committed.get(path, {}).get(metric.name, default))
 
     def for_path(self, filepath: str) -> MetricSet:
         """Return the metrics as ``filepath`` is judged by them."""
         capped = self._caps.get(filepath, {})
-        relaxed = filepath.endswith("__main__.py")
+        relaxed = self._is_main(filepath)
         return MetricSet(
             tuple(
                 self._judged(m, capped, relaxed=relaxed) for m in COUPLING_METRICS.items

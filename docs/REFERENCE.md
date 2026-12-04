@@ -132,8 +132,11 @@ A cap loosens a comparison only as far as the comparison base's
 `pyproject.toml` already grants it (else the default limit). A change that
 raises a file's cap and uses the room records the rise with
 `--rebaseline-files PATH --reason TEXT`; once the cap is on the base, rises
-under it pass by themselves. A cap must be a finite number. A metric missing
-from a baseline row is judged by the file's target.
+under it pass by themselves. A cap tighter than the default that is on the base
+still binds a change that deletes it, and follows its file through a rename. If
+the base's coupling settings cannot be parsed, no import count may rise. A cap
+must be a finite number. A metric missing from a baseline row is judged by the
+same limit.
 
 [`LCOM`](../src/oo_ratchet/coupling/metrics.py) is the fraction of instance-method
 pairs with disjoint sets of `self` data attributes (public or private), rounded

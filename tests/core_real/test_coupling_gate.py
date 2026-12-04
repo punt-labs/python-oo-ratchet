@@ -11,10 +11,11 @@ implementations ran side by side and every transcript was equal, except the
 wording of a state error (``run_state_error`` steps), which the core words
 once for every gate.
 
-One transcript, ``bless_within_cap``, differs from that recording: an import
-count rising under a cap the base already grants needs no waiver (PL-1900), so
-its audit row lists the rise under ``within_limit`` and ``--check`` reports
-``PASS``.
+Two transcripts, ``bless_within_cap`` and
+``bless_a_renamed_file_drops_the_old_row``, differ from that recording: an
+import count rising under a cap the base already grants, under either name of a
+renamed file, needs no waiver (PL-1900), so their audit rows list the rise
+under ``within_limit`` and ``--check`` reports ``PASS``.
 """
 
 from __future__ import annotations

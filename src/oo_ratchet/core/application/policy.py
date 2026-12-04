@@ -130,7 +130,10 @@ class GatePolicy:
     def changes(
         self, entry: Row, old: Row
     ) -> tuple[dict[str, list[float]], dict[str, list[float]]]:
-        """Split the changed metrics into (worse, strictly better) deltas."""
+        """Split the changed metrics into (worse, strictly better) deltas.
+
+        A metric ``old`` lacks is worse when nothing grants its value.
+        """
         worse: dict[str, list[float]] = {}
         better: dict[str, list[float]] = {}
         for m, pair in self.deltas(entry, old).items():
@@ -139,15 +142,23 @@ class GatePolicy:
                 worse[m] = pair
             elif metric.strictly_better(Metric.Change(pair[1], pair[0])):
                 better[m] = pair
+        for m, pair in self._added(entry, old).items():
+            if not self.metric(m).grants(pair[1]):
+                worse[m] = pair
         return worse, better
+
+    @staticmethod
+    def _added(entry: Row, old: Row) -> dict[str, list[float]]:
+        """Return the metrics ``old`` lacks, counted from ``0.0``."""
+        return {m: [0.0, v] for m, v in entry.items() if m not in old}
 
     def neutral(self, entry: Row, old: Row) -> dict[str, list[float]]:
         """Return the changes ``changes`` calls neither worse nor better."""
         if not self.names_neutral:
             return {}
         worse, better = self.changes(entry, old)
-        deltas = self.deltas(entry, old)
-        return {m: d for m, d in deltas.items() if m not in worse and m not in better}
+        changed = {**self.deltas(entry, old), **self._added(entry, old)}
+        return {m: d for m, d in changed.items() if m not in worse and m not in better}
 
     def loosens(self, diff: dict[str, list[float]]) -> bool:
         """Return whether any ``[old, new]`` metric change in ``diff`` is worse."""
@@ -247,21 +258,11 @@ class GatePolicy:
             cur = current[m.name]
             locked = intree is not None and intree.get(m.name) == cur
             waived = locked and Waiver(path, m.name) in waivers
-            status = m.classify(Metric.Reading(cur, base.get(m.name)), waived=waived)
+            reading = Metric.Reading(cur, base.get(m.name))
+            status = m.classify(reading, waived=waived)
             by_status.setdefault(status, []).append(m.name)
-            base_val = base.get(m.name, cur)
-            delta = cur - base_val
-            if delta != 0.0 or status in ("REGRESSED", "RELAXED"):
-                rows.append(
-                    MetricRow(
-                        path,
-                        m.name,
-                        f"{base_val:.3f}",
-                        f"{cur:.3f}",
-                        f"{delta:+.3f}",
-                        status,
-                    )
-                )
+            if cur != base.get(m.name, cur) or status in ("REGRESSED", "RELAXED"):
+                rows.append(MetricRow(path, m.name, *reading.shown(), status))
         return FileReview(
             path,
             tuple(rows),
@@ -284,7 +285,7 @@ class GatePolicy:
         m = self.metric(name)
         if name in base:
             return not m.better_or_equal(Metric.Change(value, base[name]))
-        return not m.meets(value)
+        return not m.grants(value)
 
     def unknown(self, names: Iterable[str]) -> list[str]:
         """Return the names that are not tracked metrics."""

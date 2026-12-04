@@ -12,8 +12,8 @@
   improvement (`--update` still counts every row it changes). The other
   coupling metrics are compared as before. `--check`, `--update`, `--relax` and
   the `--rebaseline` counts now judge `__main__.py` and capped files by their
-  own limits. A cap raised by a change does not loosen that change's
-  comparisons; record the rise with `--rebaseline-files --reason`. A
+  own limits. A cap raised or deleted by a change does not loosen that
+  change's comparisons; record the rise with `--rebaseline-files --reason`. A
   `--rebaseline-files` audit row lists rises and falls under the limit in a new
   `within_limit` key. Baseline formats are unchanged. Adopters that run
   `coupling`: vox, quarry, lux and z-spec (PL-1900).

@@ -41,6 +41,13 @@ class Metric:
         current: float
         base: float | None
 
+        def shown(self) -> tuple[str, str, str]:
+            """Return the base, current and delta cells; ``--`` without a base."""
+            current = f"{self.current:.3f}"
+            if self.base is None:
+                return "--", current, "--"
+            return f"{self.base:.3f}", current, f"{self.current - self.base:+.3f}"
+
     MEETS: ClassVar[dict[str, Callable[[float, float], bool]]] = {
         ">=": operator.ge,
         "<=": operator.le,
@@ -60,6 +67,13 @@ class Metric:
         """Return whether ``value`` satisfies the absolute target."""
         return self.MEETS[self.op](value, self.target)
 
+    def grants(self, value: float) -> bool:
+        """Return whether a comparison may accept ``value`` with nothing to
+        compare it with: it meets the target, held for a ceiling metric.
+        """
+        limit = self._limit if self.ceiling else self.target
+        return self.MEETS[self.op](value, limit)
+
     def better_or_equal(self, change: Metric.Change) -> bool:
         """Return whether the current value is at least as good as the baseline."""
         return self._rank(change.current) <= self._rank(change.baseline)
@@ -71,11 +85,12 @@ class Metric:
     def classify(self, reading: Metric.Reading, *, waived: bool) -> str:
         """Return the status of ``current`` against ``base``.
 
-        A metric missing from the base row is judged by its target: a
+        A metric missing from the base row is judged by what ``grants``: a
         hand-edited row cannot hide a regression or earn must-improve credit.
         """
         if reading.base is None:
-            return ("REGRESSED", "PASS")[self.meets(reading.current)]
+            refused = ("REGRESSED", "RELAXED")[waived]
+            return (refused, "PASS")[self.grants(reading.current)]
         change = Metric.Change(reading.current, reading.base)
         verdicts = {
             (True, True): "IMPROVED",

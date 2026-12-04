@@ -22,7 +22,7 @@ import logging
 import math
 import posixpath
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Self
 
@@ -46,6 +46,7 @@ class CouplingConfig:
 
     caps: dict[str, dict[str, float]] = field(default_factory=dict)
     stateless_values: str = "dataclass"
+    unreadable: bool = False
 
     @classmethod
     def load(cls, root: Path) -> Self:
@@ -64,20 +65,33 @@ class CouplingConfig:
     def at_base(cls, root: Path, base_ref: str | None) -> Self:
         """Read the ``pyproject.toml`` committed at the comparison base.
 
-        Defaults without a base, without the file there, or when it cannot be
-        parsed: such a base vouches for no cap, which is the strict side, so a
-        change that repairs it is not blocked. A git failure raises.
+        Defaults without a base or without the file there. A file there that
+        cannot be parsed is marked ``unreadable``: nobody knows what it
+        capped, so the caller must hold every value, which still lets a change
+        repair it. A cap follows its file through a rename. A git failure
+        raises.
         """
         repo = GitRepo.stateless(root)
         ref = repo.resolve(base_ref)
-        text = None if ref is None else repo.show(ref, "pyproject.toml")
+        if ref is None:
+            return cls()
+        committed = cls._committed(repo.show(ref, "pyproject.toml"))
+        return committed._following(repo.changes_since(ref).renames)
+
+    @classmethod
+    def _committed(cls, text: str | None) -> Self:
         if text is None:
             return cls()
         try:
             return cls._from_document(tomllib.loads(text), "committed pyproject.toml")
         except (tomllib.TOMLDecodeError, CouplingConfigError) as exc:
-            _LOG.warning("committed coupling caps ignored: %s", exc)
-            return cls()
+            _LOG.warning("committed pyproject.toml unreadable: %s", exc)
+            return cls(unreadable=True)
+
+    def _following(self, renames: dict[str, str]) -> Self:
+        """Return these caps under the new names of renamed files."""
+        moved = {n: self.caps[o] for n, o in renames.items() if o in self.caps}
+        return replace(self, caps={**self.caps, **moved})
 
     @classmethod
     def _from_document(cls, data: dict[str, object], origin: str) -> Self:

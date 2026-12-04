@@ -53,8 +53,10 @@ class Hub:
     def imports(self, count: int) -> None:
         """Make the module import ``count`` siblings."""
         names = ", ".join(SIBLINGS[:count])
-        body = f"from . import {names}\n" if count else ""
-        self._sandbox.write(self.path, body or "y = 1\n")
+        body = f"from . import {names}\n" if count else "y = 1\n"
+        # Shared lines keep git's rename detection working across a new count.
+        shared = "".join(f"# shared line {n}\n" for n in range(20))
+        self._sandbox.write(self.path, shared + body)
 
     def check(self, base: str) -> int:
         """Run ``--check`` against ``base``."""
@@ -177,6 +179,84 @@ class TestARaisedCapWaitsForTheBase:
         assert hub.check(base) == 0
 
 
+class TestARemovedTightCapStillBinds:
+    @pytest.mark.parametrize(("module", "after"), [("hub.py", 10), ("__main__.py", 15)])
+    def test_deleting_it_does_not_loosen_the_same_change(
+        self,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        module: str,
+        after: int,
+    ) -> None:
+        monkeypatch.chdir(git_sandbox.root)
+        hub = Hub(git_sandbox, module)
+        _cap(git_sandbox, hub.path, "5")
+        base = hub.seat(3)
+        git_sandbox.write("pyproject.toml", "")
+        hub.imports(after)
+        assert hub.check(base) == 1
+        assert hub.update(base) == 1
+
+    def test_renaming_the_file_does_not_shed_it(
+        self, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(git_sandbox.root)
+        hub = Hub(git_sandbox)
+        _cap(git_sandbox, hub.path, "5")
+        base = hub.seat(5)
+        renamed = Hub(git_sandbox, "wiring.py")
+        git_sandbox.run_git("mv", hub.path, renamed.path)
+        git_sandbox.write("pyproject.toml", "")
+        renamed.imports(6)
+        git_sandbox.run_git("add", "-A")
+        assert renamed.check(base) == 1
+
+    def test_an_unreadable_base_table_lets_no_count_rise(
+        self, hub: Hub, git_sandbox: GitSandbox
+    ) -> None:
+        hub.seat(3)
+        git_sandbox.write("pyproject.toml", "[tool.oo-ratchet.coupling]\nbad = 1\n")
+        base = git_sandbox.commit("broken table")
+        git_sandbox.write("pyproject.toml", "")
+        assert hub.check(base) == 0
+        hub.imports(4)
+        assert hub.check(base) == 1
+
+
+class TestAMissingCountIsHeldToTheSameLimit:
+    @staticmethod
+    def _without_the_count(hub: Hub, sandbox: GitSandbox) -> str:
+        hub.seat(2)
+        store = sandbox.root / BASELINE
+        rows = json.loads(store.read_text())
+        del rows[hub.path]["efferent_coupling"]
+        store.write_text(json.dumps(rows))
+        return sandbox.commit("row without the count")
+
+    def test_a_cap_raised_in_the_change_does_not_cover_it(
+        self, hub: Hub, git_sandbox: GitSandbox
+    ) -> None:
+        base = self._without_the_count(hub, git_sandbox)
+        _cap(git_sandbox, hub.path, "30")
+        hub.imports(15)
+        assert hub.check(base) == 1
+        assert hub.update(base) == 1
+
+    @pytest.mark.parametrize(("after", "key"), [(15, "deltas"), (8, "within_limit")])
+    def test_a_bless_records_the_count_it_adds(
+        self, hub: Hub, git_sandbox: GitSandbox, after: int, key: str
+    ) -> None:
+        base = self._without_the_count(hub, git_sandbox)
+        _cap(git_sandbox, hub.path, "30")
+        hub.imports(after)
+        argv = ["src/pkg", "--rebaseline-files", hub.path, "--reason", "r"]
+        assert coupling_main([*argv, "--base-ref", base, "--allow-ci-write"]) == 0
+        audit = json.loads((git_sandbox.root / AUDIT).read_text().splitlines()[-1])
+        assert audit[key] == {hub.path: {"efferent_coupling": [0.0, after]}}
+        git_sandbox.commit("bless")
+        assert hub.check(base) == 0
+
+
 class TestNothingSwitchesTheLimitOff:
     @pytest.mark.parametrize("value", ["inf", "nan"])
     def test_a_cap_that_is_not_a_finite_number_fails(
@@ -201,6 +281,20 @@ class TestNothingSwitchesTheLimitOff:
         base = lookalike.seat(2)
         lookalike.imports(15)
         assert lookalike.check(base) == 1
+
+    @pytest.mark.parametrize("metric", ["max_lcom", "avg_lcom", "circular_imports"])
+    def test_the_main_module_takes_a_cap_it_has_no_own_default_for(
+        self, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch, metric: str
+    ) -> None:
+        monkeypatch.chdir(git_sandbox.root)
+        git_sandbox.write(
+            "pyproject.toml",
+            "[tool.oo-ratchet.coupling.caps]\n"
+            f'"src/pkg/__main__.py" = {{ {metric} = 1 }}\n',
+        )
+        main = Hub(git_sandbox, "__main__.py")
+        base = main.seat(2)
+        assert main.check(base) == 0
 
     def test_a_base_row_without_the_count_is_judged_by_the_limit(
         self, hub: Hub, git_sandbox: GitSandbox

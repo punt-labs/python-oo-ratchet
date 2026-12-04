@@ -68,36 +68,36 @@ class CouplingTargets:
         return self
 
     def capped(self) -> dict[str, tuple[Metric, ...]]:
-        """Return each configured path's caps as metrics."""
+        """Return the metrics of each path capped now or at the base."""
         return {
-            path: tuple(
-                self._held(path, self._capped(name, cap), self._committed)
-                for name, cap in caps.items()
+            path: self._of(
+                path, self._caps.get(path, {}), self._committed.get(path, {})
             )
-            for path, caps in self._caps.items()
+            for path in self._caps.keys() | self._committed.keys()
         }
 
     @staticmethod
-    def _is_main(path: str) -> bool:
-        """Return whether the repository key ``path`` names the entry module."""
-        return path.rsplit("/", 1)[-1] == _MAIN_MODULE
+    def _of(
+        path: str, own: dict[str, float], committed: dict[str, float]
+    ) -> tuple[Metric, ...]:
+        """Judge ``path`` by its own caps, held at what the base grants.
 
-    @staticmethod
-    def _held(
-        path: str, metric: Metric, committed: dict[str, dict[str, float]]
-    ) -> Metric:
-        """Hold a cap's comparisons at what the base already grants.
-
-        Only a ceiling metric ranks against the held limit.
+        Only a ceiling metric ranks against the held limit, so a tight cap the
+        change deletes still binds its comparisons.
         """
-        table = MAIN_METRICS if CouplingTargets._is_main(path) else COUPLING_METRICS
-        default = table.metric(metric.name).target
-        return metric.held_to(committed.get(path, {}).get(metric.name, default))
+        relaxed = path.rsplit("/", 1)[-1] == _MAIN_MODULE
+        found: list[Metric] = []
+        for name in sorted(own.keys() | committed.keys()):
+            strict = COUPLING_METRICS.metric(name)
+            default = CouplingTargets._judged(strict, {}, relaxed=relaxed)
+            judged = CouplingTargets._judged(strict, own, relaxed=relaxed)
+            found.append(judged.held_to(committed.get(name, default.target)))
+        return tuple(found)
 
     def for_path(self, filepath: str) -> MetricSet:
         """Return the metrics as ``filepath`` is judged by them."""
         capped = self._caps.get(filepath, {})
-        relaxed = self._is_main(filepath)
+        relaxed = filepath.rsplit("/", 1)[-1] == _MAIN_MODULE
         return MetricSet(
             tuple(
                 self._judged(m, capped, relaxed=relaxed) for m in COUPLING_METRICS.items

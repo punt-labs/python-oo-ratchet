@@ -322,6 +322,20 @@ class TestAMissingCountIsHeldToTheSameLimit:
         git_sandbox.commit("bless")
         assert hub.check(base) == 0
 
+    def test_a_bless_names_every_metric_it_adds(
+        self, hub: Hub, git_sandbox: GitSandbox
+    ) -> None:
+        hub.seat(2)
+        store = git_sandbox.root / BASELINE
+        rows = json.loads(store.read_text())
+        del rows[hub.path]["public_names"]
+        store.write_text(json.dumps(rows))
+        base = git_sandbox.commit("row without public names")
+        argv = ["src/pkg", "--rebaseline-files", hub.path, "--reason", "r"]
+        assert coupling_main([*argv, "--base-ref", base, "--allow-ci-write"]) == 0
+        audit = json.loads((git_sandbox.root / AUDIT).read_text().splitlines()[-1])
+        assert audit["within_limit"] == {hub.path: {"public_names": [0.0, 0.0]}}
+
 
 class TestNothingSwitchesTheLimitOff:
     @pytest.mark.parametrize("value", ["inf", "nan"])

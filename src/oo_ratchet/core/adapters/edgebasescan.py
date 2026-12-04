@@ -39,7 +39,7 @@ class BaseScanner(BaseCode):
             return (), ()
         scratch = GitScratchTree(self._root)
         with scratch.open(ref) as checkout:
-            target = self.target(checkout.root)
+            target = self.target(checkout.root, ref)
             found, notes = self._read(ref, configs, target, checkout.root)
             where = checkout.root
         return found, (*notes, *self._left(where))

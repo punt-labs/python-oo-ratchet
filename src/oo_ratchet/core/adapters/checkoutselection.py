@@ -53,6 +53,10 @@ class CheckoutSelection:
             raise CheckoutError(msg)
         return selection
 
+    def contained(self, root: Path, checkout: Path, sha: str) -> None:
+        """Refuse a source ``root`` of ``checkout`` that reads outside it."""
+        self._require_inside(root, checkout.resolve(), sha)
+
     def _require_inside(self, root: Path, top: Path, sha: str) -> None:
         if not root.is_dir():
             msg = f"{root.relative_to(top)} is not a directory at {sha}"

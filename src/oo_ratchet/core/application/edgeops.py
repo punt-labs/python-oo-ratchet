@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from functools import partial
 from typing import Self
 
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord, EdgeReview, EdgeVerdict
@@ -28,6 +29,21 @@ class EdgeOperation:
     @staticmethod
     def _refused(kind: str, *subjects: str) -> EdgeVerdict:
         return EdgeVerdict(Verdict.refused(Failure(kind, subjects)))
+
+    def _tightened(self, scan: Survey, base: str | None) -> frozenset[Edge]:
+        """Return the edges a reviewed policy change newly condemns.
+
+        An edge counts when the code at ``base`` holds it, the base policy
+        allowed it and the current policy condemns it. An import added by the
+        change is not in the base code, so it never counts.
+        """
+        history = self._ports.history
+        if base is None:
+            return frozenset()
+        then = history.policy_at(base, scan.config_path, strict=False)
+        if then is None:
+            return frozenset()
+        return scan.tightened_over(then, partial(self._ports.code, base))
 
 
 class EdgeCheck(EdgeOperation):
@@ -84,7 +100,10 @@ class EdgeCheck(EdgeOperation):
         compare: bool = False,
         allow_config_change: bool,
     ) -> EdgeVerdict:
-        accepted = scan.io_edges if allow_config_change else frozenset()
+        accepted = frozenset[Edge]()
+        if allow_config_change:
+            counted = base if base_edges is not None else None
+            accepted = scan.io_edges | self._tightened(scan, counted)
         under_base, widened, relabelled = (
             self._against(scan, base, base_edges, accepted) if compare else ((), (), ())
         )
@@ -157,16 +176,20 @@ class EdgeUpdate(EdgeOperation):
     ) -> EdgeVerdict:
         """Write the baseline and the audit entry, or refuse and write nothing.
 
-        ``config_change`` lets the update add domain-purity edges, and only those,
-        and records the modules whose layer changed since the merge base. That
-        is measured before anything is written; an unresolvable merge base
+        ``config_change`` lets the update add domain-purity edges and the edges a
+        policy tightening newly condemns, and only those, and records the
+        modules whose layer changed since the merge base. That is measured
+        before anything is written; an unresolvable merge base
         refuses the update. The audit record is built before the baseline is
         saved; if appending it fails in any way, an interrupt included, the
         previous baseline is put back and the failure is raised. That keeps the
         two in step because an ``EdgeAudit`` append that raises adds no line.
         """
         store = self._ports.store
-        permitted = scan.io_edges if config_change else frozenset()
+        permitted = frozenset[Edge]()
+        if config_change:
+            base = self._ports.history.resolve(None)
+            permitted = scan.io_edges | self._tightened(scan, base)
         refusal = self._refusal(scan, permitted)
         if refusal is not None:
             return refusal

@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- A reviewed layer-policy change can tighten the policy on a repository that
+  already has baseline rows. With `--allow-config-change`, `layers --check` and
+  `layers --update` accept a baseline row the base lacked when the import is in
+  the code at the base commit, the base policy allowed it and the current policy
+  condemns it. Any other new row, such as an import added in the same change,
+  still fails as `baseline grown`. The audit entry records `config_change: true`
+  and lists the rows under `added`. The post-merge `--tripwire` run accepts the
+  same rows with the flag (PL-1902).
+
 ### Changed
 
 - Every gate, and `goal show`, `goal summary` and `goal propose`, now runs

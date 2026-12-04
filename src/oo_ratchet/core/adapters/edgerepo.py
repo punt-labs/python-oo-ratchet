@@ -11,8 +11,8 @@ from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.source_set import Source, SourceSelection
 
+from .edgebasecode import BaseCode
 from .edgeformats import EdgeFormat
-from .edgemodules import BaseModules
 from .gitrepo import GitRepo
 from .packagetrees import PackageTree
 
@@ -106,4 +106,9 @@ class EdgeRepo:
 
     def shared_at(self, ref: str, modules: Iterable[str], package: str) -> list[str]:
         """Return the ``modules`` that also existed at ``ref``."""
-        return BaseModules(self._root, self._src).shared(modules, ref, package)
+        return BaseCode(self._root, self._src).shared(modules, ref, package)
+
+    @staticmethod
+    def code(root: Path, src: Source) -> BaseCode:
+        """Return the reader of the package's code at a past commit."""
+        return BaseCode(root, src)

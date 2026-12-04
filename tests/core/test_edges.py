@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -45,6 +45,15 @@ class Scan:
         self, config: LayerConfig, shared: Iterable[str], exclude: Iterable[Edge]
     ) -> list[Edge]:
         return []
+
+    def tightened_over(
+        self,
+        base: LayerConfig,
+        scan_base: Callable[
+            [Sequence[LayerConfig]], tuple[frozenset[Edge], ...] | None
+        ],
+    ) -> frozenset[Edge]:
+        return frozenset()
 
     def widened_over(self, base: LayerConfig) -> list[str]:
         return []
@@ -143,10 +152,16 @@ class Tree:
         return name in self.present
 
 
+def no_code(
+    ref: str, configs: Sequence[LayerConfig]
+) -> tuple[frozenset[Edge], ...] | None:
+    return None
+
+
 def ports(
     history: History, store: Store, audit: Audit | None = None, tree: Tree | None = None
 ) -> EdgePorts:
-    return EdgePorts(history, store, audit or Audit(), tree or Tree())
+    return EdgePorts(history, store, audit or Audit(), tree or Tree(), no_code)
 
 
 def check(history: History, store: Store, scan: Scan, **flags: bool) -> list[str]:

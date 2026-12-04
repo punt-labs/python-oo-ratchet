@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -10,6 +10,16 @@ from typing import Protocol
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord
 from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_edges import Edge, Violation
+
+type BaseCodeScan = Callable[
+    [Sequence[LayerConfig]], tuple[frozenset[Edge], ...] | None
+]
+"""Scan the code at the base under each config; ``None`` when it cannot be."""
+
+type CodeAtRef = Callable[
+    [str, Sequence[LayerConfig]], tuple[frozenset[Edge], ...] | None
+]
+"""Scan the code at a ref under each config; ``None`` when it cannot be."""
 
 
 class Survey(Protocol):
@@ -59,6 +69,12 @@ class Survey(Protocol):
         self, config: LayerConfig, shared: Iterable[str], exclude: Iterable[Edge]
     ) -> list[Edge]:
         """Return the sorted edges the package would violate under ``config``."""
+        ...
+
+    def tightened_over(
+        self, base: LayerConfig, scan_base: BaseCodeScan
+    ) -> frozenset[Edge]:
+        """Return the edges the code at the base held that only this config condemns."""
         ...
 
     def widened_over(self, base: LayerConfig) -> list[str]:
@@ -160,9 +176,10 @@ class Checkout(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class EdgePorts:
-    """The four ports the layers gate's adapters fill."""
+    """The five ports the layers gate's adapters fill."""
 
     history: EdgeHistory
     store: EdgeStore
     audit: EdgeAudit
     tree: Checkout
+    code: CodeAtRef

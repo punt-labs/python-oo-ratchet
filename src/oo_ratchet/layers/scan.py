@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
@@ -87,6 +87,26 @@ class LayerScan:
         found = scan.edges - frozenset(exclude)
         sources = set(shared)
         return sorted(e for e in found if e.source in sources)
+
+    def tightened_over(
+        self,
+        base: LayerConfig,
+        scan_base: Callable[
+            [Sequence[LayerConfig]], tuple[frozenset[Edge], ...] | None
+        ],
+    ) -> frozenset[Edge]:
+        """Return the violating edges the base code held, ``base`` allowed.
+
+        ``scan_base`` scans the code at the base under each config it is given.
+        An edge counts when this scan violates it, the base code violates it
+        under this config and not under ``base``. With no base code to scan,
+        nothing counts.
+        """
+        found = scan_base((self._config, base))
+        if found is None:
+            return frozenset()
+        now, then = found
+        return self.edges & (now - then)
 
     def widened_over(self, base: LayerConfig) -> list[str]:
         """Return each layer whose permitted imports grew over ``base``'s."""

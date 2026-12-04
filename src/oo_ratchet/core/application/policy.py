@@ -158,7 +158,11 @@ class GatePolicy:
             return {}
         worse, better = self.changes(entry, old)
         changed = {**self.deltas(entry, old), **self._added(entry, old)}
-        return {m: d for m, d in changed.items() if m not in worse and m not in better}
+        return {
+            m: d
+            for m, d in changed.items()
+            if m not in worse and m not in better and self.metric(m).ceiling
+        }
 
     def loosens(self, diff: dict[str, list[float]]) -> bool:
         """Return whether any ``[old, new]`` metric change in ``diff`` is worse."""

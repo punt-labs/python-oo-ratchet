@@ -1,4 +1,10 @@
-"""The coupling gate's metrics and the targets each file is judged by."""
+"""The coupling gate's metrics and the targets each file is judged by.
+
+``efferent_coupling`` is a ceiling: the import count may rise up to the file's
+target and is bad only above it. A correct layering fix usually makes an outer
+module import one more inner one, and comparing the count value by value
+refused that (PL-1900). Direction is the ``layers`` gate's job.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +19,8 @@ COUPLING_METRICS = MetricSet.from_table(
         "circular_imports": ("==", 0),
         "max_lcom": ("<=", 0.8),
         "avg_lcom": ("<=", 0.5),
-    }
+    },
+    ceilings=("efferent_coupling",),
 )
 
 # ``__main__.py`` legitimately wires many modules and exposes many command
@@ -21,7 +28,7 @@ COUPLING_METRICS = MetricSet.from_table(
 MAIN_METRICS = MetricSet(
     (
         Metric("public_names", "<=", 100),
-        Metric("efferent_coupling", "<=", 15),
+        Metric("efferent_coupling", "<=", 15, ceiling=True),
     )
 )
 
@@ -74,5 +81,6 @@ class CouplingTargets:
 
     @staticmethod
     def _capped(name: str, cap: float) -> Metric:
-        op = COUPLING_METRICS.metric(name).op
-        return Metric(name, "<=" if op == "==" else op, cap)
+        strict = COUPLING_METRICS.metric(name)
+        op = "<=" if strict.op == "==" else strict.op
+        return Metric(name, op, cap, strict.ceiling)

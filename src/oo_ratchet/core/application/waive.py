@@ -56,7 +56,7 @@ class Relax(Operation):
         recorded = self._store.rows().get(path)
         if recorded is None:
             return Verdict.refused(Failure("no-row", (path,)))
-        loosened = self._policy.loosened(entry, recorded)
+        loosened = self._policy.for_path(path).loosened(entry, recorded)
         if not loosened:
             return Verdict.refused(Failure("nothing-to-relax", (path,)))
         rows = dict(self._store.rows())
@@ -211,4 +211,4 @@ class RebaselineFiles(Operation):
         bless: Bless,
     ) -> None:
         if old is not None:
-            bless.record(path, *self._policy.changes(entry, old))
+            bless.record(path, *self._policy.for_path(path).changes(entry, old))

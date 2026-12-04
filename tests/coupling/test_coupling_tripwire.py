@@ -78,18 +78,12 @@ class TestThresholds:
         )
 
     def test_better_or_equal_and_strictly_better(self) -> None:
-        assert COUPLING_METRICS.metric("efferent_coupling").better_or_equal(
-            Metric.Change(3, 3)
-        )
-        assert not COUPLING_METRICS.metric("efferent_coupling").better_or_equal(
-            Metric.Change(4, 3)
-        )
-        assert COUPLING_METRICS.metric("efferent_coupling").strictly_better(
-            Metric.Change(2, 3)
-        )
-        assert not COUPLING_METRICS.metric("efferent_coupling").strictly_better(
-            Metric.Change(3, 3)
-        )
+        imports = COUPLING_METRICS.metric("efferent_coupling")
+        assert imports.better_or_equal(Metric.Change(10, 3))
+        assert imports.better_or_equal(Metric.Change(12, 12))
+        assert not imports.better_or_equal(Metric.Change(13, 12))
+        assert imports.strictly_better(Metric.Change(11, 12))
+        assert not imports.strictly_better(Metric.Change(2, 3))
 
 
 def _seat_package(sandbox: GitSandbox, hub_imports: str) -> None:
@@ -116,9 +110,14 @@ class TestRegressionOnlyVerdict:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         monkeypatch.chdir(git_sandbox.root)
-        _seat_package(git_sandbox, "from . import a\n")  # efferent 1
+        git_sandbox.write(
+            "pyproject.toml",
+            "[tool.oo-ratchet.coupling.caps]\n"
+            '"src/pkg/hub.py" = { efferent_coupling = 1 }\n',
+        )
+        _seat_package(git_sandbox, "from . import a\n")  # efferent 1, at its limit
         base = git_sandbox.commit("base")
-        # hub now imports three siblings — efferent 1 -> 3 regresses.
+        # hub now imports three siblings — efferent 1 -> 3 passes the limit.
         git_sandbox.write("src/pkg/hub.py", "from . import a, b, c\n")
         assert (
             coupling_main(

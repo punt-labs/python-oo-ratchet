@@ -594,6 +594,11 @@ out! = fail
 
 \subsection{The comparison}
 
+\texttt{efferent\_coupling} is ranked as a ceiling: a value is worse only when
+the larger of the current value and the file's limit exceeds the larger of the
+base value and that limit. The limit is the file's target or configured cap.
+Every other coupling metric is compared value by value.
+
 The comparison runs when the base baseline is non-empty, or empty without
 \texttt{-{}-require-base} (in which case every file is new and passes). A
 file absent from the base is new: it never regresses. The included

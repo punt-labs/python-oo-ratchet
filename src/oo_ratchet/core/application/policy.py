@@ -168,13 +168,16 @@ class GatePolicy:
         )
 
     def improved_count(self, deltas: Mapping[str, Mapping[str, list[float]]]) -> int:
-        """Return the files with a metric strictly better than before."""
+        """Return the files with a metric strictly better than before.
+
+        Each file is judged by its own targets.
+        """
         return sum(
             any(
-                self.metric(m).strictly_better(Metric.Change(new, old))
+                self.for_path(path).strictly_better(m, new, old)
                 for m, (old, new) in d.items()
             )
-            for d in deltas.values()
+            for path, d in deltas.items()
         )
 
     def strictly_better(self, metric: str, current: float, base: float) -> bool:

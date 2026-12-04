@@ -107,7 +107,7 @@ Coupling defaults come from
 
 | Coupling baseline field | Default target | Computation |
 |-------------------------|----------------|-------------|
-| `efferent_coupling` | <= 10 | Distinct internal modules resolved from top-level imports |
+| `efferent_coupling` | <= 10, ceiling | Distinct internal modules resolved from top-level imports |
 | `public_names` | <= 15 | Literal list/tuple `__all__` length, else public top-level definitions and simple assignment targets |
 | `circular_imports` | == 0 | 1 for a module in an internal import cycle, otherwise 0 |
 | `max_lcom` | <= 0.8 | Maximum eligible class LCOM; 0 if none |
@@ -120,6 +120,15 @@ using the coupling `caps` table (see
 whose configured cap becomes a `<=` comparison). There is no global OO or
 suppression threshold setting. `stateless-values` configures LCOM exemptions,
 not a numeric target.
+
+`efferent_coupling` is a ceiling. At or under a file's limit (the default, the
+`__main__.py` value or its configured cap) the count may rise without a
+regression, and falling is not an improvement; over the limit, any rise
+regresses and any fall improves. Moving code into layers usually makes an outer
+module import one more inner one; the `layers` gate judges the direction of
+that import. The other four coupling metrics are compared value by value. The
+limit is read from the working tree's `pyproject.toml`, so a change that raises
+a file's cap may use the new room in the same change; review the cap with it.
 
 [`LCOM`](../src/oo_ratchet/coupling/metrics.py) is the fraction of instance-method
 pairs with disjoint sets of `self` data attributes (public or private), rounded

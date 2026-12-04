@@ -40,16 +40,25 @@ class BaseScanner(BaseCode):
         scratch = GitScratchTree(self._root)
         with scratch.open(ref) as checkout:
             target = self.target(checkout.root)
-            try:
-                found = tuple(self._edges(target, c) for c in configs)
-                notes: tuple[str, ...] = ()
-            except LayersScanError as exc:
-                found = ()
-                notes = (f"{self._said(ref, exc, checkout.root)}; {NO_ROWS}",)
-            except (IncompleteScanError, LayerConfigError) as exc:
-                raise StateError(self._said(ref, exc, checkout.root)) from exc
+            found, notes = self._read(ref, configs, target, checkout.root)
             where = checkout.root
         return found, (*notes, *self._left(where))
+
+    @classmethod
+    def _read(
+        cls,
+        ref: str,
+        configs: Sequence[LayerConfig],
+        target: Path | Sources,
+        checkout: Path,
+    ) -> tuple[tuple[frozenset[Edge], ...], tuple[str, ...]]:
+        """Scan the package at ``target`` of ``ref``, or say why it cannot be."""
+        try:
+            return tuple(cls._edges(target, c) for c in configs), ()
+        except LayersScanError as exc:
+            return (), (f"{cls._said(ref, exc, checkout)}; {NO_ROWS}",)
+        except (IncompleteScanError, LayerConfigError) as exc:
+            raise StateError(cls._said(ref, exc, checkout)) from exc
 
     @staticmethod
     def _edges(target: Path | Sources, config: LayerConfig) -> frozenset[Edge]:

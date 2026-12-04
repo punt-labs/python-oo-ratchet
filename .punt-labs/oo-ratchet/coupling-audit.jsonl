@@ -509,3 +509,5 @@
 {"ts":"2026-12-04T22:25:57Z","commit":"d625173","source":null,"files_scored":279,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
 {"ts":"2026-12-04T22:26:18Z","commit":"d625173","source":null,"files_scored":279,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
 {"ts":"2026-12-04T22:27:23Z","commit":"d625173","source":null,"files_scored":279,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/layers/scan.py":{"max_lcom":[0.542,0.537],"avg_lcom":[0.542,0.537]}}}
+{"ts":"2026-12-04T22:52:27Z","commit":"6e4c40e","source":null,"files_scored":279,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-12-04T22:52:37Z","commit":"6e4c40e","source":null,"files_scored":279,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}

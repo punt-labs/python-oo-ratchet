@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.core.adapters.edgetightening import NO_ROWS
+from oo_ratchet.core.adapters.edgebasescan import NO_ROWS
 from oo_ratchet.core.application.edgeops import EdgeCheck, EdgeUpdate
 from oo_ratchet.core.application.edgeports import (
     BaseCodeScan,

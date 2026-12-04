@@ -145,6 +145,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/adapters/edgebasescan.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 2.0,
+    "max_complexity": 5.0,
+    "avg_complexity": 2.75,
+    "module_size": 53.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/adapters/edgecli.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 1.67,
@@ -217,10 +227,10 @@
   },
   "src/oo_ratchet/core/adapters/edgetightening.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.14,
-    "max_complexity": 5.0,
-    "avg_complexity": 2.43,
-    "module_size": 77.0,
+    "avg_params": 2.33,
+    "max_complexity": 4.0,
+    "avg_complexity": 2.0,
+    "module_size": 32.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1267,10 +1277,10 @@
   },
   "src/oo_ratchet/core/domain/layer_config.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.8,
+    "avg_params": 0.83,
     "max_complexity": 5.0,
-    "avg_complexity": 3.2,
-    "module_size": 37.0,
+    "avg_complexity": 3.33,
+    "module_size": 43.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2486,10 +2496,10 @@
   },
   "src/oo_ratchet/layers/scan.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.79,
+    "avg_params": 0.78,
     "max_complexity": 6.0,
-    "avg_complexity": 2.42,
-    "module_size": 136.0,
+    "avg_complexity": 2.44,
+    "module_size": 134.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

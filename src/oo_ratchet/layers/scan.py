@@ -96,16 +96,20 @@ class LayerScan:
         """Return the violating edges the base code held and ``base`` allowed.
 
         ``scan_base`` scans the code at the base under each config it is given
-        and returns nothing when it cannot. It is not called when ``base`` lays
-        the package out as this scan does, which condemns nothing new.
+        and returns nothing when it cannot, or when the two configs are alike.
         """
-        if self._same_policy(base):
-            return frozenset()
         found = scan_base((self._config, base))
         if len(found) < 2:
             return frozenset()
         now, then = found
-        return self.edges & (now - then)
+        condemned, scanned = now - then, set(self._modules)
+        return frozenset(
+            v.edge
+            for v in self._violations
+            if v.edge in condemned
+            and v.edge.within(self._package)
+            and v.edge.source in scanned
+        )
 
     def widened_over(self, base: LayerConfig) -> list[str]:
         """Return each layer whose permitted imports grew over ``base``'s."""
@@ -191,15 +195,6 @@ class LayerScan:
                 for name in self._config.layer_names()
                 if name not in used
             ),
-        )
-
-    def _same_policy(self, base: LayerConfig) -> bool:
-        """Return whether ``base`` gives this package's modules the same rules."""
-        names = self._config.layer_names()
-        return (
-            names == base.layer_names()
-            and all(self._config.layer(m) == base.layer(m) for m in self._modules)
-            and all(self._config.allowed(n) == base.allowed(n) for n in names)
         )
 
     @staticmethod

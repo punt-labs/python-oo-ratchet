@@ -69,7 +69,7 @@ class EdgeAuditFormat:
         """Return the keys written only when they carry something."""
         entry: dict[str, object] = {}
         if record.config_change:
-            entry["config_change"] = True
+            entry.update(config_change=True, base=record.base)
         if record.retired:
             entry["retired"] = sorted(str(e) for e in record.retired)
         if record.moved:

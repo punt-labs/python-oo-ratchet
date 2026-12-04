@@ -102,7 +102,7 @@ class EdgeGate:
             store,
             audit,
             tree or _NoTree(),
-            history.code(root, self._src).violations,
+            history.code(root, self._src, history).tightened,
         )
 
     def _report(self, result: EdgeVerdict, *, advise: bool = False) -> Report:

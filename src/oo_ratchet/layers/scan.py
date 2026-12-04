@@ -91,19 +91,18 @@ class LayerScan:
     def tightened_over(
         self,
         base: LayerConfig,
-        scan_base: Callable[
-            [Sequence[LayerConfig]], tuple[frozenset[Edge], ...] | None
-        ],
+        scan_base: Callable[[Sequence[LayerConfig]], tuple[frozenset[Edge], ...]],
     ) -> frozenset[Edge]:
-        """Return the violating edges the base code held, ``base`` allowed.
+        """Return the violating edges the base code held and ``base`` allowed.
 
-        ``scan_base`` scans the code at the base under each config it is given.
-        An edge counts when this scan violates it, the base code violates it
-        under this config and not under ``base``. With no base code to scan,
-        nothing counts.
+        ``scan_base`` scans the code at the base under each config it is given
+        and returns nothing when it cannot. It is not called when ``base`` lays
+        the package out as this scan does, which condemns nothing new.
         """
+        if self._same_policy(base):
+            return frozenset()
         found = scan_base((self._config, base))
-        if found is None:
+        if len(found) < 2:
             return frozenset()
         now, then = found
         return self.edges & (now - then)
@@ -192,6 +191,15 @@ class LayerScan:
                 for name in self._config.layer_names()
                 if name not in used
             ),
+        )
+
+    def _same_policy(self, base: LayerConfig) -> bool:
+        """Return whether ``base`` gives this package's modules the same rules."""
+        names = self._config.layer_names()
+        return (
+            names == base.layer_names()
+            and all(self._config.layer(m) == base.layer(m) for m in self._modules)
+            and all(self._config.allowed(n) == base.allowed(n) for n in names)
         )
 
     @staticmethod

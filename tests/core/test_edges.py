@@ -2,20 +2,29 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
 
+from oo_ratchet.core.adapters.edgetightening import NO_ROWS
 from oo_ratchet.core.application.edgeops import EdgeCheck, EdgeUpdate
-from oo_ratchet.core.application.edgeports import EdgePorts
+from oo_ratchet.core.application.edgeports import (
+    BaseCodeScan,
+    EdgePorts,
+    Survey,
+    Tighten,
+    Tightened,
+)
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord, EdgeVerdict
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.core.domain.layer_edges import Edge, Violation
 from oo_ratchet.core.domain.verdicts import Failure
 
 BASE = "base0"
+CURRENT = LayerConfig({})
+BEFORE = LayerConfig({"domain": ["app.kernel"]})
 KERNEL = Edge("app.kernel", "app.service")
 SERVICE = Edge("app.service", "app.cli")
 OTHER = Edge("other.a", "other.b")
@@ -47,13 +56,10 @@ class Scan:
         return []
 
     def tightened_over(
-        self,
-        base: LayerConfig,
-        scan_base: Callable[
-            [Sequence[LayerConfig]], tuple[frozenset[Edge], ...] | None
-        ],
+        self, base: LayerConfig, scan_base: BaseCodeScan
     ) -> frozenset[Edge]:
-        return frozenset()
+        found = scan_base((CURRENT, base))
+        return self.edges & (found[0] - found[1]) if found else frozenset()
 
     def widened_over(self, base: LayerConfig) -> list[str]:
         return []
@@ -73,6 +79,7 @@ class History:
     books: dict[str, EdgeBook] = field(default_factory=dict)
     exists: bool = False
     broken_policy: bool = False
+    policy: LayerConfig | None = None
 
     def resolve(self, ref: str | None) -> str | None:
         return self.refs.get(ref)
@@ -91,7 +98,7 @@ class History:
     ) -> LayerConfig | None:
         if self.broken_policy:
             raise LayerConfigError("layer config is outside the repository")
-        return None
+        return self.policy
 
     def shared_at(self, ref: str, modules: Iterable[str], package: str) -> list[str]:
         return list(modules)
@@ -152,16 +159,30 @@ class Tree:
         return name in self.present
 
 
-def no_code(
-    ref: str, configs: Sequence[LayerConfig]
-) -> tuple[frozenset[Edge], ...] | None:
-    return None
+def no_code(scan: Survey, base: str | None, wanted: frozenset[Edge]) -> Tightened:
+    note = f"base code at base0 could not be scanned: absent; {NO_ROWS}"
+    return frozenset(), (note,) if wanted else ()
+
+
+def code_holding(now: set[Edge], then: set[Edge]) -> Tighten:
+    """Return a tightening port whose base code violates ``now`` and ``then``."""
+
+    def tighten(scan: Survey, base: str | None, wanted: frozenset[Edge]) -> Tightened:
+        return scan.tightened_over(
+            BEFORE, lambda _: (frozenset(now), frozenset(then))
+        ), ()
+
+    return tighten
 
 
 def ports(
-    history: History, store: Store, audit: Audit | None = None, tree: Tree | None = None
+    history: History,
+    store: Store,
+    audit: Audit | None = None,
+    tree: Tree | None = None,
+    tighten: Tighten = no_code,
 ) -> EdgePorts:
-    return EdgePorts(history, store, audit or Audit(), tree or Tree(), no_code)
+    return EdgePorts(history, store, audit or Audit(), tree or Tree(), tighten)
 
 
 def check(history: History, store: Store, scan: Scan, **flags: bool) -> list[str]:
@@ -169,6 +190,64 @@ def check(history: History, store: Store, scan: Scan, **flags: bool) -> list[str
     args = {"require_base": False, "tripwire": False, "allow_config_change": False}
     verdict = run(scan, base_ref=None, **{**args, **flags})
     return [f.kind for f in verdict.failures]
+
+
+def tightened_check(now: set[Edge], then: set[Edge]) -> list[str]:
+    """Check a tree whose baseline grew by SERVICE, under a changed policy."""
+    history = History(books={BASE: EdgeBook()}, exists=True, policy=BEFORE)
+    store = Store(EdgeBook(frozenset({SERVICE})))
+    run = EdgeCheck(ports(history, store, tighten=code_holding(now, then))).run
+    verdict = run(
+        Scan((SERVICE,)),
+        base_ref=None,
+        require_base=False,
+        tripwire=False,
+        allow_config_change=True,
+    )
+    return [f.kind for f in verdict.failures]
+
+
+def tightened_update(now: set[Edge], then: set[Edge]) -> tuple[bool, list[Edge]]:
+    """Update a tree whose scan gained SERVICE, under a changed policy."""
+    history = History(books={BASE: EdgeBook()}, exists=True, policy=BEFORE)
+    store = Store(EdgeBook(frozenset({KERNEL})))
+    code = code_holding(now, then)
+    verdict = EdgeUpdate(ports(history, store, tighten=code)).run(
+        Scan((KERNEL, SERVICE)), source=None, config_change=True
+    )
+    return verdict.passed, sorted(store.book().edges)
+
+
+class TestTightening:
+    def test_an_edge_only_the_current_policy_condemns_is_accepted(self) -> None:
+        assert tightened_check({SERVICE}, set()) == []
+
+    def test_an_edge_the_base_policy_condemned_too_is_refused(self) -> None:
+        assert tightened_check({SERVICE}, {SERVICE}) == ["baseline-grown"]
+
+    def test_an_edge_absent_from_the_base_code_is_refused(self) -> None:
+        assert tightened_check(set(), set()) == ["baseline-grown"]
+
+    def test_update_writes_an_edge_only_the_current_policy_condemns(self) -> None:
+        assert tightened_update({SERVICE}, set()) == (True, [KERNEL, SERVICE])
+
+    def test_update_refuses_an_edge_the_base_policy_condemned_too(self) -> None:
+        assert tightened_update({SERVICE}, {SERVICE}) == (False, [KERNEL])
+
+    def test_update_refuses_an_edge_absent_from_the_base_code(self) -> None:
+        assert tightened_update(set(), set()) == (False, [KERNEL])
+
+    def test_a_base_that_cannot_answer_says_so_beside_the_refusal(self) -> None:
+        history = History(books={BASE: EdgeBook()}, exists=True, policy=BEFORE)
+        store = Store(EdgeBook(frozenset({SERVICE})))
+        verdict = EdgeCheck(ports(history, store)).run(
+            Scan((SERVICE,)),
+            base_ref=None,
+            require_base=False,
+            tripwire=False,
+            allow_config_change=True,
+        )
+        assert "no rows were accepted as policy tightening" in verdict.notes[0]
 
 
 class TestBook:

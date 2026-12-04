@@ -81,6 +81,9 @@ class EdgeCli:
 
     def text(self, result: EdgeVerdict) -> list[str]:
         """Return the report lines."""
+        return [*self._body(result), *result.notes]
+
+    def _body(self, result: EdgeVerdict) -> list[str]:
         if result.failures:
             return [line for f in result.failures for line in self._failure(f, result)]
         if result.record is not None:

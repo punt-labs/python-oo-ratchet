@@ -11,15 +11,17 @@ from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord
 from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_edges import Edge, Violation
 
-type BaseCodeScan = Callable[
-    [Sequence[LayerConfig]], tuple[frozenset[Edge], ...] | None
-]
-"""Scan the code at the base under each config; ``None`` when it cannot be."""
+type BaseCodeScan = Callable[[Sequence[LayerConfig]], tuple[frozenset[Edge], ...]]
+"""Scan the base code under each config: the violating edges of each, in order.
 
-type CodeAtRef = Callable[
-    [str, Sequence[LayerConfig]], tuple[frozenset[Edge], ...] | None
-]
-"""Scan the code at a ref under each config; ``None`` when it cannot be."""
+Empty when the base code could not be scanned.
+"""
+
+type Tightened = tuple[frozenset[Edge], tuple[str, ...]]
+"""The edges a policy change newly condemns, and the notes for the report."""
+
+type Tighten = Callable[[Survey, str | None, frozenset[Edge]], Tightened]
+"""Return which of the wanted new rows a reviewed policy change condemns."""
 
 
 class Survey(Protocol):
@@ -182,4 +184,4 @@ class EdgePorts:
     store: EdgeStore
     audit: EdgeAudit
     tree: Checkout
-    code: CodeAtRef
+    tighten: Tighten

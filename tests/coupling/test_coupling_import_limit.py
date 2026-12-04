@@ -223,6 +223,41 @@ class TestARemovedTightCapStillBinds:
         assert hub.check(base) == 1
 
 
+class TestOddCapTablesFailCleanly:
+    @pytest.mark.parametrize("digits", [401, 5000])
+    def test_a_number_too_large_to_hold_is_refused_not_a_crash(
+        self,
+        hub: Hub,
+        git_sandbox: GitSandbox,
+        capsys: pytest.CaptureFixture[str],
+        digits: int,
+    ) -> None:
+        base = hub.seat(2)
+        _cap(git_sandbox, hub.path, "9" * digits)
+        capsys.readouterr()
+        assert hub.check(base) == 1
+        assert "FAIL:" in capsys.readouterr().out
+
+    def test_a_tighter_cap_already_on_the_new_name_survives_a_rename(
+        self, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.chdir(git_sandbox.root)
+        hub = Hub(git_sandbox)
+        git_sandbox.write(
+            "pyproject.toml",
+            "[tool.oo-ratchet.coupling.caps]\n"
+            '"src/pkg/hub.py" = { efferent_coupling = 9 }\n'
+            '"src/pkg/wiring.py" = { efferent_coupling = 3 }\n',
+        )
+        base = hub.seat(3)
+        renamed = Hub(git_sandbox, "wiring.py")
+        git_sandbox.run_git("mv", hub.path, renamed.path)
+        git_sandbox.write("pyproject.toml", "")
+        renamed.imports(5)
+        git_sandbox.run_git("add", "-A")
+        assert renamed.check(base) == 1
+
+
 class TestAMissingCountIsHeldToTheSameLimit:
     @staticmethod
     def _without_the_count(hub: Hub, sandbox: GitSandbox) -> str:
@@ -238,6 +273,35 @@ class TestAMissingCountIsHeldToTheSameLimit:
     ) -> None:
         base = self._without_the_count(hub, git_sandbox)
         _cap(git_sandbox, hub.path, "30")
+        hub.imports(15)
+        assert hub.check(base) == 1
+        assert hub.update(base) == 1
+
+    def test_a_raised_cap_does_not_cover_a_missing_metric_of_any_kind(
+        self, hub: Hub, git_sandbox: GitSandbox
+    ) -> None:
+        hub.seat(2)
+        store = git_sandbox.root / BASELINE
+        rows = json.loads(store.read_text())
+        del rows[hub.path]["public_names"]
+        store.write_text(json.dumps(rows))
+        base = git_sandbox.commit("row without public names")
+        git_sandbox.write(
+            "pyproject.toml",
+            "[tool.oo-ratchet.coupling.caps]\n"
+            f'"{hub.path}" = {{ public_names = 100 }}\n',
+        )
+        git_sandbox.write(hub.path, "".join(f"n{n} = 1\n" for n in range(50)))
+        assert hub.check(base) == 1
+        assert hub.update(base) == 1
+
+    def test_an_unreadable_base_table_does_not_cover_it_either(
+        self, hub: Hub, git_sandbox: GitSandbox
+    ) -> None:
+        self._without_the_count(hub, git_sandbox)
+        git_sandbox.write("pyproject.toml", "[tool.oo-ratchet.coupling]\nbad = 1\n")
+        base = git_sandbox.commit("broken table")
+        _cap(git_sandbox, hub.path, "20")
         hub.imports(15)
         assert hub.check(base) == 1
         assert hub.update(base) == 1

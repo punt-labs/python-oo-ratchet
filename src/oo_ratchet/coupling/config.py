@@ -56,7 +56,7 @@ class CouplingConfig:
             if not Presence(path).is_file():
                 return cls()
             data = tomllib.loads(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        except (OSError, ValueError) as exc:  # decode and TOML errors included
             msg = f"cannot read {path}: {exc}"
             raise CouplingConfigError(msg) from exc
         return cls._from_document(data, str(path))
@@ -69,7 +69,7 @@ class CouplingConfig:
         cannot be parsed is marked ``unreadable``: nobody knows what it
         capped, so the caller must hold every value, which still lets a change
         repair it. A cap follows its file through a rename. A git failure
-        raises.
+        raises, as does a committed file that is not UTF-8.
         """
         repo = GitRepo.stateless(root)
         ref = repo.resolve(base_ref)
@@ -84,14 +84,23 @@ class CouplingConfig:
             return cls()
         try:
             return cls._from_document(tomllib.loads(text), "committed pyproject.toml")
-        except (tomllib.TOMLDecodeError, CouplingConfigError) as exc:
+        except (ValueError, CouplingConfigError) as exc:
             _LOG.warning("committed pyproject.toml unreadable: %s", exc)
             return cls(unreadable=True)
 
     def _following(self, renames: dict[str, str]) -> Self:
         """Return these caps under the new names of renamed files."""
-        moved = {n: self.caps[o] for n, o in renames.items() if o in self.caps}
+        moved = {
+            new: self._tighter(self.caps[old], self.caps.get(new, {}))
+            for new, old in renames.items()
+            if old in self.caps
+        }
         return replace(self, caps={**self.caps, **moved})
+
+    @staticmethod
+    def _tighter(first: dict[str, float], second: dict[str, float]) -> dict[str, float]:
+        """Return both sets of caps, the lower one where they share a metric."""
+        return second | {m: min(v, second.get(m, v)) for m, v in first.items()}
 
     @classmethod
     def _from_document(cls, data: dict[str, object], origin: str) -> Self:
@@ -143,10 +152,14 @@ class CouplingConfig:
         if isinstance(value, bool) or not isinstance(value, int | float):
             msg = f"caps for {path!r}: {metric} must be a number"
             raise CouplingConfigError(msg)
-        if not math.isfinite(value):
+        try:
+            number = float(value)
+        except OverflowError:
+            number = math.inf
+        if not math.isfinite(number):
             msg = f"caps for {path!r}: {metric} must be a finite number"
             raise CouplingConfigError(msg)
-        return float(value)
+        return number
 
     @staticmethod
     def _normalize(path: str) -> str:

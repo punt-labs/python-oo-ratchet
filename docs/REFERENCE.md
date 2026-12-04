@@ -320,7 +320,7 @@ write. Their fields are:
 | `deltas` | Path -> metric -> `[old, new]`; ordinary update changes, every changed metric for `rebaseline`, but only waived regressions for relax/bless. For `rebaseline`, a file with no previous row records each metric's before as `0.0`, and a metric the scorer no longer emits records its after as `0.0` |
 | `removed` | Deleted baseline paths; always present for OO, omitted when empty for coupling |
 | `improved` | Optional bless-only path/metric deltas for gains, separate from waivers |
-| `within_limit` | Optional coupling bless-only path/metric deltas that are neither: `efferent_coupling` moving under its limit |
+| `within_limit` | Optional coupling bless-only path/metric deltas that are neither: `efferent_coupling` moving under its limit, or a metric the row lacked (counted from `0.0`) within its limit |
 | `backfilled` | Optional list of missing out-of-diff paths added, without implying improvement |
 
 Example OO relax audit line (illustrative values):

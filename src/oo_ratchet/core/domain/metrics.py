@@ -16,9 +16,10 @@ class Metric:
     ``op`` is ``>=``, ``<=`` or ``==``. Values are ranked by badness, lower
     being better: the value for ``<=``, its negation for ``>=``, the distance
     to the target for ``==``. A ceiling metric is bad only above its target, so
-    every value under the target ranks the same. ``held`` ranks a ceiling
-    metric's values against that limit instead, while ``meets`` still reads the
-    target: a raised target that is not committed yet loosens no comparison.
+    every value under the target ranks the same. ``held`` is the limit a
+    comparison honours: it ranks a ceiling metric's values and decides what
+    ``grants``, while ``meets`` still reads the target. So a raised target that
+    is not committed yet loosens no comparison.
     """
 
     name: str
@@ -69,10 +70,9 @@ class Metric:
 
     def grants(self, value: float) -> bool:
         """Return whether a comparison may accept ``value`` with nothing to
-        compare it with: it meets the target, held for a ceiling metric.
+        compare it with: it meets the target, or the held limit if there is one.
         """
-        limit = self._limit if self.ceiling else self.target
-        return self.MEETS[self.op](value, limit)
+        return self.MEETS[self.op](value, self._limit)
 
     def better_or_equal(self, change: Metric.Change) -> bool:
         """Return whether the current value is at least as good as the baseline."""

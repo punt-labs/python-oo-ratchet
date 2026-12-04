@@ -99,7 +99,7 @@ class GateMode:
         """
         try:
             document = GateMode._document(config, check=check)
-        except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+        except (OSError, ValueError) as exc:  # decode and TOML errors included
             if gate in READS_OWN_CONFIG or not check:
                 return Mode.ENFORCE  # the gate reports it, or nothing is decided
             raise ModeError(f"{config.head}: cannot read its mode: {exc}") from exc
@@ -189,7 +189,7 @@ class GateMode:
             table = GateMode._section(document, "tool", "oo-ratchet", gate)
             raw = GateMode._setting(table, gate)
             return Mode.ENFORCE if raw is None else Mode.parse(raw, gate)
-        except (tomllib.TOMLDecodeError, ModeError):
+        except (ValueError, ModeError):
             return Mode.ENFORCE
 
     @staticmethod

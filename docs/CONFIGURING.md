@@ -340,7 +340,7 @@ out and the count is stated. `--dry-run-prompt` prints the first request. With
 | `max-steps` | `12` | steps a plan may hold |
 | `attempts` | `2` | calls for one cause; only an unparseable reply is retried |
 | `exclude` | `["**/.env*", "**/*.pem", "**/*.key", "**/*secret*"]` | files never sent; a setting adds to these, it cannot remove one |
-| `protected` | `pyproject.toml`, `.oo-*`, `.suppression-*`, `Makefile`, `.github/**`, `.git/**` | paths a plan may not name; a setting adds to these |
+| `protected` | `pyproject.toml`, `.oo-*`, `.suppression-*`, `.punt-labs/oo-ratchet/**`, `Makefile`, `.github/**`, `.git/**` | paths a plan may not name; a setting adds to these |
 
 The base URL is not a setting: a repository file must not choose where the key
 and the source go. It comes from the environment variable
@@ -588,7 +588,10 @@ FAIL: refusing to baseline new layer violations:
 ```
 
 Accepting it once, as its own reviewed change, takes `--allow-config-change`.
-That flag only ever admits edges to IO, never a layer edge:
+That flag admits these edges to IO, and the rows of a reviewed policy
+tightening (imports already in the base code that the new policy forbids); it
+never admits an import the change itself adds
+([Adopting Domain Purity Edges](LAYERS.md#adopting-domain-purity-edges)):
 
 ```bash
 uv run oo-ratchet layers src/shop/ --update --allow-config-change

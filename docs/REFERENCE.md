@@ -613,8 +613,8 @@ leaves the machine: oo-ratchet imports no exporter, and network export is a
 ## What the Ratchet Measures and Does Not
 
 The ratchet encourages decomposition and selected OO conventions, not proof of
-good OO design. Method/class ratios favor class-based organization;
-encapsulation checks underscore-prefixed assignment targets, not access control
+good OO design. Module shape (classes per module, methods against functions)
+is reported but not gated; encapsulation checks underscore-prefixed assignment targets, not access control
 or behavioral boundaries. LCOM adds a real data-cohesion signal (shared fields
 between instance methods), and internal-import counts/cycles expose structural
 coupling. Size, parameter and complexity limits and suppression counts are

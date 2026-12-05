@@ -43,16 +43,16 @@ advisor's, is `advise` and `improve`, and it also needs the key variable.
 | `setup` | `layers --suggest`, the first `--update` of each gate, the goal tables | `layers --suggest`, each gate's `--update`, `goal show` | `pyproject.toml`, the state directory |
 | `check` | each gate's `--check --base-ref SHA --require-base`, then `design --base-ref SHA --enforce` | each gate's `--check`, `design --base-ref` | nothing |
 | `status` | `goal show` | `goal show` | nothing |
-| `summary` | `goal summary --since SHA` | `goal summary` | nothing |
+| `summary` | `goal summary [--since SHA]` | `goal summary` | nothing |
 | `update` | each gate's `--update` | each gate's `--update` | the state directory |
 | `goal` | `goal show`, then an edit of one goal table | `goal show` | `pyproject.toml` |
 | `advise` | `goal propose` | `goal propose` | nothing |
-| `improve` | `goal guide`, then the loop it prints | `goal` | source, tests, commits |
+| `improve` | `goal guide`, then the loop it prints | `goal`, each gate's `--update` | source, tests, baselines, commits |
 
 `tests/plugin/test_layout.py` pins each command's `allowed-tools` exactly, and
 refuses any prefix that could carry `--relax`, `--rebaseline` or
-`--rebaseline-files`: no command can loosen a gate. Only `setup` and `update`
-may carry `--update`. Every `oo-ratchet` command a body names must exist, with
+`--rebaseline-files`: no command can loosen a gate. Only `setup`, `update` and
+`improve` may carry `--update`. Every `oo-ratchet` command a body names must exist, with
 flags the verb has.
 
 `oo-ratchet doctor` checks the install, and `install.sh` (punt-kit's hybrid
@@ -74,9 +74,9 @@ would break a rule is skipped.
 
 `allowed-tools` limits which commands run without a prompt. It grants:
 
-- `oo-ratchet goal` and its arguments (`show`, `summary`, `guide`), and no other
-  `oo-ratchet` gate, so `oo-ratchet oo --rebaseline`, `--relax` and `--update`,
-  which rewrite baseline and audit files, are not pre-approved.
+- `oo-ratchet goal` and its arguments (`show`, `summary`, `guide`), and each
+  gate's `--update`, which records an improvement and refuses anything worse.
+  `--rebaseline`, `--rebaseline-files` and `--relax` are not pre-approved.
 - The git subcommands `rev-parse`, `status`, `diff`, `log`, `add` and `commit`,
   and `git restore --` followed by paths. `git restore --source=REV` is not
   granted: it is one route by which old content could be written over the goal
@@ -92,10 +92,10 @@ repository whose checks run another way approves that command at the prompt.
 
 It does not stop everything. A command allowlist cannot restrict `Edit` and
 `Write` by path, so the agent can still change the `[tool.oo-ratchet.goal]`
-tables in `pyproject.toml` or the `.oo-*.json` files. `git commit --amend` and
+tables in `pyproject.toml` or the files in `.punt-labs/oo-ratchet/`. `git commit --amend` and
 `--no-verify`, and `git diff` or `git log` with `--output=FILE`, are inside the
 granted prefixes. The controls for those are the rules in the guide
-(`oo-ratchet goal guide`) and the goalpost guard planned in Unit 15. The command
+(`oo-ratchet goal guide`) and the goalpost guard (`goal show --base-ref`). The command
 text never asks for a pull request. `tests/plugin/test_layout.py` parses each
 entry against this list, and parses the frontmatter strictly (single-line
 `key: value` scalars only) so that no tool can hide on a continuation line.
@@ -105,16 +105,20 @@ entry against this list, and parses the frontmatter strictly (single-line
 A command asks the person only for what it cannot work out itself. Every
 other input has a default, and an argument the person passes overrides it.
 
-- **A default is used, and said.** `--rounds` is 1. `SRC` is the source
-  directory the repository already names under `[tool.oo-ratchet]` or in its
-  `Makefile`; if neither does, the only `src/*/__init__.py`, or the one named like
-  the `[project]` name. The command says in one line what it chose.
+- **A default is used, and said.** `--rounds` is 1. With `roots` and
+  `namespace` under `[tool.oo-ratchet]`, `SRC` is left out and the CLI scans every
+  root. Otherwise it is the directory the `Makefile` passes to `oo-ratchet`
+  (`setup` skips this), or the package under `src/` named like the `[project]`
+  name, or the only code there. The command says in one line what it chose.
+- **One working directory.** Each command runs its `oo-ratchet` and `git` calls
+  from the root of the checkout holding the source, or from the directory of the
+  `pyproject.toml` that declares `roots`.
 - **A command asks only when guessing is costly and no default exists.** The one
   case today: `setup` with several packages, none named like the project.
 - **A bad value is not a reason to stop.** A malformed `--rounds` is 1.
-- **A missing `origin/main` is fetched.** `check`, `summary` and `update` run
-  `git fetch origin main` (the person approves it when prompted) and try once
-  more, rather than telling the person to type it.
+- **A missing base branch is fetched.** `check` and `update` (for `main`, or the
+  branch `--base` names) and `summary` run `git fetch` (the person approves it
+  when prompted) and try once more, rather than telling the person to type it.
 - **A detached HEAD runs the stricter gate.** `check` skips the release waiver
   and says so.
 
@@ -127,13 +131,13 @@ directory it can find, or hands a fetch back to the person.
 (`tests/plugin/test_layout.py` fails when they differ). The manifest name is
 `oo-ratchet-dev` in the tree, so `claude --plugin-dir plugin` loads
 `/oo-ratchet-dev:improve-dev` beside a marketplace `/oo-ratchet:improve`
-(`plugins.md`, "Dev/Prod Namespace Isolation"). `improve-dev.md` is `improve.md`
-with a `[dev]` description and one added rule: the dev command runs the
+(`plugins.md`, "Dev/Prod Namespace Isolation"). Each `-dev` command is its
+production command with a `[dev]` description and one added rule: the dev command runs the
 `oo-ratchet` on the PATH, which must be an editable install of the checkout
 (`uv tool install --editable .`), the case `plugins.md` allows to call the binary
 by name. At release `scripts/release-plugin.sh` swaps the name to `oo-ratchet`
-and removes `improve-dev.md` from the tagged commit, and
-`scripts/restore-dev-plugin.sh` brings both back on `main`. Both scripts are
+and removes the `-dev` files from the tagged commit, and
+`scripts/restore-dev-plugin.sh` brings them back on `main`. Both scripts are
 punt-kit's, copied verbatim; `tests/scripts/test_release_plugin.py` runs them against a
 throwaway git repository.
 
@@ -141,5 +145,4 @@ throwaway git repository.
 
 The marketplace catalog lives in the `claude-plugins` repository, outside this
 one, and names this repository with `git-subdir`, `path: plugin` and a release
-tag as `ref`. That entry is added when the first release carrying `plugin/` is
-tagged. It is not part of this repository.
+tag as `ref`; each release updates it. It is not part of this repository.

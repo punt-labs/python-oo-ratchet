@@ -29,7 +29,8 @@ an adapters module importing a concrete adapters class is reported in bad only
 (good depends on a `Protocol`).
 
 The layer-leak pair passes its `layers.toml` to the scanner; its four layer
-expectations are implemented checks, not future-rule xfails.
+expectations are implemented checks, not future-rule xfails. The ring-precision
+pair carries a `layers.toml` too.
 
 ## Approved PR3b expectation updates
 

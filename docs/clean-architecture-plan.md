@@ -1,5 +1,9 @@
 # Clean Architecture plan
 
+Status: the plan this package followed, kept as a record. Its layer baseline
+is now empty; `make check-layers` and `make check-goal` give today's figures.
+The counts below are those measured while the plan ran.
+
 Two linked efforts, tracked in Linear:
 
 - **PL-1709**, the tool: `oo-ratchet` drives Clean Architecture in the repos
@@ -93,7 +97,7 @@ with the table of `docs/architecture/four-rings.toml` as added in b4b85a5
 (137 files scanned, 243 findings). Reproduce them: extract `src` of 987f57b
 (`git archive 987f57b src`), save `git show b4b85a5:docs/architecture/four-rings.toml`
 to a file and run `uv run oo-ratchet design src/oo_ratchet/ --layers <that file> --json`.
-The current tree, with the table in `pyproject.toml`, is measured by
+The tree as measured for this record, with the table then in `pyproject.toml`, is measured by
 `uv run oo-ratchet design src/oo_ratchet/ --json` from the repository root:
 139 files scanned, 248 findings; `layer-import` 130, `domain-io` 9,
 `thick-entry` 9.
@@ -501,4 +505,4 @@ design check's `layer-import` rule counts one finding per import site, so its
 totals are larger. With the table in `pyproject.toml`, `layers --json` reports
 application to adapters 50, domain to adapters 29, domain to application 14 and
 domain to entry 4: 97 layer edges, plus 9 domain-purity (`io`) edges, 106 in
-all, the number of baselined edges `make check-layers` reports.
+all, the number baselined at adoption.

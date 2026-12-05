@@ -69,7 +69,7 @@ With the fixed four-layer form, the gate also baselines domain purity: each IO m
 `--json` prints one object. The keys `modules` (count), `violations` (each `source`, `target`, `source_layer`, `target_layer`) and `unassigned` (module names) are unchanged. Three keys draw a diagram from the output alone:
 
 - `module_rings`: each module's ring, a map from dotted module name to the layer name the config assigns (`entry`, `adapters`, `application`, `domain` in the fixed form; the declared name otherwise). A module no layer claims maps to `null`. The package root is listed only when a layer claims it.
-- `ring_edges`: a list of `{"source_ring", "target_ring", "count"}`, sorted, one row per pair of rings with violating layer edges. The count is edges (one per importing and imported module), not import sites, so it is smaller than the design check's `layer-import` count. Domain-purity edges are not counted here, so the `ring_edges` counts plus the `io` rows of `marked_violations` equal the baselined edge count the gate reports (on this repo: 23 + 7 = 30).
+- `ring_edges`: a list of `{"source_ring", "target_ring", "count"}`, sorted, one row per pair of rings with violating layer edges. The count is edges (one per importing and imported module), not import sites, so it is smaller than the design check's `layer-import` count. Domain-purity edges are not counted here, so the `ring_edges` counts plus the `io` rows of `marked_violations` equal the baselined edge count the gate reports.
 - `marked_violations`: every violation, in `violations` order, as `{"source", "target", "source_ring", "target_ring", "kind"}`. `kind` is `layer` for a layer edge and `io` for a domain-purity edge (the target ring is `io`).
 
 ## Adopting Domain Purity Edges

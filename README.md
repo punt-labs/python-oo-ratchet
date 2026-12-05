@@ -80,8 +80,7 @@ repository's configuration and the advisor key. It exits 1 on a required failure
 - **Suppression count** --- counts `noqa`, `type: ignore`, `pylint: disable`
   and `pyright: ignore` comments and fails when the total rises
 - **Layer rules** --- checks that modules import only from their own layer or
-  one nearer the core, with a baseline of known violations that can only
-  shrink
+  one nearer the core; the violation baseline grows only by reviewed change
 - **Design check** --- reports design smells such as classes that are only a
   bag of functions; opt in to fail on a small set of reliable rules
 - **Audited exceptions** --- loosening a baseline needs a named command and
@@ -122,17 +121,18 @@ Files with new or increased, unwaived suppressions:
 
 ## Commands
 
-Run `oo-ratchet <gate> <package-dir> [flags]`. The package directory is the
-folder that holds `__init__.py`.
+Run `oo-ratchet <gate> [<package-dir>] [flags]`. The package directory is the
+folder that holds `__init__.py`; without one, a gate uses the configured
+`roots`, or finds the project's package under `src/`.
 
 | Gate | What it does | Main flags |
 |------|--------------|------------|
-| `oo` | Must-improve: no metric regresses on a touched file and at least one improves, unless every touched file already meets all eight targets | `--check`, `--update`, `--relax FILE --justify`, `--rebaseline-files --reason`, `--rebaseline --reason`, `--json` |
-| `coupling` | Regression-only: cycles and cohesion must not get worse, nor an import count past its limit | `--check`, `--update`, `--rebaseline-files --reason`, `--rebaseline --reason`, `--json` |
+| `oo` | Must-improve: no metric regresses on a touched file and at least one improves, unless every touched file already meets all eight targets | `--check`, `--update`, `--reconcile`, `--relax FILE --justify`, `--rebaseline-files --reason`, `--rebaseline --reason`, `--json` |
+| `coupling` | Regression-only: cycles and cohesion must not get worse, nor an import count past its limit | `--check`, `--update`, `--relax FILE --justify`, `--rebaseline-files --reason`, `--rebaseline --reason`, `--json` |
 | `suppressions` | Regression-only: the total of lint and type-ignore comments must not rise | `--check`, `--update`, `--rebaseline --reason`, `--relax FILE --justify` |
-| `layers` | A baseline of imports that break the layer rules; it may only shrink | `--check`, `--update`, `--suggest`, `--json`, `--allow-config-change` |
+| `layers` | A baseline of imports that break the layer rules; it shrinks, except through a reviewed `--allow-config-change` | `--check`, `--update`, `--suggest`, `--json`, `--allow-config-change` |
 | `design` | Advisory report of design smells; exits 1 only with `--enforce` | `--base-ref REF`, `--enforce`, `--layers FILE`, `--json` |
-| `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, and how it moved over a session | `show [--base-ref REF]`, `summary --since SHA`, `guide`, `--json` |
+| `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, and how it moved over a session | `show [--base-ref REF]`, `summary [--since SHA]`, `guide`, `--json` |
 
 Flags that apply to most gates:
 

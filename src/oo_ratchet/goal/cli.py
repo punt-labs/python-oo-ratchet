@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 USAGE = (
     "usage: oo-ratchet goal show [SRC ...] [--namespace NS] [--json] "
     "[--next N | --all | --cause ID] [--base-ref REF]\n"
-    "       oo-ratchet goal summary [SRC ...] [--namespace NS] --since SHA [--json]\n"
+    "       oo-ratchet goal summary [SRC ...] [--namespace NS] [--since SHA] [--json]\n"
     "       oo-ratchet goal propose [SRC ...] [--namespace NS] [--json] [--cause ID] "
     "[--dry-run-prompt]\n"
     "       oo-ratchet goal guide"

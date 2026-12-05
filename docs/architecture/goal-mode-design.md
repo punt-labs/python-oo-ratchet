@@ -1,13 +1,10 @@
 # Goal mode: technical design
 
-Status: design for PL-1791, ratified by Jim on 2026-11-28 with all remaining
-open decisions accepted as recommended. They are rulings R21 to R30.
-It implements the product brief, `docs/product-goal-mode.md`, which is on
-branch `goal-mode-design` (PR 77) and is not in this branch. It does not
-renegotiate the product. Every claim about existing code cites a file and line
-on `main` at `aeffcbe`; the line numbers are as of that commit, and Unit 1
-re-checks them. Nothing here is implemented; claims about behaviour of the new
-command are design intent until the build steps' tests run.
+Status: the design record for PL-1791, ratified by Jim on 2026-11-28 with all
+remaining open decisions accepted as recommended (rulings R21 to R30). Goal mode
+is built; `docs/REFERENCE.md` and `docs/CONFIGURING.md` specify how it behaves
+today. This record implements the product brief, `docs/product-goal-mode.md`.
+Its citations are files and lines at commit `aeffcbe`, before the build.
 
 ## What this document covers and what was read
 

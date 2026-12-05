@@ -190,6 +190,22 @@ class GateOptions:
         return SourceSelection.path(self.src)
 
     @property
+    def judges(self) -> bool:
+        """Return whether the action judges or writes recorded state.
+
+        The views (the default table, ``--json``, ``--log``, ``--suggest``)
+        do neither.
+        """
+        switches = (self.check, self.update, self.reconcile, self.rebaseline)
+        return any((*switches, self.audit_completeness)) or bool(self.named_files)
+
+    @property
+    def named_files(self) -> tuple[str, ...]:
+        """Return the files ``--relax`` or ``--rebaseline-files`` names."""
+        relaxed = () if self.relax is None else (self.relax,)
+        return (*relaxed, *(self.rebaseline_files or ()))
+
+    @property
     def present(self) -> bool:
         """Return whether the source is there; "cannot tell" stops the scan."""
         return Sources.present(self.anchor)

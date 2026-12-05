@@ -6,7 +6,7 @@ tags: [plugin, commands, release]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-05T12:29:50.138Z
 sources:
   - id: openwiki-source-03ffc32a0ca502ab67c54b25
     resource: repo://install.sh
@@ -34,7 +34,7 @@ sources:
     resource: repo://tests/scripts/test_install.py
   - id: openwiki-source-97a56f5982ee237460abf935
     resource: repo://tests/scripts/test_release_plugin.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-05T12:29:50.138Z" }
 ---
 
 # The oo-ratchet plugin and improve command
@@ -78,7 +78,7 @@ The plugin README says the plugin needs the `oo-ratchet` command-line tool on th
 | `advise` | `goal propose` | no |
 | `improve` | `goal guide`, then the loop it prints | source, tests, one commit per round |
 
-`check` and `update` first run `git merge-base origin/main HEAD` and pass that SHA, as CI does. `check` also reads the branch with `git rev-parse --abbrev-ref HEAD`: on a `release/*` or `post-release/*` branch it adds `--allow-no-improvement` to the `oo` gate only, as CI does; on a detached `HEAD` it asks which branch is being checked. `setup` leaves a module the layer suggester lists under `# Unclassified:` unassigned, whatever its evidence says, and keeps the `layers` allowance at 0 while any module is unassigned, reporting setup as not complete. `check` runs `layers` even with no ring table, and reports that failure as CI would. It calls a gate unchecked only when the gate prints `first-adoption bootstrap pass`. No command carries `--relax`, `--rebaseline` or `--rebaseline-files`, so no command can loosen a gate.
+`check` and `update` first run `git merge-base origin/main HEAD` and pass that SHA, as CI does. `check` also reads the branch with `git rev-parse --abbrev-ref HEAD`: on a `release/*` or `post-release/*` branch it adds `--allow-no-improvement` to the `oo` gate only, as CI does; on a detached `HEAD` it runs the `oo` gate without that flag, the stricter reading, and says that a release branch must be checked out by name to get the waiver. `setup` leaves a module the layer suggester lists under `# Unclassified:` unassigned, whatever its evidence says, and keeps the `layers` allowance at 0 while any module is unassigned, reporting setup as not complete. `check` runs `layers` even with no ring table, and reports that failure as CI would. It calls a gate unchecked only when the gate prints `first-adoption bootstrap pass`. No command carries `--relax`, `--rebaseline` or `--rebaseline-files`, so no command can loosen a gate.
 
 ## How every command finds the source and where it runs
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:488b07755326b6c6d9b437e16b5a877730536d60ff7bd76d67edb46052ac32aa",
+  "pageVersion": "sha256:8627ae241b3ccb1d08881334dcd909c12665eeb8e10deb7eeebb8705fcd3adb7",
   "claims": [
     {
       "id": "claim_f7134cd07aee496499db51d2b4a3f006",
@@ -183,10 +183,20 @@
           "version": "repo-lines-v1:sha256:05b94b9a8b94c76178b44958746249afc71898ee535340cf2ece0ae4e78f8d62:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NGFmMjg3MzU3YTUyMGVjM2Q2ZWY2MmJmYTZiYWVmNDlhNTBmY2M2ZTA3OTk0ZmM1YjRmMzlmZjYxZWFmMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwMTRhZWIwMTVlOGI4ZTcxMDdjNTQyNmZjODY2ZGZmOWRiYWMyNjBjNmYxMTZhYzM1ODYxYjcwOTk5OGM4ZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhYWQ1Y2Y0MjczNDgxMDdhNDNlZmFmMzEzNTc2ZTllYjk1N2QxYWI0NTczOWU5NzI5MTEwM2VkMDYzYjk5Y2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4MmI1NmY2YjViM2VlYjkwYmI4ODBjZDI2YmZlODcyYTM0Zjk1NzVkMzZhNzNiMGJlNzMzOThiM2E5YjVjYzcifQ"
         }
       ]
+    },
+    {
+      "id": "claim_386a8a0df6484b018fc91cce18f6be20",
+      "statement": "On a detached HEAD the check command runs the oo gate without the release waiver and says a release branch must be checked out by name to get it.",
+      "evidence": [
+        {
+          "resource": "repo://plugin/commands/check.md#L41-L48",
+          "version": "repo-lines-v1:sha256:fe8cb07253c4313f13da95d4a52989e34ee89760f101d13de7f8b91d7e5c5f86:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODcxZGY2NDJkYjJmZGZiODhjYThjOWRjMWNiZGNiOWU0ZGRhNzJhZGMyNTIyYWEyMzlkOTlhNDI3ZmUxZWQ3NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUyOTllMzc5NWQ3NTFlMjJkZThlOWUyMmM2MDUzYzYwMTZmZDkxMGYwODA1NmZkMjAxY2E4Y2NkYjdiZTE4NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGIwODEzNzVkYzdlYjVlNTAwYzBjMWJmMmY1MzU5YzFlNGE2MmE5OWU3ZjlmMzg0NzIyNDhiYzZjODJkYjc2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzcyZjE0ZWFhMTE4Nzg0ZjI5ZWU1NDhjNzZhM2UwYjdkMWViYWQ0OGUyYmZmMjNjODk5NTMwYTYwNzk3ZDYzZSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T12:19:49.415Z"
+    "at": "2026-12-05T12:29:50.138Z"
   }
 }

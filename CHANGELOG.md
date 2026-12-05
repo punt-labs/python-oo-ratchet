@@ -19,6 +19,25 @@
   applies the same rule against its own base commit, the one before the merge,
   while `--update` uses the merge base of `origin/main` (PL-1902).
 
+### Fixed
+
+- `oo`, `coupling` and `suppressions` refuse a source or a named file outside
+  the repository (exit 2, nothing written). They recorded absolute and
+  `../` rows in the working directory's baseline, and `--check` then passed
+  over them. A path counts as outside when it leads there after symbolic links
+  are followed, so `oo`, `coupling`, `suppressions` and `layers` now also
+  refuse a package holding a module linked to a file outside the repository.
+  A nested repository, submodule or linked worktree inside the repository is
+  outside it too; run the gate from inside it. A named or source path the
+  file system cannot answer for stops the run (exit 2) and names it.
+  The refusal covers `--check`, `--update`, `--reconcile`, `--rebaseline`,
+  `--rebaseline-files`, `--relax` and `--audit-completeness`; the read-only
+  views are unchanged. A baseline that already holds an outside row is
+  repaired by `--update --base-ref REF` or `--rebaseline --reason TEXT` on a
+  source inside the repository. Baseline formats are unchanged. Adopters
+  affected only if they gate such paths: vox, quarry, lux and z-spec
+  (PL-1903).
+
 ## [0.9.2] - 2026-12-05
 
 ### Changed

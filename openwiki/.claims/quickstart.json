@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c8ea33cbe3415ae02cf8e5ffd01af8fd23a8672bacb2512114587fee9e1042d9",
+  "pageVersion": "sha256:fa046599efaeeec51ee8de8e0622c3bab3998b1cb3ea46e218946e1ae44f0ac2",
   "claims": [
     {
       "id": "claim_f5f97a78d6ce4cfb90a5abf02a397e7c",
-      "statement": "The punt-oo-ratchet package at version 0.8.0 requires Python 3.13 or newer and installs the oo-ratchet command from oo_ratchet.__main__:main.",
+      "statement": "The punt-oo-ratchet package at version 0.9.3 requires Python 3.13 or newer and installs the oo-ratchet command from oo_ratchet.__main__:main.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L1-L21",
-          "version": "repo-lines-v1:sha256:93c353236db838d0cbb6ef1834c5e476e5e31d1802efbeba57404a3591c1f07d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMmE4MWMzODM2ZWRlZjJkMGJhMTFkMjM1M2ZiNmRhYmM3NzcxNTBhN2NhODNlYTBkOWU5YTcwMzEzZmVhYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxZTRlZGRlNGFmNmFkOWE3MmZiNDg1ZGIyNzkyNmQ0MDFkODI4MDYwMjk3NzE0NzQ2NTM1MmE0MmRlYTJlNjEifQ"
+          "resource": "repo://pyproject.toml#L1-L22",
+          "version": "repo-lines-v1:sha256:05919d9ce3b05682a11454f487cf217a74a8029a3f259ac4e6a0fb422fbab3c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMmE4MWMzODM2ZWRlZjJkMGJhMTFkMjM1M2ZiNmRhYmM3NzcxNTBhN2NhODNlYTBkOWU5YTcwMzEzZmVhYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MTExNDg5YmRkOWViMTFkMDU1NzE4YWM0ZjgzMzFiMjc3NTUyM2IyMDdhMzUwNmVlMjQ4ZjQ1NDYwMThhNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NGI4NmI2MjEyOGI2YmJkNGE1MmQ0ZDM4NjYzYTZmNzk3NWMwMDNmN2FmZTU3NzEwMDQ3NTlmNTllYWJmZDQifQ"
         }
       ]
     },
@@ -61,8 +61,8 @@
           "version": "repo-lines-v1:sha256:526174db5a058c390e6f2b597df959b4249a55530c41d003b0ca3326e98bc7aa:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWRjYzliZjhlOWY5OWUxNDI2Y2Y0ODY0Nzk0NDU2YWQ4YTRmZmFiNDQ2NzU1ZjBlMDdiMWEyODk2ZmExZTI3OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY2MzY3Njc0ZDNiY2FlNWFjMTEyMDU5YzJmOTg2MTc1YjhlNGE2OTIzOWQ0ZmJkMDRjMDc3NmQ1YzJlODQzYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmZjN2I4Y2YzYWViZDVjOGViYTE1NDU4NjhkZjhjNDYwMmM1NTk4ZmFlMWJiNGM3MzZhMTI0MzUzYWNiYTY0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2UwZjgzZjBmMTgyMzBmMzVkYmE2NTg0NmVmZWU0MDNhOWYyZWFlMDhhYTA0MTQyMDNhZjZhYzE3ODc1YzkzMiJ9"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
-          "version": "repo-file-v1:sha256:fc197389931a9679fef3a29d78368e0feb2d138ba8cb60aa5b5ec03dcd21f42e"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L96-L150",
+          "version": "repo-lines-v1:sha256:7feaa258a6f5f92232c7a69d2a8f94e7957501761a0f2a7f9d21bb2ae4694409:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhMjhjN2Y0NDg1ZmZjNTNkYjgzMjNjNjk4NDNhMDcxZTgwYjE3NjY1MjA2YzYzZjJhMGUxOWNiZDc0MGQ4NzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNWIwYzQ3NDY4NmE3OWMwNWM2NmRiMzQ4ODY0MDMzYzA3Y2RhOWNmODU4NmE4MmQwYzZkZmQ1ODI3MGQ4NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NzMwYzg1NzY2YWFhMmM3NGQ5NDgwYWJhOWRkODYzOWYzMzhlYTBmMzMwZGViYTc5NGJlNmI5MGE3OTlhYjkifQ"
         }
       ]
     },
@@ -89,12 +89,12 @@
       "statement": "The plugin has eight slash commands (setup, check, status, summary, update, goal, advise, improve), each with a -dev twin in the working tree; install.sh installs the CLI and the plugin, with the README giving a one-line curl of it pinned to a commit SHA; scripts/ holds the release and restore scripts.",
       "evidence": [
         {
-          "resource": "repo://README.md#L190-L194",
-          "version": "repo-lines-v1:sha256:e507c9a47891a55eed43cf53eea311962cf39b3ecf284431997b8d333e63c154:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGYwMjBjNDAzY2NmNGVkNDk0MjMxOTliODU0NTdkMzlkOGVmN2JkMWVmZmZmYzI4ZWU4NTFkYjJkZWU0OTQxMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTlhMzY2MjBlODI3NmNmMjk2NTI0ODU3ZWJiYmEwZDE5NmNjZmJlNzM4ZDFjMjllNjEyNTQ5NTYwODM2YjVjOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTM3NTE4ZWVkNzlkOTliY2MzYWE3NjE4MTFhNWM0MTA1MDM2ODQzOWFmZjY5NDY4NzFiYjhmODU2ZGRkNjJmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2M5ZDRmNDMxMjZlMDg3ZjZjYTg2NTVjMWNlMzMzOGM3N2Q0NDEzNmMyMmUwYmRlMjhlMzc1YTAzMjExN2JmMiJ9"
+          "resource": "repo://README.md#L192-L192",
+          "version": "repo-lines-v1:sha256:1589ec3947974bb5588176f740fd8b21b93907e93bc19e38e16ea78211d2c8a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4OWVjMzk0Nzk3NGJiNTU4ODE3NmY3NDBmZDhiMjFiOTM5MDdlOTNiYzE5ZTM4ZTE2ZWE3ODIxMWQyYzhhOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4OWVjMzk0Nzk3NGJiNTU4ODE3NmY3NDBmZDhiMjFiOTM5MDdlOTNiYzE5ZTM4ZTE2ZWE3ODIxMWQyYzhhOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTAwMTE4N2M1YjUzMDY4MGJkZmU4ZmM3YjgwMWI4MWViZjEzYjc0ZDIyMzEwNGI0ZTUwMzZiNDdlMTNhMWI1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWM5MzA3NzEwZmM3Y2EwMjU3ZDMwZDk3NzUzODFmMTIzNjAwNzU2ZTJmNjFlMThkNTNkNmUxNWI5NjViYzVlNiJ9"
         },
         {
           "resource": "repo://install.sh#L1-L20",
-          "version": "repo-lines-v1:sha256:fff051f2bf8f59215cf7df0a4ffbe4805b164a7caea65fbec1cf3cbe83018468:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MDc2ZDNkMjhkMjFlMDIwMTJiMjBlYWY3ZGJmNzU0MDlhNjI3NzEzNDQzOTAyNWYyODJlMzY4ZTMzMDVhYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMGRhNzc1MzdkMjk0ZGVkYTRmZWVkYTg3OTZjYWZjMTEzNzQyM2E4NjEyYjhkYWVlNjVlMzMzYjAyZTE5OTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzZTE0ZWZmYTVlOGI2MDdhMDE5NTU0ODgxMzdlODFiNmZlMWMxMzhiZDY5OWQxZjg1NzZmNDA4OGZiMjQxNWMifQ"
+          "version": "repo-lines-v1:sha256:75418dc22abcaff473f77d56f70ebb71325e0623bf5a9768b9dadf6290fb2889:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MDc2ZDNkMjhkMjFlMDIwMTJiMjBlYWY3ZGJmNzU0MDlhNjI3NzEzNDQzOTAyNWYyODJlMzY4ZTMzMDVhYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMGRhNzc1MzdkMjk0ZGVkYTRmZWVkYTg3OTZjYWZjMTEzNzQyM2E4NjEyYjhkYWVlNjVlMzMzYjAyZTE5OTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzZTE0ZWZmYTVlOGI2MDdhMDE5NTU0ODgxMzdlODFiNmZlMWMxMzhiZDY5OWQxZjg1NzZmNDA4OGZiMjQxNWMifQ"
         },
         {
           "resource": "repo://plugin/README.md",
@@ -147,6 +147,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T16:11:56.075Z"
+    "at": "2026-12-05T12:19:49.415Z"
   }
 }

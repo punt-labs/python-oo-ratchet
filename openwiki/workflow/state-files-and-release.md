@@ -1,10 +1,12 @@
 ---
 type: "Reference"
 title: "State files, CI and release"
+description: "Where the gates keep state, the baseline and audit formats adopters depend on, audited loosening, make targets, CI and the release flow."
+tags: [state, ci, release]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:11:56.075Z
+    at: 2026-12-05T12:19:49.415Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -36,7 +38,7 @@ sources:
     resource: repo://tests/scripts/test_release_plugin.py
   - id: openwiki-source-a10574d46567571139916b8b
     resource: repo://tests/test_state_dir.py
-generated: { by: "claude-code", at: "2026-11-30T16:03:30.310Z" }
+generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
 ---
 
 # State files, CI and release
@@ -70,7 +72,7 @@ Each gate's state class (`OoState`, `MetricState`, `TallyState`, `EdgeState`) ru
 
 The OO and coupling baselines are JSON objects keyed by repository-relative POSIX file path. Each row holds exactly that gate's tracked metrics as numbers, with no version, timestamp, cap or justification field. The suppressions baseline holds `total`, `by_category`, `by_file` and `updated_at`, and unlike the other two it is not the comparison source for `--check`: the current tree and the base tree are both scanned with the current counter. The layers baseline holds forbidden import edges and may only shrink.
 
-The audit files are append-only JSON Lines. Each write appends one object with fields such as `ts`, `commit`, `source`, `files_scored`, `files_improved`, `files_regressed`, `verdict`, `reason`, `deltas`, `removed`, `improved` and `backfilled`. The `verdict` is one of `pass`, `fail`, `relaxed`, `rebaseline-files` or `rebaseline`.
+The audit files are append-only JSON Lines. Each write appends one object with fields such as `ts`, `commit`, `source`, `files_scored`, `files_improved`, `files_regressed`, `verdict`, `reason`, `deltas`, `removed`, `improved`, `within_limit` and `backfilled`. The `verdict` is one of `pass`, `fail`, `relaxed`, `rebaseline-files` or `rebaseline`.
 
 ### Compatibility contract
 
@@ -94,7 +96,7 @@ Without `--base-ref`, `check-oo` and `check-coupling` compare the working tree w
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. It checks out with full history (the ratchets read baselines at the merge base), installs with `uv sync` on Python 3.13, runs `make lint type test`, then one of two gate steps:
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`. A `test` job runs on Python 3.13 and 3.14: it checks out with full history (the ratchets read baselines at the merge base), installs with `uv sync`, runs `make lint type test`, then one of two gate steps. A final job named `check`, the status check the `main` ruleset requires, starts after both legs and passes only when every leg succeeded. The two gate steps:
 
 - **Pull requests (merge-base compare).** It fetches the base branch, computes the merge base and runs `check-oo` with `--base-ref <sha> --require-base`, `check-coupling`, `check-suppressions` and `check-layers` with the same flags, and `check-design` with `--base-ref <sha>`. For head branches matching `release/*` or `post-release/*`, the OO gate also gets `--allow-no-improvement`.
 - **Pushes to `main` (post-merge tripwire).** It runs the gates against `HEAD~1` with `--require-base --tripwire`; the OO gate additionally gets `--allow-no-improvement`, and the design check gets `--base-ref HEAD~1`.

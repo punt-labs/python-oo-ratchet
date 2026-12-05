@@ -1,11 +1,17 @@
 ---
 type: "Reference"
 title: "Source selection and namespaces"
+description: "How gates choose the Python files they scan, join namespace portions, find an unnamed package, refuse paths outside the repository and rebuild the selection at a base commit."
+tags: [source-selection, namespaces, containment]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:11:56.075Z
+    at: 2026-12-05T12:19:49.415Z
 sources:
+  - id: openwiki-source-a07ffcd730be257a809b03b3
+    resource: repo://docs/REFERENCE.md
+  - id: openwiki-source-013f0294eda7d79c0eec0334
+    resource: repo://src/oo_ratchet/core/adapters/containment.py
   - id: openwiki-source-d38b1baae12d5afd28492e79
     resource: repo://src/oo_ratchet/gate_options.py
   - id: openwiki-source-3f9470006a7041777abe5440
@@ -14,7 +20,7 @@ sources:
     resource: repo://src/oo_ratchet/source_history.py
   - id: openwiki-source-ed90944db33cd89b7d6b4681
     resource: repo://src/oo_ratchet/sources.py
-generated: { by: "claude-code", at: "2026-11-30T10:53:43.594Z" }
+generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
 ---
 
 # Source selection and namespaces
@@ -34,12 +40,20 @@ A parse failure (`ValueError` or `OSError`) becomes an argparse error, so a bad 
 
 ## Configured roots and the namespace
 
-`Sources.select` reads `[tool.oo-ratchet]` from the nearest `pyproject.toml`, searching from the current directory upward and stopping at a directory that holds `.git`. Two keys apply:
+`Sources.select` reads `[tool.oo-ratchet]` from the nearest `pyproject.toml`, searching from the current directory upward and stopping at the root of a checkout with its own policy. `CheckoutRoot` decides that: a `.git` directory, a linked worktree and a `--separate-git-dir` repository end the search, while a submodule belongs to the project above it. Two keys apply:
 
 - `namespace` supplies the namespace when `--namespace` is absent.
 - `roots` is a list of non-empty path or glob strings, relative to the directory that holds the `pyproject.toml`. They are used when no `src` argument is given.
 
-Failure cases raise `ValueError` with a specific message: no roots at all (`the following arguments are required: src`), several roots without a namespace, `roots` that is not a list of non-empty strings, and a root pattern that matches nothing. Matched roots are resolved, de-duplicated and sorted.
+Failure cases raise `ValueError` with a specific message: no roots where a namespace or configuration needs them (`the following arguments are required: src`), configured roots without a namespace, `roots` that is not a list of non-empty strings, and a root pattern that matches nothing. Matched roots are resolved, de-duplicated and sorted. A directory that a root pattern needs to list and cannot raises `IncompleteScanError`.
+
+## When nothing names the source
+
+With no `src`, no `--namespace` and no `roots` or `namespace` key, `Sources.select` looks for the project's own package under `src/`: the entry spelled like the `[project]` name, which must be a package, or else the only code there when that code is a package. It logs a warning naming what it scans. Several candidates, none, a link leading out of the project or a directory that is its own checkout are errors.
+
+## Paths outside the repository
+
+A command that judges or writes refuses, with exit 2 and nothing written, a source or a named file that leads outside the repository once symbolic links are followed, and anything in a repository nested inside it. `layers` takes the repository that holds its source; the other gates take the working directory's repository, or the working directory itself when it is in none. A path the file system will not answer for stops the run as an incomplete scan. The rules are in `docs/REFERENCE.md`, "Paths Outside the Repository"; the code is `core/adapters/containment.py`.
 
 ## What `Sources` guarantees
 
@@ -85,4 +99,4 @@ Gates that compare against a base ref must scan the base with the same selection
 
 ## Tests
 
-`tests/test_namespace_sources.py` and `tests/test_namespace_gates.py` cover the selection and the gates that use it.
+`tests/test_namespace_sources.py` and `tests/test_namespace_gates.py` cover the selection and the gates that use it; `tests/test_outside_repository.py` covers the refusal.

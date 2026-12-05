@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f9bb8fa6bbfa838ac3970619ab10f27a83e279224fb0194c6d3d0e6d0afafca2",
+  "pageVersion": "sha256:669928d55988382b803d71850d28991ebe120af8a981b82b843e477c92e8ae53",
   "claims": [
     {
       "id": "claim_6ff88bd9dbac45548bda9e4a7977b9a1",
@@ -45,18 +45,18 @@
           "version": "repo-file-v1:sha256:bf21ae8e5ed5f74cdf7e19b1cf6e7d339365d40b4ccdacb1203e1e0c64d2cd8c"
         },
         {
-          "resource": "repo://src/oo_ratchet/suppression/cli.py",
-          "version": "repo-file-v1:sha256:08d0d7826f14131f3da85a1b09b57a539fcc1306fde81eda488fd4792ea54717"
+          "resource": "repo://src/oo_ratchet/suppression/cli.py#L24-L54",
+          "version": "repo-lines-v1:sha256:f20d67bd01b1ce90b74a50b25de7d6edfbc587c6b7cdb429079cb86accda3657:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZTg0ODZiOGExNjhlYWU5OTIxMjRkYjk3OWVkYzg5ODNhMDQ2MTc1ZGMwMmU1NGYxZmRjZWM2NjIwYzI0NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkOGE3NzY2MzY5OWE1NjkxNTA3NzI3YTUxNGRiMDBiM2Q4YWUwYjgzOGE5OTk2YWVhOGRhYmM2OGFkNmZjYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5ZTY0OGZhYmNhNTEzNjEyOGIzMTE0YTdmMmFlY2Y1ZGYyY2QwYzUyZjc4NzdlYzgxMGI3MmQzMzA2ZGVhNTYifQ"
         }
       ]
     },
     {
       "id": "claim_1ad1df1d405d48e6948d4248e1361831",
-      "statement": "SuppressionRun anchors the scan and state files to the repository root and turns state, pyproject, OS and decode errors into a FAIL line with exit code 1.",
+      "statement": "SuppressionRun anchors the scan and state files to the repository root and turns state and pyproject errors into a FAIL line with exit code 1, while an unreadable Python file leaves an incomplete scan that exits 2.",
       "evidence": [
         {
           "resource": "repo://src/oo_ratchet/suppression/cli.py#L77-L93",
-          "version": "repo-lines-v1:sha256:c952d4b60f91a4d8d1f461c8e8d5875aef470d2592f020d3cb7a317b2d83db27:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNDcxNjdhZmY3OTUyNzdiY2UzZTI0ZmQwZTJmY2YwMTc3OGQyYzk2OWRiNGM4ZjEzMWZhMWQwZmYyYTNiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZDVkNDFmYWI1YmEyMDU2OTU2OTg0NDk1MDRmYzAwM2JmYzE4Zjk3ZDQwMGU5NjM5ZjMyNDk0OWQ5YjBhYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmYThmZGI2OTBlYWMzYTVmMDAzMTc1NmVmZjJlMjYxODQwY2YyNjQ5YjMzMGU0Yzc5MWE2NWUyMTljMjM0YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YmI3MzBhYWMwMDU1M2YwY2FlZmJiZGVlM2NhYWQzMWI2Yzc5NmRlYjQzZjJiYzUxOTQzYzU1NzJkMGY5MWMifQ"
+          "version": "repo-lines-v1:sha256:eacffe749f8ea087b6843b1009bbb5a1b84d21b415540d558dc7c5021f5e4d5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNDcxNjdhZmY3OTUyNzdiY2UzZTI0ZmQwZTJmY2YwMTc3OGQyYzk2OWRiNGM4ZjEzMWZhMWQwZmYyYTNiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZDVkNDFmYWI1YmEyMDU2OTU2OTg0NDk1MDRmYzAwM2JmYzE4Zjk3ZDQwMGU5NjM5ZjMyNDk0OWQ5YjBhYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmYThmZGI2OTBlYWMzYTVmMDAzMTc1NmVmZjJlMjYxODQwY2YyNjQ5YjMzMGU0Yzc5MWE2NWUyMTljMjM0YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YmI3MzBhYWMwMDU1M2YwY2FlZmJiZGVlM2NhYWQzMWI2Yzc5NmRlYjQzZjJiYzUxOTQzYzU1NzJkMGY5MWMifQ"
         }
       ]
     },
@@ -65,8 +65,8 @@
       "statement": "The per-file-ignores count comes from ruff's [tool.ruff.lint.per-file-ignores] table in pyproject.toml and a malformed table is an error, not a silent zero.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/suppression/pyproject.py",
-          "version": "repo-file-v1:sha256:3c549bf2ef294b192ac458e8fbf7dd1932d06ee4582786c3b8a7c4cbba822b62"
+          "resource": "repo://src/oo_ratchet/suppression/pyproject.py#L23-L80",
+          "version": "repo-lines-v1:sha256:810492d18b8ceeb8fef27c137a353408e616a44e09b964153d11dc2ea9dd51fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5Y2EzNmNiYmNiOWRlNGNmNjdhZDdiMTIzM2ZkNWY0YTM4NTkyZDg0NTZlN2E0YzJkY2FlZDZlNWIwZWRmNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2OGU5MjFjZTA0Yjc5YWVhZWE1OTliMDdiOTIyYmYzOTFkZDExYjcyMzYzZGU5YmFjOWQ4OWE3MTYzODhhNDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyYjI1NzhkODVmMDU0N2ZhOTE3ZGE3YjE4ZDIwNzg5OTE4MjlhNTM4MmM3OTEyOGJlMTZmNmYxMDg4ZjdhYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -75,7 +75,7 @@
       "statement": "Suppressions has no fixed numeric cap: the allowed total is the live base-tree total plus active audited waivers.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L132-L142",
+          "resource": "repo://docs/REFERENCE.md#L151-L161",
           "version": "repo-lines-v1:sha256:0247910a8a12194c131f5eb3618142b6225795467643f8db278e86f02169485c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2ZmNkNDk0ZWMwYzE2MmNjZjgzNjRkMmRiYmZjNDViMGIxMTU0MzEwYTViNmMwZDk0MmRlOGVhNTI4NWUzMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMDA1ZjRhOWU5ZjllNDJjNTRmMDFlODFiZDBmYzY3Zjk1ZTU0MmVjMDIxMDg5Zjc3MmFiMzkxMTk2ZWQzMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlZmRhNTAyZmQwMDQwODM2YjA4NDE5NWY1MDA5NTA0NTlhMmRiM2JhZmFjMmMxNjI2MjBlYTdlY2JlM2NhNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2JhNzdhNzc2YTQwMDVlOTc2NTRhZTZhMGIwMGI3M2YyZDYxOGNlOTFmZmM2NTIxMzM2ZWI4NTgyMTU2ODcifQ"
         }
       ]
@@ -85,14 +85,14 @@
       "statement": "The suppressions goal target in pyproject.toml allows 19 gaps in advise mode, an allowance measured on 2026-11-29 that the improve loop tightens.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L217-L242",
-          "version": "repo-lines-v1:sha256:27c1abadeea6a1bb2ff3158dc96b4b53055802a1ee9b2ac9eb18bf872dbd101a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5YjA0Y2ZlM2JlZGMyOGUxODI2NmM3ZTEyNmIxYWQ2ZjZiOTAzNGZmMzYwMzI0ZGJjMzQ5ZjVjYTZjYzc2MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYzg5MWZjYTM5MDEzZmNmMjk5MzAwYzM1NjIyN2FkMWM2YzliNjIzODgzNzk2OTk5NzI3MWI3NjliMTc4ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyOTZiYTI3NTQwMWQxY2RhY2E3NDFjYTg2YTVhMjk3MTE5MjA2ZDNmMzBlMzQ4NWNkNGM2Njk4ZWUzMDRmN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://pyproject.toml#L219-L244",
+          "version": "repo-lines-v1:sha256:1abc4f947e97d85246a890b76919bf9b8bb360723d8ae3c957df7d601182a2c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5YjA0Y2ZlM2JlZGMyOGUxODI2NmM3ZTEyNmIxYWQ2ZjZiOTAzNGZmMzYwMzI0ZGJjMzQ5ZjVjYTZjYzc2MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYzg5MWZjYTM5MDEzZmNmMjk5MzAwYzM1NjIyN2FkMWM2YzliNjIzODgzNzk2OTk5NzI3MWI3NjliMTc4ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyOTZiYTI3NTQwMWQxY2RhY2E3NDFjYTg2YTVhMjk3MTE5MjA2ZDNmMzBlMzQ4NWNkNGM2Njk4ZWUzMDRmN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T16:11:56.075Z"
+    "at": "2026-12-05T12:19:49.415Z"
   }
 }

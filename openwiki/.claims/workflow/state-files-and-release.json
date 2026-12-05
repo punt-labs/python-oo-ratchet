@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:330c76832c3af02c092571d14e5a8bf605c461aed654846973df65618eeb106f",
+  "pageVersion": "sha256:ba7ec4cc59abbd59b478e99c1a423df354a12c33ffb79ca1f00b4b7bb0109f89",
   "claims": [
     {
       "id": "claim_47ab5fa50d534f049c59937f1d1bc9c1",
@@ -11,8 +11,8 @@
           "version": "repo-lines-v1:sha256:2c1f6f283b18e6fd2e8ce5d6009459e04a4ac3883b3f9d414ee45726a012d4ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4NjE4MTBiZmFiN2JjNTNlMzAyN2YwNDFlZjUzODdhOTcyNWQ3YjJhMjQzODc5MzdmN2MxNDczZTAxZDdhNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkY2M5YmY4ZTlmOTllMTQyNmNmNDg2NDc5NDQ1NmFkOGE0ZmZhYjQ0Njc1NWYwZTA3YjFhMjg5NmZhMWUyNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhMzQyNjhiMDg2N2ZhZDE3OThkMGI0NjI1ZjQxYjRjODhkMmNhMTY0OWIyZmJmMTlkNDA1ZDBhY2M4OTQzMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYWU0ODdlNDE3NDI5ZWEzYTEyMjRjNDg5ZWM1YjJmYjVkMzc0MzYxNjE1MGVhNjg3OTZhNGU2YTIwYjU1MGMifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
-          "version": "repo-file-v1:sha256:fc197389931a9679fef3a29d78368e0feb2d138ba8cb60aa5b5ec03dcd21f42e"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L80-L93",
+          "version": "repo-lines-v1:sha256:58d98fdc46c3662c63e8accad2dbe4abcee577d2629c313c950d86a58409b62d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZWUwMzBiNDZjMDYxNDA1OTQ2Yzk5NDA4ZDFiZDRhYzU1NDY0ZGY0NDlkMzBlOTg2Mjg1NWJmMGQ0OTZmNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4OGY4Y2RlNjIwMTE4ZDc3ZDljMzU0ODFiZmQ2MmQ4OWIwNDM0YzA5ODZjNjE3M2I1YzBhZGJjNTQ2NDlkN2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljNTdlNmIzMDI3NjJiNGU5YjllNzFjMGViOWQ5YWQ0MjVjMjEwMWNlOTAxNGNlZWZlOGQxZTg2ZTc4M2Q3YjcifQ"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:23d813610c6143305cedf6f0f06d6f2a91776bad5ebc1053fa09096a1db17203"
+          "version": "repo-file-v1:sha256:090ea698d6dcec48e8d8d0b10081647e391be9a24064b6d4202080a0ad8cbf38"
         },
         {
           "resource": "repo://docs/WORKFLOW.md",
@@ -32,11 +32,11 @@
     },
     {
       "id": "claim_ef45acf67cc245838585a9a8ac60dd67",
-      "statement": "Audit files append one JSON object per write with fields including ts, commit, source, files_scored, files_improved, files_regressed, verdict, reason, deltas, removed, improved and backfilled.",
+      "statement": "OO and coupling audit files append one JSON object per write with fields including ts, commit, source, files_scored, files_improved, files_regressed, verdict, reason, deltas, removed, improved, within_limit and backfilled.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L265-L281",
-          "version": "repo-lines-v1:sha256:1b3b577d16506d89d69af64364ec687c274dd870aaaa4e0a06a3de4543f9e47e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhYjExMzgyZmU3N2RlNjIyODI1ODE1YmEyMWM3OGFmMGRjMDg2ZDc0MDZiMzYwYjkxODIyZTlmNDQ4NmM0NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4ZGZlZDI2YTNiMjBhMTJkYWNkMjUxNDRhOTYzODZhZjMyNzc3M2Y0OWM3MWVhZTg4ODFkMDk3MjIwNDZiNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4MDkxOGFjNjQzMDcwNDAzMDA0MzI3OGFiYjE2NzAwMWM2ODM0M2ZjNWEzYWRmN2Y4MmI2MTY5NTI5Yjg0YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2NDBjOTYxNjg2ODUyYWVmZjE3ZTcyMDViZGUwODBlODBiYTIxNmI2NjQ2ZjU1NGYxYjdhYzcyMmU4YTgzYzgifQ"
+          "resource": "repo://docs/REFERENCE.md#L307-L324",
+          "version": "repo-lines-v1:sha256:c403c68ea2e9418f8e1f2abcdc5962e214830dcecab77c749ff2cf9f0aed0791:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhYjExMzgyZmU3N2RlNjIyODI1ODE1YmEyMWM3OGFmMGRjMDg2ZDc0MDZiMzYwYjkxODIyZTlmNDQ4NmM0NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4ZGZlZDI2YTNiMjBhMTJkYWNkMjUxNDRhOTYzODZhZjMyNzc3M2Y0OWM3MWVhZTg4ODFkMDk3MjIwNDZiNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4MDkxOGFjNjQzMDcwNDAzMDA0MzI3OGFiYjE2NzAwMWM2ODM0M2ZjNWEzYWRmN2Y4MmI2MTY5NTI5Yjg0YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2NDBjOTYxNjg2ODUyYWVmZjE3ZTcyMDViZGUwODBlODBiYTIxNmI2NjQ2ZjU1NGYxYjdhYzcyMmU4YTgzYzgifQ"
         }
       ]
     },
@@ -55,7 +55,7 @@
       "statement": "On pull requests CI runs the gates against the merge base with --base-ref and --require-base, adding --allow-no-improvement to the OO gate for release and post-release branches.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L18-L34",
+          "resource": "repo://.github/workflows/ci.yml#L25-L41",
           "version": "repo-lines-v1:sha256:ffae462ef5a077f9881bcaeefdebe630b42c03485ab6826700fd16e29c569807:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMjk1Nzc0ZWYxNGU4ZWRkM2NjZTE0NmRmZmEwYjZhY2VhNjhkMmE1ZWE3ZmVlNjkyMThkMzdjNTg3NGY5NzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NWVkOGQyZmFiNTMxNzQxY2E3YThiMGEzYjJjOTIyODMwMmNmMzRiYWI3ODg2YTlhY2ZhMGJmYzJhN2MwOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmODQ3YmNjZTMyYTE3MGM5MjY4YWQ1YTRjNGJhZGVmY2UwOTViOWRmMGY4NGUxYjJiNmU1M2YxNzQxNWY0ODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5OTVlYWJkZDUwZGM2NTBiNGE2MDE1MzIzODQzODMwNjBjYmIxMzVlMjNiNjFlYzc5YzA5OTYyMzhkOTg2YjEifQ"
         }
       ]
@@ -65,7 +65,7 @@
       "statement": "On pushes to main CI runs the gates against HEAD~1 with --require-base and --tripwire, with --allow-no-improvement on the OO gate.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L35-L42",
+          "resource": "repo://.github/workflows/ci.yml#L42-L49",
           "version": "repo-lines-v1:sha256:b58e54a694d818ff42ebc2ec51461a364edb0b4480eca53bf05c153ffaf8a395:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY1YWZjN2EzOWIwMzA0NzU5NDE3ZDhjNzY1ZTZjNDA5NzU4MjdmMzBiODdmYzgyMmMyZWYyMGU3NjJlZTQyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQ2MDlmNTE3MTQyNGNlZjkwYTMwN2I3YjJiZGZlMGJiZDViNWI5Mjc3YWIwYWM5ZjM0YzIzNGQ3M2UyOGVmMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTcxOGY5MzUzNTk3M2Y2NmQ4YmIyNWNjNjlkNjdiYzczMGNhNmQ0OThhOTdmYjUwNGI3Nzg2ZTRlZjBlNzI0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I2MzUwZWZiZjAzNTRiNDYxYjMxYjk5MDcwMmU2OGUzMmM5N2IyOTg2YzlhMjhjMzgzMDY1ZWI3YmQ3NGM2MiJ9"
         }
       ]
@@ -75,7 +75,7 @@
       "statement": "CI runs make check-goal with a base ref after the gates, and the goal step warns when the target loosened without failing for that.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L43-L54",
+          "resource": "repo://.github/workflows/ci.yml#L50-L61",
           "version": "repo-lines-v1:sha256:ad1688c4ec3893c57d3456b066502fb98521431dc7f84dfe514e5b025400e6b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiNThjYjI1ZjAwNjhkYjIyMTk5NzJhZmJjZGFkY2RkNjZkYTQxMWI5NzViYjFiYzA1NzdjY2E3OTIxYTY3ZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMjRjN2U3NGQ0MDAwOWE4MjVlMjUzMzY2ODE1YmQ3ZDFmNDllNWU5NTkwMDU0MmRjOTZlNDRhNWNkOGIyNWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjZTlhZjU0N2I4YjgyMTI1ODk1NzI1MDgxNGFmZGIyYTM4Y2Y3ZjJkMjAyNjJmMjViY2E2YTc1YzA0YmIyYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiYTE5MWRlOGNmNDY1NTNhOTZkNjdmZTY0OTgxNzQ3ODFiOWYxYzA2ZTEwY2MzYjY1MjM2ZDZkMWE5MjBlYjEifQ"
         }
       ]
@@ -92,23 +92,23 @@
     },
     {
       "id": "claim_443cfac3ce2b4fa6bbbc1f877e14ff73",
-      "statement": "CLAUDE.md describes a release as running through punt release, never by hand, which bumps the version in pyproject.toml, src/oo_ratchet/__init__.py, plugin.json, install.sh and uv.lock, stamps the changelog, opens the release pull request and pushes the vX.Y.Z tag after it merges; all of these read 0.8.0.",
+      "statement": "CLAUDE.md describes a release as running through punt release, never by hand, which bumps the version in pyproject.toml, src/oo_ratchet/__init__.py, plugin.json, install.sh and uv.lock, stamps the changelog, opens the release pull request and pushes the vX.Y.Z tag after it merges; those versions read 0.9.3.",
       "evidence": [
         {
-          "resource": "repo://CLAUDE.md#L214-L233",
-          "version": "repo-lines-v1:sha256:a85663650269d4e64a2ada912d6187bd3b499ed4a1e9d3c7034438c93432b8d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyNjE5ZWVjMTFjYTMzNDZkMmViNjFkN2I3ZDNkOTliZjEyNDFkZWEzMjU2ZmJiYTE1ZjRhMzE5NzU0NDMyZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlNDI0NjlkZDM2NWEyYzZkNTlkMDgyMjk3MTMzM2JhMDQ1ZThjNGI3ZGIwYjhiN2IyZWY0NzdiNWY5ZjQ2MDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5NzliNzYyMWZjMWIxYmMzNDcxOTAyODk0N2IzZTQ0OGUwNzcxOWRmMGVhNzVjZDI3YTk3MGEzMGE2YTQwMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5YjFjNDQ4NjE2ZDZkNWRkMWY1NTVlMDM5YjJhOWFiNjUwMGQ3ZjFiMjg5NWE1MmFiNjE3MGFlNzA0NWIwMmEifQ"
+          "resource": "repo://CLAUDE.md#L214-L235",
+          "version": "repo-lines-v1:sha256:3dc5f2d82bdf6903e22e070a71887d5f9225fa1c23c40f61a4ba918293bf3fa9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyNjE5ZWVjMTFjYTMzNDZkMmViNjFkN2I3ZDNkOTliZjEyNDFkZWEzMjU2ZmJiYTE1ZjRhMzE5NzU0NDMyZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmYzIyZjMyNzE4MjUwZmEzM2RjZDkxOGZiODMyMWYyYzM2NTNkYjVkNmVhYjA4M2RmMmNmMDRjZTgwYjdhMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5NzliNzYyMWZjMWIxYmMzNDcxOTAyODk0N2IzZTQ0OGUwNzcxOWRmMGVhNzVjZDI3YTk3MGEzMGE2YTQwMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2YTUxNjcyNzBjNDM0YTk5M2ZiZWFlODZhMjdkNTZjOWZiNWQ1NDNjYTQ2NzU0OTE4NWJhODI5MTEyNjk2MTUifQ"
         },
         {
           "resource": "repo://install.sh#L19-L19",
-          "version": "repo-lines-v1:sha256:da8183bb52a6b5848c6bebdc370c179f2c5281ffc33dbe6c917b5b1453a3bead:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE4MTgzYmI1MmE2YjU4NDhjNmJlYmRjMzcwYzE3OWYyYzUyODFmZmMzM2RiZTZjOTE3YjViMTQ1M2EzYmVhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE4MTgzYmI1MmE2YjU4NDhjNmJlYmRjMzcwYzE3OWYyYzUyODFmZmMzM2RiZTZjOTE3YjViMTQ1M2EzYmVhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ4ZGQ1OGRhNjA5NDRhNzAwMjE2MWE1MDhmYmMyZThhOGQ3M2MwYmMzY2FmMjk5MTJlMDg3NWMxOTk1ZTI3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTRjOGU1YTc3ZjNhZjdmZDM0OGU1MGEyZjYxMTdjMDQ5ODk5Y2QxNmY2M2U5ZjQyMDZjZjZhYTQzMmY5MjY5YSJ9"
+          "version": "repo-lines-v1:sha256:4f66f33a156e922668f50f870e3831f570271936454e3e26a5e8a26a68169379:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY2NmYzM2ExNTZlOTIyNjY4ZjUwZjg3MGUzODMxZjU3MDI3MTkzNjQ1NGUzZTI2YTVlOGEyNmE2ODE2OTM3OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY2NmYzM2ExNTZlOTIyNjY4ZjUwZjg3MGUzODMxZjU3MDI3MTkzNjQ1NGUzZTI2YTVlOGEyNmE2ODE2OTM3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ4ZGQ1OGRhNjA5NDRhNzAwMjE2MWE1MDhmYmMyZThhOGQ3M2MwYmMzY2FmMjk5MTJlMDg3NWMxOTk1ZTI3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTRjOGU1YTc3ZjNhZjdmZDM0OGU1MGEyZjYxMTdjMDQ5ODk5Y2QxNmY2M2U5ZjQyMDZjZjZhYTQzMmY5MjY5YSJ9"
         },
         {
           "resource": "repo://pyproject.toml#L3-L3",
-          "version": "repo-lines-v1:sha256:3673af9e9c476a017b076d8640d7087201d7df00f758366eaa49850bff1be8da:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzY3M2FmOWU5YzQ3NmEwMTdiMDc2ZDg2NDBkNzA4NzIwMWQ3ZGYwMGY3NTgzNjZlYWE0OTg1MGJmZjFiZThkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzY3M2FmOWU5YzQ3NmEwMTdiMDc2ZDg2NDBkNzA4NzIwMWQ3ZGYwMGY3NTgzNjZlYWE0OTg1MGJmZjFiZThkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzM4OWUyYTAzNzZmYmQ2YzU2MTZjOTQxNjZkZjc3MDEzODE1MWJhNmU3YjZmY2Y2ZDRlYmJkNGU2OTIyNjE2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjhmNjkwY2RmNmQwNWU3NGUzNzc4NTc1YzBmMDUyNmRiY2VlMWY3MDZiZGZlZjA2ZTMxMmRmYTk4YmFiOTQ0YiJ9"
+          "version": "repo-lines-v1:sha256:b48e7b5f8ce0e670e5da748e6e75b2f5e65fe21fe08351f290cee78195d6229a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjQ4ZTdiNWY4Y2UwZTY3MGU1ZGE3NDhlNmU3NWIyZjVlNjVmZTIxZmUwODM1MWYyOTBjZWU3ODE5NWQ2MjI5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjQ4ZTdiNWY4Y2UwZTY3MGU1ZGE3NDhlNmU3NWIyZjVlNjVmZTIxZmUwODM1MWYyOTBjZWU3ODE5NWQ2MjI5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzM4OWUyYTAzNzZmYmQ2YzU2MTZjOTQxNjZkZjc3MDEzODE1MWJhNmU3YjZmY2Y2ZDRlYmJkNGU2OTIyNjE2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjhmNjkwY2RmNmQwNWU3NGUzNzc4NTc1YzBmMDUyNmRiY2VlMWY3MDZiZGZlZjA2ZTMxMmRmYTk4YmFiOTQ0YiJ9"
         },
         {
           "resource": "repo://src/oo_ratchet/__init__.py#L5-L5",
-          "version": "repo-lines-v1:sha256:88f95809c233bb35bb4f61ca0e499894c911239d5d04b7cd4713cf896adfc3d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODhmOTU4MDljMjMzYmIzNWJiNGY2MWNhMGU0OTk4OTRjOTExMjM5ZDVkMDRiN2NkNDcxM2NmODk2YWRmYzNkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODhmOTU4MDljMjMzYmIzNWJiNGY2MWNhMGU0OTk4OTRjOTExMjM5ZDVkMDRiN2NkNDcxM2NmODk2YWRmYzNkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "version": "repo-lines-v1:sha256:c4a777a736dccee32c741d3c78b00ea990d477fab5211c7067f71c0052f87380:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzRhNzc3YTczNmRjY2VlMzJjNzQxZDNjNzhiMDBlYTk5MGQ0NzdmYWI1MjExYzcwNjdmNzFjMDA1MmY4NzM4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzRhNzc3YTczNmRjY2VlMzJjNzQxZDNjNzhiMDBlYTk5MGQ0NzdmYWI1MjExYzcwNjdmNzFjMDA1MmY4NzM4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
@@ -117,12 +117,12 @@
       "statement": "Any gate run moves legacy root state files into .punt-labs/oo-ratchet/ through StateMigration; a name present in both places is an error that moves nothing, a symbolic link at .punt-labs or .punt-labs/oo-ratchet is refused, and a check reads a base commit that still holds the legacy names.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L222-L229",
-          "version": "repo-lines-v1:sha256:fc3f819a3d7670e9093e8152fe95249f36ba63eb75d9d91b9456248164f19cd4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTgzYjdjNzE0YzkwNTBhOWQzMWVlZTk2NTEzODBlNTY2NmQ2NTMxODdjOGM1MTBmZDZlMjBlYTlkMmY2OGM2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q4ZTUzZWI4ODAxN2FhYjAwYzcxMTk5OTAwY2UwZGY5ZTM4ZmQ2ZDdlZWYxNjM0ZDEwMmJjNWRhOTE2OTlmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFhM2RmMjNmYTFkNDkzNDdiMDdlYWViNjJkZWQ5MDA0N2ZmYmI2ZDVmYjljZWNiM2YyMzU5YjM3YzVlMWEwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWJhZDMxNTE3MjU0NGZjOTQyZWEyNmQ0ZWFjYTY3OTZlNWQ0NDg1NWVlMzljNTY1NWNmNDE2MjE3ZDFhNmM3NiJ9"
+          "resource": "repo://docs/REFERENCE.md#L266-L271",
+          "version": "repo-lines-v1:sha256:8af36f748ae27225fab10a64f4d69ac17b51e487aa0972f1f62cb0fa702d3550:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTdkYjAyMmFhNjUxOTU4N2I0MzQzYjdlZjQ4NTI3MjkzMGIyZWNmOTg5MjYxMTE0ZWNlMGZlN2IyNDQzNDM2NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q4ZTUzZWI4ODAxN2FhYjAwYzcxMTk5OTAwY2UwZGY5ZTM4ZmQ2ZDdlZWYxNjM0ZDEwMmJjNWRhOTE2OTlmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWI5MTVmZGZjYTc4MDBmNjZmZWM1YzkzMGI0MmRiNGIyNjRmNTJlNDdkMDkwNzE3YWQ5MDc2MmJiODRmNTg0YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWJhZDMxNTE3MjU0NGZjOTQyZWEyNmQ0ZWFjYTY3OTZlNWQ0NDg1NWVlMzljNTY1NWNmNDE2MjE3ZDFhNmM3NiJ9"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
-          "version": "repo-file-v1:sha256:fc197389931a9679fef3a29d78368e0feb2d138ba8cb60aa5b5ec03dcd21f42e"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L96-L150",
+          "version": "repo-lines-v1:sha256:7feaa258a6f5f92232c7a69d2a8f94e7957501761a0f2a7f9d21bb2ae4694409:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhMjhjN2Y0NDg1ZmZjNTNkYjgzMjNjNjk4NDNhMDcxZTgwYjE3NjY1MjA2YzYzZjJhMGUxOWNiZDc0MGQ4NzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNWIwYzQ3NDY4NmE3OWMwNWM2NmRiMzQ4ODY0MDMzYzA3Y2RhOWNmODU4NmE4MmQwYzZkZmQ1ODI3MGQ4NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NzMwYzg1NzY2YWFhMmM3NGQ5NDgwYWJhOWRkODYzOWYzMzhlYTBmMzMwZGViYTc5NGJlNmI5MGE3OTlhYjkifQ"
         },
         {
           "resource": "repo://tests/test_state_dir.py",
@@ -145,8 +145,8 @@
       "statement": "StateMigration.legacy_files() lists the legacy root state files that exist and moves nothing, and run() uses it.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
-          "version": "repo-file-v1:sha256:fc197389931a9679fef3a29d78368e0feb2d138ba8cb60aa5b5ec03dcd21f42e"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L116-L134",
+          "version": "repo-lines-v1:sha256:4907267ed5c6d44dbd854cd5744db4a8989257b01d384752eb6e1baeeb570359:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExZjYxZmNjMTYyYzNkNGRjYWY2YTBlMDhjNjU0NWFkZTc4OWRiY2UwOGI5YTg0MzQ2NWRiYWM1OGU0Zjg4ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1ZmFhNDMyMTViYjIwMjNmZTAyOGNiNTVkYmE2MWM1MWQ5ZWRlYWMyZmEwMjJiOTQ0NmNlYzhmZmZlZWE2NmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxZTY0MTk4YmZhMzc0N2NmZTEyNzIzNGU1M2ZhNjU3MmE5MGJlMTk0YzkzMWIxZTMzNDQyZGQ3NGMyZTFmZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyMTkxZjliMGQzNzEwNTJkMTZiODUwYzhjYTEzZDQ0ZmRlZWNjYTRkMjEzN2Q4M2ZkMzc4YTNlMWYwNzA1YTcifQ"
         },
         {
           "resource": "repo://tests/core/test_statefiles.py",
@@ -171,10 +171,24 @@
           "version": "repo-lines-v1:sha256:6e1c48598dbbebe969ce265b85fe04973aeaa8d6b525bc19426d91d1955fa5b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5NzU4ZDA0MjA0MDIxZWYyMGY0ZTk0MzJjODUwZTNkYTBiYzVlY2U1MmU5MTE5MzU1NmU3YjM3MGRhMTkzYTcyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4YjUzMmU4OTk0M2Y3YjkwNmExOTIzYzE5Y2MzNDc3NTY3MDk5ZDJiM2Q0YTQ2ZjY1M2E0MDc3NzJmZTQzZWQxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
+    },
+    {
+      "id": "claim_f1c7f3327b5643798b601479762d5f51",
+      "statement": "CI tests on Python 3.13 and 3.14, and the job named check, which the main ruleset requires, passes only when every test leg succeeded.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L6-L24",
+          "version": "repo-lines-v1:sha256:378f441aaa4cd0bfe282a03eb713a0c2e0dbbacad9a48ff515ce642c33ee4dce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5ZDgwMTU0ZWQ0MmZjNWM3NzliMTMzMTU3OGI1OGI4OWM4MDFlYWNlNzRmMjRjZDQ4ZWI0YTIzNTc5NDBhOTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3OTBkZTE4ODg3YTFiYjBhM2Y2ZTRkZTk3M2ZkOTUzMDRjYzk3MjI1MTdiMTljM2NhODBlNzkwYzI3NTM3OGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwMGU4YWJjNWFmYjEyMmU4ZDAwNGQ3ZDI1OTlkOWQ2ODI3OTgyNWFlYmVkNDdjNzQ5OTgyMDcxZmQxNzhiZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3M2QzMzM4ZTJkYWIwN2ZkNDk1M2Q1ODFiNWU4NDI3NTg3ZjgxZjZlYTA0NDM0YWRhOTBjZDRlYjI3ODFhZGYifQ"
+        },
+        {
+          "resource": "repo://.github/workflows/ci.yml#L63-L76",
+          "version": "repo-lines-v1:sha256:57349169d8bbb1fa8103ef5bd7859a0211a516774ab05d340275cb6732e42550:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkNWNjYjE2MGIxZWI2OWEwM2U4MjhhNmU1OTIwNGZhOWNjNDY0YjUyYzY2NTBhZjExNzUzYTk3YWM4ZTViN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxZDcwOWRhMDFiNjdkM2YxNGExNGFjMGMwNTBhZWI5MmRmMTM1MWFkYTQ1MmIyNDZhNjEzM2U4Nzc5ODRkNWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlYjlkOTY4OTU2Y2ZhMGJmN2QwM2I3NTdhMDJiMDJhMzc2YjJkNTk1MmY5ODUzZmNiMDZhNzkxYjBkZmUxN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T16:11:56.075Z"
+    "at": "2026-12-05T12:19:49.415Z"
   }
 }

@@ -1,10 +1,12 @@
 ---
 type: "Reference"
 title: "Architecture overview"
+description: "How an oo-ratchet command line reaches a gate, the shared gate command flow, the core package and the four rings the package enforces on itself."
+tags: [architecture, cli, layers]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:11:56.075Z
+    at: 2026-12-05T12:19:49.415Z
 sources:
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
@@ -12,6 +14,8 @@ sources:
     resource: repo://src/oo_ratchet/__main__.py
   - id: openwiki-source-65d43ffdd4e676acd85f3b76
     resource: repo://src/oo_ratchet/commands.py
+  - id: openwiki-source-013f0294eda7d79c0eec0334
+    resource: repo://src/oo_ratchet/core/adapters/containment.py
   - id: openwiki-source-3487167776443220762bb37a
     resource: repo://src/oo_ratchet/doctor/cli.py
   - id: openwiki-source-0a35193015edde948ce2df70
@@ -26,7 +30,7 @@ sources:
     resource: repo://src/oo_ratchet/goal/cli.py
   - id: openwiki-source-8209059b8d843fa2d2bf8422
     resource: repo://src/oo_ratchet/oo/cli.py
-generated: { by: "claude-code", at: "2026-11-30T16:11:56.075Z" }
+generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
 ---
 
 # Architecture overview
@@ -57,7 +61,7 @@ The `Dispatcher` does four things around the call:
 - It configures the diagnostic log through `DiagnosticLog`. If the log cannot be opened it exits 2.
 - It wraps the run in a usage event (`Usage`, with `TelemetrySettings` read from the current directory). The `goal` gate also receives the telemetry sink for advisor proposals as an extra argument.
 
-The `cli` modules of five gates (`oo`, `coupling`, `suppressions`, `layers` and `goal`) build a `GateCommand` (`src/oo_ratchet/gate_command.py`); `design` does not. It parses the gate's flags (`GateOptions` and `GateSpec` in `gate_options.py`), picks the gate's mode, runs the gate and prints the report lines. A `StateError` raised while a gate runs becomes a `FAIL:` line and exit code 1, never a traceback. A mode error exits 2. When a project sets a gate's mode to `advise`, a measured failure from `--check` exits 0.
+The `cli` modules of five gates (`oo`, `coupling`, `suppressions`, `layers` and `goal`) build a `GateCommand` (`src/oo_ratchet/gate_command.py`); `design` does not. It parses the gate's flags (`GateOptions` and `GateSpec` in `gate_options.py`), picks the gate's mode, runs the gate and prints the report lines. Before it picks the mode, an action that judges or writes is held to the repository: `Containment.require` (`core/adapters/containment.py`) refuses a source or named file that leads outside it; see [Source selection](source-selection.md). A `StateError` raised while a gate runs becomes a `FAIL:` line and exit code 1, never a traceback. A mode error or a boundary error, which includes that refusal, exits 2, and an incomplete scan that reaches the `Dispatcher` also exits 2. When a project sets a gate's mode to `advise`, a measured failure from `--check` exits 0.
 
 Standard output carries only gate reports and `--json` output. Diagnostics go to a log file under the home directory, and warnings and errors also go to standard error.
 
@@ -88,4 +92,4 @@ The gate lets a ring import only what the fixed form allows; the `layers` gate k
 
 ## Goal target for the package itself
 
-`pyproject.toml` also declares `[tool.oo-ratchet.goal.*]` tables for every check. Only the `layers` check is enforced, with an allowance of 0 gaps. The `design`, `design-advisory`, `oo`, `coupling` and `suppressions` tables advise, with allowances measured on 2026-11-29 (`design` 0, `design-advisory` 8, `oo` 0, `coupling` 33, `suppressions` 19). See [Goal mode](../goal/goal-mode.md).
+`pyproject.toml` also declares `[tool.oo-ratchet.goal.*]` tables for every check. Only the `layers` check is enforced, with an allowance of 0 gaps. The `design`, `oo`, `coupling` and `suppressions` tables set `mode = "advise"` and `design-advisory` sets no mode, with these allowances: `design` 0, `design-advisory` 0, `oo` 0, `coupling` 30, `suppressions` 19. See [Goal mode](../goal/goal-mode.md).

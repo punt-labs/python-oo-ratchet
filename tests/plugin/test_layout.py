@@ -891,6 +891,8 @@ def test_each_round_records_the_new_scores_before_the_checks() -> None:
         ".oo-layers-baseline.json",
     ):
         assert legacy in each_round, legacy
+    assert "commit stages both paths, the old one's removal and the new" in each_round
+    assert "revert restores the old one and deletes the new" in each_round
 
 
 @pytest.mark.parametrize("suffix", SUFFIXES)

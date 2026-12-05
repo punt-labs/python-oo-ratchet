@@ -698,7 +698,8 @@ EACH ROUND
    A file still at the repository root under its old name
    (.oo-baseline.json, .oo-coupling-baseline.json, .suppression-baseline.json,
    .oo-layers-baseline.json) counts too: its update moves it into the
-   directory, and the commit takes the move.
+   directory. The commit stages both paths, the old one's removal and the new
+   file; a revert restores the old one and deletes the new.
    An update records what improved and refuses what got worse; it never
    loosens. Skip a gate with no file: this session does not start one. A
    refusal (exit 1) counts as a failed check.

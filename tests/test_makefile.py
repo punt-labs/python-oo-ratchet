@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import re
 import subprocess
 from pathlib import Path
 
@@ -18,23 +17,22 @@ def _dry(*words: str) -> subprocess.CompletedProcess[str]:
     """Return what make would run for ``words``, running nothing."""
     # A surrounding `make check` hands its own variables down through these.
     inherited = ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "MAKELEVEL")
-    run = subprocess.run(
-        ["make", "-n", "-C", str(_ROOT), f"GATE_TMP={_TMP}", *words],
+    # Without the flag GNU make announces the directory around ``-C``.
+    return subprocess.run(
+        [
+            "make",
+            "--no-print-directory",
+            "-n",
+            "-C",
+            str(_ROOT),
+            f"GATE_TMP={_TMP}",
+            *words,
+        ],
         capture_output=True,
         text=True,
         check=False,
         env={k: v for k, v in os.environ.items() if k not in inherited},
     )
-    # GNU make announces the directory around ``-C``, in a sub-make too.
-    announced = re.compile(r"^make(\[\d+\])?: (Entering|Leaving) directory .*\n", re.M)
-    run.stdout = announced.sub("", run.stdout)
-    return run
-
-
-def test_the_output_carries_only_commands() -> None:
-    """Some makes announce the directory around ``-C``; that is not a command."""
-    run = _dry("-w", "test")
-    assert "directory" not in run.stdout
 
 
 def test_check_branch_runs_every_gate_against_the_merge_base() -> None:

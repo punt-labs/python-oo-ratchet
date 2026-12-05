@@ -330,7 +330,7 @@
     "avg_params": 1.24,
     "max_complexity": 6.0,
     "avg_complexity": 2.88,
-    "module_size": 176.0,
+    "module_size": 178.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -367,10 +367,10 @@
   },
   "src/oo_ratchet/core/adapters/goalview.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.57,
+    "avg_params": 0.5,
     "max_complexity": 4.0,
-    "avg_complexity": 2.14,
-    "module_size": 65.0,
+    "avg_complexity": 2.38,
+    "module_size": 73.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -859,7 +859,7 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 1.57,
     "max_complexity": 6.0,
-    "avg_complexity": 3.43,
+    "avg_complexity": 3.57,
     "module_size": 59.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
@@ -1530,7 +1530,7 @@
     "avg_params": 1.73,
     "max_complexity": 8.0,
     "avg_complexity": 2.64,
-    "module_size": 93.0,
+    "module_size": 94.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

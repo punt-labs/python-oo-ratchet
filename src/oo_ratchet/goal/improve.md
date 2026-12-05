@@ -4,8 +4,10 @@ Python package, one fix at a time, using the oo-ratchet tool.
 GOAL
 Move the package toward the target declared in the [tool.oo-ratchet.goal]
 tables of its pyproject.toml. A target says, for each check, how many
-problems ("gaps") are allowed. Reaching it completely is rare. Ending the
-session with the code measurably closer to it is a good result.
+problems ("gaps") are allowed. An allowance is debt, not a finish line: a
+target met within its allowance still has work while it has gaps. Reaching zero
+is rare. Ending the session with fewer gaps, and the allowance lowered to
+match, is a good result.
 
 BUDGET
 Work for at most N rounds. N is given to you; if it is not, use 1 and say so
@@ -63,16 +65,21 @@ EACH ROUND
      number);
    - the repository's own checks pass.
    Otherwise revert it, with the baseline and audit files step 3 rewrote.
-5. If you keep it, commit it, with the baseline and audit files step 3
-   rewrote. Say in the message which cause you fixed and, if the change
-   traded one problem for others, what it traded.
+5. If you keep it, lower the allowance: for each check whose gap count is now
+   below the allow of its [tool.oo-ratchet.goal] table, set allow to that count
+   in pyproject.toml. Never raise one. Then commit the change, with
+   pyproject.toml and the baseline and audit files step 3 rewrote. Say in
+   the message which cause you fixed and, if the change traded one problem
+   for others, what it traded.
    If you do not keep it, revert it and try another way. If the same cause
    fails three tries, stop and ask a person.
 6. Start the next round.
 
 RULES
 - Work from the large structure to the details.
-- Never edit the [tool.oo-ratchet.goal] tables to reach the target.
+- The only edit to the [tool.oo-ratchet.goal] tables is step 5's lowering of
+  an allow to the count reached. Never raise an allow, and never change a mode
+  or remove a table.
 - Never edit a baseline or audit file by hand, and never use --relax,
   --rebaseline or --rebaseline-files. Only the updates of step 3 write them.
 - Never add a suppression comment to hide a finding.
@@ -95,8 +102,8 @@ target is not yet met. That is not a failure; keep working. Only exit 2
 means it could not answer.
 
 WHEN YOU STOP, REPLY WITH
-- Why you stopped: target met, rounds used up, or a person is needed (and
-  what you need).
+- Why you stopped: no gaps left, rounds used up, or a person is needed (and
+  what you need). A met target with allowed gaps is not a reason to stop.
 - A table with one row per kept round: the cause and the counts by level
   after the round. oo-ratchet goal summary SOURCE_DIR --since START prints it
   from git.

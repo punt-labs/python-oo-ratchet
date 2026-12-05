@@ -31,7 +31,9 @@ RULES = (
     "Keep the change only if cause number 1 is cleared (or it is a trade), the "
     "highest level whose count changed went down, the new gaps it added at "
     "lower levels, counted in every case, are no more than the trade cap "
-    "({cap} here), and the repository's checks pass. If it traded, say so in "
+    "({cap} here), and the repository's checks pass. When a check ends below "
+    "its allowance, lower its allow in pyproject.toml to the new count in the "
+    "same commit; never raise one. If it traded, say so in "
     "the commit message. Do not open a pull request. If the same fix fails "
     "three times, stop and ask a person. Also stop and ask if the only fix "
     "makes a higher-priority count worse."
@@ -231,5 +233,5 @@ class GoalAnswer:
         """Return the module the cause named when the tree no longer has it."""
         rings = {m: r for s in self._standings.each for m, r in s.rings.items()}
         module = Causes(rings).module_of(cause_id)
-        known = frozenset().union(*(s.modules for s in self._standings.each))
+        known = frozenset[str]().union(*(s.modules for s in self._standings.each))
         return module if _missing(module, known) else None

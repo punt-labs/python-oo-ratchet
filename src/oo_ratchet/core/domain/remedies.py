@@ -43,11 +43,12 @@ class Remedies:
         )
 
     def advice(self, cause: Cause) -> str:
-        """Return the fixed advice for each rule in the cause, in rule order."""
-        return " ".join(
+        """Return the fixed advice of the cause's rules, in rule order, each once."""
+        advice = (
             self.table.get(rule, self._generic(gaps[0].check))
             for rule, gaps in self._by_rule(cause)
         )
+        return " ".join(dict.fromkeys(advice))
 
     def _generic(self, check: str) -> str:
         """Return the fallback advice: a command that runs and reports this check."""
@@ -81,7 +82,7 @@ class Remedies:
             f"{x.removeprefix('builtins.')} ({x})" for x in symbols if "builtins." in x
         ]
         imports = [x for x in symbols if "builtins." not in x]
-        what = []
+        what: list[str] = []
         if imports:
             what.append("imports " + ", ".join(imports))
         if calls:

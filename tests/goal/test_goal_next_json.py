@@ -96,5 +96,6 @@ def test_causes_keeps_the_gaps_a_target_tolerates(
     broken.write("pyproject.toml", PYPROJECT + tolerant)
     code, out, _ = show(broken, capsys, "--json")
     body = body_of(out)
-    assert (code, body["met"], body["next"]) == (0, True, [])
+    assert (code, body["met"]) == (0, True)
+    assert [n["id"] for n in body["next"]] == [CLI_EDGE, SERVICE_EDGE, UP_EDGE]
     assert [c["id"] for c in body["causes"]] == [CLI_EDGE, SERVICE_EDGE, UP_EDGE]

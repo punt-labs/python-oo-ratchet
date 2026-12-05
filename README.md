@@ -153,6 +153,10 @@ exits 2.
 
 ### Goal: Summary and Guide
 
+An allowance is debt, not a finish line. When every target is met but gaps
+remain within the allowances, `goal show` lists them as the next fixes, and the
+`goal guide` session fixes them and lowers each `allow` to the count reached.
+
 `oo-ratchet goal summary [SRC] [--since SHA]` reports how the code moved since
 the commit `SHA` (default: where the branch left `main`). It checks out `SHA`,
 and each later commit on the path from `SHA` to `HEAD` (first parents only), in

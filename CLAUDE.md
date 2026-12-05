@@ -88,16 +88,23 @@ own gates over `src/oo_ratchet/` only (not `tests/` or `evals/`). Without
 `--base-ref`, `check-oo` and `check-coupling` compare the working tree against
 the merge base of `origin/main` and `HEAD`, so on a clean `main` they see no
 touched files and pass trivially. Uncommitted edits to tracked files are
-checked; a new, untracked module is not checked until it is staged. To
-check a branch exactly as CI does, get the merge-base SHA with
-`git merge-base origin/main HEAD`, then:
+checked; a new, untracked module is not checked until it is staged.
+
+## Workflow commands
+
+Every repeated step is a make target that runs as one plain command. Run the
+target; do not compose the shell by hand, set variables in front of a command
+or wrap it in `env`, which permission rules refuse. A step you find yourself
+repeating without a target gets one, with a test in `tests/test_makefile.py`.
+From a worktree, use `make -C <worktree> <target>`.
 
 ```bash
-make check-oo OO_BASE="--base-ref <sha> --require-base"
-make check-coupling COUPLING_BASE="--base-ref <sha> --require-base"
-make check-suppressions SUPPRESSION_BASE="--base-ref <sha> --require-base"
-make check-layers LAYERS_BASE="--base-ref <sha> --require-base"
-make check-design DESIGN_BASE="--base-ref <sha>"
+make check-branch              # every gate as CI runs a PR, against the merge base, niced
+make review                    # qodo review against the merge base
+make pr-wait PR=N              # wait for a PR's checks
+make release-dry VERSION=X.Y.Z # update sibling checkouts and the release clone, show the plan
+make release VERSION=X.Y.Z
+make release-resume VERSION=X.Y.Z FROM=release-pr
 ```
 
 Consequences for any change under `src/oo_ratchet/`:
@@ -215,10 +222,10 @@ name `loans`, which is why `make type` runs mypy once per variant.
 
 A release runs through `punt release`, never by hand: a hand edit or a
 hand-pushed tag skips the plugin swap and the propagation, and the release then
-fails its own verification. Run `punt release X.Y.Z --path CLONE` on a clean
-clone of `main` that sits next to clean `main` checkouts of `claude-plugins`, `public-website`
-and `.github`, with `TMPDIR` outside the repository (the design tests fail when
-it is inside).
+fails its own verification. Run `make release VERSION=X.Y.Z` from the main
+checkout. It runs `punt release` on a clean clone of `main` next to the
+`claude-plugins`, `public-website` and `.github` checkouts, with a temporary
+folder outside every repository (the design tests fail when it is inside one).
 
 `punt release` runs `make check`, then bumps `version` in `pyproject.toml`,
 `src/oo_ratchet/__init__.py`, `plugin/.claude-plugin/plugin.json`

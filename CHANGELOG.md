@@ -12,6 +12,12 @@
 - The plugin's `setup`, `goal` and `update` commands read and edit the
   `pyproject.toml` the CLI reads, the nearest one above the source, instead of
   the repository root's. In a nested project the root file was ignored.
+- The plugin commands leave the source directory out when
+  `[tool.oo-ratchet]` declares `roots`; passing one root made the CLI ignore
+  `roots` and read another `pyproject.toml`.
+- The plugin's `setup` command creates a missing `pyproject.toml` at the root
+  of the checkout that holds the source, which for a nested repository is not
+  the outer root: the CLI never read the outer file.
 - The plugin manifest's description no longer names `/oo-ratchet:improve`,
   which does not exist under the development plugin name.
 

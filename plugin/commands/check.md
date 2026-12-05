@@ -10,13 +10,16 @@ allowed-tools: Bash(oo-ratchet oo --check:*), Bash(oo-ratchet coupling --check:*
 Arguments: $ARGUMENTS
 
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
-no source directory, use the one the repository already names: the roots and
-namespace under `[tool.oo-ratchet]` in `pyproject.toml`, or the directory its
-`Makefile` passes to `oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the package named like the `[project]` name in
+no source directory and `[tool.oo-ratchet]` in `pyproject.toml` declares
+`roots`, leave `SRC` out of every `oo-ratchet` command below and run it from
+that file's directory: the CLI then scans every configured root. Naming one root
+as `SRC` ignores `roots`. Otherwise, if they name none, use the directory its
+`Makefile` passes to `oo-ratchet`. If neither names one, look for
+`src/*/__init__.py`: use the package named like the `[project]` name in
 `pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
-under `src/` when that code is a package, and say which you chose in one
-line. If none is found, stop with one line: no package was found, and `SRC`
-names one, for example `src/shop/`.
+under `src/` when that code is a package, and say which you chose in one line.
+If none is found, stop with one line: no package was found, and `SRC` names one,
+for example `src/shop/`.
 
 ## Task
 

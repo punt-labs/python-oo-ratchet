@@ -601,6 +601,31 @@ def test_the_tables_are_read_and_written_where_the_cli_reads_them(name: str) -> 
         assert root_only.lower() not in text.lower(), root_only
 
 
+@pytest.mark.parametrize("name", NAMES)
+def test_configured_roots_are_used_by_leaving_the_source_out(name: str) -> None:
+    """One `SRC` on the command line makes the CLI ignore `roots`."""
+    text = _text(name)
+    assert "the roots and namespace under" not in text
+    assert "declares `roots`, leave `SRC` out of every `oo-ratchet` command" in text
+    assert "Naming one root as `SRC` ignores `roots`" in text
+
+
+@pytest.mark.parametrize("name", ["setup", "goal", "update"])
+def test_the_pyproject_follows_how_the_source_is_passed(name: str) -> None:
+    text = _text(name)
+    assert "With `SRC` left out because of `roots`, it is the file declaring" in text
+    assert "up to the root of the checkout that holds `SRC`" in text
+    assert "(with `roots` under" not in text
+
+
+def test_setup_creates_a_missing_pyproject_inside_the_checkout() -> None:
+    """The lookup stops at a nested checkout's root; a file outside is not read."""
+    text = _text("setup")
+    assert "create it at the repository root" not in text
+    assert "create it at the root of the checkout that holds `SRC`" in text
+    assert "run every command from there" in text
+
+
 def test_improve_resolves_the_source_directory_the_guide_names() -> None:
     fields, body = _split_command(IMPROVE)
     assert "[SRC]" in fields["argument-hint"]

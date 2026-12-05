@@ -10,23 +10,30 @@ allowed-tools: Bash(oo-ratchet layers --suggest:*), Bash(oo-ratchet oo --update:
 Arguments: $ARGUMENTS
 
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
-none, find the package: look for `src/*/__init__.py` and the `[project]` name in
-`pyproject.toml`. Then use the package named like the `[project]` name in
-`pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
-under `src/` when that code is a package, and say which you chose in one
-line. If other code makes the choice
-ambiguous, ask the person which. The person typed this command, so the files below are written
-without asking first, and each decision is reported at the end.
+none and `[tool.oo-ratchet]` in `pyproject.toml` declares `roots`, leave `SRC`
+out of every `oo-ratchet` command below and run it from that file's directory:
+the CLI then scans every configured root. Naming one root as `SRC` ignores
+`roots`. Otherwise, if they name none, find the package: look for
+`src/*/__init__.py` and the `[project]` name in `pyproject.toml`. Then use the
+package named like the `[project]` name in `pyproject.toml` (ignoring case, with
+`-` and `.` as `_`), or the only code under `src/` when that code is a package,
+and say which you chose in one line. If other code makes the choice ambiguous,
+ask the person which. The person typed this command, so the files below are
+written without asking first, and each decision is reported at the end.
 
 ## Task
 
-`PYPROJECT` is the file the CLI reads the ring and goal tables from: the nearest
-`pyproject.toml` in `SRC` or a directory above it, up to the repository root (with
-`roots` under `[tool.oo-ratchet]`, the file that declares them). In a nested
-project that is not the repository root's file.
-If there is none, create it at the repository root.
+`PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
+left out because of `roots`, it is the file declaring them. Otherwise it is the
+nearest `pyproject.toml` in `SRC` or a directory above it, up to the root of the
+checkout that holds `SRC`. In a nested project that is not the repository root's
+file. If there is none, create it at the root of the checkout that holds `SRC`,
+the nearest directory at or above `SRC` with a `.git` entry. The CLI never reads
+a file outside a nested repository or linked worktree for a source inside it.
 
-Work from the repository root. If `PYPROJECT` already has a
+Work from the root of the checkout that holds `SRC`: when that is a nested
+repository, run every command from there, with `SRC` relative to it, so the
+baselines are written in it. If `PYPROJECT` already has a
 `[tool.oo-ratchet.layers]` table or any `[tool.oo-ratchet.goal.` table, keep it:
 say what exists and do only the steps still missing.
 

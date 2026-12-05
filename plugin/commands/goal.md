@@ -10,18 +10,22 @@ allowed-tools: Bash(oo-ratchet goal show:*), Bash(git rev-parse:*), Bash(git dif
 Arguments: $ARGUMENTS
 
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
-no source directory, use the one the repository already names: the roots and
-namespace under `[tool.oo-ratchet]` in `pyproject.toml`, or the directory its
-`Makefile` passes to `oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the package named like the `[project]` name in
+no source directory and `[tool.oo-ratchet]` in `pyproject.toml` declares
+`roots`, leave `SRC` out of every `oo-ratchet` command below and run it from
+that file's directory: the CLI then scans every configured root. Naming one root
+as `SRC` ignores `roots`. Otherwise, if they name none, use the directory its
+`Makefile` passes to `oo-ratchet`. If neither names one, look for
+`src/*/__init__.py`: use the package named like the `[project]` name in
 `pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
-under `src/` when that code is a package, and say which you chose in one
-line. If none is found, stop with one line: no package was found, and `SRC`
-names one, for example `src/shop/`.
+under `src/` when that code is a package, and say which you chose in one line.
+If none is found, stop with one line: no package was found, and `SRC` names one,
+for example `src/shop/`.
 
-`PYPROJECT` is the file the CLI reads the ring and goal tables from: the nearest
-`pyproject.toml` in `SRC` or a directory above it, up to the repository root (with
-`roots` under `[tool.oo-ratchet]`, the file that declares them). In a nested
-project that is not the repository root's file.
+`PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
+left out because of `roots`, it is the file declaring them. Otherwise it is the
+nearest `pyproject.toml` in `SRC` or a directory above it, up to the root of the
+checkout that holds `SRC`. In a nested project that is not the repository root's
+file.
 
 The goal is one table per check in `PYPROJECT`:
 `[tool.oo-ratchet.goal.CHECK]` with a `mode` (`advise` or `enforce`) and an

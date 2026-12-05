@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Self
 
@@ -43,7 +42,3 @@ class Scorer(Scoring):
             return ModuleMetrics(key, source).compute()
         except SyntaxError as exc:
             return {"file": key, "error": str(exc)}
-
-    def to_json(self) -> str:
-        """Return per-file, aggregate, grades, and thresholds as JSON."""
-        return json.dumps(self.report(), indent=2)

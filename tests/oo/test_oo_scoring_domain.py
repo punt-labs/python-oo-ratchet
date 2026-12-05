@@ -53,7 +53,7 @@ class TestCharacterization:
 
     def test_json_report_shape_and_values(self, tmp_path: Path) -> None:
         scorer = Scorer(_fixture(tmp_path), tmp_path)
-        out = json.loads(scorer.to_json())
+        out = json.loads(json.dumps(scorer.report()))
         assert list(out) == JSON_KEYS
         assert [r["file"] for r in out["per_file"]] == [
             "pkg/bad.py",

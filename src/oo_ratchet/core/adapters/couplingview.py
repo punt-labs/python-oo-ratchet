@@ -89,13 +89,14 @@ class CouplingView(GateCli):
         self._baseline = baseline
         return self
 
-    def check(self, verdict: Verdict) -> list[str]:
+    @classmethod
+    def check(cls, verdict: Verdict) -> list[str]:
         """Return the lines of a ``--check`` run."""
         review = verdict.review
         if review is None:
-            return self._plain(verdict)
+            return cls._plain(verdict)
         rows = list(review.rows)
-        lines = [self.HEADER, "-" * 108, *map(self._row, rows)]
+        lines = [cls.HEADER, "-" * 108, *map(cls._row, rows)]
         if not rows:
             lines.append("  (all metrics unchanged)")
         if review.has_regression:
@@ -142,10 +143,11 @@ class CouplingView(GateCli):
             f"  files scored: {len(verdict.written)}",
         ]
 
-    def bless(self, verdict: Verdict, reason: str) -> list[str]:
+    @classmethod
+    def bless(cls, verdict: Verdict, reason: str) -> list[str]:
         """Return the lines of a ``--rebaseline-files`` run."""
-        if self._early(verdict):
-            return [self._fail(f, update=False) for f in verdict.failures]
+        if cls._early(verdict):
+            return [cls._fail(f, update=False) for f in verdict.failures]
         accepted = verdict.written
         lines = [f"\nBaseline blessed for {len(accepted)} file(s) (reason: {reason}):"]
         lines.append("  files:" if accepted else "  (none)")
@@ -157,18 +159,21 @@ class CouplingView(GateCli):
             lines += [f"    {why}" for why in failure.subjects]
         return lines
 
-    def _plain(self, verdict: Verdict) -> list[str]:
+    @classmethod
+    def _plain(cls, verdict: Verdict) -> list[str]:
         if not verdict.passed:
-            return [self._fail(f, update=False) for f in verdict.failures]
-        return [self.BOOTSTRAPS.get(verdict.note, verdict.note)]
+            return [cls._fail(f, update=False) for f in verdict.failures]
+        return [cls.BOOTSTRAPS.get(verdict.note, verdict.note)]
 
-    def _early(self, verdict: Verdict) -> bool:
-        return any(f.kind not in self.REPORTED for f in verdict.failures)
+    @classmethod
+    def _early(cls, verdict: Verdict) -> bool:
+        return any(f.kind not in cls.REPORTED for f in verdict.failures)
 
-    def _fail(self, failure: Failure, *, update: bool) -> str:
+    @classmethod
+    def _fail(cls, failure: Failure, *, update: bool) -> str:
         if update and failure.kind == "base-stale":
-            return f"FAIL: {self.UPDATE_STALE}"
-        what = self.FAILS.get(failure.kind, failure.kind)
+            return f"FAIL: {cls.UPDATE_STALE}"
+        what = cls.FAILS.get(failure.kind, failure.kind)
         return "FAIL: " + what.format(*failure.subjects)
 
     @staticmethod

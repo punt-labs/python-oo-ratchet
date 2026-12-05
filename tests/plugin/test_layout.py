@@ -253,6 +253,8 @@ def test_the_dev_twin_is_the_command_marked_as_dev(name: str) -> None:
     assert "run `oo-ratchet doctor`" in rule
     assert "read its `install` line" in rule
     assert "editable install of" in rule
+    assert "the oo-ratchet checkout that supplies this plugin" in rule
+    assert "not necessarily the checkout that holds `SRC`" in rule
     assert "uv tool install --editable ." in rule
     assert "a release prints the same guide" in rule
     assert dev_fields["description"] == f"[dev] {fields['description']}"

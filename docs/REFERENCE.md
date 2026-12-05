@@ -437,7 +437,8 @@ to the baseline gates; design retains its advisory `--base-ref REF`.
 
 A gate judges and records only its own repository. `oo`, `coupling` and
 `suppressions` take the repository of the working directory (the working
-directory itself when it is in none); `layers` takes the repository that holds
+directory itself when it is in none: everything below it is then inside,
+checkouts included); `layers` takes the repository that holds
 its source. `--check`, `--update`, `--reconcile`, `--rebaseline`,
 `--rebaseline-files`, `--relax` and `--audit-completeness` stop with exit 2,
 before anything is judged or written, and name each path that is outside:

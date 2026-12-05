@@ -301,6 +301,7 @@ class TestRepair:
 
 _LAYOUTS = ("repository", "submodule", "worktree")
 _NESTED = "src/pkg/sub"
+_NOTE = "is a repository of its own"
 
 
 class Nested:
@@ -412,6 +413,20 @@ class TestNestedRepository:
         monkeypatch.chdir(space.repo.root)
         assert space.state() == before
 
+    @pytest.mark.parametrize("gate", _EVERY)
+    def test_the_refusal_says_it_is_nested(self, space: Workspace, gate: str) -> None:
+        nested = Nested(space, "repository")
+        source = Path(nested.module).parent.as_posix()
+        assert _NOTE in space.run(gate, source, "--update").err
+
+    @pytest.mark.parametrize("gate", _EVERY)
+    def test_a_plain_outside_refusal_does_not(
+        self, space: Workspace, gate: str
+    ) -> None:
+        ran = space.run(gate, str(space.outside), "--update")
+        assert ran.code == 2, ran
+        assert _NOTE not in ran.err, ran
+
     def test_an_empty_git_directory_is_no_repository(self, space: Workspace) -> None:
         (space.repo.root / "src/pkg/.git").mkdir()
         assert space.run("oo", "src/pkg", "--update").code == 0
@@ -482,3 +497,40 @@ class TestAbsentName:
         named = "pkg/own.py,../elsewhere/pkg/gone.py"
         argv = (gate, "pkg", "--rebaseline-files", named, "--reason", "r")
         space.refused(argv, "../elsewhere/pkg/gone.py")
+
+
+@pytest.fixture
+def bare(space: Workspace, monkeypatch: pytest.MonkeyPatch) -> Workspace:
+    """Return the workspace seen from the directory above ``A``, in no repository."""
+    above = space.repo.root.parent
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(above.parent))
+    monkeypatch.chdir(above)
+    return space
+
+
+class TestNoRepository:
+    """In no repository the working directory bounds the run, checkouts included."""
+
+    @pytest.mark.parametrize("gate", _EVERY)
+    def test_source_in_a_checkout_below(self, bare: Workspace, gate: str) -> None:
+        ran = bare.run(gate, "A/src/pkg", "--update")
+        assert ran.code == 0, ran
+
+    @pytest.mark.parametrize("gate", _METRIC)
+    def test_named_file_in_a_checkout_below(self, bare: Workspace, gate: str) -> None:
+        named = "A/src/pkg/own.py"
+        argv = (gate, "A/src/pkg", "--rebaseline-files", named, "--reason", "r")
+        ran = bare.run(*argv)
+        assert ran.code == 0, ran
+
+    @pytest.mark.parametrize("gate", _EVERY)
+    def test_source_above_is_still_refused(
+        self, bare: Workspace, gate: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        inner = bare.outside.parent / "w"
+        inner.mkdir()
+        monkeypatch.chdir(inner)
+        ran = bare.run(gate, "../pkg", "--update")
+        assert ran.code == 2, ran
+        assert "outside the repository" in ran.err, ran
+        assert _NOTE not in ran.err, ran

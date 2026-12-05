@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from itertools import filterfalse
 from pathlib import Path
 from typing import Self
 
@@ -25,14 +26,17 @@ class Containment:
 
     A baseline row is keyed by a repository-relative path and compared through
     git, so a file elsewhere would be recorded under a key no check ever
-    judges. Outside a repository the project directory stands in for one.
+    judges. Outside a repository the project directory stands in for one; it
+    holds everything below it, checkouts included, since no git judges it.
     """
 
     _root: Path
+    _repository: bool
 
-    def __new__(cls, root: Path) -> Self:
+    def __new__(cls, root: Path, *, repository: bool) -> Self:
         self = super().__new__(cls)
         self._root = root
+        self._repository = repository
         return self
 
     @classmethod
@@ -46,16 +50,9 @@ class Containment:
         if bound is None:
             return
         try:
-            found = bound._outside(src, named)
+            bound._refuse(src, named)
         except PresenceError as exc:
             raise IncompleteScanError(str(exc)) from exc
-        if found:
-            msg = (
-                f"outside the repository at {bound._root}: {', '.join(found)} "
-                "(nothing written; a nested repository, submodule or linked "
-                "worktree is a repository of its own)"
-            )
-            raise OutsideRepositoryError(msg)
 
     @classmethod
     def _around(cls, gate: str, src: Source) -> Self | None:
@@ -66,44 +63,72 @@ class Containment:
         other gates keep theirs in the working directory's repository.
         """
         if gate != "layers":
-            return cls(GitRepo.stateless(Path.cwd()).root or Path.cwd())
+            found = GitRepo.stateless(Path.cwd()).root
+            return cls(found or Path.cwd(), repository=found is not None)
         start = SourceSelection(src).start_dir or Path.cwd()
         root = GitRepo.stateless(start).root
-        return None if root is None else cls(root)
+        return None if root is None else cls(root, repository=True)
 
-    def _outside(self, src: Source, named: Iterable[str]) -> list[str]:
-        """Return the paths outside: the source's, then each named file.
+    def _refuse(self, src: Source, named: Iterable[str]) -> None:
+        """Raise for the paths outside, saying so when one is a nested one."""
+        found = dict(self._outside(src, named))
+        if not found:
+            return
+        nested = any(self._nested(p) for judged in found.values() for p in judged)
+        note = (
+            "; a nested repository, submodule or linked worktree is a "
+            "repository of its own"
+        )
+        msg = (
+            f"outside the repository at {self._root}: {', '.join(found)} "
+            f"(nothing written{note if nested else ''})"
+        )
+        raise OutsideRepositoryError(msg)
+
+    def _outside(
+        self, src: Source, named: Iterable[str]
+    ) -> Iterator[tuple[str, tuple[Path, ...]]]:
+        """Yield each path outside, as typed, with the readings that refused it.
 
         The source's portions are judged first; only a source that is inside is
         listed, so that a module linked out of it is found.
         """
         selection = SourceSelection(src)
-        found = [str(p) for p in selection.roots if not self._holds(p)]
-        if not found:
-            found = [str(p) for p in selection.files() if not self._holds(p)]
-        return found + [n for n in named if not self._names_inside(n)]
+        portions = list(filterfalse(self._holds, selection.roots))
+        for path in portions or filterfalse(self._holds, selection.files()):
+            yield str(path), (path,)
+        for name in named:
+            judged, inside = self._name(name)
+            if not inside:
+                yield name, judged
 
-    def _names_inside(self, name: str) -> bool:
-        """Return whether a typed file name means a file inside.
+    def _name(self, name: str) -> tuple[tuple[Path, ...], bool]:
+        """Return the readings that decide a typed file name, and its verdict.
 
         A relative name is read from the repository root or the working
         directory, as the gates look it up. A reading that is on disk wins
         over one that is not; with none on disk, every reading must be inside.
         """
         readings = (self._root / name, Path.cwd() / name)
-        present = [p for p in readings if Presence(p).exists()]
+        present = tuple(p for p in readings if Presence(p).exists())
         if present:
-            return any(map(self._holds, present))
-        return all(map(self._holds, readings))
+            return present, any(map(self._holds, present))
+        return readings, all(map(self._holds, readings))
 
     def _holds(self, path: Path) -> bool:
         """Return whether ``path`` belongs to this repository and no other."""
         Presence(path).exists()  # a link loop or a closed directory stops here
+        below = path.resolve().is_relative_to(self._root.resolve())
+        return below and not self._nested(path)
+
+    def _nested(self, path: Path) -> bool:
+        """Return whether ``path`` is in a repository inside this one."""
         resolved, root = path.resolve(), self._root.resolve()
-        if not resolved.is_relative_to(root):
+        if not (self._repository and resolved.is_relative_to(root)):
             return False
-        below = (d for d in (resolved, *resolved.parents) if d.is_relative_to(root))
-        return not any(self._another(d, root) for d in below if d != root)
+        chain = (resolved, *resolved.parents)
+        below = (d for d in chain if d != root and d.is_relative_to(root))
+        return any(self._another(d, root) for d in below)
 
     @staticmethod
     def _another(directory: Path, root: Path) -> bool:

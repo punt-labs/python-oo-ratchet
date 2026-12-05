@@ -35,7 +35,8 @@ GIT_READ = ("Bash(git rev-parse:*)", "Bash(git status:*)", "Bash(git diff:*)")
 GATES_CHECKED = ("oo", "coupling", "suppressions", "layers")
 
 # The exact `allowed-tools` of each command. A command may run only the
-# oo-ratchet verbs it needs, and only `update` and `setup` may write a baseline.
+# oo-ratchet verbs it needs, and only `update`, `setup` and `improve` may write a
+# baseline.
 EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
     "advise": (
         "Bash(oo-ratchet goal propose:*)",
@@ -63,6 +64,7 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
     ),
     "improve": (
         "Bash(oo-ratchet goal:*)",
+        *(f"Bash(oo-ratchet {gate} --update:*)" for gate in GATES_CHECKED),
         "Bash(git rev-parse:*)",
         "Bash(git status:*)",
         "Bash(git diff:*)",
@@ -106,7 +108,7 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
         "Read",
     ),
 }
-WRITERS = {"setup", "update"}
+WRITERS = {"improve", "setup", "update"}
 
 
 def _manifest() -> dict[str, Any]:
@@ -365,7 +367,7 @@ def test_allowed_tools_cannot_reach_push_or_remote(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", NAMES)
-def test_only_setup_and_update_may_write_a_baseline(name: str) -> None:
+def test_only_the_writing_commands_may_write_a_baseline(name: str) -> None:
     fields, _ = _split_command(COMMANDS / f"{name}.md")
     writes = [t for t in _tools(fields) if "--update" in t]
     assert bool(writes) == (name in WRITERS), name
@@ -870,6 +872,26 @@ def _assert_clean_tree_text(section: str) -> None:
 def _assert_clean_tree_rule(guide: str) -> None:
     _assert_clean_tree_placement(guide)
     _assert_clean_tree_text(_clean_tree_section(guide))
+
+
+def test_each_round_records_the_new_scores_before_the_checks() -> None:
+    """`oo --check` fails a touched file whose stored scores are out of date."""
+    each_round = _flat(_round(GUIDE.read_text(encoding="utf-8")))
+    checks = each_round.index("run the repository's own checks")
+    for command in (
+        "oo-ratchet oo --update --base-ref START SOURCE_DIR",
+        "oo-ratchet coupling --update --base-ref START SOURCE_DIR",
+        "oo-ratchet suppressions --update SOURCE_DIR",
+        "oo-ratchet layers --update SOURCE_DIR",
+    ):
+        assert 0 <= each_round.find(command) < checks, command
+    assert "does not start one" in each_round
+
+
+def test_the_rules_allow_only_the_audited_update_to_write_a_baseline() -> None:
+    guide = _flat(GUIDE.read_text(encoding="utf-8"))
+    assert "Never edit a baseline or audit file by hand" in guide
+    assert "--rebaseline" in guide and "--relax" in guide
 
 
 def test_guide_checks_for_a_clean_tree_before_anything_else() -> None:

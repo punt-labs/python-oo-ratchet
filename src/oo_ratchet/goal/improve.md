@@ -35,7 +35,18 @@ EACH ROUND
    It prints where the code stands and the next fixes in order. Take the
    first one. Either way, say in one line which of the two chose the cause.
 2. Make the change its advice describes, and only that change.
-3. Run the repository's own checks, then run oo-ratchet goal show again.
+3. Record the new scores. For each of these files that exists in
+   .punt-labs/oo-ratchet/, run its command:
+     oo-baseline.json: oo-ratchet oo --update --base-ref START SOURCE_DIR
+     coupling-baseline.json:
+       oo-ratchet coupling --update --base-ref START SOURCE_DIR
+     suppression-baseline.json: oo-ratchet suppressions --update SOURCE_DIR
+     layers-baseline.json: oo-ratchet layers --update SOURCE_DIR
+   An update records what improved and refuses what got worse; it never
+   loosens. Skip a gate with no file: this session does not start one. A
+   refusal (exit 1) counts as a failed check.
+   Then run the repository's own checks, then run oo-ratchet goal show
+   again.
 4. Decide whether to keep the change. Keep it only if all of these hold:
    - the cause you selected is cleared, or the change is a trade (it removed a
      higher-level gap and added lower-level gaps);
@@ -46,22 +57,25 @@ EACH ROUND
      cap the goal command reports (5 unless the repository sets another
      number);
    - the repository's own checks pass.
-   Otherwise revert it.
-5. If you keep it, commit it. Say in the message which cause you fixed and,
-   if the change traded one problem for others, what it traded.
+   Otherwise revert it, with the baseline and audit files step 3 rewrote.
+5. If you keep it, commit it, with the baseline and audit files step 3
+   rewrote. Say in the message which cause you fixed and, if the change
+   traded one problem for others, what it traded.
    If you do not keep it, revert it and try another way. If the same cause
    fails three tries, stop and ask a person.
 6. Start the next round.
 
 RULES
 - Work from the large structure to the details.
-- Never edit the [tool.oo-ratchet.goal] tables, a baseline file, or an audit
-  file to reach the target.
+- Never edit the [tool.oo-ratchet.goal] tables to reach the target.
+- Never edit a baseline or audit file by hand, and never use --relax,
+  --rebaseline or --rebaseline-files. Only the updates of step 3 write them.
 - Never add a suppression comment to hide a finding.
 - Never open a pull request during the session.
 - The advisor only plans. If a step of its plan would break a rule above (an
-  edit to a goal table, a baseline or an audit file, or a suppression comment),
-  skip that step and use the next fix the ranking lists.
+  edit to a goal table, a hand edit or loosening of a baseline or audit file,
+  or a suppression comment), skip that step and use the next fix the ranking
+  lists.
 
 STOP AND ASK A PERSON WHEN
 - the same cause has failed three times,

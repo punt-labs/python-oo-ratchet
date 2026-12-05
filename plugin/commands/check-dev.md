@@ -32,11 +32,14 @@ that each later command still matches its pre-approval.
 
 ## Task
 
-CI compares your branch with the commit where it left `main`, not with the tip
-of `main`, so find that commit first. Run `git merge-base origin/main HEAD` and
-keep the SHA it prints. If it fails because `origin/main` is missing, run `git fetch origin main`
-(the person approves it when prompted) and try once more; if it still
-fails, quote the message and stop.
+CI compares your branch with the commit where it left the pull request's base
+branch, not with the tip of that branch, so find that commit first. Run
+`gh pr view --json baseRefName --jq .baseRefName` to learn the base branch; if
+that fails or no pull request exists, use `main` and say so in one line. Then
+run `git merge-base origin/BASE HEAD`, with `BASE` the branch found, and keep
+the SHA it prints. If it fails because `origin/BASE` is missing, run
+`git fetch origin BASE` (the person approves it when prompted) and try once
+more; if it still fails, quote the message and stop.
 
 Find the branch with `git rev-parse --abbrev-ref HEAD`. On a `release/*` or
 `post-release/*` branch CI passes `--allow-no-improvement` to the OO gate, so a

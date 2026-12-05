@@ -444,12 +444,20 @@ before anything is judged or written, and name each path that is outside:
 
 - a source directory, file or namespace portion;
 - a module inside the source that is a symbolic link to a file outside;
+- anything in a repository nested inside this one (another repository, a
+  submodule, a linked worktree), whether named itself or found in the source:
+  git reports none of its changes here. Run the gate from inside it instead;
 - a file named by `--relax` or `--rebaseline-files`. One such name refuses the
-  whole command, including the other files it lists.
+  whole command, including the other files it lists. A relative name is read
+  from the repository root and the working directory: a reading that is on
+  disk decides, and a name on disk under neither must be inside under both.
 
-Paths are judged after symbolic links are followed. `..` spellings, a
-subdirectory of the repository, links that stay inside it and a linked
-worktree (judged as its own repository) work as usual. The views (the default
+Paths are judged after symbolic links are followed; a path the file system
+will not answer for (a permission error, a link loop) stops the run as an
+incomplete scan, exit 2. `..` spellings, a subdirectory of the repository,
+links that stay inside it, and runs from inside a submodule, a nested
+repository or a linked worktree (each judged as its own repository) work as
+usual. The views (the default
 table, `--threshold`, `--json`, `--log`, `--suggest`) write nothing and accept
 any path.
 

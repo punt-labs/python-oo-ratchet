@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import os
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import NamedTuple, Self
 
@@ -296,3 +297,188 @@ class TestRepair:
         ran = space.run(gate, "src/pkg", "--update", "--base-ref", "HEAD")
         assert ran.code == 0, ran
         assert "linked" not in baseline.read_text()
+
+
+_LAYOUTS = ("repository", "submodule", "worktree")
+_NESTED = "src/pkg/sub"
+
+
+class Nested:
+    """A repository of its own at ``src/pkg/sub`` inside repository ``A``."""
+
+    _space: Workspace
+
+    def __new__(cls, space: Workspace, layout: str) -> Self:
+        self = super().__new__(cls)
+        self._space = space
+        space.seed()
+        if layout == "repository":
+            self._plain()
+        elif layout == "submodule":
+            self._submodule()
+        else:
+            space.repo.run_git("worktree", "add", "-q", _NESTED)
+        return self
+
+    @property
+    def root(self) -> Path:
+        """Return the nested repository's root."""
+        return self._space.repo.root / _NESTED
+
+    @property
+    def module(self) -> str:
+        """Return a module of the nested repository, as typed from ``A``."""
+        found = sorted(self.root.rglob("own.py"))[0]
+        return found.relative_to(self._space.repo.root).as_posix()
+
+    def commit(self) -> None:
+        """Commit everything in the nested repository."""
+        git = ("-C", _NESTED, "-c", "user.name=N", "-c", "user.email=n@test.local")
+        self._space.repo.run_git(*git, "add", "-A")
+        self._space.repo.run_git(
+            *git, "-c", "commit.gpgsign=false", "commit", "-qm", "s"
+        )
+
+    def _plain(self) -> None:
+        self.root.mkdir(parents=True)
+        self._package(GitSandbox(self.root))
+
+    def _submodule(self) -> None:
+        origin = self._space.repo.root.parent / "origin"
+        origin.mkdir()
+        sandbox = GitSandbox(origin)
+        self._package(sandbox)
+        self._space.repo.add_submodule(sandbox, _NESTED)
+
+    @staticmethod
+    def _package(sandbox: GitSandbox) -> None:
+        sandbox.write("__init__.py", _INIT)
+        sandbox.write("own.py", _MODULE)
+        sandbox.commit("nested")
+
+
+class TestNestedRepository:
+    """A repository inside the repository is not part of it."""
+
+    @pytest.mark.parametrize(
+        "action", [("--update",), ("--rebaseline", "--reason", "r")]
+    )
+    @pytest.mark.parametrize("gate", _EVERY)
+    @pytest.mark.parametrize("layout", _LAYOUTS)
+    def test_source_inside_it_refuses(
+        self, space: Workspace, layout: str, gate: str, action: tuple[str, ...]
+    ) -> None:
+        nested = Nested(space, layout)
+        source = Path(nested.module).parent.as_posix()
+        space.refused((gate, source, *action), source)
+
+    @pytest.mark.parametrize("gate", _EVERY)
+    @pytest.mark.parametrize("layout", _LAYOUTS)
+    def test_source_holding_it_refuses(
+        self, space: Workspace, layout: str, gate: str
+    ) -> None:
+        nested = Nested(space, layout)
+        space.refused((gate, "src/pkg", "--update"), nested.module)
+
+    @pytest.mark.parametrize("gate", _EVERY)
+    @pytest.mark.parametrize("layout", _LAYOUTS)
+    def test_named_file_inside_it_refuses(
+        self, space: Workspace, layout: str, gate: str
+    ) -> None:
+        nested = Nested(space, layout)
+        (space.repo.root / "other").mkdir()
+        space.repo.write("other/__init__.py", _INIT)
+        argv = (gate, "other", "--relax", nested.module, "--justify", "r")
+        space.refused(argv, nested.module)
+
+    @pytest.mark.parametrize("gate", _EVERY)
+    @pytest.mark.parametrize("layout", _LAYOUTS)
+    def test_runs_from_inside_it(
+        self,
+        space: Workspace,
+        layout: str,
+        gate: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        nested = Nested(space, layout)
+        before = space.state()
+        monkeypatch.chdir(nested.root)
+        source = "src/pkg" if layout == "worktree" else "."
+        ran = space.run(gate, source, "--rebaseline", "--reason", "r")
+        assert ran.code == 0, ran
+        nested.commit()
+        ran = space.run(gate, source, "--check", "--base-ref", "HEAD")
+        assert ran.code == 0, ran
+        monkeypatch.chdir(space.repo.root)
+        assert space.state() == before
+
+    def test_an_empty_git_directory_is_no_repository(self, space: Workspace) -> None:
+        (space.repo.root / "src/pkg/.git").mkdir()
+        assert space.run("oo", "src/pkg", "--update").code == 0
+
+
+@pytest.fixture
+def locked(space: Workspace) -> Iterator[Path]:
+    """Yield an outside file under a directory that cannot be searched."""
+    directory = space.outside.parent / "locked"
+    directory.mkdir()
+    (directory / "x.py").write_text(_MODULE)
+    directory.chmod(0)
+    yield directory / "x.py"
+    directory.chmod(0o755)
+
+
+class TestUnanswerablePaths:
+    """A path the file system will not answer for stops the run by name."""
+
+    @pytest.mark.skipif(os.geteuid() == 0, reason="root can search any directory")
+    @pytest.mark.parametrize("gate", _EVERY)
+    def test_unstatable_named_file_from_a_subdirectory(
+        self,
+        space: Workspace,
+        locked: Path,
+        gate: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        space.seed()
+        (space.repo.root / "src/links").mkdir()
+        (space.repo.root / "src/links/x.py").symlink_to(locked)
+        monkeypatch.chdir(space.repo.root / "src")
+        self._stops(space, (gate, "pkg", "--relax", "links/x.py", "--justify", "r"))
+        if gate in _METRIC:
+            named = "pkg/own.py,links/x.py"
+            argv = (gate, "pkg", "--rebaseline-files", named, "--reason", "r")
+            self._stops(space, argv)
+
+    @pytest.mark.parametrize("gate", _EVERY)
+    def test_named_file_that_is_a_link_loop(self, space: Workspace, gate: str) -> None:
+        space.seed()
+        (space.repo.root / "loop").symlink_to("loop")
+        self._stops(space, (gate, "src/pkg", "--relax", "loop", "--justify", "r"))
+
+    @pytest.mark.parametrize("gate", (*_EVERY, "layers"))
+    def test_source_that_is_a_link_loop(self, space: Workspace, gate: str) -> None:
+        (space.repo.root / "src/loop").symlink_to("loop")
+        self._stops(space, (gate, "src/loop", "--update"))
+
+    @staticmethod
+    def _stops(space: Workspace, argv: tuple[str, ...]) -> None:
+        before = space.state()
+        ran = space.run(*argv)
+        assert ran.code == 2, ran
+        assert "incomplete scan: cannot tell whether" in ran.err, ran
+        assert space.state() == before
+
+
+class TestAbsentName:
+    """A name not on disk is inside only if every reading of it is."""
+
+    @pytest.mark.parametrize("gate", _METRIC)
+    def test_outside_under_one_reading_refuses(
+        self, space: Workspace, gate: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        space.seed()
+        monkeypatch.chdir(space.repo.root / "src")
+        named = "pkg/own.py,../elsewhere/pkg/gone.py"
+        argv = (gate, "pkg", "--rebaseline-files", named, "--reason", "r")
+        space.refused(argv, "../elsewhere/pkg/gone.py")

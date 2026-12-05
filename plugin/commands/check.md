@@ -67,7 +67,7 @@ and say that `/oo-ratchet:setup` writes the table.
 
 A gate compared nothing only when its output says `first-adoption bootstrap pass`:
 report it as not checked, not as a pass. A baseline missing at `SHA` does not by
-itself excuse a gate:
+itself excuse a gate (the CLI looks at `origin/main` here whatever `BASE` is):
 
 - `oo` and `coupling` bootstrap only when neither `SHA` nor the tip of
   `origin/main` has their baseline, even if the branch commits one. When only

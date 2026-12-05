@@ -884,6 +884,22 @@ def test_each_round_records_the_new_scores_before_the_checks() -> None:
     ):
         assert 0 <= each_round.find(command) < checks, command
     assert "does not start one" in each_round
+    for legacy in (
+        ".oo-baseline.json",
+        ".oo-coupling-baseline.json",
+        ".suppression-baseline.json",
+        ".oo-layers-baseline.json",
+    ):
+        assert legacy in each_round, legacy
+
+
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_check_says_the_bootstrap_rule_reads_main_whatever_the_base(
+    suffix: str,
+) -> None:
+    _, body = _split_command(COMMANDS / f"check{suffix}.md")
+    flat = " ".join(body.split())
+    assert "the CLI looks at `origin/main` here whatever `BASE` is" in flat
 
 
 def test_the_rules_allow_only_the_audited_update_to_write_a_baseline() -> None:

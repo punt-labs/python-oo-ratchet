@@ -108,7 +108,8 @@ function pr_loop(unit):
     further commits, each passing make lint type test
     make update-branch when scores moved; commit the baseline and audit files
         with the source
-    make check-branch before the PR
+    make check-branch before the PR; when the machine is loaded, make
+        check-gates and the tests the change touches, and CI runs the suite
 
     # B. LOCAL REVIEW — until a round leaves nothing to fix
     local_review(full diff)

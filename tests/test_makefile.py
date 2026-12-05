@@ -36,6 +36,18 @@ def test_check_branch_runs_every_gate_against_the_merge_base() -> None:
     assert f'TMPDIR="{_TMP}" nice ' in run.stdout
 
 
+def test_check_gates_runs_everything_but_the_suite() -> None:
+    """On a loaded machine CI runs the suite; the rest is checked here."""
+    run = _dry("check-gates", f"BASE={_BASE}")
+    assert run.returncode == 0, run.stderr
+    assert "uv run ruff check" in run.stdout
+    assert "uv run pyright" in run.stdout
+    line = f"oo src/oo_ratchet/ --check --base-ref {_BASE} --require-base"
+    assert line in run.stdout
+    assert f"goal show src/oo_ratchet/ --base-ref {_BASE}" in run.stdout
+    assert "uv run pytest" not in run.stdout
+
+
 def test_check_branch_warns_when_the_goal_loosened() -> None:
     run = _dry("check-branch", f"BASE={_BASE}")
     assert f"goal show src/oo_ratchet/ --base-ref {_BASE}" in run.stdout

@@ -25,6 +25,9 @@ need = $(if $($(1)),,$(error $(1) is required))
 BRANCH ?= $(shell git rev-parse --abbrev-ref HEAD)
 # CI waives the OO gate's must-improve rule on these branches only.
 WAIVER = $(if $(filter release/% post-release/%,$(BRANCH)), --allow-no-improvement)
+# The gates compared with the merge base, as CI compares a pull request.
+GATE_FLAGS = OO_BASE="--base-ref $(BASE) --require-base$(WAIVER)" COUPLING_BASE="--base-ref $(BASE) --require-base" SUPPRESSION_BASE="--base-ref $(BASE) --require-base" LAYERS_BASE="--base-ref $(BASE) --require-base" DESIGN_BASE="--base-ref $(BASE)" GOAL_BASE="--base-ref $(BASE)"
+GATES := check-oo check-coupling check-suppressions check-layers check-design check-goal
 SIBLINGS := claude-plugins public-website .github
 define pull-sibling
 test "$$(git -C ../$(1) branch --show-current)" = main
@@ -32,7 +35,7 @@ git -C ../$(1) pull --ff-only origin main
 
 endef
 
-.PHONY: fetch-main check-branch update-branch review wait-quiet pr-wait release-clone release-dry release release-resume
+.PHONY: fetch-main check-branch check-gates update-branch review wait-quiet pr-wait release-clone release-dry release release-resume
 
 fetch-main:
 	git fetch -q origin main
@@ -40,7 +43,12 @@ fetch-main:
 check-branch: fetch-main ## every gate as CI runs a pull request, against the merge base, niced
 	$(call need,BASE)
 	mkdir -p "$(GATE_TMP)"
-	TMPDIR="$(GATE_TMP)" nice $(MAKE) check OO_BASE="--base-ref $(BASE) --require-base$(WAIVER)" COUPLING_BASE="--base-ref $(BASE) --require-base" SUPPRESSION_BASE="--base-ref $(BASE) --require-base" LAYERS_BASE="--base-ref $(BASE) --require-base" DESIGN_BASE="--base-ref $(BASE)" GOAL_BASE="--base-ref $(BASE)"
+	TMPDIR="$(GATE_TMP)" nice $(MAKE) check $(GATE_FLAGS)
+
+check-gates: fetch-main ## lint, types and every gate against the merge base; no test suite
+	$(call need,BASE)
+	mkdir -p "$(GATE_TMP)"
+	TMPDIR="$(GATE_TMP)" nice $(MAKE) lint type $(GATES) $(GATE_FLAGS)
 
 update-branch: fetch-main ## rewrite the OO and coupling baselines against the merge base
 	$(call need,BASE)

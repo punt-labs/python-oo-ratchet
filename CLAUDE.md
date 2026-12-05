@@ -156,6 +156,7 @@ workspace's own permission rules refuse `make -C` in a session rooted there).
 
 ```bash
 make check-branch              # every gate as CI runs a PR, against the merge base, niced
+make check-gates               # lint, types and the gates; no test suite
 make update-branch             # rewrite the OO and coupling baselines against the merge base
 make review                    # qodo review against the merge base
 make wait-quiet                # wait until the load lets the suite fit a release

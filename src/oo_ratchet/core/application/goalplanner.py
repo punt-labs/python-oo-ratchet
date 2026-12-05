@@ -1,4 +1,4 @@
-"""What to fix next: causes of the unmet target, ranked, each with its advice."""
+"""What to fix next: causes of the target's gaps, ranked, each with its advice."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class Planner(Protocol):
     """Turns where the targets stand into the fixes to try, best first."""
 
     def steps(self, standings: Standings) -> tuple[Step, ...]:
-        """Return a step for every cause of an unmet target, best first."""
+        """Return a step for every cause to work now, best first."""
         ...
 
 

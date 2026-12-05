@@ -121,6 +121,14 @@ def test_unreadable_settings_turn_capture_off_and_say_so(
     assert "capture is off" in log.read_text("utf-8")
 
 
+def test_settings_nested_too_deep_to_parse_turn_capture_off(tmp_path: Path) -> None:
+    deep = "x = " + "[" * 100_000 + "]" * 100_000 + "\n"
+    (tmp_path / "pyproject.toml").write_text(deep, encoding="utf-8")
+    (tmp_path / ".git").mkdir()
+
+    assert TelemetrySettings(tmp_path).config() == TelemetryConfig(enabled=False)
+
+
 @pytest.fixture
 def untraversable_pyproject(repo: GitSandbox, tmp_path: Path) -> Iterator[None]:
     """Symlink the repository's ``pyproject.toml`` into a ``chmod 000`` directory."""

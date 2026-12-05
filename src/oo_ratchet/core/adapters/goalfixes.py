@@ -31,9 +31,11 @@ RULES = (
     "Keep the change only if cause number 1 is cleared (or it is a trade), the "
     "highest level whose count changed went down, the new gaps it added at "
     "lower levels, counted in every case, are no more than the trade cap "
-    "({cap} here), and the repository's checks pass. When a check ends below "
-    "its allowance, lower its allow in pyproject.toml to the new count in the "
-    "same commit; never raise one. If it traded, say so in "
+    "({cap} here), no check that was within its allow is over it, and the "
+    "repository's checks pass. When a check ends below "
+    "its allowance, counted over every source the repository's gates scan, "
+    "lower its allow in pyproject.toml to that count in the same commit; "
+    "never raise one. If it traded, say so in "
     "the commit message. Do not open a pull request. If the same fix fails "
     "three times, stop and ask a person. Also stop and ask if the only fix "
     "makes a higher-priority count worse."
@@ -92,7 +94,7 @@ class FixRequest:
 
 
 class FixList:
-    """The ranked fixes of an unmet goal, as the numbered list of the prompt."""
+    """The ranked fixes, owed or allowed, as the numbered list of the prompt."""
 
     _steps: tuple[Step, ...]
     _shown: int | None

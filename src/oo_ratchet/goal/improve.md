@@ -63,11 +63,15 @@ EACH ROUND
      case, whether or not the cause cleared: they must not exceed the trade
      cap the goal command reports (5 unless the repository sets another
      number);
+   - no check that was within its allow before the change is over it now;
    - the repository's own checks pass.
    Otherwise revert it, with the baseline and audit files step 3 rewrote.
 5. If you keep it, lower the allowance: for each check whose gap count is now
    below the allow of its [tool.oo-ratchet.goal] table, set allow to that count
-   in pyproject.toml. Never raise one. Then commit the change, with
+   in pyproject.toml. Never raise one. The counts must cover every source the
+   repository's gates scan (the configured roots, or what its Makefile or CI
+   passes). If SOURCE_DIR is narrower than that, lower nothing: the counts are
+   partial. Then commit the change, with
    pyproject.toml and the baseline and audit files step 3 rewrote. Say in
    the message which cause you fixed and, if the change traded one problem
    for others, what it traded.

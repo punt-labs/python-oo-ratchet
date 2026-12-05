@@ -578,12 +578,13 @@ Work on number 1. When it is done, run the repository's checks and run this
 command again. Work from the large structure down to the details. Keep the
 change only if cause number 1 is cleared (or it is a trade), the highest level
 whose count changed went down, the new gaps it added at lower levels, counted
-in every case, are no more than the trade cap (5 here), and the repository's
-checks pass. When a check ends below its allowance, lower its allow in
-pyproject.toml to the new count in the same commit; never raise one. If it
-traded, say so in the commit message. Do not open a pull request. If the same fix fails
-three times, stop and ask a person. Also stop and ask if the only fix makes a
-higher-priority count worse.
+in every case, are no more than the trade cap (5 here), no check that was
+within its allow is over it, and the repository's checks pass. When a check ends
+below its allowance, counted over every source the repository's gates scan,
+lower its allow in pyproject.toml to that count in the same commit; never raise
+one. If it traded, say so in the commit message. Do not open a pull request. If
+the same fix fails three times, stop and ask a person. Also stop and ask if the
+only fix makes a higher-priority count worse.
 ```
 
 The trade cap in the text is the configured `trade-cap`, not a literal 5. When
@@ -720,11 +721,15 @@ EACH ROUND
      case, whether or not the cause cleared: they must not exceed the trade
      cap the goal command reports (5 unless the repository sets another
      number);
+   - no check that was within its allow before the change is over it now;
    - the repository's own checks pass.
    Otherwise revert it, with the baseline and audit files step 3 rewrote.
 5. If you keep it, lower the allowance: for each check whose gap count is now
    below the allow of its [tool.oo-ratchet.goal] table, set allow to that count
-   in pyproject.toml. Never raise one. Then commit the change, with
+   in pyproject.toml. Never raise one. The counts must cover every source the
+   repository's gates scan (the configured roots, or what its Makefile or CI
+   passes). If SOURCE_DIR is narrower than that, lower nothing: the counts are
+   partial. Then commit the change, with
    pyproject.toml and the baseline and audit files step 3 rewrote. Say in
    the message which cause you fixed and, if the change traded one problem
    for others, what it traded.
@@ -788,18 +793,21 @@ The loop, in order:
    of Design 2 passes (the first tier whose total changed went down, and the
    new lower-tier gaps are within the trade cap, counted whether or not the
    cause cleared), and the repository's own checks pass. Otherwise revert.
-5. Lower each `allow` that is above the count reached, then commit one cause per
-   commit, naming any trade. Never open a pull request: a
-   pull request costs too much time inside the loop. A person can open one
-   pull request after the loop stops, from the session's commits.
-6. Repeat until the target is met, the rounds are used up, or a person is
+5. Lower each `allow` that is above the count reached, counted over every source
+   the repository's gates scan, then commit one cause per commit, naming any
+   trade. A session on a narrower source lowers nothing: its counts are partial.
+   Never open a pull request: a pull request costs too much time inside the
+   loop. A person can open one pull request after the loop stops, from the
+   session's commits.
+6. Repeat until no gaps are left, the rounds are used up, or a person is
    needed. Stop and ask a person when one cause has failed three attempts, and
    at a real design fork: the only fix makes a higher-priority count worse, or
-   the target itself looks wrong. Never edit `[tool.oo-ratchet.goal]`, a baseline
-   or an audit file to reach the target.
+   the target itself looks wrong. Lowering an `allow` to the count reached is the
+   one edit to `[tool.oo-ratchet.goal]`; never hand-edit a baseline or an audit
+   file.
 
-The loop ends in one of three ways, and the summary names which: the target was
-met, the rounds were used up, or a person was needed.
+The loop ends in one of three ways, and the summary names which: no gaps were
+left, the rounds were used up, or a person was needed.
 
 The session summary. At the end the tool prints how the code moved: the counts
 per check and tier after each kept round, which cause each commit worked, the

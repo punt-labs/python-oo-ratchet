@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from importlib import resources
 from typing import TYPE_CHECKING
 
 import pytest
@@ -79,6 +80,25 @@ class TestNext:
         )
         advice = Remedies().advice(Cause("coupling:app/a.py", gaps))
         assert advice.count("fix what it reports") == 1
+
+    def test_footer_lowers_an_allowance_only_from_the_whole_gated_source(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _, out, _ = show(broken, capsys)
+        text = " ".join(out.split())
+        assert "counted over every source the repository's gates scan" in text
+        guide = resources.files("oo_ratchet.goal").joinpath("improve.md")
+        steps = " ".join(guide.read_text(encoding="utf-8").split())
+        assert "If SOURCE_DIR is narrower than that, lower nothing" in steps
+
+    def test_a_trade_may_not_push_a_met_check_over_its_allowance(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _, out, _ = show(broken, capsys)
+        rule = "no check that was within its allow"
+        assert rule in " ".join(out.split())
+        guide = resources.files("oo_ratchet.goal").joinpath("improve.md")
+        assert rule in " ".join(guide.read_text(encoding="utf-8").split())
 
     def test_footer_keeps_its_sentences_apart(
         self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]

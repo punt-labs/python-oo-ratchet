@@ -12,7 +12,7 @@ from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.source_set import Source, SourceSelection
 
 from .edgeformats import EdgeFormat
-from .edgemodules import BaseModules
+from .edgetightening import BaseTightening
 from .gitrepo import GitRepo
 from .packagetrees import PackageTree
 
@@ -106,4 +106,9 @@ class EdgeRepo:
 
     def shared_at(self, ref: str, modules: Iterable[str], package: str) -> list[str]:
         """Return the ``modules`` that also existed at ``ref``."""
-        return BaseModules(self._root, self._src).shared(modules, ref, package)
+        return BaseTightening(self._root, self._src, self).shared(modules, ref, package)
+
+    @staticmethod
+    def code(root: Path, src: Source, history: EdgeRepo) -> BaseTightening:
+        """Return the reader of the package's code at a past commit."""
+        return BaseTightening(root, src, history)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -10,6 +10,18 @@ from typing import Protocol
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord
 from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_edges import Edge, Violation
+
+type BaseCodeScan = Callable[[Sequence[LayerConfig]], tuple[frozenset[Edge], ...]]
+"""Scan the base code under each config: the violating edges of each, in order.
+
+Empty when the base code could not be scanned.
+"""
+
+type Tightened = tuple[frozenset[Edge], tuple[str, ...]]
+"""The edges a policy change newly condemns, and the notes for the report."""
+
+type Tighten = Callable[[Survey, str | None, frozenset[Edge]], Tightened]
+"""Return which of the wanted new rows a reviewed policy change condemns."""
 
 
 class Survey(Protocol):
@@ -59,6 +71,12 @@ class Survey(Protocol):
         self, config: LayerConfig, shared: Iterable[str], exclude: Iterable[Edge]
     ) -> list[Edge]:
         """Return the sorted edges the package would violate under ``config``."""
+        ...
+
+    def tightened_over(
+        self, base: LayerConfig, scan_base: BaseCodeScan
+    ) -> frozenset[Edge]:
+        """Return the edges the code at the base held that only this config condemns."""
         ...
 
     def widened_over(self, base: LayerConfig) -> list[str]:
@@ -160,9 +178,10 @@ class Checkout(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class EdgePorts:
-    """The four ports the layers gate's adapters fill."""
+    """The five ports the layers gate's adapters fill."""
 
     history: EdgeHistory
     store: EdgeStore
     audit: EdgeAudit
     tree: Checkout
+    tighten: Tighten

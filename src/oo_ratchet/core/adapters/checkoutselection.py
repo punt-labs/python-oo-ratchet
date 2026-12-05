@@ -53,16 +53,22 @@ class CheckoutSelection:
             raise CheckoutError(msg)
         return selection
 
-    def _require_inside(self, root: Path, top: Path, sha: str) -> None:
+    @classmethod
+    def contained(cls, root: Path, checkout: Path, sha: str) -> None:
+        """Refuse a source ``root`` of ``checkout`` that reads outside it."""
+        cls._require_inside(root, checkout.resolve(), sha)
+
+    @classmethod
+    def _require_inside(cls, root: Path, top: Path, sha: str) -> None:
         if not root.is_dir():
             msg = f"{root.relative_to(top)} is not a directory at {sha}"
             raise CheckoutError(msg)
-        self._check(root, top, sha)
+        cls._check(root, top, sha)
         for where, dirs, files in os.walk(root):
             for name in (*dirs, *files):
                 path = Path(where) / name
                 if path.is_symlink() or name.endswith(".py"):
-                    self._check(path, top, sha)
+                    cls._check(path, top, sha)
 
     @staticmethod
     def _check(path: Path, top: Path, sha: str) -> None:

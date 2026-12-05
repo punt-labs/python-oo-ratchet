@@ -202,9 +202,12 @@ class TestSymlinks:
         argv = (gate, "src/pkg", "--rebaseline", "--reason", "r")
         space.refused(argv, "src/pkg/linked.py")
 
-    @pytest.mark.parametrize("action", ["--check", "--update"])
+    @pytest.mark.parametrize(
+        "action",
+        [("--check",), ("--update",), ("--update", "--allow-config-change")],
+    )
     def test_layers_refuses_a_linked_module(
-        self, space: Workspace, action: str
+        self, space: Workspace, action: tuple[str, ...]
     ) -> None:
         space.repo.write(
             "pyproject.toml",
@@ -212,7 +215,7 @@ class TestSymlinks:
             'application = []\ndomain = ["pkg", "pkg.own", "pkg.linked"]\n',
         )
         (space.repo.root / "src/pkg/linked.py").symlink_to(space.stranger)
-        space.refused(("layers", "src/pkg", action), "src/pkg/linked.py")
+        space.refused(("layers", "src/pkg", *action), "src/pkg/linked.py")
 
 
 class TestLegitimateUses:

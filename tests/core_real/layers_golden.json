@@ -514,7 +514,7 @@
    "code": 0,
    "out": "Wrote <ROOT>/.punt-labs/oo-ratchet/layers-baseline.json\n  violations: 2 (0 removed)\n",
    "state": {
-    ".punt-labs/oo-ratchet/layers-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":1,\"verdict\":\"adopt\",\"added\":[\"app.domain -> subprocess\"],\"removed\":[]}\n{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":2,\"verdict\":\"pass\",\"added\":[\"app.domain -> socket\"],\"removed\":[],\"config_change\":true}\n",
+    ".punt-labs/oo-ratchet/layers-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":1,\"verdict\":\"adopt\",\"added\":[\"app.domain -> subprocess\"],\"removed\":[]}\n{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":2,\"verdict\":\"pass\",\"added\":[\"app.domain -> socket\"],\"removed\":[],\"config_change\":true,\"base\":\"<SHA>\"}\n",
     ".punt-labs/oo-ratchet/layers-baseline.json": "{\n  \"app.domain\": [\n    \"socket\",\n    \"subprocess\"\n  ]\n}\n"
    }
   },
@@ -526,7 +526,7 @@
    "code": 0,
    "out": "PASS: 3 modules scanned, 0 unassigned, 2 baselined layer violations, none new/stale\n",
    "state": {
-    ".punt-labs/oo-ratchet/layers-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":1,\"verdict\":\"adopt\",\"added\":[\"app.domain -> subprocess\"],\"removed\":[]}\n{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":2,\"verdict\":\"pass\",\"added\":[\"app.domain -> socket\"],\"removed\":[],\"config_change\":true}\n",
+    ".punt-labs/oo-ratchet/layers-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":1,\"verdict\":\"adopt\",\"added\":[\"app.domain -> subprocess\"],\"removed\":[]}\n{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":2,\"verdict\":\"pass\",\"added\":[\"app.domain -> socket\"],\"removed\":[],\"config_change\":true,\"base\":\"<SHA>\"}\n",
     ".punt-labs/oo-ratchet/layers-baseline.json": "{\n  \"app.domain\": [\n    \"socket\",\n    \"subprocess\"\n  ]\n}\n"
    }
   },
@@ -537,7 +537,7 @@
    "code": 1,
    "out": "FAIL: baseline holds edges the base <SHA> did not:\n  app.domain -> socket\n  domain purity: move the IO behind a port in the application layer, implemented in an adapter; or accept the edge once with `oo-ratchet layers --update --allow-config-change --source <ref>`\nFAIL: edges that violate under the base config, not in the base baseline:\n  app.domain -> socket\n  domain purity: move the IO behind a port in the application layer, implemented in an adapter; or accept the edge once with `oo-ratchet layers --update --allow-config-change --source <ref>`\n",
    "state": {
-    ".punt-labs/oo-ratchet/layers-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":1,\"verdict\":\"adopt\",\"added\":[\"app.domain -> subprocess\"],\"removed\":[]}\n{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":2,\"verdict\":\"pass\",\"added\":[\"app.domain -> socket\"],\"removed\":[],\"config_change\":true}\n",
+    ".punt-labs/oo-ratchet/layers-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":1,\"verdict\":\"adopt\",\"added\":[\"app.domain -> subprocess\"],\"removed\":[]}\n{\"ts\":\"T\",\"commit\":\"<SHA>\",\"source\":null,\"modules_scanned\":3,\"violations\":2,\"verdict\":\"pass\",\"added\":[\"app.domain -> socket\"],\"removed\":[],\"config_change\":true,\"base\":\"<SHA>\"}\n",
     ".punt-labs/oo-ratchet/layers-baseline.json": "{\n  \"app.domain\": [\n    \"socket\",\n    \"subprocess\"\n  ]\n}\n"
    }
   }

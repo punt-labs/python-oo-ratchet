@@ -620,6 +620,10 @@ def test_the_pyproject_follows_how_the_source_is_passed(name: str) -> None:
     text = _text(name)
     assert "With `SRC` left out because of `roots`, it is the file declaring" in text
     assert "up to the root of the checkout that holds `SRC`" in text
+    assert (
+        "A git submodule does not end that search: it goes on into the project "
+        "that contains it" in text
+    )
     assert "(with `roots` under" not in text
 
 

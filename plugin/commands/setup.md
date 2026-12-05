@@ -36,7 +36,8 @@ that each later command still matches its pre-approval.
 `PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
 left out because of `roots`, it is the file declaring them. Otherwise it is the
 nearest `pyproject.toml` in `SRC` or a directory above it, up to the root of the
-checkout that holds `SRC`. In a nested project that is not the repository root's
+checkout that holds `SRC`. A git submodule does not end that search: it goes on
+into the project that contains it. In a nested project that is not the repository root's
 file. If there is none, create it at the root of the checkout that holds `SRC`,
 the nearest directory at or above `SRC` with a `.git` entry. The CLI never reads
 a file outside a nested repository or linked worktree for a source inside it.

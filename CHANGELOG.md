@@ -28,7 +28,9 @@
   checked only when the gate prints `first-adoption bootstrap pass`.
 - The plugin's `setup`, `goal` and `update` commands read and edit the
   `pyproject.toml` the CLI reads, the nearest one above the source, instead of
-  the repository root's. In a nested project the root file was ignored.
+  the repository root's. In a nested project the root file was ignored. Inside
+  a git submodule the search goes on into the containing project, as the CLI's
+  does.
 - The plugin commands leave the source directory out when
   `[tool.oo-ratchet]` declares `roots` and `namespace`; passing one root made
   the CLI ignore `roots` and read another `pyproject.toml`.

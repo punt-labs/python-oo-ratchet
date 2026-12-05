@@ -44,7 +44,8 @@ fails, quote the message and stop.
 `PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
 left out because of `roots`, it is the file declaring them. Otherwise it is the
 nearest `pyproject.toml` in `SRC` or a directory above it, up to the root of the
-checkout that holds `SRC`. In a nested project that is not the repository root's
+checkout that holds `SRC`. A git submodule does not end that search: it goes on
+into the project that contains it. In a nested project that is not the repository root's
 file.
 
 Run these from the working directory above, in this order, with that SHA in

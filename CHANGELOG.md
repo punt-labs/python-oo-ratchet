@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-05
+
 ### Fixed
 
 - The improve loop records each round's new scores with the audited `--update`

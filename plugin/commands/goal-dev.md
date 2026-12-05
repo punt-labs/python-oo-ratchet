@@ -10,15 +10,17 @@ allowed-tools: Bash(oo-ratchet goal show:*), Bash(git rev-parse:*), Bash(git dif
 Arguments: $ARGUMENTS
 
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
-no source directory and `[tool.oo-ratchet]` in `pyproject.toml` declares
-`roots`, leave `SRC` out of every `oo-ratchet` command below: the CLI then scans
-every configured root. Naming one root as `SRC` ignores `roots`. Otherwise, if
-they name none, use the directory its `Makefile` passes to `oo-ratchet`. If
-neither names one, look for `src/*/__init__.py`: use the package named like the
-`[project]` name in `pyproject.toml` (ignoring case, with `-` and `.` as `_`),
-or the only code under `src/` when that code is a package, and say which you
-chose in one line. If none is found, stop with one line: no package was found,
-and `SRC` names one, for example `src/shop/`.
+no source directory and `[tool.oo-ratchet]` in `pyproject.toml` declares both
+`roots` and `namespace`, leave `SRC` out of every `oo-ratchet` command below:
+the CLI then scans every configured root. Naming one root as `SRC` ignores
+`roots`. With `roots` and no `namespace`, a call without `SRC` is refused
+(`multiple roots need --namespace or configured namespace`), so do not leave it
+out. Otherwise, if they name none, use the directory its `Makefile` passes to
+`oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the
+package named like the `[project]` name in `pyproject.toml` (ignoring case, with
+`-` and `.` as `_`), or the only code under `src/` when that code is a package,
+and say which you chose in one line. If none is found, stop with one line: no
+package was found, and `SRC` names one, for example `src/shop/`.
 
 **Working directory.** Pick it once and run every `oo-ratchet` and `git` command
 below from it. With `SRC` left out because of `roots`, it is the directory of

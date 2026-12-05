@@ -16,15 +16,17 @@ than 1, use 1 and say so in one line. Do not ask the person for a number.
 `SRC` is the package directory, for example `src/shop/`; it replaces
 `SOURCE_DIR` everywhere in the guide. When `SRC` is left out, drop `SOURCE_DIR`
 from the guide's commands. If the arguments name no source directory and
-`[tool.oo-ratchet]` in `pyproject.toml` declares `roots`, leave `SRC` out of
-every `oo-ratchet` command below: the CLI then scans every configured root.
-Naming one root as `SRC` ignores `roots`. Otherwise, if they name none, use the
-directory its `Makefile` passes to `oo-ratchet`. If neither names one, look for
-`src/*/__init__.py`: use the package named like the `[project]` name in
-`pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
-under `src/` when that code is a package, and say which you chose in one line.
-If none is found, stop with one line: no package was found, and `SRC` names one,
-for example `src/shop/`.
+`[tool.oo-ratchet]` in `pyproject.toml` declares both `roots` and `namespace`,
+leave `SRC` out of every `oo-ratchet` command below: the CLI then scans every
+configured root. Naming one root as `SRC` ignores `roots`. With `roots` and no
+`namespace`, a call without `SRC` is refused
+(`multiple roots need --namespace or configured namespace`), so do not leave it
+out. Otherwise, if they name none, use the directory its `Makefile` passes to
+`oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the
+package named like the `[project]` name in `pyproject.toml` (ignoring case, with
+`-` and `.` as `_`), or the only code under `src/` when that code is a package,
+and say which you chose in one line. If none is found, stop with one line: no
+package was found, and `SRC` names one, for example `src/shop/`.
 
 **Working directory.** Pick it once and run every `oo-ratchet` and `git` command
 below from it. With `SRC` left out because of `roots`, it is the directory of

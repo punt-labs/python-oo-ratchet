@@ -606,7 +606,12 @@ def test_configured_roots_are_used_by_leaving_the_source_out(name: str) -> None:
     """One `SRC` on the command line makes the CLI ignore `roots`."""
     text = _text(name)
     assert "the roots and namespace under" not in text
-    assert "declares `roots`, leave `SRC` out of every `oo-ratchet` command" in text
+    assert (
+        "declares both `roots` and `namespace`, leave `SRC` out of every "
+        "`oo-ratchet` command" in text
+    )
+    assert "With `roots` and no `namespace`" in text
+    assert "`multiple roots need --namespace or configured namespace`" in text
     assert "Naming one root as `SRC` ignores `roots`" in text
 
 

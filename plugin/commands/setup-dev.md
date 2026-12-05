@@ -10,16 +10,18 @@ allowed-tools: Bash(oo-ratchet layers --suggest:*), Bash(oo-ratchet oo --update:
 Arguments: $ARGUMENTS
 
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
-none and `[tool.oo-ratchet]` in `pyproject.toml` declares `roots`, leave `SRC`
-out of every `oo-ratchet` command below: the CLI then scans every configured
-root. Naming one root as `SRC` ignores `roots`. Otherwise, if they name none,
-find the package: look for `src/*/__init__.py` and the `[project]` name in
-`pyproject.toml`. Then use the package named like the `[project]` name in
-`pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
-under `src/` when that code is a package, and say which you chose in one line.
-If other code makes the choice ambiguous, ask the person which. The person typed
-this command, so the files below are written without asking first, and each
-decision is reported at the end.
+none and `[tool.oo-ratchet]` in `pyproject.toml` declares both `roots` and
+`namespace`, leave `SRC` out of every `oo-ratchet` command below: the CLI then
+scans every configured root. Naming one root as `SRC` ignores `roots`. With
+`roots` and no `namespace`, a call without `SRC` is refused
+(`multiple roots need --namespace or configured namespace`), so do not leave it
+out. Otherwise, if they name none, find the package: look for
+`src/*/__init__.py` and the `[project]` name in `pyproject.toml`. Then use the
+package named like the `[project]` name in `pyproject.toml` (ignoring case, with
+`-` and `.` as `_`), or the only code under `src/` when that code is a package,
+and say which you chose in one line. If other code makes the choice ambiguous,
+ask the person which. The person typed this command, so the files below are
+written without asking first, and each decision is reported at the end.
 
 **Working directory.** Pick it once and run every `oo-ratchet` and `git` command
 below from it. With `SRC` left out because of `roots`, it is the directory of

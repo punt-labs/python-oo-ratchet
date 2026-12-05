@@ -23,6 +23,7 @@ class Bless:
 
     waived: Deltas = field(default_factory=dict)
     gains: Deltas = field(default_factory=dict)
+    neutral: Deltas = field(default_factory=dict)
     regressed: set[str] = field(default_factory=set)
     improved: set[str] = field(default_factory=set)
 
@@ -40,6 +41,11 @@ class Bless:
             self.gains[path] = gains
             self.improved.add(path)
 
+    def extra(self) -> dict[str, object]:
+        """Return the audit keys beside the waivers."""
+        within = {"within_limit": self.neutral} if self.neutral else {}
+        return {"improved": self.gains, **within}
+
 
 class Relax(Operation):
     """Write one file's current metrics even if looser, with a justification."""
@@ -56,7 +62,7 @@ class Relax(Operation):
         recorded = self._store.rows().get(path)
         if recorded is None:
             return Verdict.refused(Failure("no-row", (path,)))
-        loosened = self._policy.loosened(entry, recorded)
+        loosened = self._policy.for_path(path).loosened(entry, recorded)
         if not loosened:
             return Verdict.refused(Failure("nothing-to-relax", (path,)))
         rows = dict(self._store.rows())
@@ -199,7 +205,7 @@ class RebaselineFiles(Operation):
                 reason=reason,
                 source=source,
                 commit=self._history.head(),
-                extra={"improved": bless.gains},
+                extra=bless.extra(),
             ),
         )
 
@@ -210,5 +216,9 @@ class RebaselineFiles(Operation):
         old: dict[str, float] | None,
         bless: Bless,
     ) -> None:
-        if old is not None:
-            bless.record(path, *self._policy.changes(entry, old))
+        if old is None:
+            return
+        policy = self._policy.for_path(path)
+        bless.record(path, *policy.changes(entry, old))
+        if neutral := policy.neutral(entry, old):
+            bless.neutral[path] = neutral

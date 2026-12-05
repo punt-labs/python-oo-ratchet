@@ -235,7 +235,7 @@ class PlanApplier(Operation):
     def _write(self, plan: UpdatePlan, stored: Rows, tally: Tally, path: str) -> None:
         entry = plan.current[path]
         compared = self._comparison_rows(plan, stored, path)
-        regressed = self._policy.refusals(entry, compared)
+        regressed = self._policy.for_path(path).refusals(entry, compared)
         changes = self._policy.deltas(entry, compared[-1] if compared else None)
         tally.settle(path, entry, regressed, changes, plan.renames.get(path))
 

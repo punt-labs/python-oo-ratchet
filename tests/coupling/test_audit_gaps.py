@@ -71,15 +71,15 @@ def test_coupling_rebaseline_files_audits_improvements(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     fx = GitFixture(tmp_path, capsys, monkeypatch)
-    _hub(fx, 9)
+    _hub(fx, 12)
     fx.snapshot()
     fx.commit("base")
-    _hub(fx, 8)
+    _hub(fx, 11)
     outcome = fx.writer().bless(["pkg/hub.py"])
     assert outcome.exit_code == 0
     entry = _last(fx.root / AUDIT)
     assert entry["deltas"] == {}
-    assert entry["improved"] == {"pkg/hub.py": {"efferent_coupling": [9.0, 8.0]}}
+    assert entry["improved"] == {"pkg/hub.py": {"efferent_coupling": [12.0, 11.0]}}
     assert entry["files_improved"] == 1
 
 
@@ -89,9 +89,9 @@ def test_coupling_rebaseline_records_deltas_and_reason(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     fx = GitFixture(tmp_path, capsys, monkeypatch)
-    _hub(fx, 8)
+    _hub(fx, 11)
     fx.snapshot()
-    _hub(fx, 9)
+    _hub(fx, 12)
     outcome = fx.writer().rebaseline(
         allow_ci_write=True, source="PL-1", reason="counter change"
     )
@@ -100,7 +100,7 @@ def test_coupling_rebaseline_records_deltas_and_reason(
     assert entry["reason"] == "counter change"
     deltas = entry["deltas"]
     assert isinstance(deltas, dict)
-    assert deltas["pkg/hub.py"]["efferent_coupling"] == [8.0, 9.0]
+    assert deltas["pkg/hub.py"]["efferent_coupling"] == [11.0, 12.0]
     assert (entry["files_improved"], entry["files_regressed"]) == (0, 1)
 
 
@@ -110,9 +110,9 @@ def test_coupling_rebaseline_counts_improved_files(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     fx = GitFixture(tmp_path, capsys, monkeypatch)
-    _hub(fx, 9)
+    _hub(fx, 12)
     fx.snapshot()
-    _hub(fx, 8)
+    _hub(fx, 11)
     fx.writer().rebaseline(allow_ci_write=True, source=None, reason="r")
     entry = _last(fx.root / AUDIT)
     assert (entry["files_improved"], entry["files_regressed"]) == (1, 0)

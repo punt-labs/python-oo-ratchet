@@ -107,19 +107,36 @@ Coupling defaults come from
 
 | Coupling baseline field | Default target | Computation |
 |-------------------------|----------------|-------------|
-| `efferent_coupling` | <= 10 | Distinct internal modules resolved from top-level imports |
+| `efferent_coupling` | <= 10, ceiling | Distinct internal modules resolved from top-level imports |
 | `public_names` | <= 15 | Literal list/tuple `__all__` length, else public top-level definitions and simple assignment targets |
 | `circular_imports` | == 0 | 1 for a module in an internal import cycle, otherwise 0 |
 | `max_lcom` | <= 0.8 | Maximum eligible class LCOM; 0 if none |
 | `avg_lcom` | <= 0.5 | Mean eligible class LCOM, rounded to 3 places; 0 if none |
 
-Paths ending in `__main__.py` instead get coupling <= 15 and public names
+Files named `__main__.py` instead get coupling <= 15 and public names
 <= 100. All five targets can be overridden for exact repository-relative paths
 using the coupling `caps` table (see
 [Configuring a Repo](CONFIGURING.md#coupling-settings); even `circular_imports`,
 whose configured cap becomes a `<=` comparison). There is no global OO or
 suppression threshold setting. `stateless-values` configures LCOM exemptions,
 not a numeric target.
+
+`efferent_coupling` is a ceiling. At or under a file's limit (the default, the
+`__main__.py` value or its configured cap) the count may rise without a
+regression, and falling is not an improvement; over the limit, any rise
+regresses and any fall improves. Moving code into layers usually makes an outer
+module import one more inner one; the `layers` gate judges the direction of
+that import. The other four coupling metrics are compared value by value.
+
+A cap loosens a comparison only as far as the comparison base's
+`pyproject.toml` already grants it (else the default limit). A change that
+raises a file's cap and uses the room records the rise with
+`--rebaseline-files PATH --reason TEXT`; once the cap is on the base, rises
+under it pass by themselves. A cap tighter than the default that is on the base
+still binds a change that deletes it, and follows its file through a rename. If
+the base's coupling settings cannot be parsed, no import count may rise. A cap
+must be a finite number. A metric missing from a baseline row is judged by the
+same limit.
 
 [`LCOM`](../src/oo_ratchet/coupling/metrics.py) is the fraction of instance-method
 pairs with disjoint sets of `self` data attributes (public or private), rounded
@@ -303,6 +320,7 @@ write. Their fields are:
 | `deltas` | Path -> metric -> `[old, new]`; ordinary update changes, every changed metric for `rebaseline`, but only waived regressions for relax/bless. For `rebaseline`, a file with no previous row records each metric's before as `0.0`, and a metric the scorer no longer emits records its after as `0.0` |
 | `removed` | Deleted baseline paths; always present for OO, omitted when empty for coupling |
 | `improved` | Optional bless-only path/metric deltas for gains, separate from waivers |
+| `within_limit` | Optional coupling bless-only path/metric deltas that are neither: `efferent_coupling` moving under its limit, or a metric the row lacked (counted from `0.0`) within its limit |
 | `backfilled` | Optional list of missing out-of-diff paths added, without implying improvement |
 
 Example OO relax audit line (illustrative values):

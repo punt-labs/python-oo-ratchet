@@ -79,10 +79,9 @@ def test_a_refusal_names_the_value_and_the_target_it_broke() -> None:
     )
 
 
-def test_a_metric_missing_from_the_recorded_row_is_not_a_regression() -> None:
-    assert policy().regressed({"efferent": 99.0}, {"names": 1.0}) == []
-    strict = GatePolicy(policy().metrics)
-    assert strict.regressed({"efferent": 99.0}, {"names": 1.0}) == ["efferent"]
+def test_a_metric_missing_from_the_recorded_row_is_judged_by_its_target() -> None:
+    assert policy().regressed({"efferent": 99.0}, {"names": 1.0}) == ["efferent"]
+    assert policy().regressed({"efferent": 9.0}, {"names": 1.0}) == []
 
 
 def test_an_in_tree_update_ignores_the_base_baseline_and_counts_new_files() -> None:

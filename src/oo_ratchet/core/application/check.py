@@ -59,7 +59,7 @@ class Check(Operation):
         stored = self._store.rows()
         review = Review(
             tuple(
-                self._policy.review(
+                self._policy.for_path(p).review(
                     p,
                     current[p],
                     self._base_row(base_rows, diff.renames, p),

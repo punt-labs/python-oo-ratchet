@@ -204,7 +204,9 @@ stateless-values = "any"
   private `self._*` attribute.
 - `caps` replaces one metric's default target for one exact
   repository-relative file path. The example lets a wiring file import 20
-  modules instead of 10. A cap applies to that file only.
+  modules instead of 10. A cap applies to that file only. For
+  `efferent_coupling` the cap is also how far the count may rise without a
+  regression, once the cap is on the base branch.
 
 ### Layers Settings
 

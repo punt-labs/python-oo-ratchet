@@ -503,3 +503,11 @@
 {"ts":"2026-12-03T17:11:34Z","commit":"4991b22","source":null,"files_scored":276,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
 {"ts":"2026-12-03T17:12:21Z","commit":"4991b22","source":null,"files_scored":276,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-03T19:09:16Z","commit":"c6b1f1c","source":null,"files_scored":276,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-04T22:30:19Z","commit":"4d15610","source":null,"files_scored":276,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-04T22:51:30Z","commit":"353da25","source":null,"files_scored":276,"files_improved":0,"files_regressed":2,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-12-04T22:51:51Z","commit":"353da25","source":null,"files_scored":276,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/coupling/config.py":{"efferent_coupling":[2.0,3.0]}}}
+{"ts":"2026-12-04T23:00:24Z","commit":"353da25","source":null,"files_scored":276,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-04T23:12:58Z","commit":"c8854f4","source":null,"files_scored":276,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/coupling/gateinput.py":{"efferent_coupling":[6.0,7.0]}}}
+{"ts":"2026-12-04T23:13:21Z","commit":"c8854f4","source":null,"files_scored":276,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-04T23:24:14Z","commit":"2023eb1","source":null,"files_scored":276,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-04T23:32:52Z","commit":"a293b9a","source":null,"files_scored":276,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}

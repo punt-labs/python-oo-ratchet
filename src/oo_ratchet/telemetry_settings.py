@@ -60,7 +60,7 @@ def _read(file: Path) -> dict[str, object] | None:
     """Return ``[tool.oo-ratchet]`` of ``file``, ``None`` when it is unusable."""
     try:
         data = tomllib.loads(file.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+    except (OSError, ValueError):  # decode and TOML errors included
         logger.warning("Cannot read the telemetry settings; capture is off")
         return None
     return _section(data.get("tool", {}))

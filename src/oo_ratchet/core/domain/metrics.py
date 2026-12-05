@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import operator
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from operator import attrgetter
 from typing import ClassVar
 
@@ -16,13 +16,17 @@ class Metric:
     ``op`` is ``>=``, ``<=`` or ``==``. Values are ranked by badness, lower
     being better: the value for ``<=``, its negation for ``>=``, the distance
     to the target for ``==``. A ceiling metric is bad only above its target, so
-    every value under the target ranks the same.
+    every value under the target ranks the same. ``held`` is the limit a
+    comparison honours: it ranks a ceiling metric's values and decides what
+    ``grants``, while ``meets`` still reads the target. So a raised target that
+    is not committed yet loosens no comparison.
     """
 
     name: str
     op: str
     target: float
     ceiling: bool = False
+    held: float | None = None
 
     @dataclass(frozen=True, slots=True)
     class Change:
@@ -38,6 +42,13 @@ class Metric:
         current: float
         base: float | None
 
+        def shown(self) -> tuple[str, str, str]:
+            """Return the base, current and delta cells; ``--`` without a base."""
+            current = f"{self.current:.3f}"
+            if self.base is None:
+                return "--", current, "--"
+            return f"{self.base:.3f}", current, f"{self.current - self.base:+.3f}"
+
     MEETS: ClassVar[dict[str, Callable[[float, float], bool]]] = {
         ">=": operator.ge,
         "<=": operator.le,
@@ -49,9 +60,19 @@ class Metric:
         "==": lambda value, target: abs(value - target),
     }
 
+    def held_to(self, granted: float) -> Metric:
+        """Return this metric ranking against ``granted``, never above the target."""
+        return replace(self, held=min(self.target, granted))
+
     def meets(self, value: float) -> bool:
         """Return whether ``value`` satisfies the absolute target."""
         return self.MEETS[self.op](value, self.target)
+
+    def grants(self, value: float) -> bool:
+        """Return whether a comparison may accept ``value`` with nothing to
+        compare it with: it meets the target, or the held limit if there is one.
+        """
+        return self.MEETS[self.op](value, self._limit)
 
     def better_or_equal(self, change: Metric.Change) -> bool:
         """Return whether the current value is at least as good as the baseline."""
@@ -64,11 +85,12 @@ class Metric:
     def classify(self, reading: Metric.Reading, *, waived: bool) -> str:
         """Return the status of ``current`` against ``base``.
 
-        A metric missing from the base row is judged by its target: a
+        A metric missing from the base row is judged by what ``grants``: a
         hand-edited row cannot hide a regression or earn must-improve credit.
         """
         if reading.base is None:
-            return ("REGRESSED", "PASS")[self.meets(reading.current)]
+            refused = ("REGRESSED", "RELAXED")[waived]
+            return (refused, "PASS")[self.grants(reading.current)]
         change = Metric.Change(reading.current, reading.base)
         verdicts = {
             (True, True): "IMPROVED",
@@ -81,8 +103,12 @@ class Metric:
         """Return the ``op target`` label."""
         return f"{self.op} {self.target}"
 
+    @property
+    def _limit(self) -> float:
+        return self.target if self.held is None else self.held
+
     def _rank(self, value: float) -> float:
-        floor = self.target if self.ceiling else float("-inf")
+        floor = self._limit if self.ceiling else float("-inf")
         return self.BADNESS[self.op](max(value, floor), self.target)
 
 

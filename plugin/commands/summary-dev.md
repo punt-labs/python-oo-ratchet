@@ -30,17 +30,17 @@ entry, and `SRC` is written relative to it. If the shell is elsewhere, run
 `cd DIRECTORY` as a command of its own, never joined to another with `&&`, so
 that each later command still matches its pre-approval.
 
-`--since SHA` names the commit to measure from. If the person gives none, omit
-`--since` entirely: `goal summary` picks a start that lies on the first-parent
-path to `HEAD`, which `git merge-base origin/main HEAD` need not be once the
-branch has merged a newer `main`. Use an explicitly given SHA as written.
+`--since SHA` names the commit to measure from. If it is missing, use the commit
+where the branch left `main`: run `git merge-base origin/main HEAD` and keep the
+SHA it prints. If that fails because `origin/main` is missing, run `git fetch origin main`
+(the person approves it when prompted) and try once more; if it still
+fails, quote the message and stop.
 
 ## Task
 
 Run `oo-ratchet goal summary SRC --since SHA` from the working directory above
-(leave out `--since SHA` when no SHA was given) and show its table in full. It
-measures the start commit and each later commit on the first-parent path to
-`HEAD`. Then say, in plain words, which checks moved, in
+and show its table in full. It measures that commit and each later commit on the
+first-parent path to `HEAD`. Then say, in plain words, which checks moved, in
 which direction, and by how many gaps, since that commit.
 
 Only committed work is measured: uncommitted edits, including edits to the goal

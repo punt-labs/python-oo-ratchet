@@ -1,7 +1,7 @@
 ---
 description: "Summarize what changed against the goal since a commit"
 argument-hint: "[SRC] [--since SHA]"
-allowed-tools: Bash(oo-ratchet goal summary:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(git log:*), Read
+allowed-tools: Bash(oo-ratchet goal summary:*), Bash(git rev-parse:*), Bash(git log:*), Read
 ---
 <!-- markdownlint-disable MD041 -->
 
@@ -30,16 +30,16 @@ entry, and `SRC` is written relative to it. If the shell is elsewhere, run
 `cd DIRECTORY` as a command of its own, never joined to another with `&&`, so
 that each later command still matches its pre-approval.
 
-`--since SHA` names the commit to measure from. If it is missing, use the commit
-where the branch left `main`: run `git merge-base origin/main HEAD` and keep the
-SHA it prints. If that fails because `origin/main` is missing, run `git fetch origin main`
-(the person approves it when prompted) and try once more; if it still
-fails, quote the message and stop.
+Add `--since SHA` only when the person names one. Without it the CLI measures
+from where the branch left `main`, on the first-parent path. If it answers
+`--since SHA is required: no origin/main shares history with HEAD`, run
+`git fetch origin main` (the person approves it when prompted) and try once
+more; if it still fails, quote the message and stop.
 
 ## Task
 
-Run `oo-ratchet goal summary SRC --since SHA` from the working directory above
-and show its table in full. It measures that commit and each later commit on the
+Run `oo-ratchet goal summary SRC` from the working directory above, with
+`--since SHA` added when the person named one, and show its table in full. It measures that commit and each later commit on the
 first-parent path to `HEAD`. Then say, in plain words, which checks moved, in
 which direction, and by how many gaps, since that commit.
 

@@ -96,7 +96,6 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
     "status": ("Bash(oo-ratchet goal show:*)", "Read", "Glob", "Grep"),
     "summary": (
         "Bash(oo-ratchet goal summary:*)",
-        "Bash(git merge-base:*)",
         "Bash(git rev-parse:*)",
         "Bash(git log:*)",
         "Read",
@@ -486,7 +485,7 @@ REQUIRED_TEXT: dict[str, tuple[str, ...]] = {
         "Change no file",
     ),
     "check": (
-        "git merge-base origin/main HEAD",
+        "git merge-base origin/BASE HEAD",
         "`oo-ratchet oo --check --base-ref",
         "`oo-ratchet coupling --check --base-ref",
         "`oo-ratchet suppressions --check --base-ref",
@@ -513,7 +512,6 @@ REQUIRED_TEXT: dict[str, tuple[str, ...]] = {
     "summary": (
         "`oo-ratchet goal summary",
         "--since",
-        "git merge-base origin/main HEAD",
     ),
     "update": (
         "`oo-ratchet suppressions --update",
@@ -1026,9 +1024,40 @@ def test_no_command_asks_for_a_source_directory_it_can_find(name: str) -> None:
 def test_a_missing_origin_main_is_fetched_not_handed_back(name: str) -> None:
     _, body = _split_command(COMMANDS / f"{name}.md")
     flat = " ".join(body.split())
-    assert "tell the person to run `git fetch origin main`" not in flat
-    assert "run `git fetch origin main`" in flat
+    ref = "BASE" if name in ("check", "update") else "main"
+    assert f"tell the person to run `git fetch origin {ref}`" not in flat
+    assert f"run `git fetch origin {ref}`" in flat
     assert "try once more" in flat
+
+
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_summary_leaves_the_default_start_to_the_cli(suffix: str) -> None:
+    """A merge base after main is merged in is not on the first-parent path."""
+    _, body = _split_command(COMMANDS / f"summary{suffix}.md")
+    flat = " ".join(body.split())
+    assert "git merge-base" not in flat
+    assert "Run `oo-ratchet goal summary SRC`" in flat
+    assert "Add `--since SHA` only when the person names one" in flat
+
+
+@pytest.mark.parametrize("name", ("check", "update"))
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_a_pull_request_into_another_branch_is_compared_with_it(
+    name: str, suffix: str
+) -> None:
+    fields, body = _split_command(COMMANDS / f"{name}{suffix}.md")
+    flat = " ".join(body.split())
+    assert "--base BRANCH" in fields["argument-hint"]
+    assert "git merge-base origin/BASE HEAD" in flat
+    assert "`BASE` is `main` unless" in flat
+
+
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_goal_edits_the_design_advisory_allowance(suffix: str) -> None:
+    _, body = _split_command(COMMANDS / f"goal{suffix}.md")
+    flat = " ".join(body.split())
+    assert "`design`, `design-advisory`, `oo`" in flat
+    assert "`design-advisory` takes no `mode enforce`" in flat
 
 
 @pytest.mark.parametrize("name", ("advise", "status"))

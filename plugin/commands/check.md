@@ -1,6 +1,6 @@
 ---
 description: "Run the ratchet gates exactly as CI runs them"
-argument-hint: "[SRC]"
+argument-hint: "[SRC] [--base BRANCH]"
 allowed-tools: Bash(oo-ratchet oo --check:*), Bash(oo-ratchet coupling --check:*), Bash(oo-ratchet suppressions --check:*), Bash(oo-ratchet layers --check:*), Bash(oo-ratchet design --base-ref:*), Bash(git merge-base:*), Bash(git rev-parse:*), Read, Glob
 ---
 <!-- markdownlint-disable MD041 -->
@@ -32,11 +32,15 @@ that each later command still matches its pre-approval.
 
 ## Task
 
-CI compares your branch with the commit where it left `main`, not with the tip
-of `main`, so find that commit first. Run `git merge-base origin/main HEAD` and
-keep the SHA it prints. If it fails because `origin/main` is missing, run `git fetch origin main`
-(the person approves it when prompted) and try once more; if it still
-fails, quote the message and stop.
+`BASE` is `main` unless the person names another branch with `--base BRANCH`,
+for work that will merge into that branch: CI compares with the branch the
+work targets. Say in one line which you used.
+
+CI compares your branch with the commit where it left `BASE`, not with the tip
+of `BASE`, so find that commit first. Run `git merge-base origin/BASE HEAD` and
+keep the SHA it prints. If it fails because `origin/BASE` is missing, run
+`git fetch origin BASE` (the person approves it when prompted) and try once
+more; if it still fails, quote the message and stop.
 
 Find the branch with `git rev-parse --abbrev-ref HEAD`. On a `release/*` or
 `post-release/*` branch CI passes `--allow-no-improvement` to the OO gate, so a

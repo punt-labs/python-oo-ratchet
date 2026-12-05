@@ -39,8 +39,9 @@ file.
 
 The goal is one table per check in `PYPROJECT`:
 `[tool.oo-ratchet.goal.CHECK]` with a `mode` (`advise` or `enforce`) and an
-`allow` count, where `CHECK` is `layers`, `design`, `oo`, `coupling` or
-`suppressions`; `[tool.oo-ratchet.goal.design-advisory]` holds only `allow`.
+`allow` count, where `CHECK` is `layers`, `design`, `design-advisory`, `oo`,
+`coupling` or `suppressions`. `[tool.oo-ratchet.goal.design-advisory]` holds only
+`allow`, so `design-advisory` takes no `mode enforce`: refuse it and say why.
 A check is met when its gaps are at or under `allow`.
 
 ## Task

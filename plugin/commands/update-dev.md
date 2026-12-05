@@ -1,6 +1,6 @@
 ---
 description: "[dev] Refresh the ratchet baselines after a change; only tightens"
-argument-hint: "[SRC]"
+argument-hint: "[SRC] [--base BRANCH]"
 allowed-tools: Bash(oo-ratchet oo --update:*), Bash(oo-ratchet coupling --update:*), Bash(oo-ratchet suppressions --update:*), Bash(oo-ratchet layers --update:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Read
 ---
 <!-- markdownlint-disable MD041 -->
@@ -36,10 +36,14 @@ An update rewrites the recorded scores of the files the change touched, so the
 next check compares against the new code. It never loosens a recorded score: a
 gate that sees a regression refuses, and the code is what has to change.
 
-Find the commit where the branch left `main`. Run `git merge-base origin/main HEAD`
-and keep the SHA it prints. If that fails because `origin/main` is missing, run `git fetch origin main`
-(the person approves it when prompted) and try once more; if it still
-fails, quote the message and stop.
+`BASE` is `main` unless the person names another branch with `--base BRANCH`,
+for work that will merge into that branch: CI compares with the branch the
+work targets. Say in one line which you used.
+
+Find the commit where the branch left `BASE`. Run `git merge-base origin/BASE HEAD`
+and keep the SHA it prints. If that fails because `origin/BASE` is missing, run
+`git fetch origin BASE` (the person approves it when prompted) and try once
+more; if it still fails, quote the message and stop.
 
 `PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
 left out because of `roots`, it is the file declaring them. Otherwise it is the

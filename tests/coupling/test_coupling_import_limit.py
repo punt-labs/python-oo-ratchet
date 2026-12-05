@@ -328,13 +328,14 @@ class TestAMissingCountIsHeldToTheSameLimit:
         hub.seat(2)
         store = git_sandbox.root / BASELINE
         rows = json.loads(store.read_text())
-        del rows[hub.path]["public_names"]
+        del rows[hub.path]["public_names"], rows[hub.path]["max_lcom"]
         store.write_text(json.dumps(rows))
-        base = git_sandbox.commit("row without public names")
+        base = git_sandbox.commit("row without two metrics")
         argv = ["src/pkg", "--rebaseline-files", hub.path, "--reason", "r"]
         assert coupling_main([*argv, "--base-ref", base, "--allow-ci-write"]) == 0
         audit = json.loads((git_sandbox.root / AUDIT).read_text().splitlines()[-1])
-        assert audit["within_limit"] == {hub.path: {"public_names": [0.0, 0.0]}}
+        added = {"public_names": [0.0, 0.0], "max_lcom": [0.0, 0.0]}
+        assert audit["within_limit"] == {hub.path: added}
 
 
 class TestNothingSwitchesTheLimitOff:

@@ -27,7 +27,7 @@ COMMANDS = PLUGIN / "commands"
 IMPROVE = COMMANDS / "improve.md"
 PLACEHOLDER_FLAGS = {"-h", "--help"}
 
-# Every slash command the plugin ships; each has a `-dev` twin in the tree.
+# Every slash command the plugin ships; each has a `-dev` twin in the dev tree.
 NAMES = ("advise", "check", "goal", "improve", "setup", "status", "summary", "update")
 
 GIT_READ = ("Bash(git rev-parse:*)", "Bash(git status:*)", "Bash(git diff:*)")

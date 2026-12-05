@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from pathlib import Path
 from typing import TYPE_CHECKING, NoReturn
 
 from oo_ratchet.core.adapters.scratchtree import GitScratchTree
@@ -331,3 +332,58 @@ def _broken_open(self: GitScratchTree, ref: str) -> NoReturn:
 
 def _forbidden_open(self: GitScratchTree, ref: str) -> NoReturn:
     raise AssertionError("the base was checked out")
+
+
+NAMES = ("__init__", "kernel", "service", "cli")
+
+
+def _stash_package(repo: LayersRepo, where: Path) -> None:
+    """Move the package's files from ``src/app`` to ``where``."""
+    where.mkdir(parents=True)
+    for name in NAMES:
+        (repo.root / f"src/app/{name}.py").rename(where / f"{name}.py")
+    (repo.root / "src/app").rmdir()
+
+
+def _restore_package(repo: LayersRepo, where: Path) -> None:
+    """Copy the package back to ``src/app`` and tighten the policy."""
+    (repo.root / "src/app").mkdir(parents=True, exist_ok=True)
+    for name in NAMES:
+        shutil.copy(where / f"{name}.py", repo.root / f"src/app/{name}.py")
+    repo.write("pyproject.toml", TIGHTER_POLICY)
+
+
+class TestPackageAtTheBase:
+    def test_a_package_moved_since_the_base_is_still_compared(
+        self, repo: LayersRepo
+    ) -> None:
+        repo.write("pyproject.toml", BASE_POLICY)
+        repo.edit("service", SERVICE_CODE)
+        repo.baseline.write_text(json.dumps({"app.kernel": ["app.service"]}))
+        _stash_package(repo, repo.root / "lib/app")
+        repo.commit_as_origin_main()
+        _restore_package(repo, repo.root / "lib/app")
+        code, out = repo.run("--update", FLAG)
+        assert code == 0, out
+        assert json.loads(repo.baseline.read_text()) == {
+            "app.kernel": ["app.service"],
+            "app.service": ["app.cli"],
+        }
+
+    def test_a_base_package_that_reads_outside_the_checkout_is_refused(
+        self, repo: LayersRepo
+    ) -> None:
+        outside = repo.root.parent / "outside-app"
+        repo.write("pyproject.toml", BASE_POLICY)
+        repo.edit("service", SERVICE_CODE)
+        repo.baseline.write_text(json.dumps({"app.kernel": ["app.service"]}))
+        _stash_package(repo, outside)
+        (repo.root / "src/app").symlink_to(outside)
+        repo.commit_as_origin_main()
+        (repo.root / "src/app").unlink()
+        _restore_package(repo, outside)
+        code, out = repo.run("--update", FLAG)
+        assert code == 1
+        assert "outside" in out
+        assert len(out.strip().splitlines()) == 1
+        assert json.loads(repo.baseline.read_text()) == {"app.kernel": ["app.service"]}

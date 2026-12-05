@@ -13,13 +13,13 @@ from oo_ratchet.source_set import SourceSelection
 from oo_ratchet.sources import Sources
 
 from . import nullisting
-from .edgebasecode import BaseCode
+from .edgebaseroot import BaseRoot
 from .scratchtree import GitScratchTree
 
 NO_ROWS = "no rows were accepted as policy tightening"
 
 
-class BaseScanner(BaseCode):
+class BaseScanner(BaseRoot):
     """Scan the package's code at a ref under each config asked for."""
 
     def violations(
@@ -39,7 +39,7 @@ class BaseScanner(BaseCode):
             return (), ()
         scratch = GitScratchTree(self._root)
         with scratch.open(ref) as checkout:
-            target = self.target(checkout.root, ref)
+            target = self.located(checkout.root, ref)
             found, notes = self._read(ref, configs, target, checkout.root)
             where = checkout.root
         return found, (*notes, *self._left(where))

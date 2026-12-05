@@ -202,6 +202,15 @@ def test_manifest_has_the_required_fields() -> None:
     assert re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"])
 
 
+def test_manifest_description_holds_under_either_plugin_name() -> None:
+    """The release swap renames the plugin and leaves the description alone.
+
+    A slash command carries the plugin's name, so one written there is wrong in
+    one of the two states.
+    """
+    assert "/oo-ratchet" not in _manifest()["description"]
+
+
 def test_manifest_version_is_the_package_version() -> None:
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))
     assert _manifest()["version"] == pyproject["project"]["version"]

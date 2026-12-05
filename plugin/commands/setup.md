@@ -38,9 +38,11 @@ left out because of `roots`, it is the file declaring them. Otherwise it is the
 nearest `pyproject.toml` in `SRC` or a directory above it, up to the root of the
 checkout that holds `SRC`. A git submodule does not end that search: it goes on
 into the project that contains it. In a nested project that is not the repository root's
-file. If there is none, create it at the root of the checkout that holds `SRC`,
-the nearest directory at or above `SRC` with a `.git` entry. The CLI never reads
-a file outside a nested repository or linked worktree for a source inside it.
+file. If that whole search finds none, create it at the root of the checkout that
+holds `SRC`, the nearest directory at or above `SRC` with a `.git` entry; inside
+a submodule, that is the submodule's own root. The CLI never reads a file outside
+a linked worktree, or a nested repository that is not a submodule, for a source
+inside it.
 
 If `PYPROJECT` already has a `[tool.oo-ratchet.layers]` table or any
 `[tool.oo-ratchet.goal.` table, keep it: say what exists and do only the steps

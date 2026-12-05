@@ -632,6 +632,9 @@ def test_setup_creates_a_missing_pyproject_inside_the_checkout() -> None:
     text = _text("setup")
     assert "create it at the repository root" not in text
     assert "create it at the root of the checkout that holds `SRC`" in text
+    assert "If that whole search finds none" in text
+    assert "inside a submodule, that is the submodule's own root" in text
+    assert "a linked worktree, or a nested repository that is not a submodule" in text
 
 
 #: The one rule for where a command's `oo-ratchet` and `git` calls run. State

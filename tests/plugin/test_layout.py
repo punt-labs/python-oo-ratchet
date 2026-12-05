@@ -573,6 +573,25 @@ def test_check_calls_a_gate_unchecked_only_when_the_gate_says_so() -> None:
     assert "`layers` still judges the tree" in text
 
 
+@pytest.mark.parametrize("name", ["setup", "goal", "update"])
+def test_the_tables_are_read_and_written_where_the_cli_reads_them(name: str) -> None:
+    """The CLI reads the pyproject nearest above `SRC`, not the repository root's."""
+    text = _text(name)
+    assert "`PYPROJECT` is the file the CLI reads" in text
+    assert "the nearest `pyproject.toml` in `SRC` or a directory above it" in text
+    assert text.count("`PYPROJECT`") > 1, "the definition is never used"
+    for root_only in (
+        "into `pyproject.toml`",
+        "table to `pyproject.toml`",
+        "If `pyproject.toml` already",
+        "if `pyproject.toml` has no",
+        "tables from `pyproject.toml`",
+        "table in `pyproject.toml`",
+        "`git diff pyproject.toml`",
+    ):
+        assert root_only.lower() not in text.lower(), root_only
+
+
 def test_improve_resolves_the_source_directory_the_guide_names() -> None:
     fields, body = _split_command(IMPROVE)
     assert "[SRC]" in fields["argument-hint"]

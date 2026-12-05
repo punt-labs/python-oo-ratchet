@@ -29,6 +29,11 @@ and keep the SHA it prints. If that fails because `origin/main` is missing, run 
 (the person approves it when prompted) and try once more; if it still
 fails, quote the message and stop.
 
+`PYPROJECT` is the file the CLI reads the ring and goal tables from: the nearest
+`pyproject.toml` in `SRC` or a directory above it, up to the repository root (with
+`roots` under `[tool.oo-ratchet]`, the file that declares them). In a nested
+project that is not the repository root's file.
+
 Run these from the repository root, in this order, with that SHA in place of
 `SHA`:
 
@@ -37,7 +42,7 @@ Run these from the repository root, in this order, with that SHA in place of
 3. `oo-ratchet coupling --update --base-ref SHA SRC`
 4. `oo-ratchet layers --update SRC`
 
-Skip `layers` if `pyproject.toml` has no `[tool.oo-ratchet.layers]` table, and say
+Skip `layers` if `PYPROJECT` has no `[tool.oo-ratchet.layers]` table, and say
 that you skipped it. Report one line per gate: what it wrote, or its refusal
 quoted verbatim. If a gate refuses, stop there, say which file and metric got
 worse, and say that `/oo-ratchet:improve` works the fixes. Do not look for a way

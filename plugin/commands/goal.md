@@ -18,7 +18,12 @@ under `src/` when that code is a package, and say which you chose in one
 line. If none is found, stop with one line: no package was found, and `SRC`
 names one, for example `src/shop/`.
 
-The goal is one table per check in `pyproject.toml`:
+`PYPROJECT` is the file the CLI reads the ring and goal tables from: the nearest
+`pyproject.toml` in `SRC` or a directory above it, up to the repository root (with
+`roots` under `[tool.oo-ratchet]`, the file that declares them). In a nested
+project that is not the repository root's file.
+
+The goal is one table per check in `PYPROJECT`:
 `[tool.oo-ratchet.goal.CHECK]` with a `mode` (`advise` or `enforce`) and an
 `allow` count, where `CHECK` is `layers`, `design`, `oo`, `coupling` or
 `suppressions`; `[tool.oo-ratchet.goal.design-advisory]` holds only `allow`.
@@ -26,12 +31,12 @@ A check is met when its gaps are at or under `allow`.
 
 ## Task
 
-With no `CHECK` arguments, read those tables from `pyproject.toml`, run
+With no `CHECK` arguments, read those tables from `PYPROJECT`, run
 `oo-ratchet goal show SRC`, and report each check: its mode, its allowance, its
 current gap count and whether it is met.
 
 With `CHECK allow N`, set that table's `allow` to N. With `CHECK mode enforce`,
-set its `mode` to `enforce`. Edit only that one table in `pyproject.toml` and
+set its `mode` to `enforce`. Edit only that one table in `PYPROJECT` and
 nothing else.
 
 Never raise an allowance and never change `enforce` back to `advise`: a goal only
@@ -41,7 +46,7 @@ would be met with room to spare and offer to set `allow` to the gap count instea
 
 After an edit, run `oo-ratchet goal show --base-ref HEAD SRC`. It warns if the
 goal loosened since `HEAD`; there must be no such warning. Then run
-`git diff pyproject.toml` and show the person the change. Do not commit it.
+`git diff PYPROJECT` and show the person the change. Do not commit it.
 
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.

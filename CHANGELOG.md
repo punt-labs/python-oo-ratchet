@@ -9,6 +9,9 @@
 - The plugin's `check` command no longer says a gate passes whenever its
   baseline is missing at the comparison commit. It reports a gate as not
   checked only when the gate prints `first-adoption bootstrap pass`.
+- The plugin's `setup`, `goal` and `update` commands read and edit the
+  `pyproject.toml` the CLI reads, the nearest one above the source, instead of
+  the repository root's. In a nested project the root file was ignored.
 
 ## [0.9.2] - 2026-12-05
 

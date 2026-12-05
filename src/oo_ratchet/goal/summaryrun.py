@@ -1,4 +1,4 @@
-"""``oo-ratchet goal summary SRC --since SHA``: how the code moved since a commit."""
+"""``oo-ratchet goal summary SRC [--since SHA]``: how the code moved since a commit."""
 
 from __future__ import annotations
 

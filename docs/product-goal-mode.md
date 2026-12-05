@@ -1,7 +1,8 @@
 # Goal mode: product brief
 
-Status: product definition for PL-1791. The technical design is not part of
-this document. It goes through a design mission.
+Status: the product definition PL-1791 started from, kept as a record. Goal mode
+is built; its design record is `docs/architecture/goal-mode-design.md`, and
+`docs/CONFIGURING.md` says how to use it. "Today" below means before the build.
 
 ## The problem
 

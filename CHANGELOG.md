@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The improve loop records each round's new scores with the audited `--update`
+  before the repository's checks. Without it, a round that only improved the
+  code failed `oo --check` as `baseline out of date` and was reverted (PL-1912).
+- The plugin's `summary` command leaves the starting commit to the CLI unless
+  one is named; `check` and `update` compare with another base branch given
+  `--base BRANCH`; `goal` can edit the `design-advisory` allowance (PL-1911).
+
 ## [0.9.3] - 2026-12-05
 
 ### Added

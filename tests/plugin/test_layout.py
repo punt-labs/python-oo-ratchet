@@ -35,7 +35,8 @@ GIT_READ = ("Bash(git rev-parse:*)", "Bash(git status:*)", "Bash(git diff:*)")
 GATES_CHECKED = ("oo", "coupling", "suppressions", "layers")
 
 # The exact `allowed-tools` of each command. A command may run only the
-# oo-ratchet verbs it needs, and only `update` and `setup` may write a baseline.
+# oo-ratchet verbs it needs, and only `update`, `setup` and `improve` may write a
+# baseline.
 EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
     "advise": (
         "Bash(oo-ratchet goal propose:*)",
@@ -63,6 +64,7 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
     ),
     "improve": (
         "Bash(oo-ratchet goal:*)",
+        *(f"Bash(oo-ratchet {gate} --update:*)" for gate in GATES_CHECKED),
         "Bash(git rev-parse:*)",
         "Bash(git status:*)",
         "Bash(git diff:*)",
@@ -94,7 +96,6 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
     "status": ("Bash(oo-ratchet goal show:*)", "Read", "Glob", "Grep"),
     "summary": (
         "Bash(oo-ratchet goal summary:*)",
-        "Bash(git merge-base:*)",
         "Bash(git rev-parse:*)",
         "Bash(git log:*)",
         "Read",
@@ -106,7 +107,7 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
         "Read",
     ),
 }
-WRITERS = {"setup", "update"}
+WRITERS = {"improve", "setup", "update"}
 
 
 def _manifest() -> dict[str, Any]:
@@ -365,7 +366,7 @@ def test_allowed_tools_cannot_reach_push_or_remote(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", NAMES)
-def test_only_setup_and_update_may_write_a_baseline(name: str) -> None:
+def test_only_the_writing_commands_may_write_a_baseline(name: str) -> None:
     fields, _ = _split_command(COMMANDS / f"{name}.md")
     writes = [t for t in _tools(fields) if "--update" in t]
     assert bool(writes) == (name in WRITERS), name
@@ -484,7 +485,7 @@ REQUIRED_TEXT: dict[str, tuple[str, ...]] = {
         "Change no file",
     ),
     "check": (
-        "git merge-base origin/main HEAD",
+        "git merge-base origin/BASE HEAD",
         "`oo-ratchet oo --check --base-ref",
         "`oo-ratchet coupling --check --base-ref",
         "`oo-ratchet suppressions --check --base-ref",
@@ -511,7 +512,6 @@ REQUIRED_TEXT: dict[str, tuple[str, ...]] = {
     "summary": (
         "`oo-ratchet goal summary",
         "--since",
-        "git merge-base origin/main HEAD",
     ),
     "update": (
         "`oo-ratchet suppressions --update",
@@ -872,6 +872,44 @@ def _assert_clean_tree_rule(guide: str) -> None:
     _assert_clean_tree_text(_clean_tree_section(guide))
 
 
+def test_each_round_records_the_new_scores_before_the_checks() -> None:
+    """`oo --check` fails a touched file whose stored scores are out of date."""
+    each_round = _flat(_round(GUIDE.read_text(encoding="utf-8")))
+    checks = each_round.index("run the repository's own checks")
+    for command in (
+        "oo-ratchet oo --update --base-ref START SOURCE_DIR",
+        "oo-ratchet coupling --update --base-ref START SOURCE_DIR",
+        "oo-ratchet suppressions --update SOURCE_DIR",
+        "oo-ratchet layers --update SOURCE_DIR",
+    ):
+        assert 0 <= each_round.find(command) < checks, command
+    assert "does not start one" in each_round
+    for legacy in (
+        ".oo-baseline.json",
+        ".oo-coupling-baseline.json",
+        ".suppression-baseline.json",
+        ".oo-layers-baseline.json",
+    ):
+        assert legacy in each_round, legacy
+    assert "commit stages both paths, the old one's removal and the new" in each_round
+    assert "revert restores the old one and deletes the new" in each_round
+
+
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_check_says_the_bootstrap_rule_reads_main_whatever_the_base(
+    suffix: str,
+) -> None:
+    _, body = _split_command(COMMANDS / f"check{suffix}.md")
+    flat = " ".join(body.split())
+    assert "the CLI looks at `origin/main` here whatever `BASE` is" in flat
+
+
+def test_the_rules_allow_only_the_audited_update_to_write_a_baseline() -> None:
+    guide = _flat(GUIDE.read_text(encoding="utf-8"))
+    assert "Never edit a baseline or audit file by hand" in guide
+    assert "--rebaseline" in guide and "--relax" in guide
+
+
 def test_guide_checks_for_a_clean_tree_before_anything_else() -> None:
     _assert_clean_tree_rule(GUIDE.read_text(encoding="utf-8"))
 
@@ -1004,9 +1042,40 @@ def test_no_command_asks_for_a_source_directory_it_can_find(name: str) -> None:
 def test_a_missing_origin_main_is_fetched_not_handed_back(name: str) -> None:
     _, body = _split_command(COMMANDS / f"{name}.md")
     flat = " ".join(body.split())
-    assert "tell the person to run `git fetch origin main`" not in flat
-    assert "run `git fetch origin main`" in flat
+    ref = "BASE" if name in ("check", "update") else "main"
+    assert f"tell the person to run `git fetch origin {ref}`" not in flat
+    assert f"run `git fetch origin {ref}`" in flat
     assert "try once more" in flat
+
+
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_summary_leaves_the_default_start_to_the_cli(suffix: str) -> None:
+    """A merge base after main is merged in is not on the first-parent path."""
+    _, body = _split_command(COMMANDS / f"summary{suffix}.md")
+    flat = " ".join(body.split())
+    assert "git merge-base" not in flat
+    assert "Run `oo-ratchet goal summary SRC`" in flat
+    assert "Add `--since SHA` only when the person names one" in flat
+
+
+@pytest.mark.parametrize("name", ("check", "update"))
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_a_pull_request_into_another_branch_is_compared_with_it(
+    name: str, suffix: str
+) -> None:
+    fields, body = _split_command(COMMANDS / f"{name}{suffix}.md")
+    flat = " ".join(body.split())
+    assert "--base BRANCH" in fields["argument-hint"]
+    assert "git merge-base origin/BASE HEAD" in flat
+    assert "`BASE` is `main` unless" in flat
+
+
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_goal_edits_the_design_advisory_allowance(suffix: str) -> None:
+    _, body = _split_command(COMMANDS / f"goal{suffix}.md")
+    flat = " ".join(body.split())
+    assert "`design`, `design-advisory`, `oo`" in flat
+    assert "`design-advisory` takes no `mode enforce`" in flat
 
 
 @pytest.mark.parametrize("name", ("advise", "status"))

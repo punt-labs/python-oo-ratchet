@@ -1,7 +1,7 @@
 ---
 description: "Improve the package toward its oo-ratchet goal, one fix per round"
 argument-hint: "[SRC] [--rounds N]"
-allowed-tools: Bash(oo-ratchet goal:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git restore --:*), Bash(make check), Bash(make lint), Bash(make test), Bash(make type), Read, Edit, Write, Glob, Grep
+allowed-tools: Bash(oo-ratchet goal:*), Bash(oo-ratchet oo --update:*), Bash(oo-ratchet coupling --update:*), Bash(oo-ratchet suppressions --update:*), Bash(oo-ratchet layers --update:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git restore --:*), Bash(make check), Bash(make lint), Bash(make test), Bash(make type), Read, Edit, Write, Glob, Grep
 ---
 <!-- markdownlint-disable MD041 -->
 
@@ -52,8 +52,8 @@ The command pre-approves only the exact commands `make check`, `make lint`,
 `make test` and `make type` as the repository's own checks. If the repository
 runs its checks another way, the person approves that command when prompted.
 
-Stage only the files the kept round changed, by explicit path: `git add PATH`
-for each one. To discard a round's uncommitted edits to a file, run
+Stage only the files the kept round changed, the baseline and audit files its
+updates rewrote among them, by explicit path: `git add PATH` for each one. To discard a round's uncommitted edits to a file, run
 `git restore -- PATH`. To discard a file the round created, delete it with
 `rm PATH`; the person approves that when prompted, since it is not
 pre-approved.

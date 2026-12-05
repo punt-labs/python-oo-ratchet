@@ -1,5 +1,8 @@
 # Goal mode delivery plan
 
+Status: the build plan PL-1791 followed, kept as a record. Goal mode is built,
+except the command rename of ruling R12. File names below are as planned.
+
 This plan says how goal mode (PL-1791) gets built. The ratified design is
 `docs/architecture/goal-mode-design.md`; its "Build order" section lists the
 units. This plan turns each unit into one Linear issue, one branch, one

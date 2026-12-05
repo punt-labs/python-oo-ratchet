@@ -162,8 +162,6 @@ adapters = [
   "oo_ratchet.goal.scanmodules",
   "oo_ratchet.goal.causestep",
   "oo_ratchet.goal.flows",
-  "oo_ratchet.goal.nextflow",
-  "oo_ratchet.goal.scanmodules",
   "oo_ratchet.*.legacy_shadow",
   "oo_ratchet.*.namespace_shadow",
   "oo_ratchet.source_archive",
@@ -217,9 +215,9 @@ domain = [
 ]
 
 # The target "oo-ratchet goal show" measures. Each table names a check, its mode
-# and the gap count it allows. The layers allowance is 0 and enforced. Every
-# other allowance is the count measured on 2026-11-29 and advises; the improve
-# loop tightens each one.
+# and the gap count it allows. The layers allowance is 0 and enforced; every
+# other one advises. An allowance only tightens, in a reviewed change; the
+# improve loop never edits these tables.
 [tool.oo-ratchet.goal.layers]
 mode = "enforce"
 allow = 0

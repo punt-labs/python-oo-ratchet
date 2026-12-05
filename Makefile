@@ -13,6 +13,80 @@ EVAL_TYPE_TARGETS := $(addprefix type-,$(EVAL_VARIANTS))
 
 .PHONY: $(EVAL_TYPE_TARGETS)
 
+# The repeated pull request and release steps. Each is one plain command, so no
+# caller composes shell, sets variables around a command or wraps it in `env`.
+BASE ?= $(shell git merge-base origin/main HEAD)
+GATE_TMP ?= $(HOME)/.cache/punt-oo-ratchet/tmp
+CLONE ?= $(abspath $(CURDIR)/../python-oo-ratchet-release-$(VERSION))
+RELEASE = TMPDIR="$(GATE_TMP)" nice punt release $(VERSION) --path "$(CLONE)"
+# The 5-minute load average under which the suite fits the release tool's 30 minutes.
+MAX_LOAD ?= 24
+need = $(if $($(1)),,$(error $(1) is required))
+BRANCH ?= $(shell git rev-parse --abbrev-ref HEAD)
+# CI waives the OO gate's must-improve rule on these branches only.
+WAIVER = $(if $(filter release/% post-release/%,$(BRANCH)), --allow-no-improvement)
+# The gates compared with the merge base, as CI compares a pull request.
+GATE_FLAGS = OO_BASE="--base-ref $(BASE) --require-base$(WAIVER)" COUPLING_BASE="--base-ref $(BASE) --require-base" SUPPRESSION_BASE="--base-ref $(BASE) --require-base" LAYERS_BASE="--base-ref $(BASE) --require-base" DESIGN_BASE="--base-ref $(BASE)" GOAL_BASE="--base-ref $(BASE)"
+GATES := check-oo check-coupling check-suppressions check-layers check-design check-goal
+SIBLINGS := claude-plugins public-website .github
+define pull-sibling
+test "$$(git -C ../$(1) branch --show-current)" = main
+git -C ../$(1) pull --ff-only origin main
+
+endef
+
+.PHONY: fetch-main check-branch check-gates update-branch review wait-quiet pr-wait release-clone release-dry release release-resume
+
+fetch-main:
+	git fetch -q origin main
+
+check-branch: fetch-main ## every gate as CI runs a pull request, against the merge base, niced
+	$(call need,BASE)
+	mkdir -p "$(GATE_TMP)"
+	TMPDIR="$(GATE_TMP)" nice $(MAKE) check $(GATE_FLAGS)
+
+check-gates: fetch-main ## lint, types and every gate against the merge base; no test suite
+	$(call need,BASE)
+	mkdir -p "$(GATE_TMP)"
+	TMPDIR="$(GATE_TMP)" nice $(MAKE) lint type $(GATES) $(GATE_FLAGS)
+
+update-branch: fetch-main ## rewrite the OO and coupling baselines against the merge base
+	$(call need,BASE)
+	mkdir -p "$(GATE_TMP)"
+	TMPDIR="$(GATE_TMP)" nice $(MAKE) update-oo update-coupling OO_BASE="--base-ref $(BASE) --require-base" COUPLING_BASE="--base-ref $(BASE) --require-base"
+
+review: fetch-main ## qodo review of this branch against the merge base
+	$(call need,BASE)
+	uv run qodo review --base $(BASE)
+
+wait-quiet: ## wait until the machine's load is under MAX_LOAD
+	uv run python tests/waits.py quiet $(MAX_LOAD)
+
+pr-wait: ## wait for a pull request's checks: PR=N
+	$(call need,PR)
+	uv run python tests/waits.py checks $(PR)
+
+release-clone: ## update the sibling checkouts and make or update the release clone: VERSION=X.Y.Z
+	$(call need,VERSION)
+	$(foreach sibling,$(SIBLINGS),$(call pull-sibling,$(sibling)))
+	test -d "$(CLONE)" || git clone -q "$$(git remote get-url origin)" "$(CLONE)"
+	test "$$(git -C "$(CLONE)" branch --show-current)" = main
+	git -C "$(CLONE)" pull --ff-only origin main
+
+release-dry: release-clone ## show what a release would do: VERSION=X.Y.Z
+	mkdir -p "$(GATE_TMP)"
+	$(RELEASE) --dry-run
+
+release: release-clone ## release: VERSION=X.Y.Z
+	mkdir -p "$(GATE_TMP)"
+	$(RELEASE)
+
+release-resume: ## resume a stopped release: VERSION=X.Y.Z FROM=phase
+	$(call need,VERSION)
+	$(call need,FROM)
+	mkdir -p "$(GATE_TMP)"
+	$(RELEASE) --resume-from $(FROM)
+
 help: ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
@@ -38,19 +112,19 @@ check: lint type test check-oo check-coupling check-suppressions check-layers ch
 check-oo: ## OO must-improve ratchet (dogfooded on this package)
 	uv run oo-ratchet oo $(SRC) --check $(OO_BASE)
 
-update-oo:
+update-oo: ## rewrite the OO baseline (OO_BASE)
 	uv run oo-ratchet oo $(SRC) --update $(OO_BASE)
 
 check-coupling: ## coupling/cohesion regression gate
 	uv run oo-ratchet coupling $(SRC) --check $(COUPLING_BASE)
 
-update-coupling:
+update-coupling: ## rewrite the coupling baseline (COUPLING_BASE)
 	uv run oo-ratchet coupling $(SRC) --update $(COUPLING_BASE)
 
 check-suppressions: ## suppression-count regression gate
 	uv run oo-ratchet suppressions $(SRC) --check $(SUPPRESSION_BASE)
 
-update-suppressions:
+update-suppressions: ## rewrite the suppression baseline
 	uv run oo-ratchet suppressions $(SRC) --update
 
 check-layers: ## layer-import ratchet (the four-ring table in pyproject.toml)
@@ -68,5 +142,5 @@ check-goal: ## goal target in pyproject.toml: every check within its allowance (
 build: ## wheel + sdist
 	uv build
 
-clean:
+clean: ## remove build and tool caches
 	rm -rf dist .pytest_cache .mypy_cache .ruff_cache

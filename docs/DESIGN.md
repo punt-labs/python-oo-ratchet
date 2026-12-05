@@ -322,7 +322,7 @@ findings read): `misplaced-function` 2 of 2 (too few findings to rely on),
 
 ## Design Evals
 
-**Design evals.** `evals/design/` seeds thirteen library-loan bad/good pairs (including `protocol-envy`: a
+**Design evals.** `evals/design/` seeds fourteen library-loan bad/good pairs (including `protocol-envy`: a
 concrete-class parameter is reported, a Protocol-typed one is not) with
 shared behavior checks and stable `(rule, path, symbol)` keys in `expected.toml`.
 `tests/design/test_design_evals.py` checks recall, precision and ordering for every seeded
@@ -330,5 +330,6 @@ rule. Known false positives remain strict xfails, never fixture workarounds
 (none are open now: the ring-scoped rules above cleared the `decoys` codec and
 `layer-leak` entry-wiring cases).
 `make check` lints and type-checks the fixtures and runs the harness, but the
-self-ratchets still scan only `src/oo_ratchet/`. The layer-leak and decoys pairs' `layers.toml`
-is consumed by the scanner with `--layers` (and by the eval harness).
+self-ratchets still scan only `src/oo_ratchet/`. The `layers.toml` of the
+decoys, domain-ring, layer-leak and ring-precision pairs is consumed by the
+scanner with `--layers` (and by the eval harness).

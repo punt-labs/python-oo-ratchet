@@ -24,14 +24,29 @@ PR, never filed for later.
   directly or hand a bounded task to a sub-agent (`Agent`). A sub-agent task
   carries a time box and "first commit within 30 minutes", never creates
   branches, never pushes, and never touches review threads.
-- **Review is done by agents**: the local review agents, and Devin Review on
+- **Review is done by agents**: the local review agents, and the review bot on
   the PR. There is no human review gate.
+
+## Running unattended
+
+The operator never has to type a command for work to continue.
+
+- Every repeated step is a make target (`CLAUDE.md`, "Workflow commands"). A
+  command is run plainly: no `env` or `export` wrapper, no chain of commands.
+- A refused call is a fault in how the step was run. Find the rule that refused
+  it, run the step in a form the rules allow, and add or fix the make target. Do
+  not look for a spelling that slips past a rule meant to stop the action.
+- The operator works on this machine. Heavy commands run niced, and the test
+  suite never fans out across the cores (no `pytest -n`).
+- Delegated or background work gets a 25-minute fallback timer when it starts.
+  A worker that has not reported when the timer fires is read, then finished
+  directly.
 
 ## The tools
 
 - **Linear** is the single funnel. Issues for this repo live in the
-  **Punt Labs** team as `PL-*` and name `oo-ratchet` or `python-oo-ratchet`
-  in the title or description.
+  **Punt Labs** team as `PL-*` and carry the label `repo:python-oo-ratchet`,
+  which every list and every new issue names.
 - **beadle** (the `email` MCP server) sends the recap emails to
   `jim@punt-labs.com`. See `.punt-labs/beadle/CLAUDE.md`.
 - **vox** (the `mic` MCP server) speaks to the operator. Use it for the two
@@ -91,9 +106,10 @@ function pr_loop(unit):
         a bug fix starts with a test that fails on the unfixed code, and the
         failing and passing output go in the commit message or the PR
     further commits, each passing make lint type test
-    make check, with the merge-base flags (see CLAUDE.md), before the PR
-    make update-oo / update-coupling as the change requires; commit the
-        baseline and audit files with the source
+    make update-branch when scores moved; commit the baseline and audit files
+        with the source
+    make check-branch before the PR; when the machine is loaded, make
+        check-gates and the tests the change touches, and CI runs the suite
 
     # B. LOCAL REVIEW — until a round leaves nothing to fix
     local_review(full diff)
@@ -104,21 +120,26 @@ function pr_loop(unit):
     # D. SHIP
     push; open the PR; the description says what changed, how it was proven,
         and pastes the demo command and output
-    start /loop 3m polling the PR (never gh pr checks --watch)
+    make pr-wait PR=N, in the background: it covers CI only and gives up
+        after 30 minutes; start a 25-minute fallback timer for the review bot
 
-    # E. EACH POLL
-    if CI failed: fix it, local_review(fix diff), push
+    # E. WHEN THE CHECKS, THE REVIEW BOT OR THE TIMER REPORTS
+    if CI failed: fix it, local_review(fix diff), push, wait again
     for each review thread or finding: fix it now or answer it with the
         exact finding, the reason, and file:line; resolve the thread
-    when no review is pending and no finding is open: switch to /loop 15m
     if merge_gate(): squash-merge with --delete-branch; close_out()
 
 function local_review(diff):
+    if the diff is documentation only:
+        one round: `make review` and markdownlint; a change to CLAUDE.md or
+        this file also takes the invariant-completeness-reviewer agent
+        return
+    # An agent installed only under a plugin prefix (pr-review-toolkit) counts.
     for round in 1..5:
         if first full diff or diff >= 20 lines:
-            run code-reviewer, silent-failure-hunter, and `qodo review`
+            run code-reviewer, silent-failure-hunter, and `make review`
         else:
-            run `qodo review`
+            run `make review`
         after round 1, scope each review to regressions and Highs inside
             this diff only
         if round == 5 and a finding needs a fix: ask the operator; stop
@@ -132,7 +153,8 @@ function demo(unit):
         - on this repo: uv run oo-ratchet <gate> src/oo_ratchet/ ...
         - for a change an adopter would see, from the adopter's root:
           uvx --from <this checkout> oo-ratchet <gate> <its src> --check
-          (the design check takes --base-ref origin/main, not --check)
+          (design takes --base-ref origin/main and goal takes `show`; neither
+          takes --check)
     include one input the gate must refuse (a regression, a bad flag, a
         missing base) and confirm it fails with a clear message
     paste the commands and output into the PR as "demo confirmed: <sha>"
@@ -140,7 +162,7 @@ function demo(unit):
 
 function merge_gate() -> bool:
     return CI green on the PR head
-       and Devin Review has reported, or 30 minutes passed since the PR opened
+       and the review bot has reported, or 30 minutes passed since the PR opened
        and every finding is fixed on the head or answered with a reason
        and zero unresolved review threads
        and a "demo confirmed" comment names the head, or every commit after
@@ -148,7 +170,6 @@ function merge_gate() -> bool:
     # When true: merge now, explicitly. Never --auto, never --admin.
 
 function close_out():
-    stop the poll loop
     set the Linear issue(s) Done
     delete the branch; update main
     speak one sentence with vox: what merged
@@ -166,7 +187,8 @@ fix, a ratchet paydown or an adjacent bug fix riding along is welcome.
 
 ### Releases
 
-A release runs through `punt release`, never by hand. It is its own PR on a
+A release runs through `punt release`, never by hand, started with
+`make release VERSION=X.Y.Z`. It is its own PR on a
 `release/vX.Y.Z` branch that bumps `version` in `pyproject.toml`,
 `src/oo_ratchet/__init__.py`, `plugin/.claude-plugin/plugin.json`, `install.sh`
 and `uv.lock`, and moves the `CHANGELOG.md` entries under the new version. After

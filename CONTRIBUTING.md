@@ -25,12 +25,12 @@ make test
 make check
 ```
 
-`make check` runs lint, type, test and the five gates on this package. On a
-clean `main` the gates see no touched files and pass. To check a branch the
-way CI does, pass the merge-base SHA to every gate:
+`make check` runs lint, type, test, the five gates and the goal check on this
+package. On a clean `main` the gates see no touched files and pass. To check a
+branch the way CI does, against its merge base:
 
 ```bash
-make check OO_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" COUPLING_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" SUPPRESSION_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" LAYERS_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base" DESIGN_BASE="--base-ref $(git merge-base origin/main HEAD)"
+make check-branch
 ```
 
 After a change under `src/oo_ratchet/`, rewrite the baselines and commit them

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-05
+
 ### Added
 
 - A reviewed layer-policy change can tighten the policy on a repository that

@@ -370,6 +370,45 @@ class TestPackageAtTheBase:
             "app.service": ["app.cli"],
         }
 
+    def test_a_package_moved_leaving_unrelated_files_behind_is_still_compared(
+        self, repo: LayersRepo
+    ) -> None:
+        repo.write("pyproject.toml", BASE_POLICY)
+        repo.edit("service", SERVICE_CODE)
+        repo.baseline.write_text(json.dumps({"app.kernel": ["app.service"]}))
+        _stash_package(repo, repo.root / "lib/app")
+        repo.write("src/app/stray.py", "X = 1\n")
+        repo.commit_as_origin_main()
+        (repo.root / "src/app/stray.py").unlink()
+        _restore_package(repo, repo.root / "lib/app")
+        code, out = repo.run("--update", FLAG)
+        assert code == 0, out
+        assert json.loads(repo.baseline.read_text()) == {
+            "app.kernel": ["app.service"],
+            "app.service": ["app.cli"],
+        }
+
+    def test_a_namespace_whose_root_moved_is_still_compared(
+        self, repo: LayersRepo
+    ) -> None:
+        repo.write("pyproject.toml", BASE_POLICY)
+        repo.edit("service", SERVICE_CODE)
+        repo.baseline.write_text(json.dumps({"app.kernel": ["app.service"]}))
+        _stash_package(repo, repo.root / "lib/app")
+        (repo.root / "lib/app/__init__.py").unlink()
+        repo.commit_as_origin_main()
+        (repo.root / "lib/app/__init__.py").write_text("")
+        _restore_package(repo, repo.root / "lib/app")
+        (repo.root / "src/app/__init__.py").unlink()
+        code, out = repo.run_on(
+            repo.root / "src/app", "--namespace", "app", "--update", FLAG
+        )
+        assert code == 0, out
+        assert json.loads(repo.baseline.read_text()) == {
+            "app.kernel": ["app.service"],
+            "app.service": ["app.cli"],
+        }
+
     def test_a_base_package_that_reads_outside_the_checkout_is_refused(
         self, repo: LayersRepo
     ) -> None:

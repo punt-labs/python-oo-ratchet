@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The plugin's `check` command runs the `layers` gate when there is no ring
+  table, and reports the failure CI would report, instead of skipping the gate.
+
 ## [0.9.2] - 2026-12-05
 
 ### Changed

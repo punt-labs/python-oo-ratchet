@@ -551,6 +551,16 @@ def test_check_waives_the_must_improve_rule_only_where_ci_does() -> None:
     assert "without the flag, the stricter reading" in " ".join(text.split())
 
 
+def test_check_runs_layers_with_or_without_a_table() -> None:
+    """CI runs `layers` unconditionally, and without a table it exits 1."""
+    text = _text("check")
+    assert "Skip `layers`" not in text
+    assert "Run all five" in text
+    assert "`FAIL: no [tool.oo-ratchet.layers] table above SRC`" in text
+    assert "report that as a failure" in text
+    assert "`layers` exits 1 for an invalid layer table" in text
+
+
 def test_improve_resolves_the_source_directory_the_guide_names() -> None:
     fields, body = _split_command(IMPROVE)
     assert "[SRC]" in fields["argument-hint"]

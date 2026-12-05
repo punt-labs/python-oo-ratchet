@@ -44,14 +44,18 @@ Run each gate from the repository root, in this order, with that SHA in place of
 4. `oo-ratchet layers --check --base-ref SHA --require-base SRC`
 5. `oo-ratchet design --base-ref SHA --enforce SRC`
 
-Skip `layers` if `pyproject.toml` has no `[tool.oo-ratchet.layers]` table, and
-say that you skipped it. A gate whose baseline does not exist yet passes as the
+Run all five, whatever the repository configures: CI runs `layers`
+unconditionally. With no ring table for `SRC`, `layers` exits 1 with
+`FAIL: no [tool.oo-ratchet.layers] table above SRC`: report that as a failure,
+and say that `/oo-ratchet-dev:setup-dev` writes the table.
+
+A gate whose baseline does not exist yet passes as the
 first-adoption bootstrap; say so rather than reporting it as checked.
 
 Report one line per gate: pass or fail. For a failure, quote the failing rows and
 the `FAIL:` lines verbatim. Exit 0 is a pass, exit 1 is a failure, and exit 2
-means the input was bad (a missing source directory, an unresolvable base, an
-invalid layer table): quote the message.
+means the input was bad: quote the message. `layers` exits 1 for an invalid layer
+table, and `design` exits 2 for one.
 
 Change no file. Apart from that one flag, do not retry with a flag that waives a
 rule. If a gate fails,

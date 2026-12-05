@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -13,12 +14,19 @@ _BASE = "0123456789abcdef0123456789abcdef01234567"
 _TMP = "/outside/tmp"
 
 
+def _inherited() -> set[str]:
+    """Name what a surrounding make, such as `make release VERSION=X`, hands down."""
+    makefile = (_ROOT / "Makefile").read_text(encoding="utf-8")
+    # The variables with a default, and those a target demands with ``need``.
+    defaulted = re.findall(r"^(\w+) \?=", makefile, re.M)
+    demanded = re.findall(r"\$\(call need,([A-Z_]+)\)", makefile)
+    own = ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "MAKELEVEL")
+    return {*own, *defaulted, *demanded}
+
+
 def _dry(*words: str) -> subprocess.CompletedProcess[str]:
     """Return what make would run for ``words``, running nothing."""
-    # A surrounding make hands its variables down: its own through these, and
-    # each one named on its command line, such as `make release VERSION=X`.
-    inherited = {"MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "MAKELEVEL"}
-    inherited |= {"VERSION", "FROM", "PR", "BASE", "BRANCH", "CLONE", "MAX_LOAD"}
+    inherited = _inherited()
     # Without the flag GNU make announces the directory around ``-C``.
     return subprocess.run(
         [
@@ -160,11 +168,33 @@ def test_the_callers_variables_do_not_reach_the_dry_run(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``make release VERSION=X`` runs the suite with ``VERSION`` in its environment."""
-    for name in ("VERSION", "FROM", "PR"):
-        monkeypatch.setenv(name, "1")
-    for target in ("release", "release-resume", "pr-wait"):
-        run = _dry(target)
-        assert "is required" in run.stderr, target
+    runs = (
+        ("release",),
+        ("release-dry", "VERSION=9.9.9"),
+        ("release-resume", "VERSION=9.9.9"),
+        ("pr-wait",),
+        ("review",),
+        ("wait-quiet",),
+        ("check-branch", f"BASE={_BASE}"),
+        ("check-design",),
+        ("check-goal",),
+        ("check-oo",),
+        ("check-coupling",),
+        ("check-suppressions",),
+        ("check-layers",),
+        ("update-layers",),
+    )
+
+    def outcomes() -> list[tuple[int, str, str]]:
+        done = [_dry(*words) for words in runs]
+        return [(run.returncode, run.stdout, run.stderr) for run in done]
+
+    alone = outcomes()
+    names = "VERSION FROM PR BASE BRANCH CLONE MAX_LOAD OO_BASE COUPLING_BASE "
+    names += "SUPPRESSION_BASE LAYERS_BASE LAYERS_UPDATE DESIGN_BASE GOAL_BASE"
+    for name in names.split():
+        monkeypatch.setenv(name, "release/leaked")
+    assert outcomes() == alone
 
 
 def test_pr_wait_watches_one_pull_request() -> None:

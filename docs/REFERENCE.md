@@ -433,6 +433,33 @@ ignores.
 The usual `--check`, `--update`, `--base-ref` and `--require-base` flags apply
 to the baseline gates; design retains its advisory `--base-ref REF`.
 
+## Paths Outside the Repository
+
+A gate judges and records only its own repository. `oo`, `coupling` and
+`suppressions` take the repository of the working directory (the working
+directory itself when it is in none); `layers` takes the repository that holds
+its source. `--check`, `--update`, `--reconcile`, `--rebaseline`,
+`--rebaseline-files`, `--relax` and `--audit-completeness` stop with exit 2,
+before anything is judged or written, and name each path that is outside:
+
+- a source directory, file or namespace portion;
+- a module inside the source that is a symbolic link to a file outside;
+- a file named by `--relax` or `--rebaseline-files`. One such name refuses the
+  whole command, including the other files it lists.
+
+Paths are judged after symbolic links are followed. `..` spellings, a
+subdirectory of the repository, links that stay inside it and a linked
+worktree (judged as its own repository) work as usual. The views (the default
+table, `--threshold`, `--json`, `--log`, `--suggest`) write nothing and accept
+any path.
+
+A baseline that holds a row for an outside file (an absolute or `../` key,
+written by an earlier version) is repaired by `--update --base-ref REF` or
+`--rebaseline --reason TEXT` on a source inside the repository: either drops
+the row. A row keyed by an in-repository symbolic link leading outside is
+dropped the same way once the link is removed. The audit log keeps its
+history.
+
 ## Incomplete Scans
 
 A gate that cannot see all of its input stops with exit 2 and names the cause.

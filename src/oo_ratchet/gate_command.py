@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Protocol, Self
 
+from oo_ratchet.core.adapters.containment import Containment
 from oo_ratchet.core.adapters.gatemode import Chosen, GateMode
 from oo_ratchet.core.domain.errors import BoundaryError, StateError
 from oo_ratchet.core.domain.mode import Mode, ModeError
@@ -71,6 +72,9 @@ class GateCommand:
         return code
 
     def _mode(self, options: GateOptions) -> Chosen:
+        """Return the run's mode; first refuse a path outside the repository."""
+        if self._spec.name and options.judges:
+            Containment.require(self._spec.name, options.src, options.named_files)
         if not self._spec.name:
             return Chosen(Mode.ENFORCE, held_back=False)
         return GateMode.choose(

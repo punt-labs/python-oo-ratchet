@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ad3b79a268be828c5dd4dfe4690e6965ccc8ea89d684ce8c1b687667ece07d69",
+  "pageVersion": "sha256:6876bb4591b67733695a37bce4aa9974637f370c8a8da467eba834ebd3018bc5",
   "claims": [
     {
       "id": "claim_a3e286fe379545aba873902ed755e2d1",
@@ -17,26 +17,26 @@
       "statement": "The oo, coupling, suppressions, layers and goal cli modules build a GateCommand; the design cli module does not.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/gate_command.py#L42-L57",
+          "resource": "repo://src/oo_ratchet/gate_command.py#L43-L58",
           "version": "repo-lines-v1:sha256:0288a720fb42ad630263c9c9864b1a3489d90cc325ef62af40e3111e48037897:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzODc2MTJlNjQ0N2ZmZWY3NmNkNWRmZjVmMWJiN2MxYmIxZjEzZWIwNjJiZWY2ZGE4ZjVmMTZhNmMzODU5ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYWIwOTBiY2QxNjIwZmE2MmVhZWUxNTdhNzRmY2E2MzVhYTI5ZTEyY2JmZmQ2MThiNTc5MmQ4N2JjMDNhM2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlMTAyYTE5YmE2NTQwZmFhMjNhMTQ4NTZkYmM0MTMyZTQ5MjFkYjA4OWM1NjA5NThjZGQ2ZDlkYTAwZjkyODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlOTVhMGY5NzAxYzg5MzRlZTZkOTljOTYyN2Y3YTVjNzM5OGUxOGRhMGFhOWFjNjU0NThkMzc4ZjVkZTEzYjMifQ"
         },
         {
           "resource": "repo://src/oo_ratchet/goal/cli.py",
-          "version": "repo-file-v1:sha256:485a6f71538c560abd1fd1d7595be66beb46f99b91b4327be31ce7d0ac46bc47"
+          "version": "repo-file-v1:sha256:6ee978ec0fd192bc7b8692921fb8634ccb2bb2231e41b3ddce07393e5c89404b"
         },
         {
           "resource": "repo://src/oo_ratchet/oo/cli.py",
-          "version": "repo-file-v1:sha256:497623eadbd4184a551a5d1e0a206abca51378c9e346ebe9febbc44ad02d084c"
+          "version": "repo-file-v1:sha256:998203c8ef6b720b5dd43228e72d3101ded88b454a2360b605b340cc08b52db1"
         }
       ]
     },
     {
       "id": "claim_d1db4feee85e472884e355679b245dfc",
-      "statement": "A StateError raised while a gate runs becomes a FAIL line and exit code 1, and a ModeError exits 2.",
+      "statement": "A StateError raised while a gate runs becomes a FAIL line and exit code 1; a ModeError or BoundaryError raised before the run exits 2.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/gate_command.py#L59-L87",
-          "version": "repo-lines-v1:sha256:66884a428ce7805e32fac0c70b9362969aa0b3e56990f78caf74e9ad433c05ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNTYxNDk4OTJjMTM4ZGRkZDcxMDc0YmI2ZDg3M2UxY2MwNzIyYzdmZGM5NzU2NmQ2OWQ1OWRlODdmZjIxMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MmNkYTA4ZTNhYTYyYzVjZjA2Nzc0OGNiNzk0ZjM0NzY5MTViZDRiMmUwMzBjZTg5OWQ2NDJiYjE2ZTU4NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4Y2M2OGQ2NjQ2OTExYjA1YzBjNTIyODEzYmM0NzU0YjNhNDE2MGQ3OTA4MWUxMjZhYjhlZTA0ZjE0MDhhN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/gate_command.py#L60-L91",
+          "version": "repo-lines-v1:sha256:78da10f3cfb1d8fd61bf87ca7bd03e963ce2276b49cb9d705270bda2e1a6ac71:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNTYxNDk4OTJjMTM4ZGRkZDcxMDc0YmI2ZDg3M2UxY2MwNzIyYzdmZGM5NzU2NmQ2OWQ1OWRlODdmZjIxMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MmNkYTA4ZTNhYTYyYzVjZjA2Nzc0OGNiNzk0ZjM0NzY5MTViZDRiMmUwMzBjZTg5OWQ2NDJiYjE2ZTU4NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4Y2M2OGQ2NjQ2OTExYjA1YzBjNTIyODEzYmM0NzU0YjNhNDE2MGQ3OTA4MWUxMjZhYjhlZTA0ZjE0MDhhN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -45,12 +45,12 @@
       "statement": "The package declares a fixed four-ring layer table (entry, adapters, application, domain) in pyproject.toml, and only the layers goal target is enforced, with an allowance of 0.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L113-L215",
-          "version": "repo-lines-v1:sha256:9bb8da49de9bdf2726835494cfd3ec5c0479735e4ffa9f56dbaa9004b32e13df:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzNjM0Nzc3Y2Y3YWE1M2MzZTFiMWRjNmZjNjllYmQ0NDYwYTIyMDVhZTg2YjVmMWM3OWUxOGNhY2QwNzY2OGI2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmOTQxNmUwOWY3OGJhMzE2YzAzMjU2ODIxM2I4NTVlZTc1NmU0MTU2NWQ5MThmMDk1MTljODFmZDYyMGY0MDYwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwMjk3YWE3MjZjY2IzYTRjMjA3YmRjMDUyZTMyZWIxY2JlYWRjZWJmNzI1MmI3NDAwY2E2ODQ3NWUyN2MxNWZkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3NDY2MzRjN2NlOTBlMTMyZTE4ZTZjNTIwNTcyMzljODE4ZTFkZGFiMzhmMGQ0MTI3ZWU5ZjE4OTU5NjJkOWEyIn0"
+          "resource": "repo://pyproject.toml#L115-L222",
+          "version": "repo-lines-v1:sha256:58d09f99e2fe241a38377900fb5fbed7c3844e226722c59da772b441e589825b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzNjM0Nzc3Y2Y3YWE1M2MzZTFiMWRjNmZjNjllYmQ0NDYwYTIyMDVhZTg2YjVmMWM3OWUxOGNhY2QwNzY2OGI2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIxYTg2Y2VhZmE1NGQ4MjAwZDU1MzhhYzVhYzAwMzAxM2Q3ZWZkZmM1ZDc4N2E1YzE0ZTJlZGI0NTQ0NDI4ZTliIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwMjk3YWE3MjZjY2IzYTRjMjA3YmRjMDUyZTMyZWIxY2JlYWRjZWJmNzI1MmI3NDAwY2E2ODQ3NWUyN2MxNWZkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlNWNiZGIwOTA0NzEzMzJkOTQ5NzRhYjEzZTRmOTExMmI2MWI1MTlhYzRmYTAwNjIzZTgxMDRjMWU2ZDllZjY0In0"
         },
         {
-          "resource": "repo://pyproject.toml#L221-L242",
-          "version": "repo-lines-v1:sha256:9bc823294ceabdf1d63410934bf82034283ceb11af9d7d78e5e62af76c7df5c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NTc2NTQ4ZDY4YzU1OWM2NTBkODk5MmMzZWExNTEyZjMwMWE0ZGI3Mjk5OTRkZWZlZWM4NDg0NjU1ODhjZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYzg5MWZjYTM5MDEzZmNmMjk5MzAwYzM1NjIyN2FkMWM2YzliNjIzODgzNzk2OTk5NzI3MWI3NjliMTc4ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczYTcwNmIwZmQyM2ZkMzgwYTUyZjgzY2UxMWMyMjYxNThiNmM1OGRjOGRmMmQzYThjM2Q4ODQzYjk5ZmM2NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://pyproject.toml#L223-L244",
+          "version": "repo-lines-v1:sha256:e6529b22fcb999c4a748c662e4434b77c94fdbf26b6dfe5355694c6336302c3e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NTc2NTQ4ZDY4YzU1OWM2NTBkODk5MmMzZWExNTEyZjMwMWE0ZGI3Mjk5OTRkZWZlZWM4NDg0NjU1ODhjZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYzg5MWZjYTM5MDEzZmNmMjk5MzAwYzM1NjIyN2FkMWM2YzliNjIzODgzNzk2OTk5NzI3MWI3NjliMTc4ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczYTcwNmIwZmQyM2ZkMzgwYTUyZjgzY2UxMWMyMjYxNThiNmM1OGRjOGRmMmQzYThjM2Q4ODQzYjk5ZmM2NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -60,7 +60,7 @@
       "evidence": [
         {
           "resource": "repo://src/oo_ratchet/__main__.py",
-          "version": "repo-file-v1:sha256:a512c7e883a46566b0e76388ea66b17f079938c2558fa553900380b8de020d81"
+          "version": "repo-file-v1:sha256:5d2196c804d9b91ee4e7f0f752975c99ff2c7df15de0320d9c82964ccfa60588"
         },
         {
           "resource": "repo://src/oo_ratchet/commands.py",
@@ -99,10 +99,24 @@
           "version": "repo-lines-v1:sha256:2724f3253322b91658f5eb39b266b2bf3cbc957eb1c759721a31d9cf09984d74:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwOGVhZDEzNzRmMmEyNzAxODNiNjIyNTc0ZDRkOGU4NTljNTdjZjJlNjZmYzM1OTg1MDg1MWZiNGNkNGViODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmN2UxZDU5NmFhNWYzYjY5MjE0M2Y1YTlkYzA1YTEyZTYzNjU3MGM4NzU3MGM0NzRjZWNjMmUxNjY1NWU0ZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1YTc4NmFjYTViMjQxNTJhYTYxNWY1OWU1ZDY0NTVlZjQyODAyNTg2YjQwYTMyNjZkYzk4ZjM5MjM5ZDYyZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiMTAyODEyMTM4ZDUxNDljODc3YWZhNDM4MTBkYjNjZThhZjJmZGZlYTkyY2UyOTJkMGRjY2RkM2VkMzQzMmUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_26ba798b33c34676bb1d93a56299d4e2",
+      "statement": "Before choosing a gate's mode, a judging or writing action is refused with exit 2 when its source or a named file leads outside the repository, following links; a nested repository, submodule or linked worktree counts as outside.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/containment.py#L21-L142",
+          "version": "repo-lines-v1:sha256:8dfc66e228b35e70023e75712d11b82ae54afca15c6cef2e8797e77e816be653:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2YWMyYTUxNDM5NjNhZDM2NzQ2OWIyZWQ4ODVjOGQzYWY5OWU3YzZmZGQ2NTNhYjE0MjdiZDY0N2MzOTUwMGZlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyYTJmMjJhNzgzM2U1YzdmNWYwNjcwNTQzN2RmMDgzYzE4NWE5MzVmNDExNTI4ODFmNzAxNjg3NWIyNTU3YzAxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwNThiNWMwYjE4MzQxMWQ2NGEwMTkxMGM3ZDNjNDAwNmFjZjU3ZDhmMGY5Yzg2ZjZmNjQ3NDNhNjc4Y2VkZjdkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/gate_command.py#L74-L82",
+          "version": "repo-lines-v1:sha256:e15e41fa2b1b8c10af661701910ed32dbef632ae90701492a8b757a40cf14fe4:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBmMDIwZDJjNTJhMGViYmM3NGEzZDgyMjJlYmE4Y2ZmMDkxYjVlYWJlNTMwZDRkYmE3MWYzNzc2MDc3MTgyNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkwOWE1M2E2MThkMDI4ZTFkMzAwMGMwYTdhYmNlZWNiZTVmYjM3ZjRlNTExZWZlNDY2NDNmYWQ2ZTY2ODcyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNkYWZhNDFkM2UxMTg2MjEyOTVmNTBiZjExMGM5OTg0ZGVlOGQ3MmM2MjNkOWFhODU2MWZlYjVmZWY5NjM4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDM4NjUxZTI0NTk0ODc0MzZiMjFjYTlmMTk4MGJlMzYzYjExNmU0NjBiZDIyNGU2NWYxZjk1MGNjNDI1ZjZkNCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T16:11:56.075Z"
+    "at": "2026-12-05T12:19:49.415Z"
   }
 }

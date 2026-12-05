@@ -1,10 +1,12 @@
 ---
 type: "Reference"
 title: "Quickstart"
+description: "What oo-ratchet is, its gates, how to build and check this repository, and where to read more."
+tags: [quickstart, overview]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:11:56.075Z
+    at: 2026-12-05T12:19:49.415Z
 sources:
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
@@ -38,12 +40,12 @@ sources:
     resource: repo://tests/oo/__init__.py
   - id: openwiki-source-305249d74f156062a5ddca47
     resource: repo://tests/plugin/__init__.py
-generated: { by: "claude-code", at: "2026-11-30T16:11:56.075Z" }
+generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
 ---
 
 # Quickstart
 
-`punt-oo-ratchet` (the PyPI package; version 0.8.0 in `pyproject.toml`, Python 3.13 or newer) ships one command-line tool, `oo-ratchet`. It runs quality gates over a Python package. A ratchet here is a gate that compares the current source against a committed baseline, or against a scan of the base commit, and fails if quality got worse.
+`punt-oo-ratchet` (the PyPI package; version 0.9.3 in `pyproject.toml`, Python 3.13 or newer) ships one command-line tool, `oo-ratchet`. It runs quality gates over a Python package. A ratchet here is a gate that compares the current source against a committed baseline, or against a scan of the base commit, and fails if quality got worse.
 
 This repository also runs its own gates on itself. Source is `src/oo_ratchet/`, the user-facing docs are `README.md` and `docs/`, and `CLAUDE.md` is the working guide for agents.
 
@@ -95,6 +97,7 @@ After editing source, run `make update-oo` and `make update-coupling` with the s
 - New code must meet all eight OO targets (`src/oo_ratchet/oo/thresholds.py`): encapsulation ratio at least 1.0, average parameters at most 4, maximum complexity at most 10, average complexity at most 5, at most 400 code lines per module, no explicit `__init__` on non-dataclass classes, no public `self.x` assignments, and `from __future__ import annotations` in every module. Classes here construct in `__new__` with private, class-level-annotated fields.
 - Adding a lint or type suppression fails the suppressions gate unless the same change removes one.
 - A forbidden import cannot be baselined; fix the import.
+- A gate judges and records only its own repository: judging and writing actions refuse paths outside it.
 - stdout carries only gate reports and `--json` output. Diagnostics go to a log file under the home directory, and the `T20` lint rule forbids `print` in `src/`.
 - The baseline and audit file formats are a compatibility contract with adopter repositories.
 

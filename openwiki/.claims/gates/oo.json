@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:86a395a531e5d4d08395a28eb882d7ba5c7221160510acf43795970bb388f4ba",
+  "pageVersion": "sha256:a187385304fff991292b31e3f1af1bd1318bb02889d58ac9ca158ced18968190",
   "claims": [
     {
       "id": "claim_e7b8475138ea4e678adea3d04006f5ec",
@@ -24,11 +24,11 @@
     },
     {
       "id": "claim_2417fb0441974e2097ff870a1db1b6c1",
-      "statement": "GatePolicy carries must_improve, absolute_targets, lock_rows, in_tree_only, detailed_refusals and per-path targets, and the oo gate builds its policy from OO_METRICS.",
+      "statement": "GatePolicy carries must_improve, absolute_targets, lock_rows, in_tree_only, detailed_refusals, per-path targets and names_neutral, and the oo gate builds its policy from OO_METRICS.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/application/policy.py#L16-L42",
-          "version": "repo-lines-v1:sha256:a4b36c2c7e22a8374e15e11feaf9ddadb1070b3e467eaf01e495efedcae27c6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlM2ZiMWU1OGZiYzkwNDc5NGQ1MDczMTRmYTkxYzlmMmYxOThjODhkM2ZmMzk1ZTAwODI4OTAxYzM3ZGM5MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMzE1ZDRkYWQ0YzAxNTUzMzE5MmRkZWNiNzU1NjM4OGRjMGQyMjQ2N2I2OWY1MDYzNDk3YzkyODRjMDIxZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4Yzk5NTYxZjZhNTQ5MTY5ZWE4Yjk1OWMzODlhZDFkZmFlNDg2YmVlMGUzMjczMTczZjcyZTA2OTJkMDkzYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlMGY2ZTIxODg2ZGUyNDMzYjdmMjJlYjhhNGJhMzA3YjMzNTlkNzM1YmUyYTU2NDMzYjM5MzcxMDQ5ZGRmMDkifQ"
+          "resource": "repo://src/oo_ratchet/core/application/policy.py#L16-L46",
+          "version": "repo-lines-v1:sha256:3bdf925622aee6f7f85bb75fc9b7ae4e30e45d3be37f8f3b192c51ed2fc684a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlM2ZiMWU1OGZiYzkwNDc5NGQ1MDczMTRmYTkxYzlmMmYxOThjODhkM2ZmMzk1ZTAwODI4OTAxYzM3ZGM5MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMTQ1YjJkNWMyZTQ0NWY4MDIyMmI5YWRmMzFkOWI1ZmY0MzZlYjJhODgxZDk0ZThlOTcwNWNlMjExMWIyMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4Yzk5NTYxZjZhNTQ5MTY5ZWE4Yjk1OWMzODlhZDFkZmFlNDg2YmVlMGUzMjczMTczZjcyZTA2OTJkMDkzYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlMGY2ZTIxODg2ZGUyNDMzYjdmMjJlYjhhNGJhMzA3YjMzNTlkNzM1YmUyYTU2NDMzYjM5MzcxMDQ5ZGRmMDkifQ"
         },
         {
           "resource": "repo://src/oo_ratchet/oo/cli.py#L18-L18",
@@ -41,8 +41,8 @@
       "statement": "The oo command accepts exactly one of --check, --update, --reconcile, --rebaseline, --threshold, --audit-completeness, --relax, --rebaseline-files, --log or --json, and --allow-no-improvement waives only the must-improve requirement.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/oo/cli.py#L20-L65",
-          "version": "repo-lines-v1:sha256:b8951276b6120cbc66bcb75fc4078bfec87316bae8153f1b5a98c56f9afa1596:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZTg0ODZiOGExNjhlYWU5OTIxMjRkYjk3OWVkYzg5ODNhMDQ2MTc1ZGMwMmU1NGYxZmRjZWM2NjIwYzI0NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxYmMxZjVjM2U5NDMxZTc5MGUzNDI2NGI2MGEyMTVmMzU1OTljODQ0ZGQzYWZmMDQzMDgyNWFiZjVlOTQzZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmMWY2ZjlhZmFhMjcxOGFhMjBjYWZjNWY1YTNmMjU5NzE1MmYwMmQ1M2M4NGYzY2FmODRlZjA2YjdhOTJmOWQifQ"
+          "resource": "repo://src/oo_ratchet/oo/cli.py#L20-L71",
+          "version": "repo-lines-v1:sha256:9164a9ea4ef8dbfccbf0ff210c119863e04dbf8d31a67e4c467497e505402ac8:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZTg0ODZiOGExNjhlYWU5OTIxMjRkYjk3OWVkYzg5ODNhMDQ2MTc1ZGMwMmU1NGYxZmRjZWM2NjIwYzI0NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxYmMxZjVjM2U5NDMxZTc5MGUzNDI2NGI2MGEyMTVmMzU1OTljODQ0ZGQzYWZmMDQzMDgyNWFiZjVlOTQzZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmMWY2ZjlhZmFhMjcxOGFhMjBjYWZjNWY1YTNmMjU5NzE1MmYwMmQ1M2M4NGYzY2FmODRlZjA2YjdhOTJmOWQifQ"
         }
       ]
     },
@@ -61,8 +61,8 @@
       "statement": "OO --check compares touched files with the merge-base baseline, passes when every touched file already meets all targets with no regression, and --update, --relax, --rebaseline-files and --rebaseline have distinct write contracts, all refusing under GITHUB_ACTIONS without --allow-ci-write.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L156-L192",
-          "version": "repo-lines-v1:sha256:52990521eb5b5f03ec94b65520c5e74a61f1d381abddda7736731cd9fa6cf806:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MDYwYzA2ZWQ5YWY0ZWU2MTkwZTBhZmMyZWUwMGMxZTBlODlhYzZhZmNjMDk0MGRhMzQ1MjNjMTg5YTU1NTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNmFmYjRjN2JmOGIxNDU3NmM2NmZlMWRiZmNjOTcyMDhjMGUxYmU2MTc3YmU5ZDIyOTYxYWZhN2RmZGRiYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1M2FhMzNiZTJjNzMwYTRiN2E4ODUyMDY4OTdkMmFlMmZiYjMyMzM0ZTE3NzkxNjQ3M2FiMjJjMDJhNmJkYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmZWRlYzNmZGFjNGNjMDQ2NzIwZjc2OGE4YjFiYTA3ZjYyYTE1ZTk1OTdlODczNzNiZjg4ZjBjZGExYThjNjUifQ"
+          "resource": "repo://docs/REFERENCE.md#L175-L232",
+          "version": "repo-lines-v1:sha256:c188a41e2cf1150f06ee8e70f7e8f83c5032d30155f4204f117b4409d01558c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MDYwYzA2ZWQ5YWY0ZWU2MTkwZTBhZmMyZWUwMGMxZTBlODlhYzZhZmNjMDk0MGRhMzQ1MjNjMTg5YTU1NTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3NTg0ZWVlYzc0YzM3MWM1ZjQ2YjI5MTQ2MjlhMTNhMGJmZGRkNGY2NjNhYWE5ZmE4NGNhMGMxNzRhYTZjYTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1M2FhMzNiZTJjNzMwYTRiN2E4ODUyMDY4OTdkMmFlMmZiYjMyMzM0ZTE3NzkxNjQ3M2FiMjJjMDJhNmJkYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmZWRlYzNmZGFjNGNjMDQ2NzIwZjc2OGE4YjFiYTA3ZjYyYTE1ZTk1OTdlODczNzNiZjg4ZjBjZGExYThjNjUifQ"
         }
       ]
     },
@@ -75,14 +75,14 @@
           "version": "repo-file-v1:sha256:bc98e163a550a55245eb74633b1dce4964d0aa582c14d8f38d60683cc3a9c168"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
-          "version": "repo-file-v1:sha256:fc197389931a9679fef3a29d78368e0feb2d138ba8cb60aa5b5ec03dcd21f42e"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L80-L150",
+          "version": "repo-lines-v1:sha256:4e5cacbbe28ebff478e0296ea670d00992b651ae60ccdc19402528873eaef6b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZWUwMzBiNDZjMDYxNDA1OTQ2Yzk5NDA4ZDFiZDRhYzU1NDY0ZGY0NDlkMzBlOTg2Mjg1NWJmMGQ0OTZmNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNWIwYzQ3NDY4NmE3OWMwNWM2NmRiMzQ4ODY0MDMzYzA3Y2RhOWNmODU4NmE4MmQwYzZkZmQ1ODI3MGQ4NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4OGY4Y2RlNjIwMTE4ZDc3ZDljMzU0ODFiZmQ2MmQ4OWIwNDM0YzA5ODZjNjE3M2I1YzBhZGJjNTQ2NDlkN2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NzMwYzg1NzY2YWFhMmM3NGQ5NDgwYWJhOWRkODYzOWYzMzhlYTBmMzMwZGViYTc5NGJlNmI5MGE3OTlhYjkifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T16:11:56.075Z"
+    "at": "2026-12-05T12:19:49.415Z"
   }
 }

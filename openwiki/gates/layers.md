@@ -1,10 +1,12 @@
 ---
 type: "Reference"
 title: "The layers gate"
+description: "The layer-import ratchet: layer tables, what counts as a violation, check and update behaviour, and reviewed policy tightening."
+tags: [layers, architecture, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:11:56.075Z
+    at: 2026-12-05T12:19:49.415Z
 sources:
   - id: openwiki-source-b2fb5b7292706f1f79a76a0f
     resource: repo://docs/LAYERS.md
@@ -18,7 +20,7 @@ sources:
     resource: repo://src/oo_ratchet/core/domain/layer_violations.py
   - id: openwiki-source-3d666284d7cab09707a134de
     resource: repo://src/oo_ratchet/layers/cli.py
-generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
+generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
 ---
 
 # The layers gate
@@ -62,9 +64,13 @@ The `SPEC` in `layers/cli.py` defines four actions: `--check`, `--update`, `--js
 - The baseline is replaced atomically, and the previous baseline is restored if the audit entry cannot be written. The baseline is shared by the repository's packages, and each run reads and rewrites only the scanned package's rows.
 - `--tripwire` is the post-merge mode for pushes to `main`: an absent base baseline is the one-time adoption merge and passes.
 
-### Adopting domain purity edges
+A module in the source that links to a file outside the repository is refused before either action; see [Source selection](../architecture/source-selection.md).
 
-An adopter whose domain modules already import IO adopts those edges once with `oo-ratchet layers src/pkg/ --update --allow-config-change --source <ref>`. With `--allow-config-change`, `--update` may add edges whose layer class is `io`, and `--check` does not count them as growth. Any other new edge is still refused. CI runs the flag in that one pull request and in the post-merge push run, and the flag is removed from both afterwards.
+## Reviewed changes with `--allow-config-change`
+
+**Adopting domain purity edges.** An adopter whose domain modules already import IO adopts those edges once with `oo-ratchet layers src/pkg/ --update --allow-config-change --source <ref>`. With the flag, `--update` may add edges whose layer class is `io`, and `--check` does not count them as growth. CI runs the flag in that one pull request and in the post-merge push run, and the flag is removed from both afterwards.
+
+**Tightening the policy.** On a repository that already has rows, the flag also lets `--update` and `--check` accept a row the base baseline lacked when the import exists in the code at the base commit, the base policy allowed it and the current policy condemns it. The base is scanned in a detached checkout under both policies, only when such a row is present and the policy differs. A new import added in the same change is not in the base code, so it still fails as `baseline grown`, as does every other new row apart from the IO edges above. The audit entry lists accepted rows under `added` and names the base commit under `base`. `--check` uses the base it is given and `--update` the merge base of `origin/main` and `HEAD`. When the base cannot be scanned, no row is accepted and the report says why.
 
 ## `--suggest`
 

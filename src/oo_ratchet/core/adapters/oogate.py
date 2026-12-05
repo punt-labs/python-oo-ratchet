@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
@@ -180,7 +181,7 @@ class OoGate:
         # A module that did not parse leaves the scan incomplete: exit 2.
         code = 2 if scorer.parse_errors else int(scorer.fail_count > 0)
         if self._req.json:
-            return [scorer.to_json()], code
+            return [json.dumps(scorer.report(), indent=2)], code
         lines = list(scorer.render_table())
         if self._req.threshold:
             lines.extend(scorer.render_per_file())

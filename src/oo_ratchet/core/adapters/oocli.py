@@ -101,19 +101,20 @@ class OoCli:
         OutcomeLog(verdict.failures).refused()
         return Failure.exit_code(verdict.failures, advise=advise)
 
-    def check(self, verdict: Verdict) -> list[str]:
+    @classmethod
+    def check(cls, verdict: Verdict) -> list[str]:
         """Return the report of a ratchet check."""
         lines: list[str] = []
         review = verdict.review
         if review is not None:
-            rows = [self._row(r) for r in review.rows]
+            rows = [cls._row(r) for r in review.rows]
             lines += [HEADER, "-" * 108, *rows]
             if not rows:
                 lines.append("  (all metrics unchanged)")
         for failure in verdict.failures:
-            lines += self._check_failure(failure)
+            lines += cls._check_failure(failure)
         if verdict.passed:
-            lines.append(self._pass(verdict, shown=review is not None))
+            lines.append(cls._pass(verdict, shown=review is not None))
         return lines
 
     def update(self, verdict: Verdict) -> list[str]:
@@ -155,14 +156,15 @@ class OoCli:
         }
         return [self._failure(f, messages) for f in verdict.failures]
 
-    def bless(self, verdict: Verdict, reason: str) -> list[str]:
+    @classmethod
+    def bless(cls, verdict: Verdict, reason: str) -> list[str]:
         """Return the report of a scoped bless."""
         kinds = {f.kind for f in verdict.failures}
         if kinds - {"refused"}:
             messages = {
                 "blank-reason": "--rebaseline-files requires a non-blank --reason"
             }
-            return [self._failure(f, messages) for f in verdict.failures]
+            return [cls._failure(f, messages) for f in verdict.failures]
         accepted = verdict.written
         lines = [f"\nBaseline blessed for {len(accepted)} file(s) (reason: {reason}):"]
         lines.append("  files:" if accepted else "  (none)")
@@ -204,24 +206,28 @@ class OoCli:
         )
         return lines
 
-    def _check_failure(self, failure: Failure) -> list[str]:
+    @classmethod
+    def _check_failure(cls, failure: Failure) -> list[str]:
         subjects = failure.subjects
         if failure.kind == "missing-row":
-            return [self._fix("touched file(s) not in baseline", subjects)]
+            return [cls._fix("touched file(s) not in baseline", subjects)]
         if failure.kind == "stale-row":
-            return [self._fix("baseline out of date", subjects)]
-        head = self._failure(Failure(failure.kind), self.CHECK)
+            return [cls._fix("baseline out of date", subjects)]
+        head = cls._failure(Failure(failure.kind), cls.CHECK)
         return [head, *(f"  {s}" for s in subjects)]
 
-    def _fix(self, what: str, subjects: tuple[str, ...]) -> str:
-        return f"FAIL: {what} -- run {self.FIX}: " + ", ".join(subjects)
+    @classmethod
+    def _fix(cls, what: str, subjects: tuple[str, ...]) -> str:
+        return f"FAIL: {what} -- run {cls.FIX}: " + ", ".join(subjects)
 
-    def _pass(self, verdict: Verdict, *, shown: bool) -> str:
+    @classmethod
+    def _pass(cls, verdict: Verdict, *, shown: bool) -> str:
         if shown:
             return f"PASS: {verdict.note}"
-        return self.BOOTSTRAPS.get(verdict.note, verdict.note)
+        return cls.BOOTSTRAPS.get(verdict.note, verdict.note)
 
-    def _refusal(self, failure: Failure) -> list[str]:
+    @staticmethod
+    def _refusal(failure: Failure) -> list[str]:
         subjects = failure.subjects
         files = {s.split(": ")[0] for s in subjects}
         return [
@@ -229,8 +235,9 @@ class OoCli:
             *(f"    {s} regressed" for s in subjects),
         ]
 
-    def _failure(self, failure: Failure, messages: dict[str, str]) -> str:
-        what = messages.get(failure.kind) or self.COMMON.get(failure.kind)
+    @classmethod
+    def _failure(cls, failure: Failure, messages: dict[str, str]) -> str:
+        what = messages.get(failure.kind) or cls.COMMON.get(failure.kind)
         return f"FAIL: {what or failure.kind}"
 
     @staticmethod

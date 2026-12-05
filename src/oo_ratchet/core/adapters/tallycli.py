@@ -87,7 +87,7 @@ class TallyCli:
     def text(self, result: TallyVerdict) -> list[str]:
         """Return the report lines."""
         if result.totals is not None:
-            return self._totals(result.totals, result.failures)
+            return self._totals(result.totals, result.failures, self._ledger)
         if result.record is not None:
             return self._written(result.record, result.verdict.written[0])
         if result.failures:
@@ -95,11 +95,15 @@ class TallyCli:
         note = result.verdict.note
         return [self.BOOTSTRAPS.get(note, note)]
 
-    def _failure(self, failure: Failure) -> str:
-        what = self.MESSAGES.get(failure.kind, failure.kind)
+    @classmethod
+    def _failure(cls, failure: Failure) -> str:
+        what = cls.MESSAGES.get(failure.kind, failure.kind)
         return "FAIL: " + what.format(*failure.subjects)
 
-    def _totals(self, review: TotalReview, failures: tuple[Failure, ...]) -> list[str]:
+    @classmethod
+    def _totals(
+        cls, review: TotalReview, failures: tuple[Failure, ...], ledger: str
+    ) -> list[str]:
         base, raw = review.baseline_total, review.raw_total
         if any(f.kind == "raise-refused" for f in failures):
             rise = raw - base
@@ -111,12 +115,10 @@ class TallyCli:
                     f"({base} -> {raw}); update never loosens"
                 ),
             ]
-        waived = (
-            f" ({review.waived} waived, see {self._ledger})" if review.waived else ""
-        )
+        waived = f" ({review.waived} waived, see {ledger})" if review.waived else ""
         head = [f"\nBaseline total: {base}", f"Current total:  {raw}{waived}"]
         if review.increased:
-            return head + self._regression(review)
+            return head + cls._regression(review)
         drop = base - review.effective_total
         if drop > 0:
             return [*head, f"\nPASS: suppression count decreased by {drop}"]

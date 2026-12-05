@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- An allowance is debt to pay down. With every target met, `goal show` lists the
+  gaps the allowances cover as the next fixes, and the `goal guide` session
+  works them and lowers each `allow` to the count reached. It never raises one.
+- This package's coupling allowance is down from 30 gaps to 15.
+
 ## [0.9.4] - 2026-12-05
 
 ### Fixed

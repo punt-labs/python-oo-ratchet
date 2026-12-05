@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from importlib import resources
 from typing import TYPE_CHECKING
 
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
+from oo_ratchet.core.domain.causes import Cause
+from oo_ratchet.core.domain.gaps import Gap
+from oo_ratchet.core.domain.remedies import Remedies
 from tests.layers_repo import PYPROJECT, LayersRepo
 
 if TYPE_CHECKING:
@@ -69,6 +73,39 @@ class TestNext:
         _, out_all, _ = show(broken, capsys, "--all")
         assert UP_EDGE in out_all
 
+    def test_two_rules_with_one_fix_say_it_once(self) -> None:
+        gaps = tuple(
+            Gap("coupling", rule, "app/a.py", "", 2, "")
+            for rule in ("avg_lcom", "max_lcom")
+        )
+        advice = Remedies().advice(Cause("coupling:app/a.py", gaps))
+        assert advice.count("fix what it reports") == 1
+
+    def test_footer_lowers_an_allowance_only_from_the_whole_gated_source(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _, out, _ = show(broken, capsys)
+        text = " ".join(out.split())
+        assert "counted over every source the repository's gates scan" in text
+        guide = resources.files("oo_ratchet.goal").joinpath("improve.md")
+        steps = " ".join(guide.read_text(encoding="utf-8").split())
+        assert "If SOURCE_DIR is narrower than that, lower nothing" in steps
+
+    def test_a_trade_may_not_push_a_met_check_over_its_allowance(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _, out, _ = show(broken, capsys)
+        rule = "no check that was within its allow"
+        assert rule in " ".join(out.split())
+        guide = resources.files("oo_ratchet.goal").joinpath("improve.md")
+        assert rule in " ".join(guide.read_text(encoding="utf-8").split())
+
+    def test_footer_keeps_its_sentences_apart(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _, out, _ = show(broken, capsys)
+        assert "in the commit message. Do not open" in " ".join(out.split())
+
     def test_footer_names_the_configured_trade_cap(
         self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
     ) -> None:
@@ -89,6 +126,18 @@ class TestNext:
         code, out, _ = show(broken, capsys)
         assert code == 0
         assert "Fix these" not in out
+
+    def test_a_met_goal_still_lists_the_debt_it_allows(
+        self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        tolerant = '\n[tool.oo-ratchet.goal.layers]\nmode = "enforce"\nallow = 3\n'
+        broken.write("pyproject.toml", PYPROJECT + tolerant)
+        code, out, _ = show(broken, capsys, "--next", "1")
+        assert code == 0
+        assert "The goal is met" in out
+        assert "3 allowed gaps remain" in out
+        assert "Fix these next, in this order:" in out
+        assert CLI_EDGE in out
 
     @pytest.mark.parametrize("bad", ["0", "-1"])
     def test_next_below_1_exits_2(

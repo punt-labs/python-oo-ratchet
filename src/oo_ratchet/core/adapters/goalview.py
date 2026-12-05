@@ -55,8 +55,18 @@ class GoalView:
     def lines(self) -> list[str]:
         """Return the report lines."""
         if self._standings.met:
-            return [self._met(s) for s in self._standings.each]
+            return [*(self._met(s) for s in self._standings.each), *self._debt()]
         return self._unmet()
+
+    def _debt(self) -> list[str]:
+        """Return what a met goal still owes: the gaps its allowances cover."""
+        owed = sum(s.distance.count for s in self._standings.each)
+        if not owed:
+            return []
+        noun = "allowed gap remains" if owed == 1 else "allowed gaps remain"
+        return [
+            f"{owed} {noun}. Fix them, then lower each check's allow to its new count."
+        ]
 
     def _unmet(self) -> list[str]:
         every = self._standings

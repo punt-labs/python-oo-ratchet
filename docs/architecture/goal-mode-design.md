@@ -578,15 +578,20 @@ Work on number 1. When it is done, run the repository's checks and run this
 command again. Work from the large structure down to the details. Keep the
 change only if cause number 1 is cleared (or it is a trade), the highest level
 whose count changed went down, the new gaps it added at lower levels, counted
-in every case, are no more than the trade cap (5 here), and the repository's
-checks pass. If it traded, say so
-in the commit message. Do not open a pull request. If the same fix fails
-three times, stop and ask a person. Also stop and ask if the only fix makes a
-higher-priority count worse.
+in every case, are no more than the trade cap (5 here), no check that was
+within its allow is over it, and the repository's checks pass. When a check ends
+below its allowance, counted over every source the repository's gates scan,
+lower its allow in pyproject.toml to that count in the same commit; never raise
+one. If it traded, say so in the commit message. Do not open a pull request. If
+the same fix fails three times, stop and ask a person. Also stop and ask if the
+only fix makes a higher-priority count worse.
 ```
 
 The trade cap in the text is the configured `trade-cap`, not a literal 5. When
-the goal is met the text says so in one sentence and lists no fixes.
+the goal is met and no check has a gap, the text says so in one sentence per
+check and lists no fixes. A goal met within its allowances still owes the gaps
+they cover: the text counts them and lists them as the fixes, and the exit code
+stays 0.
 
 JSON output, for programs (one object, keys sorted, byte-identical across runs
 on the same tree). It carries the same facts as the text:
@@ -657,8 +662,10 @@ Python package, one fix at a time, using the oo-ratchet tool.
 GOAL
 Move the package toward the target declared in the [tool.oo-ratchet.goal]
 tables of its pyproject.toml. A target says, for each check, how many
-problems ("gaps") are allowed. Reaching it completely is rare. Ending the
-session with the code measurably closer to it is a good result.
+problems ("gaps") are allowed. An allowance is debt, not a finish line: a
+target met within its allowance still has work while it has gaps. Reaching zero
+is rare. Ending the session with fewer gaps, and the allowance lowered to
+match, is a good result.
 
 BUDGET
 Work for at most N rounds. N is given to you; if it is not, use 1 and say so
@@ -714,18 +721,27 @@ EACH ROUND
      case, whether or not the cause cleared: they must not exceed the trade
      cap the goal command reports (5 unless the repository sets another
      number);
+   - no check that was within its allow before the change is over it now;
    - the repository's own checks pass.
    Otherwise revert it, with the baseline and audit files step 3 rewrote.
-5. If you keep it, commit it, with the baseline and audit files step 3
-   rewrote. Say in the message which cause you fixed and, if the change
-   traded one problem for others, what it traded.
+5. If you keep it, lower the allowance: for each check whose gap count is now
+   below the allow of its [tool.oo-ratchet.goal] table, set allow to that count
+   in pyproject.toml. Never raise one. The counts must cover every source the
+   repository's gates scan (the configured roots, or what its Makefile or CI
+   passes). If SOURCE_DIR is narrower than that, lower nothing: the counts are
+   partial. Then commit the change, with
+   pyproject.toml and the baseline and audit files step 3 rewrote. Say in
+   the message which cause you fixed and, if the change traded one problem
+   for others, what it traded.
    If you do not keep it, revert it and try another way. If the same cause
    fails three tries, stop and ask a person.
 6. Start the next round.
 
 RULES
 - Work from the large structure to the details.
-- Never edit the [tool.oo-ratchet.goal] tables to reach the target.
+- The only edit to the [tool.oo-ratchet.goal] tables is step 5's lowering of
+  an allow to the count reached. Never raise an allow, and never change a mode
+  or remove a table.
 - Never edit a baseline or audit file by hand, and never use --relax,
   --rebaseline or --rebaseline-files. Only the updates of step 3 write them.
 - Never add a suppression comment to hide a finding.
@@ -748,8 +764,8 @@ target is not yet met. That is not a failure; keep working. Only exit 2
 means it could not answer.
 
 WHEN YOU STOP, REPLY WITH
-- Why you stopped: target met, rounds used up, or a person is needed (and
-  what you need).
+- Why you stopped: no gaps left, rounds used up, or a person is needed (and
+  what you need). A met target with allowed gaps is not a reason to stop.
 - A table with one row per kept round: the cause and the counts by level
   after the round. oo-ratchet goal summary SOURCE_DIR --since START prints it
   from git.
@@ -760,7 +776,8 @@ WHEN YOU STOP, REPLY WITH
 
 The loop, in order:
 
-1. Run `oo-ratchet goal show <src> --next 3`. If the goal is met, stop and say so.
+1. Run `oo-ratchet goal show <src> --next 3`. If no check has a gap, stop and say
+   so; a goal met within its allowances still has fixes.
 2. Take the first fix. Remember its cause id: that is the intention. Keep
    working on it until `oo-ratchet goal show <src> --cause <id>` reports it cleared (the
    id is well formed and no gaps remain, even if the refactor deleted the
@@ -776,17 +793,21 @@ The loop, in order:
    of Design 2 passes (the first tier whose total changed went down, and the
    new lower-tier gaps are within the trade cap, counted whether or not the
    cause cleared), and the repository's own checks pass. Otherwise revert.
-5. Commit one cause per commit, naming any trade. Never open a pull request: a
-   pull request costs too much time inside the loop. A person can open one
-   pull request after the loop stops, from the session's commits.
-6. Repeat until the target is met, the rounds are used up, or a person is
+5. Lower each `allow` that is above the count reached, counted over every source
+   the repository's gates scan, then commit one cause per commit, naming any
+   trade. A session on a narrower source lowers nothing: its counts are partial.
+   Never open a pull request: a pull request costs too much time inside the
+   loop. A person can open one pull request after the loop stops, from the
+   session's commits.
+6. Repeat until no gaps are left, the rounds are used up, or a person is
    needed. Stop and ask a person when one cause has failed three attempts, and
    at a real design fork: the only fix makes a higher-priority count worse, or
-   the target itself looks wrong. Never edit `[tool.oo-ratchet.goal]`, a baseline
-   or an audit file to reach the target.
+   the target itself looks wrong. Lowering an `allow` to the count reached is the
+   one edit to `[tool.oo-ratchet.goal]`; never hand-edit a baseline or an audit
+   file.
 
-The loop ends in one of three ways, and the summary names which: the target was
-met, the rounds were used up, or a person was needed.
+The loop ends in one of three ways, and the summary names which: no gaps were
+left, the rounds were used up, or a person was needed.
 
 The session summary. At the end the tool prints how the code moved: the counts
 per check and tier after each kept round, which cause each commit worked, the

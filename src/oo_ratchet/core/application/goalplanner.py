@@ -1,4 +1,4 @@
-"""What to fix next: causes of the unmet target, ranked, each with its advice."""
+"""What to fix next: causes of the target's gaps, ranked, each with its advice."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class Planner(Protocol):
     """Turns where the targets stand into the fixes to try, best first."""
 
     def steps(self, standings: Standings) -> tuple[Step, ...]:
-        """Return a step for every cause of an unmet target, best first."""
+        """Return a step for every cause to work now, best first."""
         ...
 
 
@@ -38,9 +38,13 @@ class DefaultPlanner:
     remedies: Remedies = field(default_factory=Remedies)
 
     def steps(self, standings: Standings) -> tuple[Step, ...]:
-        """Return the steps for the unmet targets: enforced checks first."""
+        """Return the steps for the unmet targets: enforced checks first.
+
+        With every target met, the gaps the allowances cover are the work: an
+        allowance is debt to pay down.
+        """
         unmet = tuple(s for s in standings.each if not s.met)
-        return self._steps(unmet, self._rings(standings))
+        return self._steps(unmet or standings.each, self._rings(standings))
 
     def every_cause(self, standings: Standings) -> tuple[Step, ...]:
         """Return the steps of every gap, tolerated ones included, best first."""
@@ -67,7 +71,7 @@ class DefaultPlanner:
         """Refuse an edge cause whose ring is not a declared layer."""
         ring = Causes(rings).ring_of(cause_id)
         reported = [s.layers for s in standings.each if s.layers is not None]
-        declared = frozenset().union(*reported)
+        declared = frozenset[str]().union(*reported)
         if ring is not None and reported and ring not in declared:
             msg = (
                 f"unknown cause id {cause_id!r}: the layer {ring!r} is not declared "

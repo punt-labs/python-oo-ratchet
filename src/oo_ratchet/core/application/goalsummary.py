@@ -39,9 +39,8 @@ class GoalSummary:
 
         Raises whatever the tree or the measure raises; no partial summary.
         """
-        rounds = tuple(self._round(c) for c in commits)
-        return Summary(rounds[0], rounds[1:])
-
-    def _round(self, commit: Commit) -> Round:
-        with self._tree.open(commit.sha) as scratch:
-            return Round(commit, self._measure(commit.sha, scratch.root))
+        rounds: list[Round] = []
+        for commit in commits:
+            with self._tree.open(commit.sha) as scratch:
+                rounds.append(Round(commit, self._measure(commit.sha, scratch.root)))
+        return Summary(rounds[0], tuple(rounds[1:]))

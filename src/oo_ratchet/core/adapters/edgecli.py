@@ -83,9 +83,10 @@ class EdgeCli:
         """Return the report lines."""
         return [*self._body(result), *result.notes]
 
-    def _body(self, result: EdgeVerdict) -> list[str]:
+    @classmethod
+    def _body(cls, result: EdgeVerdict) -> list[str]:
         if result.failures:
-            return [line for f in result.failures for line in self._failure(f, result)]
+            return [line for f in result.failures for line in cls._failure(f, result)]
         if result.record is not None:
             record = result.record
             return [
@@ -99,17 +100,19 @@ class EdgeCli:
         found = f"{review.violating} baselined layer violations, none new/stale"
         return [f"PASS: {counts}, {found}"]
 
-    def _failure(self, failure: Failure, result: EdgeVerdict) -> list[str]:
-        if failure.kind not in self.TITLES:
-            what = self.MESSAGES.get(failure.kind, failure.kind)
+    @classmethod
+    def _failure(cls, failure: Failure, result: EdgeVerdict) -> list[str]:
+        if failure.kind not in cls.TITLES:
+            what = cls.MESSAGES.get(failure.kind, failure.kind)
             return [f"FAIL: {what.format(*failure.subjects)}"]
-        title = self.TITLES[failure.kind].format(result.base[:10])
+        title = cls.TITLES[failure.kind].format(result.base[:10])
         rows = [f"  {row}" for row in failure.subjects]
-        return [f"FAIL: {title}", *rows, *self._purity(failure.subjects, result.purity)]
+        return [f"FAIL: {title}", *rows, *cls._purity(failure.subjects, result.purity)]
 
-    def _purity(self, shown: tuple[str, ...], purity: frozenset[Edge]) -> list[str]:
+    @classmethod
+    def _purity(cls, shown: tuple[str, ...], purity: frozenset[Edge]) -> list[str]:
         """Return the guidance line if any shown edge text is a purity edge."""
         texts = {str(e) for e in purity}
         if any(row.split("  (")[0] in texts for row in shown):
-            return [self.PURITY]
+            return [cls.PURITY]
         return []

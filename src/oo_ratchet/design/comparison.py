@@ -42,7 +42,9 @@ class ShadowMetrics:
     @property
     def improved(self) -> tuple[tuple[str, str], ...]:
         """Return the (file, metric) pairs that strictly improved."""
-        return tuple((r.path, r.metric) for r in self.rows if r.status == "IMPROVED")
+        return tuple(
+            (r.path, r.metric) for r in self._review.rows if r.status == "IMPROVED"
+        )
 
     @property
     def regressed(self) -> tuple[tuple[str, str], ...]:

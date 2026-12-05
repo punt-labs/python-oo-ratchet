@@ -60,7 +60,7 @@ def _read(file: Path) -> dict[str, object] | None:
     """Return ``[tool.oo-ratchet]`` of ``file``, ``None`` when it is unusable."""
     try:
         data = tomllib.loads(file.read_text(encoding="utf-8"))
-    except (OSError, ValueError):  # decode and TOML errors included
+    except (OSError, ValueError, RecursionError):  # unreadable, undecodable, too deep
         logger.warning("Cannot read the telemetry settings; capture is off")
         return None
     return _section(data.get("tool", {}))
@@ -85,6 +85,18 @@ def _nearest(start: Path) -> Path | None:
     return None
 
 
+def _table(start: Path) -> dict[str, object] | None:
+    """Return ``[tool.oo-ratchet]``, ``{}`` when absent, ``None`` when unusable."""
+    try:
+        file = _nearest(start)
+    except (OSError, ValueError) as exc:  # ValueError: an unclassifiable .git
+        logger.warning(
+            "Cannot search for the telemetry settings; capture is off: %s", exc
+        )
+        return None
+    return {} if file is None else _read(file)
+
+
 @final
 class TelemetrySettings:
     """Read the telemetry keys of the nearest ``pyproject.toml`` above a directory."""
@@ -100,21 +112,7 @@ class TelemetrySettings:
 
     def config(self) -> TelemetryConfig:
         """Return the capture configuration these settings select."""
-        return TelemetryConfig(enabled=self._enabled())
-
-    def _enabled(self) -> bool:
         if _env_off():
-            return False
-        table = self._table()
-        return table is not None and _flag(table)
-
-    def _table(self) -> dict[str, object] | None:
-        """Return ``[tool.oo-ratchet]``, ``{}`` when absent, ``None`` when unusable."""
-        try:
-            file = _nearest(self._start)
-        except (OSError, ValueError) as exc:  # ValueError: an unclassifiable .git
-            logger.warning(
-                "Cannot search for the telemetry settings; capture is off: %s", exc
-            )
-            return None
-        return {} if file is None else _read(file)
+            return TelemetryConfig(enabled=False)
+        table = _table(self._start)
+        return TelemetryConfig(enabled=table is not None and _flag(table))

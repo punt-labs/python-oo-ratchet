@@ -19,6 +19,8 @@
   applies the same rule against its own base commit, the one before the merge,
   while `--update` uses the merge base of `origin/main` (PL-1902).
 
+## [0.9.2] - 2026-12-05
+
 ### Changed
 
 - `coupling` treats `efferent_coupling` as a ceiling: a file's count of

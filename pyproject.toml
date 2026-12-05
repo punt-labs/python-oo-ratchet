@@ -1,6 +1,6 @@
 [project]
 name = "punt-oo-ratchet"
-version = "0.9.1"
+version = "0.9.2"
 description = "Must-improve OO quality ratchet for Python repos: OO metrics, coupling/cohesion, and lint-suppression count gates."
 readme = "README.md"
 license = "MIT"

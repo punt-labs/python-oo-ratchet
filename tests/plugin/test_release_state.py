@@ -56,8 +56,12 @@ def _copy_tracked(target: Path) -> None:
 
 
 def _inner_environment(tree: Path) -> dict[str, str]:
-    """The caller's environment without options that could narrow the inner run."""
-    kept = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
+    """The caller's environment without options that narrow or recolor the run."""
+    kept = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("PYTEST_") and k not in ("FORCE_COLOR", "PY_COLORS")
+    }
     return {**kept, "PYTHONPATH": str(tree / "src")}
 
 

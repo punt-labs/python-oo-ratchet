@@ -33,9 +33,6 @@ The operator never has to type a command for work to continue.
 
 - Every repeated step is a make target (`CLAUDE.md`, "Workflow commands"). A
   command is run plainly: no `env` or `export` wrapper, no chain of commands.
-- A refused call is a fault in how the step was run. Find the rule that refused
-  it, run the step in a form the rules allow, and add or fix the make target. Do
-  not look for a spelling that slips past a rule meant to stop the action.
 - The operator works on this machine. Heavy commands run niced, and the test
   suite never fans out across the cores (no `pytest -n`).
 - Delegated or background work gets a 25-minute fallback timer when it starts.

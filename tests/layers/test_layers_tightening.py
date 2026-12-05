@@ -409,6 +409,58 @@ class TestPackageAtTheBase:
             "app.service": ["app.cli"],
         }
 
+    def test_a_directory_inside_another_package_is_not_the_namespace(
+        self, repo: LayersRepo
+    ) -> None:
+        repo.write("pyproject.toml", BASE_POLICY)
+        repo.edit("service", SERVICE_CODE)
+        repo.baseline.write_text(json.dumps({"app.kernel": ["app.service"]}))
+        _stash_package(repo, repo.root / "lib/parent/app")
+        (repo.root / "lib/parent/app/__init__.py").unlink()
+        repo.write("lib/parent/__init__.py", "")
+        repo.commit_as_origin_main()
+        (repo.root / "lib/parent/app/__init__.py").write_text("")
+        _restore_package(repo, repo.root / "lib/parent/app")
+        (repo.root / "src/app/__init__.py").unlink()
+        code, out = repo.run_on(
+            repo.root / "src/app", "--namespace", "app", "--update", FLAG
+        )
+        assert code == 1, out
+        assert json.loads(repo.baseline.read_text()) == {"app.kernel": ["app.service"]}
+
+    def test_a_namespace_whose_portions_all_moved_is_still_compared(
+        self, repo: LayersRepo
+    ) -> None:
+        repo.write("pyproject.toml", BASE_POLICY)
+        repo.edit("service", SERVICE_CODE)
+        repo.baseline.write_text(json.dumps({"app.kernel": ["app.service"]}))
+        for name, home in (("kernel", "one"), ("service", "one"), ("cli", "two")):
+            repo.write(
+                f"lib/{home}/app/{name}.py",
+                (repo.root / f"src/app/{name}.py").read_text(),
+            )
+        shutil.rmtree(repo.root / "src/app")
+        repo.commit_as_origin_main()
+        for name, home in (("kernel", "one"), ("service", "one"), ("cli", "two")):
+            repo.write(
+                f"src/{home}/app/{name}.py",
+                (repo.root / f"lib/{home}/app/{name}.py").read_text(),
+            )
+        repo.write("pyproject.toml", TIGHTER_POLICY)
+        code, out = repo.run_on(
+            repo.root / "src/one/app",
+            str(repo.root / "src/two/app"),
+            "--namespace",
+            "app",
+            "--update",
+            FLAG,
+        )
+        assert code == 0, out
+        assert json.loads(repo.baseline.read_text()) == {
+            "app.kernel": ["app.service"],
+            "app.service": ["app.cli"],
+        }
+
     def test_a_base_package_that_reads_outside_the_checkout_is_refused(
         self, repo: LayersRepo
     ) -> None:

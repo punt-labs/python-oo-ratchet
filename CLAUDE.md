@@ -148,11 +148,9 @@ pattern.
 
 Every repeated step is a make target that runs as one plain command. Run the
 target; do not compose the shell by hand, set variables in front of a command
-or wrap it in `env`, which permission rules refuse. A step you find yourself
-repeating without a target gets one, with a test in `tests/test_makefile.py`.
-For a worktree, run the target with that worktree as the directory:
-`make -C <worktree> <target>` from a session rooted in this repository (the
-workspace's own permission rules refuse `make -C` in a session rooted there).
+or wrap it in `env`. A step you find yourself repeating without a target gets
+one, with a test in `tests/test_makefile.py`. For a worktree, run the target
+with that worktree as the directory: `make -C <worktree> <target>`.
 
 ```bash
 make check-branch              # every gate as CI runs a PR, against the merge base, niced

@@ -49,9 +49,10 @@ With no `CHECK` arguments, read those tables from `PYPROJECT`, run
 `oo-ratchet goal show SRC`, and report each check: its mode, its allowance, its
 current gap count and whether it is met.
 
-With `CHECK allow N`, set that table's `allow` to N. With `CHECK mode enforce`,
-set its `mode` to `enforce`. Edit only that one table in `PYPROJECT` and
-nothing else.
+With `CHECK allow N`, set that table's `allow` to N; `CHECK` may be any of the
+six names, `design-advisory` included. With `CHECK mode enforce`, set its `mode`
+to `enforce`; refuse for `design-advisory`, which has no `mode`. Edit only that
+one table in `PYPROJECT` and nothing else.
 
 Never raise an allowance and never change `enforce` back to `advise`: a goal only
 tightens. If the person asks for a higher `allow` than the current one, refuse and

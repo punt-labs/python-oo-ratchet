@@ -623,7 +623,38 @@ def test_setup_creates_a_missing_pyproject_inside_the_checkout() -> None:
     text = _text("setup")
     assert "create it at the repository root" not in text
     assert "create it at the root of the checkout that holds `SRC`" in text
-    assert "run every command from there" in text
+
+
+#: The one rule for where a command's `oo-ratchet` and `git` calls run. State
+#: and the comparison base follow the current directory, so every command that
+#: runs a gate or a goal verb says the same thing.
+WORKING_DIRECTORY = (
+    "**Working directory.** Pick it once and run every `oo-ratchet` and `git` "
+    "command below from it. With `SRC` left out because of `roots`, it is the "
+    "directory of the `pyproject.toml` that declares them. Otherwise it is the "
+    "root of the checkout that holds `SRC`, the nearest directory at or above "
+    "`SRC` with a `.git` entry, and `SRC` is written relative to it. If the shell "
+    "is elsewhere, run `cd DIRECTORY` as a command of its own, never joined to "
+    "another with `&&`, so that each later command still matches its pre-approval."
+)
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_every_command_carries_the_one_working_directory_rule(name: str) -> None:
+    assert _commands(_split_command(COMMANDS / f"{name}.md")[1])
+    assert _text(name).count(WORKING_DIRECTORY) == 1
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_no_command_contradicts_the_working_directory_rule(name: str) -> None:
+    rest = _text(name).replace(WORKING_DIRECTORY, "")
+    for other in (
+        "from the repository root",
+        "from that file's directory",
+        "Work from",
+        "run every command from there",
+    ):
+        assert other not in rest, other
 
 
 def test_improve_resolves_the_source_directory_the_guide_names() -> None:

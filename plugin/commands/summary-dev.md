@@ -11,15 +11,22 @@ Arguments: $ARGUMENTS
 
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
 no source directory and `[tool.oo-ratchet]` in `pyproject.toml` declares
-`roots`, leave `SRC` out of every `oo-ratchet` command below and run it from
-that file's directory: the CLI then scans every configured root. Naming one root
-as `SRC` ignores `roots`. Otherwise, if they name none, use the directory its
-`Makefile` passes to `oo-ratchet`. If neither names one, look for
-`src/*/__init__.py`: use the package named like the `[project]` name in
-`pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
-under `src/` when that code is a package, and say which you chose in one line.
-If none is found, stop with one line: no package was found, and `SRC` names one,
-for example `src/shop/`.
+`roots`, leave `SRC` out of every `oo-ratchet` command below: the CLI then scans
+every configured root. Naming one root as `SRC` ignores `roots`. Otherwise, if
+they name none, use the directory its `Makefile` passes to `oo-ratchet`. If
+neither names one, look for `src/*/__init__.py`: use the package named like the
+`[project]` name in `pyproject.toml` (ignoring case, with `-` and `.` as `_`),
+or the only code under `src/` when that code is a package, and say which you
+chose in one line. If none is found, stop with one line: no package was found,
+and `SRC` names one, for example `src/shop/`.
+
+**Working directory.** Pick it once and run every `oo-ratchet` and `git` command
+below from it. With `SRC` left out because of `roots`, it is the directory of
+the `pyproject.toml` that declares them. Otherwise it is the root of the
+checkout that holds `SRC`, the nearest directory at or above `SRC` with a `.git`
+entry, and `SRC` is written relative to it. If the shell is elsewhere, run
+`cd DIRECTORY` as a command of its own, never joined to another with `&&`, so
+that each later command still matches its pre-approval.
 
 `--since SHA` names the commit to measure from. If it is missing, use the commit
 where the branch left `main`: run `git merge-base origin/main HEAD` and keep the
@@ -29,8 +36,8 @@ fails, quote the message and stop.
 
 ## Task
 
-Run `oo-ratchet goal summary SRC --since SHA` from the repository root and show
-its table in full. It measures that commit and each later commit on the
+Run `oo-ratchet goal summary SRC --since SHA` from the working directory above
+and show its table in full. It measures that commit and each later commit on the
 first-parent path to `HEAD`. Then say, in plain words, which checks moved, in
 which direction, and by how many gaps, since that commit.
 

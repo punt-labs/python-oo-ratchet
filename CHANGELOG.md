@@ -18,6 +18,10 @@
 - The plugin's `setup` command creates a missing `pyproject.toml` at the root
   of the checkout that holds the source, which for a nested repository is not
   the outer root: the CLI never read the outer file.
+- Every plugin command states one working directory for its `oo-ratchet` and
+  `git` calls: the root of the checkout holding the source, or the directory of
+  the `pyproject.toml` declaring `roots`. Running from an outer repository's
+  root read and wrote the outer state, and a check there could pass untested.
 - The plugin manifest's description no longer names `/oo-ratchet:improve`,
   which does not exist under the development plugin name.
 

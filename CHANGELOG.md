@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-05
+
 ### Changed
 
 - `coupling` treats `efferent_coupling` as a ceiling: a file's count of

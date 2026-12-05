@@ -115,9 +115,7 @@ class TallyCli:
                     f"({base} -> {raw}); update never loosens"
                 ),
             ]
-        waived = (
-            f" ({review.waived} waived, see {ledger})" if review.waived else ""
-        )
+        waived = f" ({review.waived} waived, see {ledger})" if review.waived else ""
         head = [f"\nBaseline total: {base}", f"Current total:  {raw}{waived}"]
         if review.increased:
             return head + cls._regression(review)

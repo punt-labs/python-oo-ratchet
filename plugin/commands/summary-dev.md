@@ -60,8 +60,10 @@ If `oo-ratchet` is not on the PATH, tell the person to install it with
 
 This is the dev command: it must exercise the working tree. Before anything
 else, run `oo-ratchet doctor` (the person approves it when prompted) and read
-its `install` line. It must say `editable install of` followed by this
-repository's root. If it says `not editable`, or names another directory, tell
-the person to run `uv tool install --editable .` from the repository root and
+its `install` line. It must say `editable install of` followed by the root of
+the oo-ratchet checkout that supplies this plugin, which is not necessarily the
+checkout that holds `SRC`. If it says `not editable`, or names another
+directory, tell the person to run `uv tool install --editable .` from that
+oo-ratchet checkout's root and
 stop. Do not take `oo-ratchet goal guide` as proof of the install: a release
 prints the same guide.

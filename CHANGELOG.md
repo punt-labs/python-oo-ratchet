@@ -21,6 +21,28 @@
 
 ### Fixed
 
+- The plugin's `check` command runs the `layers` gate when there is no ring
+  table, and reports the failure CI would report, instead of skipping the gate.
+- The plugin's `check` command no longer says a gate passes whenever its
+  baseline is missing at the comparison commit. It reports a gate as not
+  checked only when the gate prints `first-adoption bootstrap pass`.
+- The plugin's `setup`, `goal` and `update` commands read and edit the
+  `pyproject.toml` the CLI reads, the nearest one above the source, instead of
+  the repository root's. In a nested project the root file was ignored. Inside
+  a git submodule the search goes on into the containing project, as the CLI's
+  does.
+- The plugin commands leave the source directory out when
+  `[tool.oo-ratchet]` declares `roots` and `namespace`; passing one root made
+  the CLI ignore `roots` and read another `pyproject.toml`.
+- The plugin's `setup` command creates a missing `pyproject.toml` at the root
+  of the checkout that holds the source, which for a nested repository is not
+  the outer root: the CLI never read the outer file.
+- Every plugin command states one working directory for its `oo-ratchet` and
+  `git` calls: the root of the checkout holding the source, or the directory of
+  the `pyproject.toml` declaring `roots`. Running from an outer repository's
+  root read and wrote the outer state, and a check there could pass untested.
+- The plugin manifest's description no longer names `/oo-ratchet:improve`,
+  which does not exist under the development plugin name.
 - `oo`, `coupling` and `suppressions` refuse a source or a named file outside
   the repository (exit 2, nothing written). They recorded absolute and
   `../` rows in the working directory's baseline, and `--check` then passed

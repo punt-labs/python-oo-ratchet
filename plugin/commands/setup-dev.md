@@ -10,23 +10,47 @@ allowed-tools: Bash(oo-ratchet layers --suggest:*), Bash(oo-ratchet oo --update:
 Arguments: $ARGUMENTS
 
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
-none, find the package: look for `src/*/__init__.py` and the `[project]` name in
-`pyproject.toml`. Then use the package named like the `[project]` name in
-`pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
-under `src/` when that code is a package, and say which you chose in one
-line. If other code makes the choice
-ambiguous, ask the person which. The person typed this command, so the files below are written
-without asking first, and each decision is reported at the end.
+none and `[tool.oo-ratchet]` in `pyproject.toml` declares both `roots` and
+`namespace`, leave `SRC` out of every `oo-ratchet` command below: the CLI then
+scans every configured root. Naming one root as `SRC` ignores `roots`. With
+`roots` and no `namespace`, a call without `SRC` is refused
+(`multiple roots need --namespace or configured namespace`), so do not leave it
+out. Otherwise, if they name none, find the package: look for
+`src/*/__init__.py` and the `[project]` name in `pyproject.toml`. Then use the
+package named like the `[project]` name in `pyproject.toml` (ignoring case, with
+`-` and `.` as `_`), or the only code under `src/` when that code is a package,
+and say which you chose in one line. If other code makes the choice ambiguous,
+ask the person which. The person typed this command, so the files below are
+written without asking first, and each decision is reported at the end.
+
+**Working directory.** Pick it once and run every `oo-ratchet` and `git` command
+below from it. With `SRC` left out because of `roots`, it is the directory of
+the `pyproject.toml` that declares them. Otherwise it is the root of the
+checkout that holds `SRC`, the nearest directory at or above `SRC` with a `.git`
+entry, and `SRC` is written relative to it. If the shell is elsewhere, run
+`cd DIRECTORY` as a command of its own, never joined to another with `&&`, so
+that each later command still matches its pre-approval.
 
 ## Task
 
-Work from the repository root. If `pyproject.toml` already has a
-`[tool.oo-ratchet.layers]` table or any `[tool.oo-ratchet.goal.` table, keep it:
-say what exists and do only the steps still missing.
+`PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
+left out because of `roots`, it is the file declaring them. Otherwise it is the
+nearest `pyproject.toml` in `SRC` or a directory above it, up to the root of the
+checkout that holds `SRC`. A git submodule does not end that search: it goes on
+into the project that contains it. In a nested project that is not the repository root's
+file. If that whole search finds none, create it at the root of the checkout that
+holds `SRC`, the nearest directory at or above `SRC` with a `.git` entry; inside
+a submodule, that is the submodule's own root. The CLI never reads a file outside
+a linked worktree, or a nested repository that is not a submodule, for a source
+inside it.
+
+If `PYPROJECT` already has a `[tool.oo-ratchet.layers]` table or any
+`[tool.oo-ratchet.goal.` table, keep it: say what exists and do only the steps
+still missing.
 
 1. **Layers table.** Run `oo-ratchet layers --suggest SRC` and show its output.
    It writes nothing. Copy the suggested `[tool.oo-ratchet.layers]` table into
-   `pyproject.toml`. A conflict stays out of the table, so keep each conflicting
+   `PYPROJECT`. A conflict stays out of the table, so keep each conflicting
    module unassigned and list it with its reason for the person to decide. A
    module under `# Unclassified:` stays unassigned, whatever its evidence says,
    even `reaches no IO`: the suggester leaves a module with no declared or named
@@ -42,7 +66,7 @@ say what exists and do only the steps still missing.
    Skip the last if step 1 left modules unassigned, and say why: the layers gate
    refuses a table that does not cover the package.
 
-3. **Goal.** Add one `[tool.oo-ratchet.goal.CHECK]` table to `pyproject.toml` for
+3. **Goal.** Add one `[tool.oo-ratchet.goal.CHECK]` table to `PYPROJECT` for
    each of `layers`, `design`, `oo`, `coupling` and `suppressions`, each with
    `mode = "advise"` and `allow = 0`, and `[tool.oo-ratchet.goal.design-advisory]`
    with `allow = 0`. Run `oo-ratchet goal show SRC` and read the gap count of each
@@ -54,7 +78,7 @@ say what exists and do only the steps still missing.
    so, list the unassigned modules, and say that setup is not complete until the
    person classifies them.
 
-4. **Report.** Run `git status` and list what changed: `pyproject.toml` and the
+4. **Report.** Run `git status` and list what changed: `PYPROJECT` and the
    files in `.punt-labs/oo-ratchet/`. Tell the person to commit them, and that
    `/oo-ratchet-dev:check-dev` runs the gates as CI does, `/oo-ratchet-dev:status-dev` shows the
    goal, and `/oo-ratchet-dev:improve-dev` works the fixes. Do not commit.

@@ -10,15 +10,34 @@ allowed-tools: Bash(oo-ratchet goal show:*), Bash(git rev-parse:*), Bash(git dif
 Arguments: $ARGUMENTS
 
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
-no source directory, use the one the repository already names: the roots and
-namespace under `[tool.oo-ratchet]` in `pyproject.toml`, or the directory its
-`Makefile` passes to `oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the package named like the `[project]` name in
-`pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
-under `src/` when that code is a package, and say which you chose in one
-line. If none is found, stop with one line: no package was found, and `SRC`
-names one, for example `src/shop/`.
+no source directory and `[tool.oo-ratchet]` in `pyproject.toml` declares both
+`roots` and `namespace`, leave `SRC` out of every `oo-ratchet` command below:
+the CLI then scans every configured root. Naming one root as `SRC` ignores
+`roots`. With `roots` and no `namespace`, a call without `SRC` is refused
+(`multiple roots need --namespace or configured namespace`), so do not leave it
+out. Otherwise, if they name none, use the directory its `Makefile` passes to
+`oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the
+package named like the `[project]` name in `pyproject.toml` (ignoring case, with
+`-` and `.` as `_`), or the only code under `src/` when that code is a package,
+and say which you chose in one line. If none is found, stop with one line: no
+package was found, and `SRC` names one, for example `src/shop/`.
 
-The goal is one table per check in `pyproject.toml`:
+**Working directory.** Pick it once and run every `oo-ratchet` and `git` command
+below from it. With `SRC` left out because of `roots`, it is the directory of
+the `pyproject.toml` that declares them. Otherwise it is the root of the
+checkout that holds `SRC`, the nearest directory at or above `SRC` with a `.git`
+entry, and `SRC` is written relative to it. If the shell is elsewhere, run
+`cd DIRECTORY` as a command of its own, never joined to another with `&&`, so
+that each later command still matches its pre-approval.
+
+`PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
+left out because of `roots`, it is the file declaring them. Otherwise it is the
+nearest `pyproject.toml` in `SRC` or a directory above it, up to the root of the
+checkout that holds `SRC`. A git submodule does not end that search: it goes on
+into the project that contains it. In a nested project that is not the repository root's
+file.
+
+The goal is one table per check in `PYPROJECT`:
 `[tool.oo-ratchet.goal.CHECK]` with a `mode` (`advise` or `enforce`) and an
 `allow` count, where `CHECK` is `layers`, `design`, `oo`, `coupling` or
 `suppressions`; `[tool.oo-ratchet.goal.design-advisory]` holds only `allow`.
@@ -26,12 +45,12 @@ A check is met when its gaps are at or under `allow`.
 
 ## Task
 
-With no `CHECK` arguments, read those tables from `pyproject.toml`, run
+With no `CHECK` arguments, read those tables from `PYPROJECT`, run
 `oo-ratchet goal show SRC`, and report each check: its mode, its allowance, its
 current gap count and whether it is met.
 
 With `CHECK allow N`, set that table's `allow` to N. With `CHECK mode enforce`,
-set its `mode` to `enforce`. Edit only that one table in `pyproject.toml` and
+set its `mode` to `enforce`. Edit only that one table in `PYPROJECT` and
 nothing else.
 
 Never raise an allowance and never change `enforce` back to `advise`: a goal only
@@ -41,7 +60,7 @@ would be met with room to spare and offer to set `allow` to the gap count instea
 
 After an edit, run `oo-ratchet goal show --base-ref HEAD SRC`. It warns if the
 goal loosened since `HEAD`; there must be no such warning. Then run
-`git diff pyproject.toml` and show the person the change. Do not commit it.
+`git diff PYPROJECT` and show the person the change. Do not commit it.
 
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.

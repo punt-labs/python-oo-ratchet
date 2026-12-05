@@ -18,6 +18,7 @@ from typing import Any, cast
 
 import pytest
 
+from oo_ratchet.core.adapters.edgecli import EdgeCli
 from oo_ratchet.gates import GATES
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -199,6 +200,15 @@ def test_manifest_has_the_required_fields() -> None:
         "email": "hello@punt-labs.com",
     }
     assert re.fullmatch(r"\d+\.\d+\.\d+", manifest["version"])
+
+
+def test_manifest_description_holds_under_either_plugin_name() -> None:
+    """The release swap renames the plugin and leaves the description alone.
+
+    A slash command carries the plugin's name, so one written there is wrong in
+    one of the two states.
+    """
+    assert "/oo-ratchet" not in _manifest()["description"]
 
 
 def test_manifest_version_is_the_package_version() -> None:
@@ -549,6 +559,114 @@ def test_check_waives_the_must_improve_rule_only_where_ci_does() -> None:
     assert "If it prints `HEAD`, the checkout is detached" in text
     assert "ask the person which branch" not in text
     assert "without the flag, the stricter reading" in " ".join(text.split())
+
+
+def test_check_runs_layers_with_or_without_a_table() -> None:
+    """CI runs `layers` unconditionally, and without a table it exits 1."""
+    text = _text("check")
+    assert "Skip `layers`" not in text
+    assert "Run all five" in text
+    assert "`FAIL: no [tool.oo-ratchet.layers] table above SRC`" in text
+    assert "report that as a failure" in text
+    assert "`layers` exits 1 for an invalid layer table" in text
+
+
+def test_check_calls_a_gate_unchecked_only_when_the_gate_says_so() -> None:
+    """A baseline missing at the base commit does not always bootstrap."""
+    text = _text("check")
+    assert "A gate whose baseline does not exist yet passes" not in text
+    assert "only when its output says `first-adoption bootstrap pass`" in text
+    assert "neither `SHA` nor the tip of `origin/main`" in text
+    assert f"`{EdgeCli.MESSAGES['base-predates-baseline']}`" in text
+    assert "`suppressions` counts the source at `SHA`" in text
+    assert "`layers` still judges the tree" in text
+
+
+@pytest.mark.parametrize("name", ["setup", "goal", "update"])
+def test_the_tables_are_read_and_written_where_the_cli_reads_them(name: str) -> None:
+    """The CLI reads the pyproject nearest above `SRC`, not the repository root's."""
+    text = _text(name)
+    assert "`PYPROJECT` is the file the CLI reads" in text
+    assert "the nearest `pyproject.toml` in `SRC` or a directory above it" in text
+    assert text.count("`PYPROJECT`") > 1, "the definition is never used"
+    for root_only in (
+        "into `pyproject.toml`",
+        "table to `pyproject.toml`",
+        "If `pyproject.toml` already",
+        "if `pyproject.toml` has no",
+        "tables from `pyproject.toml`",
+        "table in `pyproject.toml`",
+        "`git diff pyproject.toml`",
+    ):
+        assert root_only.lower() not in text.lower(), root_only
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_configured_roots_are_used_by_leaving_the_source_out(name: str) -> None:
+    """One `SRC` on the command line makes the CLI ignore `roots`."""
+    text = _text(name)
+    assert "the roots and namespace under" not in text
+    assert (
+        "declares both `roots` and `namespace`, leave `SRC` out of every "
+        "`oo-ratchet` command" in text
+    )
+    assert "With `roots` and no `namespace`" in text
+    assert "`multiple roots need --namespace or configured namespace`" in text
+    assert "Naming one root as `SRC` ignores `roots`" in text
+
+
+@pytest.mark.parametrize("name", ["setup", "goal", "update"])
+def test_the_pyproject_follows_how_the_source_is_passed(name: str) -> None:
+    text = _text(name)
+    assert "With `SRC` left out because of `roots`, it is the file declaring" in text
+    assert "up to the root of the checkout that holds `SRC`" in text
+    assert (
+        "A git submodule does not end that search: it goes on into the project "
+        "that contains it" in text
+    )
+    assert "(with `roots` under" not in text
+
+
+def test_setup_creates_a_missing_pyproject_inside_the_checkout() -> None:
+    """The lookup stops at a nested checkout's root; a file outside is not read."""
+    text = _text("setup")
+    assert "create it at the repository root" not in text
+    assert "create it at the root of the checkout that holds `SRC`" in text
+    assert "If that whole search finds none" in text
+    assert "inside a submodule, that is the submodule's own root" in text
+    assert "a linked worktree, or a nested repository that is not a submodule" in text
+
+
+#: The one rule for where a command's `oo-ratchet` and `git` calls run. State
+#: and the comparison base follow the current directory, so every command that
+#: runs a gate or a goal verb says the same thing.
+WORKING_DIRECTORY = (
+    "**Working directory.** Pick it once and run every `oo-ratchet` and `git` "
+    "command below from it. With `SRC` left out because of `roots`, it is the "
+    "directory of the `pyproject.toml` that declares them. Otherwise it is the "
+    "root of the checkout that holds `SRC`, the nearest directory at or above "
+    "`SRC` with a `.git` entry, and `SRC` is written relative to it. If the shell "
+    "is elsewhere, run `cd DIRECTORY` as a command of its own, never joined to "
+    "another with `&&`, so that each later command still matches its pre-approval."
+)
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_every_command_carries_the_one_working_directory_rule(name: str) -> None:
+    assert _commands(_split_command(COMMANDS / f"{name}.md")[1])
+    assert _text(name).count(WORKING_DIRECTORY) == 1
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_no_command_contradicts_the_working_directory_rule(name: str) -> None:
+    rest = _text(name).replace(WORKING_DIRECTORY, "")
+    for other in (
+        "from the repository root",
+        "from that file's directory",
+        "Work from",
+        "run every command from there",
+    ):
+        assert other not in rest, other
 
 
 def test_improve_resolves_the_source_directory_the_guide_names() -> None:

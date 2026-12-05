@@ -10,13 +10,25 @@ allowed-tools: Bash(oo-ratchet oo --check:*), Bash(oo-ratchet coupling --check:*
 Arguments: $ARGUMENTS
 
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
-no source directory, use the one the repository already names: the roots and
-namespace under `[tool.oo-ratchet]` in `pyproject.toml`, or the directory its
-`Makefile` passes to `oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the package named like the `[project]` name in
-`pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
-under `src/` when that code is a package, and say which you chose in one
-line. If none is found, stop with one line: no package was found, and `SRC`
-names one, for example `src/shop/`.
+no source directory and `[tool.oo-ratchet]` in `pyproject.toml` declares both
+`roots` and `namespace`, leave `SRC` out of every `oo-ratchet` command below:
+the CLI then scans every configured root. Naming one root as `SRC` ignores
+`roots`. With `roots` and no `namespace`, a call without `SRC` is refused
+(`multiple roots need --namespace or configured namespace`), so do not leave it
+out. Otherwise, if they name none, use the directory its `Makefile` passes to
+`oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the
+package named like the `[project]` name in `pyproject.toml` (ignoring case, with
+`-` and `.` as `_`), or the only code under `src/` when that code is a package,
+and say which you chose in one line. If none is found, stop with one line: no
+package was found, and `SRC` names one, for example `src/shop/`.
+
+**Working directory.** Pick it once and run every `oo-ratchet` and `git` command
+below from it. With `SRC` left out because of `roots`, it is the directory of
+the `pyproject.toml` that declares them. Otherwise it is the root of the
+checkout that holds `SRC`, the nearest directory at or above `SRC` with a `.git`
+entry, and `SRC` is written relative to it. If the shell is elsewhere, run
+`cd DIRECTORY` as a command of its own, never joined to another with `&&`, so
+that each later command still matches its pre-approval.
 
 ## Task
 
@@ -35,8 +47,8 @@ branch name is unknown: run the `oo` gate without the flag, the stricter
 reading, and say in one line that a release branch must be checked out by
 name to get the waiver.
 
-Run each gate from the repository root, in this order, with that SHA in place of
-`SHA`:
+Run each gate from the working directory above, in this order, with that SHA in
+place of `SHA`:
 
 1. `oo-ratchet oo --check --base-ref SHA --require-base SRC`
 2. `oo-ratchet coupling --check --base-ref SHA --require-base SRC`
@@ -44,14 +56,30 @@ Run each gate from the repository root, in this order, with that SHA in place of
 4. `oo-ratchet layers --check --base-ref SHA --require-base SRC`
 5. `oo-ratchet design --base-ref SHA --enforce SRC`
 
-Skip `layers` if `pyproject.toml` has no `[tool.oo-ratchet.layers]` table, and
-say that you skipped it. A gate whose baseline does not exist yet passes as the
-first-adoption bootstrap; say so rather than reporting it as checked.
+Run all five, whatever the repository configures: CI runs `layers`
+unconditionally. With no ring table for `SRC`, `layers` exits 1 with
+`FAIL: no [tool.oo-ratchet.layers] table above SRC`: report that as a failure,
+and say that `/oo-ratchet:setup` writes the table.
+
+A gate compared nothing only when its output says `first-adoption bootstrap pass`:
+report it as not checked, not as a pass. A baseline missing at `SHA` does not by
+itself excuse a gate:
+
+- `oo` and `coupling` bootstrap only when neither `SHA` nor the tip of
+  `origin/main` has their baseline, even if the branch commits one. When only
+  the tip has it they exit 1 with
+  `base commit predates baseline adoption; rebase onto current main`.
+- `suppressions` counts the source at `SHA`, baseline or not. It bootstraps only
+  when `SRC` exists at neither commit, and exits 1 when only the tip has it.
+- `layers` still judges the tree against its table and the branch's baseline
+  when neither `SHA` nor the tip has a baseline. When only the tip has one it
+  exits 1 with the same message as `oo`.
+- `design` has no baseline.
 
 Report one line per gate: pass or fail. For a failure, quote the failing rows and
 the `FAIL:` lines verbatim. Exit 0 is a pass, exit 1 is a failure, and exit 2
-means the input was bad (a missing source directory, an unresolvable base, an
-invalid layer table): quote the message.
+means the input was bad: quote the message. `layers` exits 1 for an invalid layer
+table, and `design` exits 2 for one.
 
 Change no file. Apart from that one flag, do not retry with a flag that waives a
 rule. If a gate fails,

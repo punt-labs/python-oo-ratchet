@@ -10,13 +10,25 @@ allowed-tools: Bash(oo-ratchet oo --update:*), Bash(oo-ratchet coupling --update
 Arguments: $ARGUMENTS
 
 `SRC` is the package directory, for example `src/shop/`. If the arguments name
-no source directory, use the one the repository already names: the roots and
-namespace under `[tool.oo-ratchet]` in `pyproject.toml`, or the directory its
-`Makefile` passes to `oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the package named like the `[project]` name in
-`pyproject.toml` (ignoring case, with `-` and `.` as `_`), or the only code
-under `src/` when that code is a package, and say which you chose in one
-line. If none is found, stop with one line: no package was found, and `SRC`
-names one, for example `src/shop/`.
+no source directory and `[tool.oo-ratchet]` in `pyproject.toml` declares both
+`roots` and `namespace`, leave `SRC` out of every `oo-ratchet` command below:
+the CLI then scans every configured root. Naming one root as `SRC` ignores
+`roots`. With `roots` and no `namespace`, a call without `SRC` is refused
+(`multiple roots need --namespace or configured namespace`), so do not leave it
+out. Otherwise, if they name none, use the directory its `Makefile` passes to
+`oo-ratchet`. If neither names one, look for `src/*/__init__.py`: use the
+package named like the `[project]` name in `pyproject.toml` (ignoring case, with
+`-` and `.` as `_`), or the only code under `src/` when that code is a package,
+and say which you chose in one line. If none is found, stop with one line: no
+package was found, and `SRC` names one, for example `src/shop/`.
+
+**Working directory.** Pick it once and run every `oo-ratchet` and `git` command
+below from it. With `SRC` left out because of `roots`, it is the directory of
+the `pyproject.toml` that declares them. Otherwise it is the root of the
+checkout that holds `SRC`, the nearest directory at or above `SRC` with a `.git`
+entry, and `SRC` is written relative to it. If the shell is elsewhere, run
+`cd DIRECTORY` as a command of its own, never joined to another with `&&`, so
+that each later command still matches its pre-approval.
 
 ## Task
 
@@ -29,15 +41,22 @@ and keep the SHA it prints. If that fails because `origin/main` is missing, run 
 (the person approves it when prompted) and try once more; if it still
 fails, quote the message and stop.
 
-Run these from the repository root, in this order, with that SHA in place of
-`SHA`:
+`PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
+left out because of `roots`, it is the file declaring them. Otherwise it is the
+nearest `pyproject.toml` in `SRC` or a directory above it, up to the root of the
+checkout that holds `SRC`. A git submodule does not end that search: it goes on
+into the project that contains it. In a nested project that is not the repository root's
+file.
+
+Run these from the working directory above, in this order, with that SHA in
+place of `SHA`:
 
 1. `oo-ratchet suppressions --update SRC`
 2. `oo-ratchet oo --update --base-ref SHA SRC`
 3. `oo-ratchet coupling --update --base-ref SHA SRC`
 4. `oo-ratchet layers --update SRC`
 
-Skip `layers` if `pyproject.toml` has no `[tool.oo-ratchet.layers]` table, and say
+Skip `layers` if `PYPROJECT` has no `[tool.oo-ratchet.layers]` table, and say
 that you skipped it. Report one line per gate: what it wrote, or its refusal
 quoted verbatim. If a gate refuses, stop there, say which file and metric got
 worse, and say that `/oo-ratchet:improve` works the fixes. Do not look for a way

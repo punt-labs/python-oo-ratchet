@@ -4,7 +4,7 @@ okf_version: "0.2"
 
 # Files
 
-- [Quickstart](quickstart.md)
+- [Quickstart](quickstart.md) - What oo-ratchet is, its gates, how to build and check this repository, and where to read more.
 
 # Directories
 

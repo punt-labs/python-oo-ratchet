@@ -1,10 +1,12 @@
 ---
 type: "Reference"
 title: "The oo gate"
+description: "The must-improve object-oriented quality gate: its eight targets, comparison policy, check rules and audited write operations."
+tags: [oo, ratchet, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:11:56.075Z
+    at: 2026-12-05T12:19:49.415Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
@@ -20,7 +22,7 @@ sources:
     resource: repo://src/oo_ratchet/oo/cli.py
   - id: openwiki-source-a0331bf8ace673748c4cfaed
     resource: repo://src/oo_ratchet/oo/thresholds.py
-generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
+generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
 ---
 
 # The oo gate
@@ -57,7 +59,7 @@ A `Metric` ranks a value by badness, where lower is better: the value itself for
 - `must_improve`: a change must improve a metric on a touched file, unless a waiver applies or every touched file already meets every target with no regression.
 - `absolute_targets`: a new file, and a metric missing from a base row, is judged by the metric's target.
 - `lock_rows`: the in-tree baseline must equal the scores of every touched or rewritten file.
-- `in_tree_only`, `detailed_refusals` and `targets` adjust update behaviour and per-file targets.
+- `in_tree_only`, `detailed_refusals`, `targets` and `names_neutral` adjust update behaviour, refusal messages, per-file targets and what a bless audits.
 
 ## What `--check` decides
 
@@ -75,11 +77,13 @@ All writes refuse when `GITHUB_ACTIONS=true` unless `--allow-ci-write` is given.
 
 | Action | Effect |
 | --- | --- |
-| `--update` | Scoped to the diff against the base. Carries rename history, removes rows of vanished files, writes new and non-regressing rows, and refuses any regression against the merge-base baseline. Missing rows for parse-clean files outside the diff are backfilled. |
-| `--reconcile` | An explicit whole-tree sweep that never loosens, with rename carry and deletion pruning. |
+| `--update` | Scoped to the diff against the base. Carries rename history, removes rows of vanished files, writes new and non-regressing rows, and refuses any regression against the merge-base baseline (the in-tree baseline when the base has none). Missing rows for parse-clean files outside the diff are backfilled. |
+| `--reconcile` | An explicit whole-tree sweep that never loosens, with rename carry and deletion pruning. It refuses a source that leaves out a baselined file still on disk. |
 | `--relax FILE --justify TEXT` | Writes all current metrics for an already-baselined file even over target. It refuses a blank justification, an unscored or new file, or a file with no actual regression, and audits only the loosened metrics as waivers. |
 | `--rebaseline-files PATH[,PATH...] --reason TEXT` | A bounded bless of named files. A metric blocks its file only when it is both over its target and worse than its prior baseline. `OoRebaselineFiles` explains a refusal as `metric=value fails target (over cap and regressed)`. |
-| `--rebaseline` | An unconditional reset to the current parse-clean snapshot. It can loosen and is audited, but it does not itself grant a regression waiver. |
+| `--rebaseline --reason TEXT` | A reset of the whole source tree to the current snapshot. It can loosen and is audited, but does not itself grant a regression waiver. Once a baseline exists it needs a reason, and it refuses a source that leaves out a baselined file still on disk. |
+
+A write stops, writing nothing, when a module in the scan does not parse. Writes and checks also refuse sources and named files outside the repository; see [Source selection](../architecture/source-selection.md).
 
 Relax and bless audit entries that are absent from the comparison base waive only their recorded file and metric pairs, and only while the current value is locked in the in-tree baseline.
 

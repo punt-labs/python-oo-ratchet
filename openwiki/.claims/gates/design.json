@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:463403ae651865391500c072ef6cffcbac26225e685b1d8c772088277e0244f5",
+  "pageVersion": "sha256:886615b1d2b20a2c323a5397437a867dba121debc6023e2bccee3a28328d597b",
   "claims": [
     {
       "id": "claim_bfebb9dc01fe4fa6abd986a3f0ac6152",
@@ -51,8 +51,8 @@
           "version": "repo-lines-v1:sha256:be5f2043ec502ab76e24be2d5a921a903d7b4f0bb30e7214209c9aea7af7d46d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZTk1MjY3YWZlMzEyZDg5YzRjNjEzNmQ5YjM3NWYyZDE0ZWZmYWQ5OTA3YWFlMTRiZDIwNDRkNmZiMWU1ZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5YTA4ZDBjMjg0MTk0ZTk5Yjg2YjkwMTg0NzNiMzBkMDkyZTc2MmEyMTQwMzRhYzVjNWMyZTU4ODc0MTJkYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1ZGJmMTllYzQ2YTFjNDc4NTBmNzQxYWY0ZGIwZTBlMjdjYzk5YmEzODZiZjFjYTZjZDA0OTUyMjQzMmM0M2YifQ"
         },
         {
-          "resource": "repo://tests/design/test_design_evals.py",
-          "version": "repo-file-v1:sha256:4798f218ffffd1811f3926b05def3f9ab0f27b44b588995be52b624a2a763444"
+          "resource": "repo://tests/design/test_design_evals.py#L74-L131",
+          "version": "repo-lines-v1:sha256:cf36bd3ac0d4ae9ff4e7964307a46a6a1d571a6d47e3ac1c1dbd18f60968ecc9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMTVlNjExYzFjMmZhOGQ2ZmMxNWFiNzI2ZmY0NDJkZjk0ZjdkMDg0ODJiN2ZkYThlYTY3YWIyNGI5ODFkNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkNDg1NTkwY2U1NmNmYjIxZWJiNzcxMTE0N2MwMzFkMDc0YjNiNzA5ZjU5OTRhOTZkMWFhOTg5OGI4NzAwNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmYmQwMDkzMTRiYzI3MDg0MTY3MzRhMDJhZTVmZjM5YTFlNDhhMDUwYmU5MWY0M2IyZmFhOTIwMDJjNjJiZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5NTBmODQwMGU3MDQ4NjIxMzRlNGVlMTZjYmJjOTMyYzYwNGZiNjQ4NWUzYmE2NTUxNjZiMjNhNGUxZjBmOWYifQ"
         }
       ]
     },
@@ -61,14 +61,14 @@
       "statement": "With --base-ref the design check scans the merge base in a detached temporary worktree and the working tree, and reports verdicts would-fail: tier0, would-fail: tier1, good-deed: trade, would-fail: tier2, good-deed or neutral in that order.",
       "evidence": [
         {
-          "resource": "repo://docs/DESIGN.md#L230-L285",
-          "version": "repo-lines-v1:sha256:a622f077bb204787a5a4d3c0513b68d5bd60687ba73c9282203024f87f2a9e82:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MzliNjc1MjYyODEyOTg4ZjI3YmM3YjUzMzkwNzY4MjY4Nzk4ODcyNzZkN2RlYzc4NTg5NjNjZTE5YTY2MDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1MWRiYjYwZDllNzQ4YTMzODZkYjgyZjllZWFkYjEzZWVhZWE5NjFjODY0MWY0YmE0Y2QxNDg4YzBiMjVjMGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkNGU3M2FmNTA3YzkxYjNlNmI1ZTYzM2YwNjk0Mzk2NTU0MWU3M2EyZTRhODkxMDhiNGYyNjI0ZDRhZDMzNjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1ZDFkYWIyYWE5ZmI0YzI0OGU3ZmNhNWMyZGU0NDcwNmI1ZDVhZDZhOWNiM2Y0ZmY1MjdhMzViM2M5YWJlOGIifQ"
+          "resource": "repo://docs/DESIGN.md#L242-L276",
+          "version": "repo-lines-v1:sha256:abbda4d5cff1a21111725d3608ef38555aeb5ba0a7d361b1fdca3f0e0e5238ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyODBlYjkwNTM2ZjcyNmIwNGQ5NDM5MThjNWJlNzU0NjI0NzllYjc3YTk1NjNjMTEwZTExODdjZTkwMTQ3ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0ODhkNTM0ZjJiN2RmMTdmZjI1ZjZkMTg1YmRmMGI4MzkxMzExMjU2Mjk3NjZjYjdjNzYxODllNGQyZWRmNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjODRjMWEwNzkwOTE5ZDBlYzczYzcyYWJjMjFhODA4OGQ4YTE5OGYwYzFjZGU0NjQyMzE0MzJiNzI0ZjM3YTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2NDgwNGUwNzg5YjNmZWRhMTRjYzBiMjdkNTFiZTNhNDRhMWExYjhkMGI3NTZlYzY3NDY2OGFkNDk1OGVhYzIifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T16:11:56.075Z"
+    "at": "2026-12-05T12:19:49.415Z"
   }
 }

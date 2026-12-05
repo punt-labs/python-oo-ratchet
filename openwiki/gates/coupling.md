@@ -1,10 +1,12 @@
 ---
 type: "Reference"
 title: "The coupling gate"
+description: "The coupling and cohesion regression gate: its five metrics, targets and caps, command line and state files."
+tags: [coupling, cohesion, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:11:56.075Z
+    at: 2026-12-05T12:19:49.415Z
 sources:
   - id: openwiki-source-16cd18f6b78a2077ad8de53b
     resource: repo://src/oo_ratchet/core/adapters/metricstate.py
@@ -16,7 +18,9 @@ sources:
     resource: repo://src/oo_ratchet/coupling/scorer.py
   - id: openwiki-source-df67352cf13688d05b8b278f
     resource: repo://src/oo_ratchet/coupling/thresholds.py
-generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
+  - id: openwiki-source-d38b1baae12d5afd28492e79
+    resource: repo://src/oo_ratchet/gate_options.py
+generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
 ---
 
 # The coupling gate
@@ -49,6 +53,8 @@ Imports inside functions, classes or conditional blocks, external dependencies a
 
 - Paths ending in `__main__.py` get relaxed targets: `public_names <= 100` and `efferent_coupling <= 15`.
 - A per-path cap from the coupling configuration (`caps`, read by `CouplingConfig`) overrides the target for that exact repository-relative path only. A cap on an `==` metric such as `circular_imports` becomes a `<=` comparison.
+- `efferent_coupling` is a ceiling: a file's import count may rise up to its target without being a regression. Which direction an import points is the layers gate's job.
+- A comparison honours a cap only as far as the comparison base's `pyproject.toml` grants it, so a change cannot raise its own limit.
 
 ## How summary grades are decided
 
@@ -65,7 +71,9 @@ The coupling `SPEC` in `coupling/cli.py` defines exactly one action per run; two
 
 Behaviour worth knowing:
 
-- `--rebaseline-files` needs at least one path and a non-blank `--reason`; otherwise the run fails before scoring.
+- `--rebaseline-files` needs at least one path and a non-blank `--reason`; otherwise the command line is rejected as a usage error.
+- A judging or writing action refuses sources and named files outside the repository; see [Source selection](../architecture/source-selection.md).
+- A view exits 2 when a module did not parse, so an incomplete scan never reads as a pass.
 - A missing source path, an unreadable file or a corrupt in-tree baseline produces a `FAIL:` line and exit code 1, not a traceback.
 - `--tripwire` is the post-merge mode for pushes to `main`: an absent base baseline is treated as the one-time adoption merge and passes.
 - Without `--check`, `--update` or another write action, the command prints a table (or JSON with `--json`), a per-package table, and, with `--threshold`, a per-file table.

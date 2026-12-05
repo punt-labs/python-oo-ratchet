@@ -1,10 +1,12 @@
 ---
 type: "Reference"
 title: "The suppressions gate"
+description: "The regression-only gate on the total count of linter and type-checker suppressions: what is counted, how files are scanned, and the audited writes."
+tags: [suppressions, ratchet, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:11:56.075Z
+    at: 2026-12-05T12:19:49.415Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
@@ -18,7 +20,7 @@ sources:
     resource: repo://src/oo_ratchet/suppression/patterns.py
   - id: openwiki-source-9b024fc794d075fc27b8a2f3
     resource: repo://src/oo_ratchet/suppression/pyproject.py
-generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
+generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
 ---
 
 # The suppressions gate
@@ -52,7 +54,7 @@ When a file cannot be tokenized (`tokenize.TokenError`, `SyntaxError` or `Indent
 
 ## Command line
 
-The `SPEC` in `suppression/cli.py` defines the actions `--check`, `--update`, `--rebaseline`, `--threshold`, `--json` and `--relax FILE`. Modifiers are `--justify`, `--reason`, `--source`, `--base-ref`, `--require-base`, `--allow-ci-write` and `--tripwire`. `SuppressionRun` scans the target with `Scanner`, anchoring the scan and the state files to the repository root so that running from a subdirectory reads the right `pyproject.toml` and baseline. A read error, a corrupt baseline or ledger, or a pyproject error produces a `FAIL:` line and exit code 1.
+The `SPEC` in `suppression/cli.py` defines the actions `--check`, `--update`, `--rebaseline`, `--threshold`, `--json` and `--relax FILE`. Modifiers are `--justify`, `--reason`, `--source`, `--base-ref`, `--require-base`, `--allow-ci-write` and `--tripwire`. `SuppressionRun` scans the target with `Scanner`, anchoring the scan and the state files to the repository root so that running from a subdirectory reads the right `pyproject.toml` and baseline. A corrupt baseline or ledger, or a pyproject error, produces a `FAIL:` line and exit code 1; a Python file that cannot be read leaves the scan incomplete, which exits 2. Judging and writing actions refuse sources and named files outside the repository (see [Source selection](../architecture/source-selection.md)).
 
 The gate itself is `TallyGate` (`core/adapters/tallygate.py`), shared with the tally operations in the core package. It runs with these three state files in `.punt-labs/oo-ratchet/`, not the repository root:
 

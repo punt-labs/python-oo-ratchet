@@ -1,10 +1,12 @@
 ---
 type: "Reference"
 title: "Goal mode"
+description: "The goal verbs, how a target is declared, how gaps group into ranked causes, the goalpost guard and the improve loop."
+tags: [goal, ranking, improve]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:11:56.075Z
+    at: 2026-12-05T12:19:49.415Z
 sources:
   - id: openwiki-source-9658f49f53a0cacb18b5913e
     resource: repo://src/oo_ratchet/core/application/goalguard.py
@@ -26,7 +28,7 @@ sources:
     resource: repo://tests/goal/test_goal_self_target.py
   - id: openwiki-source-73fa7a20bfec3bb21e342f5f
     resource: repo://tests/plugin/test_layout.py
-generated: { by: "claude-code", at: "2026-11-30T14:23:07.111Z" }
+generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
 ---
 
 # Goal mode
@@ -42,7 +44,7 @@ Related pages: [The design check](../gates/design.md), [The goal advisor](adviso
 | Verb | What it does |
 | --- | --- |
 | `show [SRC ...] [--namespace NS] [--json] [--next N \| --all \| --cause ID] [--base-ref REF]` | Measures every declared target and prints where the code stands and the next fixes in order (three by default). `--cause ID` prints status and advice for one cause; `--base-ref REF` adds the goalpost guard. |
-| `summary [SRC ...] --since SHA [--json]` | Reports how the code moved since a commit, measured from git history in scratch checkouts at the starting commit and after each later one. `--since` is required. |
+| `summary [SRC ...] [--since SHA] [--json]` | Reports how the code moved since a commit, measured from git history in scratch checkouts at the starting commit and after each later one. Without `--since` it starts where the branch left `origin/main`, following first parents; it exits 2 when no `origin/main` shares history with `HEAD`. |
 | `propose [SRC ...] [--cause ID] [--json] [--dry-run-prompt]` | The model advisor; see [The goal advisor](advisor.md). |
 | `guide` | Prints `improve.md`, the instructions the improve slash command follows. It takes no arguments. |
 

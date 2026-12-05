@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9b5b0224bd128d133c514e5614a9e0447e1341072a0cfd6260bf433c8652d52f",
+  "pageVersion": "sha256:9a96320886807147e1c2fe499cd5238926fedf6a97e695e63a25d7af071255dd",
   "claims": [
     {
       "id": "claim_faf9caaf12e647e9b1e4870aa9930015",
@@ -17,8 +17,8 @@
       "statement": "--check and --update run through EdgeGate and fail when the source is not inside a git repository, while --suggest reads no git state.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/layers/cli.py#L78-L117",
-          "version": "repo-lines-v1:sha256:6145e5534da1c32564022812ed19a2ec2436cac9fbf2a5e8f17f0a243f1fe7e4:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkNmI1M2I1OTUyYzM3NGEwMmNlMmEzNzk5MzA0OTk3ZjU4Zjg3NGI5YjA5ZWU2OGY5OGFjZWVkYzQzMWU1YWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0MDMwYmU5Yjg2OWNhNTRlZWFjYjdkZDRmMDY1MWM3MmU3Zjg0NTMzNGNjMzJhMDA2MjYwMzc4YWI5NDU2MTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5ZWZiMDkwOWIwY2UwZDg0YzI0NjM0MGVlZGEwNWZlZTNjNjA2ODM3NzhhNjc0MzVmZjBhMTZlNTcyNThhMjEifQ"
+          "resource": "repo://src/oo_ratchet/layers/cli.py#L88-L127",
+          "version": "repo-lines-v1:sha256:aba97fe44be550f3e4c7e910c3da46d60f15b79f660d58cb9798fa62ac94fb48:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNDcxNjdhZmY3OTUyNzdiY2UzZTI0ZmQwZTJmY2YwMTc3OGQyYzk2OWRiNGM4ZjEzMWZhMWQwZmYyYTNiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzYTViYjJlNzUzZTdiOTAxMDNhZjRlZjBhMjg5YmNlZWU4MWRiMzEyMzU1ZjdmNWVkOTAxOGMyYjJmNjBiNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlNTg5ZTVlM2QyYjk5OTBmNzE0ZTA1MzdiZDY2OGFmZjJmMDM2ZTc5YzM3Zjg0MDM4YTdmNjE1YjZiMzRmZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzYTVlNjJjNjc5ODVjNmI2ZTgwZDJmZDQ5ZDk1Nzk4NmZiMWI0ZTE0YWU0MjYzNWQzZTMwOGFkNGRlNjQ2ZmIifQ"
         }
       ]
     },
@@ -51,18 +51,18 @@
           "version": "repo-lines-v1:sha256:8e30a4231f7cda1b0bb7cf4164eb4c830d9c9d7ba9b0485209a00a424ec5190d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTI2NWQ2MGNhYjY2OTI0M2FjYzE1MmE5NTc0ZDYwN2RlNjU0YzQwMjIzMjUzNzZiZWFmMWI1NWQ3ZWMzMDEzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTI5ZTIxNGFkNDMzYTU4OWUyMWE4OWRmNzM0ZGM2Yzg2N2RkZTA5OTY2YmM4ZjM5MmIwNzE0MDhjNmUwNDRlNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDlhNmFhNmJkYjY4YmNkZTRmNzg5NWFkMTVlYmIxZjlkZjFiZWQ5NGE0NzBiMGJjZWRhNGEzYzkzZTk2YjgzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGFlMmI4ZDFkODE4YTA3MWEyYjE4MTg3YmZlYmI3NjhkNzgxZDJmMjZjYmZlOWFkMGI1MTRjNjIyNWYyZTQzNCJ9"
         },
         {
-          "resource": "repo://docs/LAYERS.md#L79-L86",
-          "version": "repo-lines-v1:sha256:c2f5cd6b7031f036fad267731c88bb31d00e0aa6be52a7884fcf18b69544212f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGRhMzg5OWE1ZTJjZjM5Y2IwOGZkOGYzMTMzMTU4NDQyMjczYWZkZjUxMzNmZjEyYzllYWExNDU4OWJhMDZlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWYyZDczNGNkMzFlYmNkNDliMjYyYjI1MGYwOTI5MDUwNmZhNzA4NDViN2ZiMDk1YjRjNmUxYzc4MzgzOWNkMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWY3NWFlNmNjZmRhNTJjZmVmYjBjNGI4MTljYjU3NWI5MjMzOTJhM2VkYzJhNTg4ODJlNTBiODdhNTY2YTdiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTY1ODQ0ODEwZmE0OWViMDFiY2Q4NTA2OTdjYzQ5YTcxZWE4NjBlMDE3NWIyZjIwYTAzYWI1ZTg1ZTg3Y2FkNSJ9"
+          "resource": "repo://docs/LAYERS.md#L81-L85",
+          "version": "repo-lines-v1:sha256:65e1a543eaccf8bd9ce94f2b540b30ffe6cfd87889bf4a3006d65fe975f94feb:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk1NThmODEwMWU0ZTZlMGRjYmUwOWQyNjNiNWZhMWFhZDRhYmU4ZmJhYjEwMDQ0OTlhOTljM2FhYTc0NGIxMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDYwZmQ3Y2ZjMDM4YmI5MDgzNGQ2MWFjZjg0MGExMmYwZTMyYWU4ZjYyNDFjOWZhNjFmNjQ1MWExOTExYjM1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjJhMjI0YWM5OTljYTM1ODVhZjkyNjMxNGU5NjYxMTM5YjY1ODdmZmQ1NzlhZmZkMjQ2NmE1ZGE3YTRmM2M0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTgzNDk4Y2VjMmIwMGQ2NjIzMzc4N2NlMmU2ZmYyOWE1ZTVhZTI3YTg0MTViZTEyZWY1OTUzZDc3MWZjNTVmYSJ9"
         }
       ]
     },
     {
       "id": "claim_5e6c65fa15e0427697cce20d3ef9db7d",
-      "statement": "--allow-config-change lets --update add edges whose layer class is io and is removed from CI after the adoption merge; any other new edge is still refused.",
+      "statement": "With --allow-config-change, new IO purity edges are accepted, as are rows for imports that exist in the base code, were allowed by the base policy and are condemned by the current one; every other new row fails.",
       "evidence": [
         {
           "resource": "repo://docs/LAYERS.md#L75-L77",
-          "version": "repo-lines-v1:sha256:8d316cd45fcd7081ac0febdb22f113a01a5a8913204264cc0bdd2b3dd1856b56:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTg3Mjg5YzZjMWMzZDNiNGMyNGE2MDI3MWM4YjExMzA5MDk1ZjRkODRhMzliZjJmMThjMWQwYTJlMzM5YmE2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM2NTdlOTE5NmU4NDQ1NTZlOTQ1YjAyMjE2ZjkwMjhkNjBiZWQ3YTA3ZDAzOTBiN2MwMjU3YjU2NTQ3MDgyMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDE4OTVhYWJiMTJjODA1MGJmOTBjZjY1ODVlMzQ0OTFkYmM5MTgyODdhMjhmYzJiNzc2ZjA2OTFhYmVjZGUyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjJhMjI0YWM5OTljYTM1ODVhZjkyNjMxNGU5NjYxMTM5YjY1ODdmZmQ1NzlhZmZkMjQ2NmE1ZGE3YTRmM2M0NiJ9"
+          "version": "repo-lines-v1:sha256:491e780c9c887a5d3eb3357fc81db6bcaed187d0b735c4415b854ea3a7f570be:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTg3Mjg5YzZjMWMzZDNiNGMyNGE2MDI3MWM4YjExMzA5MDk1ZjRkODRhMzliZjJmMThjMWQwYTJlMzM5YmE2YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzIyOTA2YWU4Nzg1ZTM3NTYxMjVlNjQyYTYyYmQwMWI5NmRlZDlmYTVkZTc4MGRkM2EwMTY0ZjUyNmVmYzdkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDE4OTVhYWJiMTJjODA1MGJmOTBjZjY1ODVlMzQ0OTFkYmM5MTgyODdhMjhmYzJiNzc2ZjA2OTFhYmVjZGUyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjJhMjI0YWM5OTljYTM1ODVhZjkyNjMxNGU5NjYxMTM5YjY1ODdmZmQ1NzlhZmZkMjQ2NmE1ZGE3YTRmM2M0NiJ9"
         }
       ]
     },
@@ -81,18 +81,18 @@
       "statement": "The layers gate keeps its baseline and audit log at .punt-labs/oo-ratchet/layers-baseline.json and layers-audit.jsonl, and building EdgeState moves any legacy root file into that directory.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/edgestate.py",
-          "version": "repo-file-v1:sha256:c8da0aeba1079291e9476586a1749e3bb3a64be3cbea31c4bfe0b399c4eb421d"
+          "resource": "repo://src/oo_ratchet/core/adapters/edgestate.py#L13-L46",
+          "version": "repo-lines-v1:sha256:7a3ee3ce1db47678177f9f778bf871b5167df9eb8c27e4c357a15bf99a3a6efb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkNDZhMDBlODdhNzQwOTBjYTkxNWZkZDM1ZGFhOGRlMGRjYTk2MTY5MTg0MzI4ZWNiMmE4NWJiNjM1OTNkMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmOTg0OTEwM2I4NjhiZjAyM2M2NjVmMzM1NGNjZDkwNjI5ZWI3ZTAyZjJjZWYxYThkNzgxMjljMmU0ZjAyZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwZTBjMGI2YzUyN2ZjZGMxYjQ5ZWJhNWNkZjQ1ODYzZGZjOGQ4MTdhZjQ0MTdhYjAyZmQyMjFjMjlhNjgwMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py",
-          "version": "repo-file-v1:sha256:fc197389931a9679fef3a29d78368e0feb2d138ba8cb60aa5b5ec03dcd21f42e"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L80-L150",
+          "version": "repo-lines-v1:sha256:4e5cacbbe28ebff478e0296ea670d00992b651ae60ccdc19402528873eaef6b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZWUwMzBiNDZjMDYxNDA1OTQ2Yzk5NDA4ZDFiZDRhYzU1NDY0ZGY0NDlkMzBlOTg2Mjg1NWJmMGQ0OTZmNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNWIwYzQ3NDY4NmE3OWMwNWM2NmRiMzQ4ODY0MDMzYzA3Y2RhOWNmODU4NmE4MmQwYzZkZmQ1ODI3MGQ4NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4OGY4Y2RlNjIwMTE4ZDc3ZDljMzU0ODFiZmQ2MmQ4OWIwNDM0YzA5ODZjNjE3M2I1YzBhZGJjNTQ2NDlkN2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NzMwYzg1NzY2YWFhMmM3NGQ5NDgwYWJhOWRkODYzOWYzMzhlYTBmMzMwZGViYTc5NGJlNmI5MGE3OTlhYjkifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-30T16:11:56.075Z"
+    "at": "2026-12-05T12:19:49.415Z"
   }
 }

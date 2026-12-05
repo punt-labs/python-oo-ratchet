@@ -1,10 +1,12 @@
 ---
 type: "Reference"
 title: "The goal advisor"
+description: "How goal propose asks a language model for a plan: the two flows, the OpenAI adapter, checks on the reply and consent rules."
+tags: [goal, advisor, llm]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-30T16:11:56.075Z
+    at: 2026-12-05T12:19:49.415Z
 sources:
   - id: openwiki-source-43b6dd85113798e83cc299c0
     resource: repo://docs/CONFIGURING.md

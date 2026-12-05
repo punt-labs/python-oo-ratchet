@@ -6,6 +6,9 @@
 
 - The plugin's `check` command runs the `layers` gate when there is no ring
   table, and reports the failure CI would report, instead of skipping the gate.
+- The plugin's `check` command no longer says a gate passes whenever its
+  baseline is missing at the comparison commit. It reports a gate as not
+  checked only when the gate prints `first-adoption bootstrap pass`.
 
 ## [0.9.2] - 2026-12-05
 

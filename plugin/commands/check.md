@@ -49,8 +49,20 @@ unconditionally. With no ring table for `SRC`, `layers` exits 1 with
 `FAIL: no [tool.oo-ratchet.layers] table above SRC`: report that as a failure,
 and say that `/oo-ratchet:setup` writes the table.
 
-A gate whose baseline does not exist yet passes as the
-first-adoption bootstrap; say so rather than reporting it as checked.
+A gate compared nothing only when its output says `first-adoption bootstrap pass`:
+report it as not checked, not as a pass. A baseline missing at `SHA` does not by
+itself excuse a gate:
+
+- `oo` and `coupling` bootstrap only when neither `SHA` nor the tip of
+  `origin/main` has their baseline, even if the branch commits one. When only
+  the tip has it they exit 1 with
+  `base commit predates baseline adoption; rebase onto current main`.
+- `suppressions` counts the source at `SHA`, baseline or not. It bootstraps only
+  when `SRC` exists at neither commit, and exits 1 when only the tip has it.
+- `layers` still judges the tree against its table and the branch's baseline
+  when neither `SHA` nor the tip has a baseline. When only the tip has one it
+  exits 1 with the same message as `oo`.
+- `design` has no baseline.
 
 Report one line per gate: pass or fail. For a failure, quote the failing rows and
 the `FAIL:` lines verbatim. Exit 0 is a pass, exit 1 is a failure, and exit 2

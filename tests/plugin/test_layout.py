@@ -18,6 +18,7 @@ from typing import Any, cast
 
 import pytest
 
+from oo_ratchet.core.adapters.edgecli import EdgeCli
 from oo_ratchet.gates import GATES
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -559,6 +560,17 @@ def test_check_runs_layers_with_or_without_a_table() -> None:
     assert "`FAIL: no [tool.oo-ratchet.layers] table above SRC`" in text
     assert "report that as a failure" in text
     assert "`layers` exits 1 for an invalid layer table" in text
+
+
+def test_check_calls_a_gate_unchecked_only_when_the_gate_says_so() -> None:
+    """A baseline missing at the base commit does not always bootstrap."""
+    text = _text("check")
+    assert "A gate whose baseline does not exist yet passes" not in text
+    assert "only when its output says `first-adoption bootstrap pass`" in text
+    assert "neither `SHA` nor the tip of `origin/main`" in text
+    assert f"`{EdgeCli.MESSAGES['base-predates-baseline']}`" in text
+    assert "`suppressions` counts the source at `SHA`" in text
+    assert "`layers` still judges the tree" in text
 
 
 def test_improve_resolves_the_source_directory_the_guide_names() -> None:

@@ -27,7 +27,7 @@ COMMANDS = PLUGIN / "commands"
 IMPROVE = COMMANDS / "improve.md"
 PLACEHOLDER_FLAGS = {"-h", "--help"}
 
-# Every slash command the plugin ships; each has a `-dev` twin in the tree.
+# Every slash command the plugin ships; each has a `-dev` twin in the dev tree.
 NAMES = ("advise", "check", "goal", "improve", "setup", "status", "summary", "update")
 
 GIT_READ = ("Bash(git rev-parse:*)", "Bash(git status:*)", "Bash(git diff:*)")
@@ -180,6 +180,8 @@ IS_DEV = _manifest()["name"].endswith("-dev")
 DEV_ONLY = pytest.mark.skipif(
     not IS_DEV, reason="the tagged release commit carries no -dev twins"
 )
+#: File-name suffixes of a command and its twin, for tests that read both.
+SUFFIXES = ("", pytest.param("-dev", marks=DEV_ONLY))
 
 
 def test_plugin_manifest_declares_improve_command() -> None:
@@ -890,7 +892,7 @@ def test_a_missing_origin_main_is_fetched_not_handed_back(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", ("advise", "status"))
-@pytest.mark.parametrize("suffix", ("", "-dev"))
+@pytest.mark.parametrize("suffix", SUFFIXES)
 def test_the_cli_call_carries_the_resolved_source_not_the_raw_arguments(
     name: str, suffix: str
 ) -> None:
@@ -902,7 +904,7 @@ def test_the_cli_call_carries_the_resolved_source_not_the_raw_arguments(
 
 
 @pytest.mark.parametrize("name", ("advise", "status"))
-@pytest.mark.parametrize("suffix", ("", "-dev"))
+@pytest.mark.parametrize("suffix", SUFFIXES)
 def test_the_other_arguments_reach_the_cli_exactly_as_typed(
     name: str, suffix: str
 ) -> None:
@@ -911,7 +913,7 @@ def test_the_other_arguments_reach_the_cli_exactly_as_typed(
     assert "exactly as typed, in order, none dropped" in flat
 
 
-@pytest.mark.parametrize("suffix", ("", "-dev"))
+@pytest.mark.parametrize("suffix", SUFFIXES)
 def test_advise_never_drops_the_dry_run_flag(suffix: str) -> None:
     _, body = _split_command(COMMANDS / f"advise{suffix}.md")
     flat = " ".join(body.split())
@@ -926,7 +928,7 @@ def test_guide_defaults_to_one_round_without_asking() -> None:
 
 
 @pytest.mark.parametrize("name", NAMES)
-@pytest.mark.parametrize("suffix", ("", "-dev"))
+@pytest.mark.parametrize("suffix", SUFFIXES)
 def test_a_command_never_guesses_a_source_the_cli_would_refuse(
     name: str, suffix: str
 ) -> None:

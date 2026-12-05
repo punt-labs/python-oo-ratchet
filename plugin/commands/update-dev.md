@@ -1,7 +1,7 @@
 ---
 description: "[dev] Refresh the ratchet baselines after a change; only tightens"
 argument-hint: "[SRC]"
-allowed-tools: Bash(oo-ratchet oo --update:*), Bash(oo-ratchet coupling --update:*), Bash(oo-ratchet suppressions --update:*), Bash(oo-ratchet layers --update:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(gh pr view:*), Read
+allowed-tools: Bash(oo-ratchet oo --update:*), Bash(oo-ratchet coupling --update:*), Bash(oo-ratchet suppressions --update:*), Bash(oo-ratchet layers --update:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Read
 ---
 <!-- markdownlint-disable MD041 -->
 
@@ -36,13 +36,10 @@ An update rewrites the recorded scores of the files the change touched, so the
 next check compares against the new code. It never loosens a recorded score: a
 gate that sees a regression refuses, and the code is what has to change.
 
-Find the commit where the branch left the pull request's base branch. Run
-`gh pr view --json baseRefName --jq .baseRefName` to learn the base branch; if
-that fails or no pull request exists, use `main` and say so in one line. Then
-run `git merge-base origin/BASE HEAD`, with `BASE` the branch found, and keep
-the SHA it prints. If it fails because `origin/BASE` is missing, run
-`git fetch origin BASE` (the person approves it when prompted) and try once
-more; if it still fails, quote the message and stop.
+Find the commit where the branch left `main`. Run `git merge-base origin/main HEAD`
+and keep the SHA it prints. If that fails because `origin/main` is missing, run `git fetch origin main`
+(the person approves it when prompted) and try once more; if it still
+fails, quote the message and stop.
 
 `PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
 left out because of `roots`, it is the file declaring them. Otherwise it is the

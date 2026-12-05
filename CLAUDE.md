@@ -101,6 +101,7 @@ From a worktree, use `make -C <worktree> <target>`.
 ```bash
 make check-branch              # every gate as CI runs a PR, against the merge base, niced
 make review                    # qodo review against the merge base
+make wait-quiet                # wait until the load lets the suite fit a release
 make pr-wait PR=N              # wait for a PR's checks
 make release-dry VERSION=X.Y.Z # update sibling checkouts and the release clone, show the plan
 make release VERSION=X.Y.Z

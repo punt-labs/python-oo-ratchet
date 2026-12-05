@@ -66,6 +66,18 @@ def test_release_clone_pulls_a_sibling_only_when_it_is_on_main() -> None:
         assert 0 <= run.stdout.find(guard) < run.stdout.find(pull)
 
 
+def test_the_suite_leaves_the_machine_usable() -> None:
+    """One test at a time: a suite on every core takes the operator's laptop."""
+    run = _dry("test")
+    assert run.stdout.strip().splitlines()[-1] == 'uv run pytest -m ""'
+
+
+def test_wait_quiet_waits_for_the_load_to_drop() -> None:
+    run = _dry("wait-quiet", "MAX_LOAD=7")
+    assert run.returncode == 0, run.stderr
+    assert "os.getloadavg()[1] >= 7" in run.stdout
+
+
 def test_review_compares_with_the_merge_base() -> None:
     run = _dry("review", f"BASE={_BASE}")
     assert run.returncode == 0, run.stderr
@@ -83,7 +95,7 @@ def test_review_compares_with_the_merge_base() -> None:
 def test_a_release_target_needs_no_wrapper(words: tuple[str, ...], tail: str) -> None:
     run = _dry(*words, "VERSION=9.9.9", "CLONE=/outside/clone")
     assert run.returncode == 0, run.stderr
-    command = f'TMPDIR="{_TMP}" punt release 9.9.9 --path "/outside/clone"'
+    command = f'TMPDIR="{_TMP}" nice punt release 9.9.9 --path "/outside/clone"'
     assert f"{command} {tail}".strip() in run.stdout
 
 

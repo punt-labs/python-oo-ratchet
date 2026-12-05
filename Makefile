@@ -18,7 +18,9 @@ EVAL_TYPE_TARGETS := $(addprefix type-,$(EVAL_VARIANTS))
 BASE ?= $(shell git merge-base origin/main HEAD)
 GATE_TMP ?= $(HOME)/.cache/punt-oo-ratchet/tmp
 CLONE ?= $(abspath $(CURDIR)/../python-oo-ratchet-release-$(VERSION))
-RELEASE = TMPDIR="$(GATE_TMP)" punt release $(VERSION) --path "$(CLONE)"
+RELEASE = TMPDIR="$(GATE_TMP)" nice punt release $(VERSION) --path "$(CLONE)"
+# The 5-minute load average under which the suite fits the release tool's 30 minutes.
+MAX_LOAD ?= 24
 need = $(if $($(1)),,$(error $(1) is required))
 BRANCH ?= $(shell git rev-parse --abbrev-ref HEAD)
 # CI waives the OO gate's must-improve rule on these branches only.
@@ -30,7 +32,7 @@ git -C ../$(1) pull --ff-only
 
 endef
 
-.PHONY: fetch-main check-branch review pr-wait release-clone release-dry release release-resume
+.PHONY: fetch-main check-branch review wait-quiet pr-wait release-clone release-dry release release-resume
 
 fetch-main:
 	git fetch -q origin main
@@ -43,6 +45,10 @@ check-branch: fetch-main ## every gate as CI runs a pull request, against the me
 review: fetch-main ## qodo review of this branch against the merge base
 	$(call need,BASE)
 	uv run qodo review --base $(BASE)
+
+wait-quiet: ## wait until the machine's load is under MAX_LOAD
+	until python3 -c "import os, sys; sys.exit(os.getloadavg()[1] >= $(MAX_LOAD))"; do sleep 60; done
+	uptime
 
 pr-wait: ## wait for a pull request's checks: PR=N
 	$(call need,PR)

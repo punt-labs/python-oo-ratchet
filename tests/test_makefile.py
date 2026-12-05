@@ -66,6 +66,15 @@ def test_release_clone_pulls_a_sibling_only_when_it_is_on_main() -> None:
         assert 0 <= run.stdout.find(guard) < run.stdout.find(pull)
 
 
+def test_help_lists_every_workflow_target() -> None:
+    run = subprocess.run(
+        ["make", "-C", str(_ROOT), "help"], capture_output=True, text=True, check=True
+    )
+    listed = {line.split()[0] for line in run.stdout.splitlines() if line[:2] == "  "}
+    for target in ("update-oo", "update-coupling", "update-suppressions", "clean"):
+        assert target in listed, target
+
+
 def test_the_suite_leaves_the_machine_usable() -> None:
     """One test at a time: a suite on every core takes the operator's laptop."""
     run = _dry("test")

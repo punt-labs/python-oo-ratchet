@@ -1,8 +1,8 @@
 # REVIEW.md
 
-Instructions for every reviewer of this repository: Devin Review, Qodo, the
-local review agents (`code-reviewer`, `silent-failure-hunter`), and automated
-security review. Read this before raising a finding.
+Instructions for every reviewer of this repository: Qodo, the local review
+agents (`code-reviewer`, `silent-failure-hunter`), and automated security
+review. Read this before raising a finding.
 
 `oo-ratchet` is a set of quality gates that adopter repositories (vox, quarry,
 lux, z-spec) run in CI. Its job is to fail a change that makes code worse and
@@ -33,7 +33,7 @@ this repository can ship, because every adopter trusts the verdict.
   Do not raise findings about how broad its permissions are, and do not
   suggest narrowing them.
 - Anything CI enforces: ruff format and lint, mypy and pyright strict, and
-  this repository's own OO, coupling and suppression ratchets.
+  this repository's own OO, coupling, suppression, layers and design gates.
 - Lines the pull request did not change.
 - `__new__` as the constructor. It is the standard here.
 - Suppressions (`# noqa`, `# type: ignore`, `xfail`). Never suggest them.

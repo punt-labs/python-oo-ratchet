@@ -104,19 +104,19 @@ check: lint type test check-oo check-coupling check-suppressions check-layers ch
 check-oo: ## OO must-improve ratchet (dogfooded on this package)
 	uv run oo-ratchet oo $(SRC) --check $(OO_BASE)
 
-update-oo:
+update-oo: ## rewrite the OO baseline (OO_BASE)
 	uv run oo-ratchet oo $(SRC) --update $(OO_BASE)
 
 check-coupling: ## coupling/cohesion regression gate
 	uv run oo-ratchet coupling $(SRC) --check $(COUPLING_BASE)
 
-update-coupling:
+update-coupling: ## rewrite the coupling baseline (COUPLING_BASE)
 	uv run oo-ratchet coupling $(SRC) --update $(COUPLING_BASE)
 
 check-suppressions: ## suppression-count regression gate
 	uv run oo-ratchet suppressions $(SRC) --check $(SUPPRESSION_BASE)
 
-update-suppressions:
+update-suppressions: ## rewrite the suppression baseline
 	uv run oo-ratchet suppressions $(SRC) --update
 
 check-layers: ## layer-import ratchet (the four-ring table in pyproject.toml)
@@ -134,5 +134,5 @@ check-goal: ## goal target in pyproject.toml: every check within its allowance (
 build: ## wheel + sdist
 	uv build
 
-clean:
+clean: ## remove build and tool caches
 	rm -rf dist .pytest_cache .mypy_cache .ruff_cache

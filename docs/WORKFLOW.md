@@ -45,8 +45,8 @@ The operator never has to type a command for work to continue.
 ## The tools
 
 - **Linear** is the single funnel. Issues for this repo live in the
-  **Punt Labs** team as `PL-*` and name `oo-ratchet` or `python-oo-ratchet`
-  in the title or description.
+  **Punt Labs** team as `PL-*` and carry the label `repo:python-oo-ratchet`,
+  which every list and every new issue names.
 - **beadle** (the `email` MCP server) sends the recap emails to
   `jim@punt-labs.com`. See `.punt-labs/beadle/CLAUDE.md`.
 - **vox** (the `mic` MCP server) speaks to the operator. Use it for the two
@@ -106,9 +106,9 @@ function pr_loop(unit):
         a bug fix starts with a test that fails on the unfixed code, and the
         failing and passing output go in the commit message or the PR
     further commits, each passing make lint type test
-    make check-branch before the PR (make update-branch first when scores moved)
-    make update-oo / update-coupling as the change requires; commit the
-        baseline and audit files with the source
+    make update-branch when scores moved; commit the baseline and audit files
+        with the source
+    make check-branch before the PR
 
     # B. LOCAL REVIEW — until a round leaves nothing to fix
     local_review(full diff)
@@ -129,6 +129,11 @@ function pr_loop(unit):
     if merge_gate(): squash-merge with --delete-branch; close_out()
 
 function local_review(diff):
+    if the diff is documentation only:
+        one round: `make review` and markdownlint; a change to CLAUDE.md or
+        this file also takes the invariant-completeness-reviewer agent
+        return
+    # An agent installed only under a plugin prefix (pr-review-toolkit) counts.
     for round in 1..5:
         if first full diff or diff >= 20 lines:
             run code-reviewer, silent-failure-hunter, and `make review`
@@ -147,7 +152,8 @@ function demo(unit):
         - on this repo: uv run oo-ratchet <gate> src/oo_ratchet/ ...
         - for a change an adopter would see, from the adopter's root:
           uvx --from <this checkout> oo-ratchet <gate> <its src> --check
-          (the design check takes --base-ref origin/main, not --check)
+          (design takes --base-ref origin/main and goal takes `show`; neither
+          takes --check)
     include one input the gate must refuse (a regression, a bad flag, a
         missing base) and confirm it fails with a clear message
     paste the commands and output into the PR as "demo confirmed: <sha>"

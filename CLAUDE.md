@@ -30,12 +30,12 @@ quality got worse:
   `[tool.oo-ratchet.goal.*]`. This repository declares a table for every check.
   `make check-goal` runs `goal show` and CI runs it. Only the enforced target
   (`layers`, 0 gaps) exits 1. An advise target over its allowance prints NOT MET
-  and exits 0, so no test or CI step fails on one. The measured counts are the
-  starting allowances. `tests/goal/test_goal_self_target.py` pins the layers allowance
-  at 0 and pins `layers` as the only enforced target; nothing checks the advise
-  allowances (design, design-advisory, oo, coupling, suppressions) today.
-  Raising any `allow` is forbidden by the guide, and the planned goalpost guard
-  (Unit 15) will warn. No state files.
+  and exits 0, so no test or CI step fails on one. The allowances are in
+  `pyproject.toml` and only tighten; `goal show --base-ref REF`, which CI runs,
+  warns when one loosened. `tests/goal/test_goal_self_target.py` pins the layers
+  allowance at 0 and `layers` as the only enforced target; no test checks the
+  advise allowances (design, design-advisory, oo, coupling, suppressions).
+  Raising any `allow` is forbidden by the guide. No state files.
 
 All state files live in `.punt-labs/oo-ratchet/` under the repository root, never
 in the project root. A run moves a legacy root file (`.oo-baseline.json` and the
@@ -106,26 +106,27 @@ Consequences for any change under `src/oo_ratchet/`:
   outside the adapters and entry rings). Existing findings do not fail. The
   default base is `origin/main`; CI uses the merge base on a PR and `HEAD~1`
   on main. The `--base-ref` scan reads the working tree, so uncommitted files count.
-- `check-layers` fails on a layer-import edge not in `.punt-labs/oo-ratchet/layers-baseline.json`
-  (the four-ring table is `[tool.oo-ratchet.layers]` in `pyproject.toml`; the
-  baseline holds 106 edges at adoption). `make update-layers` only drops
-  retired edges, or, with the flag, adopts domain-purity edges; an ordinary
-  forbidden import cannot be baselined, so fix the import. After removing an
-  edge, run `make update-layers` and commit the rewritten baseline and audit
-  file. The one-time adopter path is
-  `make update-layers LAYERS_UPDATE="--allow-config-change --source <ref>"`:
-  CI runs `--check --allow-config-change` with the merge-base `--base-ref` in
-  that PR, and the one merge commit's `push: [main]` run also needs
-  `--check --base-ref HEAD~1 --require-base --tripwire --allow-config-change`;
-  the flag comes off both afterward (`docs/LAYERS.md`, "Adopting Domain Purity Edges"). Widening the
-  table, or moving a module outward or out of `domain`, needs the same flag.
+- `check-layers` fails on a layer-import edge not in
+  `.punt-labs/oo-ratchet/layers-baseline.json` (the four-ring table is
+  `[tool.oo-ratchet.layers]` in `pyproject.toml`). This package's baseline is
+  empty: it has no forbidden edge. `make update-layers` only drops retired
+  edges, so fix a new forbidden import. Two reviewed changes may add rows, both
+  through `make update-layers LAYERS_UPDATE="--allow-config-change --source
+  <ref>"`: adopting a domain module's IO edges, and tightening the policy so that
+  imports already in the base code become forbidden. In that pull request CI
+  runs `--check --allow-config-change` with the merge-base `--base-ref`, and the
+  one merge commit's `push: [main]` run needs the flag with `--base-ref HEAD~1
+  --require-base --tripwire`; it comes off both afterward (`docs/LAYERS.md`,
+  "Adopting Domain Purity Edges"). Widening the table, or moving a module outward
+  or out of `domain`, needs the same flag.
 - `check-suppressions` compares the total suppression count (`noqa`,
   `type: ignore`, per-file-ignores, ...) with the base tree's total. Adding one
   fails the gate unless the same change removes another.
 - On a pull request, CI passes `--allow-no-improvement` to the OO gate only
   for `release/*` and `post-release/*` branches. On pushes to `main` it runs
-  every gate with `--base-ref HEAD~1 --require-base --tripwire`, and the OO
-  gate also with `--allow-no-improvement`.
+  `oo`, `coupling`, `suppressions` and `layers` with `--base-ref HEAD~1
+  --require-base --tripwire`, the OO gate also with `--allow-no-improvement`,
+  and `design` and `goal` with `--base-ref HEAD~1`.
 - Loosening is only through audited operations (`--relax FILE --justify`,
   `--rebaseline-files PATHS --reason`, `--rebaseline`). Writes refuse under
   `GITHUB_ACTIONS=true` without `--allow-ci-write`.
@@ -149,7 +150,9 @@ Every repeated step is a make target that runs as one plain command. Run the
 target; do not compose the shell by hand, set variables in front of a command
 or wrap it in `env`, which permission rules refuse. A step you find yourself
 repeating without a target gets one, with a test in `tests/test_makefile.py`.
-From a worktree, use `make -C <worktree> <target>`.
+For a worktree, run the target with that worktree as the directory:
+`make -C <worktree> <target>` from a session rooted in this repository (the
+workspace's own permission rules refuse `make -C` in a session rooted there).
 
 ```bash
 make check-branch              # every gate as CI runs a PR, against the merge base, niced
@@ -165,38 +168,43 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
 ## Architecture
 
 - `__main__.py`: `Dispatcher` takes the first argv word, looks it up in
-  `gates.py`'s `GATES` dict (`oo`, `coupling`, `suppressions`, `design`,
-  `layers`), configures the diagnostic log (`logging_config.py`, via
-  `punt-observe`), wraps the run in a usage event (`usage.py`), and calls the
-  gate's `cli.main(argv)`. Adding a gate means adding it to `GATES` and to
-  `Dispatcher.USAGE`.
-- Each gate is a subpackage with a recurring shape: `cli.py` (argparse
-  `Options` and `main`), `scorer`/`scanner`/`metrics` (measure the tree),
-  `baseline.py` (read/write the JSON snapshot), `gitio.py` (read the base
-  commit's blobs and baseline via git), `ratchet.py` or `compare.py` (decide the
-  verdict), `writer.py`/`bless.py`/`relax.py` (the audited write operations),
-  `audit.py` (append to the `.jsonl` log), `outcome.py`/`report.py` (render).
-- In `oo/`, `thresholds.py` holds the targets and the comparison order:
-  each metric ranks values by a badness function, and a ceiling metric
-  (`module_size`, `avg_params`, `avg_complexity`) ranks every value under its
-  target the same.
+  `commands.py`'s `COMMANDS` (the `GATES` of `gates.py`, which are `oo`,
+  `coupling`, `suppressions`, `design`, `layers` and `goal`, plus `doctor`),
+  configures the diagnostic log (`logging_config.py`, via `punt-observe`), wraps
+  the run in a usage event (`usage.py`) and calls that `main(argv)`. Adding a
+  gate means adding it to `GATES` and to `Dispatcher.USAGE`.
+- `gate_command.py` and `gate_options.py` are the one command every gate but
+  `design` runs: parse, refuse paths outside the repository
+  (`core/adapters/containment.py`), pick the mode, run, print.
+- `core/` holds what the gates share, in three rings. `core/domain` is pure
+  rules: metrics and verdicts, gaps, causes and ranking, goal specifications,
+  and the layer table, layer edges, module index and project-class types.
+  `core/application` is operations over ports: check, update, reconcile, waive,
+  edge and tally operations, the goal checks and the advisor's planning.
+  `core/adapters` is git, JSON and audit files, the per-gate wiring (`oogate`,
+  `metricgate`, `tallygate`, `edgegate`), state files, views and the model
+  client.
+- Each gate subpackage holds its `cli.py` and what measures the tree: `oo/`
+  (`thresholds.py` holds the targets), `coupling/`, `suppression/`. A ceiling
+  metric (`module_size`, `avg_params`, `avg_complexity`,
+  `efferent_coupling`) ranks every value under its target the same.
   `backfill.py` (top level) adds missing baseline rows on scoped `--update`.
 - `design/` is the advisory scanner: rule modules (`*_rules.py`,
-  `middle_man.py`, `tag_switch.py`, `misplaced_rule.py`, `domain_io.py`,
-  `layer_*`) emit findings over a syntactic project-class index
-  (`project_types.py`, `receiver_*`); `shadow*.py` implements
-  `--base-ref` by scanning the merge base in a detached temporary worktree
-  and comparing finding multisets keyed by `(rule, module, symbol)`.
-- `layers/` turns `design`'s layer rules into a baselined gate; it imports
-  `design/layer_config.py`, `layer_table.py`, `layer_edges.py`,
-  `layer_violations.py` and `modules.py` rather than duplicating them.
-- Source selection is shared by all gates: `source_options.py` parses
-  `--namespace` and the `[tool.oo-ratchet]` `namespace`/`roots` config;
-  `source_set.py` and `sources.py` join several physical roots of one PEP 420
-  namespace into a single scan; `source_history.py`, `source_archive.py` and
-  `source_rescan.py` reproduce the same selection at a base commit (with git
-  rename pairing). Baseline keys are always repository-relative physical
-  paths; import identity is the namespace plus the dotted module key.
+  `middle_man.py`, `tag_switch.py`, `layers.py`) emit findings over the
+  syntactic class index in `core/domain`; the `shadow_*` modules implement
+  `--base-ref` by scanning the merge base in a detached temporary worktree and
+  comparing finding multisets keyed by `(rule, module, symbol)`.
+- `layers/` scans import edges and implements `--suggest`; its baselined gate is
+  `core/adapters/edgegate.py` over `core/application/edgeops.py`.
+- `goal/` holds the `goal` verbs and `improve.md`, the guide `goal guide`
+  prints; `doctor/` checks the installation.
+- Source selection is shared by all gates: `gate_options.py` parses `src` and
+  `--namespace`; `sources.py` reads the `[tool.oo-ratchet]` `namespace` and
+  `roots`, finds an unnamed package, and joins several physical roots of one
+  PEP 420 namespace into one scan; `source_set.py` gives gates one interface;
+  `source_history.py` and `source_archive.py` reproduce the selection at a base
+  commit, with git rename pairing. Baseline keys are always repository-relative
+  physical paths; import identity is the namespace plus the dotted module key.
 - stdout carries only gate reports and `--json` output; diagnostics go to
   `~/.punt-labs/oo-ratchet/logs/oo-ratchet.log`, warnings and errors also to
   stderr. Do not use `print` (`T20` is enforced in `src/`).

@@ -42,6 +42,14 @@ class LayerConfig:
         names = list(self._patterns)
         return frozenset(names[names.index(source) :])
 
+    def same_as(self, other: LayerConfig) -> bool:
+        """Return whether ``other`` has the same patterns and import rules."""
+        return (
+            type(self) is type(other)
+            and self._patterns == other._patterns
+            and all(self.allowed(n) == other.allowed(n) for n in self._patterns)
+        )
+
     def layer_names(self) -> tuple[str, ...]:
         """Return the layers that name at least one pattern."""
         return tuple(name for name, globs in self._patterns.items() if globs)

@@ -97,7 +97,13 @@ class EdgeGate:
         history = EdgeRepo(self._git, root, self._src, self._state.baseline_file)
         store = self._state.baseline()
         audit = self._state.audit()
-        return EdgePorts(history, store, audit, tree or _NoTree())
+        return EdgePorts(
+            history,
+            store,
+            audit,
+            tree or _NoTree(),
+            history.code(root, self._src, history).tightened,
+        )
 
     def _report(self, result: EdgeVerdict, *, advise: bool = False) -> Report:
         lines = [

@@ -58,6 +58,7 @@ class EdgeRecord:
     config_change: bool = False
     retired: frozenset[Edge] = frozenset()
     moved: Mapping[str, tuple[str | None, str | None]] = field(default_factory=dict)
+    base: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,7 +111,8 @@ class EdgeVerdict:
     """A verdict, with the review behind a check or the record of a write.
 
     ``purity`` is the scan's domain-purity edges, which the report points at;
-    ``base`` is the commit a check compared with.
+    ``base`` is the commit a check compared with; ``notes`` are lines the report
+    shows beside the verdict.
     """
 
     verdict: Verdict
@@ -118,6 +120,7 @@ class EdgeVerdict:
     record: EdgeRecord | None = None
     purity: frozenset[Edge] = field(default_factory=frozenset)
     base: str = ""
+    notes: tuple[str, ...] = ()
 
     @property
     def passed(self) -> bool:

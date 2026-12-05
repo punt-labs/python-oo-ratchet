@@ -88,6 +88,10 @@ class LayersRepo:
         self._sandbox.run_git("update-ref", "refs/remotes/origin/main", sha)
         return sha
 
+    def worktrees(self) -> list[str]:
+        """Return one line per worktree git knows of."""
+        return self._sandbox.run_git("worktree", "list").splitlines()
+
     def write(self, relpath: str, text: str) -> None:
         """Write a file under the repository root."""
         self._sandbox.write(relpath, text)

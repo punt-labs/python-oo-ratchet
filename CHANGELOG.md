@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+### Added
+
+- A reviewed layer-policy change can tighten the policy on a repository that
+  already has baseline rows. With `--allow-config-change`, `layers --check` and
+  `layers --update` accept a baseline row the base lacked when the import is in
+  the code at the base commit, the base policy allowed it and the current policy
+  condemns it. Every other new row still fails as `baseline grown`, except that
+  a domain module's IO-import edges are still accepted without these conditions,
+  as before. The base commit is checked out and scanned only when such a row is
+  present and the policy changed. When the base cannot be scanned, no row is
+  accepted and the report says why, naming the base commit; code at the base
+  that does not parse fails with one line. A scratch worktree that cannot be
+  removed is reported. The audit entry records `config_change: true`, the base
+  commit as `base`, and the rows under `added`. The post-merge `--tripwire` run
+  applies the same rule against its own base commit, the one before the merge,
+  while `--update` uses the merge base of `origin/main` (PL-1902).
+
 ## [0.9.2] - 2026-12-05
 
 ### Changed

@@ -36,8 +36,9 @@ The operator never has to type a command for work to continue.
 - A refused call is a fault in how the step was run. Find the rule that refused
   it, run the step in a form the rules allow, and add or fix the make target. Do
   not look for a spelling that slips past a rule meant to stop the action.
-- Delegated or background work gets a fallback timer when it starts. A worker
-  that has not reported when the timer fires is read, then finished directly.
+- Delegated or background work gets a 25-minute fallback timer when it starts.
+  A worker that has not reported when the timer fires is read, then finished
+  directly.
 
 ## The tools
 
@@ -116,9 +117,9 @@ function pr_loop(unit):
     # D. SHIP
     push; open the PR; the description says what changed, how it was proven,
         and pastes the demo command and output
-    make pr-wait PR=N, in the background
+    make pr-wait PR=N, in the background, with a 30-minute fallback timer
 
-    # E. WHEN IT REPORTS
+    # E. WHEN THE CHECKS, THE REVIEW BOT OR THE TIMER REPORTS
     if CI failed: fix it, local_review(fix diff), push, wait again
     for each review thread or finding: fix it now or answer it with the
         exact finding, the reason, and file:line; resolve the thread

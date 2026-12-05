@@ -36,6 +36,36 @@ def test_check_branch_runs_every_gate_against_the_merge_base() -> None:
     assert f'TMPDIR="{_TMP}" nice ' in run.stdout
 
 
+def test_check_branch_warns_when_the_goal_loosened() -> None:
+    run = _dry("check-branch", f"BASE={_BASE}")
+    assert f"goal show src/oo_ratchet/ --base-ref {_BASE}" in run.stdout
+
+
+@pytest.mark.parametrize(
+    ("branch", "waived"),
+    [
+        ("release/v9.9.9", True),
+        ("post-release/v9.9.9", True),
+        ("feat/release/x", False),
+    ],
+)
+def test_check_branch_waives_must_improve_only_where_ci_does(
+    branch: str, waived: bool
+) -> None:
+    run = _dry("check-branch", f"BASE={_BASE}", f"BRANCH={branch}")
+    assert run.returncode == 0, run.stderr
+    assert ("--allow-no-improvement" in run.stdout) is waived
+
+
+def test_release_clone_pulls_a_sibling_only_when_it_is_on_main() -> None:
+    run = _dry("release-clone", "VERSION=9.9.9", "CLONE=/outside/clone")
+    assert run.returncode == 0, run.stderr
+    for sibling in ("claude-plugins", "public-website", ".github"):
+        guard = f'test "$(git -C ../{sibling} branch --show-current)" = main'
+        pull = f"git -C ../{sibling} pull --ff-only"
+        assert 0 <= run.stdout.find(guard) < run.stdout.find(pull)
+
+
 def test_review_compares_with_the_merge_base() -> None:
     run = _dry("review", f"BASE={_BASE}")
     assert run.returncode == 0, run.stderr

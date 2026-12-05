@@ -20,6 +20,15 @@ GATE_TMP ?= $(HOME)/.cache/punt-oo-ratchet/tmp
 CLONE ?= $(abspath $(CURDIR)/../python-oo-ratchet-release-$(VERSION))
 RELEASE = TMPDIR="$(GATE_TMP)" punt release $(VERSION) --path "$(CLONE)"
 need = $(if $($(1)),,$(error $(1) is required))
+BRANCH ?= $(shell git rev-parse --abbrev-ref HEAD)
+# CI waives the OO gate's must-improve rule on these branches only.
+WAIVER = $(if $(filter release/% post-release/%,$(BRANCH)), --allow-no-improvement)
+SIBLINGS := claude-plugins public-website .github
+define pull-sibling
+test "$$(git -C ../$(1) branch --show-current)" = main
+git -C ../$(1) pull --ff-only
+
+endef
 
 .PHONY: fetch-main check-branch review pr-wait release-clone release-dry release release-resume
 
@@ -29,7 +38,7 @@ fetch-main:
 check-branch: fetch-main ## every gate as CI runs a pull request, against the merge base, niced
 	$(call need,BASE)
 	mkdir -p "$(GATE_TMP)"
-	TMPDIR="$(GATE_TMP)" nice $(MAKE) check OO_BASE="--base-ref $(BASE) --require-base" COUPLING_BASE="--base-ref $(BASE) --require-base" SUPPRESSION_BASE="--base-ref $(BASE) --require-base" LAYERS_BASE="--base-ref $(BASE) --require-base" DESIGN_BASE="--base-ref $(BASE)"
+	TMPDIR="$(GATE_TMP)" nice $(MAKE) check OO_BASE="--base-ref $(BASE) --require-base$(WAIVER)" COUPLING_BASE="--base-ref $(BASE) --require-base" SUPPRESSION_BASE="--base-ref $(BASE) --require-base" LAYERS_BASE="--base-ref $(BASE) --require-base" DESIGN_BASE="--base-ref $(BASE)" GOAL_BASE="--base-ref $(BASE)"
 
 review: fetch-main ## qodo review of this branch against the merge base
 	$(call need,BASE)
@@ -41,9 +50,7 @@ pr-wait: ## wait for a pull request's checks: PR=N
 
 release-clone: ## update the sibling checkouts and make or update the release clone: VERSION=X.Y.Z
 	$(call need,VERSION)
-	git -C ../claude-plugins pull --ff-only
-	git -C ../public-website pull --ff-only
-	git -C ../.github pull --ff-only
+	$(foreach sibling,$(SIBLINGS),$(call pull-sibling,$(sibling)))
 	test -d "$(CLONE)" || git clone -q "$$(git remote get-url origin)" "$(CLONE)"
 	git -C "$(CLONE)" pull --ff-only
 

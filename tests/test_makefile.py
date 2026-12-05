@@ -15,8 +15,10 @@ _TMP = "/outside/tmp"
 
 def _dry(*words: str) -> subprocess.CompletedProcess[str]:
     """Return what make would run for ``words``, running nothing."""
-    # A surrounding `make check` hands its own variables down through these.
-    inherited = ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "MAKELEVEL")
+    # A surrounding make hands its variables down: its own through these, and
+    # each one named on its command line, such as `make release VERSION=X`.
+    inherited = {"MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES", "MAKELEVEL"}
+    inherited |= {"VERSION", "FROM", "PR", "BASE", "BRANCH", "CLONE", "MAX_LOAD"}
     # Without the flag GNU make announces the directory around ``-C``.
     return subprocess.run(
         [
@@ -152,6 +154,17 @@ def test_a_target_missing_its_argument_fails(words: tuple[str, ...]) -> None:
     run = _dry(*words)
     assert run.returncode != 0
     assert "is required" in run.stderr
+
+
+def test_the_callers_variables_do_not_reach_the_dry_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``make release VERSION=X`` runs the suite with ``VERSION`` in its environment."""
+    for name in ("VERSION", "FROM", "PR"):
+        monkeypatch.setenv(name, "1")
+    for target in ("release", "release-resume", "pr-wait"):
+        run = _dry(target)
+        assert "is required" in run.stderr, target
 
 
 def test_pr_wait_watches_one_pull_request() -> None:

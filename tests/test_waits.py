@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "waits.py"
+_SCRIPT = Path(__file__).resolve().parents[0] / "waits.py"
 
 
 def _wait(*args: str, path: Path | None = None) -> subprocess.CompletedProcess[str]:

@@ -52,11 +52,11 @@ review: fetch-main ## qodo review of this branch against the merge base
 	uv run qodo review --base $(BASE)
 
 wait-quiet: ## wait until the machine's load is under MAX_LOAD
-	python3 scripts/waits.py quiet $(MAX_LOAD)
+	uv run python tests/waits.py quiet $(MAX_LOAD)
 
 pr-wait: ## wait for a pull request's checks: PR=N
 	$(call need,PR)
-	python3 scripts/waits.py checks $(PR)
+	uv run python tests/waits.py checks $(PR)
 
 release-clone: ## update the sibling checkouts and make or update the release clone: VERSION=X.Y.Z
 	$(call need,VERSION)
@@ -83,14 +83,14 @@ help: ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
 format: ## ruff format (rewrites files)
-	uv run ruff format src tests evals scripts
+	uv run ruff format src tests evals
 
 lint: ## ruff check + format check
-	uv run ruff check src tests evals scripts
-	uv run ruff format --check src tests evals scripts
+	uv run ruff check src tests evals
+	uv run ruff format --check src tests evals
 
 type: $(EVAL_TYPE_TARGETS) ## mypy (strict) + pyright, including isolated eval packages
-	uv run mypy src tests scripts/waits.py
+	uv run mypy src tests
 	uv run pyright tests evals
 
 $(EVAL_TYPE_TARGETS): type-%:

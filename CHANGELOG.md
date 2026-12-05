@@ -21,6 +21,26 @@
 
 ### Changed
 
+- `coupling` treats `efferent_coupling` as a ceiling: a file's count of
+  internal imports may rise up to its limit (10, 15 for `__main__.py`, or its
+  configured cap) without a regression, so a layering fix no longer needs
+  `--rebaseline-files`. Over the limit any rise still regresses, and
+  `--check` and `--rebaseline` no longer count a fall that stays under it as an
+  improvement (`--update` still counts every row it changes). The other
+  coupling metrics are compared as before. `--check`, `--update`, `--relax` and
+  the `--rebaseline` counts now judge `__main__.py` and capped files by their
+  own limits. A cap raised or deleted by a change does not loosen that
+  change's comparisons; record the rise with `--rebaseline-files --reason`. A
+  `--rebaseline-files` audit row lists rises and falls under the limit, and
+  within-limit metrics the row lacked, in a new `within_limit` key. Baseline formats are unchanged. Adopters that run
+  `coupling`: vox, quarry, lux and z-spec (PL-1900).
+
+### Fixed
+
+- `coupling` rejects a cap that is not a finite number, gives the relaxed
+  entry-point limits only to files named exactly `__main__.py` (it gave them to
+  any name ending that way), and judges a metric missing from a baseline row by
+  the file's target instead of skipping it.
 - Every gate, and `goal show`, `goal summary` and `goal propose`, now runs
   without a source directory: with no positional source, no `--namespace`, and
   neither `roots` nor `namespace` configured, it uses the package under `src/`

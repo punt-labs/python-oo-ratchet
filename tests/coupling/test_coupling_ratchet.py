@@ -534,14 +534,14 @@ class TestRelaxWaiver:
         assert any("regression" in line for line in outcome.lines)
 
     def test_relaxing_one_metric_does_not_waive_another(self, fx: GitFixture) -> None:
-        # Relax M1 (public_names); a fresh regression of M2 (efferent_coupling) on
+        # Relax M1 (public_names); a fresh regression of M2 (max_lcom) on
         # the same file, though locked in-tree, must NOT be waived.
         fx.write("pkg/a.py", HIGH)
         current = fx.metrics()["pkg/a.py"]
         base_metrics = {
             **current,
             "public_names": current["public_names"] - 1,
-            "efferent_coupling": current["efferent_coupling"] - 1,
+            "max_lcom": current["max_lcom"] - 1,
         }
         # base commit carries a different file body so a.py lands in the diff;
         # its baseline blob is the hand-built stricter metrics.
@@ -568,7 +568,7 @@ class TestRelaxWaiver:
         fx.commit("lock and relax public_names only")
         outcome = fx.ratchet().check(base_ref=base, require_base=True)
         assert outcome.exit_code == 1
-        assert any("efferent_coupling" in line for line in outcome.lines)
+        assert any("max_lcom" in line for line in outcome.lines)
 
 
 class TestRenameCarry:

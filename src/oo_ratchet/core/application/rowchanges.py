@@ -33,7 +33,9 @@ class RowChanges:
             if (diff := cls._diff(old.get(path, {}), entry))
         }
         judged = cls._judged(policy, self._deltas, old)
-        self._lost = frozenset(p for p, d in judged.items() if policy.loosens(d))
+        self._lost = frozenset(
+            p for p, d in judged.items() if policy.for_path(p).loosens(d)
+        )
         self._gained = (
             frozenset(p for p, d in judged.items() if policy.improved_count({p: d}))
             - self._lost

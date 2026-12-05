@@ -18,17 +18,22 @@ no private ``self._*`` state, whatever its shape.
 
 from __future__ import annotations
 
+import logging
+import math
 import posixpath
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Self
 
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.presence import Presence
 
 from .thresholds import COUPLING_METRICS
 
 STATELESS_MODES = frozenset({"dataclass", "any"})
+
+_LOG = logging.getLogger(__name__)
 
 
 class CouplingConfigError(Exception):
@@ -41,6 +46,7 @@ class CouplingConfig:
 
     caps: dict[str, dict[str, float]] = field(default_factory=dict)
     stateless_values: str = "dataclass"
+    unreadable: bool = False
 
     @classmethod
     def load(cls, root: Path) -> Self:
@@ -50,13 +56,58 @@ class CouplingConfig:
             if not Presence(path).is_file():
                 return cls()
             data = tomllib.loads(path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        except (OSError, ValueError) as exc:  # decode and TOML errors included
             msg = f"cannot read {path}: {exc}"
             raise CouplingConfigError(msg) from exc
+        return cls._from_document(data, str(path))
+
+    @classmethod
+    def at_base(cls, root: Path, base_ref: str | None) -> Self:
+        """Read the ``pyproject.toml`` committed at the comparison base.
+
+        Defaults without a base or without the file there. A file there that
+        cannot be parsed is marked ``unreadable``: nobody knows what it
+        capped, so the caller must hold every value, which still lets a change
+        repair it. A cap follows its file through a rename. A git failure
+        raises, as does a committed file that is not UTF-8.
+        """
+        repo = GitRepo.stateless(root)
+        ref = repo.resolve(base_ref)
+        if ref is None:
+            return cls()
+        committed = cls._committed(repo.show(ref, "pyproject.toml"))
+        return committed._following(repo.changes_since(ref).renames)
+
+    @classmethod
+    def _committed(cls, text: str | None) -> Self:
+        if text is None:
+            return cls()
+        try:
+            return cls._from_document(tomllib.loads(text), "committed pyproject.toml")
+        except (ValueError, CouplingConfigError) as exc:
+            _LOG.warning("committed pyproject.toml unreadable: %s", exc)
+            return cls(unreadable=True)
+
+    def _following(self, renames: dict[str, str]) -> Self:
+        """Return these caps under the new names of renamed files."""
+        moved = {
+            new: self._tighter(self.caps[old], self.caps.get(new, {}))
+            for new, old in renames.items()
+            if old in self.caps
+        }
+        return replace(self, caps={**self.caps, **moved})
+
+    @staticmethod
+    def _tighter(first: dict[str, float], second: dict[str, float]) -> dict[str, float]:
+        """Return both sets of caps, the lower one where they share a metric."""
+        return second | {m: min(v, second.get(m, v)) for m, v in first.items()}
+
+    @classmethod
+    def _from_document(cls, data: dict[str, object], origin: str) -> Self:
         table: object = data
         for key in ("tool", "oo-ratchet", "coupling"):
             if not isinstance(table, dict):
-                msg = f"{path}: [tool.oo-ratchet.coupling] path is not a table"
+                msg = f"{origin}: [tool.oo-ratchet.coupling] path is not a table"
                 raise CouplingConfigError(msg)
             table = table.get(key, {})
         if not isinstance(table, dict):
@@ -101,7 +152,14 @@ class CouplingConfig:
         if isinstance(value, bool) or not isinstance(value, int | float):
             msg = f"caps for {path!r}: {metric} must be a number"
             raise CouplingConfigError(msg)
-        return float(value)
+        try:
+            number = float(value)
+        except OverflowError:
+            number = math.inf
+        if not math.isfinite(number):
+            msg = f"caps for {path!r}: {metric} must be a finite number"
+            raise CouplingConfigError(msg)
+        return number
 
     @staticmethod
     def _normalize(path: str) -> str:

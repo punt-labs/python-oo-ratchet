@@ -76,7 +76,7 @@ repository's configuration and the advisor key. It exits 1 on a required failure
   almost nothing left to improve)
 - **Coupling and cohesion** --- counts imports between modules, import
   cycles and how little the methods of a class share their fields, and fails
-  on any regression
+  on any regression; a file's import count may rise up to its limit
 - **Suppression count** --- counts `noqa`, `type: ignore`, `pylint: disable`
   and `pyright: ignore` comments and fails when the total rises
 - **Layer rules** --- checks that modules import only from their own layer or
@@ -128,7 +128,7 @@ folder that holds `__init__.py`.
 | Gate | What it does | Main flags |
 |------|--------------|------------|
 | `oo` | Must-improve: no metric regresses on a touched file and at least one improves, unless every touched file already meets all eight targets | `--check`, `--update`, `--relax FILE --justify`, `--rebaseline-files --reason`, `--rebaseline --reason`, `--json` |
-| `coupling` | Regression-only: import counts, cycles and cohesion must not get worse | `--check`, `--update`, `--rebaseline-files --reason`, `--rebaseline --reason`, `--json` |
+| `coupling` | Regression-only: cycles and cohesion must not get worse, nor an import count past its limit | `--check`, `--update`, `--rebaseline-files --reason`, `--rebaseline --reason`, `--json` |
 | `suppressions` | Regression-only: the total of lint and type-ignore comments must not rise | `--check`, `--update`, `--rebaseline --reason`, `--relax FILE --justify` |
 | `layers` | A baseline of imports that break the layer rules; it may only shrink | `--check`, `--update`, `--suggest`, `--json`, `--allow-config-change` |
 | `design` | Advisory report of design smells; exits 1 only with `--enforce` | `--base-ref REF`, `--enforce`, `--layers FILE`, `--json` |

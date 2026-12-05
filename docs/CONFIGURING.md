@@ -272,6 +272,10 @@ The details are in
 
 ### Goal Summary and Guide
 
+An allowance is debt, not a finish line. When every target is met but gaps
+remain within the allowances, `goal show` lists them as the next fixes, and the
+`goal guide` session fixes them and lowers each `allow` to the count reached.
+
 `goal summary` and `goal guide` read the same `[tool.oo-ratchet.goal]` tables
 as `goal show`; they add no settings.
 

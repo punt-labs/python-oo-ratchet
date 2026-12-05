@@ -84,13 +84,18 @@ class EdgeCheck(EdgeOperation):
         compare: bool = False,
         allow_config_change: bool,
     ) -> EdgeVerdict:
-        accepted = scan.io_edges if allow_config_change else frozenset()
+        recorded = self._ports.store.book().scoped(scan.package)
+        wanted = self._wanted(
+            scan, recorded, base_edges, allow_config_change=allow_config_change
+        )
+        rows, notes = self._ports.tighten(scan, base, wanted)
+        accepted = rows | (scan.io_edges if allow_config_change else frozenset())
         under_base, widened, relabelled = (
             self._against(scan, base, base_edges, accepted) if compare else ((), (), ())
         )
         review = EdgeReview(
             scan.violations,
-            self._ports.store.book().scoped(scan.package),
+            recorded,
             len(scan.modules),
             len(scan.unassigned),
             base_edges,
@@ -105,7 +110,21 @@ class EdgeCheck(EdgeOperation):
             review=review,
             purity=scan.io_edges,
             base=base,
+            notes=notes,
         )
+
+    @staticmethod
+    def _wanted(
+        scan: Survey,
+        recorded: frozenset[Edge],
+        base_edges: frozenset[Edge] | None,
+        *,
+        allow_config_change: bool,
+    ) -> frozenset[Edge]:
+        """Return the baseline rows the base lacked, if they may be accepted."""
+        if base_edges is None or not allow_config_change:
+            return frozenset()
+        return recorded - base_edges - scan.io_edges
 
     def _against(
         self,
@@ -157,17 +176,22 @@ class EdgeUpdate(EdgeOperation):
     ) -> EdgeVerdict:
         """Write the baseline and the audit entry, or refuse and write nothing.
 
-        ``config_change`` lets the update add domain-purity edges, and only those,
-        and records the modules whose layer changed since the merge base. That
-        is measured before anything is written; an unresolvable merge base
+        ``config_change`` lets the update add domain-purity edges and the edges a
+        policy tightening newly condemns, and only those, and records the
+        modules whose layer changed since the merge base. That is measured
+        before anything is written; an unresolvable merge base
         refuses the update. The audit record is built before the baseline is
         saved; if appending it fails in any way, an interrupt included, the
         previous baseline is put back and the failure is raised. That keeps the
         two in step because an ``EdgeAudit`` append that raises adds no line.
         """
         store = self._ports.store
-        permitted = scan.io_edges if config_change else frozenset()
-        refusal = self._refusal(scan, permitted)
+        known = store.book().scoped(scan.package)
+        base = self._ports.history.resolve(None) if config_change else None
+        wanted = self._added(scan, known, config_change=config_change)
+        rows, notes = self._ports.tighten(scan, base, wanted)
+        permitted = rows | (scan.io_edges if config_change else frozenset())
+        refusal = self._refusal(scan, permitted, notes)
         if refusal is not None:
             return refusal
         moved = self._moved(scan)
@@ -191,6 +215,7 @@ class EdgeUpdate(EdgeOperation):
             config_change,
             retired,
             moved,
+            base,
         )
         before = store.snapshot()
         store.save(book.replaced(recorded | retired, current))
@@ -199,7 +224,18 @@ class EdgeUpdate(EdgeOperation):
         except BaseException as original:
             self._put_back(before, original)
             raise
-        return EdgeVerdict(Verdict.ok(written=(store.path,)), record=record)
+        return EdgeVerdict(
+            Verdict.ok(written=(store.path,)), record=record, notes=notes
+        )
+
+    @staticmethod
+    def _added(
+        scan: Survey, known: frozenset[Edge], *, config_change: bool
+    ) -> frozenset[Edge]:
+        """Return the new rows an update would write to a baseline that has some."""
+        if not (config_change and known):
+            return frozenset()
+        return scan.edges - known - scan.io_edges
 
     def _put_back(self, before: str | None, original: BaseException) -> None:
         """Restore the baseline ``before`` the failed audit append ``original``.
@@ -218,7 +254,9 @@ class EdgeUpdate(EdgeOperation):
             )
             raise original from restore_error
 
-    def _refusal(self, scan: Survey, permitted: frozenset[Edge]) -> EdgeVerdict | None:
+    def _refusal(
+        self, scan: Survey, permitted: frozenset[Edge], notes: tuple[str, ...]
+    ) -> EdgeVerdict | None:
         known = self._ports.store.book().scoped(scan.package)
         added = (
             [str(e) for e in sorted(scan.edges - known - permitted)] if known else []
@@ -230,7 +268,7 @@ class EdgeUpdate(EdgeOperation):
         for kind, rows in refusals:
             if rows:
                 verdict = Verdict(failures=(Failure(kind, tuple(rows)),))
-                return EdgeVerdict(verdict, purity=scan.io_edges)
+                return EdgeVerdict(verdict, purity=scan.io_edges, notes=notes)
         return None
 
     def _moved(self, scan: Survey) -> dict[str, tuple[str | None, str | None]] | None:

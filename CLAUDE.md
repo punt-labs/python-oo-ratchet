@@ -90,24 +90,6 @@ the merge base of `origin/main` and `HEAD`, so on a clean `main` they see no
 touched files and pass trivially. Uncommitted edits to tracked files are
 checked; a new, untracked module is not checked until it is staged.
 
-## Workflow commands
-
-Every repeated step is a make target that runs as one plain command. Run the
-target; do not compose the shell by hand, set variables in front of a command
-or wrap it in `env`, which permission rules refuse. A step you find yourself
-repeating without a target gets one, with a test in `tests/test_makefile.py`.
-From a worktree, use `make -C <worktree> <target>`.
-
-```bash
-make check-branch              # every gate as CI runs a PR, against the merge base, niced
-make review                    # qodo review against the merge base
-make wait-quiet                # wait until the load lets the suite fit a release
-make pr-wait PR=N              # wait for a PR's checks
-make release-dry VERSION=X.Y.Z # update sibling checkouts and the release clone, show the plan
-make release VERSION=X.Y.Z
-make release-resume VERSION=X.Y.Z FROM=release-pr
-```
-
 Consequences for any change under `src/oo_ratchet/`:
 
 - No OO metric may regress on any touched file, and at least one metric must
@@ -115,9 +97,8 @@ Consequences for any change under `src/oo_ratchet/`:
   may stay level), unless every touched file already meets all eight targets
   and nothing regressed. New files must meet the targets below; a change that only
   adds files passes by meeting them, with no improvement needed elsewhere.
-  After editing, run `make update-oo` and `make update-coupling` (with the
-  same `--base-ref`) and commit the rewritten baseline and audit files with
-  the source change. `--check` requires the in-tree baseline to equal the current
+  After editing, run `make update-branch` ("Workflow commands" below) and
+  commit the rewritten baseline and audit files with the source change. `--check` requires the in-tree baseline to equal the current
   scores.
 - `check-design` runs `design --base-ref <base> --enforce` and exits 1 when
   the change adds a finding of `layer-import`, `unlayered-module`,
@@ -161,6 +142,25 @@ methods versus functions) is not gated; keep cohesive code together rather
 than splitting it to shrink files. Classes here construct in `__new__` with
 private, class-level-annotated `_fields` instead of `__init__`. Follow that
 pattern.
+
+## Workflow commands
+
+Every repeated step is a make target that runs as one plain command. Run the
+target; do not compose the shell by hand, set variables in front of a command
+or wrap it in `env`, which permission rules refuse. A step you find yourself
+repeating without a target gets one, with a test in `tests/test_makefile.py`.
+From a worktree, use `make -C <worktree> <target>`.
+
+```bash
+make check-branch              # every gate as CI runs a PR, against the merge base, niced
+make update-branch             # rewrite the OO and coupling baselines against the merge base
+make review                    # qodo review against the merge base
+make wait-quiet                # wait until the load lets the suite fit a release
+make pr-wait PR=N              # wait up to 30 minutes for a PR's checks
+make release-dry VERSION=X.Y.Z # update sibling checkouts and the release clone, show the plan
+make release VERSION=X.Y.Z
+make release-resume VERSION=X.Y.Z FROM=release-pr
+```
 
 ## Architecture
 

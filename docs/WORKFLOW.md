@@ -106,7 +106,7 @@ function pr_loop(unit):
         a bug fix starts with a test that fails on the unfixed code, and the
         failing and passing output go in the commit message or the PR
     further commits, each passing make lint type test
-    make check-branch before the PR
+    make check-branch before the PR (make update-branch first when scores moved)
     make update-oo / update-coupling as the change requires; commit the
         baseline and audit files with the source
 
@@ -119,7 +119,8 @@ function pr_loop(unit):
     # D. SHIP
     push; open the PR; the description says what changed, how it was proven,
         and pastes the demo command and output
-    make pr-wait PR=N, in the background, with a 30-minute fallback timer
+    make pr-wait PR=N, in the background: it covers CI only and gives up
+        after 30 minutes; start a 25-minute fallback timer for the review bot
 
     # E. WHEN THE CHECKS, THE REVIEW BOT OR THE TIMER REPORTS
     if CI failed: fix it, local_review(fix diff), push, wait again

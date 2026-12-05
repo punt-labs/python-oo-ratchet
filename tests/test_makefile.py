@@ -75,7 +75,22 @@ def test_the_suite_leaves_the_machine_usable() -> None:
 def test_wait_quiet_waits_for_the_load_to_drop() -> None:
     run = _dry("wait-quiet", "MAX_LOAD=7")
     assert run.returncode == 0, run.stderr
-    assert "os.getloadavg()[1] >= 7" in run.stdout
+    assert "scripts/waits.py quiet 7" in run.stdout
+
+
+def test_update_branch_rewrites_baselines_against_the_merge_base() -> None:
+    run = _dry("update-branch", f"BASE={_BASE}")
+    assert run.returncode == 0, run.stderr
+    for gate in ("oo", "coupling"):
+        line = f"{gate} src/oo_ratchet/ --update --base-ref {_BASE} --require-base"
+        assert line in run.stdout
+
+
+def test_release_clone_pulls_main_by_name() -> None:
+    run = _dry("release-clone", "VERSION=9.9.9", "CLONE=/outside/clone")
+    assert 'test "$(git -C "/outside/clone" branch --show-current)" = main' in run.stdout
+    assert 'git -C "/outside/clone" pull --ff-only origin main' in run.stdout
+    assert "git -C ../claude-plugins pull --ff-only origin main" in run.stdout
 
 
 def test_review_compares_with_the_merge_base() -> None:
@@ -111,4 +126,4 @@ def test_a_target_missing_its_argument_fails(words: tuple[str, ...]) -> None:
 def test_pr_wait_watches_one_pull_request() -> None:
     run = _dry("pr-wait", "PR=7")
     assert run.returncode == 0, run.stderr
-    assert "gh pr checks 7 --watch" in run.stdout
+    assert "scripts/waits.py checks 7" in run.stdout

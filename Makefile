@@ -28,11 +28,11 @@ WAIVER = $(if $(filter release/% post-release/%,$(BRANCH)), --allow-no-improveme
 SIBLINGS := claude-plugins public-website .github
 define pull-sibling
 test "$$(git -C ../$(1) branch --show-current)" = main
-git -C ../$(1) pull --ff-only
+git -C ../$(1) pull --ff-only origin main
 
 endef
 
-.PHONY: fetch-main check-branch review wait-quiet pr-wait release-clone release-dry release release-resume
+.PHONY: fetch-main check-branch update-branch review wait-quiet pr-wait release-clone release-dry release release-resume
 
 fetch-main:
 	git fetch -q origin main
@@ -42,23 +42,28 @@ check-branch: fetch-main ## every gate as CI runs a pull request, against the me
 	mkdir -p "$(GATE_TMP)"
 	TMPDIR="$(GATE_TMP)" nice $(MAKE) check OO_BASE="--base-ref $(BASE) --require-base$(WAIVER)" COUPLING_BASE="--base-ref $(BASE) --require-base" SUPPRESSION_BASE="--base-ref $(BASE) --require-base" LAYERS_BASE="--base-ref $(BASE) --require-base" DESIGN_BASE="--base-ref $(BASE)" GOAL_BASE="--base-ref $(BASE)"
 
+update-branch: fetch-main ## rewrite the OO and coupling baselines against the merge base
+	$(call need,BASE)
+	mkdir -p "$(GATE_TMP)"
+	TMPDIR="$(GATE_TMP)" nice $(MAKE) update-oo update-coupling OO_BASE="--base-ref $(BASE) --require-base" COUPLING_BASE="--base-ref $(BASE) --require-base"
+
 review: fetch-main ## qodo review of this branch against the merge base
 	$(call need,BASE)
 	uv run qodo review --base $(BASE)
 
 wait-quiet: ## wait until the machine's load is under MAX_LOAD
-	until python3 -c "import os, sys; sys.exit(os.getloadavg()[1] >= $(MAX_LOAD))"; do sleep 60; done
-	uptime
+	python3 scripts/waits.py quiet $(MAX_LOAD)
 
 pr-wait: ## wait for a pull request's checks: PR=N
 	$(call need,PR)
-	gh pr checks $(PR) --watch --interval 30
+	python3 scripts/waits.py checks $(PR)
 
 release-clone: ## update the sibling checkouts and make or update the release clone: VERSION=X.Y.Z
 	$(call need,VERSION)
 	$(foreach sibling,$(SIBLINGS),$(call pull-sibling,$(sibling)))
 	test -d "$(CLONE)" || git clone -q "$$(git remote get-url origin)" "$(CLONE)"
-	git -C "$(CLONE)" pull --ff-only
+	test "$$(git -C "$(CLONE)" branch --show-current)" = main
+	git -C "$(CLONE)" pull --ff-only origin main
 
 release-dry: release-clone ## show what a release would do: VERSION=X.Y.Z
 	mkdir -p "$(GATE_TMP)"
@@ -78,14 +83,14 @@ help: ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
 format: ## ruff format (rewrites files)
-	uv run ruff format src tests evals
+	uv run ruff format src tests evals scripts
 
 lint: ## ruff check + format check
-	uv run ruff check src tests evals
-	uv run ruff format --check src tests evals
+	uv run ruff check src tests evals scripts
+	uv run ruff format --check src tests evals scripts
 
 type: $(EVAL_TYPE_TARGETS) ## mypy (strict) + pyright, including isolated eval packages
-	uv run mypy src tests
+	uv run mypy src tests scripts/waits.py
 	uv run pyright tests evals
 
 $(EVAL_TYPE_TARGETS): type-%:

@@ -91,12 +91,12 @@ def test_dry_run_sends_nothing_even_with_the_key_set(
     "reply",
     [
         plan_reply("src/app/kernel.py"),
-        plan_reply("pyproject.toml"),
+        plan_reply("../outside.py"),
         "not json",
         401,
         500,
     ],
-    ids=["accepted", "protected", "unparseable", "http-401", "http-500"],
+    ids=["accepted", "outside-path", "unparseable", "http-401", "http-500"],
 )
 def test_no_secret_reaches_a_log_stderr_or_the_telemetry_store(
     propose: Propose, fake: FakeOpenAi, private_home: Path, reply: str | int
@@ -125,10 +125,10 @@ def test_the_proposal_event_carries_only_the_allowlisted_attributes(
 def test_a_rejected_plan_is_an_event_with_no_steps(
     propose: Propose, fake: FakeOpenAi, private_home: Path
 ) -> None:
-    fake.script(plan_reply("pyproject.toml"))
+    fake.script(plan_reply("../outside.py"))
     propose.run()
     (proposal,) = [a for n, a in events(private_home) if n == PROPOSAL]
-    assert (proposal["outcome"], proposal["steps"]) == ("rejected-protected", 0)
+    assert (proposal["outcome"], proposal["steps"]) == ("rejected-path", 0)
 
 
 def test_a_model_error_is_an_event(

@@ -344,7 +344,6 @@ out and the count is stated. `--dry-run-prompt` prints the first request. With
 | `max-steps` | `12` | steps a plan may hold |
 | `attempts` | `2` | calls for one cause; only an unparseable reply is retried |
 | `exclude` | `["**/.env*", "**/*.pem", "**/*.key", "**/*secret*"]` | files never sent; a setting adds to these, it cannot remove one |
-| `protected` | `pyproject.toml`, `.oo-*`, `.suppression-*`, `.punt-labs/oo-ratchet/**`, `Makefile`, `.github/**`, `.git/**` | paths a plan may not name; a setting adds to these |
 
 The base URL is not a setting: a repository file must not choose where the key
 and the source go. It comes from the environment variable
@@ -363,11 +362,11 @@ oo-ratchet goal propose src/shop                    # ask for the plan
 | Exit | Meaning |
 |------|---------|
 | 0 | A plan was printed, nothing was left to propose, or `--dry-run-prompt` printed the request |
-| 1 | No usable plan: the model call failed, the reply did not parse within `attempts`, or the plan was rejected (a protected or outside path, too many steps, a blank step, the same change to the same file twice) |
+| 1 | No usable plan: the model call failed, the reply did not parse within `attempts`, or the plan was rejected (a path outside the repository, too many steps, a blank step, the same change to the same file twice) |
 | 2 | Refused before any network use: the key variable is unset, `enabled = false`, the prompt is over `max-prompt-bytes` (the message gives both numbers), a bad `llm` key, or an unknown `--cause` |
 
 Telemetry records one `oo-ratchet.goal.proposal` event per plan asked for: the
-outcome (`planned`, `rejected-protected`, `rejected-reply` or `model-error`),
+outcome (`planned`, `rejected-path`, `rejected-reply` or `model-error`),
 the provider, the wall time and the step count. No path, prompt, model name or
 reply text is recorded.
 

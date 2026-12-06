@@ -7,7 +7,6 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Self
 
 from oo_ratchet.core.application.modelplanner import ModelPlanner
-from oo_ratchet.core.application.promptcontext import PromptContext
 from oo_ratchet.core.application.proposals import Proposals
 from oo_ratchet.core.domain.modelerror import ModelError
 from oo_ratchet.core.domain.plans import PlanRefusedError
@@ -132,7 +131,7 @@ class ProposalSession:
             model,
             files,
             self._llm.max_prompt_bytes,
-            PromptContext(self._rings, self._llm.protected),
+            self._rings,
             self._llm.max_reply_bytes,
         )
         return planner, model

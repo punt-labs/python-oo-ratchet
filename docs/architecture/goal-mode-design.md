@@ -1203,7 +1203,6 @@ be absent):
 | `max-steps` | 12 | steps a plan may hold |
 | `attempts` | 2 | calls for one cause, retrying only an unparseable reply |
 | `exclude` | `["**/.env*", "**/*.pem", "**/*.key", "**/*secret*"]` | files never sent |
-| `protected` | pyproject.toml, `.oo-*`, `.suppression-*`, `Makefile`, `.github/**`, `.git/**` | paths a plan may not name |
 
 The base URL is not a repository setting (ruling R14). It is read from the environment
 variable `OO_RATCHET_LLM_BASE_URL`, default `https://api.openai.com/v1`, and the
@@ -1237,7 +1236,7 @@ needs the same key variable, and `enabled = false` forbids it too.
 1. Build the prompt. Refuse (exit 2) if it is over `max-prompt-bytes`.
 2. Call the planner. Reject a reply that is not UTF-8, not valid JSON, has no
    `steps` key, holds more than `max-steps` steps, or names a path outside the
-   repository or a `protected` path.
+   repository.
 3. Retry only an unparseable reply, while `attempts` remain.
 4. Print the plan, or the reason there is none. The tool writes no files, needs
    no clean work tree, opens no scratch checkout and never commits.
@@ -1257,16 +1256,16 @@ the existing `DiagnosticLog` and `punt-observe`.
 | Standard | What the adapter does |
 |----------|-----------------------|
 | LOG-2: never log prompts, source, keys | Logs counts and sizes only: provider, model name, prompt bytes, files named, reply bytes, status code, and the `store: false` setting. The prompt, the file text and the reply text are never passed to a logger. |
-| LOG-3, LOG-13: decisions and boundary crosses, symmetric outcomes | One INFO line per call at the boundary ("Asked openai for a plan for 1 cause: 4 files, 18432 bytes") and one for the result ("Plan produced" or "Plan rejected: protected-path"). |
+| LOG-3, LOG-13: decisions and boundary crosses, symmetric outcomes | One INFO line per call at the boundary ("Asked openai for a plan for 1 cause: 4 files, 18432 bytes") and one for the result ("Plan produced" or "Plan rejected: outside-repo"). |
 | LOG-14: escape untrusted values | Provider error text is logged with `%r` after taking only the status and the `error.type` token; the body is never logged. An OpenAI 401 body can echo a partial key, so the body is not trusted. |
-| LOG-15: security events at WARNING | A refused protected path, a key variable that is unset, and a plan that names a path outside the repository log at WARNING with the reason kind only. |
+| LOG-15: security events at WARNING | A key variable that is unset, and a plan that names a path outside the repository, log at WARNING with the reason kind only. |
 | LOG-6: final-record redaction | Provided by `punt-observe`; it masks bare credentials. The adapter also never gives it one: the key is read when the request is sent and held in a private field whose `repr` is masked. |
 
 Telemetry follows `telemetry.md` through `punt_observe.telemetry` only (TEL-2).
 The `goal` command's usage event (`oo-ratchet.cli.goal`, schema 1: `outcome`
 and `duration_ms`) comes for free from `GATES`. The advisor adds one event,
 `oo-ratchet.goal.proposal` schema 1, an allowlist of typed attributes (TEL-3):
-`outcome` as a closed enum (`planned`, `rejected-protected`, `rejected-reply`,
+`outcome` as a closed enum (`planned`, `rejected-path`, `rejected-reply`,
 `model-error`), `provider` as a closed enum (`openai`), `duration_ms`,
 `steps` (a count). No path, no prompt, no model name (free text,
 TEL-4). `--judge` adds a second event, `oo-ratchet.goal.judgment` schema 1:
@@ -1282,7 +1281,7 @@ existing ones (TEL-9).
 ### Residual risks of the advisor
 
 - A model-written plan can be wrong or can steer the agent badly. The design
-  narrows this (protected paths, a strict parser, no file written by the tool)
+  narrows this (a strict parser, no file written by the tool)
   but does not remove it. The agent's change is checked by the repository's own
   checks and the accept test, and the existing review process (agent review
   plus Devin, `docs/WORKFLOW.md`) stays the gate. State this in the guide.
@@ -1539,8 +1538,7 @@ The model planner and the plan loop (`tests/goal/test_proposals.py`), a
 scripted `TextModel`:
 
 - a valid reply becomes a numbered plan and nothing is written to the work tree;
-- a plan that names `pyproject.toml`, `.punt-labs/oo-ratchet/oo-baseline.json` or a path outside the
-  repository is rejected (`rejected-protected`);
+- a plan that names a path outside the repository is rejected (`rejected-path`);
 - invalid JSON, a missing `steps` key, more than `max-steps` steps and an
   oversize reply are rejected (`rejected-reply`), retried only while `attempts`
   remain;
@@ -1611,7 +1609,7 @@ gets the new class names.
 | `--propose`, `enabled = false`, or key variable unset | refused before any network | 2 |
 | `--propose` or `--propose --dry-run-prompt`, prompt over `max-prompt-bytes` | refused before any network, with the byte count and the limit | 2 |
 | Model HTTP error, timeout, oversize or invalid reply | no plan, with a reason, logged at WARNING | 1 |
-| Plan names a protected or outside path, or holds too many steps | rejected, no plan printed | 1 |
+| Plan names an outside path, or holds too many steps | rejected, no plan printed | 1 |
 | `goal summary` scratch checkout cannot be removed | logs WARNING and the path | 0 |
 | `--propose --dry-run-prompt` with the key variable unset, `enabled = false` | refused before any network | 2 |
 | `--cause ID` for a well-formed id with no gaps left | reported as cleared; if the module is not in the tree the message says so | 0 |
@@ -1629,7 +1627,7 @@ gets the new class names.
 What fails closed: any condition that stops the tool knowing the answer exits
 2, never 0 and never 1; any condition that stops it vouching for a plan
 rejects the plan. A plan is printed only when the reply parsed, stayed within
-`max-steps`, and named no protected or outside path.
+`max-steps`, and named no outside path.
 
 Residual failure modes the design does not close:
 
@@ -1702,7 +1700,7 @@ Settings and environment, not commands: the goal tables in `pyproject.toml`
 (`mode`, `allow`, `trade-cap` (default 5); `rules` for `design` and
 `design-advisory`; and the ten advisor keys `enabled`, `model`, `api-key-env`,
 `timeout-seconds`, `max-prompt-bytes`, `max-reply-bytes`, `max-steps`,
-`attempts`, `exclude` and `protected`), the API key
+`attempts` and `exclude`), the API key
 variable (`OPENAI_API_KEY` by default), `OO_RATCHET_LLM_BASE_URL`, and
 `OO_RATCHET_MODEL` for the advisor's default model.
 

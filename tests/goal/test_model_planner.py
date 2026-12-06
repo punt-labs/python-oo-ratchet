@@ -18,7 +18,6 @@ from oo_ratchet.core.adapters.openaitext import OpenAiText
 from oo_ratchet.core.adapters.sourcefiles import RootedSourceFiles, _excerpt
 from oo_ratchet.core.application.modelplanner import ModelPlanner
 from oo_ratchet.core.application.modelports import TextModel
-from oo_ratchet.core.application.promptcontext import PromptContext
 from oo_ratchet.core.application.prompts import Prompt
 from oo_ratchet.core.domain.causes import Cause
 from oo_ratchet.core.domain.gaps import Gap
@@ -53,9 +52,7 @@ def no_sockets(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 def test_model_planner_builds_prompt_from_fake_model(no_sockets: None) -> None:
     model = ScriptedModel(REPLY)
     files = MemoryFiles({"a/b.py": "BIG_SOURCE_MARKER = 1\n"})
-    plan = ModelPlanner(
-        model, files, context=PromptContext(rings={"a.b": "domain"})
-    ).plan(CAUSE, "Split it.")
+    plan = ModelPlanner(model, files, rings={"a.b": "domain"}).plan(CAUSE, "Split it.")
     (prompt,) = model.prompts
     assert "oo:a.b" in prompt
     assert "size-cap" in prompt
@@ -66,25 +63,9 @@ def test_model_planner_builds_prompt_from_fake_model(no_sockets: None) -> None:
     assert plan == Plan((PlanStep("a/b.py", "split it", "too big"),), "split a.b")
 
 
-def test_the_prompt_names_the_paths_a_step_may_not_name() -> None:
-    planner = ModelPlanner(
-        ScriptedModel(REPLY),
-        MemoryFiles({}),
-        context=PromptContext(protected=("pyproject.toml", ".punt-labs/oo-ratchet/**")),
-    )
-    text = planner.prompt(CAUSE, "Split it.").text
-    assert '["pyproject.toml", ".punt-labs/oo-ratchet/**"]' in text
-    assert "refused" in text
-
-
 def test_the_prompt_says_a_step_names_one_file_not_a_directory() -> None:
     text = ModelPlanner(ScriptedModel(REPLY), MemoryFiles({})).prompt(CAUSE, "x").text
     assert '"file": "<repo-relative path of one file, never a directory>"' in text
-
-
-def test_the_prompt_has_no_protected_line_when_none_are_configured() -> None:
-    text = ModelPlanner(ScriptedModel(REPLY), MemoryFiles({})).prompt(CAUSE, "x").text
-    assert "protected" not in text.lower()
 
 
 def test_prompt_over_the_limit_is_refused_before_the_model_is_called() -> None:

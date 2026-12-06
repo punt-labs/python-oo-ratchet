@@ -6,7 +6,6 @@ import pytest
 
 from oo_ratchet.core.domain.goalspec import GoalConfigError, GoalSpec
 from oo_ratchet.core.domain.llmspec import LlmConfigError, LlmSpec
-from oo_ratchet.core.domain.planlimits import DEFAULT_PROTECTED
 
 
 def spec(llm: object) -> LlmSpec:
@@ -43,7 +42,6 @@ def test_every_key_is_read() -> None:
             "max-steps": 3,
             "attempts": 1,
             "exclude": ["**/*.cfg"],
-            "protected": ["docs/**"],
         }
     )
     assert llm.enabled is False
@@ -52,8 +50,6 @@ def test_every_key_is_read() -> None:
     assert (llm.max_reply_bytes, llm.max_steps, llm.attempts) == (200, 3, 1)
     assert "**/*.cfg" in llm.exclude
     assert "**/*.pem" in llm.exclude  # configured globs add to the defaults
-    assert "docs/**" in llm.protected
-    assert set(DEFAULT_PROTECTED) <= set(llm.protected)
 
 
 @pytest.mark.parametrize(
@@ -73,7 +69,6 @@ def test_every_key_is_read() -> None:
         ({"max-steps": 0}, "max-steps must be at least 1"),
         ({"attempts": 1.5}, "attempts must be at least 1"),
         ({"exclude": "all"}, "exclude must be a list of strings"),
-        ({"protected": [1]}, "protected must be a list of strings"),
         ({"timeout-seconds": float("nan")}, "timeout-seconds must be more than 0"),
         ({"timeout-seconds": float("inf")}, "timeout-seconds must be more than 0"),
         ({"timeout-seconds": 3601}, "timeout-seconds must be more than 0"),

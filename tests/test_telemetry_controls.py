@@ -387,7 +387,7 @@ def test_the_proposal_event_declares_only_typed_attributes() -> None:
     assert isinstance(schema.attributes["outcome"], EnumAttr)
     assert set(schema.attributes["outcome"].values) == {
         "planned",
-        "rejected-protected",
+        "rejected-path",
         "rejected-reply",
         "model-error",
     }

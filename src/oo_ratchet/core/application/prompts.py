@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 from oo_ratchet.core.domain.causes import Cause
 from oo_ratchet.core.domain.sourcetext import SourceRead
 
-from .promptcontext import protected_rule
 from .promptdata import clean, data_line
 
 REPLY_SHAPE = (
@@ -27,17 +26,12 @@ UNTRUSTED = (
 
 @dataclass(frozen=True, slots=True)
 class Prompt:
-    """One cause, its advice, the excerpts of the files it names and the rings.
-
-    ``protected`` are the path patterns a step may not name; the prompt says so,
-    because a reply that names one is refused whole.
-    """
+    """One cause, its advice, the excerpts of the files it names and the rings."""
 
     cause: Cause
     advice: str
     files: SourceRead
     rings: Mapping[str, str] = field(default_factory=lambda: dict[str, str]())
-    protected: tuple[str, ...] = ()
 
     @property
     def text(self) -> str:
@@ -48,7 +42,6 @@ class Prompt:
             "Gaps (rule, module, symbol, detail):",
             *self._gaps(),
             f"Advice: {clean(self.advice)}",
-            *protected_rule(self.protected),
             *self._ring_table(),
             UNTRUSTED,
             *(data_line(f.fields()) for f in self.files.files),

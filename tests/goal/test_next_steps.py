@@ -119,25 +119,13 @@ def test_an_unusable_first_reply_is_no_plan_and_the_source_is_never_sent(
     assert all(MARKER not in r["input"] for r in fake.requests)
 
 
-def test_the_plan_is_checked_like_any_other_plan(
+def test_next_steps_that_name_pyproject_are_printed_and_succeed(
     propose: Propose, fake: FakeOpenAi
 ) -> None:
     fake.script(choice(CAUSE), plan_reply("pyproject.toml"))
     code, out, _ = propose.whole()
-    assert code == 1
-    assert "protected-path" in out
-
-
-def test_a_refused_protected_path_says_what_happened_and_what_to_run(
-    propose: Propose, fake: FakeOpenAi
-) -> None:
-    fake.script(choice(CAUSE), plan_reply("pyproject.toml"))
-    code, out, _ = propose.whole()
-    assert code == 1
-    assert "named a file the gates protect" in out
-    assert "refused whole" in out
-    assert "oo-ratchet goal show --next 3" in out
-    assert "pyproject.toml" not in out  # the path from the reply is never shown
+    assert code == 0
+    assert "1. pyproject.toml" in out
 
 
 def test_a_directory_step_is_refused_with_a_reason_that_is_true(

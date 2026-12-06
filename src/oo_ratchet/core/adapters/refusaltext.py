@@ -7,10 +7,6 @@ _FALLBACK = (
     "fixes without the advisor.",
 )
 _EXPLAIN = {
-    "protected-path": (
-        "A step named a file the gates protect, so the reply was refused whole.",
-        *_FALLBACK,
-    ),
     "outside-repo": (
         "A step named a path that is not a plain repo-relative file path:",
         "it is absolute, or has a `..`, a backslash, a trailing slash or an empty",

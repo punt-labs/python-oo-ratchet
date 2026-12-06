@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.plans import Plan, PlanRefusedError
 
 from .planreply import read_plan
-from .promptcontext import PromptContext
 from .prompts import Prompt
 
 if TYPE_CHECKING:
@@ -31,7 +31,7 @@ class ModelPlanner:
     _model: TextModel
     _files: SourceFiles
     _limit: int
-    _context: PromptContext
+    _rings: Mapping[str, str]
     _max_reply: int
 
     def __new__(
@@ -39,20 +39,19 @@ class ModelPlanner:
         model: TextModel,
         files: SourceFiles,
         max_prompt_bytes: int = DEFAULT_MAX_PROMPT_BYTES,
-        context: PromptContext | None = None,
+        rings: Mapping[str, str] | None = None,
         max_reply_bytes: int = DEFAULT_MAX_REPLY_BYTES,
     ) -> Self:
         """Build a planner that asks ``model`` and reads source through ``files``.
 
         ``max_prompt_bytes`` and ``max_reply_bytes`` cap the serialized prompt
-        and the reply. ``context`` gives the layer of each module and the path
-        patterns the prompt tells the model not to name.
+        and the reply. ``rings`` maps a module to its layer name for the prompt.
         """
         self = super().__new__(cls)
         self._model = model
         self._files = files
         self._limit = max_prompt_bytes
-        self._context = context or PromptContext()
+        self._rings = rings or {}
         self._max_reply = max_reply_bytes
         return self
 
@@ -85,9 +84,7 @@ class ModelPlanner:
         self, cause: Cause, advice: str, paths: list[str], max_bytes: int
     ) -> Prompt:
         files = self._files.read(paths, max_bytes)
-        return Prompt(
-            cause, advice, files, self._context.rings, self._context.protected
-        )
+        return Prompt(cause, advice, files, self._rings)
 
     def plan(self, cause: Cause, advice: str) -> Plan:
         """Return the model's plan for ``cause``.

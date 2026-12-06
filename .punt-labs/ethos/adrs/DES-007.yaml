@@ -1,0 +1,42 @@
+id: DES-007
+title: 'No security restriction is added to the product without the product manager''s approval'
+status: settled
+created_at: "2026-12-06T00:00:00Z"
+updated_at: "2026-12-06T00:00:00Z"
+author: jfreeman
+context: |
+  Status: Accepted, 2026-12-06. Decider: Jim Freeman, the product manager.
+
+  The advisor (`goal propose`) shipped with a list of protected paths: `pyproject.toml`,
+  `Makefile`, `.punt-labs/oo-ratchet/**`, `.github/**`, `.git/**` and two legacy state-file
+  names. A plan that named one was refused whole. No record of the product manager approving
+  that rule exists.
+
+  On this repository the top-ranked cause is twelve per-file ignores in `pyproject.toml`. The
+  advisor could not plan it: every run was refused, returned an empty plan, or invented a file
+  to carry its advice. The rule made the product unusable on its own source, and nothing tested
+  the advisor end to end, so nothing noticed.
+decision: |
+  Reducing the product's functionality to improve security is a decision for the product owner,
+  not for an agent. No restriction justified by security is added to this product, and none is
+  kept, without the product manager's explicit approval. A rule that stops the product from
+  doing its job is a defect, not a safeguard.
+
+  Applies to: refusing a plan, a step, a path, a file, a setting or a request; listing files or
+  paths the product may not touch; and any new limit on what the advisor, a gate or a command
+  accepts. It also applies to a rule an agent proposes in a design, a review or a pull request.
+
+  The protected-path list, the `protected` setting of `[tool.oo-ratchet.goal.llm]` and the
+  matcher behind them are removed. A plan may name any file inside the repository. The one
+  refusal that remains is a path that is not a plain path inside the repository (absolute, `..`,
+  a backslash, a trailing slash or an empty part), because it does not name a file of the
+  project at all.
+
+  An agent that believes a restriction is needed says so and asks. It does not add the
+  restriction first. A review finding that asks for a restriction is a request to ask.
+consequences: |
+  - A tool that guards against loosening a gate does so through the gates themselves (the
+    ratchet, the baselines, the audit files and the improve guide's rules), not through refusals
+    in the advisor.
+  - Any rule of this kind already in the code is listed to the product manager, who decides
+    whether it stays.

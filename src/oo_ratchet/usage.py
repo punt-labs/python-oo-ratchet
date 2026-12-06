@@ -64,7 +64,7 @@ _PROPOSAL_SCHEMA = SignalSchema(
     "event",
     {
         "outcome": EnumAttr(
-            ("planned", "rejected-protected", "rejected-reply", "model-error")
+            ("planned", "rejected-path", "rejected-reply", "model-error")
         ),
         "provider": EnumAttr(("openai",)),
         "duration_ms": DurationAttr(),

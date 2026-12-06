@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `goal propose` no longer throws away a plan because a step names
+  `pyproject.toml`, `Makefile`, a baseline, `.github` or `.git`. The top cause
+  of this package, twelve per-file ignores in `pyproject.toml`, could not be
+  planned, because every reply that named that file was refused whole. A plan
+  may name any file inside the repository. The one refusal left is a path that
+  is not a plain path inside it (absolute, `..`, a backslash, a trailing slash
+  or an empty part), and its message now says so and names the fallback,
+  `oo-ratchet goal show --next 3`. The reply shape tells the model a step names
+  one file, never a directory.
+
+### Removed
+
+- The `protected` setting of `[tool.oo-ratchet.goal.llm]` and the protected-path
+  list behind it. A config that sets `protected` now exits 2 as an unknown key.
+  No adopter of vox, quarry, lux or z-spec sets it.
+- The telemetry outcome `rejected-protected` of `oo-ratchet.goal.proposal` is
+  now `rejected-path`.
+
 ### Changed
 
 - An audit log line whose `files_scored`, `files_improved` or `files_regressed`

@@ -77,6 +77,11 @@ def test_the_prompt_names_the_paths_a_step_may_not_name() -> None:
     assert "refused" in text
 
 
+def test_the_prompt_says_a_step_names_one_file_not_a_directory() -> None:
+    text = ModelPlanner(ScriptedModel(REPLY), MemoryFiles({})).prompt(CAUSE, "x").text
+    assert '"file": "<repo-relative path of one file, never a directory>"' in text
+
+
 def test_the_prompt_has_no_protected_line_when_none_are_configured() -> None:
     text = ModelPlanner(ScriptedModel(REPLY), MemoryFiles({})).prompt(CAUSE, "x").text
     assert "protected" not in text.lower()

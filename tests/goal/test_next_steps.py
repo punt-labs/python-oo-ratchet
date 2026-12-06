@@ -140,6 +140,18 @@ def test_a_refused_protected_path_says_what_happened_and_what_to_run(
     assert "pyproject.toml" not in out  # the path from the reply is never shown
 
 
+def test_a_directory_step_is_refused_with_a_reason_that_is_true(
+    propose: Propose, fake: FakeOpenAi
+) -> None:
+    fake.script(choice(CAUSE), plan_reply("tests/"))
+    code, out, _ = propose.whole()
+    assert code == 1
+    assert "not a plain repo-relative file path" in out
+    assert "trailing slash" in out
+    assert "oo-ratchet goal show --next 3" in out
+    assert "tests/" not in out  # the path from the reply is never shown
+
+
 def test_json_output_is_one_object_with_no_cause(
     propose: Propose, next_fake: FakeOpenAi
 ) -> None:

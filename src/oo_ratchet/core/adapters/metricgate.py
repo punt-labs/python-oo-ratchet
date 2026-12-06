@@ -13,7 +13,6 @@ from oo_ratchet.core.application.update import Update
 from oo_ratchet.core.application.waive import Rebaseline, RebaselineFiles, Relax
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
-from .auditview import AuditView
 from .couplingview import CouplingView
 from .gatecli import GateCli
 from .metricstate import MetricFiles, MetricState
@@ -148,8 +147,7 @@ class MetricGate:
 
     def log(self) -> Report:
         """Return the audit history."""
-        view = AuditView(self._state.audit_path, "coupling")
-        return view.lines(), 0
+        return self._view.log(self._state.audit_path), 0
 
     def _blessed(self, request: MetricGate.BlessRequest) -> Verdict:
         blocked = GateCli.write_blocked(allow_ci_write=request.allow_ci_write)

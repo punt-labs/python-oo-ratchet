@@ -12,10 +12,10 @@ from oo_ratchet.core.domain.modules import ModuleIndex
 from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.layers.package_edges import PackageEdges
 from oo_ratchet.layers.scan import LayerScan
-from oo_ratchet.suppression.gateinput import Scanner
 
 from .metricscan import MetricGauges, ScanCompleteness, SourceRoot, TokenizableSources
 from .metricscan import UnscannableSourceError as UnscannableSourceError
+from .suppressed import tally_of
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.sourceports import SourceTree
@@ -243,5 +243,5 @@ class GaugeSet:
         ScanCompleteness(self._selection).require()
         TokenizableSources(self._selection).require()
         root = SourceRoot.of(self._selection)
-        tally = Scanner(self._selection, root).report.tally
+        tally = tally_of(self._selection, target, root)
         return ((target, SuppressionsGauge(tally)),)

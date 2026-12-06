@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Self
 
@@ -45,6 +45,29 @@ class Tally:
             for path in sorted(self.paths() | base.paths())
             if (now := self.file_total(path)) > (then := base.file_total(path))
         ]
+
+    def accepting(self, pairs: Iterable[tuple[str, str]]) -> Self:
+        """Return a copy without the per-file ignores ``pairs`` accept.
+
+        Each ``(pattern, rule)`` pair removes one ``per_file_ignores`` count
+        from the file key that is that pattern. A pair with no count to remove
+        changes nothing. A key left at zero stays and yields no gap.
+        """
+        by_file = {path: dict(counts) for path, counts in self.by_file.items()}
+        removed = sum(self._decrement(by_file, pattern) for pattern, _ in pairs)
+        by_category = dict(self.by_category)
+        if removed:
+            by_category["per_file_ignores"] -= removed
+        return type(self)(by_category, by_file)
+
+    @staticmethod
+    def _decrement(by_file: dict[str, dict[str, int]], pattern: str) -> int:
+        """Remove one ignore count under ``pattern``; return how many it removed."""
+        counts = by_file.get(pattern, {})
+        if counts.get("per_file_ignores", 0) <= 0:
+            return 0
+        counts["per_file_ignores"] -= 1
+        return 1
 
     def rebased(self, root: Tally.Reroot) -> Self:
         """Return a copy with ``by_file`` keys moved onto a new root.

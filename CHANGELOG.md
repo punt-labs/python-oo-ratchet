@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- `[tool.oo-ratchet.goal.suppressions.accept]` names per-file ignores a
+  repository keeps on purpose, as `pattern = [rules]`, for example `"tests/*" =
+  ["S101"]`. Each pair stops counting as a gap in the goal and in the advisor's
+  fixes. The gate, its baseline and its audit format are unchanged, and
+  `goal show --base-ref` warns when `accept` gains a pair. Without the table
+  nothing changes.
+
 ### Fixed
 
 - `goal propose` no longer throws away a plan because a step names

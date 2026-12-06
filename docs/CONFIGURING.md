@@ -270,6 +270,27 @@ roots = ["packages/*/src/punt_lux"]
 The details are in
 [Namespace Workspaces](REFERENCE.md#namespace-workspaces).
 
+### Accepting a Per-File Ignore
+
+The `suppressions` target counts every rule listed under a pattern of ruff's
+`per-file-ignores` as a gap. A repository that keeps one on purpose, such as
+`S101` for tests, where the assert is the test, names it:
+
+```toml
+[tool.oo-ratchet.goal.suppressions]
+allow = 14
+
+[tool.oo-ratchet.goal.suppressions.accept]
+"tests/*" = ["S101"]
+```
+
+Each `pattern = [rules]` pair removes one gap and nothing else. A pair that is
+not an ignore in the root `pyproject.toml` exits 2. `accept` is read for the
+`suppressions` target only, and without it nothing changes. The gate and its
+baseline still count the ignore, so `suppressions --check` fails when the total
+rises, accepted or not. `goal show --base-ref` warns when `accept` gained a
+pair since the merge base.
+
 ### Goal Summary and Guide
 
 An allowance is debt, not a finish line. When every target is met but gaps

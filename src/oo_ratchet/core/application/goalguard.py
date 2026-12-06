@@ -57,8 +57,8 @@ class GoalGuard:
     """Compare the goal at the merge base with the one in the work tree.
 
     Loosened means an allowance rose, a target was removed, an enforced
-    target became advisory, a design target stopped counting a rule, or the
-    trade cap rose. Tightening says nothing.
+    target became advisory, a design target stopped counting a rule, an
+    ``accept`` list gained a pair, or the trade cap rose. Tightening says nothing.
     A base that declared no goal has no target to loosen. The guard reports;
     it never decides an exit code.
     """
@@ -86,6 +86,7 @@ class GoalGuard:
             ("target removed", [name for name in old if name not in new]),
             ("enforce became advise", GoalGuard._softened(old, new)),
             ("rules narrowed", GoalGuard._narrowed(old, new)),
+            ("accepts widened", GoalGuard._widened(old, new)),
             ("trade-cap rose", GoalGuard._cap(before, now)),
         )
         return tuple(TargetChange(kind, ", ".join(v)) for kind, v in found if v)
@@ -121,6 +122,16 @@ class GoalGuard:
             for name, t in old.items()
             if name in new
             and (gone := t.rules - new[name].rules - GoalGuard._moved(t, new))
+        ]
+
+    @staticmethod
+    def _widened(old: dict[str, Target], new: dict[str, Target]) -> list[str]:
+        """Return ``check (pattern rule)`` for each pair newly accepted as not debt."""
+        return [
+            f"{name} ({pattern} {rule})"
+            for name, t in new.items()
+            if name in old
+            for pattern, rule in sorted(t.accept - old[name].accept)
         ]
 
     @staticmethod

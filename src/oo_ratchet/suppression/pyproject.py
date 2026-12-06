@@ -24,26 +24,29 @@ class PyprojectError(Exception):
 class PerFileIgnoresCounter:
     """Count the rule codes waived under ruff's per-file-ignores table."""
 
-    _total: int
-    _breakdown: dict[str, int]
+    _codes: dict[str, tuple[str, ...]]
 
     def __new__(cls, pyproject_path: Path) -> Self:
         """Count the per-file-ignore rule codes in ``pyproject_path``."""
         self = super().__new__(cls)
-        self._total = 0
-        self._breakdown = {}
+        self._codes = {}
         self._parse(pyproject_path)
         return self
 
     @property
     def total(self) -> int:
         """Return the total number of per-file-ignore rule codes."""
-        return self._total
+        return sum(len(codes) for codes in self._codes.values())
 
     @property
     def breakdown(self) -> dict[str, int]:
         """Return the code count per glob pattern."""
-        return dict(self._breakdown)
+        return {pattern: len(codes) for pattern, codes in self._codes.items()}
+
+    @property
+    def codes(self) -> dict[str, tuple[str, ...]]:
+        """Return the rule codes ignored under each glob pattern."""
+        return dict(self._codes)
 
     def _parse(self, pyproject_path: Path) -> None:
         try:
@@ -78,5 +81,4 @@ class PerFileIgnoresCounter:
             if not is_list(codes):
                 msg = f"per-file-ignores[{pattern!r}] in {path} is not a list"
                 raise PyprojectError(msg)
-            self._breakdown[pattern] = len(codes)
-            self._total += len(codes)
+            self._codes[pattern] = tuple(map(str, codes))

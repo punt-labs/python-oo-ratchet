@@ -174,6 +174,7 @@ adapters = [
   "oo_ratchet.goal.scanmodules",
   "oo_ratchet.goal.causestep",
   "oo_ratchet.goal.flows",
+  "oo_ratchet.goal.suppressed",
   "oo_ratchet.*.legacy_shadow",
   "oo_ratchet.*.namespace_shadow",
   "oo_ratchet.source_archive",
@@ -251,4 +252,7 @@ allow = 15
 
 [tool.oo-ratchet.goal.suppressions]
 mode = "advise"
-allow = 15
+allow = 14
+
+[tool.oo-ratchet.goal.suppressions.accept]
+"tests/*" = ["S101"]

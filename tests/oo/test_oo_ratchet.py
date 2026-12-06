@@ -101,6 +101,10 @@ class GitFixture:
             ("user.email", "t@example.com"),
             ("user.name", "Tester"),
             ("commit.gpgsign", "false"),
+            # git 2.47+ runs auto-maintenance detached after a commit; it writes
+            # .git/objects/maintenance.lock while a test copies the repository.
+            ("maintenance.auto", "false"),
+            ("gc.auto", "0"),
         ):
             subprocess.run([program("git"), "config", key, val], cwd=tmp, check=True)
         out = subprocess.run(

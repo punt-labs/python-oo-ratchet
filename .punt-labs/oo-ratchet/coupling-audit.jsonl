@@ -546,3 +546,4 @@
 {"ts":"2026-12-06T15:16:09Z","commit":"f80394f","source":null,"files_scored":289,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/core/adapters/refusaltext.py":{"public_names":[2.0,1.0]}}}
 {"ts":"2026-12-06T15:17:35Z","commit":"f80394f","source":null,"files_scored":289,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-06T15:35:55Z","commit":"6133dfb","source":null,"files_scored":288,"files_improved":2,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/core/application/prompts.py":{"efferent_coupling":[4.0,3.0]},"src/oo_ratchet/core/domain/planlimits.py":{"public_names":[3.0,2.0]}},"removed":["src/oo_ratchet/core/application/promptcontext.py"]}
+{"ts":"2026-12-06T16:25:16Z","commit":"b9b9e0b","source":null,"files_scored":288,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}

@@ -171,6 +171,28 @@ def test_a_protected_path_is_no_plan_and_exit_1(
     assert code == 1
     assert "protected-path" in out + err
     assert "1. " not in out
+    assert "named a file the gates protect" in out
+    assert "oo-ratchet goal show --next 3" in out
+    assert "pyproject.toml" not in out  # the path from the reply is never shown
+
+
+def test_the_request_tells_the_model_which_paths_it_may_not_name(
+    propose: Propose, fake: FakeOpenAi
+) -> None:
+    propose.run()
+    (request,) = fake.requests
+    for path in ("pyproject.toml", "Makefile", ".punt-labs/oo-ratchet/**"):
+        assert f'"{path}"' in request["input"]
+
+
+def test_a_configured_protected_path_is_named_beside_the_defaults(
+    propose: Propose, fake: FakeOpenAi
+) -> None:
+    propose.configure('protected = ["docs/keep.md"]\n')
+    propose.run()
+    (request,) = fake.requests
+    assert '"docs/keep.md"' in request["input"]
+    assert '"Makefile"' in request["input"]  # a setting only adds to the defaults
 
 
 def test_an_unknown_cause_is_refused(propose: Propose, fake: FakeOpenAi) -> None:

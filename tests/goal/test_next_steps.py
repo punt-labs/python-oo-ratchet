@@ -128,6 +128,18 @@ def test_the_plan_is_checked_like_any_other_plan(
     assert "protected-path" in out
 
 
+def test_a_refused_protected_path_says_what_happened_and_what_to_run(
+    propose: Propose, fake: FakeOpenAi
+) -> None:
+    fake.script(choice(CAUSE), plan_reply("pyproject.toml"))
+    code, out, _ = propose.whole()
+    assert code == 1
+    assert "named a file the gates protect" in out
+    assert "refused whole" in out
+    assert "oo-ratchet goal show --next 3" in out
+    assert "pyproject.toml" not in out  # the path from the reply is never shown
+
+
 def test_json_output_is_one_object_with_no_cause(
     propose: Propose, next_fake: FakeOpenAi
 ) -> None:

@@ -154,10 +154,7 @@ class Probes:
             k for k, v in goal.items() if k != "llm" and isinstance(v, dict)
         )
         if not checks:
-            detail = (
-                "no goal tables; /oo-ratchet:setup or /oo-ratchet-dev:setup-dev "
-                "creates them"
-            )
+            detail = "no goal tables; /oo-ratchet:setup creates them"
             return CheckResult("goal", Status.WARN, detail)
         noun = "check" if len(checks) == 1 else "checks"
         detail = f"{len(checks)} {noun}: {', '.join(checks)}"

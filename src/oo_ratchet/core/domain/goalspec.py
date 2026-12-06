@@ -29,24 +29,63 @@ class Target:
     mode: Mode
     allow: int
     rules: frozenset[str] = frozenset()
+    accept: frozenset[tuple[str, str]] = frozenset()
 
     @classmethod
     def from_table(cls, name: str, table: object, default: Mode) -> Self:
-        """Validate the ``[tool.oo-ratchet.goal.<name>]`` table."""
+        """Validate the ``[tool.oo-ratchet.goal.<name>]`` table.
+
+        ``accept`` is read for ``suppressions`` only: the ``(pattern, rule)``
+        pairs of ruff's per-file-ignores that the repository keeps on purpose.
+        """
         where = f"[tool.oo-ratchet.goal.{name}]"
-        if not is_table(table):
-            msg = f"{where} must be a table"
+        keys: set[str] = {"mode", "allow"}
+        if name == "suppressions":
+            keys.add("accept")
+        body = _body(where, table, keys)
+        raw = body.get("mode")
+        accept: frozenset[tuple[str, str]] = frozenset()
+        if "accept" in body:
+            accept = _accept(where, body["accept"])
+        return cls(
+            default if raw is None else parse_mode(raw, where),
+            _allow(where, body.get("allow", 0)),
+            accept=accept,
+        )
+
+
+def _body(where: str, table: object, keys: set[str]) -> dict[str, object]:
+    """Return ``table`` when it is a table holding only ``keys``."""
+    if not is_table(table):
+        msg = f"{where} must be a table"
+        raise GoalConfigError(msg)
+    unknown = set(table) - keys
+    if unknown:
+        msg = f"unknown {where} keys: {sorted(unknown)}"
+        raise GoalConfigError(msg)
+    return table
+
+
+def _allow(where: str, allow: object) -> int:
+    if isinstance(allow, bool) or not isinstance(allow, int) or allow < 0:
+        msg = f"{where}: allow must be an integer of 0 or more, not {allow!r}"
+        raise GoalConfigError(msg)
+    return allow
+
+
+def _accept(where: str, raw: object) -> frozenset[tuple[str, str]]:
+    """Return the ``(pattern, rule)`` pairs ``raw`` accepts."""
+    if not is_table(raw):
+        msg = f"{where}: accept must be a table of pattern = [rules], not {raw!r}"
+        raise GoalConfigError(msg)
+    pairs: set[tuple[str, str]] = set()
+    for pattern, codes in raw.items():
+        names = as_strings(codes)
+        if not names:
+            msg = f"{where}: accept[{pattern!r}] must be a non-empty list of rules"
             raise GoalConfigError(msg)
-        unknown = set(table) - {"mode", "allow"}
-        if unknown:
-            msg = f"unknown {where} keys: {sorted(unknown)}"
-            raise GoalConfigError(msg)
-        allow = table.get("allow", 0)
-        if isinstance(allow, bool) or not isinstance(allow, int) or allow < 0:
-            msg = f"{where}: allow must be an integer of 0 or more, not {allow!r}"
-            raise GoalConfigError(msg)
-        raw = table.get("mode")
-        return cls(default if raw is None else parse_mode(raw, where), allow)
+        pairs.update((pattern, name) for name in names)
+    return frozenset(pairs)
 
 
 class DesignTargets:

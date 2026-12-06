@@ -28,6 +28,16 @@ def table(
     return f"{head}\n{layers}{extra}"
 
 
+IGNORES = '\n[tool.ruff.lint.per-file-ignores]\n"tests/*" = ["S101", "D"]\n'
+
+
+def accepting(*rules: str) -> str:
+    """Return the ruff ignores and a suppressions target accepting ``rules``."""
+    listed = ", ".join(f'"{r}"' for r in rules)
+    head = "\n[tool.oo-ratchet.goal.suppressions.accept]\n"
+    return f'{IGNORES}{SUPPRESSIONS}{head}"tests/*" = [{listed}]\n'
+
+
 def design(*rules: str) -> str:
     """Return a ``design`` target that counts exactly ``rules``."""
     listed = ", ".join(f'"{r}"' for r in rules)
@@ -66,6 +76,25 @@ def test_goalpost_guard_warns_when_allow_rises(
     assert f"{WARNING}{base[:10]}: allow rose: layers 0 -> 1" in out
     _, js, _ = goal.show("--base-ref", base, "--json")
     assert json.loads(js)["target_changed"] is True
+
+
+def test_goalpost_guard_warns_when_accept_gains_a_pair(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    base = committed(goal, repo, table(0, extra=accepting("S101")))
+    committed(goal, repo, table(0, extra=accepting("S101", "D")))
+    _, out, err = goal.show("--base-ref", base)
+    assert err == ""
+    assert f"{WARNING}{base[:10]}: accepts widened: suppressions (tests/* D)" in out
+
+
+def test_goalpost_guard_says_nothing_when_accept_shrinks(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    base = committed(goal, repo, table(0, extra=accepting("S101", "D")))
+    committed(goal, repo, table(0, extra=accepting("S101")))
+    _, out, _ = goal.show("--base-ref", base)
+    assert WARNING not in out
 
 
 LOOSENING = [

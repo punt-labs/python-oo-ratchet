@@ -187,6 +187,50 @@ class TestGauge:
         assert gauge.check == "suppressions"
 
 
+class TestAcceptedIgnores:
+    """``accept`` names per-file ignores the repository keeps on purpose."""
+
+    IGNORES = '[tool.ruff.lint.per-file-ignores]\n"tests/*" = ["S101", "D"]\n'
+    ACCEPT = '\n[tool.oo-ratchet.goal.suppressions.accept]\n"tests/*" = ["S101"]\n'
+
+    def test_an_accepted_pair_is_not_a_gap_and_its_sibling_stays(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        repo.edit("service", FIXED_KERNEL)
+        goal.target(self.IGNORES + _suppressions(1) + self.ACCEPT, layers=False)
+        code, out, _ = goal.show()
+        assert code == 0
+        assert "the suppressions check has 1 gaps, 1 allowed" in out
+
+    def test_without_accept_every_pair_is_still_a_gap(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        repo.edit("service", FIXED_KERNEL)
+        goal.target(self.IGNORES + _suppressions(1), layers=False)
+        code, out, _ = goal.show()
+        assert code == 1
+        assert "suppressions check has 2 (1 allowed)" in out
+
+    def test_accepting_a_pair_the_config_does_not_ignore_exits_2(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        repo.edit("service", FIXED_KERNEL)
+        accept = '\n[tool.oo-ratchet.goal.suppressions.accept]\n"tests/*" = ["T20"]\n'
+        goal.target(self.IGNORES + _suppressions(1) + accept, layers=False)
+        code, _, err = goal.show()
+        assert code == 2
+        assert "tests/*" in err
+        assert "T20" in err
+
+    def test_the_gate_still_counts_an_accepted_ignore(
+        self, goal: GoalRunner, repo: LayersRepo
+    ) -> None:
+        repo.edit("service", FIXED_KERNEL)
+        goal.target(self.IGNORES + _suppressions(1) + self.ACCEPT, layers=False)
+        tally = Scanner(repo.root / "src" / "app", repo.root).report.tally
+        assert tally.total == 2
+
+
 class TestProjectRoot:
     """The goal counts what ``suppressions`` counts: root is the git root."""
 

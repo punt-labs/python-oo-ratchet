@@ -10,6 +10,7 @@ to the end, so B waits for A.
 from __future__ import annotations
 
 import errno
+import fcntl
 import os
 import sys
 import threading
@@ -17,6 +18,8 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.core.adapters import atomicfile
+from oo_ratchet.core.adapters.atomicfile import AtomicFile, StateWriteError
 from oo_ratchet.core.adapters.jsonstore import AuditFile
 from oo_ratchet.core.adapters.oostore import OoBaselineStore
 from oo_ratchet.core.application.auditedwrite import AuditedWrite
@@ -34,12 +37,14 @@ class _SlowFailingAudit(AuditFile):
 
     _saved: threading.Event
     _b_done: threading.Event
+    _appended: AuditRecord
 
     def arm(self, saved: threading.Event, b_done: threading.Event) -> None:
         self._saved = saved
         self._b_done = b_done
 
     def append(self, record: AuditRecord) -> None:
+        self._appended = record
         self._saved.set()
         self._b_done.wait(timeout=1.0)
         raise OSError(errno.ENOSPC, "No space left on device")
@@ -81,8 +86,6 @@ def test_a_failed_append_never_undoes_another_writers_change(tmp_path: Path) -> 
 
 
 def test_a_held_lock_makes_a_second_write_wait(tmp_path: Path) -> None:
-    import fcntl
-
     baseline, audit_path = _state(tmp_path)
     fd = os.open(baseline.parent, os.O_RDONLY)
     fcntl.flock(fd, fcntl.LOCK_EX)
@@ -120,10 +123,6 @@ def test_the_first_write_creates_and_locks_the_state_directory(tmp_path: Path) -
 def test_a_lock_that_cannot_be_taken_is_a_state_write_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import fcntl
-
-    from oo_ratchet.core.adapters.atomicfile import StateWriteError
-
     baseline, audit_path = _state(tmp_path)
     before = baseline.read_bytes()
 
@@ -143,8 +142,6 @@ def test_on_windows_the_lock_never_opens_the_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Windows cannot ``os.open`` a directory; the lock there is a no-op."""
-    from oo_ratchet.core.adapters import atomicfile
-
     opened: list[str] = []
     real_open = os.open
 
@@ -170,12 +167,9 @@ def test_on_windows_an_append_never_calls_flock(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Windows has no ``fcntl``; the audit append there must not reach it."""
-    import fcntl
-
-    from oo_ratchet.core.adapters.atomicfile import AtomicFile
 
     def flocking(fd: int, operation: int) -> None:
-        raise AssertionError("flock called on win32")
+        raise AssertionError(f"flock({fd}, {operation}) called on win32")
 
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(fcntl, "flock", flocking)

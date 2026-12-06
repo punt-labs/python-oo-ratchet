@@ -7,6 +7,7 @@ from collections.abc import Callable
 
 import pytest
 
+from oo_ratchet.core.domain import goalspec, mode
 from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.coupling.cli import main as coupling_main
 from oo_ratchet.layers.cli import main as layers_main
@@ -228,8 +229,6 @@ def test_mode_under_the_top_level_table_is_an_error(
 
 
 def test_goal_and_the_gates_share_one_mode() -> None:
-    from oo_ratchet.core.domain import goalspec, mode
-
     assert goalspec.parse_mode("advise", "x") is mode.Mode.ADVISE
     with pytest.raises(goalspec.GoalConfigError, match="mode must be"):
         goalspec.parse_mode("warn", "[tool.oo-ratchet.goal]")
@@ -611,28 +610,37 @@ class TestANamespaceReadsItsConfigAnchor:
     """The layers mode comes from the project (config anchor), not the source anchor."""
 
     @staticmethod
-    def _run(flag_roots: bool, argv: list[str]) -> int:
+    def _run(argv: list[str], *, flag_roots: bool) -> int:
         roots = ["pkgs/a/ns", "pkgs/b/ns"] if flag_roots else []
         return layers_main([*roots, *argv])
 
     def test_the_project_advises_and_the_source_anchor_does_not(
-        self, flag_roots: bool, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+        self,
+        *,
+        flag_roots: bool,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         argv = _namespace_repo(
             git_sandbox, monkeypatch, root=('"advise"', '"advise"'), pkgs=None
         )
-        assert self._run(flag_roots, argv) == 0
+        assert self._run(argv, flag_roots=flag_roots) == 0
 
     def test_the_source_anchor_advises_and_the_project_does_not(
-        self, flag_roots: bool, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+        self,
+        *,
+        flag_roots: bool,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         argv = _namespace_repo(
             git_sandbox, monkeypatch, root=(None, None), pkgs='"advise"'
         )
-        assert self._run(flag_roots, argv) == 1
+        assert self._run(argv, flag_roots=flag_roots) == 1
 
     def test_the_projects_advise_waits_for_the_base(
         self,
+        *,
         flag_roots: bool,
         git_sandbox: GitSandbox,
         monkeypatch: pytest.MonkeyPatch,
@@ -642,5 +650,5 @@ class TestANamespaceReadsItsConfigAnchor:
             git_sandbox, monkeypatch, root=(None, '"advise"'), pkgs=None
         )
         capsys.readouterr()
-        assert self._run(flag_roots, argv) == 1
+        assert self._run(argv, flag_roots=flag_roots) == 1
         assert HELD in capsys.readouterr().out

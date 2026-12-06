@@ -266,9 +266,9 @@ def test_rebaseline_raises_the_baseline_with_a_reason() -> None:
 def test_rebased_moves_source_keys_and_keeps_pattern_keys() -> None:
     scanned = Tally(
         {"noqa": 2, "per_file_ignores": 3},
-        {"/tmp/x/pkg/a.py": {"noqa": 2}, "pkg/a.py": {"per_file_ignores": 3}},
+        {"/work/x/pkg/a.py": {"noqa": 2}, "pkg/a.py": {"per_file_ignores": 3}},
     )
-    moved = scanned.rebased(Tally.Reroot("/tmp/x/", ""))
+    moved = scanned.rebased(Tally.Reroot("/work/x/", ""))
     assert moved.by_file == {"pkg/a.py": {"noqa": 2, "per_file_ignores": 3}}
     assert moved.total == scanned.total
 
@@ -295,7 +295,11 @@ def test_audit_lines_keep_each_kinds_key_order() -> None:
 
 
 class _RaisingAudit:
+    def __init__(self) -> None:
+        self.refused: list[TallyRecord] = []
+
     def append(self, record: TallyRecord) -> None:
+        self.refused.append(record)
         raise OSError("disk full")
 
 

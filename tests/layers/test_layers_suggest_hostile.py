@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import tomllib
 from pathlib import Path
@@ -78,9 +80,6 @@ class TestInertOutput:
 
 def capture(pkg: Path) -> str:
     """Run ``--suggest`` and return stdout."""
-    import contextlib
-    import io
-
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer):
         assert main([str(pkg), "--suggest"]) == 0

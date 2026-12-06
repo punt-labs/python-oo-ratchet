@@ -140,9 +140,8 @@ def test_a_directory_step_is_refused_with_a_reason_that_is_true(
     assert "tests/" not in out  # the path from the reply is never shown
 
 
-def test_json_output_is_one_object_with_no_cause(
-    propose: Propose, next_fake: FakeOpenAi
-) -> None:
+@pytest.mark.usefixtures("next_fake")
+def test_json_output_is_one_object_with_no_cause(propose: Propose) -> None:
     code, out, _ = propose.whole("--json")
     document = json.loads(out)
     assert code == 0

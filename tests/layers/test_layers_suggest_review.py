@@ -11,6 +11,7 @@ import pytest
 
 from oo_ratchet.core.adapters.layertablefile import LayerTableFile
 from oo_ratchet.core.domain.layer_table import LayerTable
+from oo_ratchet.design.cli import main as design_main
 from oo_ratchet.layers.cli import main
 from tests.conftest import GitSandbox
 from tests.layers.test_layers_suggest import (
@@ -311,10 +312,8 @@ class TestPackageRoot:
 
 def design(repo: LayersRepo) -> tuple[int, str]:
     """Run the design check on the package; return its exit code and stdout."""
-    from oo_ratchet.design.cli import main
-
     repo._out.readouterr()
-    code = main([str(repo.root / "src" / "app"), "--json"])
+    code = design_main([str(repo.root / "src" / "app"), "--json"])
     return code, repo._out.readouterr().out
 
 

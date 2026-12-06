@@ -132,7 +132,7 @@ class TestOutsideSource:
     @pytest.mark.parametrize("seeded", [False, True])
     @pytest.mark.parametrize(("gate", "action"), _SOURCE_ACTIONS)
     def test_action_refuses(
-        self, space: Workspace, gate: str, action: tuple[str, ...], seeded: bool
+        self, space: Workspace, gate: str, action: tuple[str, ...], *, seeded: bool
     ) -> None:
         if seeded:
             space.seed()

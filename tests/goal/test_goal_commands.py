@@ -95,8 +95,8 @@ class TestWrapping:
     @pytest.mark.parametrize(
         "path",
         [
-            Path("/tmp/a dir with spaces/pkg"),
-            Path("/tmp/" + "very-long-directory-name-" * 6 + "/pkg"),
+            Path("/work/a dir with spaces/pkg"),
+            Path("/work/" + "very-long-directory-name-" * 6 + "/pkg"),
         ],
     )
     def test_a_command_is_never_broken_across_lines(self, path: Path) -> None:

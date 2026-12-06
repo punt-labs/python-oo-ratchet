@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from oo_ratchet.__main__ import main as dispatch
+from oo_ratchet.oo.scoring import Scoring
 from oo_ratchet.oo.tree import Scorer
 
 if TYPE_CHECKING:
@@ -119,8 +120,6 @@ class TestScoringIsDomain:
         assert not any("source_set" in n or n.endswith("tree") for n in names), names
 
     def test_scoring_takes_result_dicts(self) -> None:
-        from oo_ratchet.oo.scoring import Scoring
-
         scoring = Scoring(
             [{"file": "a.py", "avg_params": 2.0}, {"file": "b.py", "error": "x"}]
         )

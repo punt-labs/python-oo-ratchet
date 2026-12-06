@@ -345,7 +345,7 @@ def test_adding_a_layers_target_is_not_a_narrowing_of_design_rules(
     ],
 )
 def test_a_new_layers_target_only_takes_over_rules_when_it_is_as_strict(
-    goal: GoalRunner, repo: LayersRepo, mode: str, allow: int, warned: bool
+    goal: GoalRunner, repo: LayersRepo, mode: str, allow: int, *, warned: bool
 ) -> None:
     """Moving the layer rules to a weaker ``layers`` target loosens the goal."""
     strict = '[tool.oo-ratchet.goal.design]\nmode = "enforce"\nallow = 0\n'

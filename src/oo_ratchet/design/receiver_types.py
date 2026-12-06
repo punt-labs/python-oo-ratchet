@@ -63,11 +63,9 @@ class ReceiverTypes:
             isinstance(node, ast.Assign)
             and len(node.targets) == 1
             and isinstance(node.targets[0], ast.Name)
+            and isinstance(node.value, ast.Call)
+            and isinstance(node.value.func, ast.Name)
+            and not bindings[node.value.func.id]
         ):
-            if (
-                isinstance(node.value, ast.Call)
-                and isinstance(node.value.func, ast.Name)
-                and not bindings[node.value.func.id]
-            ):
-                return node.targets[0].id, node.value.func
+            return node.targets[0].id, node.value.func
         return None

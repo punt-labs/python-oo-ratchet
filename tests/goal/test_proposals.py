@@ -217,14 +217,19 @@ def test_an_oversize_prompt_is_refused_before_any_call() -> None:
 def test_a_failing_sink_does_not_change_the_result(
     error: Exception, caplog: pytest.LogCaptureFixture
 ) -> None:
+    calls: list[tuple[str, int]] = []
+
     class Broken:
         def proposed(self, outcome: str, steps: int, duration_ms: float) -> None:
+            assert duration_ms >= 0
+            calls.append((outcome, steps))
             raise error
 
     planner = ModelPlanner(ScriptedModel(reply("a/b.py")), MemoryFiles({}))
     with caplog.at_level(logging.WARNING):
         done = Proposals(planner, PlanLimits(), Broken()).run(CAUSE, "Split.")
     assert done.outcome == "planned"
+    assert calls == [("planned", 1)]
     assert type(error).__name__ in caplog.text
 
 

@@ -54,10 +54,9 @@ def no_sockets(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(socket.socket, "connect", refuse)
 
 
+@pytest.mark.usefixtures("propose", "no_sockets")
 def test_goal_without_propose_opens_no_socket(
-    propose: Propose,
     repo: LayersRepo,
-    no_sockets: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", KEY)
@@ -69,8 +68,9 @@ def test_goal_without_propose_opens_no_socket(
 
 
 @pytest.mark.parametrize("llm", ["enabled = false\n", ""])
+@pytest.mark.usefixtures("no_sockets")
 def test_a_refused_propose_opens_no_socket(
-    propose: Propose, no_sockets: None, monkeypatch: pytest.MonkeyPatch, llm: str
+    propose: Propose, monkeypatch: pytest.MonkeyPatch, llm: str
 ) -> None:
     propose.configure(llm)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
@@ -78,8 +78,9 @@ def test_a_refused_propose_opens_no_socket(
     assert propose.run("--dry-run-prompt")[0] == 2
 
 
+@pytest.mark.usefixtures("no_sockets")
 def test_dry_run_sends_nothing_even_with_the_key_set(
-    propose: Propose, no_sockets: None, monkeypatch: pytest.MonkeyPatch
+    propose: Propose, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", KEY)
     code, out, _ = propose.run("--dry-run-prompt")
@@ -108,8 +109,9 @@ def test_no_secret_reaches_a_log_stderr_or_the_telemetry_store(
     assert leaks(private_home) == []
 
 
+@pytest.mark.usefixtures("fake")
 def test_the_proposal_event_carries_only_the_allowlisted_attributes(
-    propose: Propose, fake: FakeOpenAi, private_home: Path
+    propose: Propose, private_home: Path
 ) -> None:
     propose.run()
     (proposal,) = [a for n, a in events(private_home) if n == PROPOSAL]
@@ -140,8 +142,9 @@ def test_a_model_error_is_an_event(
     assert proposal["outcome"] == "model-error"
 
 
+@pytest.mark.usefixtures("propose")
 def test_a_run_that_asks_for_nothing_records_no_proposal_event(
-    propose: Propose, private_home: Path, repo: LayersRepo
+    private_home: Path, repo: LayersRepo
 ) -> None:
     dispatch(["goal", "show", str(repo.root / "src" / "app")])
     assert [n for n, _ in events(private_home) if n == PROPOSAL] == []

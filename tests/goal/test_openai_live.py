@@ -189,7 +189,9 @@ def _plain_json_verdict(client: Any, model: str) -> str:
     return _verdict(partial(_create, client, model, PLAIN_PROBE, text=json_format))
 
 
-def _expect(who: str, fact: str, verdict: str, accepted: bool, why: str) -> str | None:
+def _expect(
+    who: str, fact: str, verdict: str, *, accepted: bool, why: str
+) -> str | None:
     """Return a problem unless ``verdict`` is the wanted, conclusive result."""
     if verdict.startswith("inconclusive"):
         return f"{who}: {fact} is inconclusive ({verdict}), not evidence"
@@ -203,20 +205,26 @@ def _tier_mismatches(facts: ModelFacts) -> list[str]:
     profile = ModelProfile.lookup(facts.model, PROFILES)
     who = f"{facts.label} ({facts.model})"
     found = [
-        _expect(who, "model lookup", facts.lookup, True, "the model must exist"),
+        _expect(
+            who,
+            "model lookup",
+            facts.lookup,
+            accepted=True,
+            why="the model must exist",
+        ),
         _expect(
             who,
             "text.format=json_object",
             facts.json_format,
-            profile.response_format,
-            f"PROFILES says response_format={profile.response_format}",
+            accepted=profile.response_format,
+            why=f"PROFILES says response_format={profile.response_format}",
         ),
         _expect(
             who,
             "temperature=0",
             facts.temperature,
-            profile.temperature,
-            f"PROFILES says temperature={profile.temperature}",
+            accepted=profile.temperature,
+            why=f"PROFILES says temperature={profile.temperature}",
         ),
     ]
     return [problem for problem in found if problem is not None]
@@ -236,7 +244,11 @@ def _mismatches(
         for effort, verdict in efforts.items()
         if (
             problem := _expect(
-                "effort", f"reasoning.effort={effort}", verdict, True, "it must work"
+                "effort",
+                f"reasoning.effort={effort}",
+                verdict,
+                accepted=True,
+                why="it must work",
             )
         )
     ]
@@ -246,7 +258,11 @@ def _mismatches(
             "the adapter's json_mode_needs_json_prompt refusal rule needs revisiting"
         )
         problem = _expect(
-            model, "json_object with a plain prompt", verdict, False, revisit
+            model,
+            "json_object with a plain prompt",
+            verdict,
+            accepted=False,
+            why=revisit,
         )
         found += [] if problem is None else [problem]
     return found
@@ -256,7 +272,7 @@ def _mismatches(
     not LIVE,
     reason="live OpenAI check: set OO_RATCHET_LIVE=1 and OPENAI_API_KEY to run",
 )
-def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
+def test_live_openai_facts(record_property: Callable[[str, object], None]) -> None:
     targets = _probe_targets(_extra_models(os.environ.get(MODELS_VARIABLE)))
     client = _live_client(os.environ)
     base_url = str(client.base_url)
@@ -283,14 +299,16 @@ def test_live_openai_facts(capsys: pytest.CaptureFixture[str]) -> None:
     report.append(f"json_object with a plain prompt on {high}: {plain_json}")
     plain = _plain_problem(client, high)
     report.append(f"plain-text probe on {high}: {plain or 'completed with text'}")
-    with capsys.disabled():
-        print("\n--- live OpenAI facts (no key, no reply bodies) ---")
-        print(f"base url host: {base_url.split('/')[2]}")
-        print("\n".join(report))
-        print("--- end ---")
+    report.insert(0, f"base url host: {base_url.split('/')[2]}")
+    record_property("live_openai_facts", "\n".join(report))
     assert store == "accepted", f"store=false was not accepted: {store}"
     problem = _reply_problem(reply)
     assert problem is None, f"store=false probe: {problem}"
     wrong = _mismatches(facts, efforts, (high, plain_json))
     wrong += [] if plain is None else [plain]
-    assert not wrong, "facts differ from the adapter's profiles: " + "; ".join(wrong)
+    assert not wrong, (
+        "facts differ from the adapter's profiles: "
+        + "; ".join(wrong)
+        + "\n--- live OpenAI facts (no key, no reply bodies) ---\n"
+        + "\n".join(report)
+    )

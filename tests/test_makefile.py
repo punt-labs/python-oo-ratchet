@@ -165,7 +165,7 @@ def test_check_branch_warns_when_the_goal_loosened() -> None:
     ],
 )
 def test_check_branch_waives_must_improve_only_where_ci_does(
-    branch: str, waived: bool
+    branch: str, *, waived: bool
 ) -> None:
     run = _dry("check-branch", f"BASE={_BASE}", f"BRANCH={branch}")
     assert run.returncode == 0, run.stderr

@@ -65,7 +65,7 @@ class _Installed:
 def _install(monkeypatch: pytest.MonkeyPatch, text: str | None) -> None:
     """Make the package look installed with `text` as its direct_url.json."""
 
-    def installed(name: str) -> _Installed:
+    def installed(_name: str) -> _Installed:
         return _Installed(text)
 
     monkeypatch.setattr("oo_ratchet.doctor.probes.distribution", installed)

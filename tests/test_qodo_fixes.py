@@ -12,7 +12,14 @@ import pytest
 
 from oo_ratchet.core.adapters.formats import AuditFormat
 from oo_ratchet.core.adapters.gitrepo import GitRepo
-from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
+from oo_ratchet.core.adapters.statefiles import (
+    OO_AUDIT,
+    OO_BASELINE,
+    SUPPRESSION_AUDIT,
+    SUPPRESSION_BASELINE,
+    SUPPRESSION_RELAX,
+)
+from oo_ratchet.core.adapters.tallyrepo import TallyRepo
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.coupling.cli import main as coupling_main
@@ -169,19 +176,12 @@ def test_suppression_rescan_of_dot_target_keys_like_the_live_scan(
     monkeypatch.chdir(git_sandbox.root)
     git_sandbox.write("pkg/a.py", "x = 1  # noqa\n")
     base = git_sandbox.commit("base")
-    from oo_ratchet.core.adapters.gitrepo import GitRepo as CoreGit
-    from oo_ratchet.core.adapters.statefiles import (
-        SUPPRESSION_AUDIT,
-        SUPPRESSION_BASELINE,
-        SUPPRESSION_RELAX,
-    )
-    from oo_ratchet.core.adapters.tallyrepo import TallyRepo
 
     def scan(target: Source, project: Path) -> Tally:
         report = Scanner(target, project).report
         return Tally(report.by_category, report.by_file)
 
-    git = CoreGit(Path(), SUPPRESSION_BASELINE, SUPPRESSION_AUDIT)
+    git = GitRepo(Path(), SUPPRESSION_BASELINE, SUPPRESSION_AUDIT)
     history = TallyRepo(git, Path(), Path(), scan, SUPPRESSION_RELAX)
     rescanned = history.tally_at(base)
     assert rescanned is not None

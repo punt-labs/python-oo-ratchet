@@ -18,6 +18,7 @@ from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
 from .formats import AuditFormat, BaselineFormat
+from .gitprocess import run_bytes, run_text
 
 if TYPE_CHECKING:
     from .statefiles import StateFile
@@ -236,11 +237,10 @@ class GitRepo:
         if not paths:
             return
         try:
-            archive = subprocess.run(
+            archive = run_bytes(
                 ["git", "archive", ref, "--", *paths],
-                capture_output=True,
-                timeout=TIMEOUT,
                 cwd=root,
+                timeout=TIMEOUT,
                 env=_c_locale(),
             )
         except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
@@ -277,14 +277,7 @@ class GitRepo:
         ref), so they must stay untranslated whatever the user's locale.
         """
         try:
-            return subprocess.run(
-                args,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-                cwd=cwd,
-                env=_c_locale(),
-            )
+            return run_text(args, cwd=cwd, timeout=timeout, env=_c_locale())
         except FileNotFoundError as exc:
             msg = f"git did not run ({' '.join(args[:3])}): {exc}"
             raise IncompleteScanError(msg) from exc

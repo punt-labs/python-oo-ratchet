@@ -8,6 +8,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from importlib import resources
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -234,8 +235,6 @@ def test_log_show_signature_does_not_leak_into_the_commit_list(
 
 
 def test_the_guide_tells_the_agent_to_record_start_before_round_one() -> None:
-    from importlib import resources
-
     text = resources.files("oo_ratchet.goal").joinpath("improve.md").read_text()
     before_rounds = text.split("EACH ROUND")[0]
     assert "git rev-parse HEAD" in before_rounds

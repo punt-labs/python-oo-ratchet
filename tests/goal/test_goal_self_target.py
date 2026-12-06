@@ -46,6 +46,7 @@ def _show(cwd: Path, *extra: str) -> subprocess.CompletedProcess[str]:
 
 @pytest.fixture
 def measured(private_home: Path) -> dict[str, dict[str, object]]:
+    assert private_home.is_dir()
     result = _show(ROOT, "--json")
     assert result.returncode == 0, result.stderr
     return {t["check"]: t for t in json.loads(result.stdout)["targets"]}

@@ -35,7 +35,7 @@ def symbols(rows: list[dict[str, object]], rule: str) -> set[str]:
 )
 @pytest.mark.parametrize("mixed", [False, True])
 def test_lcom4_callable_property_is_a_field(
-    tmp_path: Path, decorator: str, mixed: bool
+    tmp_path: Path, decorator: str, *, mixed: bool
 ) -> None:
     source = (
         f"class C:\n @{decorator}\n def handler(self): return self._cb\n"
@@ -86,7 +86,7 @@ def test_tag_switch_consecutive_literal_runs(
 
 
 @pytest.mark.parametrize("mixed", [False, True])
-def test_lcom4_shared_callable_field(tmp_path: Path, mixed: bool) -> None:
+def test_lcom4_shared_callable_field(tmp_path: Path, *, mixed: bool) -> None:
     body = (
         "class C:\n def a(self): return self._cb()\n"
         + (

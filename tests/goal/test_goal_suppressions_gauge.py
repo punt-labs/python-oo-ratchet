@@ -265,7 +265,7 @@ class TestProjectRoot:
 
 class TestMalformedIgnores:
     def test_non_list_per_file_ignore_exits_2_as_bad_input(
-        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
+        self, goal: GoalRunner
     ) -> None:
         bad = '[tool.ruff.lint.per-file-ignores]\n"tests/*" = "S101"\n'
         goal.target(bad + _suppressions(0), layers=False)

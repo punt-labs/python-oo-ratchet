@@ -83,22 +83,22 @@ class TestSuppressionReportTally:
         assert report.tally.by_file == report.by_file
 
     def test_rebase_is_the_tallys(self) -> None:
-        fs = FileSuppressions("/tmp/xyz/pkg/a.py", "x = 1  # noqa\n")
+        fs = FileSuppressions("/work/xyz/pkg/a.py", "x = 1  # noqa\n")
         report = SuppressionReport.from_files([fs], 0)
-        moved = report.rebased("/tmp/xyz/", "")
-        assert moved.tally == report.tally.rebased(Tally.Reroot("/tmp/xyz/", ""))
+        moved = report.rebased("/work/xyz/", "")
+        assert moved.tally == report.tally.rebased(Tally.Reroot("/work/xyz/", ""))
         assert moved.by_file == {"pkg/a.py": {"noqa": 1}}
 
     def test_merges_on_key_collision_instead_of_overwriting(self) -> None:
         # A source file's real path can collide with a literal (non-glob)
         # per-file-ignores pattern in pyproject.toml -- e.g. a materialized
-        # "/tmp/xyz/pkg/a.py" rebases onto "pkg/a.py", which is ALSO the key
+        # "/work/xyz/pkg/a.py" rebases onto "pkg/a.py", which is ALSO the key
         # a per-file-ignores breakdown already uses verbatim. Both entries
         # must survive the rebase merged, not one silently clobbering
         # the other.
-        fs = FileSuppressions("/tmp/xyz/pkg/a.py", "x = 1  # noqa\ny = 2  # noqa\n")
+        fs = FileSuppressions("/work/xyz/pkg/a.py", "x = 1  # noqa\ny = 2  # noqa\n")
         report = SuppressionReport.from_files([fs], 3, {"pkg/a.py": 3})
-        rebased = report.rebased("/tmp/xyz/pkg", "pkg")
+        rebased = report.rebased("/work/xyz/pkg", "pkg")
         assert rebased.by_file == {"pkg/a.py": {"noqa": 2, "per_file_ignores": 3}}
 
 
@@ -617,7 +617,7 @@ class TestSuppressionFailClosed:
             JsonTallyStore(gfx.root / ".punt-labs/oo-ratchet/suppression-baseline.json")
 
     def test_corrupt_baseline_is_controlled_nonzero_via_cli(
-        self, gfx: GitFixture, monkeypatch: pytest.MonkeyPatch
+        self, gfx: GitFixture
     ) -> None:
         gfx.write_source("x = 1  # noqa\n")
         gfx.write_baseline_text("{ not valid json")
@@ -655,7 +655,7 @@ class TestSuppressionFailClosed:
             JsonTallyStore(path)
 
     def test_non_utf8_source_is_controlled_nonzero_via_cli(
-        self, gfx: GitFixture, monkeypatch: pytest.MonkeyPatch
+        self, gfx: GitFixture
     ) -> None:
         # A non-UTF8 .py file is an incomplete scan, which the dispatcher turns
         # into exit 2 -- not a traceback, not a plain FAIL, not a silent skip.
@@ -674,7 +674,7 @@ class TestSuppressionFailClosed:
             Scanner(gfx.root / "pkg", gfx.root)
 
     def test_unreadable_file_is_controlled_nonzero_via_cli(
-        self, gfx: GitFixture, monkeypatch: pytest.MonkeyPatch
+        self, gfx: GitFixture
     ) -> None:
         gfx.write_source("x = 1\n")
         (gfx.root / "pkg" / "isdir.py").mkdir()
@@ -719,7 +719,7 @@ class TestPyproject:
             PerFileIgnoresCounter(gfx.root / "pyproject.toml")
 
     def test_invalid_pyproject_is_controlled_nonzero_via_cli(
-        self, gfx: GitFixture, monkeypatch: pytest.MonkeyPatch
+        self, gfx: GitFixture
     ) -> None:
         # An existing-but-invalid pyproject.toml would undercount per_file_ignores;
         # the CLI turns it into a controlled non-zero, not a silent zero.
@@ -727,9 +727,7 @@ class TestPyproject:
         (gfx.root / "pyproject.toml").write_text("this is [ not valid toml")
         assert main(["pkg", "--json"]) == 1
 
-    def test_absent_pyproject_passes_via_cli(
-        self, gfx: GitFixture, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_absent_pyproject_passes_via_cli(self, gfx: GitFixture) -> None:
         gfx.write_source("x = 1\n")
         assert main(["pkg", "--json"]) == 0
 

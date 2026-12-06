@@ -41,6 +41,10 @@ class CouplingView(GateCli):
             "refusing to write coupling baseline under GITHUB_ACTIONS "
             "without --allow-ci-write"
         ),
+        "outside-row": (
+            "baseline holds rows for files outside the repository; drop them "
+            "with --update --base-ref REF: {0}"
+        ),
         "blank-justification": "--relax requires a non-empty --justify",
         "parse-error": "recorded file(s) fail to parse; nothing written",
         "blank-reason": (

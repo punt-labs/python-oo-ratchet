@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `oo --check` and `coupling --check` fail on a baseline row keyed outside the
+  repository, which they used to pass without judging. `--update --base-ref REF`
+  drops such rows. No baseline of vox, quarry, lux or z-spec holds one.
+- A path to an inside file typed in a different letter case is still refused,
+  and the message now says why.
+
 ## [0.9.5] - 2026-12-06
 
 ### Changed

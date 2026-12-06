@@ -45,6 +45,62 @@ def _dry(*words: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _git(cwd: Path, *words: str, env: dict[str, str]) -> str:
+    who = ("-c", "user.name=t", "-c", "user.email=t@example.invalid")
+    done = subprocess.run(
+        ["git", *who, "-c", "commit.gpgsign=false", *words],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=True,
+        env=env,
+    )
+    return done.stdout.strip()
+
+
+def test_release_clone_clones_into_an_empty_directory_inside_another_repository(
+    tmp_path: Path,
+) -> None:
+    """An empty folder at CLONE must not make the target pull the repository above."""
+    url = subprocess.run(
+        ["git", "config", "--get", "remote.origin.url"],
+        cwd=_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    source, parent = tmp_path / "source", tmp_path / "parent"
+    env = {k: v for k, v in os.environ.items() if k not in _inherited()}
+    env |= {
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": f"url.{source}.insteadOf",
+        "GIT_CONFIG_VALUE_0": url,
+    }
+    for repo, name in ((source, "released"), (parent, "unrelated")):
+        repo.mkdir()
+        _git(repo, "init", "-q", "-b", "main", env=env)
+        (repo / name).write_text(name, encoding="utf-8")
+        _git(repo, "add", ".", env=env)
+        _git(repo, "commit", "-qm", name, env=env)
+    _git(parent, "remote", "add", "origin", str(parent), env=env)
+    clone = parent / "clone"
+    clone.mkdir()
+
+    words = ["release-clone", "VERSION=9.9.9", f"CLONE={clone}", "SIBLINGS="]
+    done = subprocess.run(
+        ["make", "-C", str(_ROOT), *words],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
+    )
+
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert (clone / "released").is_file()
+    assert (clone / ".git").is_dir()
+
+
 def test_check_branch_runs_every_gate_against_the_merge_base() -> None:
     run = _dry("check-branch", f"BASE={_BASE}")
     assert run.returncode == 0, run.stderr

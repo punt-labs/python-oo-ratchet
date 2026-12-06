@@ -463,7 +463,8 @@ table, `--threshold`, `--json`, `--log`, `--suggest`) write nothing and accept
 any path.
 
 A baseline that holds a row for an outside file (an absolute or `../` key,
-written by an earlier version) is repaired by `--update --base-ref REF` or
+written by an earlier version) fails `oo --check` and `coupling --check` with
+exit 1, naming the rows. It is repaired by `--update --base-ref REF` or
 `--rebaseline --reason TEXT` on a source inside the repository: either drops
 the row. A row keyed by an in-repository symbolic link leading outside is
 dropped the same way once the link is removed. The audit log keeps its

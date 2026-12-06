@@ -288,6 +288,25 @@ class TestRepair:
         assert ran.code == 0, ran
         assert "stranger" not in baseline.read_text()
 
+    @pytest.mark.parametrize("key", ["{absolute}", "../elsewhere/pkg/stranger.py"])
+    @pytest.mark.parametrize("gate", _METRIC)
+    def test_check_fails_on_an_outside_row_until_it_is_dropped(
+        self, space: Workspace, gate: str, key: str
+    ) -> None:
+        space.seed()
+        baseline = space.repo.root / _STATE / f"{gate}-baseline.json"
+        named = key.format(absolute=space.stranger)
+        row = f'{{\n  "{named}": {{}},'
+        baseline.write_text(baseline.read_text().replace("{", row, 1))
+        space.repo.commit("polluted")
+        check = (gate, "src/pkg", "--check", "--base-ref", "HEAD")
+        ran = space.run(*check)
+        assert ran.code == 1, ran
+        assert named in ran.out, ran
+        assert "--update --base-ref" in ran.out, ran
+        assert space.run(gate, "src/pkg", "--update", "--base-ref", "HEAD").code == 0
+        assert space.run(*check).code == 0
+
     @pytest.mark.parametrize("gate", _METRIC)
     def test_removing_a_recorded_link_drops_its_row(
         self, space: Workspace, gate: str
@@ -300,6 +319,19 @@ class TestRepair:
         ran = space.run(gate, "src/pkg", "--update", "--base-ref", "HEAD")
         assert ran.code == 0, ran
         assert "linked" not in baseline.read_text()
+
+
+class TestLetterCase:
+    """A path to an inside file typed in another case is refused, saying why."""
+
+    @pytest.mark.parametrize("gate", _METRIC)
+    def test_the_refusal_names_the_spelling(self, space: Workspace, gate: str) -> None:
+        typed = space.repo.root.parent / "a" / "src" / "pkg"
+        if not typed.exists():
+            pytest.skip("the file system tells letter cases apart")
+        ran = space.run(gate, str(typed), "--update")
+        assert ran.code == 2, ran
+        assert "spelled differently" in ran.err, ran
 
 
 _LAYOUTS = ("repository", "submodule", "worktree")

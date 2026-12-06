@@ -52,6 +52,10 @@ class OoCli:
         ),
         "regression": "regression detected",
         "no-improvement": "no metric improved on any touched file",
+        "outside-row": (
+            "baseline holds rows for files outside the repository; drop them "
+            "with --update --base-ref REF"
+        ),
     }
     UPDATE: ClassVar[dict[str, str]] = {
         "base-stale": (

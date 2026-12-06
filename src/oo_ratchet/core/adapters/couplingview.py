@@ -41,6 +41,10 @@ class CouplingView(GateCli):
             "refusing to write coupling baseline under GITHUB_ACTIONS "
             "without --allow-ci-write"
         ),
+        "outside-row": (
+            "baseline holds rows for files outside the repository; drop them "
+            "with --update --base-ref REF"
+        ),
         "blank-justification": "--relax requires a non-empty --justify",
         "parse-error": "recorded file(s) fail to parse; nothing written",
         "blank-reason": (
@@ -162,7 +166,11 @@ class CouplingView(GateCli):
     @classmethod
     def _plain(cls, verdict: Verdict) -> list[str]:
         if not verdict.passed:
-            return [cls._fail(f, update=False) for f in verdict.failures]
+            return [
+                line
+                for f in verdict.failures
+                for line in cls.refusal(f, cls._fail(f, update=False))
+            ]
         return [cls.BOOTSTRAPS.get(verdict.note, verdict.note)]
 
     @classmethod

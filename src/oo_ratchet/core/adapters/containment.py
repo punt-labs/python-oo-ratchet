@@ -10,12 +10,27 @@ from typing import Self
 from oo_ratchet.core.domain.errors import BoundaryError, IncompleteScanError
 from oo_ratchet.source_set import Source, SourceSelection
 
+from .exactpath import ExactPath
 from .gitrepo import GitRepo
 from .presence import Presence, PresenceError
 
 
 class OutsideRepositoryError(BoundaryError):
     """A source or a named file leads out of the repository the gate guards."""
+
+
+def _require_spelled(wrong: list[str]) -> None:
+    """Raise for sources inside the repository not spelled as they are on disk.
+
+    A file system that ignores letter case opens one, but its keys would match
+    nothing git reports, so nothing in it would be judged.
+    """
+    if wrong:
+        msg = (
+            f"spelled differently from the directory on disk: {', '.join(wrong)} "
+            "(nothing written); type the path as it is on disk"
+        )
+        raise BoundaryError(msg)
 
 
 class Containment:
@@ -51,6 +66,8 @@ class Containment:
             return
         try:
             bound._refuse(src, named)
+            portions = SourceSelection(src).roots
+            _require_spelled([str(p) for p in portions if bound._misspelled(p)])
         except PresenceError as exc:
             raise IncompleteScanError(str(exc)) from exc
 
@@ -74,16 +91,41 @@ class Containment:
         found = dict(self._outside(src, named))
         if not found:
             return
-        nested = any(self._nested(p) for judged in found.values() for p in judged)
-        note = (
-            "; a nested repository, submodule or linked worktree is a "
-            "repository of its own"
-        )
+        judged = tuple(p for paths in found.values() for p in paths)
+        notes = ""
+        if any(map(self._nested, judged)):
+            notes += (
+                "; a nested repository, submodule or linked worktree is a "
+                "repository of its own"
+            )
+        if any(map(self._respelled, judged)):
+            notes += (
+                "; the repository directory is spelled differently there, so "
+                "type the path as it is on disk"
+            )
         msg = (
             f"outside the repository at {self._root}: {', '.join(found)} "
-            f"(nothing written{note if nested else ''})"
+            f"(nothing written{notes})"
         )
         raise OutsideRepositoryError(msg)
+
+    def _misspelled(self, path: Path) -> bool:
+        """Return whether ``path`` is in the repository under names not on disk."""
+        resolved, root = path.resolve(), self._root.resolve()
+        if not (Presence(resolved).exists() and resolved.is_relative_to(root)):
+            return False
+        return not ExactPath.present(root, resolved.relative_to(root).as_posix())
+
+    def _respelled(self, path: Path) -> bool:
+        """Return whether ``path`` is in the repository under another spelling.
+
+        A file system that ignores letter case opens it, but its key would not
+        match git's, so it stays refused.
+        """
+        resolved, root = path.resolve(), self._root.resolve()
+        if resolved.is_relative_to(root) or not Presence(resolved).exists():
+            return False
+        return any(d.samefile(root) for d in (resolved, *resolved.parents))
 
     def _outside(
         self, src: Source, named: Iterable[str]

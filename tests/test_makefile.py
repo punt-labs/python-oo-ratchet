@@ -45,6 +45,90 @@ def _dry(*words: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _git(cwd: Path, *words: str, env: dict[str, str]) -> str:
+    who = ("-c", "user.name=t", "-c", "user.email=t@example.invalid")
+    done = subprocess.run(
+        ["git", *who, "-c", "commit.gpgsign=false", *words],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=True,
+        env=env,
+    )
+    return done.stdout.strip()
+
+
+def _released(tmp_path: Path) -> tuple[Path, dict[str, str]]:
+    """Return a repository standing in for origin, and the environment naming it."""
+    url = subprocess.run(
+        ["git", "config", "--get", "remote.origin.url"],
+        cwd=_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    source = tmp_path / "source"
+    env = {k: v for k, v in os.environ.items() if k not in _inherited()}
+    env |= {
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": f"url.{source}.insteadOf",
+        "GIT_CONFIG_VALUE_0": url,
+    }
+    _repository(source, "released", env=env)
+    return source, env
+
+
+def _repository(path: Path, name: str, *, env: dict[str, str]) -> None:
+    path.mkdir()
+    _git(path, "init", "-q", "-b", "main", env=env)
+    (path / name).write_text(name, encoding="utf-8")
+    _git(path, "add", ".", env=env)
+    _git(path, "commit", "-qm", name, env=env)
+
+
+def _release_clone(clone: Path, env: dict[str, str]) -> None:
+    words = ["release-clone", "VERSION=9.9.9", f"CLONE={clone}", "SIBLINGS="]
+    done = subprocess.run(
+        ["make", "-C", str(_ROOT), *words],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_release_clone_clones_into_an_empty_directory_inside_another_repository(
+    tmp_path: Path,
+) -> None:
+    """An empty folder at CLONE must not make the target pull the repository above."""
+    _, env = _released(tmp_path)
+    parent = tmp_path / "parent"
+    _repository(parent, "unrelated", env=env)
+    _git(parent, "remote", "add", "origin", str(parent), env=env)
+    clone = parent / "clone"
+    clone.mkdir()
+
+    _release_clone(clone, env)
+
+    assert (clone / "released").is_file()
+    assert (clone / ".git").is_dir()
+
+
+def test_release_clone_reuses_a_checkout_whose_git_entry_is_a_file(
+    tmp_path: Path,
+) -> None:
+    source, env = _released(tmp_path)
+    clone, store = tmp_path / "clone", tmp_path / "store"
+    split = f"--separate-git-dir={store}"
+    _git(tmp_path, "clone", "-q", split, str(source), str(clone), env=env)
+
+    _release_clone(clone, env)
+
+    assert (clone / ".git").is_file()
+
+
 def test_check_branch_runs_every_gate_against_the_merge_base() -> None:
     run = _dry("check-branch", f"BASE={_BASE}")
     assert run.returncode == 0, run.stderr

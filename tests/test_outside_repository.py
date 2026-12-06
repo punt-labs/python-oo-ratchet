@@ -288,6 +288,25 @@ class TestRepair:
         assert ran.code == 0, ran
         assert "stranger" not in baseline.read_text()
 
+    @pytest.mark.parametrize("key", ["{absolute}", "../elsewhere/pkg/stranger.py"])
+    @pytest.mark.parametrize("gate", _METRIC)
+    def test_check_fails_on_an_outside_row_until_it_is_dropped(
+        self, space: Workspace, gate: str, key: str
+    ) -> None:
+        space.seed()
+        baseline = space.repo.root / _STATE / f"{gate}-baseline.json"
+        named = key.format(absolute=space.stranger)
+        row = f'{{\n  "{named}": {{}},'
+        baseline.write_text(baseline.read_text().replace("{", row, 1))
+        space.repo.commit("polluted")
+        check = (gate, "src/pkg", "--check", "--base-ref", "HEAD")
+        ran = space.run(*check)
+        assert ran.code == 1, ran
+        assert named in ran.out, ran
+        assert "--update --base-ref" in ran.out, ran
+        assert space.run(gate, "src/pkg", "--update", "--base-ref", "HEAD").code == 0
+        assert space.run(*check).code == 0
+
     @pytest.mark.parametrize("gate", _METRIC)
     def test_removing_a_recorded_link_drops_its_row(
         self, space: Workspace, gate: str
@@ -300,6 +319,73 @@ class TestRepair:
         ran = space.run(gate, "src/pkg", "--update", "--base-ref", "HEAD")
         assert ran.code == 0, ran
         assert "linked" not in baseline.read_text()
+
+
+class TestLetterCase:
+    """A path to an inside file typed in another case is refused, saying why."""
+
+    @pytest.mark.parametrize("gate", _METRIC)
+    def test_the_refusal_names_the_spelling(self, space: Workspace, gate: str) -> None:
+        typed = space.repo.root.parent / "a" / "src" / "pkg"
+        if not typed.exists():
+            pytest.skip("the file system tells letter cases apart")
+        ran = space.run(gate, str(typed), "--update")
+        assert ran.code == 2, ran
+        assert "spelled differently" in ran.err, ran
+
+    @pytest.mark.parametrize(
+        "action", [("--check", "--base-ref", "HEAD"), ("--update",)]
+    )
+    @pytest.mark.parametrize("gate", _METRIC)
+    def test_a_respelled_directory_below_the_root_is_refused(
+        self, space: Workspace, gate: str, action: tuple[str, ...]
+    ) -> None:
+        """Its keys would match nothing git reports, so nothing would be judged."""
+        if not (space.repo.root / "src" / "PKG").exists():
+            pytest.skip("the file system tells letter cases apart")
+        space.seed()
+        before = space.state()
+        ran = space.run(gate, "src/PKG", *action)
+        assert ran.code == 2, ran
+        assert "spelled differently" in ran.err, ran
+        assert space.state() == before
+
+    @pytest.mark.parametrize("typed", ["src/Alias", "src/alias"])
+    @pytest.mark.parametrize("gate", _METRIC)
+    def test_a_link_is_keyed_by_the_directory_it_leads_to(
+        self, space: Workspace, gate: str, typed: str
+    ) -> None:
+        """A link is followed before keys are made, so its own case cannot hide."""
+        (space.repo.root / "src" / "Alias").symlink_to("pkg")
+        if not (space.repo.root / typed).exists():
+            pytest.skip("the file system tells letter cases apart")
+        space.repo.write("src/pkg/own.py", _MODULE + "\n\nimport os\n\nx = os.sep\n")
+        space.seed()
+        space.repo.write("src/pkg/own.py", _MODULE)  # an improvement to record
+        ran = space.run(gate, typed, "--update", "--base-ref", "HEAD")
+        assert ran.code == 0, ran
+        baseline = space.repo.root / _STATE / f"{gate}-baseline.json"
+        assert "src/pkg/own.py" in baseline.read_text(), ran
+        assert "alias" not in baseline.read_text().lower()
+        ran = space.run(gate, typed, "--check", "--base-ref", "HEAD")
+        assert ran.code == 0, ran
+        assert "src/pkg/own.py" in ran.out, ran
+
+    def test_the_note_without_a_case_insensitive_file_system(
+        self, space: Workspace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Stand in for such a file system, so that CI exercises the note too."""
+        typed = space.repo.root.parent / "a" / "src" / "pkg"
+        typed.mkdir(parents=True, exist_ok=True)
+        (typed / "__init__.py").write_text(_INIT)
+
+        def same(one: Path, other: Path) -> bool:
+            return str(one).casefold() == str(other).casefold()
+
+        monkeypatch.setattr(Path, "samefile", same)
+        ran = space.run("oo", str(typed), "--update")
+        assert ran.code == 2, ran
+        assert "spelled differently" in ran.err, ran
 
 
 _LAYOUTS = ("repository", "submodule", "worktree")

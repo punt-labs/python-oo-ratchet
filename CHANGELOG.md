@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `oo --check` and `coupling --check` fail on a baseline row keyed outside the
+  repository, which they used to pass without judging. `--update --base-ref REF`
+  drops such rows. No baseline of vox, quarry, lux or z-spec holds one.
+- On a file system that ignores letter case, a source directory typed in other
+  letters than on disk (`src/PKG` for `src/pkg`) passed `--check` with nothing
+  judged, and `--update` recorded rows no check reads. Every ratchet action now
+  refuses it with exit 2. When the repository directory itself is respelled,
+  the refusal now says why.
+
 ## [0.9.5] - 2026-12-06
 
 ### Changed

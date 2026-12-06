@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
+from pathlib import PurePosixPath
+
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Measurement, Rows
 from oo_ratchet.core.domain.verdicts import Failure, Review, Verdict
 
 from .bases import Bases
 from .operation import Operation
+
+
+def _outside(rows: Rows) -> list[str]:
+    """Return the keys of the rows that name files outside the repository.
+
+    No change ever touches such a file, so its row would pass unjudged.
+    """
+    keys = ((key, PurePosixPath(key)) for key in rows)
+    return sorted(k for k, p in keys if p.is_absolute() or ".." in p.parts)
 
 
 class Check(Operation):
@@ -31,6 +42,9 @@ class Check(Operation):
         before any verdict, a first adoption included.
         """
         self._source.measure().complete()
+        outside = _outside(self._store.rows())
+        if outside:
+            return Verdict.refused(Failure("outside-row", tuple(outside)))
         bases = Bases(self._history, self._store)
         base = self._history.resolve(base_ref)
         if base is None:

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Self
 
 from oo_ratchet.core.domain.errors import StateError
+from oo_ratchet.core.domain.parsed import is_table
 
 from .presence import Presence
 
@@ -31,10 +32,10 @@ class PyprojectConfig:
         """
         node: object = self._data
         for key in keys:
-            if not isinstance(node, dict) or key not in node:
+            if not is_table(node) or key not in node:
                 return {}
             node = node[key]
-        if not isinstance(node, dict):
+        if not is_table(node):
             raise StateError(f"[{'.'.join(keys)}] in {self._path} is not a table")
         return node
 

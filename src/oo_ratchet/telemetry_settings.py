@@ -25,6 +25,7 @@ from punt_observe.telemetry import TelemetryConfig
 
 from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
 from oo_ratchet.core.adapters.presence import Presence
+from oo_ratchet.core.domain.parsed import is_table
 
 __all__ = ["TelemetrySettings"]
 
@@ -52,8 +53,8 @@ def _flag(table: dict[str, object]) -> bool:
 
 
 def _section(tool: object) -> dict[str, object] | None:
-    table = tool.get("oo-ratchet", {}) if isinstance(tool, dict) else {}
-    return table if isinstance(table, dict) else None
+    table: object = tool.get("oo-ratchet", {}) if is_table(tool) else {}
+    return table if is_table(table) else None
 
 
 def _read(file: Path) -> dict[str, object] | None:

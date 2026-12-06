@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Self, TypedDict
 
 from oo_ratchet.core.domain.causes import Cause
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.modelerror import ModelError
+from oo_ratchet.core.domain.parsed import as_strings, is_list, is_table
 
 from .planreply import read_json
 from .survey import MOST_STEPS
@@ -74,29 +75,32 @@ def _context(path: str) -> Gap:
     return Gap("context", "read-first", path, "", 2, detail)
 
 
-def _steps(data: Any) -> list[dict[str, Any]]:
-    if not isinstance(data, dict) or set(data) != {"steps"}:
+class _Step(TypedDict):
+    causes: list[str]
+    why: str
+    read: list[str]
+
+
+def _steps(data: object) -> list[_Step]:
+    if not is_table(data) or set(data) != {"steps"}:
         raise ModelError("bad_reply")
-    steps = data["steps"]
-    if not isinstance(steps, list) or not 1 <= len(steps) <= MOST_STEPS:
+    raw = data["steps"]
+    if not is_list(raw) or not 1 <= len(raw) <= MOST_STEPS:
         raise ModelError("bad_reply")
-    if not all(_valid(step) for step in steps):
+    return [_step(item) for item in raw]
+
+
+def _step(raw: object) -> _Step:
+    """Return ``raw`` as a step, or raise when its keys or types are not a step's."""
+    if not is_table(raw) or set(raw) != {"causes", "why", "read"}:
         raise ModelError("bad_reply")
-    return steps
+    why, causes, read = raw["why"], _strings(raw["causes"], 1), _strings(raw["read"], 0)
+    if not isinstance(why, str) or causes is None or read is None:
+        raise ModelError("bad_reply")
+    return {"causes": causes, "why": why, "read": read}
 
 
-def _valid(step: object) -> bool:
-    """Return whether ``step`` has exactly the keys and types a step must have."""
-    return (
-        isinstance(step, dict)
-        and set(step) == {"causes", "why", "read"}
-        and isinstance(step["why"], str)
-        and _strings(step["causes"], 1)
-        and _strings(step["read"], 0)
-    )
-
-
-def _ids(steps: list[dict[str, Any]], offered: Mapping[str, Cause]) -> list[str]:
+def _ids(steps: list[_Step], offered: Mapping[str, Cause]) -> list[str]:
     """Return the cause ids the steps name, first seen first; refuse an unoffered id."""
     ids: list[str] = []
     for step in steps:
@@ -108,9 +112,7 @@ def _ids(steps: list[dict[str, Any]], offered: Mapping[str, Cause]) -> list[str]
     return ids
 
 
-def _strings(value: object, least: int) -> bool:
-    return (
-        isinstance(value, list)
-        and len(value) >= least
-        and all(isinstance(v, str) for v in value)
-    )
+def _strings(value: object, least: int) -> list[str] | None:
+    """Return ``value`` as a list of at least ``least`` strings, else None."""
+    strings = as_strings(value)
+    return strings if strings is not None and len(strings) >= least else None

@@ -12,7 +12,7 @@ from oo_ratchet.core.domain.errors import GitError
 from .gitrepo import GitRepo
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
 _CHECKOUT_TIMEOUT = 300
 
@@ -47,7 +47,7 @@ class ShadowTree:
         return self._git.changes_since(base).renames
 
     @contextmanager
-    def checkout(self, base: str) -> Iterator[Path]:
+    def checkout(self, base: str) -> Generator[Path]:
         """Yield the detached base tree without touching the caller's checkout."""
         root = self._git.root
         if root is None:

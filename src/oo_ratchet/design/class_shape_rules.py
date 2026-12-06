@@ -26,7 +26,7 @@ class ClassShapeRules:
 
     def findings(self) -> list[Finding]:
         """Return class-keyed D7 and D8 findings."""
-        findings = []
+        findings: list[Finding] = []
         for owner in self._inventory.declarations():
             if owner.kind != "class":
                 continue

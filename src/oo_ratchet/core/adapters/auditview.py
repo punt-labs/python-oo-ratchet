@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Self
 
 from oo_ratchet.core.domain.errors import StateError
+from oo_ratchet.core.domain.parsed import is_table
 
 from .presence import Presence
 
@@ -48,7 +49,7 @@ class AuditView:
         except json.JSONDecodeError as exc:
             msg = f"corrupt {self._label} audit log {self._path}: {exc}"
             raise StateError(msg) from exc
-        if not isinstance(entry, dict):
+        if not is_table(entry):
             msg = (
                 f"corrupt {self._label} audit log {self._path}: entry is not an object"
             )

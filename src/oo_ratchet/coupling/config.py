@@ -28,6 +28,7 @@ from typing import Self
 
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.presence import Presence
+from oo_ratchet.core.domain.parsed import is_table
 
 from .thresholds import COUPLING_METRICS
 
@@ -44,7 +45,9 @@ class CouplingConfigError(Exception):
 class CouplingConfig:
     """Validated coupling settings for one repository."""
 
-    caps: dict[str, dict[str, float]] = field(default_factory=dict)
+    caps: dict[str, dict[str, float]] = field(
+        default_factory=dict[str, dict[str, float]]
+    )
     stateless_values: str = "dataclass"
     unreadable: bool = False
 
@@ -106,11 +109,11 @@ class CouplingConfig:
     def _from_document(cls, data: dict[str, object], origin: str) -> Self:
         table: object = data
         for key in ("tool", "oo-ratchet", "coupling"):
-            if not isinstance(table, dict):
+            if not is_table(table):
                 msg = f"{origin}: [tool.oo-ratchet.coupling] path is not a table"
                 raise CouplingConfigError(msg)
             table = table.get(key, {})
-        if not isinstance(table, dict):
+        if not is_table(table):
             msg = "[tool.oo-ratchet.coupling] must be a table"
             raise CouplingConfigError(msg)
         return cls.from_table(table)
@@ -130,12 +133,12 @@ class CouplingConfig:
 
     @staticmethod
     def _parse_caps(raw: object) -> dict[str, dict[str, float]]:
-        if not isinstance(raw, dict):
+        if not is_table(raw):
             msg = "[tool.oo-ratchet.coupling.caps] must be a table"
             raise CouplingConfigError(msg)
         caps: dict[str, dict[str, float]] = {}
         for path, metrics in raw.items():
-            if not isinstance(metrics, dict) or not metrics:
+            if not is_table(metrics) or not metrics:
                 msg = f"caps for {path!r} must be a non-empty table of metric caps"
                 raise CouplingConfigError(msg)
             caps[CouplingConfig._normalize(path)] = {

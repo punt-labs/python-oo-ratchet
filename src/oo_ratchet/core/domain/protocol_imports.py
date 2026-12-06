@@ -7,8 +7,7 @@ from collections import Counter
 from typing import ClassVar, Self
 
 from .modules import Module
-from .project_types import ProjectTypes
-from .receiver_bindings import ReceiverBindings
+from .scopes import bound_names, module_nodes
 
 
 class ProtocolImports:
@@ -32,8 +31,8 @@ class ProtocolImports:
         name twice, both times to the marker, and is accepted; a binding that is
         not such an import makes the name ambiguous.
         """
-        nodes = ProjectTypes._module_nodes(self._module.tree)
-        counts = Counter(name for n in nodes for name in ReceiverBindings._names(n))
+        nodes = module_nodes(self._module.tree)
+        counts = Counter(name for n in nodes for name in bound_names(n))
         sources: dict[tuple[str, str], list[str]] = {}
         for n in nodes:
             for bound, ref, source in self._imports(n):

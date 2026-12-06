@@ -19,8 +19,8 @@ class BlessBase:
     the file at the base, or of the path it was renamed from.
     """
 
-    rows: Rows = field(default_factory=dict)
-    renames: dict[str, str] = field(default_factory=dict)
+    rows: Rows = field(default_factory=lambda: Rows())
+    renames: dict[str, str] = field(default_factory=lambda: dict[str, str]())
 
     def row(self, path: str) -> dict[str, float] | None:
         """Return the base row of ``path``, following a rename."""

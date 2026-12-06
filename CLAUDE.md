@@ -67,7 +67,7 @@ uv sync
 make check            # lint type test check-oo check-coupling check-suppressions
                       # check-layers check-design check-goal
 make lint             # ruff check + ruff format --check (src tests evals)
-make type             # mypy --strict on src+tests, pyright on tests+evals,
+make type             # mypy --strict on src+tests, pyright on src+tests+evals,
                       # plus a separate mypy run per evals/design/*/{bad,good}
 make test             # full suite: pytest -m "" (includes real-git `slow` tests)
 uv run pytest tests/oo/test_oo_cli.py::TestOptionsParse -m ""  # one class

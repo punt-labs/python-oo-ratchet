@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Self
 
-from .prompts import _data
+from .promptdata import data_line
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -36,7 +36,7 @@ UNTRUSTED = (
 def _check_lines(standings: Standings) -> list[str]:
     return [
         "- "
-        + _data(
+        + data_line(
             {
                 "check": s.check,
                 "gaps": str(s.distance.count),
@@ -54,7 +54,7 @@ def _cause_line(cause: Cause, rings: Mapping[str, str]) -> str:
     facts["modules"] = ", ".join(
         f"{m} ({rings[m]})" if m in rings else m for m in modules
     )
-    return "- " + _data(facts)
+    return "- " + data_line(facts)
 
 
 class SurveyPrompt:

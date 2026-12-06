@@ -82,7 +82,7 @@ class TallyRecord:
 
     kind: str
     total: int = 0
-    by_category: Mapping[str, int] = field(default_factory=dict)
+    by_category: Mapping[str, int] = field(default_factory=dict[str, int])
     file: str | None = None
     before: int | None = None
     after: int | None = None

@@ -5,10 +5,11 @@ from __future__ import annotations
 import ast
 from typing import Self
 
+from oo_ratchet.core.domain.astnames import Method, is_setter
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.project_types import ProjectTypes
 from oo_ratchet.core.domain.protocol_imports import ProtocolImports
-from oo_ratchet.core.domain.shape import ClassShape, Method
+from oo_ratchet.core.domain.shape import ClassShape
 from oo_ratchet.core.domain.type_reference import type_name
 
 
@@ -45,7 +46,7 @@ class MiddleMan:
             for n in node.body
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
             and n.name in names
-            and not ClassShape._is_setter(n)
+            and not is_setter(n)
         ]
 
     def _protocol(self) -> bool:

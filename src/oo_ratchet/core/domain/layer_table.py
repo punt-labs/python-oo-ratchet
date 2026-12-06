@@ -8,6 +8,7 @@ from typing import Self
 
 from .declared_layers import DeclaredLayers
 from .layer_config import LayerConfig, LayerConfigError
+from .parsed import is_table
 
 
 class LayerTable:
@@ -47,18 +48,17 @@ class LayerTable:
             table = self._step(table, key)
             if table is None:
                 return None
-        if not isinstance(table, dict):
+        if not is_table(table):
             raise LayerConfigError(f"{self._label}: layers must be a table")
         return self.build(table)
 
     def _step(self, table: object, key: str) -> object | None:
-        if not isinstance(table, dict):
+        if not is_table(table):
             raise LayerConfigError(
                 f"{self._label}: layer configuration must be a table"
             )
         if key in table:
-            found: object = table[key]
-            return found
+            return table[key]
         if self._strict:
             raise LayerConfigError(f"{self._label}: missing [tool.oo-ratchet.layers]")
         return None

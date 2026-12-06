@@ -99,7 +99,7 @@ lint: ## ruff check + format check
 
 type: $(EVAL_TYPE_TARGETS) ## mypy (strict) + pyright, including isolated eval packages
 	uv run mypy src tests
-	uv run pyright tests evals
+	uv run pyright src tests evals
 
 $(EVAL_TYPE_TARGETS): type-%:
 	uv run mypy $*/loans $(dir $*)behavior.py

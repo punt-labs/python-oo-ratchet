@@ -65,7 +65,7 @@ class EdgeCheck(EdgeOperation):
         if not store.exists():
             return self._refused("tree-no-baseline")
         at_base = history.edges_at(base)
-        scoped = frozenset() if at_base is None else at_base.scoped(scan.package)
+        scoped = frozenset[Edge]() if at_base is None else at_base.scoped(scan.package)
         adopting = not scoped and not history.has_package(base, scan.package)
         return self._review(
             scan,
@@ -89,7 +89,7 @@ class EdgeCheck(EdgeOperation):
             scan, recorded, base_edges, allow_config_change=allow_config_change
         )
         rows, notes = self._ports.tighten(scan, base, wanted)
-        accepted = rows | (scan.io_edges if allow_config_change else frozenset())
+        accepted = rows | (scan.io_edges if allow_config_change else frozenset[Edge]())
         under_base, widened, relabelled = (
             self._against(scan, base, base_edges, accepted) if compare else ((), (), ())
         )
@@ -190,7 +190,7 @@ class EdgeUpdate(EdgeOperation):
         base = self._ports.history.resolve(None) if config_change else None
         wanted = self._added(scan, known, config_change=config_change)
         rows, notes = self._ports.tighten(scan, base, wanted)
-        permitted = rows | (scan.io_edges if config_change else frozenset())
+        permitted = rows | (scan.io_edges if config_change else frozenset[Edge]())
         refusal = self._refusal(scan, permitted, notes)
         if refusal is not None:
             return refusal

@@ -6,6 +6,7 @@ import json
 from typing import ClassVar
 
 from oo_ratchet.core.domain.errors import StateError
+from oo_ratchet.core.domain.parsed import is_list, is_table
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
@@ -24,18 +25,23 @@ class BaselineFormat:
             loaded = json.loads(text)
         except json.JSONDecodeError as exc:
             raise StateError(f"unreadable baseline {origin}: {exc}") from exc
-        if not isinstance(loaded, dict):
+        if not is_table(loaded):
             raise StateError(f"non-dict baseline {origin}")
-        if not all(isinstance(v, dict) for v in loaded.values()):
-            raise StateError(f"non-dict entry in baseline {origin}")
-        if not all(
-            isinstance(m, (int, float)) and not isinstance(m, bool)
-            for row in loaded.values()
-            for m in row.values()
-        ):
-            raise StateError(f"non-numeric metric in baseline {origin}")
-        rows: Rows = loaded
+        rows: Rows = {}
+        for path, row in loaded.items():
+            if not is_table(row):
+                raise StateError(f"non-dict entry in baseline {origin}")
+            rows[path] = cls._metrics(row, origin)
         return rows
+
+    @staticmethod
+    def _metrics(row: dict[str, object], origin: str) -> dict[str, float]:
+        metrics: dict[str, float] = {}
+        for name, value in row.items():
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise StateError(f"non-numeric metric in baseline {origin}")
+            metrics[name] = value
+        return metrics
 
     @staticmethod
     def encode(rows: Rows) -> str:
@@ -68,32 +74,71 @@ class AuditFormat:
             raw = json.loads(line)
         except json.JSONDecodeError as exc:
             raise StateError(f"malformed audit entry {line[:80]!r}: {exc}") from exc
-        if not isinstance(raw, dict):
+        if not is_table(raw):
             raise StateError(f"malformed audit entry {line[:80]!r}: not an object")
-        verdict, deltas = raw.get("verdict"), raw.get("deltas")
+        try:
+            return cls._record(raw)
+        except StateError as exc:
+            raise StateError(f"malformed audit entry {line[:80]!r}: {exc}") from exc
+
+    @classmethod
+    def _record(cls, raw: dict[str, object]) -> AuditRecord:
+        verdict = raw.get("verdict")
         return AuditRecord(
             verdict=verdict if isinstance(verdict, str) else "",
-            deltas=cls._deltas(deltas),
-            files_scored=raw.get("files_scored", 0),
-            files_improved=raw.get("files_improved", 0),
-            files_regressed=raw.get("files_regressed", 0),
-            removed=tuple(raw.get("removed") or ()),
-            reason=raw.get("reason"),
-            source=raw.get("source"),
-            commit=raw.get("commit"),
-            ts=raw.get("ts"),
+            deltas=cls._deltas(raw.get("deltas")),
+            files_scored=cls._count(raw, "files_scored"),
+            files_improved=cls._count(raw, "files_improved"),
+            files_regressed=cls._count(raw, "files_regressed"),
+            removed=cls._removed(raw.get("removed")),
+            reason=cls._text(raw, "reason"),
+            source=cls._text(raw, "source"),
+            commit=cls._text(raw, "commit"),
+            ts=cls._text(raw, "ts"),
             extra={k: v for k, v in raw.items() if k not in cls.KNOWN},
         )
 
     @staticmethod
-    def _deltas(raw: object) -> dict[str, dict[str, list[float]]]:
+    def _text(entry: dict[str, object], key: str) -> str | None:
+        value = entry.get(key)
+        if value is None or isinstance(value, str):
+            return value
+        raise StateError(f"{key!r} must be a string or null")
+
+    @staticmethod
+    def _count(entry: dict[str, object], key: str) -> int:
+        value = entry.get(key, 0)
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+        raise StateError(f"{key!r} must be a whole number")
+
+    @staticmethod
+    def _removed(raw: object) -> tuple[str, ...]:
+        if raw is None:
+            return ()
+        if is_list(raw) and all(isinstance(item, str) for item in raw):
+            return tuple(str(item) for item in raw)
+        raise StateError("'removed' must be a list of paths")
+
+    @staticmethod
+    def _numbers(raw: object) -> list[float]:
+        if not is_list(raw):
+            return []
+        return [i for i in raw if isinstance(i, (int, float))]
+
+    @classmethod
+    def _deltas(cls, raw: object) -> dict[str, dict[str, list[float]]]:
         """Keep the well-formed ``{path: {metric: ...}}`` part of a hand-edited log.
 
         A malformed entry waives nothing: it is dropped, never read as a waiver.
         """
-        if not isinstance(raw, dict):
+        if not is_table(raw):
             return {}
-        return {p: m for p, m in raw.items() if isinstance(m, dict)}
+        deltas: dict[str, dict[str, list[float]]] = {}
+        for path, metrics in raw.items():
+            if is_table(metrics):
+                deltas[path] = {m: cls._numbers(v) for m, v in metrics.items()}
+        return deltas
 
     @classmethod
     def encode(cls, record: AuditRecord, ts: str) -> str:

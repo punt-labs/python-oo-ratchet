@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any, Self
 
+from .parsed import as_strings, is_table
 from .planlimits import DEFAULT_PROTECTED, PlanLimits
 
 WHERE = "[tool.oo-ratchet.goal.llm]"
@@ -79,10 +80,11 @@ def _count(name: str, raw: object) -> int:
 
 def _globs(name: str, raw: object, defaults: tuple[str, ...]) -> tuple[str, ...]:
     """Return ``defaults`` plus the configured globs: a setting only adds."""
-    if not isinstance(raw, list) or not all(isinstance(g, str) for g in raw):
+    globs = as_strings(raw)
+    if globs is None:
         msg = f"{WHERE}: {name} must be a list of strings, not {raw!r}"
         raise LlmConfigError(msg)
-    return defaults + tuple(g for g in raw if g not in defaults)
+    return defaults + tuple(g for g in globs if g not in defaults)
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +124,7 @@ class LlmSpec:
     @classmethod
     def from_table(cls, table: object) -> Self:
         """Validate a parsed ``[tool.oo-ratchet.goal.llm]`` table."""
-        if not isinstance(table, dict):
+        if not is_table(table):
             msg = f"{WHERE} must be a table, not {table!r}"
             raise LlmConfigError(msg)
         unknown = set(table) - set(_READERS)

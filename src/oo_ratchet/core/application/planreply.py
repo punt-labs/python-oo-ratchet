@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
-from typing import Any
 
 from oo_ratchet.core.domain.modelerror import ModelError
+from oo_ratchet.core.domain.parsed import is_list, is_table
 from oo_ratchet.core.domain.plans import Plan, PlanStep
 
 
@@ -14,7 +13,7 @@ def _refuse_constant(name: str) -> None:
     raise ValueError(name)
 
 
-def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
     """Return the object, refusing a repeated key (the decoder keeps the last)."""
     found = dict(pairs)
     if len(found) != len(pairs):
@@ -22,7 +21,7 @@ def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return found
 
 
-def read_json(reply: str, max_bytes: int) -> Any:
+def read_json(reply: str, max_bytes: int) -> object:
     """Return the JSON value in ``reply``; raise ModelError when it is not.
 
     Fail-closed: a reply over ``max_bytes`` is ``reply_too_large``; JSON
@@ -48,20 +47,23 @@ def read_plan(reply: str, max_bytes: int) -> Plan:
     return _plan(read_json(reply, max_bytes))
 
 
-def _step(raw: Any) -> PlanStep:
-    keys = ("file", "change", "why")
-    if (
-        not isinstance(raw, Mapping)
-        or set(raw) != set(keys)
-        or not all(isinstance(raw[k], str) for k in keys)
-    ):
+def _text(value: object) -> str:
+    """Return ``value`` when it is a string; any other type is ``bad_reply``."""
+    if not isinstance(value, str):
         raise ModelError("bad_reply")
-    return PlanStep(raw["file"], raw["change"], raw["why"])
+    return value
 
 
-def _plan(data: Any) -> Plan:
-    if not isinstance(data, dict) or set(data) != {"steps", "summary"}:
+def _step(raw: object) -> PlanStep:
+    if not is_table(raw) or set(raw) != {"file", "change", "why"}:
         raise ModelError("bad_reply")
-    if not isinstance(data["summary"], str) or not isinstance(data["steps"], list):
+    return PlanStep(_text(raw["file"]), _text(raw["change"]), _text(raw["why"]))
+
+
+def _plan(data: object) -> Plan:
+    if not is_table(data) or set(data) != {"steps", "summary"}:
         raise ModelError("bad_reply")
-    return Plan(tuple(_step(s) for s in data["steps"]), data["summary"])
+    steps = data["steps"]
+    if not is_list(steps):
+        raise ModelError("bad_reply")
+    return Plan(tuple(_step(s) for s in steps), _text(data["summary"]))

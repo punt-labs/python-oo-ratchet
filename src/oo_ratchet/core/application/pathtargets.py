@@ -19,7 +19,9 @@ class PathTargets:
     """
 
     files: tuple[tuple[str, tuple[Metric, ...]], ...] = ()
-    exact: Mapping[str, tuple[Metric, ...]] = field(default_factory=dict)
+    exact: Mapping[str, tuple[Metric, ...]] = field(
+        default_factory=lambda: dict[str, tuple[Metric, ...]]()
+    )
 
     def metrics_for(self, path: str, base: tuple[Metric, ...]) -> tuple[Metric, ...]:
         """Return ``base`` with the replacements that apply to ``path``."""

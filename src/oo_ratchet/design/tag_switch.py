@@ -65,7 +65,7 @@ class TagSwitch:
 
     @classmethod
     def _chain(cls, node: ast.If) -> bool:
-        arms = []
+        arms: list[set[str]] = []
         current: ast.If | None = node
         while current is not None:
             arms.append(cls._comparison(current.test))
@@ -90,7 +90,7 @@ class TagSwitch:
 
     @staticmethod
     def _reference(node: ast.expr) -> str:
-        parts = []
+        parts: list[str] = []
         while isinstance(node, ast.Attribute):
             parts.append(node.attr)
             node = node.value

@@ -7,6 +7,7 @@ from typing import ClassVar, Self
 
 from .findings import Rules
 from .mode import Mode, ModeError
+from .parsed import as_strings, is_table
 
 
 class GoalConfigError(Exception):
@@ -33,7 +34,7 @@ class Target:
     def from_table(cls, name: str, table: object, default: Mode) -> Self:
         """Validate the ``[tool.oo-ratchet.goal.<name>]`` table."""
         where = f"[tool.oo-ratchet.goal.{name}]"
-        if not isinstance(table, dict):
+        if not is_table(table):
             msg = f"{where} must be a table"
             raise GoalConfigError(msg)
         unknown = set(table) - {"mode", "allow"}
@@ -76,7 +77,7 @@ class DesignTargets:
     def resolve(self) -> tuple[Target | None, Target | None]:
         """Return the validated ``design`` and ``design-advisory`` targets."""
         design = self._target("design", self._mode, self.GATE)
-        listed = design.rules if design is not None else frozenset()
+        listed: frozenset[str] = design.rules if design is not None else frozenset()
         advisory = self._target("design-advisory", Mode.ADVISE, self.ADVISORY - listed)
         if advisory is not None and advisory.mode is Mode.ENFORCE:
             msg = (
@@ -97,7 +98,7 @@ class DesignTargets:
             return None
         table = self._tables[name]
         where = f"[tool.oo-ratchet.goal.{name}]"
-        if not isinstance(table, dict):
+        if not is_table(table):
             msg = f"{where} must be a table"
             raise GoalConfigError(msg)
         rest = {k: v for k, v in table.items() if k != "rules"}
@@ -107,19 +108,20 @@ class DesignTargets:
 
     def _rules(self, where: str, raw: object) -> frozenset[str]:
         self._require_nonempty(where, raw)
-        if not isinstance(raw, list) or not all(isinstance(r, str) for r in raw):
+        names = as_strings(raw)
+        if names is None:
             msg = f"{where}: rules must be a list of rule names, not {raw!r}"
             raise GoalConfigError(msg)
         known = {str(r) for r in Rules}
-        unknown = sorted(set(raw) - known)
+        unknown = sorted(set(names) - known)
         if unknown:
             msg = f"{where}: unknown rules {unknown}; known rules are {sorted(known)}"
             raise GoalConfigError(msg)
-        covered = sorted(set(raw) & self._taken)
+        covered = sorted(set(names) & self._taken)
         if covered:
             msg = f"{where}: rules {covered} are counted by the layers target"
             raise GoalConfigError(msg)
-        return frozenset(raw)
+        return frozenset(names)
 
     @staticmethod
     def _require_nonempty(where: str, raw: object) -> None:

@@ -25,7 +25,7 @@ class ClumpRules:
         """Attach sorted shared names to each of their eligible owners."""
         entries = ClumpOwners(self._inventory).entries()
         indices: dict[tuple[str, str], int] = {}
-        families = []
+        families: list[int] = []
         for _, _, key in entries:
             if key not in indices:
                 indices[key] = len(indices)

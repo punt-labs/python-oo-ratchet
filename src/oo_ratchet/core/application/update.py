@@ -62,7 +62,7 @@ class UpdatePlan:
 
     current: Rows
     touched: frozenset[str]
-    renames: dict[str, str] = field(default_factory=dict)
+    renames: dict[str, str] = field(default_factory=lambda: dict[str, str]())
     base_rows: Rows | None = None
 
     @classmethod
@@ -135,9 +135,9 @@ class Tally:
     """What one update run has done so far: rows, refusals, deltas, removals."""
 
     rows: Rows
-    refused: list[str] = field(default_factory=list)
-    deltas: Deltas = field(default_factory=dict)
-    removed: list[str] = field(default_factory=list)
+    refused: list[str] = field(default_factory=lambda: list[str]())
+    deltas: Deltas = field(default_factory=lambda: Deltas())
+    removed: list[str] = field(default_factory=lambda: list[str]())
 
     def settle(
         self,

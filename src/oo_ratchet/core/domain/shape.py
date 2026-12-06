@@ -5,10 +5,9 @@ from __future__ import annotations
 import ast
 from typing import ClassVar, Self
 
+from .astnames import Method, is_property, is_setter, name_of
 from .state import StateProbe
 from .wrapper import ValueWrapper
-
-type Method = ast.FunctionDef | ast.AsyncFunctionDef
 
 
 class ClassShape:
@@ -42,7 +41,7 @@ class ClassShape:
         self = super().__new__(cls)
         self._node = node
         self._bases = tuple(
-            name for name in map(cls._name, node.bases) if name is not None
+            name for name in map(name_of, node.bases) if name is not None
         )
         self._methods = tuple(
             item
@@ -64,7 +63,7 @@ class ClassShape:
     @property
     def is_exempt(self) -> bool:
         """Return whether the class is a value/type shape the rules skip."""
-        decorators = {self._name(d) for d in self._node.decorator_list}
+        decorators = {name_of(d) for d in self._node.decorator_list}
         return bool(
             decorators & self._VALUE_DECORATORS
             or any(b in self._VALUE_BASES for b in self._bases)
@@ -81,7 +80,7 @@ class ClassShape:
     def is_abstract(self) -> bool:
         """Return whether the class declares an interface."""
         return any(b in self._ABSTRACT_BASES for b in self._bases) or any(
-            self._name(d) == "abstractmethod"
+            name_of(d) == "abstractmethod"
             for m in self._methods
             for d in m.decorator_list
         )
@@ -100,17 +99,13 @@ class ClassShape:
         """Return the names of every method the class body defines."""
         return [m.name for m in self._methods]
 
-    @staticmethod
-    def _slot_names(node: ast.ClassDef) -> set[str]:
-        return ValueWrapper._slot_names(node) or set()
-
     def public_methods(self) -> list[str]:
         """Return public method names (``__call__`` counts; properties do not)."""
         return [
             m.name
             for m in self._methods
             if (not m.name.startswith("_") or m.name == "__call__")
-            and not self._is_property(m)
+            and not is_property(m)
         ]
 
     def namespace_methods(self) -> list[str]:
@@ -125,30 +120,14 @@ class ClassShape:
             m.name
             for m in self._methods
             if not m.name.startswith("_")
-            and (self._is_property(m) or m.name.startswith("get_"))
+            and (is_property(m) or m.name.startswith("get_"))
             and self._only_returns_field(m)
         ]
 
     def public_members(self) -> int:
         """Return how many public methods and properties the class exposes."""
         return sum(
-            1
-            for m in self._methods
-            if not m.name.startswith("_") and not self._is_setter(m)
-        )
-
-    @classmethod
-    def _is_property(cls, method: Method) -> bool:
-        return any(
-            cls._name(d) in {"property", "cached_property"}
-            for d in method.decorator_list
-        )
-
-    @staticmethod
-    def _is_setter(method: Method) -> bool:
-        return any(
-            isinstance(d, ast.Attribute) and d.attr in {"setter", "deleter"}
-            for d in method.decorator_list
+            1 for m in self._methods if not m.name.startswith("_") and not is_setter(m)
         )
 
     @staticmethod
@@ -166,15 +145,3 @@ class ClassShape:
             and isinstance(value.value, ast.Name)
             and value.value.id == "self"
         )
-
-    @staticmethod
-    def _name(node: ast.expr) -> str | None:
-        if isinstance(node, ast.Call):
-            node = node.func
-        if isinstance(node, ast.Subscript):
-            node = node.value
-        if isinstance(node, ast.Name):
-            return node.id
-        if isinstance(node, ast.Attribute):
-            return node.attr
-        return None

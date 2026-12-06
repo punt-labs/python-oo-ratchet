@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import ClassVar, Self
 
 from .layer_config import LayerConfig, LayerConfigError
+from .parsed import is_table
 
 
 class DeclaredLayers(LayerConfig):
@@ -70,7 +71,7 @@ class DeclaredLayers(LayerConfig):
         imports: dict[str, frozenset[str]] = {}
         owner: dict[str, str] = {}
         for name, spec in table.items():
-            if not isinstance(spec, dict) or set(spec) - {"prefixes", "imports"}:
+            if not is_table(spec) or set(spec) - {"prefixes", "imports"}:
                 raise LayerConfigError(
                     f"layer {name!r} must be a table of prefixes and imports"
                 )

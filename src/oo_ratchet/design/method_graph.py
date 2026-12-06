@@ -6,10 +6,14 @@ import ast
 from itertools import combinations
 from typing import Self
 
+from oo_ratchet.core.domain.astnames import (
+    Method,
+    is_property,
+    is_setter,
+    is_static_or_class,
+)
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.function_shape import FunctionShape
-from oo_ratchet.core.domain.shape import ClassShape, Method
-from oo_ratchet.coupling.metrics import ModuleCouplingMetrics
 
 type _Footprint = tuple[str, set[str], set[str]]
 
@@ -44,7 +48,7 @@ class MethodGraph:
             Declaration(owner.module, n, f"{owner.symbol}.{n.name}", "method")
             for n in cls._members(owner)
             if n.name not in {"__init__", "__new__", "__post_init__"}
-            and not ModuleCouplingMetrics._is_static_or_class(n)
+            and not is_static_or_class(n)
         ]
 
     @classmethod
@@ -61,7 +65,7 @@ class MethodGraph:
 
     @staticmethod
     def _is_accessor(node: Method) -> bool:
-        return ClassShape._is_property(node) or ClassShape._is_setter(node)
+        return is_property(node) or is_setter(node)
 
     @classmethod
     def _footprint(cls, owner: Declaration, methods: set[str]) -> _Footprint:

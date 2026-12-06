@@ -5,9 +5,9 @@ from __future__ import annotations
 import ast
 from typing import Self
 
+from oo_ratchet.core.domain.astnames import name_of
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.function_shape import FunctionShape
-from oo_ratchet.core.domain.shape import ClassShape
 
 from .data_fields import DataFields
 from .data_inventory import DataInventory
@@ -29,7 +29,7 @@ class ClumpOwners:
         """Return concrete declarations, their name sets and independent families."""
         declarations = self._inventory.declarations()
         classes = {d.key: d for d in declarations if d.kind == "class"}
-        entries = []
+        entries: list[tuple[Declaration, frozenset[str], tuple[str, str]]] = []
         for owner in declarations:
             parent = self._parent(owner, classes)
             if owner.eligible and not self._excluded(owner, parent):
@@ -56,12 +56,12 @@ class ClumpOwners:
     def _excluded(owner: Declaration, parent: Declaration | None) -> bool:
         if isinstance(owner.node, ast.ClassDef):
             return False
-        if any(ClassShape._name(d) == "overload" for d in owner.node.decorator_list):
+        if any(name_of(d) == "overload" for d in owner.node.decorator_list):
             return True
         return (
             parent is not None
             and isinstance(parent.node, ast.ClassDef)
-            and any(ClassShape._name(b) == "Protocol" for b in parent.node.bases)
+            and any(name_of(b) == "Protocol" for b in parent.node.bases)
         )
 
     @staticmethod

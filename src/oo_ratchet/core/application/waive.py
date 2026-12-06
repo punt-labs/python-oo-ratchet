@@ -21,11 +21,11 @@ Deltas = dict[str, dict[str, list[float]]]
 class Bless:
     """What a scoped bless granted: waived loosenings, gains, file classes."""
 
-    waived: Deltas = field(default_factory=dict)
-    gains: Deltas = field(default_factory=dict)
-    neutral: Deltas = field(default_factory=dict)
-    regressed: set[str] = field(default_factory=set)
-    improved: set[str] = field(default_factory=set)
+    waived: Deltas = field(default_factory=lambda: Deltas())
+    gains: Deltas = field(default_factory=lambda: Deltas())
+    neutral: Deltas = field(default_factory=lambda: Deltas())
+    regressed: set[str] = field(default_factory=lambda: set[str]())
+    improved: set[str] = field(default_factory=lambda: set[str]())
 
     def record(
         self,

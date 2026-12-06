@@ -56,7 +56,7 @@ class SourceArchive[T]:
 
     @staticmethod
     def _output(git: ArchiveRepo, args: list[str], failure: str) -> str:
-        output = git._git(args)
+        output = git.run(args)
         if output is None:
             raise OSError(failure)
         return output

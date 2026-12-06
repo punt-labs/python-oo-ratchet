@@ -5,10 +5,16 @@ from __future__ import annotations
 import ast
 from typing import Self, cast
 
+from oo_ratchet.core.domain.astnames import (
+    is_classvar,
+    is_property,
+    is_setter,
+    name_of,
+    slot_names,
+)
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.function_shape import FunctionShape
 from oo_ratchet.core.domain.interface_class import InterfaceClass
-from oo_ratchet.core.domain.shape import ClassShape
 from oo_ratchet.core.domain.state import StateProbe
 
 
@@ -28,7 +34,7 @@ class DataFields:
         """Return concrete field names, excluding ClassVar and Final constants."""
         return frozenset(
             self._annotations()
-            | ClassShape._slot_names(self._node)
+            | (slot_names(self._node) or set())
             | self._attrs_fields()
             | self._instance_fields()
         )
@@ -39,7 +45,7 @@ class DataFields:
             for n in self._node.body
             if isinstance(n, ast.AnnAssign)
             and isinstance(n.target, ast.Name)
-            and not StateProbe._is_classvar(n.annotation)
+            and not is_classvar(n.annotation)
         }
 
     def _instance_fields(self) -> set[str]:
@@ -79,16 +85,16 @@ class DataFields:
         return (
             isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
             and (not node.name.startswith("_") or node.name == "__call__")
-            and not ClassShape._is_property(node)
-            and not ClassShape._is_setter(node)
+            and not is_property(node)
+            and not is_setter(node)
         )
 
     def _data_declaration(self) -> bool:
         marked = any(
-            ClassShape._name(d) in {"dataclass", "define", "frozen", "attrs", "s"}
+            name_of(d) in {"dataclass", "define", "frozen", "attrs", "s"}
             for d in self._node.decorator_list
         )
-        named = any(ClassShape._name(b) == "NamedTuple" for b in self._node.bases)
+        named = any(name_of(b) == "NamedTuple" for b in self._node.bases)
         return bool(marked or named or StateProbe.declares_slots(self._node))
 
     def _attrs_fields(self) -> set[str]:
@@ -97,7 +103,7 @@ class DataFields:
             for n in self._node.body
             if isinstance(n, ast.Assign)
             and isinstance(n.value, ast.Call)
-            and ClassShape._name(n.value.func) in {"field", "ib", "attrib"}
+            and name_of(n.value.func) in {"field", "ib", "attrib"}
             for target in n.targets
             if isinstance(target, ast.Name)
         }

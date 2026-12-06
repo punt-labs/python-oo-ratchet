@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Self
 
 from oo_ratchet.core.adapters.presence import Presence
+from oo_ratchet.core.domain.parsed import is_list, is_table
 
 
 class PyprojectError(Exception):
@@ -64,17 +65,17 @@ class PerFileIgnoresCounter:
         # EXISTS with the wrong shape (not a table, or a non-list code list) is
         # corrupt data that would undercount -> fail closed.
         tool = data.get("tool")
-        ruff = tool.get("ruff") if isinstance(tool, dict) else None
-        lint = ruff.get("lint") if isinstance(ruff, dict) else None
-        if not isinstance(lint, dict) or "per-file-ignores" not in lint:
+        ruff = tool.get("ruff") if is_table(tool) else None
+        lint = ruff.get("lint") if is_table(ruff) else None
+        if not is_table(lint) or "per-file-ignores" not in lint:
             return  # section genuinely absent -> legitimately 0
         ignores = lint["per-file-ignores"]
-        if not isinstance(ignores, dict):
+        if not is_table(ignores):
             msg = f"[tool.ruff.lint.per-file-ignores] in {path} is not a table"
             raise PyprojectError(msg)
         for pattern, codes in ignores.items():
-            if not isinstance(codes, list):
+            if not is_list(codes):
                 msg = f"per-file-ignores[{pattern!r}] in {path} is not a list"
                 raise PyprojectError(msg)
-            self._breakdown[str(pattern)] = len(codes)
+            self._breakdown[pattern] = len(codes)
             self._total += len(codes)

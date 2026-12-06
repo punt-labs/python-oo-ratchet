@@ -80,7 +80,7 @@ class SummaryView:
 
     @staticmethod
     def _counts(after: Round) -> list[str]:
-        out = []
+        out: list[str] = []
         for s in after.standings.each:
             tiers = ", ".join(
                 f"tier {t}: {n}" for t, n in s.distance.tier_totals().items()

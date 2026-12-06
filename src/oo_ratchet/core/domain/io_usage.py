@@ -51,7 +51,7 @@ class IoUsage:
 
     def __new__(cls, tree: ast.Module) -> Self:
         self = super().__new__(cls)
-        reflective = {"*"} if cls._reflects(tree) else set()
+        reflective: set[str] = {"*"} if cls._reflects(tree) else set()
         self._leaked = cls._leaks(tree) | reflective
         self._dunder = cls._dunder_names(tree)
         return self

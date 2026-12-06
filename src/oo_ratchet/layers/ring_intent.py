@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import ClassVar, Self
 
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
+from oo_ratchet.core.domain.parsed import as_strings
 
 from .suggest_values import Intent, ModuleFacts
 
@@ -38,11 +39,10 @@ class NameConvention:
             if key not in NameConvention.DEFAULTS:
                 allowed = list(NameConvention.DEFAULTS)
                 raise LayerConfigError(f"{where} unknown key {key!r}; use {allowed}")
-            if not isinstance(value, list) or not all(
-                isinstance(v, str) and v for v in value
-            ):
+            names = as_strings(value)
+            if names is None or not all(names):
                 raise LayerConfigError(f"{where} {key} must be a list of package names")
-            found[key] = tuple(value)
+            found[key] = tuple(names)
         return found
 
     @staticmethod

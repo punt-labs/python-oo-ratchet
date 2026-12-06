@@ -7,7 +7,7 @@ import os
 import stat
 import sys
 import tempfile
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Self
@@ -63,7 +63,7 @@ class AtomicFile:
         return Presence(self._path).exists()
 
     @contextmanager
-    def locked(self) -> Iterator[None]:
+    def locked(self) -> Generator[None]:
         """Hold an exclusive lock on the file's directory for the ``with`` block.
 
         The directory is locked, not the file: a write replaces the file's

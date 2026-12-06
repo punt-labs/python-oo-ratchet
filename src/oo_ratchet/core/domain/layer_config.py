@@ -5,6 +5,8 @@ from __future__ import annotations
 from fnmatch import fnmatchcase
 from typing import ClassVar, Self
 
+from .parsed import as_strings
+
 
 class LayerConfigError(ValueError):
     """A layer configuration could not be read or validated."""
@@ -56,8 +58,7 @@ class LayerConfig:
 
     @staticmethod
     def _globs(value: object) -> list[str]:
-        if not isinstance(value, list) or any(
-            not isinstance(item, str) or not item for item in value
-        ):
-            raise LayerConfigError("each layer must be a list of nonempty module globs")
-        return value
+        globs = as_strings(value)
+        if globs is not None and all(globs):
+            return globs
+        raise LayerConfigError("each layer must be a list of nonempty module globs")

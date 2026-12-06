@@ -8,6 +8,7 @@ from collections import defaultdict
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.layer_edges import Edge
+from oo_ratchet.core.domain.parsed import as_strings, is_table
 
 
 class EdgeFormat:
@@ -21,20 +22,25 @@ class EdgeFormat:
         except json.JSONDecodeError as exc:
             msg = f"unreadable layers baseline {label}: {exc}"
             raise StateError(msg) from exc
-        if not EdgeFormat._is_module_map(loaded):
+        modules = EdgeFormat._module_map(loaded)
+        if modules is None:
             msg = f"layers baseline {label} must map a module to a list of modules"
             raise StateError(msg)
-        edges = (Edge(s, t) for s, targets in loaded.items() for t in targets)
+        edges = (Edge(s, t) for s, targets in modules.items() for t in targets)
         return EdgeBook(frozenset(edges))
 
     @staticmethod
-    def _is_module_map(loaded: object) -> bool:
-        if not isinstance(loaded, dict):
-            return False
-        return all(
-            isinstance(targets, list) and all(isinstance(t, str) for t in targets)
-            for targets in loaded.values()
-        )
+    def _module_map(loaded: object) -> dict[str, list[str]] | None:
+        """Return ``loaded`` as ``{module: [module, ...]}``, or None when it is not."""
+        if not is_table(loaded):
+            return None
+        modules: dict[str, list[str]] = {}
+        for source, targets in loaded.items():
+            names = as_strings(targets)
+            if names is None:
+                return None
+            modules[source] = names
+        return modules
 
     @staticmethod
     def encode(book: EdgeBook) -> str:

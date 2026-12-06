@@ -30,12 +30,11 @@ if TYPE_CHECKING:
 Report = tuple[list[str], int]
 
 
-class TallyGate:
-    """Run a total-count gate's operations in a repository.
+class _TallySession:
+    """The repository a tally gate runs in: its history, state and ports.
 
-    Each operation returns the report lines and the exit code. ``scan`` is the
-    gate's scanner: it counts a source selection, in the work tree or at a
-    commit.
+    The history, root and state are read when the session is built; the ports
+    are opened on first use and kept.
     """
 
     _files: GateFiles
@@ -45,6 +44,61 @@ class TallyGate:
     _root: Path
     _state: TallyState
     _ports: TallyPorts | None
+
+    def __new__(
+        cls, files: GateFiles, target: Source, scan: Callable[[Source, Path], Tally]
+    ) -> Self:
+        """Open the repository at the working directory for ``files``.
+
+        Raises:
+            StateError: a state directory is a link, a state file exists in both
+                places, or a legacy file cannot be moved.
+            IncompleteScanError: git refuses the repository at the working
+                directory.
+        """
+        self = super().__new__(cls)
+        self._files = files
+        self._target = target
+        self._scan = scan
+        self._git = TallyState.history(Path.cwd(), files)
+        self._root = self._git.project_root()
+        self._state = TallyState(self._root, files)
+        self._ports = None
+        return self
+
+    @property
+    def root(self) -> Path:
+        """Return the repository root, the working directory outside a repo."""
+        return self._root
+
+    @property
+    def target(self) -> Source:
+        """Return the source selection the gate counts."""
+        return self._target
+
+    def ports(self) -> TallyPorts:
+        """Return the gate's ports, reading the recorded state on first use."""
+        if self._ports is None:
+            files, root = self._files, self._root
+            history = TallyRepo(self._git, self._target, root, self._scan, files.ledger)
+            self._ports = TallyPorts(
+                history,
+                self._state.baseline(),
+                self._state.ledger(),
+                self._state.audit(),
+            )
+        return self._ports
+
+
+class TallyGate:
+    """Run a total-count gate's operations in a repository.
+
+    Each operation returns the report lines and the exit code. ``scan`` is the
+    gate's scanner: it counts a source selection, in the work tree or at a
+    commit.
+    """
+
+    _session: _TallySession
     _views: TallyCli
 
     def __new__(
@@ -61,13 +115,7 @@ class TallyGate:
                 directory.
         """
         self = super().__new__(cls)
-        self._files = files
-        self._target = target
-        self._scan = scan
-        self._git = TallyState.history(Path.cwd(), files)
-        self._root = self._git.project_root()
-        self._state = TallyState(self._root, files)
-        self._ports = None
+        self._session = _TallySession(files, target, scan)
         self._views = TallyCli(files.ledger.relative)
         return self
 
@@ -81,11 +129,11 @@ class TallyGate:
     @property
     def root(self) -> Path:
         """Return the repository root, the working directory outside a repo."""
-        return self._root
+        return self._session.root
 
     def prepare(self) -> None:
         """Read the recorded state; a corrupt baseline or ledger fails here."""
-        self._open()
+        self._session.ports()
 
     def check(
         self,
@@ -143,7 +191,7 @@ class TallyGate:
         relax = TallyRelax(self._open())
         verdict = relax.run(
             tally,
-            target=str(self._target),
+            target=str(self._session.target),
             base_ref=base_ref,
             file=file,
             justify=justify,
@@ -151,16 +199,7 @@ class TallyGate:
         return self._report(verdict)
 
     def _open(self) -> TallyPorts:
-        if self._ports is None:
-            files, root = self._files, self._root
-            history = TallyRepo(self._git, self._target, root, self._scan, files.ledger)
-            self._ports = TallyPorts(
-                history,
-                self._state.baseline(),
-                self._state.ledger(),
-                self._state.audit(),
-            )
-        return self._ports
+        return self._session.ports()
 
     def _blocked(self, *, allow_ci_write: bool) -> Report | None:
         refusal = GateCli.write_blocked(allow_ci_write=allow_ci_write)

@@ -220,8 +220,8 @@
     "efferent_coupling": 6.0,
     "public_names": 3.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.614,
-    "avg_lcom": 0.614
+    "max_lcom": 0.426,
+    "avg_lcom": 0.426
   },
   "src/oo_ratchet/core/adapters/goalconfig.py": {
     "efferent_coupling": 2.0,

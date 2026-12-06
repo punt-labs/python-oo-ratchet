@@ -56,14 +56,7 @@ class PathTypes:
 
     def is_class(self, node: ast.expr) -> bool:
         """Return whether ``node`` is the ``Path`` class itself."""
-        if isinstance(node, ast.Name):
-            return node.id in self._classes
-        return (
-            isinstance(node, ast.Attribute)
-            and node.attr == "Path"
-            and isinstance(node.value, ast.Name)
-            and node.value.id in self._modules
-        )
+        return _is_class(node, self._classes, self._modules)
 
     def is_path(self, node: ast.expr) -> bool:
         """Return whether ``node`` is evidenced to be a ``Path`` object."""
@@ -90,7 +83,7 @@ class PathTypes:
         )
 
     def _call(self, node: ast.Call) -> bool:
-        if self.is_class(node.func):
+        if _is_class(node.func, self._classes, self._modules):
             return True
         func = node.func
         return (
@@ -111,10 +104,15 @@ class PathTypes:
         return [a.asname or a.name for a in node.names if a.name == name]
 
     def _annotated(self, tree: ast.Module) -> None:
+        classes, modules = self._classes, self._modules
         for node in ast.walk(tree):
-            if isinstance(node, ast.arg) and self._annotation(node.annotation):
+            if isinstance(node, ast.arg) and _annotates(
+                node.annotation, classes, modules
+            ):
                 self._names.add(node.arg)
-            elif isinstance(node, ast.AnnAssign) and self._annotation(node.annotation):
+            elif isinstance(node, ast.AnnAssign) and _annotates(
+                node.annotation, classes, modules
+            ):
                 self._bind(node.target)
 
     def _assigned(self, tree: ast.Module) -> None:
@@ -143,31 +141,52 @@ class PathTypes:
         elif isinstance(target, ast.Attribute):
             self._attrs.add(target.attr)
 
-    def _annotation(self, node: ast.expr | None) -> bool:
-        if node is None:
-            return False
-        if self.is_class(node):
-            return True
-        if isinstance(node, ast.Constant):
-            return isinstance(node.value, str) and self._string(node.value)
-        return self._compound(node)
 
-    def _compound(self, node: ast.expr) -> bool:
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
-            return self._annotation(node.left) or self._annotation(node.right)
-        if isinstance(node, ast.Subscript) and self._optional(node.value):
-            return self._annotation(node.slice)
-        if isinstance(node, ast.Tuple):
-            return any(self._annotation(elt) for elt in node.elts)
+def _is_class(node: ast.expr, classes: set[str], modules: set[str]) -> bool:
+    """Return whether ``node`` names ``Path`` through one of the import aliases."""
+    if isinstance(node, ast.Name):
+        return node.id in classes
+    return (
+        isinstance(node, ast.Attribute)
+        and node.attr == "Path"
+        and isinstance(node.value, ast.Name)
+        and node.value.id in modules
+    )
+
+
+def _annotates(node: ast.expr | None, classes: set[str], modules: set[str]) -> bool:
+    """Return whether the annotation ``node`` declares a ``Path``."""
+    if node is None:
         return False
+    if _is_class(node, classes, modules):
+        return True
+    if isinstance(node, ast.Constant):
+        return isinstance(node.value, str) and _string(node.value, classes, modules)
+    return _compound(node, classes, modules)
 
-    @staticmethod
-    def _optional(node: ast.expr) -> bool:
-        name = node.attr if isinstance(node, ast.Attribute) else getattr(node, "id", "")
-        return name in {"Optional", "Union"}
 
-    def _string(self, text: str) -> bool:
-        try:
-            return self._annotation(ast.parse(text, mode="eval").body)
-        except SyntaxError:
-            return False
+def _compound(node: ast.expr, classes: set[str], modules: set[str]) -> bool:
+    """Return whether a union, ``Optional`` or tuple annotation holds a ``Path``."""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+        return _annotates(node.left, classes, modules) or _annotates(
+            node.right, classes, modules
+        )
+    if isinstance(node, ast.Subscript) and _optional(node.value):
+        return _annotates(node.slice, classes, modules)
+    if isinstance(node, ast.Tuple):
+        return any(_annotates(elt, classes, modules) for elt in node.elts)
+    return False
+
+
+def _optional(node: ast.expr) -> bool:
+    """Return whether ``node`` names ``Optional`` or ``Union``."""
+    name = node.attr if isinstance(node, ast.Attribute) else getattr(node, "id", "")
+    return name in {"Optional", "Union"}
+
+
+def _string(text: str, classes: set[str], modules: set[str]) -> bool:
+    """Return whether a quoted annotation declares a ``Path``."""
+    try:
+        return _annotates(ast.parse(text, mode="eval").body, classes, modules)
+    except SyntaxError:
+        return False

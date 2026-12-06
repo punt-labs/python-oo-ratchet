@@ -41,7 +41,9 @@ class PackageEdges:
         per_module = ModuleViolations(
             self._found, self._config, self._index.package_name
         )
-        return sorted(set().union(*(per_module.of(m) for m in self._index.modules())))
+        merged: set[Violation] = set()
+        merged.update(*(per_module.of(m) for m in self._index.modules()))
+        return sorted(merged)
 
     def unassigned(self) -> list[str]:
         """Return the non-root modules that match no layer."""

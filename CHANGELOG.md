@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Changed
+
+- An audit log line whose `files_scored`, `files_improved` or `files_regressed`
+  is not a whole number, whose `reason`, `source`, `commit` or `ts` is not a
+  string or null, or whose `removed` is not a list of paths now stops the gate
+  with a `StateError` naming the line. A non-list `removed` used to crash with
+  a `TypeError`, and a string `removed` was read as single characters. The
+  audit logs of vox, quarry, lux, z-spec and biff hold no such line.
+- `pyright --strict` now runs on the package source in `make type`, and it
+  passes.
+
 ## [0.9.6] - 2026-12-06
 
 ### Fixed

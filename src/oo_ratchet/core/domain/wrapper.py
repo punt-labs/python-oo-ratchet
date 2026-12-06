@@ -5,10 +5,11 @@ from __future__ import annotations
 import ast
 from typing import TYPE_CHECKING, ClassVar, Self
 
+from .astnames import slot_names
 from .state import StateProbe
 
 if TYPE_CHECKING:
-    from .state import Method
+    from .astnames import Method
 
 
 class ValueWrapper:
@@ -50,7 +51,7 @@ class ValueWrapper:
     @classmethod
     def _plain_fields(cls, node: ast.ClassDef) -> bool:
         fields = cls._annotations(node)
-        slots = cls._slot_names(node)
+        slots = slot_names(node)
         if not slots or not slots <= fields.keys():
             return False
         return all(cls._names(a) <= cls._DATA_TYPES for a in fields.values())
@@ -62,39 +63,6 @@ class ValueWrapper:
             for item in node.body
             if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
         }
-
-    @staticmethod
-    def _slots_value(node: ast.ClassDef) -> ast.expr | None:
-        assigns = (item for item in node.body if isinstance(item, ast.Assign))
-        return next(
-            (
-                a.value
-                for a in assigns
-                if any(
-                    isinstance(t, ast.Name) and t.id == "__slots__" for t in a.targets
-                )
-            ),
-            None,
-        )
-
-    @classmethod
-    def _slot_names(cls, node: ast.ClassDef) -> set[str] | None:
-        """Return the literal ``__slots__`` names, or None if not literal."""
-        value = cls._slots_value(node)
-        if value is None:
-            return None
-        elts = cls._slot_elements(value)
-        names = [e.value for e in elts if isinstance(e, ast.Constant)]
-        strings = {n for n in names if isinstance(n, str)}
-        return strings if len(strings) == len(elts) else None
-
-    @staticmethod
-    def _slot_elements(value: ast.expr) -> list[ast.expr | None]:
-        if isinstance(value, (ast.Tuple, ast.List, ast.Set)):
-            return list(value.elts)
-        if isinstance(value, ast.Dict):
-            return list(value.keys)
-        return [value]
 
     @classmethod
     def _names(cls, node: ast.expr) -> set[str]:

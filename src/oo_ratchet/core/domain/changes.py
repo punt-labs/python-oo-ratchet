@@ -15,7 +15,7 @@ class Diff:
     """
 
     touched: frozenset[str] = frozenset()
-    renames: dict[str, str] = field(default_factory=dict)
+    renames: dict[str, str] = field(default_factory=dict[str, str])
 
     def python_files(self) -> frozenset[str]:
         """Return the touched paths that are Python modules."""

@@ -8,7 +8,6 @@ from typing import Self
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.function_shape import FunctionShape
-from oo_ratchet.core.domain.shape import ClassShape
 from oo_ratchet.core.domain.type_reference import type_name
 
 from .data_inventory import DataInventory
@@ -40,7 +39,7 @@ class SignatureRules:
     def _function(
         cls, owner: Declaration, layers: dict[str, str | None]
     ) -> list[Finding]:
-        findings = []
+        findings: list[Finding] = []
         layer = layers.get(owner.module.key)
         if cls._public(owner) and (not layers or layer == "domain"):
             count = sum(cls._primitive(a.annotation) for a in cls._parameters(owner))
@@ -67,24 +66,8 @@ class SignatureRules:
     @classmethod
     def _parameters(cls, owner: Declaration) -> list[ast.arg]:
         parameters = FunctionShape(owner).parameters()
-        receiver = cls._receiver(owner)
+        receiver = owner.receiver
         return [parameter for parameter in parameters if parameter is not receiver]
-
-    @staticmethod
-    def _receiver(owner: Declaration) -> ast.arg | None:
-        node = owner.node
-        if owner.kind != "method" or isinstance(node, ast.ClassDef):
-            return None
-        positional = node.args.posonlyargs + node.args.args
-        if (
-            positional
-            and positional[0].arg in {"self", "cls"}
-            and not any(
-                ClassShape._name(d) == "staticmethod" for d in node.decorator_list
-            )
-        ):
-            return positional[0]
-        return None
 
     @classmethod
     def _primitive(cls, annotation: ast.expr | None) -> bool:

@@ -397,12 +397,12 @@ def test_namespace_history_surfaces_directory_listing_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     base = workspace.commit("original portions")
-    original = GitRepo._git
+    original = GitRepo.run
 
     def fail_listing(repo: GitRepo, args: list[str]) -> str | None:
         return None if args[0] == "ls-tree" else original(repo, args)
 
-    monkeypatch.setattr(GitRepo, "_git", fail_listing)
+    monkeypatch.setattr(GitRepo, "run", fail_listing)
     source = GateOptions.parse(COUPLING, ["--namespace", "app", "src/app"]).src
     with pytest.raises(OSError, match="git ls-tree"):
         rescan(workspace.root, base, source)
@@ -491,12 +491,12 @@ def test_namespace_history_does_not_confuse_config_probe_failure_with_absence(
         CONFIG + '\n[tool.ruff.lint.per-file-ignores]\n"src/app/*.py" = ["F401"]\n',
     )
     base = repo.commit("configuration present")
-    original = GitRepo._git
+    original = GitRepo.run
 
     def fail_probe(git: GitRepo, args: list[str]) -> str | None:
         return None if args[0] == "cat-file" else original(git, args)
 
-    monkeypatch.setattr(GitRepo, "_git", fail_probe)
+    monkeypatch.setattr(GitRepo, "run", fail_probe)
     source = GateOptions.parse(COUPLING, ["--namespace", "app", "src/app"]).src
     before = rescan(repo.root, base, source)
     assert before is not None

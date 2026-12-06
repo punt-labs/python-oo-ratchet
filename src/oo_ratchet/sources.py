@@ -11,12 +11,13 @@ import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Self, cast
+from typing import Self
 
 from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
 
 from .core.domain.errors import IncompleteScanError
+from .core.domain.parsed import is_list, is_table
 
 _LOG = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ class _RootPattern:
             return _RootPattern._literal(base / part)
         return [
             base / name
-            for name in _RootPattern._listing(base)
+            for name in _RootPattern.listing(base)
             if fnmatch.fnmatch(name, part)
         ]
 
@@ -69,7 +70,7 @@ class _RootPattern:
         return [path]
 
     @staticmethod
-    def _listing(directory: Path) -> list[str]:
+    def listing(directory: Path) -> list[str]:
         try:
             with os.scandir(directory) as entries:
                 return [entry.name for entry in entries]
@@ -173,7 +174,7 @@ class _Discovery:
         src = self._base / "src"
         return {
             name.removesuffix(".py"): src / name
-            for name in _RootPattern._listing(src)
+            for name in _RootPattern.listing(src)
             if name.removesuffix(".py").isidentifier() and self._holds_code(src / name)
         }
 
@@ -189,9 +190,9 @@ class _Discovery:
         if not Presence(file).is_file():
             return ""
         project = _toml(file).get("project", {})
-        if not isinstance(project, dict):
+        if not is_table(project):
             raise ValueError(f"{file}: [project] must be a table")
-        name: object = cast("dict[str, object]", project).get("name", "")
+        name = project.get("name", "")
         if not isinstance(name, str):
             raise ValueError(f"{file}: [project] name must be a string")
         return _Discovery._normal(name)
@@ -374,11 +375,12 @@ class Sources:
     @staticmethod
     def _configured(config: dict[str, object], base: Path) -> list[str]:
         configured = config.get("roots", [])
-        if not isinstance(configured, list) or not all(
-            isinstance(p, str) and p for p in configured
-        ):
+        if not is_list(configured):
             raise ValueError("roots must be a list of nonempty path/glob strings")
-        return [str(base / p) for p in configured]
+        patterns = [p for p in configured if isinstance(p, str) and p]
+        if len(patterns) != len(configured):
+            raise ValueError("roots must be a list of nonempty path/glob strings")
+        return [str(base / p) for p in patterns]
 
     @staticmethod
     def _paths(roots: list[str], project: Path) -> set[Path]:
@@ -396,10 +398,10 @@ class Sources:
             if Presence(file := parent / "pyproject.toml").is_file():
                 table = _toml(file)
                 tool = table.get("tool", {})
-                if not isinstance(tool, dict):
+                if not is_table(tool):
                     raise ValueError("[tool] must be a table")
                 config = tool.get("oo-ratchet", {})
-                if not isinstance(config, dict):
+                if not is_table(config):
                     raise ValueError("[tool.oo-ratchet] must be a table")
                 return config, parent
             if CheckoutRoot.ends_search(parent):

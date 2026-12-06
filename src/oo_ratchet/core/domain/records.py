@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import ClassVar
 
+from .parsed import is_mapping, is_sequence
 from .verdicts import Waiver
 
 Deltas = Mapping[str, Mapping[str, list[float]]]
@@ -18,7 +19,7 @@ class AuditRecord:
     WAIVABLE: ClassVar[frozenset[str]] = frozenset({"relaxed", "rebaseline-files"})
 
     verdict: str
-    deltas: Deltas = field(default_factory=dict)
+    deltas: Deltas = field(default_factory=dict[str, Mapping[str, list[float]]])
     files_scored: int = 0
     files_improved: int = 0
     files_regressed: int = 0
@@ -27,7 +28,7 @@ class AuditRecord:
     source: str | None = None
     commit: str | None = None
     ts: str | None = None
-    extra: Mapping[str, object] = field(default_factory=dict)
+    extra: Mapping[str, object] = field(default_factory=dict[str, object])
 
     def waivers(self) -> frozenset[Waiver]:
         """Return the (path, metric) pairs this record permits to loosen."""
@@ -36,7 +37,6 @@ class AuditRecord:
         return frozenset(
             Waiver(path, metric)
             for path, metrics in self.deltas.items()
-            if isinstance(metrics, Mapping)
             for metric in metrics
         )
 
@@ -60,8 +60,8 @@ class AuditRecord:
 
     @classmethod
     def _canon(cls, value: object) -> object:
-        if isinstance(value, Mapping):
+        if is_mapping(value):
             return tuple(sorted((str(k), cls._canon(v)) for k, v in value.items()))
-        if isinstance(value, (list, tuple)):
+        if is_sequence(value):
             return tuple(cls._canon(v) for v in value)
         return value

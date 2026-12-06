@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass
 
+from .astnames import receiver_of
 from .findings import Finding, Rules
 from .modules import Module
 
@@ -30,3 +31,8 @@ class Declaration:
     def key(self) -> tuple[str, str]:
         """Return the module key and dotted symbol that name this declaration."""
         return self.module.key, self.symbol
+
+    @property
+    def receiver(self) -> ast.arg | None:
+        """Return the ``self``/``cls`` parameter of a non-static method, else None."""
+        return receiver_of(self.kind, self.node)

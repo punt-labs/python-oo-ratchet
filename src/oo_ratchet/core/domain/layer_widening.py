@@ -98,7 +98,9 @@ class LayerWidening:
     def _newcomer(self, name: str, moved: _Moves) -> str:
         """Return the line for new layer ``name``, or ``""`` when it is a split."""
         sources = self._arrivals(name, moved)
-        inherited = self._inherited(sources) if all(sources) else frozenset()
+        inherited: frozenset[str] = (
+            self._inherited(sources) if all(sources) else frozenset()
+        )
         extra = self._reach(self._current, name) - {name} - inherited
         return self._listing(
             f"layer {name!r} is new to the table and may import", extra

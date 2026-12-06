@@ -6,6 +6,7 @@ import json
 
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
+from oo_ratchet.core.domain.parsed import is_list, is_table
 from oo_ratchet.core.domain.tallies import Tally, TallyRecord
 
 
@@ -21,7 +22,7 @@ class TallyFormat:
             raise StateError(
                 f"unreadable suppression baseline file {origin}: {exc}"
             ) from exc
-        if not isinstance(raw, dict):
+        if not is_table(raw):
             raise StateError(f"non-dict suppression baseline file {origin}")
         return raw
 
@@ -64,14 +65,14 @@ class LedgerFormat:
             raise StateError(
                 f"unreadable suppression relax ledger {origin}: {exc}"
             ) from exc
-        if not isinstance(raw, list):
+        if not is_list(raw):
             raise StateError(f"non-list suppression relax ledger {origin}")
         entries = [cls._entry(item, origin) for item in raw]
         return Ledger({e.file: e for e in entries})
 
     @staticmethod
     def _entry(item: object, origin: str) -> Ceiling:
-        if not isinstance(item, dict):
+        if not is_table(item):
             raise StateError(f"non-dict entry in suppression relax ledger {origin}")
         try:
             file = str(item["file"])

@@ -14,6 +14,7 @@ from urllib.parse import urlparse
 from urllib.request import url2pathname
 
 from oo_ratchet.core.adapters.statefiles import STATE_DIR, StateMigration
+from oo_ratchet.core.domain.parsed import is_table
 
 from .results import CheckResult, Status
 
@@ -147,9 +148,9 @@ class Probes:
     def _goal(data: dict[str, object]) -> CheckResult:
         node: object = data
         for key in ("tool", "oo-ratchet", "goal"):
-            tables = cast("dict[str, object]", node) if isinstance(node, dict) else {}
+            tables = node if is_table(node) else {}
             node = tables.get(key)
-        goal = cast("dict[str, object]", node) if isinstance(node, dict) else {}
+        goal = node if is_table(node) else {}
         checks = sorted(
             k for k, v in goal.items() if k != "llm" and isinstance(v, dict)
         )

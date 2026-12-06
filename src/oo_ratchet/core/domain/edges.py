@@ -57,7 +57,9 @@ class EdgeRecord:
     source: str | None
     config_change: bool = False
     retired: frozenset[Edge] = frozenset()
-    moved: Mapping[str, tuple[str | None, str | None]] = field(default_factory=dict)
+    moved: Mapping[str, tuple[str | None, str | None]] = field(
+        default_factory=dict[str, tuple[str | None, str | None]]
+    )
     base: str | None = None
 
 
@@ -118,7 +120,7 @@ class EdgeVerdict:
     verdict: Verdict
     review: EdgeReview | None = None
     record: EdgeRecord | None = None
-    purity: frozenset[Edge] = field(default_factory=frozenset)
+    purity: frozenset[Edge] = field(default_factory=frozenset[Edge])
     base: str = ""
     notes: tuple[str, ...] = ()
 

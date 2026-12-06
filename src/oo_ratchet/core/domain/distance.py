@@ -60,8 +60,8 @@ class Standing:
     check: str
     target: Target
     distance: Distance
-    rings: Mapping[str, str] = field(default_factory=dict, compare=False)
-    modules: frozenset[str] = field(default_factory=frozenset, compare=False)
+    rings: Mapping[str, str] = field(default_factory=dict[str, str], compare=False)
+    modules: frozenset[str] = field(default_factory=frozenset[str], compare=False)
     layers: frozenset[str] | None = field(default=None, compare=False)
 
     @property

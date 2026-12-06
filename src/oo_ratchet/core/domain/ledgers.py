@@ -27,7 +27,7 @@ class Ledger:
     lowers the file's count is a real floor.
     """
 
-    entries: Mapping[str, Ceiling] = field(default_factory=dict)
+    entries: Mapping[str, Ceiling] = field(default_factory=dict[str, Ceiling])
 
     def ceiling(self, path: str) -> int | None:
         """Return the ceiling recorded for ``path``, ``None`` if unwaived."""
@@ -36,7 +36,7 @@ class Ledger:
 
     def surviving(self, base: Self | None) -> Self:
         """Return the entries the base ledger does not already carry unchanged."""
-        merged = base.entries if base is not None else {}
+        merged: Mapping[str, Ceiling] = base.entries if base is not None else {}
         return type(self)({f: e for f, e in self.entries.items() if merged.get(f) != e})
 
     def ordered(self) -> tuple[Ceiling, ...]:

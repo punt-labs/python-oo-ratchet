@@ -16,7 +16,7 @@ from oo_ratchet.core.domain.rounds import Commit
 from .gitrepo import GitRepo
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +54,7 @@ class GitScratchTree:
         return self
 
     @contextmanager
-    def open(self, ref: str) -> Iterator[_Checkout]:
+    def open(self, ref: str) -> Generator[_Checkout]:
         """Yield the detached checkout of ``ref``; GitError if it cannot be made."""
         root = self._git.root
         if root is None:

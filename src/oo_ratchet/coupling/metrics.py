@@ -6,6 +6,8 @@ import ast
 from itertools import combinations
 from typing import Self
 
+from oo_ratchet.core.domain.astnames import is_static_or_class
+
 from .class_state import ClassState
 from .imports import ImportResolver
 
@@ -114,20 +116,10 @@ class ModuleCouplingMetrics:
         for item in ast.iter_child_nodes(cls_node):
             if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
-            if self._is_static_or_class(item):
+            if is_static_or_class(item):
                 continue
             methods.append(self._method_self_attrs(item))
         return methods
-
-    @staticmethod
-    def _is_static_or_class(item: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
-        marks = {"staticmethod", "classmethod"}
-        for dec in item.decorator_list:
-            if isinstance(dec, ast.Name) and dec.id in marks:
-                return True
-            if isinstance(dec, ast.Attribute) and dec.attr in marks:
-                return True
-        return False
 
     @staticmethod
     def _method_self_attrs(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:

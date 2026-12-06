@@ -8,6 +8,7 @@ from typing import NamedTuple
 
 from oo_ratchet.core.domain.errors import GitError
 from oo_ratchet.core.domain.mode import Mode, ModeError
+from oo_ratchet.core.domain.parsed import is_table
 from oo_ratchet.source_set import Source, SourceSelection
 
 from .gitrepo import GitRepo
@@ -195,7 +196,7 @@ class GateMode:
     @staticmethod
     def _section(node: object, *keys: str) -> dict[str, object]:
         for key in keys:
-            if not isinstance(node, dict) or key not in node:
+            if not is_table(node) or key not in node:
                 return {}
             node = node[key]
-        return node if isinstance(node, dict) else {}
+        return node if is_table(node) else {}

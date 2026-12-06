@@ -37,7 +37,7 @@ import ipaddress
 import logging
 import os
 import re
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Final, Protocol, Self, cast
@@ -198,7 +198,7 @@ _UNEXPECTED: Final = (
 
 
 @contextmanager
-def _without_sdk_environment() -> Iterator[None]:
+def _without_sdk_environment() -> Generator[None]:
     """Hide the ``OPENAI_*`` variables the SDK reads, then put them back."""
     hidden = {k: v for k, v in os.environ.items() if k.startswith("OPENAI_")}
     for name in hidden:

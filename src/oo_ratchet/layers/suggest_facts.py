@@ -12,6 +12,7 @@ from typing import Self
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.core.domain.modules import Module, ModuleIndex
+from oo_ratchet.core.domain.parsed import is_table
 from oo_ratchet.core.domain.targets import ImportTargets
 
 from .io_sites import IoSites
@@ -71,8 +72,8 @@ class ConsoleScripts:
         except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
             raise LayerConfigError(f"cannot read {pyproject}: {exc}") from exc
         project = table.get("project", {})
-        scripts = project.get("scripts", {}) if isinstance(project, dict) else None
-        if not isinstance(scripts, dict):
+        scripts = project.get("scripts", {}) if is_table(project) else None
+        if not is_table(scripts):
             raise LayerConfigError(f"{pyproject}: [project.scripts] must be a table")
         found: dict[str, list[str]] = {}
         for name, target in scripts.items():
@@ -238,10 +239,10 @@ class SuggestNames:
             raise LayerConfigError(f"cannot read {pyproject}: {exc}") from exc
         node: object = text
         for key in ("tool", "oo-ratchet", "suggest"):
-            if not isinstance(node, dict) or key not in node:
+            if not is_table(node) or key not in node:
                 return {}
             node = node[key]
-        if not isinstance(node, dict):
+        if not is_table(node):
             raise LayerConfigError(
                 f"{pyproject}: [tool.oo-ratchet.suggest] is not a table"
             )

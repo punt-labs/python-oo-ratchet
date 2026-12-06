@@ -5,8 +5,9 @@ from __future__ import annotations
 import ast
 from typing import Self, cast
 
+from .astnames import name_of
 from .declaration import Declaration
-from .shape import ClassShape
+from .parsed import is_list
 
 
 class FunctionShape:
@@ -47,14 +48,17 @@ class FunctionShape:
         """Return statement blocks without entering nested declaration bodies."""
         blocks = [self._node.body]
         for node in self.nodes():
-            blocks.extend(
-                cast("list[ast.stmt]", value)
-                for _, value in ast.iter_fields(node)
-                if isinstance(value, list)
-                and value
-                and all(isinstance(item, ast.stmt) for item in value)
-            )
+            found = (self._statements(value) for _, value in ast.iter_fields(node))
+            blocks.extend(block for block in found if block)
         return blocks
+
+    @staticmethod
+    def _statements(value: object) -> list[ast.stmt]:
+        """Return ``value`` when it is a non-empty list of only statements."""
+        if not is_list(value):
+            return []
+        stmts = [item for item in value if isinstance(item, ast.stmt)]
+        return stmts if len(stmts) == len(value) else []
 
     def reads(self) -> dict[str, set[str]]:
         """Group direct attribute reads, including augmented assignment targets."""
@@ -72,5 +76,5 @@ class FunctionShape:
     def decoder(self) -> bool:
         """Return whether this is an explicitly exempt from_* classmethod."""
         return self._node.name.startswith("from_") and any(
-            ClassShape._name(d) == "classmethod" for d in self._node.decorator_list
+            name_of(d) == "classmethod" for d in self._node.decorator_list
         )

@@ -5,15 +5,14 @@ from __future__ import annotations
 import ast
 from typing import ClassVar, Self
 
+from oo_ratchet.core.domain.complexity import cyclomatic_complexity
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.modules import Module, ModuleIndex
 from oo_ratchet.core.domain.shape import ClassShape
 from oo_ratchet.oo.code_lines import CodeLines
-from oo_ratchet.oo.metrics import ModuleMetrics
 
 from .data_inventory import DataInventory
-from .signature_rules import SignatureRules
 
 
 class SizeRules:
@@ -72,7 +71,7 @@ class SizeRules:
             return {"methods": len(ClassShape(owner.node).method_names())}
         return {
             "params": cls._parameters(owner),
-            "complexity": ModuleMetrics._cyclomatic_complexity(owner.node),
+            "complexity": cyclomatic_complexity(owner.node),
         }
 
     @staticmethod
@@ -81,4 +80,4 @@ class SizeRules:
             return 0
         args = owner.node.args
         count = len(args.posonlyargs) + len(args.args) + len(args.kwonlyargs)
-        return count - (SignatureRules._receiver(owner) is not None)
+        return count - (owner.receiver is not None)

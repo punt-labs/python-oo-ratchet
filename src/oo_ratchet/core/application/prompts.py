@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from oo_ratchet.core.domain.causes import Cause
 from oo_ratchet.core.domain.sourcetext import SourceRead
 
+from .promptdata import clean, data_line
+
 REPLY_SHAPE = (
     '{"steps": [{"file": "<path>", "change": "<what to change>", '
     '"why": "<reason>"}], "summary": "<one sentence on what the steps do, then '
@@ -21,24 +23,6 @@ UNTRUSTED = (
 )
 
 
-def _clean(text: str) -> str:
-    """Return ``text`` with each lone surrogate replaced by U+FFFD."""
-    return "".join("�" if "\ud800" <= c <= "\udfff" else c for c in text)
-
-
-_LINE_BREAKS = {0x85: "\\u0085", 0x2028: "\\u2028", 0x2029: "\\u2029"}
-
-
-def _data(fields: Mapping[str, str]) -> str:
-    """Return ``fields`` as one JSON object on one line: no string can end its line.
-
-    JSON escapes the C0 line breaks; it leaves NEL, LINE SEPARATOR and PARAGRAPH
-    SEPARATOR raw, and line-oriented readers split on them, so they are escaped too.
-    """
-    text = json.dumps({k: _clean(v) for k, v in fields.items()}, ensure_ascii=False)
-    return text.translate(_LINE_BREAKS)
-
-
 @dataclass(frozen=True, slots=True)
 class Prompt:
     """One cause, its advice, the excerpts of the files it names and the rings."""
@@ -46,20 +30,20 @@ class Prompt:
     cause: Cause
     advice: str
     files: SourceRead
-    rings: Mapping[str, str] = field(default_factory=dict)
+    rings: Mapping[str, str] = field(default_factory=lambda: dict[str, str]())
 
     @property
     def text(self) -> str:
         """Return the prompt text."""
         parts = [
             "Plan the fix for one cause. Advise steps only: do not write code.",
-            f"Cause: {json.dumps(_clean(self.cause.id), ensure_ascii=False)}",
+            f"Cause: {json.dumps(clean(self.cause.id), ensure_ascii=False)}",
             "Gaps (rule, module, symbol, detail):",
             *self._gaps(),
-            f"Advice: {_clean(self.advice)}",
+            f"Advice: {clean(self.advice)}",
             *self._ring_table(),
             UNTRUSTED,
-            *(_data(f.fields()) for f in self.files.files),
+            *(data_line(f.fields()) for f in self.files.files),
             *(
                 [f"[{self.files.excluded} file(s) excluded]"]
                 * bool(self.files.excluded)
@@ -76,7 +60,7 @@ class Prompt:
     def _gaps(self) -> list[str]:
         return [
             "- "
-            + _data(
+            + data_line(
                 {
                     "rule": g.rule,
                     "module": g.module,
@@ -93,5 +77,5 @@ class Prompt:
             return []
         return [
             "Rings:",
-            *("- " + _data({"module": m, "ring": self.rings[m]}) for m in modules),
+            *("- " + data_line({"module": m, "ring": self.rings[m]}) for m in modules),
         ]

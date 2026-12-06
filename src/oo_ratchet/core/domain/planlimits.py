@@ -5,12 +5,13 @@ from __future__ import annotations
 import unicodedata
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .plans import Plan
 
 
+@dataclass(eq=False)
 class PlanRejectedError(Exception):
     """A plan the advisor refuses: ``outcome`` says which kind, ``reason`` why.
 
@@ -19,24 +20,11 @@ class PlanRejectedError(Exception):
     token; it never holds a path or any text from the reply.
     """
 
-    _outcome: str
-    _reason: str
+    outcome: str
+    reason: str
 
-    def __new__(cls, outcome: str, reason: str) -> Self:
-        self = super().__new__(cls, reason)
-        self._outcome = outcome
-        self._reason = reason
-        return self
-
-    @property
-    def outcome(self) -> str:
-        """Return ``rejected-protected`` or ``rejected-reply``."""
-        return self._outcome
-
-    @property
-    def reason(self) -> str:
-        """Return the fixed reason token."""
-        return self._reason
+    def __str__(self) -> str:
+        return self.reason
 
 
 #: Paths a plan may not name: the files that define the gates, and git's own.

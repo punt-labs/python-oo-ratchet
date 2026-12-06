@@ -9,8 +9,15 @@ from typing import Self
 from .declaration import Declaration
 from .layer_imports import LayerImports
 from .modules import Module, ModuleIndex
-from .receiver_bindings import ReceiverBindings
+from .scopes import bound_names, module_nodes
 from .type_reference import type_name
+
+
+def _alias_prefix(name: str, aliases: dict[str, set[str]]) -> str:
+    """Return the longest dotted prefix of ``name`` that is an alias, else ``""``."""
+    parts = name.split(".")
+    spellings = (".".join(parts[:i]) for i in range(len(parts), 0, -1))
+    return next((s for s in spellings if s in aliases), "")
 
 
 class ProjectTypes:
@@ -56,15 +63,7 @@ class ProjectTypes:
                 return None
             if name in self._classes:
                 return self._classes[name]
-            parts = name.split(".")
-            prefix = next(
-                (
-                    ".".join(parts[:i])
-                    for i in range(len(parts), 0, -1)
-                    if ".".join(parts[:i]) in self._aliases
-                ),
-                "",
-            )
+            prefix = _alias_prefix(name, self._aliases)
             targets = self._aliases.get(prefix, set())
             if prefix in visited or len(targets) != 1:
                 return None
@@ -74,24 +73,14 @@ class ProjectTypes:
 
     def _imports(self, module: Module) -> None:
         prefix = self._names.name(module)
-        nodes = self._module_nodes(module.tree)
-        counts = Counter(name for n in nodes for name in ReceiverBindings._names(n))
+        nodes = module_nodes(module.tree)
+        counts = Counter(name for n in nodes for name in bound_names(n))
         self._ambiguous.update(
             f"{prefix}.{name}" for name, count in counts.items() if count > 1
         )
         for node in nodes:
             for bound, target in self._import_targets(module, node):
                 self._aliases.setdefault(f"{prefix}.{bound}", set()).add(target)
-
-    @staticmethod
-    def _module_nodes(tree: ast.Module) -> list[ast.AST]:
-        pending: list[ast.AST] = list(reversed(tree.body))
-        out: list[ast.AST] = []
-        while pending:
-            node = pending.pop()
-            out.append(node)
-            pending.extend(reversed(ReceiverBindings._children(node)))
-        return out
 
     def _import_targets(self, module: Module, node: ast.AST) -> list[tuple[str, str]]:
         if isinstance(node, ast.Import):

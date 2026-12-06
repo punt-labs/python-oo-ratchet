@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 from typing import Self
 
-type Method = ast.FunctionDef | ast.AsyncFunctionDef
+from .astnames import Method, is_classvar
 
 
 class StateProbe:
@@ -47,25 +47,11 @@ class StateProbe:
     @classmethod
     def _body_declares(cls, node: ast.ClassDef) -> bool:
         for item in node.body:
-            if isinstance(item, ast.AnnAssign) and not cls._is_classvar(
-                item.annotation
-            ):
+            if isinstance(item, ast.AnnAssign) and not is_classvar(item.annotation):
                 return True
             if isinstance(item, ast.Assign) and cls._non_empty_slots(item):
                 return True
         return False
-
-    @staticmethod
-    def _is_classvar(annotation: ast.expr) -> bool:
-        target = (
-            annotation.value if isinstance(annotation, ast.Subscript) else annotation
-        )
-        if isinstance(target, ast.Name):
-            return target.id in {"ClassVar", "Final"}
-        return isinstance(target, ast.Attribute) and target.attr in {
-            "ClassVar",
-            "Final",
-        }
 
     @staticmethod
     def _non_empty_slots(node: ast.Assign) -> bool:

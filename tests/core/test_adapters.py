@@ -63,6 +63,60 @@ def test_audit_format_names_the_bad_line() -> None:
         AuditFormat.decode('{"verdict": "x"}\n<<<<<<< conflict\n')
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        '{"verdict":"relaxed","removed":5}',
+        '{"verdict":"relaxed","removed":"src/a.py"}',
+        '{"verdict":"relaxed","removed":["a.py",3]}',
+        '{"verdict":"relaxed","files_scored":"x"}',
+        '{"verdict":"relaxed","files_improved":3.5}',
+        '{"verdict":"relaxed","files_regressed":true}',
+        '{"verdict":"relaxed","reason":7}',
+        '{"verdict":"relaxed","commit":["abc"]}',
+    ],
+)
+def test_audit_format_refuses_a_wrong_typed_field(line: str) -> None:
+    with pytest.raises(StateError, match="malformed audit entry"):
+        AuditFormat.decode(line + "\n")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":[1,"bad"]}}}',
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":"1"}}}',
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":[true]}}}',
+    ],
+)
+def test_audit_format_refuses_malformed_delta_values(line: str) -> None:
+    with pytest.raises(StateError, match="malformed audit entry"):
+        AuditFormat.decode(line + "\n")
+
+
+def test_audit_format_reads_an_integer_too_large_for_a_float() -> None:
+    big = "1" + "0" * 400
+    (record,) = AuditFormat.decode(
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":[' + big + "]}}}\n"
+    )
+    assert record.deltas["a.py"]["m"] == [int(big)]
+
+
+def test_malformed_base_delta_cannot_mask_a_new_waiver() -> None:
+    bad_base = '{"verdict":"relaxed","deltas":{"a.py":{"m":[1,"bad"]}}}'
+    with pytest.raises(StateError):
+        AuditFormat.decode(bad_base + "\n")
+    good = AuditFormat.decode('{"verdict":"relaxed","deltas":{"a.py":{"m":[1]}}}\n')
+    assert AuditRecord.waivers_since(good, None) != frozenset()
+
+
+def test_audit_format_accepts_the_nulls_it_writes() -> None:
+    record = AuditRecord(verdict="relaxed", commit=None, source=None, reason=None)
+    (back,) = AuditFormat.decode(AuditFormat.encode(record, "2026-01-01T00:00:00Z"))
+    assert back.commit is None
+    assert back.removed == ()
+
+
 def test_audit_record_key_ignores_key_order() -> None:
     a = AuditRecord("relaxed", deltas={"a.py": {"m": [1, 2], "n": [3, 4]}})
     b = AuditRecord("relaxed", deltas={"a.py": {"n": [3, 4], "m": [1, 2]}})

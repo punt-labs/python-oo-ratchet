@@ -6,12 +6,12 @@ import ast
 from collections.abc import Callable
 from typing import ClassVar, Self
 
+from oo_ratchet.core.domain.complexity import cyclomatic_complexity
 from oo_ratchet.core.domain.domain_io import DomainIO
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_violations import LayerViolations
 from oo_ratchet.core.domain.modules import Module, ModuleIndex
-from oo_ratchet.oo.metrics import ModuleMetrics
 
 
 class LayerCheck:
@@ -163,7 +163,7 @@ class LayerCheck:
 def _thick(
     module: Module, node: ast.FunctionDef | ast.AsyncFunctionDef, name: str
 ) -> list[Finding]:
-    complexity = ModuleMetrics._cyclomatic_complexity(node)
+    complexity = cyclomatic_complexity(node)
     if complexity <= 4:
         return []
     site = Finding.Site(node.lineno, name[:-1])

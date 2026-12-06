@@ -15,6 +15,7 @@ import pytest
 
 from oo_ratchet.core.domain.findings import Rules
 from tests.design_runs import design_json
+from tests.programs import program
 
 type Key = tuple[str, str, str]
 
@@ -51,7 +52,7 @@ def _scan(root: Path) -> set[Key]:
     # table must not reach the fixtures through the ancestor lookup, even when
     # TMPDIR lies inside the checkout.
     with tempfile.TemporaryDirectory() as scratch:
-        subprocess.run(["git", "init", "-q"], cwd=scratch, check=True)
+        subprocess.run([program("git"), "init", "-q"], cwd=scratch, check=True)
         copy = Path(scratch) / root.name
         shutil.copytree(root, copy)
         doc = json.loads(design_json(copy, layers if layers.is_file() else None))

@@ -22,6 +22,7 @@ from oo_ratchet.coupling.cli import main as coupling_main
 from oo_ratchet.oo.cli import main as oo_main
 from oo_ratchet.suppression.cli import main as suppression_main
 from tests.oo.test_oo_ratchet import BROKEN, GOOD, WORSE, GitFixture
+from tests.programs import program
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -249,7 +250,9 @@ class TestCaseOnlyRename:
     """A file renamed only in case is gone under its old name."""
 
     def _rename(self, fx: GitFixture) -> None:
-        subprocess.run(["git", "mv", "pkg/a.py", "pkg/A.py"], cwd=fx.root, check=True)
+        subprocess.run(
+            [program("git"), "mv", "pkg/a.py", "pkg/A.py"], cwd=fx.root, check=True
+        )
 
     def test_rebaseline(self, fx: GitFixture) -> None:
         _seat(fx, oo_main)

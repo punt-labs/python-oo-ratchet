@@ -12,6 +12,7 @@ import pytest
 
 from oo_ratchet.__main__ import main as dispatch
 from tests.layers_repo import BAD_KERNEL, OK_SERVICE, PYPROJECT
+from tests.programs import program
 
 ROOT = Path(__file__).resolve().parents[2]
 ENFORCED = ("layers",)
@@ -36,7 +37,7 @@ def _enforcing(tables: dict[str, dict[str, object]]) -> set[str]:
 
 def _show(cwd: Path, *extra: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["uv", "run", "oo-ratchet", "goal", "show", "src/oo_ratchet/", *extra],
+        [program("uv"), "run", "oo-ratchet", "goal", "show", "src/oo_ratchet/", *extra],
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -65,7 +66,7 @@ class TestMakeTarget:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         assert re.search(r"^check-goal:", makefile, re.MULTILINE)
         result = subprocess.run(
-            ["make", "check-goal"],
+            [program("make"), "check-goal"],
             cwd=ROOT,
             capture_output=True,
             text=True,

@@ -27,6 +27,7 @@ from oo_ratchet.coupling.config import CouplingConfig
 from oo_ratchet.coupling.gateinput import GateInput
 from oo_ratchet.coupling.scorer import CouplingScorer
 from oo_ratchet.coupling.trees import score_path
+from tests.programs import program
 from tests.state_files import write_state
 
 BASELINE = ".punt-labs/oo-ratchet/coupling-baseline.json"
@@ -151,15 +152,17 @@ class GitFixture:
     ) -> Self:
         self = super().__new__(cls)
         self._gate = GateRun(self, capsys, monkeypatch)
-        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp, check=True)
+        subprocess.run(
+            [program("git"), "init", "-q", "-b", "main"], cwd=tmp, check=True
+        )
         for key, val in (
             ("user.email", "t@example.com"),
             ("user.name", "Tester"),
             ("commit.gpgsign", "false"),
         ):
-            subprocess.run(["git", "config", key, val], cwd=tmp, check=True)
+            subprocess.run([program("git"), "config", key, val], cwd=tmp, check=True)
         out = subprocess.run(
-            ["git", "rev-parse", "--show-toplevel"],
+            [program("git"), "rev-parse", "--show-toplevel"],
             cwd=tmp,
             check=True,
             capture_output=True,
@@ -193,32 +196,36 @@ class GitFixture:
         self.write_baseline(self.metrics(subdir))
 
     def commit(self, msg: str) -> str:
-        subprocess.run(["git", "add", "-A"], cwd=self._root, check=True)
-        subprocess.run(["git", "commit", "-q", "-m", msg], cwd=self._root, check=True)
+        subprocess.run([program("git"), "add", "-A"], cwd=self._root, check=True)
+        subprocess.run(
+            [program("git"), "commit", "-q", "-m", msg], cwd=self._root, check=True
+        )
         return self._head()
 
     def move(self, src: str, dst: str) -> None:
         (self._root / dst).parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["git", "mv", src, dst], cwd=self._root, check=True)
+        subprocess.run([program("git"), "mv", src, dst], cwd=self._root, check=True)
 
     def checkout_new(self, branch: str) -> None:
         subprocess.run(
-            ["git", "checkout", "-q", "-b", branch], cwd=self._root, check=True
+            [program("git"), "checkout", "-q", "-b", branch], cwd=self._root, check=True
         )
 
     def checkout(self, branch: str) -> None:
-        subprocess.run(["git", "checkout", "-q", branch], cwd=self._root, check=True)
+        subprocess.run(
+            [program("git"), "checkout", "-q", branch], cwd=self._root, check=True
+        )
 
     def set_origin_main(self, sha: str) -> None:
         subprocess.run(
-            ["git", "update-ref", "refs/remotes/origin/main", sha],
+            [program("git"), "update-ref", "refs/remotes/origin/main", sha],
             cwd=self._root,
             check=True,
         )
 
     def _head(self) -> str:
         out = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
+            [program("git"), "rev-parse", "HEAD"],
             cwd=self._root,
             check=True,
             capture_output=True,

@@ -10,6 +10,7 @@ import pytest
 
 from oo_ratchet.__main__ import main as dispatch
 from tests.design_runs import design_json
+from tests.programs import program
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -44,7 +45,7 @@ class TestCharacterization:
     """The report over a fixture tree is the same before and after the split."""
 
     def _tree(self, tmp_path: Path) -> Path:
-        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+        subprocess.run([program("git"), "init", "-q", str(tmp_path)], check=True)
         pkg = tmp_path / "pkg"
         pkg.mkdir()
         (pkg / "a.py").write_text("x = 1  # noqa\ny = 2  # type: ignore\n")

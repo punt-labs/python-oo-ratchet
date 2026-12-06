@@ -9,12 +9,20 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.__main__ import main
+from tests.programs import program
 from tests.state_files import write_state
 
 
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(
-        ["git", "-c", "user.name=Test", "-c", "user.email=test@example.org", *args],
+        [
+            program("git"),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            *args,
+        ],
         cwd=repo,
         capture_output=True,
         text=True,

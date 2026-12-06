@@ -11,6 +11,7 @@ from typing import Self
 import pytest
 
 from tests.layers_repo import LayersRepo
+from tests.programs import program
 
 
 class GitSandbox:
@@ -77,7 +78,7 @@ class GitSandbox:
 
     def _git(self, *args: str) -> str:
         result = subprocess.run(
-            ["git", *args],
+            [program("git"), *args],
             cwd=self._root,
             capture_output=True,
             text=True,
@@ -107,14 +108,14 @@ def separate_project(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """
     base = tmp_path_factory.getbasetemp()
     inside = subprocess.run(
-        ["git", "rev-parse", "--is-inside-work-tree"],
+        [program("git"), "rev-parse", "--is-inside-work-tree"],
         cwd=base,
         capture_output=True,
         text=True,
         check=False,
     )
     if inside.stdout.strip() == "true":
-        subprocess.run(["git", "init", "-q"], cwd=base, check=True)
+        subprocess.run([program("git"), "init", "-q"], cwd=base, check=True)
     return base
 
 

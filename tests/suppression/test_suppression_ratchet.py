@@ -26,6 +26,7 @@ from oo_ratchet.suppression.gateinput import Scanner
 from oo_ratchet.suppression.patterns import FileSuppressions
 from oo_ratchet.suppression.pyproject import PerFileIgnoresCounter, PyprojectError
 from oo_ratchet.suppression.report import SuppressionReport
+from tests.programs import program
 from tests.state_files import write_state
 
 # Every ratchet/CLI test drives a real git init/commit/checkout sequence --
@@ -117,15 +118,17 @@ class GitFixture:
 
     def __new__(cls, tmp: Path, capsys: pytest.CaptureFixture[str]) -> Self:
         self = super().__new__(cls)
-        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp, check=True)
+        subprocess.run(
+            [program("git"), "init", "-q", "-b", "main"], cwd=tmp, check=True
+        )
         for key, val in (
             ("user.email", "t@example.com"),
             ("user.name", "Tester"),
             ("commit.gpgsign", "false"),
         ):
-            subprocess.run(["git", "config", key, val], cwd=tmp, check=True)
+            subprocess.run([program("git"), "config", key, val], cwd=tmp, check=True)
         out = subprocess.run(
-            ["git", "rev-parse", "--show-toplevel"],
+            [program("git"), "rev-parse", "--show-toplevel"],
             cwd=tmp,
             check=True,
             capture_output=True,
@@ -171,10 +174,12 @@ class GitFixture:
         )
 
     def commit(self, msg: str) -> str:
-        subprocess.run(["git", "add", "-A"], cwd=self._root, check=True)
-        subprocess.run(["git", "commit", "-q", "-m", msg], cwd=self._root, check=True)
+        subprocess.run([program("git"), "add", "-A"], cwd=self._root, check=True)
+        subprocess.run(
+            [program("git"), "commit", "-q", "-m", msg], cwd=self._root, check=True
+        )
         out = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
+            [program("git"), "rev-parse", "HEAD"],
             cwd=self._root,
             check=True,
             capture_output=True,

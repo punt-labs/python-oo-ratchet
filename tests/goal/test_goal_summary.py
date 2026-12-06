@@ -16,6 +16,7 @@ import pytest
 from oo_ratchet.__main__ import main as dispatch
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from tests.layers_repo import PYPROJECT
+from tests.programs import program
 
 if TYPE_CHECKING:
     from tests.conftest import GitSandbox
@@ -237,7 +238,7 @@ def test_guide_takes_no_arguments(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_improve_md_ships_in_the_wheel_and_the_sdist(tmp_path: Path) -> None:
     subprocess.run(
-        ["uv", "build", "--out-dir", str(tmp_path)],
+        [program("uv"), "build", "--out-dir", str(tmp_path)],
         cwd=Path(__file__).parents[2],
         check=True,
         capture_output=True,

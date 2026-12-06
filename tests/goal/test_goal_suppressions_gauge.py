@@ -15,6 +15,7 @@ from oo_ratchet.goal.gateinput import SuppressionsGauge
 from oo_ratchet.suppression.gateinput import Scanner
 from tests.conftest import GitSandbox
 from tests.layers_repo import PYPROJECT, LayersRepo
+from tests.programs import program
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -374,7 +375,7 @@ class TestSelectedCheckout:
         (other / "src" / "app" / "__init__.py").write_text("")
         ignores = '[tool.ruff.lint.per-file-ignores]\n"tests/*" = ["S101", "D"]\n'
         (other / "pyproject.toml").write_text(ignores + goal_toml)
-        subprocess.run(["git", "init", "-q", str(other)], check=True)
+        subprocess.run([program("git"), "init", "-q", str(other)], check=True)
         return other
 
     def test_ignores_of_the_selected_checkout_are_counted(
@@ -436,7 +437,9 @@ class TestNestedCheckoutWithoutPyproject:
     ) -> None:
         repo.write("pyproject.toml", TestProjectRoot.IGNORES + _suppressions(0))
         repo.write("sub/src/app/__init__.py", "")
-        subprocess.run(["git", "init", "-q", str(repo.root / "sub")], check=True)
+        subprocess.run(
+            [program("git"), "init", "-q", str(repo.root / "sub")], check=True
+        )
         capsys.readouterr()
         code = dispatch(["goal", "show", str(repo.root / "sub" / "src" / "app")])
         captured = capsys.readouterr()

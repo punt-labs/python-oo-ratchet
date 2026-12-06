@@ -10,6 +10,7 @@ import pytest
 
 from oo_ratchet.gate_options import GateOptions
 from oo_ratchet.oo.cli import SPEC, main
+from tests.programs import program
 
 # Shares a real git-tmp-repo fixture with test_oo_ratchet.py -- see the
 # marker rationale there and the measured timing in TESTING.md.
@@ -103,7 +104,9 @@ class TestMainEntry:
     def test_json_mode_returns_zero_for_clean_tree(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True)
+        subprocess.run(
+            [program("git"), "init", "-q", "-b", "main"], cwd=tmp_path, check=True
+        )
         sub = tmp_path / "sub"
         sub.mkdir()
         (sub / "good.py").write_text(GOOD)

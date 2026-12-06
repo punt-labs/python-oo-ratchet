@@ -19,13 +19,15 @@ from pathlib import Path
 
 import pytest
 
+from tests.programs import program
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 MANIFEST = Path("plugin") / ".claude-plugin" / "plugin.json"
 
 
 def _git(repo: Path, *args: str) -> str:
     done = subprocess.run(
-        ["git", "-C", str(repo), *args],
+        [program("git"), "-C", str(repo), *args],
         capture_output=True,
         text=True,
         check=True,
@@ -78,7 +80,7 @@ def repo(tmp_path: Path) -> Path:
 
 def _run(repo: Path, script: str) -> None:
     subprocess.run(
-        ["bash", str(repo / "scripts" / script)],
+        [program("bash"), str(repo / "scripts" / script)],
         cwd=repo,
         capture_output=True,
         text=True,

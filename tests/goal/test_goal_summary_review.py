@@ -16,6 +16,7 @@ import pytest
 from oo_ratchet.__main__ import main as dispatch
 from tests.conftest import GitSandbox
 from tests.layers_repo import PYPROJECT
+from tests.programs import program
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -216,7 +217,7 @@ def test_log_show_signature_does_not_leak_into_the_commit_list(
     armor = "gpgsig -----BEGIN PGP SIGNATURE-----\n \n x\n -----END PGP SIGNATURE-----"
     signed = f"{header}\n{armor}\n\n{message}"
     new = subprocess.run(
-        ["git", "hash-object", "-w", "-t", "commit", "--stdin"],
+        [program("git"), "hash-object", "-w", "-t", "commit", "--stdin"],
         cwd=box.root,
         input=signed,
         capture_output=True,
@@ -355,9 +356,7 @@ def test_a_localized_git_does_not_hide_the_root_pyproject(
 ) -> None:
     wrapper_dir = tmp_path / "bin"
     wrapper_dir.mkdir()
-    real = subprocess.run(
-        ["which", "git"], capture_output=True, text=True, check=True
-    ).stdout.strip()
+    real = program("git")
     wrapper = wrapper_dir / "git"
     wrapper.write_text(
         f"#!{sys.executable}\nimport subprocess, sys\n"

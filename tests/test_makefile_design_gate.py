@@ -5,12 +5,14 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from tests.programs import program
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def _make_dry_run(*args: str) -> str:
     result = subprocess.run(
-        ["make", "-n", *args],
+        [program("make"), "-n", *args],
         cwd=ROOT,
         capture_output=True,
         text=True,

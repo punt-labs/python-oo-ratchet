@@ -81,6 +81,27 @@ def test_audit_format_refuses_a_wrong_typed_field(line: str) -> None:
         AuditFormat.decode(line + "\n")
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":[1,"bad"]}}}',
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":"1"}}}',
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":[true]}}}',
+    ],
+)
+def test_audit_format_refuses_malformed_delta_values(line: str) -> None:
+    with pytest.raises(StateError, match="malformed audit entry"):
+        AuditFormat.decode(line + "\n")
+
+
+def test_malformed_base_delta_cannot_mask_a_new_waiver() -> None:
+    bad_base = '{"verdict":"relaxed","deltas":{"a.py":{"m":[1,"bad"]}}}'
+    with pytest.raises(StateError):
+        AuditFormat.decode(bad_base + "\n")
+    good = AuditFormat.decode('{"verdict":"relaxed","deltas":{"a.py":{"m":[1]}}}\n')
+    assert AuditRecord.waivers_since(good, None) != frozenset()
+
+
 def test_audit_format_accepts_the_nulls_it_writes() -> None:
     record = AuditRecord(verdict="relaxed", commit=None, source=None, reason=None)
     (back,) = AuditFormat.decode(AuditFormat.encode(record, "2026-01-01T00:00:00Z"))

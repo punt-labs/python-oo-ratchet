@@ -6,6 +6,45 @@ import ast
 from typing import Self
 
 
+class _Matcher:
+    """Pick the first candidate key that is a package module other than this one."""
+
+    _modules: frozenset[str]
+    _own_key: str
+    _pkg_name: str
+
+    def __new__(cls, modules: frozenset[str], own_key: str, pkg_name: str) -> Self:
+        """Match against ``modules``, never ``own_key``, under package ``pkg_name``."""
+        self = super().__new__(cls)
+        self._modules = modules
+        self._own_key = own_key
+        self._pkg_name = pkg_name
+        return self
+
+    def absolute(self, parts: list[str]) -> str | None:
+        """Return the module an absolute dotted name imports, plain first."""
+        top = parts[0]
+        if top in self._modules and top != self._own_key:
+            return top
+        if top == self._pkg_name and len(parts) > 1:
+            return self._inner(parts[1:])
+        return None
+
+    def pick(self, candidates: tuple[str, ...]) -> str | None:
+        """Return the first of ``candidates`` that is another package module."""
+        for candidate in candidates:
+            if candidate in self._modules and candidate != self._own_key:
+                return candidate
+        return None
+
+    def _inner(self, inner: list[str]) -> str | None:
+        for i in range(len(inner), 0, -1):
+            candidate = ".".join(inner[:i])
+            if candidate in self._modules and candidate != self._own_key:
+                return candidate
+        return None
+
+
 class ImportResolver:
     """Find which internal package modules a single module imports.
 
@@ -17,8 +56,7 @@ class ImportResolver:
     """
 
     _own_key: str
-    _pkg_modules: frozenset[str]
-    _pkg_name: str
+    _match: _Matcher
     _is_package: bool
 
     def __new__(
@@ -38,8 +76,7 @@ class ImportResolver:
         self = super().__new__(cls)
         self._is_package = is_package
         self._own_key = own_key
-        self._pkg_modules = pkg_modules
-        self._pkg_name = pkg_name
+        self._match = _Matcher(pkg_modules, own_key, pkg_name)
         return self
 
     def internal_imports(self, tree: ast.Module) -> set[str]:
@@ -55,7 +92,7 @@ class ImportResolver:
     def _plain(self, node: ast.Import) -> set[str]:
         out: set[str] = set()
         for alias in node.names:
-            match = self._absolute(alias.name.split("."))
+            match = self._match.absolute(alias.name.split("."))
             if match is not None:
                 out.add(match)
         return out
@@ -65,10 +102,10 @@ class ImportResolver:
             if node.module is None:
                 return set()
             parts = node.module.split(".")
-            found = {self._absolute(parts)}
+            found = {self._match.absolute(parts)}
             # ``from pkg import mod`` imports a module named by the alias.
             found.update(
-                self._absolute([*parts, alias.name])
+                self._match.absolute([*parts, alias.name])
                 for alias in node.names
                 if alias.name != "*"
             )
@@ -78,48 +115,35 @@ class ImportResolver:
             return {match} if match is not None else set()
         return self._relative_names(node.names, node.level)
 
-    def _absolute(self, parts: list[str]) -> str | None:
-        top = parts[0]
-        if top in self._pkg_modules and top != self._own_key:
-            return top
-        if top == self._pkg_name and len(parts) > 1:
-            return self._match_inner(parts[1:])
-        return None
-
-    def _match_inner(self, inner: list[str]) -> str | None:
-        for i in range(len(inner), 0, -1):
-            candidate = ".".join(inner[:i])
-            if candidate in self._pkg_modules and candidate != self._own_key:
-                return candidate
-        return None
-
     def _relative_module(self, module: str, level: int) -> str | None:
-        parent = self._parent(level)
+        parent = _parent(self._own_key, level, nested=self._nested())
         resolved = f"{parent}.{module}" if parent else module
-        return self._pick((resolved, module.split(".")[0]))
+        return self._match.pick((resolved, module.split(".")[0]))
 
     def _relative_names(self, names: list[ast.alias], level: int) -> set[str]:
-        parent = self._parent(level)
+        parent = _parent(self._own_key, level, nested=self._nested())
         out: set[str] = set()
         for alias in names:
             resolved = f"{parent}.{alias.name}" if parent else alias.name
-            match = self._pick((resolved, alias.name))
+            match = self._match.pick((resolved, alias.name))
             if match is not None:
                 out.add(match)
         return out
 
-    def _parent(self, level: int) -> str:
+    def _nested(self) -> bool:
         # A package ``__init__`` is keyed by the package itself, so ``.`` is it.
         # The root ``__init__`` is keyed "__init__", not by a package name.
-        nested = self._is_package and self._own_key != "__init__"
-        drop = level - 1 if nested else level
-        if drop == 0:
-            return self._own_key
-        parts = self._own_key.rsplit(".", drop)
-        return parts[0] if len(parts) > 1 else ""
+        return self._is_package and self._own_key != "__init__"
 
-    def _pick(self, candidates: tuple[str, ...]) -> str | None:
-        for candidate in candidates:
-            if candidate in self._pkg_modules and candidate != self._own_key:
-                return candidate
-        return None
+
+def _parent(own_key: str, level: int, *, nested: bool) -> str:
+    """Return the package a relative import of ``level`` dots names from ``own_key``.
+
+    ``nested`` is true when ``own_key`` is a sub-package ``__init__``, which
+    names its own package with a single dot.
+    """
+    drop = level - 1 if nested else level
+    if drop == 0:
+        return own_key
+    parts = own_key.rsplit(".", drop)
+    return parts[0] if len(parts) > 1 else ""

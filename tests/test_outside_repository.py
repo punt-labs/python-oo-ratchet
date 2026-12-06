@@ -350,17 +350,21 @@ class TestLetterCase:
         assert "spelled differently" in ran.err, ran
         assert space.state() == before
 
+    @pytest.mark.parametrize("typed", ["src/Alias", "src/alias"])
     @pytest.mark.parametrize("gate", _METRIC)
-    def test_a_respelled_link_is_keyed_by_the_directory_it_leads_to(
-        self, space: Workspace, gate: str
+    def test_a_link_is_keyed_by_the_directory_it_leads_to(
+        self, space: Workspace, gate: str, typed: str
     ) -> None:
         """A link is followed before keys are made, so its own case cannot hide."""
         (space.repo.root / "src" / "Alias").symlink_to("pkg")
-        space.seed()
+        if not (space.repo.root / typed).exists():
+            pytest.skip("the file system tells letter cases apart")
         space.repo.write("src/pkg/own.py", _MODULE + "\n\nimport os\n\nx = os.sep\n")
-        ran = space.run(gate, "src/Alias", "--check", "--base-ref", "HEAD")
+        space.seed()
+        space.repo.write("src/pkg/own.py", _MODULE)  # an improvement to record
+        ran = space.run(gate, typed, "--check", "--base-ref", "HEAD")
         assert "src/pkg/own.py" in ran.out, ran
-        ran = space.run(gate, "src/Alias", "--update", "--base-ref", "HEAD")
+        ran = space.run(gate, typed, "--update", "--base-ref", "HEAD")
         assert ran.code == 0, ran
         baseline = space.repo.root / _STATE / f"{gate}-baseline.json"
         assert "src/pkg/own.py" in baseline.read_text(), ran

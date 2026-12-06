@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.5] - 2026-12-06
+
 ### Changed
 
 - An allowance is debt to pay down. With every target met, `goal show` lists the

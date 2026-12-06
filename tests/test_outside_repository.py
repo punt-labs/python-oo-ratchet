@@ -350,6 +350,25 @@ class TestLetterCase:
         assert "spelled differently" in ran.err, ran
         assert space.state() == before
 
+    @pytest.mark.parametrize("gate", _METRIC)
+    def test_a_respelled_link_is_keyed_by_the_directory_it_leads_to(
+        self, space: Workspace, gate: str
+    ) -> None:
+        """A link is followed before keys are made, so its own case cannot hide."""
+        (space.repo.root / "src" / "Alias").symlink_to("pkg")
+        if not (space.repo.root / "src" / "alias").exists():
+            pytest.skip("the file system tells letter cases apart")
+        space.seed()
+        space.repo.write("src/pkg/own.py", _MODULE + "\n\nimport os\n\nx = os.sep\n")
+        ran = space.run(gate, "src/alias", "--check", "--base-ref", "HEAD")
+        assert "src/pkg/own.py" in ran.out, ran
+        assert space.run(gate, "src/alias", "--update", "--base-ref", "HEAD").code in (
+            0,
+            1,
+        )
+        baseline = space.repo.root / _STATE / f"{gate}-baseline.json"
+        assert "alias" not in baseline.read_text().lower()
+
     def test_the_note_without_a_case_insensitive_file_system(
         self, space: Workspace, monkeypatch: pytest.MonkeyPatch
     ) -> None:

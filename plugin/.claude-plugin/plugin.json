@@ -1,7 +1,7 @@
 {
   "name": "oo-ratchet-dev",
   "description": "Improve a Python package's architecture toward its oo-ratchet goal with the improve command",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "author": {
     "name": "Punt Labs",
     "email": "hello@punt-labs.com"

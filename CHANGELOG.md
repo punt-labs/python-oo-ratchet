@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-06
+
 ### Fixed
 
 - `oo --check` and `coupling --check` fail on a baseline row keyed outside the

@@ -28,7 +28,7 @@ def run_text(
     The command is a list, never a shell string, and its arguments come from the
     repository and the caller's refs, so no shell parses them.
     """
-    return subprocess.run(  # noqa: S603 -- a list of arguments, no shell
+    return subprocess.run(
         _resolved(command),
         capture_output=True,
         text=True,
@@ -50,7 +50,7 @@ def run_bytes(
     Bytes keep a path byte-for-byte: text mode would turn a carriage return into
     a line feed.
     """
-    return subprocess.run(  # noqa: S603 -- a list of arguments, no shell
+    return subprocess.run(
         _resolved(command),
         capture_output=True,
         timeout=timeout,

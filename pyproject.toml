@@ -109,6 +109,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "S603", "S607"]
+"src/oo_ratchet/core/adapters/gitprocess.py" = ["S603"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -251,7 +252,8 @@ allow = 6
 
 [tool.oo-ratchet.goal.suppressions]
 mode = "advise"
-allow = 4
+allow = 1
 
 [tool.oo-ratchet.goal.suppressions.accept]
-"tests/*" = ["S101"]
+"tests/*" = ["S101", "S603"]
+"src/oo_ratchet/core/adapters/gitprocess.py" = ["S603"]

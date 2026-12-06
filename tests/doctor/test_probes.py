@@ -218,6 +218,7 @@ def test_a_project_with_no_goal_tables_warns_and_names_the_fix(
     result = _probe(tmp_path)["goal"]
     assert result.status is Status.WARN
     assert "/oo-ratchet:setup" in result.detail
+    assert "/oo-ratchet-dev:setup-dev" in result.detail
 
 
 def test_an_unparseable_pyproject_fails(tmp_path: Path) -> None:

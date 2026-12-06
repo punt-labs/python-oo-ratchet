@@ -60,10 +60,11 @@ place of `SHA`:
 4. `oo-ratchet layers --check --base-ref SHA --require-base SRC`
 5. `oo-ratchet design --base-ref SHA --enforce SRC`
 
-Run all five, whatever the repository configures: CI runs `layers`
-unconditionally. With no ring table for `SRC`, `layers` exits 1 with
-`FAIL: no [tool.oo-ratchet.layers] table above SRC`: report that as a failure,
-and say that `/oo-ratchet-dev:setup-dev` writes the table.
+Run all five, whatever the repository configures. Call `layers` a CI check only
+if the repository's CI workflow runs it; punt-kit's does not. With no ring table
+for `SRC`, `layers` exits 1 with `FAIL: no [tool.oo-ratchet.layers] table above
+SRC`: report that as a failure, and say that `/oo-ratchet-dev:setup-dev` writes
+the table.
 
 A gate compared nothing only when its output says `first-adoption bootstrap pass`:
 report it as not checked, not as a pass. A baseline missing at `SHA` does not by

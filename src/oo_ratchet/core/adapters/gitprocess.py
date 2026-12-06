@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from typing import TYPE_CHECKING
@@ -12,8 +13,15 @@ if TYPE_CHECKING:
 
 
 def _resolved(command: list[str]) -> list[str]:
-    """Return ``command`` with its first word resolved on ``PATH``, else as written."""
-    return [shutil.which(command[0]) or command[0], *command[1:]]
+    """Return ``command`` with its first word resolved on ``PATH``, else as written.
+
+    Only an absolute resolution is used. A relative ``PATH`` entry would resolve
+    against the invoking directory, not the subprocess's ``cwd``, so for that case
+    the bare name is kept and the lookup happens in the child's context.
+    """
+    found = shutil.which(command[0])
+    program = found if found and os.path.isabs(found) else command[0]
+    return [program, *command[1:]]
 
 
 def run_text(

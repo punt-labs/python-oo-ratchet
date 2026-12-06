@@ -51,9 +51,12 @@ reason, and the summary. The summary ends with "Predicted impact on the score:".
 Say plainly that this is the model's guess, not a measurement, and that nothing
 has checked it.
 
-Exit 2 means a refused request before any network use: the key variable is not
-set, the advisor is switched off by `enabled = false`, or a setting is invalid.
-Quote the message and name the setting. Exit 1 means no usable plan came back:
+Exit 2 means the command could not produce a plan. Before any network use it is a
+refusal: the key variable is not set, the advisor is switched off by
+`enabled = false`, or a setting is invalid. Quote the message, and name the
+setting only when the message names one. Exit 2 can also follow a failed model
+request, after source was sent; do not say nothing was sent unless the message
+says so. Quote the message in that case. Exit 1 means no usable plan came back:
 quote the message and say that running the command again asks again.
 
 Change no file. The advisor only plans. `/oo-ratchet:improve` is the command that

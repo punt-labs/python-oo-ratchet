@@ -22,6 +22,7 @@ class PackageEdges:
     _config: LayerConfig
 
     def __new__(cls, index: ModuleIndex, config: LayerConfig) -> Self:
+        """Bind the index and layer table, and build the edge extractor."""
         self = super().__new__(cls)
         self._found = StrictViolations(index, config)
         self._index = index

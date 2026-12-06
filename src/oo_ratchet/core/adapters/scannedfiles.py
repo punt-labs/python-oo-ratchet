@@ -26,6 +26,7 @@ class ScannedFiles:
     _known: frozenset[str]
 
     def __new__(cls, inner: SourceFiles, modules: Mapping[str, Sequence[str]]) -> Self:
+        """Wrap ``inner`` so that only the files listed in ``modules`` are read."""
         self = super().__new__(cls)
         self._inner = inner
         self._modules = modules

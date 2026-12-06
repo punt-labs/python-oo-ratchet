@@ -225,9 +225,10 @@ class Failure:
 
     @classmethod
     def exit_code(cls, failures: Iterable[Failure], *, advise: bool = False) -> int:
-        """Return the exit code for a verdict's failures: 0 only for none, or when
-        ``advise`` is set and every failure is a measured one; 2 for a usage
-        error.
+        """Return the exit code for a verdict's failures.
+
+        The code is 0 only for no failure, or when ``advise`` is set and every
+        failure is a measured one; 2 for a usage error; otherwise 1.
         """
         found = tuple(failures)
         if any(f.kind in cls.USAGE for f in found):

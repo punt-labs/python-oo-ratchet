@@ -39,6 +39,7 @@ class PackageScorer:
     _graph: ImportGraph
 
     def __new__(cls, inits: tuple[PackageInit, ...], graph: ImportGraph) -> Self:
+        """Hold the sub-package ``__init__`` files and the import graph."""
         self = super().__new__(cls)
         self._inits = inits
         self._graph = graph

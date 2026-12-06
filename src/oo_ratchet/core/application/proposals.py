@@ -84,6 +84,11 @@ class Proposals:
         limits: PlanLimits | None = None,
         sink: ProposalSink | None = None,
     ) -> Self:
+        """Build the proposer over ``advisor``.
+
+        ``limits`` defaults to ``PlanLimits()``; ``sink``, when given, is told
+        how each run ended.
+        """
         self = super().__new__(cls)
         self._advisor = advisor
         self._limits = limits or PlanLimits()

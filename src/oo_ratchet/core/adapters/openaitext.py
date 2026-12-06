@@ -324,6 +324,13 @@ class OpenAiText:
         client_factory: _ClientFactory = _build_client,
         profiles: Mapping[str, ModelProfile] = PROFILES,
     ) -> Self:
+        """Build the model client from ``settings``, reading the key from ``env``.
+
+        ``env`` defaults to the process environment.
+
+        Raises:
+            ModelError: the key variable is unset or the base URL is refused.
+        """
         environment = os.environ if env is None else env
         self = super().__new__(cls)
         self._model = ModelChoice(settings.model).resolve(environment)

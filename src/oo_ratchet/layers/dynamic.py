@@ -32,6 +32,7 @@ class DynamicImports:
     _found: list[tuple[ast.Call, str, str]]
 
     def __new__(cls, tree: ast.Module, known: Container[str]) -> Self:
+        """Find the literal dynamic imports in ``tree`` of modules in ``known``."""
         self = super().__new__(cls)
         self._known = known
         self._names = {_HELPER: _HELPER, _BUILTIN: _BUILTIN}

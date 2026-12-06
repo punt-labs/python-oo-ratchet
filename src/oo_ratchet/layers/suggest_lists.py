@@ -34,6 +34,7 @@ class RingLists:
     _verdicts: dict[str, Verdict]
 
     def __new__(cls, verdicts: dict[str, Verdict]) -> Self:
+        """Bind the verdicts, by module name."""
         self = super().__new__(cls)
         self._verdicts = verdicts
         return self
@@ -54,6 +55,7 @@ class RingLists:
         return tuple(line.format(package=safe) for line in HEADER)
 
     def notes(self) -> list[str]:
+        """Return the lines for the ringed, conflicting and unclassified modules."""
         ringed = self._named(lambda v: bool(v.ring))
         clash = self._named(lambda v: v.conflict)
         free = self._named(lambda v: not v.ring and not v.conflict)

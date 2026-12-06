@@ -68,6 +68,11 @@ class DesignTargets:
     _taken: frozenset[str]
 
     def __new__(cls, checks: dict[str, object], mode: Mode, *, layers: bool) -> Self:
+        """Hold the ``design`` tables in ``checks`` and the goal's ``mode``.
+
+        ``layers`` says a ``layers`` target is declared, so the design target
+        leaves the layer rules to it.
+        """
         self = super().__new__(cls)
         self._tables = checks
         self._mode = mode

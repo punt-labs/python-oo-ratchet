@@ -49,6 +49,7 @@ class Containment:
     _repository: bool
 
     def __new__(cls, root: Path, *, repository: bool) -> Self:
+        """Bound paths to ``root``; ``repository`` says whether git governs it."""
         self = super().__new__(cls)
         self._root = root
         self._repository = repository

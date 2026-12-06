@@ -42,6 +42,12 @@ class TallyState:
     _root: Path
 
     def __new__(cls, root: Path, files: GateFiles) -> Self:
+        """Bind to the repository ``root`` and move any legacy state file into place.
+
+        Raises:
+            StateError: a state directory is a link, a state file exists in both
+                places, or a legacy file cannot be moved.
+        """
         self = super().__new__(cls)
         self._files = files
         self._root = root

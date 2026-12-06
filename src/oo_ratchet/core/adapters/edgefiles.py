@@ -26,6 +26,11 @@ class JsonEdgeStore:
     _book: EdgeBook
 
     def __new__(cls, path: Path) -> Self:
+        """Open the baseline file at ``path`` and read it.
+
+        Raises:
+            StateError: The file is unreadable or is not a valid baseline.
+        """
         self = super().__new__(cls)
         self._file = AtomicFile(path, "layers baseline file")
         text = self.snapshot()
@@ -67,6 +72,7 @@ class EdgeAuditFile:
     _file: AtomicFile
 
     def __new__(cls, path: Path) -> Self:
+        """Bind the audit log at ``path``; nothing is read or created yet."""
         self = super().__new__(cls)
         self._file = AtomicFile(path, "layers audit log")
         return self

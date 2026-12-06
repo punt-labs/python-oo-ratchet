@@ -23,6 +23,7 @@ class RingTable:
     _rings: dict[str, str]
 
     def __new__(cls, modules: list[str], rings: dict[str, str]) -> Self:
+        """Bind the module names, sorted, and the ring of each."""
         self = super().__new__(cls)
         self._modules = tuple(sorted(modules))
         self._rings = rings

@@ -20,6 +20,7 @@ class BaseTightening(BaseScanner):
     _history: EdgeHistory
 
     def __new__(cls, root: Path, src: Source, history: EdgeHistory) -> Self:
+        """Bind the repository ``root``, the package ``src`` and the ``history``."""
         self = super().__new__(cls, root, src)
         self._history = history
         return self

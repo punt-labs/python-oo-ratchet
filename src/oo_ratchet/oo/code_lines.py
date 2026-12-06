@@ -27,6 +27,10 @@ class CodeLines:
     _count: int
 
     def __new__(cls, source: str, tree: ast.Module) -> Self:
+        """Count the lines of ``source`` that carry code.
+
+        Blank lines, comments and docstrings do not count.
+        """
         self = super().__new__(cls)
         nonblank = {n for n, line in enumerate(source.splitlines(), 1) if line.strip()}
         self._count = len(

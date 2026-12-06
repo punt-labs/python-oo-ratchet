@@ -14,6 +14,7 @@ class WorkingTree:
     _tree: PackageTree
 
     def __new__(cls, root: Path) -> Self:
+        """Read the working tree package at ``root``."""
         self = super().__new__(cls)
         self._tree = PackageTree.working(root)
         return self

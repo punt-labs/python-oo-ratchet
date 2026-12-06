@@ -43,6 +43,7 @@ class ProposeFlow:
         as_json: bool,
         sink: ProposalSink | None = None,
     ) -> Self:
+        """Bind the selection, the cause and the dry-run, JSON and sink settings."""
         self = super().__new__(cls)
         self._selection = selection
         self._cause = cause

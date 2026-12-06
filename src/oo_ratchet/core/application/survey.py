@@ -26,6 +26,10 @@ class Survey:
     _limit: int
 
     def __new__(cls, standings: Standings, max_prompt_bytes: int) -> Self:
+        """Hold the ``standings`` to survey and the prompt size limit.
+
+        ``max_prompt_bytes`` is the most bytes ``ask`` lets its prompt use.
+        """
         self = super().__new__(cls)
         self._standings = standings
         self._limit = max_prompt_bytes

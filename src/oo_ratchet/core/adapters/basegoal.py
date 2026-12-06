@@ -35,6 +35,7 @@ class BaseGoal:
     _repo: Path
 
     def __new__(cls, tree: ScratchTree, selection: SourceSelection, repo: Path) -> Self:
+        """Bind the scratch-checkout source, the source selection and the repository."""
         self = super().__new__(cls)
         self._tree = tree
         self._selection = selection

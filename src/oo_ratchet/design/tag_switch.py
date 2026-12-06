@@ -14,6 +14,7 @@ class TagSwitch:
     _shape: FunctionShape
 
     def __new__(cls, shape: FunctionShape) -> Self:
+        """Read the function described by ``shape``."""
         self = super().__new__(cls)
         self._shape = shape
         return self

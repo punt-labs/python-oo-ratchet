@@ -23,6 +23,7 @@ class ScoredTree:
     _measurement: Measurement
 
     def __new__(cls, root: Path, measurement: Measurement) -> Self:
+        """Hold the tree at ``root`` and its ``measurement``."""
         self = super().__new__(cls)
         self._root = root
         self._measurement = measurement

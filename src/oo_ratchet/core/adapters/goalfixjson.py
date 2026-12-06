@@ -14,6 +14,10 @@ class FixDocument:
     _cap: int
 
     def __new__(cls, trade_cap: int) -> Self:
+        """Bind ``trade_cap``, the most new lower-level gaps a fix may add.
+
+        It is reported as the ``trade_cap`` key.
+        """
         self = super().__new__(cls)
         self._cap = trade_cap
         return self

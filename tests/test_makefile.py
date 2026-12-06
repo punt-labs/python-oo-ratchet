@@ -281,6 +281,35 @@ def test_the_callers_variables_do_not_reach_the_dry_run(
     assert outcomes() == alone
 
 
+def test_check_comments_scans_src_for_tracker_references() -> None:
+    run = _dry("check-comments")
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.strip() == "uv run python tests/comment_gate.py src"
+
+
+def test_check_docstrings_runs_the_pydoclint_argument_gate_on_src() -> None:
+    run = _dry("check-docstrings")
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.strip() == "uv run python tests/docstring_gate.py src"
+
+
+def test_lint_runs_the_docstring_rules_and_both_gates() -> None:
+    run = _dry("lint")
+    assert run.returncode == 0, run.stderr
+    commands = run.stdout.strip().splitlines()
+    assert "uv run python tests/comment_gate.py src" in commands
+    assert "uv run python tests/docstring_gate.py src" in commands
+    assert "uv run ruff check src --select D,D401 --ignore D105,D107,D417" in commands
+
+
+def test_the_docstring_targets_are_listed_by_help() -> None:
+    run = subprocess.run(
+        ["make", "-C", str(_ROOT), "help"], capture_output=True, text=True, check=True
+    )
+    listed = {line.split()[0] for line in run.stdout.splitlines() if line[:2] == "  "}
+    assert {"check-comments", "check-docstrings"} <= listed
+
+
 def test_pr_wait_watches_one_pull_request() -> None:
     run = _dry("pr-wait", "PR=7")
     assert run.returncode == 0, run.stderr

@@ -22,6 +22,10 @@ class MisplacedRule:
     _types: ProjectTypes
 
     def __new__(cls, inventory: DataInventory, types: ProjectTypes) -> Self:
+        """Bind the ``inventory`` whose functions ``findings`` checks.
+
+        ``types`` resolves a function's annotations and receivers to classes.
+        """
         self = super().__new__(cls)
         self._inventory = inventory
         self._types = types

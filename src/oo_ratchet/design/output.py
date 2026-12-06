@@ -26,6 +26,7 @@ class DesignOutput:
     _enforce: bool
 
     def __new__(cls, args: argparse.Namespace) -> Self:
+        """Read the source path and options from the parsed ``args``."""
         self = super().__new__(cls)
         self._root = args.src
         self._json = bool(args.json)

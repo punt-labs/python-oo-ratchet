@@ -515,3 +515,4 @@
 {"ts":"2026-12-06T11:40:45Z","commit":"239cd13","source":null,"files_scored":287,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}
 {"ts":"2026-12-06T11:49:59Z","commit":"39eefdb","source":null,"files_scored":287,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/core/adapters/formats.py":{"avg_complexity":[3.75,3.92],"module_size":[125.0,132.0]}},"removed":[]}
 {"ts":"2026-12-06T12:02:04Z","commit":"b2a62fe","source":null,"files_scored":287,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/core/adapters/formats.py":{"avg_complexity":[3.92,3.83],"module_size":[132.0,130.0]}},"removed":[]}
+{"ts":"2026-12-06T12:37:12Z","commit":"b7e9c44","source":null,"files_scored":287,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/core/adapters/oorequest.py":{"module_size":[47.0,67.0]}},"removed":[]}

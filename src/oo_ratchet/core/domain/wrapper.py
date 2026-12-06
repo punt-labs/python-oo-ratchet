@@ -34,6 +34,7 @@ class ValueWrapper:
     _found: bool
 
     def __new__(cls, node: ast.ClassDef, methods: tuple[Method, ...]) -> Self:
+        """Decide whether the class ``node`` with ``methods`` wraps plain data."""
         self = super().__new__(cls)
         mutators = tuple(m for m in methods if m.name not in cls._CONSTRUCTORS)
         self._found = (

@@ -71,6 +71,7 @@ class AuditedWrite[T, R]:
     _audit: Appendable[R]
 
     def __new__(cls, store: Restorable[T], audit: Appendable[R]) -> Self:
+        """Build a writer that saves to ``store`` and appends to ``audit``."""
         self = super().__new__(cls)
         self._store = store
         self._audit = audit

@@ -32,6 +32,14 @@ class DesignScanner:
         *,
         package_name: str | None = None,
     ) -> Self:
+        """Scan ``source`` and keep the findings of every design rule.
+
+        ``layers`` overrides the layer table file; ``package_name`` overrides
+        the package name used to resolve imports.
+
+        Raises:
+            LayerConfigError: the layer table is invalid.
+        """
         self = super().__new__(cls)
         index = ModuleIndex(source, package_name=package_name)
         self._index = index

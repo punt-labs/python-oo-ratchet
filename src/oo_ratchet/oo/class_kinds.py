@@ -27,6 +27,7 @@ class ClassKinds:
     _count: int
 
     def __new__(cls, tree: ast.Module) -> Self:
+        """Classify the top-level classes of ``tree``."""
         self = super().__new__(cls)
         self._inheritable = set()
         self._count = 0

@@ -39,6 +39,7 @@ class InterfaceClass:
     _node: ast.ClassDef
 
     def __new__(cls, module: Module, node: ast.ClassDef) -> Self:
+        """Wrap the class ``node`` of ``module``."""
         self = super().__new__(cls)
         self._module = module
         self._node = node

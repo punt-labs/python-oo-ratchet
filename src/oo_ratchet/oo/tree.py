@@ -20,6 +20,12 @@ class Scorer(Scoring):
     """
 
     def __new__(cls, target: Source, repo_root: Path | None = None) -> Self:
+        """Score every file of ``target``.
+
+        Paths are relative to ``repo_root`` (the current directory when None); a
+        file outside it keeps its own path. A file with a syntax error yields an
+        error row; an unreadable file raises.
+        """
         root = repo_root if repo_root is not None else Path.cwd()
         return super().__new__(
             cls, [cls._score_or_error(p, root) for p in SourceSelection(target).files()]

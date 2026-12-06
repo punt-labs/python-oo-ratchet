@@ -41,6 +41,12 @@ class ConsoleScripts:
     _found: bool
 
     def __new__(cls, pyproject: Path | None) -> Self:
+        """Read the scripts table of ``pyproject``; none is read when it is ``None``.
+
+        Raises:
+            LayerConfigError: When the file cannot be read or a script is not an
+                entry point.
+        """
         self = super().__new__(cls)
         self._found = pyproject is not None
         self._targets = cls._read(pyproject)
@@ -99,6 +105,7 @@ class PackageFacts:
     _scripts: ConsoleScripts
 
     def __new__(cls, index: ModuleIndex, scripts: ConsoleScripts) -> Self:
+        """Bind the index and the console scripts, and build the edge extractor."""
         self = super().__new__(cls)
         self._index = index
         self._edges = PackageEdges(index, LayerConfig({}))
@@ -220,6 +227,11 @@ class SuggestNames:
     _table: dict[str, object]
 
     def __new__(cls, pyproject: Path | None) -> Self:
+        """Read the suggest table of ``pyproject``; none is read when it is ``None``.
+
+        Raises:
+            LayerConfigError: When the file cannot be read or the table is not a table.
+        """
         self = super().__new__(cls)
         self._table = cls._read(pyproject)
         return self

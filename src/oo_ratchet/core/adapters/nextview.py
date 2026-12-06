@@ -15,6 +15,7 @@ class NextView:
     _proposal: Proposal
 
     def __new__(cls, proposal: Proposal) -> Self:
+        """Bind the ``proposal`` whose plan or reason ``lines`` renders."""
         self = super().__new__(cls)
         self._proposal = proposal
         return self

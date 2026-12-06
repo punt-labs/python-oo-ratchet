@@ -58,6 +58,7 @@ class GateCli:
     _fix: str
 
     def __new__(cls, fix: str) -> Self:
+        """Bind ``fix``, the command that refreshes the baseline."""
         self = super().__new__(cls)
         self._fix = fix
         return self

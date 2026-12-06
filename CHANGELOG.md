@@ -12,6 +12,11 @@
   audit logs of vox, quarry, lux, z-spec and biff hold no such line.
 - `pyright --strict` now runs on the package source in `make type`, and it
   passes.
+- Every public method of the package has a Google-style docstring, and
+  `make lint` enforces it: Ruff's `D` rules on `src`, `make check-docstrings`
+  (pydoclint, failing on stale or surplus argument entries and style
+  mismatches) and `make check-comments` (failing on a tracker reference in a
+  comment or docstring). The tracker references that were in comments are gone.
 
 ## [0.9.6] - 2026-12-06
 

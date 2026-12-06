@@ -52,6 +52,15 @@ class GitRepo:
         baseline_file: StateFile | None,
         audit_file: StateFile | None,
     ) -> Self:
+        """Find the repository holding ``start``; its root is ``None`` outside one.
+
+        ``baseline_file`` and ``audit_file`` name the state files read at a
+        commit; ``None`` for a gate that commits none.
+
+        Raises:
+            IncompleteScanError: Git refuses the repository for a reason other
+                than "not a repository" (dubious ownership, a broken ``.git``).
+        """
         self = super().__new__(cls)
         self._root = cls._toplevel(start)
         self._baseline_file = baseline_file

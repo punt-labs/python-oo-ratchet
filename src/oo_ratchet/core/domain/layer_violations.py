@@ -21,6 +21,7 @@ class LayerViolations:
     _imports: LayerImports
 
     def __new__(cls, index: ModuleIndex, config: LayerConfig) -> Self:
+        """Check the modules of ``index`` against ``config``."""
         self = super().__new__(cls)
         self._index = index
         self._config = config

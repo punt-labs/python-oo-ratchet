@@ -72,7 +72,9 @@ class FixRequest:
     def shown(self) -> int | None:
         """Return how many fixes to list, ``None`` for every one.
 
-        Raises GoalConfigError for a count below 1.
+        Raises:
+            GoalConfigError: ``--next`` and ``--all`` are combined, or the count
+                is below 1.
         """
         if self.all and self.next is not None:
             msg = "--next and --all cannot be combined"
@@ -101,6 +103,10 @@ class FixList:
     _trade_cap: int
 
     def __new__(cls, steps: tuple[Step, ...], shown: int | None, cap: int) -> Self:
+        """Bind the ranked ``steps`` and how many to list (None for all).
+
+        ``cap`` is the trade cap the working rules quote.
+        """
         self = super().__new__(cls)
         self._steps = steps
         self._shown = shown
@@ -147,6 +153,11 @@ class CauseStatus:
     _gone: str | None
 
     def __new__(cls, cause_id: str, step: Step | None, gone: str | None) -> Self:
+        """Bind a cause's id and its open ``step``, ``None`` when it is cleared.
+
+        ``gone`` names the module a cleared cause pointed at that is no longer
+        in the tree, if any.
+        """
         self = super().__new__(cls)
         self._cause_id = cause_id
         self._step = step
@@ -179,6 +190,10 @@ class GoalAnswer:
     _request: FixRequest
 
     def __new__(cls, standings: Standings, trade_cap: int, req: FixRequest) -> Self:
+        """Answer the request ``req`` over ``standings``.
+
+        ``trade_cap`` is the cap the working rules quote.
+        """
         self = super().__new__(cls)
         self._standings = standings
         self._trade_cap = trade_cap

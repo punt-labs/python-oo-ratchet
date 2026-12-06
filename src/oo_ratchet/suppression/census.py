@@ -16,6 +16,7 @@ class SuppressionCensus:
     _files: list[FileSuppressions]
 
     def __new__(cls, texts: Mapping[str, str]) -> Self:
+        """Count suppressions in each file text, keyed by file name."""
         self = super().__new__(cls)
         self._files = [FileSuppressions(name, text) for name, text in texts.items()]
         return self

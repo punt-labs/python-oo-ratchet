@@ -21,6 +21,12 @@ class LayerConfig:
     _patterns: dict[str, list[str]]
 
     def __new__(cls, table: dict[str, object]) -> Self:
+        """Read the four rings' module globs from the ``layers`` ``table``.
+
+        Raises:
+            LayerConfigError: A key is not a ring, or a ring is not a list of
+                nonempty module globs.
+        """
         self = super().__new__(cls)
         unknown = set(table) - set(cls.ORDER)
         if unknown:

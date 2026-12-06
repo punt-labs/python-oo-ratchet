@@ -29,6 +29,7 @@ class CheckoutSelection:
     _paths: RepoPaths
 
     def __new__(cls, selection: SourceSelection, repo: Path) -> Self:
+        """Bind a work-tree ``selection`` to the repository ``repo`` it lies in."""
         self = super().__new__(cls)
         self._selection = selection
         self._paths = RepoPaths(repo)

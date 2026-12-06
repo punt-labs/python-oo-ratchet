@@ -30,6 +30,7 @@ class ShapeRules:
         index: ModuleIndex,
         config: LayerConfig | None,
     ) -> Self:
+        """Build the signature, size and class-shape rules over ``inventory``."""
         self = super().__new__(cls)
         names = LayerImports(index)
         layers = (

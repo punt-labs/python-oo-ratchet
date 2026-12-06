@@ -39,6 +39,7 @@ class PathTypes:
     _attrs: set[str]
 
     def __new__(cls, tree: ast.Module) -> Self:
+        """Collect the names in ``tree`` that bind ``pathlib.Path`` or its instances."""
         self = super().__new__(cls)
         self._classes = set()
         self._modules = set()

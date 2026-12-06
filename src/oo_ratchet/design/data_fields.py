@@ -25,6 +25,7 @@ class DataFields:
     _owner: Declaration
 
     def __new__(cls, owner: Declaration) -> Self:
+        """Bind the class declaration ``owner`` whose field names ``names`` returns."""
         self = super().__new__(cls)
         self._owner = owner
         self._node = cast("ast.ClassDef", owner.node)

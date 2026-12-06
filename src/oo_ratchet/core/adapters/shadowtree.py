@@ -23,6 +23,7 @@ class ShadowTree:
     _git: GitRepo
 
     def __new__(cls, start: Path) -> Self:
+        """Bind to the repository that contains ``start``."""
         self = super().__new__(cls)
         self._git = GitRepo.stateless(start)
         return self

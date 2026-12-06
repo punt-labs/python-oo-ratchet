@@ -22,6 +22,7 @@ class GoalView:
     _standings: Standings
 
     def __new__(cls, standings: Standings) -> Self:
+        """Bind the ``standings`` of every declared target."""
         self = super().__new__(cls)
         self._standings = standings
         return self

@@ -29,6 +29,12 @@ class Coverage:
     def __new__(
         cls, recorded: Iterable[str], measured: Measurement, source: SourceReader
     ) -> Self:
+        """Classify each ``recorded`` path against the ``measured`` scan.
+
+        A path neither scored nor recorded as a parse error counts as outside
+        the source when ``source`` still has it on disk. Paths that failed to
+        parse are tracked separately as unparsed.
+        """
         self = super().__new__(cls)
         rows = set(recorded)
         present = measured.paths | measured.parse_errors

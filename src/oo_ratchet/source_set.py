@@ -22,6 +22,7 @@ class SourceSelection:
     _target: Path | Sources
 
     def __new__(cls, target: Path | Sources | Self) -> Self:
+        """Wrap ``target``; a ``SourceSelection`` is returned as it is."""
         if isinstance(target, cls):
             return target
         self = super().__new__(cls)

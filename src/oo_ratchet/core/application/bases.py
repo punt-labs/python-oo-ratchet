@@ -23,6 +23,7 @@ class Bases:
     _store: Presence
 
     def __new__(cls, history: Adoption, store: Presence) -> Self:
+        """Build the decider from the git ``history`` and the baseline ``store``."""
         self = super().__new__(cls)
         self._history = history
         self._store = store

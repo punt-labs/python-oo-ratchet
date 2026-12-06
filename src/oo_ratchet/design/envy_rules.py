@@ -21,6 +21,10 @@ class EnvyRules:
     _types: ProjectTypes
 
     def __new__(cls, inventory: DataInventory, types: ProjectTypes) -> Self:
+        """Bind the ``inventory`` whose functions and classes ``findings`` checks.
+
+        ``types`` resolves the annotated receivers of each function.
+        """
         self = super().__new__(cls)
         self._inventory = inventory
         self._types = types

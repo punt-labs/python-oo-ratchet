@@ -20,6 +20,10 @@ class MiddleMan:
     _types: ProjectTypes
 
     def __new__(cls, owner: Declaration, types: ProjectTypes) -> Self:
+        """Bind the class declaration ``owner`` and the project ``types``.
+
+        ``types`` resolves the Protocol bases of ``owner``.
+        """
         self = super().__new__(cls)
         self._owner = owner
         self._types = types

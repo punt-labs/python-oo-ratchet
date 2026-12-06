@@ -25,6 +25,10 @@ class CouplingScorer:
         packages: tuple[PackageMetrics, ...],
         caps: dict[str, dict[str, float]] | None = None,
     ) -> Self:
+        """Hold the per-file results, the package metrics and per-path caps.
+
+        ``caps`` defaults to no caps.
+        """
         self = super().__new__(cls)
         self._results = results
         self._packages = packages

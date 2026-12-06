@@ -48,6 +48,7 @@ class DomainIO:
     _module: Module
 
     def __new__(cls, module: Module) -> Self:
+        """Wrap the ``module`` whose IO use is reported."""
         self = super().__new__(cls)
         self._module = module
         return self

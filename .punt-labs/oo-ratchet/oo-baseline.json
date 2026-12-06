@@ -23,14 +23,11 @@
     "future_annotations": 1.0
   },
   "src/oo_ratchet/backfill.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 1.22,
     "max_complexity": 6.0,
     "avg_complexity": 2.0,
     "module_size": 57.0,
-    "classes_per_module": 2.0,
-    "class_to_func_ratio": 1.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -490,7 +487,7 @@
     "avg_params": 0.0,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 47.0,
+    "module_size": 67.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1786,14 +1783,11 @@
     "future_annotations": 1.0
   },
   "src/oo_ratchet/coupling/imports.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 1.5,
     "max_complexity": 9.0,
     "avg_complexity": 4.1,
     "module_size": 91.0,
-    "classes_per_module": 1.0,
-    "class_to_func_ratio": 1.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1952,14 +1946,11 @@
     "future_annotations": 1.0
   },
   "src/oo_ratchet/design/clump_sets.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 0.67,
     "max_complexity": 7.0,
     "avg_complexity": 4.67,
     "module_size": 67.0,
-    "classes_per_module": 1.0,
-    "class_to_func_ratio": 1.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2688,14 +2679,11 @@
     "future_annotations": 1.0
   },
   "src/oo_ratchet/oo/class_kinds.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 0.83,
     "max_complexity": 8.0,
     "avg_complexity": 3.83,
     "module_size": 56.0,
-    "classes_per_module": 1.0,
-    "class_to_func_ratio": 1.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2711,14 +2699,11 @@
     "future_annotations": 1.0
   },
   "src/oo_ratchet/oo/code_lines.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 1.86,
     "max_complexity": 9.0,
     "avg_complexity": 3.43,
     "module_size": 75.0,
-    "classes_per_module": 1.0,
-    "class_to_func_ratio": 1.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2844,14 +2829,11 @@
     "future_annotations": 1.0
   },
   "src/oo_ratchet/suppression/patterns.py": {
-    "method_ratio": 1.0,
     "encapsulation_ratio": 1.0,
     "avg_params": 1.0,
     "max_complexity": 10.0,
     "avg_complexity": 3.33,
     "module_size": 96.0,
-    "classes_per_module": 1.0,
-    "class_to_func_ratio": 1.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

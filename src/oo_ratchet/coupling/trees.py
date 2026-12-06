@@ -33,6 +33,7 @@ class TreeScan:
     _graph: ImportGraph
 
     def __new__(cls, tree: CouplingTree, root: Path, config: CouplingConfig) -> Self:
+        """Read the import edges of ``tree`` unless it is a single file."""
         self = super().__new__(cls)
         self._tree = tree
         self._root = root

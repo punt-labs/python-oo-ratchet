@@ -50,6 +50,7 @@ class IoUsage:
     _dunder: frozenset[str]
 
     def __new__(cls, tree: ast.Module) -> Self:
+        """Scan ``tree`` for the names that reach an ``io`` file opener."""
         self = super().__new__(cls)
         reflective: set[str] = {"*"} if cls._reflects(tree) else set()
         self._leaked = cls._leaks(tree) | reflective

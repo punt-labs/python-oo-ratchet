@@ -34,6 +34,7 @@ class LayersGauge(Gauge):
     _src: SourceTree
 
     def __new__(cls, scan: LayerScan, src: SourceTree) -> Self:
+        """Bind the layers scan and the source tree it was made from."""
         self = super().__new__(cls)
         self._scan = scan
         self._src = src
@@ -127,6 +128,7 @@ class DesignGauge(Gauge):
     _scanner: DesignScanner
 
     def __new__(cls, check: str, rules: frozenset[str], scanner: DesignScanner) -> Self:
+        """Bind the check name, the rules it counts and the design scanner."""
         self = super().__new__(cls)
         self._check = check
         self._rules = rules
@@ -169,6 +171,7 @@ class SuppressionsGauge(Gauge):
     _tally: Tally
 
     def __new__(cls, tally: Tally) -> Self:
+        """Bind the suppression tally the gaps are read from."""
         self = super().__new__(cls)
         self._tally = tally
         return self
@@ -200,6 +203,7 @@ class GaugeSet:
     _selection: SourceSelection
 
     def __new__(cls, spec: GoalSpec, selection: SourceSelection) -> Self:
+        """Bind the goal declaration and the source selection to measure."""
         self = super().__new__(cls)
         self._spec = spec
         self._selection = selection

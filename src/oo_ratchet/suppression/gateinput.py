@@ -20,6 +20,10 @@ class Scanner:
     _report: SuppressionReport
 
     def __new__(cls, target: Source, project_root: Path | None = None) -> Self:
+        """Count the suppressions of ``target`` and of the root ``pyproject.toml``.
+
+        ``project_root`` defaults to the current directory.
+        """
         self = super().__new__(cls)
         root = project_root if project_root is not None else Path.cwd()
         file_results = SuppressionCensus(self._read_all(target)).files

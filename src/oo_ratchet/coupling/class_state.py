@@ -35,6 +35,7 @@ class ClassState:
     _nodes: list[ast.AST]
 
     def __new__(cls, node: ast.ClassDef) -> Self:
+        """Index the own-body nodes of ``node`` for the store checks."""
         self = super().__new__(cls)
         self._node = node
         self._nodes = self._own_nodes(node)
@@ -44,7 +45,7 @@ class ClassState:
         """Return True when the class never writes a private ``self._*`` attr.
 
         A write through ``object``/``super()``/``type(self)`` ``.__setattr__``
-        (the frozen-class idiom) counts as a store too (lux #498).
+        (the frozen-class idiom) counts as a store too.
         """
         return not any(self._writes_private_state(n) for n in self._nodes)
 
@@ -53,7 +54,7 @@ class ClassState:
 
         Applied only to a marker (``__slots__ = ()``) or a ``@dataclass``, whose
         fields the generated ``__init__`` sets; either reads as LCOM 1.0 otherwise. A
-        ``object.__setattr__(self, ...)`` call counts as a store (lux #498).
+        ``object.__setattr__(self, ...)`` call counts as a store.
         """
         return not any(self._stores_self(sub) for sub in self._nodes)
 

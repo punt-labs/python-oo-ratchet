@@ -26,6 +26,7 @@ class JsonBaselineStore:
     _file: AtomicFile
 
     def __new__(cls, path: Path) -> Self:
+        """Open the baseline store over the file at ``path``."""
         self = super().__new__(cls)
         self._file = AtomicFile(path, "baseline file")
         return self
@@ -75,6 +76,7 @@ class AuditFile:
     _form: type[AuditFormat]
 
     def __new__(cls, path: Path, form: type[AuditFormat] = AuditFormat) -> Self:
+        """Open the audit log over ``path``, encoding records with ``form``."""
         self = super().__new__(cls)
         self._file = AtomicFile(path, "audit log")
         self._form = form

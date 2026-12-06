@@ -29,6 +29,7 @@ class SafeText:
     _text: str
 
     def __new__(cls, text: str) -> Self:
+        """Bind the text to escape."""
         self = super().__new__(cls)
         self._text = text
         return self
@@ -38,11 +39,11 @@ class SafeText:
         return "".join(self._char(ch) for ch in self._text)
 
     def quoted(self) -> str:
-        """Return the text as a TOML basic string with every control escaped.
+        r"""Return the text as a TOML basic string with every control escaped.
 
         Printable ASCII passes through except ``"`` and the backslash. Controls
-        (DEL included) and every non-ASCII character become ``\\uXXXX``, or
-        ``\\UXXXXXXXX`` above the BMP: TOML rejects the surrogate pairs that
+        (DEL included) and every non-ASCII character become ``\uXXXX``, or
+        ``\UXXXXXXXX`` above the BMP: TOML rejects the surrogate pairs that
         JSON writes for those.
         """
         return '"' + "".join(self._escaped(ch) for ch in self._text) + '"'

@@ -42,6 +42,7 @@ class NextSteps:
     _survey: Survey
 
     def __new__(cls, model: TextModel, planner: ModelPlanner, survey: Survey) -> Self:
+        """Build an advisor that chooses with ``model`` and plans with ``planner``."""
         self = super().__new__(cls)
         self._model = model
         self._planner = planner

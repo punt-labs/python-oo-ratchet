@@ -25,6 +25,7 @@ class GoalPost:
     _selection: SourceSelection
 
     def __new__(cls, selection: SourceSelection) -> Self:
+        """Bind the source ``selection`` whose goal is guarded."""
         self = super().__new__(cls)
         self._selection = selection
         return self
@@ -67,6 +68,7 @@ class GuardedReport:
     _json: bool
 
     def __new__(cls, guarded: Guarded | None, *, as_json: bool) -> Self:
+        """Bind the guard's finding (``None`` without a base) and the output format."""
         self = super().__new__(cls)
         self._guarded = guarded
         self._json = as_json

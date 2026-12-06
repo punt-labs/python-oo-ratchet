@@ -89,6 +89,7 @@ class CouplingView(GateCli):
     _baseline: Path
 
     def __new__(cls, baseline: Path) -> Self:
+        """Bind ``baseline``, the file the write reports name."""
         self = super().__new__(cls, "")
         self._baseline = baseline
         return self

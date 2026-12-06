@@ -16,6 +16,7 @@ class PackageTree:
     _files: frozenset[Path]
 
     def __new__(cls, paths: Iterable[str]) -> Self:
+        """Index the file ``paths`` of one tree for ``package_at`` and ``path_at``."""
         self = super().__new__(cls)
         self._files = frozenset(Path(p) for p in paths)
         return self

@@ -38,6 +38,13 @@ class EdgeGate:
     _views: EdgeCli
 
     def __new__(cls, src: Source, scan: Survey, git: GitRepo) -> Self:
+        """Wire the gate to the repository ``git`` reads, and open its state.
+
+        Raises:
+            GitError: ``git`` is not inside a git repository.
+            StateError: A legacy state file clashes with its new location, or
+                the state directory is a link.
+        """
         self = super().__new__(cls)
         root = git.root
         if root is None:

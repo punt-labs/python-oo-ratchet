@@ -33,6 +33,12 @@ class Suggestion:
     _scripts: bool
 
     def __new__(cls, src: Source) -> Self:
+        """Scan ``src`` and work out the ring suggestion.
+
+        Raises:
+            LayersScanError: When a module cannot be parsed or no module is found.
+            LayerConfigError: When the pyproject or its suggest table is malformed.
+        """
         self = super().__new__(cls)
         self._src = src
         index = cls._index(src)

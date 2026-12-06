@@ -29,6 +29,7 @@ class ExportChain:
         modules: Mapping[str, Module],
         rows: Callable[[Module], list[tuple[Site, str, str]]],
     ) -> Self:
+        """Bind the package's modules and the function listing a module's imports."""
         self = super().__new__(cls)
         self._modules = modules
         self._rows = rows

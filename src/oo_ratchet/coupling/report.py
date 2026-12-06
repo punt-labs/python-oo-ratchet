@@ -15,6 +15,7 @@ class CouplingReport:
     _scorer: CouplingScorer
 
     def __new__(cls, scorer: CouplingScorer) -> Self:
+        """Bind the ``scorer`` whose metrics the ``render_*`` methods format."""
         self = super().__new__(cls)
         self._scorer = scorer
         return self

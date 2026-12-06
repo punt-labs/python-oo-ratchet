@@ -32,6 +32,7 @@ class Dispatcher:
     _args: list[str]
 
     def __new__(cls, argv: list[str] | None) -> Self:
+        """Take the command line ``argv``; ``None`` reads ``sys.argv[1:]``."""
         self = super().__new__(cls)
         self._args = sys.argv[1:] if argv is None else argv
         return self

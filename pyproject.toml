@@ -24,6 +24,7 @@ oo-ratchet = "oo_ratchet.__main__:main"
 [dependency-groups]
 dev = [
     "mypy>=1.18.1",
+    "pydoclint>=0.12.0",
     "pyright>=1.1.400",
     "pytest>=8.4",
     "ruff>=0.13.0",
@@ -112,6 +113,17 @@ ignore = [
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.pydoclint]
+style = "google"
+arg-type-hints-in-docstring = false
+skip-checking-short-docstrings = false
+allow-init-docstring = true
+check-style-mismatch = true
+
 [tool.oo-ratchet.layers]
 entry = [
   "oo_ratchet",

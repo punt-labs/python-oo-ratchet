@@ -35,7 +35,7 @@ git -C ../$(1) pull --ff-only origin main
 
 endef
 
-.PHONY: fetch-main check-branch check-gates update-branch review wait-quiet pr-wait release-clone release-dry release release-resume
+.PHONY: check-comments check-docstrings fetch-main check-branch check-gates update-branch review wait-quiet pr-wait release-clone release-dry release release-resume
 
 fetch-main:
 	git fetch -q origin main
@@ -93,9 +93,10 @@ help: ## Show targets
 format: ## ruff format (rewrites files)
 	uv run ruff format src tests evals
 
-lint: ## ruff check + format check
+lint: check-comments check-docstrings ## ruff check + format check + docstring rules on src + comment and docstring gates
 	uv run ruff check src tests evals
 	uv run ruff format --check src tests evals
+	uv run ruff check src --select D,D401 --ignore D105,D107,D417
 
 type: $(EVAL_TYPE_TARGETS) ## mypy (strict) + pyright, including isolated eval packages
 	uv run mypy src tests
@@ -138,6 +139,12 @@ check-design: ## design gate: no added layer-import/unlayered/thick-entry/size-c
 
 check-goal: ## goal target in pyproject.toml: every check within its allowance (enforce targets exit 1); GOAL_BASE="--base-ref REF" warns when the target loosened
 	uv run oo-ratchet goal show $(SRC) $(GOAL_BASE)
+
+check-comments: ## no tracker reference (issue key, tracker URL, issue or PR number) in a comment or docstring of src
+	uv run python tests/comment_gate.py src
+
+check-docstrings: ## pydoclint argument gate over src, with the standard's rules
+	uv run python tests/docstring_gate.py src
 
 build: ## wheel + sdist
 	uv build

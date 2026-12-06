@@ -19,6 +19,7 @@ class ProtocolImports:
     _module: Module
 
     def __new__(cls, module: Module) -> Self:
+        """Wrap the ``module`` whose marker imports are matched."""
         self = super().__new__(cls)
         self._module = module
         return self

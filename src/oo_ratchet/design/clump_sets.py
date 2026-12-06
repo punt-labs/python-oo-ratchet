@@ -16,6 +16,10 @@ class ClumpSets:
     def __new__(
         cls, sets: list[frozenset[str]], families: list[int] | None = None
     ) -> Self:
+        """Hold name sets and the independence family of each set.
+
+        ``families`` defaults to one family per set.
+        """
         self = super().__new__(cls)
         self._sets = sets
         self._families = list(range(len(sets))) if families is None else families

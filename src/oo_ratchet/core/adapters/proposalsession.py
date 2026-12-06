@@ -49,6 +49,12 @@ class ProposalSession:
         rings: Mapping[str, str],
         root: Path,
     ) -> Self:
+        """Bind the advisor settings and what ``built`` reads to plan.
+
+        ``llm`` gives the consent, limits and model settings. ``modules`` and
+        ``rings`` go to the planner, and ``root`` is where its source files are
+        read.
+        """
         self = super().__new__(cls)
         self._llm = llm
         self._modules = modules
@@ -107,6 +113,11 @@ class ProposalSession:
             raise ProposalRefusedError(msg)
 
     def built(self) -> tuple[ModelPlanner, OpenAiText]:
+        """Return the planner and the model it calls.
+
+        Raises:
+            ProposalRefusedError: the model settings are refused.
+        """
         try:
             model = OpenAiText(
                 OpenAiSettings(**self._llm.model_settings(), json_output=True)

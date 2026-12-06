@@ -15,6 +15,7 @@ class LayerImports:
     _names: frozenset[str]
 
     def __new__(cls, index: ModuleIndex) -> Self:
+        """Resolve imports against the modules of ``index``."""
         self = super().__new__(cls)
         self._package = index.package_name
         self._names = frozenset(

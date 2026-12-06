@@ -51,10 +51,11 @@ class DefaultPlanner:
         return self._steps(standings.each, self._rings(standings))
 
     def step(self, standings: Standings, cause_id: str) -> Step | None:
-        """Return the step for ``cause_id``; ``None`` when no gap has it any more.
+        """Return the step for ``cause_id``; ``None`` when no gap has that cause.
 
-        Raises UnknownCauseError when the id is malformed or names a check that
-        no declared target covers.
+        Raises:
+            UnknownCauseError: the id is malformed or names a check that no
+                declared target covers.
         """
         rings = self._rings(standings)
         check = Causes(rings).check_of(cause_id)

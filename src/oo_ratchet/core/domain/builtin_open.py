@@ -12,6 +12,7 @@ class BuiltinOpen:
     _tree: ast.Module
 
     def __new__(cls, tree: ast.Module) -> Self:
+        """Wrap the parsed module ``tree``."""
         self = super().__new__(cls)
         self._tree = tree
         return self

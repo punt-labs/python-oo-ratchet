@@ -21,6 +21,7 @@ class SignatureRules:
     _layers: dict[str, str | None]
 
     def __new__(cls, inventory: DataInventory, layers: dict[str, str | None]) -> Self:
+        """Hold the data inventory and the layer of each module key."""
         self = super().__new__(cls)
         self._inventory = inventory
         self._layers = layers

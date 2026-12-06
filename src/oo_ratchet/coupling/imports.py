@@ -29,6 +29,12 @@ class ImportResolver:
         *,
         is_package: bool = False,
     ) -> Self:
+        """Resolve imports made by the module ``own_key`` of package ``pkg_name``.
+
+        ``is_package`` is true for a sub-package ``__init__``, keyed by the
+        package itself, so a leading ``.`` names that package. The root
+        ``__init__`` is keyed "__init__" and is treated like any module.
+        """
         self = super().__new__(cls)
         self._is_package = is_package
         self._own_key = own_key

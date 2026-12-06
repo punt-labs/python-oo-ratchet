@@ -50,6 +50,14 @@ class OoGate:
         score: Callable[[Source, Path], Scorer],
         policy: GatePolicy,
     ) -> Self:
+        """Wire the gate to a command line, a scorer factory and a policy.
+
+        Raises:
+            StateError: a state directory is a link, a state file exists in both
+                places, or a legacy file cannot be moved.
+            IncompleteScanError: git refuses the repository at the working
+                directory.
+        """
         self = super().__new__(cls)
         self._req = request
         self._score = score

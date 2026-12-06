@@ -17,6 +17,7 @@ class ShadowReport:
     _base: str
 
     def __new__(cls, keys: KeyChanges, metrics: ShadowMetrics, base: str) -> Self:
+        """Hold the key changes, metric comparison and base ref name."""
         self = super().__new__(cls)
         self._keys = keys
         self._metrics = metrics

@@ -53,6 +53,14 @@ class MetricGate:
     _view: CouplingView
 
     def __new__(cls, files: MetricFiles) -> Self:
+        """Wire the gate to the state files ``files`` of the current repository.
+
+        Raises:
+            StateError: a state directory is a link, a state file exists in both
+                places, or a legacy file cannot be moved.
+            IncompleteScanError: git refuses the repository at the working
+                directory.
+        """
         self = super().__new__(cls)
         self._git = MetricState.history(Path.cwd(), files)
         self._state = MetricState(self._git.root or Path.cwd(), files)

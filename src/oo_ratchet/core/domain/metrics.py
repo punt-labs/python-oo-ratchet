@@ -69,8 +69,9 @@ class Metric:
         return self.MEETS[self.op](value, self.target)
 
     def grants(self, value: float) -> bool:
-        """Return whether a comparison may accept ``value`` with nothing to
-        compare it with: it meets the target, or the held limit if there is one.
+        """Return whether ``value`` is acceptable with no baseline to compare.
+
+        It must meet the target, or the held limit when there is one.
         """
         return self.MEETS[self.op](value, self._limit)
 

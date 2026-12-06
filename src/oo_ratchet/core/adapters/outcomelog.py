@@ -42,6 +42,7 @@ class OutcomeLog:
     _failures: tuple[Failure, ...]
 
     def __new__(cls, failures: Iterable[Failure]) -> Self:
+        """Bind the ``failures`` that ``refused`` classifies and logs."""
         self = super().__new__(cls)
         self._failures = tuple(failures)
         return self

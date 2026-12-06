@@ -20,6 +20,7 @@ class GoalConfig:
     _path: Path | None
 
     def __new__(cls, path: Path | None) -> Self:
+        """Bind the pyproject at ``path``; ``None`` when there is none."""
         self = super().__new__(cls)
         self._path = path
         return self

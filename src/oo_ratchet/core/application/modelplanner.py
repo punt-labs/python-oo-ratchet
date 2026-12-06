@@ -42,6 +42,11 @@ class ModelPlanner:
         rings: Mapping[str, str] | None = None,
         max_reply_bytes: int = DEFAULT_MAX_REPLY_BYTES,
     ) -> Self:
+        """Build a planner that asks ``model`` and reads source through ``files``.
+
+        ``max_prompt_bytes`` and ``max_reply_bytes`` cap the serialized prompt
+        and the reply. ``rings`` maps a module to its layer name for the prompt.
+        """
         self = super().__new__(cls)
         self._model = model
         self._files = files

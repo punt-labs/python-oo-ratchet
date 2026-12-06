@@ -54,6 +54,7 @@ class FileSuppressions:
     _counts: dict[str, int]
 
     def __new__(cls, path: str, source: str) -> Self:
+        """Count the suppressions in ``source``, labelled with ``path``."""
         self = super().__new__(cls)
         self._path = path
         self._counts = dict.fromkeys(PATTERN_NAMES, 0)

@@ -38,6 +38,7 @@ class ClassShape:
     _methods: tuple[Method, ...]
 
     def __new__(cls, node: ast.ClassDef) -> Self:
+        """Wrap the class ``node``, keeping its bases and its methods."""
         self = super().__new__(cls)
         self._node = node
         self._bases = tuple(

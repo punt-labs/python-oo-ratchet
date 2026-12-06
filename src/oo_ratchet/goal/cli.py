@@ -60,6 +60,7 @@ class GoalRun:
     _opts: GateOptions
 
     def __new__(cls, options: GateOptions) -> Self:
+        """Bind the parsed options of one ``goal show`` run."""
         self = super().__new__(cls)
         self._opts = options
         return self

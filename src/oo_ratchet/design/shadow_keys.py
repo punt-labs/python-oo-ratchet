@@ -28,6 +28,7 @@ class KeyChanges:
     def __new__(
         cls, base: tuple[DesignKey, ...], current: tuple[DesignKey, ...]
     ) -> Self:
+        """Compare the finding keys of the base and current trees as multisets."""
         self = super().__new__(cls)
         before, after = Counter(base), Counter(current)
         self._added = tuple(sorted((after - before).elements()))

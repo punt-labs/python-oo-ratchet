@@ -19,6 +19,7 @@ class Components:
     _on_stack: set[str]
 
     def __new__(cls, edges: dict[str, set[str]]) -> Self:
+        """Prepare a strongly-connected-components search over ``edges``."""
         self = super().__new__(cls)
         self._edges = edges
         self._index_of = {}

@@ -90,6 +90,11 @@ class ModuleIndex:
     _package_name: str
 
     def __new__(cls, source: ModuleSource, *, package_name: str | None = None) -> Self:
+        """Parse every file ``source`` lists, ``__init__.py`` files first.
+
+        ``package_name`` overrides the scan name; it defaults to the source's.
+        A file that does not parse is recorded in ``skipped``, not raised.
+        """
         self = super().__new__(cls)
         self._source = source
         self._package_name = package_name or source.package_name

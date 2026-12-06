@@ -19,6 +19,7 @@ class ImportGraph:
     _edges: dict[str, set[str]]
 
     def __new__(cls, edges: dict[str, set[str]]) -> Self:
+        """Wrap ``edges``, a map of module key to the keys it imports."""
         self = super().__new__(cls)
         self._edges = edges
         return self
@@ -37,7 +38,7 @@ class ImportGraph:
 
         Strongly connected components do not depend on traversal order, so no
         cycle member is missed when the walk reaches it through an
-        already-finished node (the DFS back-edge bug fixed in lux PR #466).
+        already-finished node.
         """
         in_cycle: set[str] = set()
         for component in Components(self._edges).find():

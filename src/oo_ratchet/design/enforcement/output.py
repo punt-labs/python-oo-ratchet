@@ -30,6 +30,20 @@ class DesignRun:
     def __new__(
         cls, source: Source, layers: Path | None, ref: str | None, *, enforce: bool
     ) -> Self:
+        """Scan ``source`` and keep the text, JSON and blocking findings.
+
+        With ``enforce`` the scan compares against ``ref`` and the findings
+        it added block.
+
+        Raises:
+            ValueError: ``enforce`` is set and ``ref`` is None, or a file in
+                either tree is unreadable or unparseable.
+            GitError: the source is not in a git repository, ``ref`` has no
+                merge base with HEAD, or the base cannot be checked out.
+            IncompleteScanError: git refuses the repository (dubious
+                ownership, a broken ``.git``).
+            LayerConfigError: the layer table is invalid.
+        """
         self = super().__new__(cls)
         report = DesignInput.report(
             source, layers, cls._required(ref) if enforce else ref

@@ -23,6 +23,10 @@ class SizeRules:
     _inventory: DataInventory
 
     def __new__(cls, index: ModuleIndex, inventory: DataInventory) -> Self:
+        """Bind the module ``index`` and the data ``inventory`` that are measured.
+
+        Modules come from ``index`` and classes and signatures from ``inventory``.
+        """
         self = super().__new__(cls)
         self._index = index
         self._inventory = inventory

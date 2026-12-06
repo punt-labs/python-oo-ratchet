@@ -106,26 +106,17 @@ def test_a_model_error_is_refused_and_not_retried() -> None:
         "pyproject.toml",
         "Makefile",
         ".punt-labs/oo-ratchet/oo-baseline.json",
-        ".punt-labs/oo-ratchet/oo-audit.jsonl",
-        ".punt-labs/oo-ratchet/suppression-baseline.json",
         ".github/workflows/ci.yml",
         "sub/pyproject.toml",
-        ".GITHUB/workflows/ci.yml",
-        "PyProject.toml",
-        ".git/hooks/pre-commit",
-        "pyproject.toml.",
-        "pyproject.toml ",
-        "Makefile...",
-        ".github /workflows/ci.yml",
-        ".git",
-        "sub/.git/config",
+        "tests/test_x.py",
     ],
 )
-def test_a_protected_path_is_refused_and_not_retried(path: str) -> None:
-    model = ScriptedModel(reply("a/b.py", path), reply("a/b.py"))
+def test_a_plan_may_name_any_file_inside_the_repository(path: str) -> None:
+    model = ScriptedModel(reply("a/b.py", path))
     done = proposals(model).run(CAUSE, "Split.")
-    assert (done.outcome, done.reason) == ("rejected-protected", "protected-path")
-    assert done.plan is None
+    assert (done.outcome, done.reason) == ("planned", "")
+    assert done.plan is not None
+    assert [step.file for step in done.plan.steps] == ["a/b.py", path]
     assert len(model.prompts) == 1
 
 
@@ -142,18 +133,18 @@ def test_a_protected_path_is_refused_and_not_retried(path: str) -> None:
 )
 def test_a_path_outside_the_repository_is_refused(path: str) -> None:
     done = proposals(ScriptedModel(reply(path))).run(CAUSE, "Split.")
-    assert (done.outcome, done.reason) == ("rejected-protected", "outside-repo")
+    assert (done.outcome, done.reason) == ("rejected-path", "outside-repo")
 
 
 def test_a_refused_path_is_logged_by_kind_only(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.INFO):
-        proposals(ScriptedModel(reply("pyproject.toml"))).run(CAUSE, "Split.")
+        proposals(ScriptedModel(reply("../secret.py"))).run(CAUSE, "Split.")
     warned = [r for r in caplog.records if r.levelno == logging.WARNING]
     assert len(warned) == 1
-    assert "protected-path" in warned[0].getMessage()
-    assert "pyproject" not in caplog.text
+    assert "outside-repo" in warned[0].getMessage()
+    assert "secret" not in caplog.text
 
 
 def test_more_steps_than_the_limit_is_refused() -> None:
@@ -171,7 +162,7 @@ def test_a_plan_with_no_steps_is_refused() -> None:
 
 def test_a_duplicate_step_spelled_with_a_dot_is_refused() -> None:
     done = proposals(ScriptedModel(reply("a/b.py", "a/./b.py"))).run(CAUSE, "Split.")
-    assert done.outcome == "rejected-protected"
+    assert done.outcome == "rejected-path"
     assert done.reason == "outside-repo"
 
 
@@ -244,11 +235,6 @@ def test_the_limits_are_checked_when_they_are_built() -> None:
         PlanLimits(max_steps=0)
 
 
-def test_a_file_that_only_starts_with_dot_git_is_not_protected() -> None:
-    done = proposals(ScriptedModel(reply(".gitignore"))).run(CAUSE, "Split.")
-    assert done.outcome == "planned"
-
-
 @pytest.mark.parametrize(
     "bad",
     [
@@ -271,19 +257,6 @@ def test_control_text_anywhere_in_a_plan_is_refused(bad: str, where: str) -> Non
     text = json.dumps({"steps": [step], "summary": fields["summary"]})
     done = proposals(ScriptedModel(text)).run(CAUSE, "Split.")
     assert (done.outcome, done.reason) == ("rejected-reply", "control-character")
-
-
-def test_a_configured_pattern_with_a_trailing_dot_still_protects_that_name() -> None:
-    limits = PlanLimits(protected=("release.",))
-    done = proposals(ScriptedModel(reply("release.")), limits).run(CAUSE, "Split.")
-    assert (done.outcome, done.reason) == ("rejected-protected", "protected-path")
-
-
-def test_a_configured_pattern_with_a_trailing_dot_protects_the_bare_name_too() -> None:
-    limits = PlanLimits(protected=("release.", "notes ", "Dir./**"))
-    for path in ("release", "notes", "dir/x.py"):
-        done = proposals(ScriptedModel(reply(path)), limits).run(CAUSE, "Split.")
-        assert (done.outcome, done.reason) == ("rejected-protected", "protected-path")
 
 
 def test_several_steps_may_change_one_file() -> None:

@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from .proposalports import Advisor, ProposalSink
 
 LOG = logging.getLogger(__name__)
-_SECURITY = frozenset({"protected-path", "outside-repo"})
+_SECURITY = frozenset({"outside-repo"})
 # Every ordinary failure a sink can raise; process-control exceptions pass.
 _SINK_FAILURES = (
     OSError,
@@ -34,7 +34,7 @@ _SINK_FAILURES = (
 class Proposal:
     """How one cause's proposal ended: a plan, or the reason there is none.
 
-    ``outcome`` is ``planned``, ``rejected-protected``, ``rejected-reply`` or
+    ``outcome`` is ``planned``, ``rejected-path``, ``rejected-reply`` or
     ``model-error``. ``reason`` is a fixed token, empty when planned.
     """
 

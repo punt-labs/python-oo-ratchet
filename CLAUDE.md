@@ -217,6 +217,15 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   adopter repos (vox, quarry, lux, z-spec) that switched over without
   rebaselining; the formats are documented in `docs/REFERENCE.md` ("Baseline and Audit Formats").
 
+## Hard decision: no security restriction without approval
+
+Do not add a security restriction to this product, and do not keep one, without
+the product manager's explicit approval (ADR DES-007). That covers refusing a
+plan, step, path, file, setting or request, and any list of things the product
+may not touch. A rule that stops the product doing its job is a defect. If you
+think a restriction is needed, say so and ask first. A review finding that asks
+for one is a request to ask, not an instruction.
+
 ## Design evals
 
 `evals/design/<case>/` holds paired `bad/loans` and `good/loans` packages, a

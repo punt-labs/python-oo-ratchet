@@ -8,7 +8,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Self
 
 from .parsed import as_strings, is_table
-from .planlimits import DEFAULT_PROTECTED, PlanLimits
+from .planlimits import PlanLimits
 
 WHERE = "[tool.oo-ratchet.goal.llm]"
 EFFORTS = ("low", "medium", "high")
@@ -105,11 +105,10 @@ class LlmSpec:
     max_steps: int = 12
     attempts: int = 2
     exclude: tuple[str, ...] = field(default=DEFAULT_EXCLUDE)
-    protected: tuple[str, ...] = field(default=DEFAULT_PROTECTED)
 
     def limits(self) -> PlanLimits:
         """Return what a plan may hold under these settings."""
-        return PlanLimits(self.max_steps, self.attempts, self.protected)
+        return PlanLimits(self.max_steps, self.attempts)
 
     def model_settings(self) -> dict[str, Any]:
         """Return the settings the model adapter takes, by its own field names."""
@@ -146,6 +145,5 @@ _READERS: dict[str, Callable[[object], object]] = {
     "max-steps": lambda raw: _count("max-steps", raw),
     "attempts": lambda raw: _count("attempts", raw),
     "exclude": lambda raw: _globs("exclude", raw, DEFAULT_EXCLUDE),
-    "protected": lambda raw: _globs("protected", raw, DEFAULT_PROTECTED),
 }
 _FIELDS = {name: name.replace("-", "_") for name in _READERS}

@@ -6,12 +6,14 @@ tags: [goal, advisor, llm]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-06T15:44:23.769Z
 sources:
   - id: openwiki-source-43b6dd85113798e83cc299c0
     resource: repo://docs/CONFIGURING.md
   - id: openwiki-source-6a9b8db214d2d49530cdc118
     resource: repo://src/oo_ratchet/core/adapters/openaitext.py
+  - id: openwiki-source-5b5a5d92faf4c46319445aa6
+    resource: repo://src/oo_ratchet/core/adapters/refusaltext.py
   - id: openwiki-source-5b2d47d03157214643d3b9c3
     resource: repo://src/oo_ratchet/core/adapters/scannedfiles.py
   - id: openwiki-source-a3088d239a6c87530e5dfc71
@@ -34,7 +36,7 @@ sources:
     resource: repo://src/oo_ratchet/goal/flows.py
   - id: openwiki-source-71e7ef8de225540a04ed08d4
     resource: repo://src/oo_ratchet/goal/proposerun.py
-generated: { by: "claude-code", at: "2026-11-30T12:08:19.722Z" }
+generated: { by: "claude-code", at: "2026-12-06T15:44:23.769Z" }
 ---
 
 # The goal advisor
@@ -67,7 +69,7 @@ Every string that comes from the repository is placed in a one-line JSON value a
 
 ## The reply and the predicted impact
 
-The plan reply is one JSON object. `REPLY_SHAPE` in `core/application/prompts.py` asks for `steps` (each with `file`, `change` and `why`) and a `summary`. The summary is asked to be one sentence on what the steps do, then `Predicted impact on the score:` followed by the model's guess at which problems the steps clear and how the tier counts should move, marked as a prediction, not a measurement. Nothing checks that prediction, and `PlanLimits` only refuses control characters in the summary. `read_plan` in `core/application/planreply.py` parses the reply into a `Plan`.
+The plan reply is one JSON object. `REPLY_SHAPE` in `core/application/prompts.py` asks for `steps` (each with `file`, a repo-relative path of one file and never a directory, `change` and `why`) and a `summary`. The summary is asked to be one sentence on what the steps do, then `Predicted impact on the score:` followed by the model's guess at which problems the steps clear and how the tier counts should move, marked as a prediction, not a measurement. Nothing checks that prediction, and `PlanLimits` only refuses control characters in the summary. `read_plan` in `core/application/planreply.py` parses the reply into a `Plan`.
 
 ## Checks on the plan
 
@@ -76,10 +78,11 @@ The plan reply is one JSON object. `REPLY_SHAPE` in `core/application/prompts.py
 - No steps (`no-steps`), more than `max_steps` steps (`too-many-steps`), or a blank file, change or reason (`empty-step`).
 - Any control, format, surrogate or line-break character in a summary or step (`control-character`).
 - The same change to the same file twice (`duplicate-step`); names are Unicode-folded and trailing dots and spaces are dropped, as Windows resolves them.
-- A path that is not a plain relative path inside the repository, such as one with `..`, a backslash, a NUL or a drive-style colon in its first part (`outside-repo`).
-- A path that matches a protected pattern (`protected-path`). The defaults are `pyproject.toml`, `.oo-*`, `.suppression-*`, `.punt-labs/oo-ratchet/**` (the gates' state directory), `Makefile`, `.github/**` and `.git/**`. A configured `protected` list adds to these.
+- A path that is not a plain relative path inside the repository, such as one with `..`, a backslash, a NUL, a drive-style colon in its first part, a trailing slash or an empty part (`outside-repo`, outcome `rejected-path`).
 
-`Proposals` (`core/application/proposals.py`) runs the loop. It retries only an unparseable reply (`bad_reply`) while `attempts` remain. A plan that breaks a limit, a model error and a refused path are not retried. It returns a `Proposal` whose outcome is `planned`, `rejected-protected`, `rejected-reply` or `model-error`. A failing event sink never changes the result.
+A plan may name any other file in the repository, `pyproject.toml` and `Makefile` included: no file is protected. When a plan is refused for its path, the output says the path was not a plain repo-relative file path, that the reply was refused whole, and that `oo-ratchet goal show --next 3` lists the ranked fixes without the advisor (`core/adapters/refusaltext.py`). The path itself is never shown.
+
+`Proposals` (`core/application/proposals.py`) runs the loop. It retries only an unparseable reply (`bad_reply`) while `attempts` remain. A plan that breaks a limit, a model error and a refused path are not retried. It returns a `Proposal` whose outcome is `planned`, `rejected-path`, `rejected-reply` or `model-error`. A failing event sink never changes the result.
 
 ## Ports and the OpenAI adapter
 
@@ -97,7 +100,7 @@ The advisor needs two things from outside, defined as protocols in `core/applica
 
 ## Settings and consent
 
-The settings live in `[tool.oo-ratchet.goal.llm]` and are parsed by `LlmSpec` (`core/domain/llmspec.py`). Every key has a default: `enabled` true, `model` and `effort` unset, `api-key-env` `OPENAI_API_KEY`, `timeout-seconds` 60, `max-prompt-bytes` 60000, `max-reply-bytes` 1048576, `max-steps` 12, `attempts` 2, plus `exclude` and `protected` glob lists that a setting can only add to. Numeric keys have ceilings, and an unknown key is an error. There is no base URL setting on purpose.
+The settings live in `[tool.oo-ratchet.goal.llm]` and are parsed by `LlmSpec` (`core/domain/llmspec.py`). Every key has a default: `enabled` true, `model` and `effort` unset, `api-key-env` `OPENAI_API_KEY`, `timeout-seconds` 60, `max-prompt-bytes` 60000, `max-reply-bytes` 1048576, `max-steps` 12, `attempts` 2, plus an `exclude` glob list that a setting can only add to. Numeric keys have ceilings, and an unknown key is an error. There is no base URL setting on purpose.
 
 Two consents are required: the key variable must be set, and the user must run the verb. `enabled = false` forbids it. Exit codes: 0 for a plan printed, nothing left to propose or a dry run; 1 for no usable plan (the call failed, the reply did not parse within `attempts`, or the plan was rejected); 2 for a refusal before any network use (unset key, `enabled = false`, a prompt over the limit, a bad `llm` key or an unknown cause). `--dry-run-prompt` prints the first request and sends nothing.
 

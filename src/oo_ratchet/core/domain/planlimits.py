@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import dataclass
-from fnmatch import fnmatchcase
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -15,9 +14,9 @@ if TYPE_CHECKING:
 class PlanRejectedError(Exception):
     """A plan the advisor refuses: ``outcome`` says which kind, ``reason`` why.
 
-    ``outcome`` is ``rejected-protected`` (a path the plan may not name) or
-    ``rejected-reply`` (a reply that breaks a limit). The reason is a fixed
-    token; it never holds a path or any text from the reply.
+    ``outcome`` is ``rejected-path`` (a path that is not a plain path inside the
+    repository) or ``rejected-reply`` (a reply that breaks a limit). The reason
+    is a fixed token; it never holds a path or any text from the reply.
     """
 
     outcome: str
@@ -25,18 +24,6 @@ class PlanRejectedError(Exception):
 
     def __str__(self) -> str:
         return self.reason
-
-
-#: Paths a plan may not name: the files that define the gates, and git's own.
-DEFAULT_PROTECTED = (
-    "pyproject.toml",
-    ".oo-*",
-    ".suppression-*",
-    ".punt-labs/oo-ratchet/**",
-    "Makefile",
-    ".github/**",
-    ".git/**",
-)
 
 
 _CONTROL = frozenset({"Cc", "Cf", "Cs", "Zl", "Zp"})
@@ -61,7 +48,7 @@ def _outside(path: str) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class PlanLimits:
-    """What a plan may hold: at most ``max_steps`` steps, none on a protected path.
+    """What a plan may hold: at most ``max_steps`` steps, each on a path in the repo.
 
     ``attempts`` is how many calls one cause gets, retrying only an
     unparseable reply.
@@ -69,7 +56,6 @@ class PlanLimits:
 
     max_steps: int = 12
     attempts: int = 2
-    protected: tuple[str, ...] = DEFAULT_PROTECTED
 
     def __post_init__(self) -> None:
         for name in ("max_steps", "attempts"):
@@ -111,39 +97,12 @@ class PlanLimits:
         if any(unicodedata.category(c) in _CONTROL for text in texts for c in text):
             raise PlanRejectedError("rejected-reply", "control-character")
 
-    def _check_path(self, path: str) -> None:
+    @staticmethod
+    def _check_path(path: str) -> None:
         if _outside(path):
-            raise PlanRejectedError("rejected-protected", "outside-repo")
-        if _protected(path, self.protected):
-            raise PlanRejectedError("rejected-protected", "protected-path")
+            raise PlanRejectedError("rejected-path", "outside-repo")
 
 
 def _bare(name: str) -> str:
     """Return ``name`` as Windows resolves it: trailing dots and spaces dropped."""
     return "/".join(part.rstrip(". ") for part in name.split("/"))
-
-
-def _protected(path: str, patterns: tuple[str, ...]) -> bool:
-    """Return whether ``path`` falls under a pattern, as written or as resolved."""
-    spellings = {_fold(path), _bare(_fold(path))}
-    globs = {g for p in patterns for g in (_fold(p), _bare(_fold(p)))}
-    return any(_matches(s.split("/"), g) for s in spellings for g in globs)
-
-
-def _matches(parts: list[str], glob: str) -> bool:
-    """Return whether the path ``parts`` is under ``glob``, at the root or deeper.
-
-    A glob ending ``/**`` names a directory and everything below it; any other
-    glob names a file by its last component.
-    """
-    if not glob.endswith("/**"):
-        return fnmatchcase(parts[-1], glob)
-    head = glob[:-3].split("/")
-    return any(
-        len(parts) > len(head) + i - 1 and _same(parts[i : i + len(head)], head)
-        for i in range(len(parts))
-    )
-
-
-def _same(parts: list[str], head: list[str]) -> bool:
-    return all(fnmatchcase(p, h) for p, h in zip(parts, head, strict=True))

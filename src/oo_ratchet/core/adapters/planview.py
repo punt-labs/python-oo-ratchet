@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any, Self
 
+from .refusaltext import advice
+
 if TYPE_CHECKING:
     from oo_ratchet.core.application.proposals import Proposal
 
@@ -40,7 +42,10 @@ class PlanView:
             return [f"Nothing to propose for cause {cause}: it has no gaps left."]
         if plan is None:
             reason, outcome = self._proposal.reason, self._proposal.outcome
-            return [f"No plan for cause {cause}: {reason} ({outcome})."]
+            return [
+                f"No plan for cause {cause}: {reason} ({outcome}).",
+                *advice(reason),
+            ]
         lines = [f"Plan for cause {cause}: {plan.summary}", ""]
         for number, step in enumerate(plan.steps, start=1):
             lines += [

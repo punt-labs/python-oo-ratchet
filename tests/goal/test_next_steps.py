@@ -119,13 +119,25 @@ def test_an_unusable_first_reply_is_no_plan_and_the_source_is_never_sent(
     assert all(MARKER not in r["input"] for r in fake.requests)
 
 
-def test_the_plan_is_checked_like_any_other_plan(
+def test_next_steps_that_name_pyproject_are_printed_and_succeed(
     propose: Propose, fake: FakeOpenAi
 ) -> None:
     fake.script(choice(CAUSE), plan_reply("pyproject.toml"))
     code, out, _ = propose.whole()
+    assert code == 0
+    assert "1. pyproject.toml" in out
+
+
+def test_a_directory_step_is_refused_with_a_reason_that_is_true(
+    propose: Propose, fake: FakeOpenAi
+) -> None:
+    fake.script(choice(CAUSE), plan_reply("tests/"))
+    code, out, _ = propose.whole()
     assert code == 1
-    assert "protected-path" in out
+    assert "not a plain repo-relative file path" in out
+    assert "trailing slash" in out
+    assert "oo-ratchet goal show --next 3" in out
+    assert "tests/" not in out  # the path from the reply is never shown
 
 
 def test_json_output_is_one_object_with_no_cause(

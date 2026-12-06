@@ -63,6 +63,11 @@ def test_model_planner_builds_prompt_from_fake_model(no_sockets: None) -> None:
     assert plan == Plan((PlanStep("a/b.py", "split it", "too big"),), "split a.b")
 
 
+def test_the_prompt_says_a_step_names_one_file_not_a_directory() -> None:
+    text = ModelPlanner(ScriptedModel(REPLY), MemoryFiles({})).prompt(CAUSE, "x").text
+    assert '"file": "<repo-relative path of one file, never a directory>"' in text
+
+
 def test_prompt_over_the_limit_is_refused_before_the_model_is_called() -> None:
     model = ScriptedModel(REPLY)
     planner = ModelPlanner(model, MemoryFiles({}), max_prompt_bytes=50)

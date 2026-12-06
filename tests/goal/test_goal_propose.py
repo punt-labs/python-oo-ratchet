@@ -163,14 +163,13 @@ def test_an_unusable_reply_is_no_plan_and_exit_1(
     assert len(fake.requests) == 2  # the second attempt
 
 
-def test_a_protected_path_is_no_plan_and_exit_1(
+def test_a_plan_that_names_pyproject_is_printed_and_the_command_succeeds(
     propose: Propose, fake: FakeOpenAi
 ) -> None:
     fake.script(plan_reply("pyproject.toml"))
-    code, out, err = propose.run()
-    assert code == 1
-    assert "protected-path" in out + err
-    assert "1. " not in out
+    code, out, _ = propose.run()
+    assert code == 0
+    assert "1. pyproject.toml" in out
 
 
 def test_an_unknown_cause_is_refused(propose: Propose, fake: FakeOpenAi) -> None:

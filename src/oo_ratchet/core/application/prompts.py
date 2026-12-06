@@ -12,7 +12,8 @@ from oo_ratchet.core.domain.sourcetext import SourceRead
 from .promptdata import clean, data_line
 
 REPLY_SHAPE = (
-    '{"steps": [{"file": "<path>", "change": "<what to change>", '
+    '{"steps": [{"file": "<repo-relative path of one file, never a directory>", '
+    '"change": "<what to change>", '
     '"why": "<reason>"}], "summary": "<one sentence on what the steps do, then '
     "'Predicted impact on the score:' your guess of which problems they clear and "
     'how the tier counts should move; a prediction, not a measurement>"}'

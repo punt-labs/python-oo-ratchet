@@ -77,9 +77,8 @@ The plan reply is one JSON object. `REPLY_SHAPE` in `core/application/prompts.py
 - Any control, format, surrogate or line-break character in a summary or step (`control-character`).
 - The same change to the same file twice (`duplicate-step`); names are Unicode-folded and trailing dots and spaces are dropped, as Windows resolves them.
 - A path that is not a plain relative path inside the repository, such as one with `..`, a backslash, a NUL or a drive-style colon in its first part (`outside-repo`).
-- A path that matches a protected pattern (`protected-path`). The defaults are `pyproject.toml`, `.oo-*`, `.suppression-*`, `.punt-labs/oo-ratchet/**` (the gates' state directory), `Makefile`, `.github/**` and `.git/**`. A configured `protected` list adds to these.
 
-`Proposals` (`core/application/proposals.py`) runs the loop. It retries only an unparseable reply (`bad_reply`) while `attempts` remain. A plan that breaks a limit, a model error and a refused path are not retried. It returns a `Proposal` whose outcome is `planned`, `rejected-protected`, `rejected-reply` or `model-error`. A failing event sink never changes the result.
+`Proposals` (`core/application/proposals.py`) runs the loop. It retries only an unparseable reply (`bad_reply`) while `attempts` remain. A plan that breaks a limit, a model error and a refused path are not retried. It returns a `Proposal` whose outcome is `planned`, `rejected-path`, `rejected-reply` or `model-error`. A failing event sink never changes the result.
 
 ## Ports and the OpenAI adapter
 
@@ -108,3 +107,4 @@ Two consents are required: the key variable must be set, and the user must run t
 ## Tests
 
 The tests run the real command and the real OpenAI SDK against a loopback server: `tests/goal/fake_openai.py` answers like the Responses API, and `tests/goal/test_next_steps.py` drives the whole-goal flow, including the unusable first-reply cases, the dry run and the predicted-impact line. A live check against the real API is skipped unless `OO_RATCHET_LIVE=1` and a key are set (`tests/goal/test_openai_live.py`).
+xt_steps.py` drives the whole-goal flow, including the unusable first-reply cases, the dry run and the predicted-impact line. A live check against the real API is skipped unless `OO_RATCHET_LIVE=1` and a key are set (`tests/goal/test_openai_live.py`).

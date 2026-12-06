@@ -70,7 +70,7 @@
     },
     {
       "id": "claim_70098bc950f54c558cd3fc3153fd06e3",
-      "statement": "Proposals retries only an unparseable reply while attempts remain and returns planned, rejected-protected, rejected-reply or model-error without retrying other failures.",
+      "statement": "Proposals retries only an unparseable reply while attempts remain and returns planned, rejected-path, rejected-reply or model-error without retrying other failures.",
       "evidence": [
         {
           "resource": "repo://src/oo_ratchet/core/application/proposals.py#L67-L114",

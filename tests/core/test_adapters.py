@@ -94,6 +94,14 @@ def test_audit_format_refuses_malformed_delta_values(line: str) -> None:
         AuditFormat.decode(line + "\n")
 
 
+def test_audit_format_reads_an_integer_too_large_for_a_float() -> None:
+    big = "1" + "0" * 400
+    (record,) = AuditFormat.decode(
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":[' + big + "]}}}\n"
+    )
+    assert record.deltas["a.py"]["m"] == [int(big)]
+
+
 def test_malformed_base_delta_cannot_mask_a_new_waiver() -> None:
     bad_base = '{"verdict":"relaxed","deltas":{"a.py":{"m":[1,"bad"]}}}'
     with pytest.raises(StateError):

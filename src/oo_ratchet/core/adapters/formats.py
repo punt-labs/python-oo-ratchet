@@ -124,13 +124,11 @@ class AuditFormat:
     def _numbers(raw: object) -> list[float]:
         if not is_list(raw):
             raise StateError("'deltas' values must be lists of numbers")
-        numbers = [
-            float(i)
-            for i in raw
-            if isinstance(i, (int, float)) and not isinstance(i, bool)
-        ]
-        if len(numbers) != len(raw):
-            raise StateError("'deltas' values must be lists of numbers")
+        numbers: list[float] = []
+        for item in raw:
+            if not isinstance(item, (int, float)) or isinstance(item, bool):
+                raise StateError("'deltas' values must be lists of numbers")
+            numbers.append(item)
         return numbers
 
     @classmethod

@@ -362,13 +362,14 @@ class TestLetterCase:
         space.repo.write("src/pkg/own.py", _MODULE + "\n\nimport os\n\nx = os.sep\n")
         space.seed()
         space.repo.write("src/pkg/own.py", _MODULE)  # an improvement to record
-        ran = space.run(gate, typed, "--check", "--base-ref", "HEAD")
-        assert "src/pkg/own.py" in ran.out, ran
         ran = space.run(gate, typed, "--update", "--base-ref", "HEAD")
         assert ran.code == 0, ran
         baseline = space.repo.root / _STATE / f"{gate}-baseline.json"
         assert "src/pkg/own.py" in baseline.read_text(), ran
         assert "alias" not in baseline.read_text().lower()
+        ran = space.run(gate, typed, "--check", "--base-ref", "HEAD")
+        assert ran.code == 0, ran
+        assert "src/pkg/own.py" in ran.out, ran
 
     def test_the_note_without_a_case_insensitive_file_system(
         self, space: Workspace, monkeypatch: pytest.MonkeyPatch

@@ -356,17 +356,14 @@ class TestLetterCase:
     ) -> None:
         """A link is followed before keys are made, so its own case cannot hide."""
         (space.repo.root / "src" / "Alias").symlink_to("pkg")
-        if not (space.repo.root / "src" / "alias").exists():
-            pytest.skip("the file system tells letter cases apart")
         space.seed()
         space.repo.write("src/pkg/own.py", _MODULE + "\n\nimport os\n\nx = os.sep\n")
-        ran = space.run(gate, "src/alias", "--check", "--base-ref", "HEAD")
+        ran = space.run(gate, "src/Alias", "--check", "--base-ref", "HEAD")
         assert "src/pkg/own.py" in ran.out, ran
-        assert space.run(gate, "src/alias", "--update", "--base-ref", "HEAD").code in (
-            0,
-            1,
-        )
+        ran = space.run(gate, "src/Alias", "--update", "--base-ref", "HEAD")
+        assert ran.code == 0, ran
         baseline = space.repo.root / _STATE / f"{gate}-baseline.json"
+        assert "src/pkg/own.py" in baseline.read_text(), ran
         assert "alias" not in baseline.read_text().lower()
 
     def test_the_note_without_a_case_insensitive_file_system(

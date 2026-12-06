@@ -48,6 +48,7 @@ class AtomicFile:
     _label: str
 
     def __new__(cls, path: Path, label: str) -> Self:
+        """Bind the file at ``path``; ``label`` names it in error messages."""
         self = super().__new__(cls)
         self._path = path
         self._label = label
@@ -89,8 +90,11 @@ class AtomicFile:
             os.close(fd)
 
     def _lock(self, fd: int) -> None:
-        """Take an exclusive ``flock`` on ``fd`` (a no-op on win32, which has no
-        ``fcntl``; there ``locked`` never opens the directory at all)."""
+        """Take an exclusive ``flock`` on ``fd``.
+
+        It is a no-op on win32, which has no ``fcntl``; there ``locked`` never
+        opens the directory at all.
+        """
         if sys.platform == "win32":
             return
         try:
@@ -149,9 +153,12 @@ class AtomicFile:
             self._release(fd)
 
     def _release(self, fd: int) -> None:
-        """Close ``fd``; by now the line is synced or cut back, so a failed close
-        changes nothing on disk and is logged rather than reported as a failed
-        append (which would roll back a baseline whose audit line stays)."""
+        """Close ``fd``, logging a failure instead of raising it.
+
+        By now the line is synced or cut back, so a failed close changes nothing
+        on disk. Reporting it as a failed append would roll back a baseline
+        whose audit line stays.
+        """
         try:
             os.close(fd)
         except OSError as exc:

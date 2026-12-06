@@ -26,6 +26,7 @@ class Operation:
     _ports: Ports
 
     def __new__(cls, policy: GatePolicy, ports: Ports) -> Self:
+        """Build an operation under ``policy`` that works through ``ports``."""
         self = super().__new__(cls)
         self._policy = policy
         self._ports = ports

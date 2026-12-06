@@ -39,6 +39,7 @@ class Presence:
     __slots__ = ("_path",)
 
     def __new__(cls, path: Path) -> Self:
+        """Bind to the path to inspect."""
         self = super().__new__(cls)
         self._path = path
         return self

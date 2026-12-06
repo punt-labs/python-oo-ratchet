@@ -25,6 +25,7 @@ class RepoPaths:
     _repo: Path
 
     def __new__(cls, repo: Path) -> Self:
+        """Bind to the repository at ``repo``, resolved to its real path."""
         self = super().__new__(cls)
         self._repo = repo.resolve()
         return self
@@ -45,6 +46,7 @@ class StablePaths(Gauge):
     _checkout: Path
 
     def __new__(cls, gauge: Gauge, checkout: Path) -> Self:
+        """Hold ``gauge`` and the ``checkout`` it was measured in."""
         self = super().__new__(cls)
         self._gauge = gauge
         self._checkout = checkout
@@ -82,6 +84,7 @@ class ScratchStandings:
     _checkout: Path
 
     def __new__(cls, gauges: tuple[tuple[Target, Gauge], ...], checkout: Path) -> Self:
+        """Hold each target with its gauge and the ``checkout`` they were scored in."""
         self = super().__new__(cls)
         self._gauges = gauges
         self._checkout = checkout

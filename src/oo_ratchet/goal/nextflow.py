@@ -43,6 +43,7 @@ class NextFlow:
         as_json: bool,
         sink: ProposalSink | None = None,
     ) -> Self:
+        """Bind the selection and the dry-run, JSON and sink settings."""
         self = super().__new__(cls)
         self._selection = selection
         self._dry_run = dry_run

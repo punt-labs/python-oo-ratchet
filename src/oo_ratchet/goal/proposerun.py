@@ -38,6 +38,7 @@ class GoalProposeRun:
     _sink: ProposalSink | None
 
     def __new__(cls, options: GateOptions, sink: ProposalSink | None = None) -> Self:
+        """Bind the parsed options and an optional sink that receives the proposal."""
         self = super().__new__(cls)
         self._opts = options
         self._sink = sink

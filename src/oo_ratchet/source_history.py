@@ -14,6 +14,7 @@ class SourceHistory:
     _target: Path | Sources
 
     def __new__(cls, target: Path | Sources) -> Self:
+        """Translate the source selection ``target`` to a historical tree."""
         self = super().__new__(cls)
         self._target = target
         return self

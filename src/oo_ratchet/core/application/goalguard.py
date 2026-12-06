@@ -66,6 +66,7 @@ class GoalGuard:
     _bases: BaseGoals
 
     def __new__(cls, bases: BaseGoals) -> Self:
+        """Build a guard that reads the base goal through ``bases``."""
         self = super().__new__(cls)
         self._bases = bases
         return self

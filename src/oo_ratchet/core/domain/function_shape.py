@@ -16,6 +16,7 @@ class FunctionShape:
     _node: ast.FunctionDef | ast.AsyncFunctionDef
 
     def __new__(cls, owner: Declaration) -> Self:
+        """Wrap the function or async function that ``owner`` declares."""
         self = super().__new__(cls)
         self._node = cast("ast.FunctionDef | ast.AsyncFunctionDef", owner.node)
         return self

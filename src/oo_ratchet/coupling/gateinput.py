@@ -28,6 +28,10 @@ class GateInput:
         scorer: CouplingScorer,
         committed: CouplingConfig | None = None,
     ) -> Self:
+        """Hold the config, the scorer and the committed base config.
+
+        ``committed`` defaults to an empty config.
+        """
         self = super().__new__(cls)
         self._config = config
         self._scorer = scorer

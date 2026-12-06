@@ -17,6 +17,7 @@ class ReceiverBindings:
     _owner: Declaration
 
     def __new__(cls, owner: Declaration) -> Self:
+        """Wrap the function that ``owner`` declares."""
         self = super().__new__(cls)
         self._owner = owner
         return self

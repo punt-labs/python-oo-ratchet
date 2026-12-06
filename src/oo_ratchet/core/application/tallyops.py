@@ -20,6 +20,7 @@ class TallyOperation:
     _ports: TallyPorts
 
     def __new__(cls, ports: TallyPorts) -> Self:
+        """Build the operation over the gate's ``ports``."""
         self = super().__new__(cls)
         self._ports = ports
         return self

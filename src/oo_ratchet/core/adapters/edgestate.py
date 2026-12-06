@@ -22,6 +22,12 @@ class EdgeState:
     _root: Path
 
     def __new__(cls, root: Path) -> Self:
+        """Bind the repository ``root`` and migrate its legacy state files.
+
+        Raises:
+            StateError: A state file exists in both places, or the state
+                directory is a link.
+        """
         self = super().__new__(cls)
         self._root = root
         StateMigration(root).run()

@@ -29,6 +29,10 @@ class GoalSummary:
     def __new__(
         cls, tree: ScratchTree, measure: Callable[[str, Path], Standings]
     ) -> Self:
+        """Build a summarizer that checks out with ``tree`` and scores with ``measure``.
+
+        ``measure`` takes a commit sha and the checkout's root.
+        """
         self = super().__new__(cls)
         self._tree = tree
         self._measure = measure

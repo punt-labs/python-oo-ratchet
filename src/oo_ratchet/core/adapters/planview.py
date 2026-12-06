@@ -16,6 +16,10 @@ class PlanView:
     _proposal: Proposal
 
     def __new__(cls, cause: str | None, proposal: Proposal) -> Self:
+        """Bind the ``proposal`` to render and the ``cause`` its lines name.
+
+        ``cause`` is None when the plan was not asked for one cause.
+        """
         self = super().__new__(cls)
         self._cause = cause
         self._proposal = proposal
@@ -72,6 +76,7 @@ class PreviewView:
     _request: dict[str, Any]
 
     def __new__(cls, cause: str, size: int, request: dict[str, Any]) -> Self:
+        """Bind the ``cause``, the prompt ``size`` in bytes and the ``request`` body."""
         self = super().__new__(cls)
         self._cause = cause
         self._size = size

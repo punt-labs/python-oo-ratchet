@@ -16,6 +16,7 @@ class SummaryView:
     _summary: Summary
 
     def __new__(cls, summary: Summary) -> Self:
+        """Bind the ``summary`` whose rounds ``lines`` and ``json_text`` report."""
         self = super().__new__(cls)
         self._summary = summary
         return self

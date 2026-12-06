@@ -33,6 +33,11 @@ class Reexports:
         rows: list[tuple[Site, str, str]],
         trees: Mapping[str, ast.Module],
     ) -> Self:
+        """Index the imports of the ``__init__`` tree ``tree``.
+
+        ``rows`` holds each import's resolved target; ``trees`` holds the
+        package's modules by name.
+        """
         self = super().__new__(cls)
         resolved: defaultdict[int, dict[str, str]] = defaultdict(dict)
         for node, symbol, target in rows:

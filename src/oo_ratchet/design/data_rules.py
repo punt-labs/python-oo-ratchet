@@ -24,6 +24,7 @@ class DataRules:
     _shapes: ShapeRules
 
     def __new__(cls, index: ModuleIndex, config: LayerConfig | None) -> Self:
+        """Build the declaration inventory, project types and shape rules."""
         self = super().__new__(cls)
         self._inventory = DataInventory(index, config)
         self._types = ProjectTypes(index, self._inventory.declarations())

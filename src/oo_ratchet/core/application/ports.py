@@ -105,8 +105,11 @@ class ArchiveRepo(Protocol):
     """The Git operations needed to materialize a historical source selection."""
 
     @property
-    def root(self) -> Path | None: ...
+    def root(self) -> Path | None:
+        """Return the repository root, or ``None`` outside a repository."""
 
-    def archive_paths(self, ref: str, paths: Sequence[str], dest: Path) -> None: ...
+    def archive_paths(self, ref: str, paths: Sequence[str], dest: Path) -> None:
+        """Write ``paths`` as they were at ``ref`` into ``dest``."""
 
-    def run(self, args: list[str]) -> str | None: ...
+    def run(self, args: list[str]) -> str | None:
+        """Run one git command; return its stdout, or ``None`` on failure."""

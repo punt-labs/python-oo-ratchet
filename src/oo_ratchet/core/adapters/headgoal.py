@@ -28,6 +28,11 @@ class HeadGoal:
     _repo: Path
 
     def __new__(cls, tree: ScratchTree, selection: SourceSelection, repo: Path) -> Self:
+        """Bind what ``spec`` reads the goal from at HEAD.
+
+        ``tree`` opens HEAD, ``selection`` picks the sources in it, and ``repo``
+        is the repository the selection is checked out from.
+        """
         self = super().__new__(cls)
         self._tree = tree
         self._selection = selection

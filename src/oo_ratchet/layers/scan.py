@@ -49,6 +49,14 @@ class LayerScan:
     _package: str
 
     def __new__(cls, src: SourceTree, config: LayerConfig | None = None) -> Self:
+        """Scan the package under ``src`` against ``config``.
+
+        Raises:
+            LayerConfigError: When ``config`` is ``None`` and no layers table is
+                found above ``src``.
+            IncompleteScanError: When a module cannot be parsed.
+            LayersScanError: When ``src`` is not a package with modules to check.
+        """
         self = super().__new__(cls)
         self._src = src
         if config is None:

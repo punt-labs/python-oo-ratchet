@@ -21,6 +21,7 @@ class ImportTargets:
     _pkg_name: str
 
     def __new__(cls, index: ModuleIndex) -> Self:
+        """Resolve imports against the modules of ``index``."""
         self = super().__new__(cls)
         self._index = index
         self._pkg_name = index.package_name

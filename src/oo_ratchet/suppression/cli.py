@@ -61,6 +61,7 @@ class SuppressionRun:
     _gate: TallyGate
 
     def __new__(cls, options: GateOptions) -> Self:
+        """Hold the parsed gate options and the suppression gate to run."""
         self = super().__new__(cls)
         self._opts = options
         self._gate = TallyGate.suppressions(

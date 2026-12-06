@@ -18,6 +18,7 @@ class GoalCheck:
     _gauge: Gauge
 
     def __new__(cls, target: Target, gauge: Gauge) -> Self:
+        """Pair a ``target`` with the ``gauge`` that measures it."""
         self = super().__new__(cls)
         self._target = target
         self._gauge = gauge

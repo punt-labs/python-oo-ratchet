@@ -24,6 +24,7 @@ class MethodGraph:
     _owner: Declaration
 
     def __new__(cls, owner: Declaration) -> Self:
+        """Bind the class declaration ``owner`` whose method connectivity is counted."""
         self = super().__new__(cls)
         self._owner = owner
         return self

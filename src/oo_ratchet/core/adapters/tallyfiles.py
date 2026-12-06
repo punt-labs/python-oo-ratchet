@@ -32,6 +32,11 @@ class JsonTallyStore:
     _entries: dict[str, object]
 
     def __new__(cls, path: Path) -> Self:
+        """Open the baseline at ``path`` and read it.
+
+        Raises:
+            StateError: the file is unreadable or malformed.
+        """
         self = super().__new__(cls)
         self._file = AtomicFile(path, "suppression baseline file")
         self._entries = self._load()
@@ -87,6 +92,11 @@ class JsonLedger:
     _ledger: Ledger
 
     def __new__(cls, path: Path) -> Self:
+        """Open the ledger at ``path`` and read it.
+
+        Raises:
+            StateError: the file is unreadable or malformed.
+        """
         self = super().__new__(cls)
         self._file = AtomicFile(path, "suppression relax ledger")
         self._ledger = self._load()
@@ -139,6 +149,7 @@ class TallyAuditFile:
     _file: AtomicFile
 
     def __new__(cls, path: Path) -> Self:
+        """Open the audit log at ``path``."""
         self = super().__new__(cls)
         self._file = AtomicFile(path, "suppression audit log")
         return self

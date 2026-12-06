@@ -32,6 +32,15 @@ class DeclaredLayers(LayerConfig):
     _imports: dict[str, frozenset[str]]
 
     def __new__(cls, table: dict[str, object]) -> Self:
+        """Read the declared layers from the ``layers`` ``table``.
+
+        Raises:
+            LayerConfigError: A layer is not a table of only ``prefixes`` and
+                ``imports``, lists something other than nonempty module globs,
+                has no prefixes, claims a prefix another layer
+                claims, has a prefix with ``*`` anywhere but the end or one
+                ending in ``.``, or imports a layer that is not declared.
+        """
         self = object.__new__(cls)
         self._patterns, self._imports = cls._declared(table)
         return self

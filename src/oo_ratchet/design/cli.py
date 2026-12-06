@@ -16,6 +16,7 @@ class DesignCli:
     _output: DesignOutput
 
     def __new__(cls, argv: list[str] | None) -> Self:
+        """Parse ``argv`` (``sys.argv`` when None) into a design run."""
         self = super().__new__(cls)
         self._output = DesignOutput(GateOptions.namespace(cls._parser(), argv))
         return self

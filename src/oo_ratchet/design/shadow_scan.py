@@ -29,6 +29,12 @@ class ShadowScan:
         *,
         package_name: str | None = None,
     ) -> Self:
+        """Scan ``source`` and keep its finding keys and metrics.
+
+        Raises:
+            ValueError: a file under ``source`` is unreadable or unparseable.
+            LayerConfigError: the layer table is invalid.
+        """
         self = super().__new__(cls)
         scanner = cls._scanner(source, repo, layers, package_name)
         result = scanner.result

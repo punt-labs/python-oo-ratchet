@@ -35,6 +35,12 @@ class EdgeRepo:
     def __new__(
         cls, git: GitRepo, root: Path, src: Source, baseline: StateFile
     ) -> Self:
+        """Bind the repository state the layers gate reads at a base commit.
+
+        ``git`` resolves and reads commits; ``root`` and ``src`` locate the
+        package tree to read at that commit; ``baseline`` names the file whose
+        committed text is read there.
+        """
         self = super().__new__(cls)
         self._git = git
         self._root = root
@@ -43,7 +49,7 @@ class EdgeRepo:
         return self
 
     def resolve(self, ref: str | None) -> str | None:
-        """Return the comparison base: ``ref``, else the merge base of main."""
+        """Return the comparison base: ``ref``, else the merge base of origin/main."""
         return self._git.resolve(ref)
 
     def adopted_at(self, ref: str) -> bool:

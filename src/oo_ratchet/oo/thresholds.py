@@ -8,10 +8,10 @@ A ceiling metric is bad only above its target, so it is ranked by
 ``max(value, target)``: under the ceiling every value ranks the same, so
 growing a small module is neither a regression nor shrinking it an
 improvement; over the ceiling, smaller is better. Module size is a ceiling:
-comparing it file by file rewarded splitting cohesive code into many tiny
-modules (PL-1685). The two averages, parameters and complexity, are ceilings
-too: deleting a trivial function raises a mean while it stays under target,
-and that is a good move, not a regression (PL-1712).
+comparing it file by file would reward splitting cohesive code into many tiny
+modules. The two averages, parameters and complexity, are ceilings too:
+deleting a trivial function raises a mean while it stays under target, and that
+is a good move, not a regression.
 """
 
 from __future__ import annotations

@@ -34,7 +34,7 @@ class _Committed(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class StateFile:
-    """One state file: its name in the state directory, and where it used to be."""
+    """One state file: its name in the state directory, and its legacy root path."""
 
     name: str
     legacy: str
@@ -108,6 +108,7 @@ class StateMigration:
     _files: Sequence[StateFile]
 
     def __new__(cls, root: Path, files: Sequence[StateFile] = _EVERY_FILE) -> Self:
+        """Bind to ``root`` and the state ``files`` to manage; default every file."""
         self = super().__new__(cls)
         self._root = root
         self._files = files

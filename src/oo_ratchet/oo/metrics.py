@@ -19,6 +19,11 @@ class ModuleMetrics:
     _source_lines: int
 
     def __new__(cls, path: str, source: str) -> Self:
+        """Parse ``source`` and count its code lines.
+
+        Raises:
+            SyntaxError: ``source`` is not valid Python.
+        """
         self = super().__new__(cls)
         self._path = path
         self._tree = ast.parse(source, filename=path)

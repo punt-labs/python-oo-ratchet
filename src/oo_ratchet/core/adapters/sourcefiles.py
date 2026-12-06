@@ -124,6 +124,7 @@ class RootedSourceFiles:
     _hidden: _Hidden
 
     def __new__(cls, root: Path, exclude: Sequence[str] = ()) -> Self:
+        """Read files under ``root``, hiding those that ``exclude`` names."""
         self = super().__new__(cls)
         self._root = root.resolve()
         self._hidden = _Hidden(exclude)

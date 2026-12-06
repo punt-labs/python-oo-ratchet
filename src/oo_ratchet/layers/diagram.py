@@ -24,6 +24,7 @@ class LayerDiagram:
     _scan: LayerScan
 
     def __new__(cls, scan: LayerScan) -> Self:
+        """Bind the scan the rings and edges are read from."""
         self = super().__new__(cls)
         self._scan = scan
         return self

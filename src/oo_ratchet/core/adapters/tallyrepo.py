@@ -43,6 +43,12 @@ class TallyRepo:
         scan: Callable[[Source, Path], Tally],
         ledger_file: StateFile,
     ) -> Self:
+        """Bind the repository state and the scan the gate compares against a base.
+
+        ``git`` resolves and reads commits, ``scan`` measures ``target`` under
+        ``root`` (the project root, also where the ledger path is rooted), and
+        ``ledger_file`` names the ledger read at a commit.
+        """
         self = super().__new__(cls)
         self._git = git
         self._target = target

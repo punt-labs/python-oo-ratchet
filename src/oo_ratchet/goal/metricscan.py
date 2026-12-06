@@ -32,6 +32,7 @@ class MetricGauges:
     def __new__(
         cls, oo: Target | None, coupling: Target | None, selection: SourceSelection
     ) -> Self:
+        """Bind the declared ``oo`` and ``coupling`` targets; either may be ``None``."""
         self = super().__new__(cls)
         self._oo = oo
         self._coupling = coupling
@@ -59,6 +60,7 @@ class ScanCompleteness:
     _selection: SourceSelection
 
     def __new__(cls, selection: SourceSelection) -> Self:
+        """Bind the selection to check for completeness."""
         self = super().__new__(cls)
         self._selection = selection
         return self
@@ -93,6 +95,7 @@ class TokenizableSources:
     _selection: SourceSelection
 
     def __new__(cls, selection: SourceSelection) -> Self:
+        """Bind the selection whose files are tokenized."""
         self = super().__new__(cls)
         self._selection = selection
         return self

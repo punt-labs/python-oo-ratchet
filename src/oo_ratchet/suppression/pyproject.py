@@ -28,6 +28,7 @@ class PerFileIgnoresCounter:
     _breakdown: dict[str, int]
 
     def __new__(cls, pyproject_path: Path) -> Self:
+        """Count the per-file-ignore rule codes in ``pyproject_path``."""
         self = super().__new__(cls)
         self._total = 0
         self._breakdown = {}

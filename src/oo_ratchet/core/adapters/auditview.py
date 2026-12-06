@@ -22,6 +22,7 @@ class AuditView:
     _label: str
 
     def __new__(cls, path: Path, label: str) -> Self:
+        """Bind the audit log at ``path``; ``label`` names the gate in errors."""
         self = super().__new__(cls)
         self._path = path
         self._label = label

@@ -23,6 +23,11 @@ class ShadowMetrics:
     def __new__(
         cls, base: dict[str, dict[str, float]], current: dict[str, dict[str, float]]
     ) -> Self:
+        """Review the current per-file metrics against the base metrics.
+
+        Each maps a path to its metric values; ``base`` may lack paths that
+        ``current`` has.
+        """
         self = super().__new__(cls)
         self._review = Review(
             tuple(

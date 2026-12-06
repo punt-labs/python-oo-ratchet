@@ -25,6 +25,11 @@ class OoTree:
     _measured: Measurement
 
     def __new__(cls, root: Path, scorer: Scorer, names: Sequence[str]) -> Self:
+        """Take the scores of ``scorer`` for the metrics in ``names``.
+
+        An unparseable file has no score. ``root`` is where ``exists`` and the
+        path lookups resolve a path.
+        """
         self = super().__new__(cls)
         self._root = root
         self._measured = Measurement(

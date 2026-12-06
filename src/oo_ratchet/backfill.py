@@ -24,6 +24,10 @@ class Backfill:
         touched: frozenset[str],
         renames: dict[str, str],
     ) -> Self:
+        """Select the ``current`` rows to add: those with no ``existing`` row.
+
+        Paths in ``touched`` or a key of ``renames`` are never added.
+        """
         self = super().__new__(cls)
         paths = current.keys() - existing.keys() - touched - renames.keys()
         self._rows = {path: current[path] for path in sorted(paths)}
@@ -57,6 +61,10 @@ class UpdateReport:
     _failed: bool
 
     def __new__(cls, baseline: Path, improved: int, removed: int) -> Self:
+        """Start the report for the ``baseline`` file.
+
+        It opens with the counts of ``improved`` and ``removed`` files.
+        """
         self = super().__new__(cls)
         self._lines = [
             f"\nBaseline updated: {baseline}",

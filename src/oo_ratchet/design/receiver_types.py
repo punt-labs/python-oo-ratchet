@@ -20,6 +20,10 @@ class ReceiverTypes:
     _shape: FunctionShape
 
     def __new__(cls, owner: Declaration, types: ProjectTypes) -> Self:
+        """Bind the function declaration ``owner`` and the project ``types``.
+
+        The annotations of ``owner`` resolve against ``types``.
+        """
         self = super().__new__(cls)
         self._owner = owner
         self._types = types

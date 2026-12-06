@@ -2,8 +2,8 @@
 
 ``efferent_coupling`` is a ceiling: the import count may rise up to the file's
 target and is bad only above it. A correct layering fix usually makes an outer
-module import one more inner one, and comparing the count value by value
-refused that (PL-1900). Direction is the ``layers`` gate's job.
+module import one more inner one, so comparing the count value by value
+would reject it. Direction is the ``layers`` gate's job.
 
 A comparison honours a file's cap only as far as the comparison base's
 ``pyproject.toml`` grants it, so a change cannot raise its own limit.
@@ -62,6 +62,10 @@ class CouplingTargets:
         caps: dict[str, dict[str, float]] | None = None,
         committed: dict[str, dict[str, float]] | None = None,
     ) -> Self:
+        """Hold the caps in force now and those granted at the comparison base.
+
+        Each maps a path to its metric caps; both default to empty.
+        """
         self = super().__new__(cls)
         self._caps = caps or {}
         self._committed = committed or {}

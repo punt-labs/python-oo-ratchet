@@ -26,6 +26,11 @@ class LayerTable:
     _strict: bool
 
     def __new__(cls, document: object, label: str, *, strict: bool = False) -> Self:
+        """Hold the parsed pyproject ``document``, named ``label`` in errors.
+
+        With ``strict``, ``config`` raises when the document has no layers
+        table instead of returning ``None``.
+        """
         self = super().__new__(cls)
         self._document = document
         self._label = label

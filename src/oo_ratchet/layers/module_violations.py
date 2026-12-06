@@ -26,6 +26,7 @@ class ModuleViolations:
     _package: str
 
     def __new__(cls, found: LayerViolations, config: LayerConfig, package: str) -> Self:
+        """Bind the violation finder, the layer table and the package name."""
         self = super().__new__(cls)
         self._found = found
         self._config = config

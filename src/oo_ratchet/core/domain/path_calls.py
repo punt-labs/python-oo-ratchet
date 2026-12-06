@@ -63,6 +63,7 @@ class PathCalls:
     _types: PathTypes
 
     def __new__(cls, tree: ast.Module) -> Self:
+        """Index how ``tree`` names ``pathlib.Path`` and its instances."""
         self = super().__new__(cls)
         self._tree = tree
         self._types = PathTypes(tree)

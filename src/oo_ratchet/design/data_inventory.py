@@ -18,6 +18,11 @@ class DataInventory:
     _eligible: frozenset[str]
 
     def __new__(cls, index: ModuleIndex, config: LayerConfig | None) -> Self:
+        """Collect every declaration in the modules of ``index``.
+
+        Declarations in the entry and adapters rings are not eligible for data
+        rules; ``config`` None makes every module eligible.
+        """
         self = super().__new__(cls)
         self._declarations = []
         names = LayerImports(index)

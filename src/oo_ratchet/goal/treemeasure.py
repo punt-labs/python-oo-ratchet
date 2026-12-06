@@ -24,6 +24,7 @@ class TreeMeasure:
     _repo: Path
 
     def __new__(cls, spec: GoalSpec, selection: SourceSelection, repo: Path) -> Self:
+        """Bind the goal declaration, the selection and the repository checked out."""
         self = super().__new__(cls)
         self._spec = spec
         self._selection = selection

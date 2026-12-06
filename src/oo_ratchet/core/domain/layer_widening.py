@@ -36,6 +36,7 @@ class LayerWidening:
     _ordered: bool
 
     def __new__(cls, current: LayerConfig, base: LayerConfig) -> Self:
+        """Compare the ``current`` layer config with the ``base`` commit's."""
         self = super().__new__(cls)
         self._current = current
         self._base = base

@@ -69,6 +69,7 @@ class TallyCli:
     _ledger: str
 
     def __new__(cls, ledger: str) -> Self:
+        """Bind the views to the relax ledger path ``ledger``."""
         self = super().__new__(cls)
         self._ledger = ledger
         return self

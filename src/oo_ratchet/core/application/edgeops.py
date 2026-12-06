@@ -21,6 +21,7 @@ class EdgeOperation:
     _ports: EdgePorts
 
     def __new__(cls, ports: EdgePorts) -> Self:
+        """Build the operation over the layers gate's ``ports``."""
         self = super().__new__(cls)
         self._ports = ports
         return self
@@ -133,8 +134,10 @@ class EdgeCheck(EdgeOperation):
         base_edges: frozenset[Edge] | None,
         accepted: frozenset[Edge],
     ) -> tuple[tuple[Edge, ...], tuple[str, ...], tuple[str, ...]]:
-        """Return the edges only the base config condemns, how the policy
-        widened, and the modules whose layer change loosens it.
+        """Return the edges only the base config condemns, with two lists.
+
+        The other two are how the policy widened and the modules whose layer
+        change loosens it.
 
         A baselined edge the base config still condemns in this code, but the
         current config does not, was dropped by the policy, not by a code fix:

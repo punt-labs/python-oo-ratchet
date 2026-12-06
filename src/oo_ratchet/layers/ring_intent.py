@@ -26,6 +26,12 @@ class NameConvention:
     _names: dict[str, tuple[str, ...]]
 
     def __new__(cls, overrides: dict[str, object] | None = None) -> Self:
+        """Merge ``overrides`` over the default ring names.
+
+        Raises:
+            LayerConfigError: When ``overrides`` holds an unknown ring or a value
+                that is not a list of package names.
+        """
         self = super().__new__(cls)
         self._names = {**cls.DEFAULTS, **cls._checked(overrides or {})}
         return self
@@ -76,6 +82,11 @@ class RingIntent:
     _names: NameConvention
 
     def __new__(cls, table: LayerConfig | None, overrides: dict[str, object]) -> Self:
+        """Bind the layers table, if any, and the name overrides.
+
+        Raises:
+            LayerConfigError: When ``overrides`` is malformed.
+        """
         self = super().__new__(cls)
         self._table = table
         self._names = NameConvention(overrides)

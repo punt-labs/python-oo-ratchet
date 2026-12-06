@@ -30,6 +30,7 @@ class Scoring:
     _results: list[dict[str, float | int | str]]
 
     def __new__(cls, results: list[dict[str, float | int | str]]) -> Self:
+        """Wrap the per-file metric dicts in ``results``."""
         self = super().__new__(cls)
         self._results = results
         return self

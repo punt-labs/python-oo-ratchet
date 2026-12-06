@@ -29,6 +29,7 @@ class ProjectTypes:
     _ambiguous: set[str]
 
     def __new__(cls, index: ModuleIndex, declarations: list[Declaration]) -> Self:
+        """Index the classes among ``declarations`` and the imports of ``index``."""
         self = super().__new__(cls)
         self._names = LayerImports(index)
         self._classes = {

@@ -30,6 +30,7 @@ class LayerCheck:
     _found: LayerViolations
 
     def __new__(cls, index: ModuleIndex, config: LayerConfig) -> Self:
+        """Hold the module index and the layer table to check it against."""
         self = super().__new__(cls)
         self._index = index
         self._config = config

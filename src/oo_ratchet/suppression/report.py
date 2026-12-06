@@ -16,6 +16,7 @@ class SuppressionReport:
     _tally: Tally
 
     def __new__(cls, tally: Tally) -> Self:
+        """Bind the ``tally`` that ``render`` and ``to_json`` format."""
         self = super().__new__(cls)
         self._tally = tally
         return self

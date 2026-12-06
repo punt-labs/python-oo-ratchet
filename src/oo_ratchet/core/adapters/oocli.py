@@ -90,6 +90,7 @@ class OoCli:
     _baseline: Path
 
     def __new__(cls, baseline: Path) -> Self:
+        """Bind the views to ``baseline``, the path reports name as the baseline."""
         self = super().__new__(cls)
         self._baseline = baseline
         return self

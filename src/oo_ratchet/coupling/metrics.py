@@ -34,6 +34,11 @@ class ModuleCouplingMetrics:
         resolver: ImportResolver,
         stateless_values: str = "dataclass",
     ) -> Self:
+        """Bind the parsed module ``tree`` stored at ``path``.
+
+        ``resolver`` finds its internal imports. ``stateless_values`` ("any" or
+        "dataclass") picks which stateless classes the interface width exempts.
+        """
         self = super().__new__(cls)
         self._path = path
         self._tree = tree

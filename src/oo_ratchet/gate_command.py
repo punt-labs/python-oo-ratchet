@@ -52,6 +52,7 @@ class GateCommand:
     _build: Callable[[GateOptions], Gate]
 
     def __new__(cls, spec: GateSpec, build: Callable[[GateOptions], Gate]) -> Self:
+        """Pair a gate's ``spec`` with ``build``, which makes the gate from options."""
         self = super().__new__(cls)
         self._spec = spec
         self._build = build

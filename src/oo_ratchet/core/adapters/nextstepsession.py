@@ -32,6 +32,10 @@ class NextStepSession:
     _standings: Standings
 
     def __new__(cls, session: ProposalSession, standings: Standings) -> Self:
+        """Bind the ``session`` that builds and limits the model call.
+
+        ``standings`` supply the gaps of every check that the survey asks about.
+        """
         self = super().__new__(cls)
         self._session = session
         self._standings = standings

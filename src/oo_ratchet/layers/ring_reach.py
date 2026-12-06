@@ -23,6 +23,7 @@ class IoReach:
     _facts: dict[str, ModuleFacts]
 
     def __new__(cls, facts: tuple[ModuleFacts, ...]) -> Self:
+        """Index ``facts`` by module name."""
         self = super().__new__(cls)
         self._facts = {f.name: f for f in facts}
         return self

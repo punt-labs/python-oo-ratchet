@@ -50,6 +50,16 @@ class TallyGate:
     def __new__(
         cls, files: GateFiles, target: Source, scan: Callable[[Source, Path], Tally]
     ) -> Self:
+        """Wire the gate to its state files, scan target and scan function.
+
+        The repository is the one at the working directory.
+
+        Raises:
+            StateError: a state directory is a link, a state file exists in both
+                places, or a legacy file cannot be moved.
+            IncompleteScanError: git refuses the repository at the working
+                directory.
+        """
         self = super().__new__(cls)
         self._files = files
         self._target = target

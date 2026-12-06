@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 class SourceArchive[T]:
-    """Export the base commit's portions, scan them, and key the result as now."""
+    """Export the base commit's portions, scan them, and key them by current paths."""
 
     _git: ArchiveRepo
     _scan: Callable[[Path | Sources, Path], T]
@@ -27,6 +27,11 @@ class SourceArchive[T]:
         scan: Callable[[Path | Sources, Path], T],
         rebase: Callable[[T, str, str], T],
     ) -> Self:
+        """Build an archive over ``git``.
+
+        ``scan`` measures an exported tree; ``rebase`` renames the keys of its
+        result from an old path to a new one.
+        """
         self = super().__new__(cls)
         self._git, self._scan, self._rebase = git, scan, rebase
         return self

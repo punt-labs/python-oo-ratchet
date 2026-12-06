@@ -19,6 +19,11 @@ class PyprojectConfig:
     _data: dict[str, object]
 
     def __new__(cls, path: Path) -> Self:
+        """Read the pyproject.toml at ``path``; a missing file is an empty config.
+
+        Raises:
+            StateError: the file cannot be read or parsed.
+        """
         self = super().__new__(cls)
         self._path = path
         self._data = cls._load(path)
@@ -28,7 +33,10 @@ class PyprojectConfig:
         """Return the table at ``keys``; ``{}`` when it is genuinely absent.
 
         A key that exists with the wrong shape is corrupt data that would
-        undercount, so it raises ``StateError`` instead.
+        undercount, so it raises instead.
+
+        Raises:
+            StateError: a key exists with the wrong shape.
         """
         node: object = self._data
         for key in keys:

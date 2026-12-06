@@ -36,6 +36,7 @@ class Probes:
     _root: Path
 
     def __new__(cls, root: Path) -> Self:
+        """Create the checks for the repository rooted at ``root``."""
         self = super().__new__(cls)
         self._root = root
         return self

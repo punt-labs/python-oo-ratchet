@@ -17,6 +17,7 @@ class ClumpRules:
     _inventory: DataInventory
 
     def __new__(cls, inventory: DataInventory) -> Self:
+        """Read declarations from ``inventory``."""
         self = super().__new__(cls)
         self._inventory = inventory
         return self

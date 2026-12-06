@@ -44,6 +44,7 @@ class RingRules:
     def __new__(
         cls, facts: list[ModuleFacts], intent: RingIntent, package: str
     ) -> Self:
+        """Bind the module facts, the ring intent and the package name."""
         self = super().__new__(cls)
         self._facts = tuple(facts)
         self._intent = intent

@@ -41,6 +41,7 @@ class MetricGauge(Gauge):
     _policy: GatePolicy
 
     def __new__(cls, check: str, measurement: Measurement, policy: GatePolicy) -> Self:
+        """Bind the check name, its measurement and the policy that scores it."""
         self = super().__new__(cls)
         self._check = check
         self._measurement = measurement
@@ -82,6 +83,7 @@ class OoGauge(MetricGauge):
     CHECK = "oo"
 
     def __new__(cls, src: Source, root: Path) -> Self:
+        """Measure ``src`` under ``root`` against the absolute ``oo`` targets."""
         measured = OoTree(root, Scorer(src, root), OO_METRICS.names).measure()
         return super().__new__(cls, cls.CHECK, measured, GatePolicy(OO_METRICS.items))
 
@@ -92,6 +94,11 @@ class CouplingGauge(MetricGauge):
     CHECK = "coupling"
 
     def __new__(cls, src: Source, root: Path) -> Self:
+        """Measure ``src`` under ``root`` with the repository's coupling caps.
+
+        Raises:
+            GoalConfigError: When the coupling configuration cannot be loaded.
+        """
         try:
             config = CouplingConfig.load(root)
         except CouplingConfigError as exc:

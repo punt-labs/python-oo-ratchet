@@ -15,10 +15,10 @@ class RowChanges:
     """The metrics that differ between the recorded rows and the current ones.
 
     A metric the old row lacks counts from ``0.0``; one the new row lacks (the
-    scorer stopped emitting it) counts to ``0.0``. Only the policy's metrics
+    scorer does not emit it) counts to ``0.0``. Only the policy's metrics
     judge a file with an old row: it is ``lost`` when one is worse, ``gained``
-    when none is worse and one is strictly better. A metric the policy no longer
-    tracks stays in ``deltas`` but makes a file neither.
+    when none is worse and one is strictly better. A metric the policy does not
+    track stays in ``deltas`` but makes a file neither.
     """
 
     _deltas: Deltas
@@ -26,6 +26,7 @@ class RowChanges:
     _gained: frozenset[str]
 
     def __new__(cls, policy: GatePolicy, old: Rows, new: Rows) -> Self:
+        """Diff the ``old`` rows against the ``new`` ones under ``policy``."""
         self = super().__new__(cls)
         self._deltas = {
             path: diff

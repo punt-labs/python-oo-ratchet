@@ -17,6 +17,7 @@ class DesignReport:
     _result: DesignResult
 
     def __new__(cls, result: DesignResult) -> Self:
+        """Bind the design ``result`` that ``to_text`` and ``to_json`` format."""
         self = super().__new__(cls)
         self._result = result
         return self

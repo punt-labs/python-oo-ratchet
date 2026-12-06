@@ -75,6 +75,11 @@ class SurveyPrompt:
         rings: Mapping[str, str],
         most: int,
     ) -> Self:
+        """Lay out the prompt text for ``standings`` and the ranked ``causes``.
+
+        ``rings`` maps a module to its layer name; ``most`` is the number of
+        next steps the reply may name.
+        """
         self = super().__new__(cls)
         self._head = [
             FRAMING.format(most=most),

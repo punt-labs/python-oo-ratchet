@@ -32,6 +32,7 @@ class BoundaryCheck:
     _targets: ImportTargets
 
     def __new__(cls, index: ModuleIndex) -> Self:
+        """Index the modules of ``index`` and their import targets."""
         self = super().__new__(cls)
         self._index = index
         self._targets = ImportTargets(index)

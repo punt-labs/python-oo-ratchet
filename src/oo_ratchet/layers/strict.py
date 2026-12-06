@@ -29,6 +29,7 @@ class StrictViolations(LayerViolations):
     _chain: ExportChain
 
     def __new__(cls, index: ModuleIndex, config: LayerConfig) -> Self:
+        """Bind the index and layer table, and index the modules by canonical name."""
         self = super().__new__(cls, index, config)
         self._by_name = {self.name(m): m for m in index.modules()}
         self._chain = ExportChain(self._by_name, partial(LayerViolations.targets, self))

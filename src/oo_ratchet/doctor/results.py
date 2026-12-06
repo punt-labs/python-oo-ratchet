@@ -49,6 +49,7 @@ class Diagnosis:
     _results: tuple[CheckResult, ...]
 
     def __new__(cls, results: Iterable[CheckResult]) -> Self:
+        """Collect the results of one run, keeping their order."""
         self = super().__new__(cls)
         self._results = tuple(results)
         return self

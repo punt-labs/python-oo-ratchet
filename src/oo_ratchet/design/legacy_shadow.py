@@ -20,6 +20,16 @@ class LegacyShadow:
     _report: ShadowReport
 
     def __new__(cls, source: Path, layers: Path | None, ref: str) -> Self:
+        """Scan ``source`` at the merge base with ``ref`` and in the working tree.
+
+        Raises:
+            GitError: ``source`` is not in a git repository, ``ref`` has no
+                merge base with HEAD, or the base cannot be checked out.
+            IncompleteScanError: git refuses the repository (dubious
+                ownership, a broken ``.git``).
+            ValueError: a file in either tree is unreadable or unparseable.
+            LayerConfigError: the layer table is invalid.
+        """
         self = super().__new__(cls)
         source = Path(os.path.normpath(source.absolute()))
         git = ShadowTree(source)

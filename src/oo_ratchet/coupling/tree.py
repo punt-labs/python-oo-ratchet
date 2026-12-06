@@ -16,6 +16,7 @@ class CouplingTree:
     _file: Path | None
 
     def __new__(cls, target: Source) -> Self:
+        """Select the source files of ``target`` and its namespace."""
         self = super().__new__(cls)
         source = SourceSelection(target)
         self._file = source.file

@@ -29,6 +29,7 @@ class ClassRules:
         interface_methods: tuple[frozenset[str], ...],
         skips: Callable[[Module, str], bool],
     ) -> Self:
+        """Hold the interface method sets and the per-rule module skip test."""
         self = super().__new__(cls)
         self._interfaces = interface_methods
         self._skips = skips

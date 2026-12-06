@@ -22,6 +22,7 @@ class StateProbe:
     _found: bool
 
     def __new__(cls, node: ast.ClassDef, methods: tuple[Method, ...]) -> Self:
+        """Probe the class ``node`` and its ``methods`` for instance state."""
         self = super().__new__(cls)
         self._found = cls._body_declares(node) or cls.writes_any(methods)
         return self

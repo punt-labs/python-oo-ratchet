@@ -47,6 +47,7 @@ class IoSites:
     _type_only: set[int]
 
     def __new__(cls, module: Module, package: str) -> Self:
+        """Bind ``module`` and the name of the package whose own names are never IO."""
         self = super().__new__(cls)
         self._module = module
         self._io = _IoNames(package)

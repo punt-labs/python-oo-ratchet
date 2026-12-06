@@ -16,6 +16,7 @@ class LayersReport:
     _diagram: LayerDiagram
 
     def __new__(cls, scan: LayerScan) -> Self:
+        """Bind the scan to report on."""
         self = super().__new__(cls)
         self._scan = scan
         self._diagram = LayerDiagram(scan)

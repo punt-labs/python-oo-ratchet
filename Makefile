@@ -69,7 +69,7 @@ pr-wait: ## wait for a pull request's checks: PR=N
 release-clone: ## update the sibling checkouts and make or update the release clone: VERSION=X.Y.Z
 	$(call need,VERSION)
 	$(foreach sibling,$(SIBLINGS),$(call pull-sibling,$(sibling)))
-	test -d "$(CLONE)/.git" || git clone -q "$$(git remote get-url origin)" "$(CLONE)"
+	test -e "$(CLONE)/.git" || git clone -q "$$(git remote get-url origin)" "$(CLONE)"
 	test "$$(git -C "$(CLONE)" branch --show-current)" = main
 	git -C "$(CLONE)" pull --ff-only origin main
 

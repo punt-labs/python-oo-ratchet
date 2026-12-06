@@ -43,7 +43,7 @@ class CouplingView(GateCli):
         ),
         "outside-row": (
             "baseline holds rows for files outside the repository; drop them "
-            "with --update --base-ref REF: {0}"
+            "with --update --base-ref REF"
         ),
         "blank-justification": "--relax requires a non-empty --justify",
         "parse-error": "recorded file(s) fail to parse; nothing written",
@@ -166,7 +166,11 @@ class CouplingView(GateCli):
     @classmethod
     def _plain(cls, verdict: Verdict) -> list[str]:
         if not verdict.passed:
-            return [cls._fail(f, update=False) for f in verdict.failures]
+            return [
+                line
+                for f in verdict.failures
+                for line in cls.refusal(f, cls._fail(f, update=False))
+            ]
         return [cls.BOOTSTRAPS.get(verdict.note, verdict.note)]
 
     @classmethod

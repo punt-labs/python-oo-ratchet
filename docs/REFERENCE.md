@@ -453,6 +453,10 @@ before anything is judged or written, and name each path that is outside:
   from the repository root and the working directory: a reading that is on
   disk decides, and a name on disk under neither must be inside under both.
 
+A source inside the repository must be spelled as it is on disk. A file system
+that ignores letter case opens `src/PKG` for `src/pkg`, but its keys would match
+nothing git reports, so the same actions refuse it with exit 2.
+
 Paths are judged after symbolic links are followed; a path the file system
 will not answer for (a permission error, a link loop) stops the run as an
 incomplete scan, exit 2. `..` spellings, a subdirectory of the repository,

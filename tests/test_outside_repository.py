@@ -333,6 +333,39 @@ class TestLetterCase:
         assert ran.code == 2, ran
         assert "spelled differently" in ran.err, ran
 
+    @pytest.mark.parametrize(
+        "action", [("--check", "--base-ref", "HEAD"), ("--update",)]
+    )
+    @pytest.mark.parametrize("gate", _METRIC)
+    def test_a_respelled_directory_below_the_root_is_refused(
+        self, space: Workspace, gate: str, action: tuple[str, ...]
+    ) -> None:
+        """Its keys would match nothing git reports, so nothing would be judged."""
+        if not (space.repo.root / "src" / "PKG").exists():
+            pytest.skip("the file system tells letter cases apart")
+        space.seed()
+        before = space.state()
+        ran = space.run(gate, "src/PKG", *action)
+        assert ran.code == 2, ran
+        assert "spelled differently" in ran.err, ran
+        assert space.state() == before
+
+    def test_the_note_without_a_case_insensitive_file_system(
+        self, space: Workspace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Stand in for such a file system, so that CI exercises the note too."""
+        typed = space.repo.root.parent / "a" / "src" / "pkg"
+        typed.mkdir(parents=True, exist_ok=True)
+        (typed / "__init__.py").write_text(_INIT)
+
+        def same(one: Path, other: Path) -> bool:
+            return str(one).casefold() == str(other).casefold()
+
+        monkeypatch.setattr(Path, "samefile", same)
+        ran = space.run("oo", str(typed), "--update")
+        assert ran.code == 2, ran
+        assert "spelled differently" in ran.err, ran
+
 
 _LAYOUTS = ("repository", "submodule", "worktree")
 _NESTED = "src/pkg/sub"

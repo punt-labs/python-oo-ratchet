@@ -522,3 +522,5 @@
 {"ts":"2026-12-05T21:38:57Z","commit":"3799849","source":null,"files_scored":282,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-06T01:45:52Z","commit":"c6285e3","source":null,"files_scored":282,"files_improved":1,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{"src/oo_ratchet/core/adapters/containment.py":{"max_lcom":[0.267,0.238],"avg_lcom":[0.267,0.238]}}}
 {"ts":"2026-12-06T01:46:05Z","commit":"c6285e3","source":null,"files_scored":282,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-06T01:52:14Z","commit":"d272f3c","source":null,"files_scored":282,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-12-06T01:57:21Z","commit":"d272f3c","source":null,"files_scored":282,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/core/adapters/containment.py":{"efferent_coupling":[4.0,5.0],"max_lcom":[0.238,0.214],"avg_lcom":[0.238,0.214]}}}

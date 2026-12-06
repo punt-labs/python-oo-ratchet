@@ -44,7 +44,7 @@ class Check(Operation):
         self._source.measure().complete()
         outside = _outside(self._store.rows())
         if outside:
-            return Verdict.refused(Failure("outside-row", (", ".join(outside),)))
+            return Verdict.refused(Failure("outside-row", tuple(outside)))
         bases = Bases(self._history, self._store)
         base = self._history.resolve(base_ref)
         if base is None:

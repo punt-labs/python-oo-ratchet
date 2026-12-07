@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ba7ec4cc59abbd59b478e99c1a423df354a12c33ffb79ca1f00b4b7bb0109f89",
+  "pageVersion": "sha256:5a54b09b7f977c87baac8f417a86a003c4cad14e503d4829464e04919a68ed97",
   "claims": [
     {
       "id": "claim_47ab5fa50d534f049c59937f1d1bc9c1",
       "statement": "The oo, coupling, suppressions and layers gates keep their baseline and audit files in .punt-labs/oo-ratchet/, not the repository root, and design and goal keep none.",
       "evidence": [
         {
-          "resource": "repo://CLAUDE.md#L14-L40",
-          "version": "repo-lines-v1:sha256:2c1f6f283b18e6fd2e8ce5d6009459e04a4ac3883b3f9d414ee45726a012d4ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4NjE4MTBiZmFiN2JjNTNlMzAyN2YwNDFlZjUzODdhOTcyNWQ3YjJhMjQzODc5MzdmN2MxNDczZTAxZDdhNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkY2M5YmY4ZTlmOTllMTQyNmNmNDg2NDc5NDQ1NmFkOGE0ZmZhYjQ0Njc1NWYwZTA3YjFhMjg5NmZhMWUyNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhMzQyNjhiMDg2N2ZhZDE3OThkMGI0NjI1ZjQxYjRjODhkMmNhMTY0OWIyZmJmMTlkNDA1ZDBhY2M4OTQzMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkYWU0ODdlNDE3NDI5ZWEzYTEyMjRjNDg5ZWM1YjJmYjVkMzc0MzYxNjE1MGVhNjg3OTZhNGU2YTIwYjU1MGMifQ"
+          "resource": "repo://CLAUDE.md",
+          "version": "repo-file-v1:sha256:2815eec29a120c0268e9b22e8563afcd16531db9cffb2aea64906e7483febd6d"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L80-L93",
-          "version": "repo-lines-v1:sha256:58d98fdc46c3662c63e8accad2dbe4abcee577d2629c313c950d86a58409b62d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZWUwMzBiNDZjMDYxNDA1OTQ2Yzk5NDA4ZDFiZDRhYzU1NDY0ZGY0NDlkMzBlOTg2Mjg1NWJmMGQ0OTZmNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4OGY4Y2RlNjIwMTE4ZDc3ZDljMzU0ODFiZmQ2MmQ4OWIwNDM0YzA5ODZjNjE3M2I1YzBhZGJjNTQ2NDlkN2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljNTdlNmIzMDI3NjJiNGU5YjllNzFjMGViOWQ5YWQ0MjVjMjEwMWNlOTAxNGNlZWZlOGQxZTg2ZTc4M2Q3YjcifQ"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L71-L93",
+          "version": "repo-lines-v1:sha256:4fd99318305ad8e261dfe3be697194916df6306ee2fd0b5392e4546810ca970d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2M2RmNGY5Yzg4ODgzYjQ2MmMxNTcwNzVmNGEyMDhlMGU0OGU3NDZjNGEyMDEwZTdiOWFiNTcwMDMyNDJjNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0NTY3ZWNiYTdjODUzMTFmMDIwNmRhMTlmOGMyNjUxZTFjYjY3OTg2NDEyYjhlOWQ2ODhmYzY0ZmVkM2RlM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljNTdlNmIzMDI3NjJiNGU5YjllNzFjMGViOWQ5YWQ0MjVjMjEwMWNlOTAxNGNlZWZlOGQxZTg2ZTc4M2Q3YjcifQ"
         }
       ]
     },
@@ -21,12 +21,12 @@
       "statement": "The baseline and audit file names and formats are a compatibility contract with adopter repositories that switched over without rebaselining, and changing them requires a release note naming each adopter.",
       "evidence": [
         {
-          "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:090ea698d6dcec48e8d8d0b10081647e391be9a24064b6d4202080a0ad8cbf38"
+          "resource": "repo://CLAUDE.md#L216-L219",
+          "version": "repo-lines-v1:sha256:1230de787d4125e1518ee6a0240ff0fbc3d0814870b76919fd7d205d9dc92820:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGZkYTA5NWY1OTlkM2IwNjA2NDY5ZTFiMmMxNDUzZmQ1OGI5MjdmNjIxNGY1NmI0M2FhYzhjMzVkMDY4MTA5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDI2OTQ4NTIzNjkxMzk2YThhOTYzMDA1OWQ2MmFlZmRlYmJkN2UxZDcyNWMwNDRkZTEzMDgzZDliODVmMzRiMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWY2MGZlZGEyN2NlMGEzNTJiZWZkMjc5YWM0OTU1ZDg4MWJiMWE1MTlhMjY5NzJkZTI4OGNlNmUzNzY0OWJhMyJ9"
         },
         {
-          "resource": "repo://docs/WORKFLOW.md",
-          "version": "repo-file-v1:sha256:c316f246eab3e63d8c8cf182c039b2959f1489b3c89eda3541984daf6bac0eb1"
+          "resource": "repo://docs/WORKFLOW.md#L210-L212",
+          "version": "repo-lines-v1:sha256:4bb57b56a16dd165a1b3d37bd0df47f6d83f9a0aa4904c2e81329304eb8c641d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODhmMDEzNGMyMzQ3OGVhODg0YTYwOGM3NGEyZmI4MGY2M2YzMTE0ZjkxMDRiZWEyZjhjYjY0YzUxZGQxNDE3OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGE0ZjRkNmZhNWY0NjY0ZDA0OTRlZjRlZWNhNmJkODFiMmM4OGFmMjc3OWMxNzVlOTYyZDk0YmRiNTFhOGM0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWZkY2UyNmU1ZjRhYzRkYzdlOTJjZjYzZGRmM2Q2YjZlM2UzMjU1MWIyODI1NGE3NzFlMjlmMzE4ZmZiODk3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
@@ -45,8 +45,12 @@
       "statement": "make check runs lint, type, test, check-oo, check-coupling, check-suppressions, check-layers, check-design and check-goal, and the base comparison is set through OO_BASE, COUPLING_BASE, SUPPRESSION_BASE, LAYERS_BASE, DESIGN_BASE and GOAL_BASE.",
       "evidence": [
         {
-          "resource": "repo://Makefile",
-          "version": "repo-file-v1:sha256:c5e341e06de6f37bfd8d9a09506c5bd0aef0af9e99d91c777580ab51403842a0"
+          "resource": "repo://Makefile#L111-L111",
+          "version": "repo-lines-v1:sha256:1d3e8b352789e30cb976441ba08c821218d3f2c63fe0cc0af8918d0cb17b81be:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQzZThiMzUyNzg5ZTMwY2I5NzY0NDFiYTA4YzgyMTIxOGQzZjJjNjNmZTBjYzBhZjg5MThkMGNiMTdiODFiZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQzZThiMzUyNzg5ZTMwY2I5NzY0NDFiYTA4YzgyMTIxOGQzZjJjNjNmZTBjYzBhZjg5MThkMGNiMTdiODFiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTIyNTZhOWQyOGNhZmQwZGIxODNhYzNmYmVlZTIyMzJiYTgyYTU2YmZkNjg4NjI2Mzc5ZjdjZWEyODhhODk3MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzY3YWE5YzhiZDg4Y2ZmNWJjYzViODA1YmExZjg5MGQwMzU1YzlmYTdjMmVmYzgzNGVkZWJhNmY2ZGM4ZDM0OSJ9"
+        },
+        {
+          "resource": "repo://Makefile#L4-L10",
+          "version": "repo-lines-v1:sha256:154259fb4f1e63d7a6277ebcbe63e94ec9eaa3c54d7b50b4c41c5dabf7bc1dab:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGRhY2Q4NWMzY2M4MjRjN2M0YmYyMjAzOGY3NmY5ZDYyY2Q5YTFhM2IxNjcxZTBiOTJhODNmMjIwNzA1ZGQ1YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJmYjA2YzUxMWYwNzU5Y2VmNDE3Y2IxZDc1YmU1YmFlYTg3ZTI1ZDJiYmRiNzM2ZGMzZDMwY2EyYzQ0N2NiZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyNTI1YTk0Mzk0NTMwODA5MzQ1MmQxMzMwYTRlODU0ZmRhNjRjMDI1OTg4ZjNlZTRiZGMxZWI5ODExMDlhOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDAyYzNjYTNjMDA5OTY3MjM5ZDJmMDY2YjFiZTVmZTg4ODNkMmY0NTBjODVjZWYyMGI1OWEzM2Y4OWNlYjAyYyJ9"
         }
       ]
     },
@@ -92,23 +96,19 @@
     },
     {
       "id": "claim_443cfac3ce2b4fa6bbbc1f877e14ff73",
-      "statement": "CLAUDE.md describes a release as running through punt release, never by hand, which bumps the version in pyproject.toml, src/oo_ratchet/__init__.py, plugin.json, install.sh and uv.lock, stamps the changelog, opens the release pull request and pushes the vX.Y.Z tag after it merges; those versions read 0.9.3.",
+      "statement": "A release runs through punt release, never by hand, started with make release VERSION=X.Y.Z, which runs it niced on a clean clone of main beside the sibling checkouts; it bumps the version in pyproject.toml, src/oo_ratchet/__init__.py, plugin.json, install.sh and uv.lock, stamps the changelog, opens the release pull request and pushes the vX.Y.Z tag after it merges, and make release-resume resumes a stopped release from a phase.",
       "evidence": [
         {
-          "resource": "repo://CLAUDE.md#L214-L235",
-          "version": "repo-lines-v1:sha256:3dc5f2d82bdf6903e22e070a71887d5f9225fa1c23c40f61a4ba918293bf3fa9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyNjE5ZWVjMTFjYTMzNDZkMmViNjFkN2I3ZDNkOTliZjEyNDFkZWEzMjU2ZmJiYTE1ZjRhMzE5NzU0NDMyZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmYzIyZjMyNzE4MjUwZmEzM2RjZDkxOGZiODMyMWYyYzM2NTNkYjVkNmVhYjA4M2RmMmNmMDRjZTgwYjdhMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5NzliNzYyMWZjMWIxYmMzNDcxOTAyODk0N2IzZTQ0OGUwNzcxOWRmMGVhNzVjZDI3YTk3MGEzMGE2YTQwMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2YTUxNjcyNzBjNDM0YTk5M2ZiZWFlODZhMjdkNTZjOWZiNWQ1NDNjYTQ2NzU0OTE4NWJhODI5MTEyNjk2MTUifQ"
+          "resource": "repo://CLAUDE.md",
+          "version": "repo-file-v1:sha256:2815eec29a120c0268e9b22e8563afcd16531db9cffb2aea64906e7483febd6d"
         },
         {
-          "resource": "repo://install.sh#L19-L19",
-          "version": "repo-lines-v1:sha256:4f66f33a156e922668f50f870e3831f570271936454e3e26a5e8a26a68169379:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY2NmYzM2ExNTZlOTIyNjY4ZjUwZjg3MGUzODMxZjU3MDI3MTkzNjQ1NGUzZTI2YTVlOGEyNmE2ODE2OTM3OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY2NmYzM2ExNTZlOTIyNjY4ZjUwZjg3MGUzODMxZjU3MDI3MTkzNjQ1NGUzZTI2YTVlOGEyNmE2ODE2OTM3OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ4ZGQ1OGRhNjA5NDRhNzAwMjE2MWE1MDhmYmMyZThhOGQ3M2MwYmMzY2FmMjk5MTJlMDg3NWMxOTk1ZTI3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTRjOGU1YTc3ZjNhZjdmZDM0OGU1MGEyZjYxMTdjMDQ5ODk5Y2QxNmY2M2U5ZjQyMDZjZjZhYTQzMmY5MjY5YSJ9"
+          "resource": "repo://Makefile#L19-L21",
+          "version": "repo-lines-v1:sha256:1befd1e1946df81b8fb8e66e961f924390af112092b069cd95648bbdeec24cf1:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Y2YWFmN2IwMjJjZmJjN2E0NWYxZjM4ZWFjNTI4YzJlMGZlN2RkNTcxMTI5MmI2OGM1ZTcwZjdmMDYzMWY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmYxYjkxYWE4NjE5ZDdmNmZmZjY5OTJlMTgxNWY5Y2I1MzZhOGJlNzg0OTIyNjM4MmQ2YjAzMTdlMzYxODU4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDJlZjRjZmNlMTc4OGIyYWFjMzJmMGQ4OGE3YzQyYTNiYjRiMzQwM2M3MDA2OTViMzdlMmFhMzExNWYwNmFhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWVjMDlhYWFkY2VlNzM0YWViODgzNDQ3ODAzODI3M2I3NDI2YjVjMjdhNDJmNjkzMTU0MmE1ZWY5ZjEzNzAyZiJ9"
         },
         {
-          "resource": "repo://pyproject.toml#L3-L3",
-          "version": "repo-lines-v1:sha256:b48e7b5f8ce0e670e5da748e6e75b2f5e65fe21fe08351f290cee78195d6229a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjQ4ZTdiNWY4Y2UwZTY3MGU1ZGE3NDhlNmU3NWIyZjVlNjVmZTIxZmUwODM1MWYyOTBjZWU3ODE5NWQ2MjI5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjQ4ZTdiNWY4Y2UwZTY3MGU1ZGE3NDhlNmU3NWIyZjVlNjVmZTIxZmUwODM1MWYyOTBjZWU3ODE5NWQ2MjI5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzM4OWUyYTAzNzZmYmQ2YzU2MTZjOTQxNjZkZjc3MDEzODE1MWJhNmU3YjZmY2Y2ZDRlYmJkNGU2OTIyNjE2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjhmNjkwY2RmNmQwNWU3NGUzNzc4NTc1YzBmMDUyNmRiY2VlMWY3MDZiZGZlZjA2ZTMxMmRmYTk4YmFiOTQ0YiJ9"
-        },
-        {
-          "resource": "repo://src/oo_ratchet/__init__.py#L5-L5",
-          "version": "repo-lines-v1:sha256:c4a777a736dccee32c741d3c78b00ea990d477fab5211c7067f71c0052f87380:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzRhNzc3YTczNmRjY2VlMzJjNzQxZDNjNzhiMDBlYTk5MGQ0NzdmYWI1MjExYzcwNjdmNzFjMDA1MmY4NzM4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzRhNzc3YTczNmRjY2VlMzJjNzQxZDNjNzhiMDBlYTk5MGQ0NzdmYWI1MjExYzcwNjdmNzFjMDA1MmY4NzM4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://Makefile#L69-L88",
+          "version": "repo-lines-v1:sha256:751c29ab1f641282089af5ca5d83cad74119cfaad6b57923b42030cfe8e280bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjQxZTNmNjEzMzhlNGFiZjhlNzczYWVlYWVlYjRlNjUwNTZlNGIzYjZiNTA0ZjM3NzBlODUzMjMzYzQ5ODYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExNTA3N2RmMTc3Nzk4ZGMwNjk2NDFjYjNkNzkwNTA2YjkyNGRjNDM1NGM3N2RkM2I5YTZlOTgwY2E4ZWVkZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5NGMwODQ3OGRmZDQ5MjJmNzJmZDVmNTRjZTRlODAzNGJlY2I3YTgwYjZiODc3ZTdkNjRhOGIxNmZiMDcyZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiZTgzYjY2MzdiM2UyOTU4YTI4MzQwNDA3Y2UyNzMwOTQwNDRkYzlkNGU1NWY1MDBmOWU1Yzc0ZWU0MWM5ZTYifQ"
         }
       ]
     },
@@ -117,12 +117,12 @@
       "statement": "Any gate run moves legacy root state files into .punt-labs/oo-ratchet/ through StateMigration; a name present in both places is an error that moves nothing, a symbolic link at .punt-labs or .punt-labs/oo-ratchet is refused, and a check reads a base commit that still holds the legacy names.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L266-L271",
-          "version": "repo-lines-v1:sha256:8af36f748ae27225fab10a64f4d69ac17b51e487aa0972f1f62cb0fa702d3550:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTdkYjAyMmFhNjUxOTU4N2I0MzQzYjdlZjQ4NTI3MjkzMGIyZWNmOTg5MjYxMTE0ZWNlMGZlN2IyNDQzNDM2NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Q4ZTUzZWI4ODAxN2FhYjAwYzcxMTk5OTAwY2UwZGY5ZTM4ZmQ2ZDdlZWYxNjM0ZDEwMmJjNWRhOTE2OTlmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWI5MTVmZGZjYTc4MDBmNjZmZWM1YzkzMGI0MmRiNGIyNjRmNTJlNDdkMDkwNzE3YWQ5MDc2MmJiODRmNTg0YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWJhZDMxNTE3MjU0NGZjOTQyZWEyNmQ0ZWFjYTY3OTZlNWQ0NDg1NWVlMzljNTY1NWNmNDE2MjE3ZDFhNmM3NiJ9"
+          "resource": "repo://docs/REFERENCE.md",
+          "version": "repo-file-v1:sha256:1b85dfa5beb94cdfccd05cbce28fcc04836575c00d1084824f7338a0bc44407a"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L96-L150",
-          "version": "repo-lines-v1:sha256:7feaa258a6f5f92232c7a69d2a8f94e7957501761a0f2a7f9d21bb2ae4694409:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhMjhjN2Y0NDg1ZmZjNTNkYjgzMjNjNjk4NDNhMDcxZTgwYjE3NjY1MjA2YzYzZjJhMGUxOWNiZDc0MGQ4NzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNWIwYzQ3NDY4NmE3OWMwNWM2NmRiMzQ4ODY0MDMzYzA3Y2RhOWNmODU4NmE4MmQwYzZkZmQ1ODI3MGQ4NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NzMwYzg1NzY2YWFhMmM3NGQ5NDgwYWJhOWRkODYzOWYzMzhlYTBmMzMwZGViYTc5NGJlNmI5MGE3OTlhYjkifQ"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L55-L155",
+          "version": "repo-lines-v1:sha256:bf7c3fc5deddb395eb28ad3916f6da7ebc28f9027a3257e2c73be5b22fecf102:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxMzg1YzJhYTJlMmNjMGI1MjYzZmU1ZTNhNDNmOGU0NWQ4OWNkMDQ0Njk4ZmY4NzdjOWRhZTNlZGE5YzBiZDQxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1OTA5YTUzYTYxOGQwMjhlMWQzMDAwYzBhN2FiY2VlY2JlNWZiMzdmNGU1MTFlZmU0NjY0M2ZhZDZlNjY4NzJmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiOTJkOGI3ZDg5NTNlYjRlNjBkZjc3NmY2ZGI0OTVjY2I4MDNmMTE3NTFhMGM3MGIyNTIwMTUwMjJjN2FiZTQ5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
           "resource": "repo://tests/test_state_dir.py",
@@ -135,7 +135,7 @@
       "statement": "make format runs ruff format over src, tests and evals and rewrites files.",
       "evidence": [
         {
-          "resource": "repo://Makefile#L19-L20",
+          "resource": "repo://Makefile#L93-L94",
           "version": "repo-lines-v1:sha256:a8c84976407bbfc768e2d5dee5069305473523345fdf723d3bb9e808d924074f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTNkMWU5N2UzOTcyNWQyOTIzYWY5OWU3M2EzZDU5NTI0NWM4NzQ1Mzg4ODc1ZjQxZWY1ZjAxMzFmODQ0YjVkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDllN2VmMTZlZWY1NTkzYzJjZjJhNWUxNDU1MDRjNDE0ZWNiMTlmOGNlZDU3OWU0NWZmOGQ5NTgwODhkOTJjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyOWYzMDgwN2JlMjZkZjczY2JiNGIyNjdhYTg0NmRlODlmMzFhMTA0ODk2OWQ0Mjk0ZjBmZjU3Y2E0NWExMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTEyYmMwZmQ5ZjNmYWExNGYzOTEzNDQ4YWY3ODAxOTYzYjVlOTIzNTMzYTk0NGNjZDVhMzJiZGE5YTQ1MjgzMyJ9"
         }
       ]
@@ -145,7 +145,7 @@
       "statement": "StateMigration.legacy_files() lists the legacy root state files that exist and moves nothing, and run() uses it.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L116-L134",
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L117-L135",
           "version": "repo-lines-v1:sha256:4907267ed5c6d44dbd854cd5744db4a8989257b01d384752eb6e1baeeb570359:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExZjYxZmNjMTYyYzNkNGRjYWY2YTBlMDhjNjU0NWFkZTc4OWRiY2UwOGI5YTg0MzQ2NWRiYWM1OGU0Zjg4ZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1ZmFhNDMyMTViYjIwMjNmZTAyOGNiNTVkYmE2MWM1MWQ5ZWRlYWMyZmEwMjJiOTQ0NmNlYzhmZmZlZWE2NmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxZTY0MTk4YmZhMzc0N2NmZTEyNzIzNGU1M2ZhNjU3MmE5MGJlMTk0YzkzMWIxZTMzNDQyZGQ3NGMyZTFmZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyMTkxZjliMGQzNzEwNTJkMTZiODUwYzhjYTEzZDQ0ZmRlZWNjYTRkMjEzN2Q4M2ZkMzc4YTNlMWYwNzA1YTcifQ"
         },
         {
@@ -167,8 +167,8 @@
           "version": "repo-file-v1:sha256:7ba2751a66091cbfd8e4d0beeabfeb0ea2699d6aa3dace6625155b38034e84d1"
         },
         {
-          "resource": "repo://tests/scripts/test_release_plugin.py#L1-L118",
-          "version": "repo-lines-v1:sha256:6e1c48598dbbebe969ce265b85fe04973aeaa8d6b525bc19426d91d1955fa5b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5NzU4ZDA0MjA0MDIxZWYyMGY0ZTk0MzJjODUwZTNkYTBiYzVlY2U1MmU5MTE5MzU1NmU3YjM3MGRhMTkzYTcyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4YjUzMmU4OTk0M2Y3YjkwNmExOTIzYzE5Y2MzNDc3NTY3MDk5ZDJiM2Q0YTQ2ZjY1M2E0MDc3NzJmZTQzZWQxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://tests/scripts/test_release_plugin.py",
+          "version": "repo-file-v1:sha256:f8564cdff42f9a64ce66e02366b9ecc2800108e9c0b4011e0ccd3c466dc40329"
         }
       ]
     },
@@ -189,6 +189,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T12:19:49.415Z"
+    "at": "2026-12-07T07:56:11.515Z"
   }
 }

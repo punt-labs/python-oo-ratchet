@@ -6,7 +6,7 @@ tags: [plugin, commands, release]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:29:50.138Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
   - id: openwiki-source-03ffc32a0ca502ab67c54b25
     resource: repo://install.sh
@@ -14,8 +14,6 @@ sources:
     resource: repo://plugin/.claude-plugin/plugin.json
   - id: openwiki-source-38f342c50737cd015ad4ab22
     resource: repo://plugin/commands/check.md
-  - id: openwiki-source-8e6c27b4020f524e474a0089
-    resource: repo://plugin/commands/improve-dev.md
   - id: openwiki-source-ffb6a3e10f91dd937409814a
     resource: repo://plugin/commands/improve.md
   - id: openwiki-source-7bbc9f0f134e1f452859ccc9
@@ -34,7 +32,7 @@ sources:
     resource: repo://tests/scripts/test_install.py
   - id: openwiki-source-97a56f5982ee237460abf935
     resource: repo://tests/scripts/test_release_plugin.py
-generated: { by: "claude-code", at: "2026-12-05T12:29:50.138Z" }
+generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
 ---
 
 # The oo-ratchet plugin and improve command
@@ -76,7 +74,7 @@ The plugin README says the plugin needs the `oo-ratchet` command-line tool on th
 | `update` | each gate's `--update` | `.punt-labs/oo-ratchet/` |
 | `goal` | `goal show`, then an edit of one goal table that never raises an allowance | `pyproject.toml` |
 | `advise` | `goal propose` | no |
-| `improve` | `goal guide`, then the loop it prints | source, tests, one commit per round |
+| `improve` | `goal guide`, then the loop it prints, which records each round's scores with each gate's `--update` | source, tests, baselines and audit logs, `pyproject.toml` allowances, one commit per round |
 
 `check` and `update` first run `git merge-base origin/main HEAD` and pass that SHA, as CI does. `check` also reads the branch with `git rev-parse --abbrev-ref HEAD`: on a `release/*` or `post-release/*` branch it adds `--allow-no-improvement` to the `oo` gate only, as CI does; on a detached `HEAD` it runs the `oo` gate without that flag, the stricter reading, and says that a release branch must be checked out by name to get the waiver. `setup` leaves a module the layer suggester lists under `# Unclassified:` unassigned, whatever its evidence says, and keeps the `layers` allowance at 0 while any module is unassigned, reporting setup as not complete. `check` runs `layers` even with no ring table, and reports that failure as CI would. It calls a gate unchecked only when the gate prints `first-adoption bootstrap pass`. No command carries `--relax`, `--rebaseline` or `--rebaseline-files`, so no command can loosen a gate.
 
@@ -100,7 +98,7 @@ The command never asks for a pull request, a push or a remote. Each round of the
 
 ## The tool allowlists
 
-Each command's `allowed-tools` is pinned exactly by `tests/plugin/test_layout.py` (`EXPECTED_TOOLS`). A command may run only the `oo-ratchet` verbs it needs: `goal show`, `goal summary`, `goal propose`, `goal` for `improve`, a gate's `--check`, a gate's `--update` (only `setup` and `update`), `layers --suggest` and `design --base-ref`. The `improve` command also pre-approves `git rev-parse`, `git status`, `git diff`, `git log`, `git add`, `git commit`, `git restore --`, the exact commands `make check`, `make lint`, `make test` and `make type`, and the file tools. The tests enforce these rules:
+Each command's `allowed-tools` is pinned exactly by `tests/plugin/test_layout.py` (`EXPECTED_TOOLS`). A command may run only the `oo-ratchet` verbs it needs: `goal show`, `goal summary`, `goal propose`, `goal` for `improve`, a gate's `--check`, a gate's `--update` (only `setup`, `update` and `improve`, the `WRITERS`), `layers --suggest` and `design --base-ref`. The `improve` command pre-approves `oo-ratchet goal`, the four gates' `--update`, and also `git rev-parse`, `git status`, `git diff`, `git log`, `git add`, `git commit`, `git restore --`, the exact commands `make check`, `make lint`, `make test` and `make type`, and the file tools. The tests enforce these rules:
 
 - A prefix that could carry `--relax`, `--rebaseline` or `--rebaseline-files` is rejected, because those flags rewrite the baseline and audit files.
 - `git restore` is granted only in the `--` form, because other forms (`--source`, `--staged`) can write old content over the goal tables or a baseline.

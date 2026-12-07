@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a187385304fff991292b31e3f1af1bd1318bb02889d58ac9ca158ced18968190",
+  "pageVersion": "sha256:6cbc144645affb5708ace86dd70f5d25c2fb67ba99c659e0ba9a9a9982ad5472",
   "claims": [
     {
       "id": "claim_e7b8475138ea4e678adea3d04006f5ec",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://src/oo_ratchet/oo/thresholds.py#L1-L15",
-          "version": "repo-lines-v1:sha256:eeafd9779f65f692b76893a49c0f181ecbd0cba8b57f043b634fd31b6d023e64:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYzg4YTZkN2IzMmNiOGM0MjdmNTk0ZmVmZWNjOWVmMGI3ZmNkMGY5ZDE3MThkNjNiNjdiYWI3ODE1NTRiNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1YjZlODcwNmI0MzA0N2YyYTZkYjY3ZjEzMjYzODU5NTYwNGU2N2YzNjk2Njg3NmNlMDE1OGYwMDUzZTZiZDEifQ"
+          "version": "repo-lines-v1:sha256:5442746dce9e2d77c6e7693f18bdaf6c55a023673d5e3bf33a33fba3e572693e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYzg4YTZkN2IzMmNiOGM0MjdmNTk0ZmVmZWNjOWVmMGI3ZmNkMGY5ZDE3MThkNjNiNjdiYWI3ODE1NTRiNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1YjZlODcwNmI0MzA0N2YyYTZkYjY3ZjEzMjYzODU5NTYwNGU2N2YzNjk2Njg3NmNlMDE1OGYwMDUzZTZiZDEifQ"
         }
       ]
     },
@@ -71,18 +71,28 @@
       "statement": "The oo gate keeps its baseline and audit log at .punt-labs/oo-ratchet/oo-baseline.json and oo-audit.jsonl, and building OoState moves any legacy root file into that directory.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/oostate.py",
-          "version": "repo-file-v1:sha256:bc98e163a550a55245eb74633b1dce4964d0aa582c14d8f38d60683cc3a9c168"
+          "resource": "repo://src/oo_ratchet/core/adapters/oostate.py#L14-L60",
+          "version": "repo-lines-v1:sha256:d1d20890b04fb05fc0cba58af1e58b8aff484483eabac95ebe27a5ed1a7c5f0c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3OGNiODllYjk2MDA2Y2I4NDZjOWNjMjA2MTgxMjlmM2JmNGFmZjI0NTcxNTQyNmNmMjFjNDZhNDM5NjU0YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZTJiYTRjMDNmZDI3NzkyYjkyMjhmMTY0NzU0YzZjZDAyYTg0NjQ0NjM3MzgxYjJkMDkxOWEwYTVhNGE3NDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyY2EwNDg3NzA2NjQyYjBjOWM2NDRkMjkxZDc1YzdiNDU5NmIwNzEwZDJiNGNhMTI1ZjNmYjVlZGMzMmM2ZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L80-L150",
-          "version": "repo-lines-v1:sha256:4e5cacbbe28ebff478e0296ea670d00992b651ae60ccdc19402528873eaef6b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZWUwMzBiNDZjMDYxNDA1OTQ2Yzk5NDA4ZDFiZDRhYzU1NDY0ZGY0NDlkMzBlOTg2Mjg1NWJmMGQ0OTZmNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNWIwYzQ3NDY4NmE3OWMwNWM2NmRiMzQ4ODY0MDMzYzA3Y2RhOWNmODU4NmE4MmQwYzZkZmQ1ODI3MGQ4NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4OGY4Y2RlNjIwMTE4ZDc3ZDljMzU0ODFiZmQ2MmQ4OWIwNDM0YzA5ODZjNjE3M2I1YzBhZGJjNTQ2NDlkN2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NzMwYzg1NzY2YWFhMmM3NGQ5NDgwYWJhOWRkODYzOWYzMzhlYTBmMzMwZGViYTc5NGJlNmI5MGE3OTlhYjkifQ"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L71-L155",
+          "version": "repo-lines-v1:sha256:24b01c2ce0a347c5b025fe45817c9b474cce44bb7a3478f4893f0211e3489fe0:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2M2RmNGY5Yzg4ODgzYjQ2MmMxNTcwNzVmNGEyMDhlMGU0OGU3NDZjNGEyMDEwZTdiOWFiNTcwMDMyNDJjNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0NTY3ZWNiYTdjODUzMTFmMDIwNmRhMTlmOGMyNjUxZTFjYjY3OTg2NDEyYjhlOWQ2ODhmYzY0ZmVkM2RlM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f670d45258e24b03a140ccff7d691244",
+      "statement": "oo --check fails on a baseline row keyed outside the repository, naming it, and --update --base-ref or --rebaseline drops such rows.",
+      "evidence": [
+        {
+          "resource": "repo://docs/REFERENCE.md#L469-L475",
+          "version": "repo-lines-v1:sha256:3f4695e472da5e79d3088d66c1b74fdd17d5746879bd230d898df33cb0c738d2:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNjNjdjMGFhMTc2MmI0NTc1ZTQzY2M4MTZhNDRjOWQ0Zjc4MjA2NTM2MjdmODRkM2VlMzMyNmI3OTlhOWRhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmM4ZTMxYzlmOWQ0ZDBkNGE4YTJmNDJkMTcxNWVjYTZhZmMyYzM2YmRmYTdmM2Q5MDhkMDU2MmIyYzM2N2JlYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VlNDYxYjM3ZGMzZmUxMWFlZjMwNDQ0YzkzYWRjZjZkMDg2MTlmNmRiODA1M2U1MTg1YTRjMjA4NjI0Mzc4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2YxOTU4NWQ1Y2UzYWFmYjMwMTRkMTBmZTg1NWRhYjFhODk4ZTEzOTc3MWQ2MDBkMzk2ZjNjNGZlMjBiZWM0ZiJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T12:19:49.415Z"
+    "at": "2026-12-07T07:56:11.515Z"
   }
 }

@@ -6,7 +6,7 @@ tags: [quickstart, overview]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
@@ -14,6 +14,8 @@ sources:
     resource: repo://install.sh
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
+  - id: openwiki-source-7bbc9f0f134e1f452859ccc9
+    resource: repo://plugin/commands/setup.md
   - id: openwiki-source-0f6af6c5f732c3798e563653
     resource: repo://plugin/README.md
   - id: openwiki-source-05ccef8d4cf1698187f20464
@@ -40,12 +42,12 @@ sources:
     resource: repo://tests/oo/__init__.py
   - id: openwiki-source-305249d74f156062a5ddca47
     resource: repo://tests/plugin/__init__.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
 ---
 
 # Quickstart
 
-`punt-oo-ratchet` (the PyPI package; version 0.9.3 in `pyproject.toml`, Python 3.13 or newer) ships one command-line tool, `oo-ratchet`. It runs quality gates over a Python package. A ratchet here is a gate that compares the current source against a committed baseline, or against a scan of the base commit, and fails if quality got worse.
+`punt-oo-ratchet` (the PyPI package; its version is in `pyproject.toml`; Python 3.13 or newer) ships one command-line tool, `oo-ratchet`. It runs quality gates over a Python package. A ratchet here is a gate that compares the current source against a committed baseline, or against a scan of the base commit, and fails if quality got worse.
 
 This repository also runs its own gates on itself. Source is `src/oo_ratchet/`, the user-facing docs are `README.md` and `docs/`, and `CLAUDE.md` is the working guide for agents.
 
@@ -64,7 +66,7 @@ This repository also runs its own gates on itself. Source is `src/oo_ratchet/`, 
 
 `oo-ratchet doctor [--json]` is not a gate: it checks the installation (Python, the package, whether the install is editable, git, `uv`, Claude Code, the repository's configuration and the advisor key) and exits 1 when a required check fails.
 
-The Claude Code plugin in `plugin/` adds eight slash commands, `/oo-ratchet:setup`, `check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`; `install.sh` installs the CLI and the plugin; the README gives a one-line `curl` of it pinned to a commit SHA. See [The plugin and improve command](plugin/improve-command.md).
+The Claude Code plugin in `plugin/` adds eight slash commands, `/oo-ratchet:setup`, `check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`; `install.sh` installs the CLI and the plugin; the README gives a one-line `curl` of it pinned to a commit SHA. To adopt the tool in a repository, run `/oo-ratchet:setup [SRC]`: it drafts the four-ring `[tool.oo-ratchet.layers]` table from `oo-ratchet layers --suggest`, writes the first baseline of each gate into `.punt-labs/oo-ratchet/`, adds the `[tool.oo-ratchet.goal.*]` tables and reports `oo-ratchet goal show`. `/oo-ratchet:status` then shows the distance to the goal and `/oo-ratchet:improve` works it down. See [The plugin and improve command](plugin/improve-command.md).
 
 ## Make targets
 
@@ -110,7 +112,7 @@ After editing source, run `make update-oo` and `make update-coupling` with the s
 - `docs/REFERENCE.md`, `docs/LAYERS.md`, `docs/DESIGN.md`, `docs/CONFIGURING.md`: the specifications and the user setup guide. `docs/WORKFLOW.md` is how work moves in this repository.
 - `evals/design/`: seeded bad and good packages for the design scanner.
 - `tests/`: the test suite, in directories that mirror the source (`tests/oo/`, `tests/coupling/`, `tests/suppression/`, `tests/design/`, `tests/layers/`, `tests/goal/`, `tests/doctor/`, `tests/plugin/`, `tests/scripts/`, and `tests/core_real/` for golden equivalence tests); root-module tests and shared helpers stay in `tests/`.
-- `plugin/`: the Claude Code plugin (eight commands and their `-dev` twins). `scripts/` holds the release and restore scripts, and `install.sh` installs the CLI and plugin. A release is made with `punt release`, never by hand; see [State files, CI and release](workflow/state-files-and-release.md).
+- `plugin/`: the Claude Code plugin (eight commands and their `-dev` twins). `scripts/` holds the release and restore scripts, and `install.sh` installs the CLI and plugin. A release is made with `punt release`, never by hand, started with `make release VERSION=X.Y.Z`; see [State files, CI and release](workflow/state-files-and-release.md).
 
 ## Wiki pages
 

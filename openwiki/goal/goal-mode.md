@@ -6,7 +6,7 @@ tags: [goal, ranking, improve]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
   - id: openwiki-source-9658f49f53a0cacb18b5913e
     resource: repo://src/oo_ratchet/core/application/goalguard.py
@@ -26,9 +26,7 @@ sources:
     resource: repo://src/oo_ratchet/goal/summaryrun.py
   - id: openwiki-source-9cf4a4de924a947766541eee
     resource: repo://tests/goal/test_goal_self_target.py
-  - id: openwiki-source-73fa7a20bfec3bb21e342f5f
-    resource: repo://tests/plugin/test_layout.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
 ---
 
 # Goal mode
@@ -54,7 +52,7 @@ The exit codes are meaningful to an agent that loops on them. Exit 0 or 1 is an 
 
 The target is the `[tool.oo-ratchet.goal]` table in `pyproject.toml`, parsed by `GoalSpec.from_table` (`core/domain/goalspec.py`). Top-level keys are `mode` (default `advise`), `trade-cap` (default 5, a non-negative integer) and `llm` (the advisor settings). Every other key must be a supported check, and at least one must be declared. The supported checks are `layers`, `design`, `design-advisory`, `oo`, `coupling` and `suppressions`.
 
-Each check table is a `Target` with an `allow` count (an integer of 0 or more, default 0) and an optional `mode`, `enforce` or `advise`, which defaults to the goal's mode. Unknown keys are errors.
+Each check table is a `Target` with an `allow` count (an integer of 0 or more, default 0) and an optional `mode`, `enforce` or `advise`, which defaults to the goal's mode. The `suppressions` table also takes an `accept` table of `pattern = [rules]`: the per-file ignores the repository keeps on purpose. Each accepted `(pattern, rule)` pair stops counting as a gap; a pair that `[tool.ruff.lint.per-file-ignores]` does not declare is a configuration error. Unknown keys are errors.
 
 `DesignTargets` splits the design findings between two checks:
 
@@ -63,7 +61,7 @@ Each check table is a `Target` with an `allow` count (an integer of 0 or more, d
 - A `rules` list may name which rules each counts; unknown rules, an empty list, a rule in both tables, and advisory rules in an enforced `design` are all errors.
 - When a `layers` target is declared, it counts `layer-import`, `domain-io` and `unlayered-module`, so `design` leaves those out.
 
-This repository declares a table for every check: `layers` is enforced with 0 allowed, and the rest advise with allowances measured on 2026-11-29. `tests/goal/test_goal_self_target.py` pins the `layers` allowance at 0 and `layers` as the only enforced target.
+This repository declares a table for every check: `layers` is enforced and the rest advise, and every allowance is 0. Its `suppressions` table accepts `S101` and `S603` in `tests/*` and `S603` in `core/adapters/gitprocess.py`. `tests/goal/test_goal_self_target.py` pins the `layers` allowance at 0 and `layers` as the only enforced target.
 
 ## Gaps, tiers and causes
 
@@ -83,17 +81,18 @@ A cause reports its `tier` (that of its worst gap), `clears` (its gap count), `m
 
 ## The goalpost guard
 
-An agent that cannot reach its target could edit the target. `goal show --base-ref REF` compares the goal tables at the merge base of `REF` and `HEAD` with the working tree and prints `WARNING: target changed since <sha>: <kind>: <detail>` (`core/application/goalguard.py`) when the goal loosened. The loosening kinds include an `allow` that rose, a removed target, an `enforce` mode that became `advise`, a design target that stopped counting a rule, and a raised `trade-cap`. It is a warning only: exit codes do not change, and an unresolvable `REF` exits 2.
+An agent that cannot reach its target could edit the target. `goal show --base-ref REF` compares the goal tables at the merge base of `REF` and `HEAD` with the working tree and prints `WARNING: target changed since <sha>: <kind>: <detail>` (`core/application/goalguard.py`) when the goal loosened. The loosening kinds include an `allow` that rose, a removed target, an `enforce` mode that became `advise`, a design target that stopped counting a rule, an `accept` list that gained a pair (`accepts widened`), and a raised `trade-cap`. It is a warning only: exit codes do not change, and an unresolvable `REF` exits 2.
 
 ## The improve loop
 
 `goal guide` prints the packaged `improve.md` (`goal/improve.md`), the instructions an agent follows. In outline:
 
 - Check for a clean tree and record the starting commit with `git rev-parse HEAD`.
-- Each round first runs `oo-ratchet goal propose SOURCE_DIR`, the advisor, and takes the first step of its plan; typing the improve command is the consent to that call. If the advisor exits 2 (no key, switched off, or a setting refused) or exits 1 (no usable plan), the round runs `oo-ratchet goal show SOURCE_DIR --next 3` and takes the first fix instead. Either way it says in one line which of the two chose the cause. The plan's "Predicted impact on the score" is a guess and is never proved before the work. The round then makes only that change, runs the repository's checks and measures again.
-- Keep the change only if the selected cause cleared (or it is a trade), the first level whose count changed went down, the gaps added at lower levels do not exceed the trade cap, and the repository's checks pass. Otherwise revert and try another way; after three failed tries on one cause, stop and ask a person.
-- Never edit the goal tables, a baseline or an audit file to reach the target, never add a suppression comment to hide a finding, and never open a pull request during the session. The advisor only plans: a step that would break one of these rules is skipped and the next ranked fix is used.
+- Each round first runs `oo-ratchet goal propose SOURCE_DIR`, the advisor, and takes the first step of its plan; typing the improve command is the consent to that call. If the advisor exits 2 (no key, switched off, or a setting refused) or exits 1 (no usable plan), the round runs `oo-ratchet goal show SOURCE_DIR --next 3` and takes the first fix instead. Either way it says in one line which of the two chose the cause. The plan's "Predicted impact on the score" is a guess and is never proved before the work. The round then makes only that change, records the new scores with each existing gate's `--update` (`oo` and `coupling` with `--base-ref START`), runs the repository's checks and measures again.
+- Keep the change only if the selected cause cleared (or it is a trade), the first level whose count changed went down, the gaps added at lower levels do not exceed the trade cap, no check that was within its allowance is now over it, and the repository's checks pass. Otherwise revert it with the baseline and audit files the update rewrote, and try another way; after three failed tries on one cause, stop and ask a person.
+- A kept round lowers each check's `allow` to the gap count reached, when the counts cover every source the repository's gates scan, and commits that with the change. An allowance is debt to pay down: a met target with gaps still has work.
+- The only edit to the goal tables is that lowering: never raise an `allow`, change a mode or remove a table. Never edit a baseline or audit file by hand or use `--relax`, `--rebaseline` or `--rebaseline-files`, never add a suppression comment to hide a finding, and never open a pull request during the session. The advisor only plans: a step that would break one of these rules is skipped and the next ranked fix is used.
 - Exit 1 from `goal show` means an enforce target is not yet met and is not a failure; only exit 2 means no answer.
-- When it stops, it replies with why it stopped (target met, rounds used up, or a person is needed), a table of kept rounds with the counts by level after each (which `goal summary SOURCE_DIR --since START` prints from git), the reverted rounds and why, the net change, and each trade made.
+- When it stops, it replies with why it stopped (no gaps left, rounds used up, or a person is needed; a met target with allowed gaps is not a reason to stop), a table of kept rounds with the counts by level after each (which `goal summary SOURCE_DIR --since START` prints from git), the reverted rounds and why, the net change, and each trade made.
 
 See [The plugin and improve command](../plugin/improve-command.md) for how the slash command ships this guide.

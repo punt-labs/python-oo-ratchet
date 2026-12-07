@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d893e3fe1014e7674a7ae1ef8b3f3785590bdaee552601325fdf20474c790d2b",
+  "pageVersion": "sha256:f747b9378f8b062ce0e9c0771788c16c8096f75c091d4c2c9d5b2571e420db8b",
   "claims": [
     {
       "id": "claim_23c75be8715f414a96c6ebbbc3608fe5",
@@ -131,7 +131,7 @@
       "statement": "goal propose records one oo-ratchet.goal.proposal telemetry event per plan with outcome, provider, duration and step count and exits 0, 1 or 2 as documented.",
       "evidence": [
         {
-          "resource": "repo://docs/CONFIGURING.md#L362-L371",
+          "resource": "repo://docs/CONFIGURING.md#L383-L392",
           "version": "repo-lines-v1:sha256:8472864c5b04ad7d4e91bf256d27073197c6a6f468bf38e253a38568d283c402:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NmM1YzIzZWNkNjYzMmI0NGI2NzJkMzgzZDA5MDM4MGY5Yzk0NTAzOTZmYTUwMjdmZDc4NjNkZTA0YWZjNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZmMxMjNjODI0MzI1N2Y5NjE5ZDdmOWI3OTAwNTc5YzlmNDk0NDk1OWE2ZDliMTkwZTM1NjczMmFkYTFjOGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZTgzM2NhZjBmNDFkMTBjOTQxYTcyNDlmN2RkZTAyZTBlMTBkYWNhNzRiMjA1NWYxN2RlYTY0ZmNjOTE2NmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2YjI3MjEzYTQ1NThlNzM0YmNjY2FkMmE3Yjg2OWQ3Mjg0MTViMjI0ZGZjY2Y0OWM4Mzc4YjY2ODQwYjk2ZjEifQ"
         }
       ]
@@ -145,10 +145,24 @@
           "version": "repo-lines-v1:sha256:f6735c3a0087b89004c4f33b917f240e3960ba99e2cc901cabac8c2c0136eeda:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4OTZmMmExNTU4OTdmMjE5NjI1ZmNlZDQ1OTViYThhZjdlMzQ4MmQyM2NmYzE3Njc0OWJiMGYyZjRiYTFhZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNDkwMGNhNDZhNGQzOThiNDY2Y2MyOGI4YzVlNzMxOTY1Yzc2YWUwNTQwN2ExNjI0ZDcwZDJlMGY0N2MxMjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyODQ0MjNkMDA1YzE4NjM3NjdlYTU0MDJkNjRmNzE4M2Y2OTA0ZWNkY2Q2YTdiODczNzZiOGViZGM0ZTM4NjgifQ"
         }
       ]
+    },
+    {
+      "id": "claim_24d566e3f49f46c2acd77f0b887cde0e",
+      "statement": "A per-file ignore pair named in the goal's suppressions accept table is not counted as a gap and is not offered as an advisor fix.",
+      "evidence": [
+        {
+          "resource": "repo://CHANGELOG.md#L7-L12",
+          "version": "repo-lines-v1:sha256:a6f38d4575f0f7c8e8db2584fa4377a292fae2cc0014b41491e2c832046c3bf7:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZlYWRlODc3ZTRhNWFiZTA1NTlhYWU1MjMwMGI3NzE5MmE4MzJkMWUwZDZkMDRhYWViZjk0MWM5MjU1YTgzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdiOGEzNmFjMWY2MTE1MWQwODFhMDk1YmRiMzhmZGFmNDNhYWMxOWRiMDZkMGQxYmEwOThjY2U5ZmU4MWI0MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjA4NzdhN2MzODZhOGUwNDhhYTI5MmUxZGE0ODc3OTAxN2U4ZmQyNWI3ZjI3NGI5OTE5ODM1ZmRhOWM2NjA3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDU4NDhjNzEzYmZjMTZlNzEyODEyMDcxNTZiYzliNDI1NTU2MGZlNDk0ZjBlMTg4NjM1NTAyODIwOTc3NmU5MiJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/goal/suppressed.py#L18-L30",
+          "version": "repo-lines-v1:sha256:c39f6e1baa4a5d38688bf27cbb72960c4c3b2881f57ffe304b0a84650b4fe459:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlMzljNTVmN2IzYTIyYzUzODM1YjUzZTM0ZjVkZDRjYTljNGE1MzQ4ODY4YTU1ZmFjNTJiZmU5ODdlNGVlOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5MjgwMTg5NTRkNDc0YjM4MWQ2MzBlMmE3ZmE5MzUwMzZjMmYyMzU1Mzc4NGZmM2QwZWQwZTAwYTM3NDc3ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2ZTA4ZmZhNzQ5OTkyNGUwMGMxNGExNzk1NmIwNjcxYmNmNWEyMWQ0ZjgwMDRhMWVhNmRmNDkyZWM5ZDY4NWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1NjI4NzFmZmIyMTYwMGIyMmM4MjM2NDQzMTBkMzQxZmUwZGNlMTM3ZDVkYjhiNTJjNThjMTBkOTNjZTY0NzcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T15:44:23.769Z"
+    "at": "2026-12-07T07:56:11.515Z"
   }
 }

@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:886615b1d2b20a2c323a5397437a867dba121debc6023e2bccee3a28328d597b",
+  "pageVersion": "sha256:29919741724c0b39127fe83ff50541f095f7ac8757db8d58f9d28b8534a48267",
   "claims": [
     {
       "id": "claim_bfebb9dc01fe4fa6abd986a3f0ac6152",
       "statement": "The design command accepts --json, --layers, --base-ref and --enforce besides the shared source arguments, parses its own arguments without GateCommand, and describes findings as exit 0 unless --base-ref --enforce adds a gate-capable finding (exit 1), with invalid input exiting 2.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/design/cli.py#L13-L63",
-          "version": "repo-lines-v1:sha256:f2cfbcbcd0ec91f8166c19e89f08534ef8b53d241bea01c02da2812d17492c8a:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2OGViYzNiYWE3NjA0ZjM5ZjA3ZGQ4N2Q3MTE3YWQ4MzhlYjFlNDkzNTcyNjk0ZDM4ZDYyZTI1ODBkZDYwNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTBhMjUxNWIzZjg2NmY1MTcyNWVjYTExNGE1MmMyNDAzNTE5MDY1NzM1ZTViNzFjNGMzYTQ0ZDQxYTQzYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiODcwZmZmODlkMWY2ZmFiMGQ3ZjU1MTdhNzdlZDA3YTE0NjZiZmY4MjA4MzQ4OGRmMWJhNDZiNmI0ODk4MzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/design/cli.py#L30-L60",
+          "version": "repo-lines-v1:sha256:381fe8bfc135a5178e0e0a780cc0d146a7bde175a794afaebb57d1cb5e05b29d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0YWI1YmViMDkzMzhiZTIwMGZhNTJkNGNhNzM1MTViNmE4NDllMmY1OTZiZDNjMWRjNWYzNzNmYWIzNzQwNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyNGEwNDc1ZDk4YjZkN2ZiYWRlNTM2YzliYzUxYjVhN2YzNGE4NWY2ZmRjZWFkY2YxNzkwNDI1OTU2NzkyZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2MGU3ZDZmOTQ5NjFkOWYwNDg3NGQyYTNiNzY5NjYzYWFkZGQzOWU0NjUyNjU0N2MxOWMzNDQwMDI5YWNhZGYifQ"
         }
       ]
     },
@@ -17,8 +17,8 @@
       "statement": "--enforce without --base-ref raises an error, and with --enforce the run blocks on added tier0 and tier1 keys whose rule is in Rules.GATE_CAPABLE, printing them to standard error and returning 1.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/design/enforcement/output.py#L30-L77",
-          "version": "repo-lines-v1:sha256:c7f8649dc52db53f61f4c032cd89a66834e860e10ad27330aceabfc8da5dfb39:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZjM4YzRkMDQzMzdhNGEyNmIwNTkzMmM0MWZkOTM4YjU2YTUwYTE1NTgzNTlkZDE4NjU1MTY3Njk0NjY5NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzMDg2NmUxYmNjNWFiNzZlM2VmNTkwMTJkMGFkMzlhNjg3YWJlMDAyM2I0MzhhY2IxMTMwYTE4ODI1ZTgxOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1YzU0OWFlNTcwZmQxMzg3MTUxNDY5YzA2NzM0NTVjYzQ0ZDY4ODFkZTAyNTE3OGNkYjQzNjhkYjVkNjZmM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/design/enforcement/output.py#L30-L91",
+          "version": "repo-lines-v1:sha256:62f164bc40e9969de6851eb1daf34d57711b7a795e4457bcecbcb49e0d10c46b:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZjM4YzRkMDQzMzdhNGEyNmIwNTkzMmM0MWZkOTM4YjU2YTUwYTE1NTgzNTlkZDE4NjU1MTY3Njk0NjY5NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzMDg2NmUxYmNjNWFiNzZlM2VmNTkwMTJkMGFkMzlhNjg3YWJlMDAyM2I0MzhhY2IxMTMwYTE4ODI1ZTgxOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1YzU0OWFlNTcwZmQxMzg3MTUxNDY5YzA2NzM0NTVjYzQ0ZDY4ODFkZTAyNTE3OGNkYjQzNjhkYjVkNjZmM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -37,8 +37,8 @@
       "statement": "Design findings are keyed by (rule, module, symbol) and KeyChanges compares base and current keys as Counter multisets, returning sorted added and removed keys by tier.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/design/shadow_keys.py#L12-L50",
-          "version": "repo-lines-v1:sha256:8d0780105193cb61ad5ca629eaf1ba49e46803cd19161750cf560bd1941d95fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0OWVlMmFmZTljMjA0NDRiY2Y4NDEyNGQ0ZDYzZTNkMmMxNzg3YjRlN2Y5NjJiYmY0NjczY2Y5NTUzNjRkNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllZDk5YTkzMDBhMDQwNGU4NjFkNmFiYzBmODMzYmQwNjY0OWZhNzk4ZDc1MzEwOWYwYjdkZDYyZGFjYjM2NGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/design/shadow_keys.py#L13-L50",
+          "version": "repo-lines-v1:sha256:65a03bb88ff45c7ba22963a1650e90c7d9c7f587fcb165b049fd365f34421c33:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5MzdhMzZmNzkwMjE2OGY0NzdlMzg4M2JjOWI5ZTM4YTJjMTYwMjBhNmM4Y2M1NjljOTE4YmE1MTg5MWE1NzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYmE5OWE1ZTFlYTFmNDRmMjJiNDhlNTRmNjZkMzMyYzhhZmZiNDMyMDA2MTU5NzlhZjIxNzI1ZTA1YjYxNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxYTllMjJhOTg1NjQyYmY1Y2ZhZjJlOTQzMTU3YzRiYzE2ZTNiYmVlYjg0NDViN2IyNmQ1NmViMzkzOWYxZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUifQ"
         }
       ]
     },
@@ -51,7 +51,7 @@
           "version": "repo-lines-v1:sha256:be5f2043ec502ab76e24be2d5a921a903d7b4f0bb30e7214209c9aea7af7d46d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZTk1MjY3YWZlMzEyZDg5YzRjNjEzNmQ5YjM3NWYyZDE0ZWZmYWQ5OTA3YWFlMTRiZDIwNDRkNmZiMWU1ZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5YTA4ZDBjMjg0MTk0ZTk5Yjg2YjkwMTg0NzNiMzBkMDkyZTc2MmEyMTQwMzRhYzVjNWMyZTU4ODc0MTJkYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1ZGJmMTllYzQ2YTFjNDc4NTBmNzQxYWY0ZGIwZTBlMjdjYzk5YmEzODZiZjFjYTZjZDA0OTUyMjQzMmM0M2YifQ"
         },
         {
-          "resource": "repo://tests/design/test_design_evals.py#L74-L131",
+          "resource": "repo://tests/design/test_design_evals.py#L75-L132",
           "version": "repo-lines-v1:sha256:cf36bd3ac0d4ae9ff4e7964307a46a6a1d571a6d47e3ac1c1dbd18f60968ecc9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMTVlNjExYzFjMmZhOGQ2ZmMxNWFiNzI2ZmY0NDJkZjk0ZjdkMDg0ODJiN2ZkYThlYTY3YWIyNGI5ODFkNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkNDg1NTkwY2U1NmNmYjIxZWJiNzcxMTE0N2MwMzFkMDc0YjNiNzA5ZjU5OTRhOTZkMWFhOTg5OGI4NzAwNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmYmQwMDkzMTRiYzI3MDg0MTY3MzRhMDJhZTVmZjM5YTFlNDhhMDUwYmU5MWY0M2IyZmFhOTIwMDJjNjJiZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5NTBmODQwMGU3MDQ4NjIxMzRlNGVlMTZjYmJjOTMyYzYwNGZiNjQ4NWUzYmE2NTUxNjZiMjNhNGUxZjBmOWYifQ"
         }
       ]
@@ -69,6 +69,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T12:19:49.415Z"
+    "at": "2026-12-07T07:56:11.515Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:669928d55988382b803d71850d28991ebe120af8a981b82b843e477c92e8ae53",
+  "pageVersion": "sha256:accfffb2107dafbedf9327bf981ea2a30e93b1af113603b34c50c81399184d4d",
   "claims": [
     {
       "id": "claim_6ff88bd9dbac45548bda9e4a7977b9a1",
@@ -17,7 +17,7 @@
       "statement": "Suppression comments are found with the tokenize module and counted only on code lines, with file-level directives counted wherever they appear, so markers inside strings do not count.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L81-L149",
+          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L82-L150",
           "version": "repo-lines-v1:sha256:369a2f042d7228bac5d98fcd86ce963df0f459fa1ee757c9f7541a130df84270:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhMDI3YjIyZjM5NzFkZGMwMTU0ZTVlMTUyOGJhMDU1YTg4MzM0ZDM0MWYxM2ZmYjFhZjNmYjViNTk1OWY5NjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkZmQ3MTI5MWJmNmI1ZmNlZDE4MTE5NTZmYWQ5Yzg1Y2QzMDM3OWJlNmNjNWVmZTcxMzgyY2ZlM2RmMGU5Y2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjZjQ3ODM1MTEyNDgyZmNmMTg0Y2U4NDQ1NTRkYjljZDRlMTI4MWJmMTQ2YWU3MzcxODQxMWVkYzg4YTM3MjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA0OTIxYzZmMDY0YjZkMTIwOWQ3OTY1NzU1ZThmZjNkYmE3MzdiMmIyZjYwZWFhNDhjODVkNmFlMzYwZGVlMmYifQ"
         }
       ]
@@ -27,11 +27,11 @@
       "statement": "When a file cannot be tokenized the scan counts every marker-bearing line, deliberately over-counting so the total can only rise or hold.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L151-L161",
+          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L152-L162",
           "version": "repo-lines-v1:sha256:01043c6150052f228f071fc9c1a7cfb61a8eb94b537457aa21db805a1e8e0221:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNDU0MjJkZDZmOWJmMWJkMjllMzZlZTFiOTdlOTJjMDNjYzM2OTNhZTc5NDFlZjI0NGIwOTU4OWIyMjQ4ZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjA1NzMyY2VlNDFlODdlNWI0ZjEyMmU4MGE3ZDVlOTcyY2IzOWQwMWVlYTJhMjM2MmQ1MmZhNTI2MzYwNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmNDVkNTVlNmJkYjUzYjg4NGRjMzQ3OTFmOTFiOTNlZTlmMDY1ZjVmNTg4NGVlZTQ3MGU5ZTgyYjljOWE3ZTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L93-L107",
+          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L94-L108",
           "version": "repo-lines-v1:sha256:82ac23e0bc348fa8c3915395a361e8fa3a0378b2e4c6f5a24b6e5d131579a65f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1NjljYjA5MjgwZWUwNzgxOTQ1ZTQ4ZDQwNDFiZDJkZmFhZTY5MWFkMmVhYmY1ZDNjYmEwODQ2YzcyMTZjYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlN2JjZDM2ZWY1M2I0NDUyM2U2NWU5OGQxOTQ0OTkzZTBmZjE3NDZmNTUzNmMxYTUxMTc0NmYzZTAxZTc1NmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0OTZhZDU5MmU2YzYzMTgxOTJiYjMyNzBlNDQwNzAzMmNiNjZjNjZjYzE0N2RlNmNkMjc2YThhNzNiOWVmMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiZGE5ODMxNmRkM2NhYTVlZTFlNWFkYWI2ODI1MzBiMTZlODViYjA4NzkzNjdhYzBlOGE0YzBkZjc0ZWVkZGUifQ"
         }
       ]
@@ -41,12 +41,16 @@
       "statement": "The suppressions command keeps state in .punt-labs/oo-ratchet/suppression-baseline.json, suppression-audit.jsonl and suppression-relax.json and offers --check, --update, --rebaseline, --threshold, --json and --relax.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/tallystate.py",
-          "version": "repo-file-v1:sha256:bf21ae8e5ed5f74cdf7e19b1cf6e7d339365d40b4ccdacb1203e1e0c64d2cd8c"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L75-L79",
+          "version": "repo-lines-v1:sha256:53ce3213e01d28e72722b1b9adeb65eaa4b0ff510be641ed054a4d0684ff5b26:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTEyMmNmN2VjYmRlMTAwZjUyNzA5ZTc4YzA3ZTI1Y2Q0N2EzMzIxMjBiZTczNTg0MTFhNmU3NGMzYzRhMTY2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODUwOTkyNTBjMDg4MGFkYTc0NjE4MWFiNDQxZGY5NDFkZWVkZjU0MTFjY2Q1YzM5YzhiMGQwMDdkMjE4NzUzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmMzMDcxYjdiZDQwZDgwZmM0OGViMDVkMDQ0ZjFiZTdlZjA5N2MzNjkzNDljZjRjNTVkOWM0N2IzOGZkODQ1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjNiMTRjYjE2NTAxMzEwZmVjMjYzY2E0NTcxMTQ3MjJhZjM2NDQzM2YxYzkyYjgwZWE2Y2ZlZDM2ZjNjZTg1OSJ9"
         },
         {
-          "resource": "repo://src/oo_ratchet/suppression/cli.py#L24-L54",
-          "version": "repo-lines-v1:sha256:f20d67bd01b1ce90b74a50b25de7d6edfbc587c6b7cdb429079cb86accda3657:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZTg0ODZiOGExNjhlYWU5OTIxMjRkYjk3OWVkYzg5ODNhMDQ2MTc1ZGMwMmU1NGYxZmRjZWM2NjIwYzI0NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkOGE3NzY2MzY5OWE1NjkxNTA3NzI3YTUxNGRiMDBiM2Q4YWUwYjgzOGE5OTk2YWVhOGRhYmM2OGFkNmZjYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5ZTY0OGZhYmNhNTEzNjEyOGIzMTE0YTdmMmFlY2Y1ZGYyY2QwYzUyZjc4NzdlYzgxMGI3MmQzMzA2ZGVhNTYifQ"
+          "resource": "repo://src/oo_ratchet/core/adapters/tallystate.py",
+          "version": "repo-file-v1:sha256:13a8d52cfd8c00d71ea73f84457686bc3cd9648bdc285138d8c95ef8ec165a58"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/suppression/cli.py",
+          "version": "repo-file-v1:sha256:8072a6987deabd0559630ac09dac0694326d0d9f6e4912bdfdbf88c2aa1c805b"
         }
       ]
     },
@@ -55,7 +59,7 @@
       "statement": "SuppressionRun anchors the scan and state files to the repository root and turns state and pyproject errors into a FAIL line with exit code 1, while an unreadable Python file leaves an incomplete scan that exits 2.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/suppression/cli.py#L77-L93",
+          "resource": "repo://src/oo_ratchet/suppression/cli.py#L78-L94",
           "version": "repo-lines-v1:sha256:eacffe749f8ea087b6843b1009bbb5a1b84d21b415540d558dc7c5021f5e4d5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNDcxNjdhZmY3OTUyNzdiY2UzZTI0ZmQwZTJmY2YwMTc3OGQyYzk2OWRiNGM4ZjEzMWZhMWQwZmYyYTNiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZDVkNDFmYWI1YmEyMDU2OTU2OTg0NDk1MDRmYzAwM2JmYzE4Zjk3ZDQwMGU5NjM5ZjMyNDk0OWQ5YjBhYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmYThmZGI2OTBlYWMzYTVmMDAzMTc1NmVmZjJlMjYxODQwY2YyNjQ5YjMzMGU0Yzc5MWE2NWUyMTljMjM0YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YmI3MzBhYWMwMDU1M2YwY2FlZmJiZGVlM2NhYWQzMWI2Yzc5NmRlYjQzZjJiYzUxOTQzYzU1NzJkMGY5MWMifQ"
         }
       ]
@@ -65,8 +69,8 @@
       "statement": "The per-file-ignores count comes from ruff's [tool.ruff.lint.per-file-ignores] table in pyproject.toml and a malformed table is an error, not a silent zero.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/suppression/pyproject.py#L23-L80",
-          "version": "repo-lines-v1:sha256:810492d18b8ceeb8fef27c137a353408e616a44e09b964153d11dc2ea9dd51fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5Y2EzNmNiYmNiOWRlNGNmNjdhZDdiMTIzM2ZkNWY0YTM4NTkyZDg0NTZlN2E0YzJkY2FlZDZlNWIwZWRmNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2OGU5MjFjZTA0Yjc5YWVhZWE1OTliMDdiOTIyYmYzOTFkZDExYjcyMzYzZGU5YmFjOWQ4OWE3MTYzODhhNDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyYjI1NzhkODVmMDU0N2ZhOTE3ZGE3YjE4ZDIwNzg5OTE4MjlhNTM4MmM3OTEyOGJlMTZmNmYxMDg4ZjdhYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/suppression/pyproject.py#L13-L84",
+          "version": "repo-lines-v1:sha256:dbdb0d5c80302cfde158a15c7d37c2f362638b062178ce9a36d27ff646e23391:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2NTcyYThlZTA4NTliZWY3MmJjYjZkOGJlOTA4ZjIxYjU5ZTIyZGE5YzhkN2RmODk4ODQ5YTJmYTY2ODUwYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhNTAwOWZmNWRlYTkxNzUzNjgxMDBkMDQ3MDBkNTkwMTMyOTQwODM5MzJmNzFmMzNkNGE0ZTA1YWQzZmQ5NjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2ZGUxZGMxNDhmMTcyZDE1Y2QwOGJmNjQyZDZlYjk1NjhjZDRjMDkzMzAzOWFhMjdjNjVlNWI3ZTgzYmZiMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -82,17 +86,27 @@
     },
     {
       "id": "claim_c761395853ad4ecb9b727c38c44e31a1",
-      "statement": "The suppressions goal target in pyproject.toml allows 19 gaps in advise mode, an allowance measured on 2026-11-29 that the improve loop tightens.",
+      "statement": "The suppressions goal target in pyproject.toml allows 0 gaps in advise mode, and its accept table lists the per-file ignore pairs that do not count as gaps.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L219-L244",
-          "version": "repo-lines-v1:sha256:1abc4f947e97d85246a890b76919bf9b8bb360723d8ae3c957df7d601182a2c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5YjA0Y2ZlM2JlZGMyOGUxODI2NmM3ZTEyNmIxYWQ2ZjZiOTAzNGZmMzYwMzI0ZGJjMzQ5ZjVjYTZjYzc2MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYzg5MWZjYTM5MDEzZmNmMjk5MzAwYzM1NjIyN2FkMWM2YzliNjIzODgzNzk2OTk5NzI3MWI3NjliMTc4ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyOTZiYTI3NTQwMWQxY2RhY2E3NDFjYTg2YTVhMjk3MTE5MjA2ZDNmMzBlMzQ4NWNkNGM2Njk4ZWUzMDRmN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://pyproject.toml#L253-L259",
+          "version": "repo-lines-v1:sha256:2c684392f0c47177c6951653727bd816b1ae6aa66b29bca942f67b519cd57e3e:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RhOTNlOTZjZTQxMWFiZTRiMjE4ZWI3MjcyMWZjOTRkYzBiODU2MDA0NTMxYzJiNzY1MGYwM2FkMWQzYzhhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRkZjNiZjgzMzNhOTc2NDUxZTZkMThjNDc5YTM3MTY5Yjk0NzliNGIwNTJkMDYyMDZmM2M5OTc4NjgwM2MwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWYxMGM3NjU2YmNjZDE2MjRlZTg0MmU4MzAyMTJiZjEzYjAzNGVhMmI3ZTE2NTg0NzEyODg5ZDQxNGY2NWU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e468d01b24cb45d98e475f0301ecf0de",
+      "statement": "An accepted (pattern, rule) pair that is not declared in ruff's per-file-ignores is a goal configuration error; declared accepted pairs are removed from the goal's suppression tally.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/goal/suppressed.py#L18-L43",
+          "version": "repo-lines-v1:sha256:652d3eab0c87119afa742460bb7580d1a585d793be18f4a49cb68a1e7c194088:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlMzljNTVmN2IzYTIyYzUzODM1YjUzZTM0ZjVkZDRjYTljNGE1MzQ4ODY4YTU1ZmFjNTJiZmU5ODdlNGVlOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljZjk3MzM4N2IyODRlYTFjZWIzY2IwNWYyMGM5NDBmYWFkZjFkMzZmMjczMGMyODhhODU3NDI2MmU4NWZmMTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2ZTA4ZmZhNzQ5OTkyNGUwMGMxNGExNzk1NmIwNjcxYmNmNWEyMWQ0ZjgwMDRhMWVhNmRmNDkyZWM5ZDY4NWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T12:19:49.415Z"
+    "at": "2026-12-07T07:56:11.515Z"
   }
 }

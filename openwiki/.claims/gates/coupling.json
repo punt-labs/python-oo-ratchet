@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:27abe2f80c4c4c079ecc23bca3ebce65e516a0b60f80d90beb3a5f81c7799251",
+  "pageVersion": "sha256:e6d4d97bbbba98dc3a4430313ee16d564197200e362694ad44a152d7013102ba",
   "claims": [
     {
       "id": "claim_a367b683d0244729a012ef2fa17dc1dd",
@@ -17,8 +17,8 @@
       "statement": "Paths ending in __main__.py get relaxed coupling targets (public_names <= 100, efferent_coupling <= 15), and a per-path cap overrides the target for that exact path, turning an == target into <=.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/coupling/thresholds.py#L29-L119",
-          "version": "repo-lines-v1:sha256:a3b51e293a8e1cabe1526347813c84bd8590958cda3189b197e023d8b4f7c6ec:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMzhkYjlmOTc2NjYxOTYxMWViNzYxZDJmMGI1YmY4YzUwZjJhYTFhNGM1MDg3OTk5YmM4YTE2MmU4OWUyZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MTY5Y2VjZjIwYWUzNWJkZWNiNzE4ZmI5N2RjODY4ODcxZDQ4YWNjNWNlY2NmYmQ1OWQ5MzA2YWJkM2NmNDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5MTBhYTk3ZDRkM2I2NGU4MDViMTllNTM3OThhYjBiYzNmZTAwNjEwNGYwNTJiMDM1M2FiN2MxYjIzOTFjNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/coupling/thresholds.py#L29-L123",
+          "version": "repo-lines-v1:sha256:8336ac32b6fbc987503154ae5a122e6765b199fce4687fbf6a6e566468ed85ed:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMzhkYjlmOTc2NjYxOTYxMWViNzYxZDJmMGI1YmY4YzUwZjJhYTFhNGM1MDg3OTk5YmM4YTE2MmU4OWUyZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MTY5Y2VjZjIwYWUzNWJkZWNiNzE4ZmI5N2RjODY4ODcxZDQ4YWNjNWNlY2NmYmQ1OWQ5MzA2YWJkM2NmNDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5MTBhYTk3ZDRkM2I2NGU4MDViMTllNTM3OThhYjBiYzNmZTAwNjEwNGYwNTJiMDM1M2FiN2MxYjIzOTFjNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -27,8 +27,8 @@
       "statement": "LCOM is the fraction of instance-method pairs with disjoint self attribute sets, skips static and class methods and self.helper() call targets, needs at least two instance methods, and exempts Protocol, TypedDict and BaseModel classes and stateless value shapes.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/coupling/metrics.py#L95-L209",
-          "version": "repo-lines-v1:sha256:159fecc49d70ed60087d03c6200f4673a12bb386cf1bc70d2aa412176ca5014c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0OGM3M2VkZWNiZTU0ZTI3Y2EwMmU2ZTRmNjcxNzk4ODRjYzU1OTFiMTU1ZGEzNDRmYTM2MzJkNGVmOWY2NGQzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJiOTdjNzEyNDdhZjNjZDFlZGY1NTVhN2QxMDc1OTMxNTdmNmRjMmEyMmFmMGRlODJlNzc3NGFiZjEwZjhhZGUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkN2JiOTAwMzlkNGQ3ZGRmMzY5NTllZjg5MmJlNDFlNjBlN2ExZTI1MmQ3NjY2Yjk1ZmNkZDJkYjRlNmQ3YWRkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://src/oo_ratchet/coupling/metrics.py#L109-L220",
+          "version": "repo-lines-v1:sha256:053f873b7af06ee4db24ae9491fc101ff0180c87b05484ec840ad4b2229486e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0NmI1NzBjZTIzMzY4OTBiYWVkYmYxZjFiYTg5ZjIzNzZmYjNkMWQxMDllMjA4NTRhNThmODhmZjJhNDBiMjY2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlNWJjNDcxMWVjY2EwNDUwYWZjODMyNzc5YTg4Njc2YTdjNjk2MGZhM2RhNWFmNDEwZWUwMmQxZTAxNTE1OTFhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4ZGI2MmFjMTIxNDA2ZjlhMTdmZGYzMDg4OGVjYTYyYzhhYzE1NGZhOWQ1ZjZjMzFkYzBjOTExNjU0ZGUwMjIyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -37,8 +37,8 @@
       "statement": "efferent_coupling, public_names, circular_imports and max_lcom aggregate as the worst file value and avg_lcom is averaged; the scorer does no file IO and excludes unparsable files.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/coupling/scorer.py#L11-L105",
-          "version": "repo-lines-v1:sha256:fd6953d4178d04d507af9bedb0c9efc2e1302636d07eb483091371f10900da67:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNDBiOTg5ZTBiNWNiODJjMjIyOTQ5ZGNjMzBjYzgxMWIyNjVlODE3YWZlOTU3MzBlM2EwMTc1ZjY2NjdhZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3YmU2NTRhNzFkZjgxZGE0ZDg1OThiNGE1YWM1ZDZkMjE1MTc4ODQ1N2NmMTFkZmQ0MjNhZjcxMGE4MzlmYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzYjllOWViMWIzYjU0NmJlYmQwODMxMjgzMjc2NzBlMTkzMDJiZTE3MDQyYTBmNjJkYjhmYTg3NTc5NWMwODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2NGRmYTBlMDhkZTAwNmVhZmQ0ZmUzMmFiZWM5Y2I1ZTIzZTVlNWFlYzU1NGFlYjg2OWJjM2JkNmU0NjMzNGEifQ"
+          "resource": "repo://src/oo_ratchet/coupling/scorer.py#L11-L143",
+          "version": "repo-lines-v1:sha256:935253f7db102e8c58dafa780c49ef577bb235fc4240312b42e043e28ab0aff0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0ZTQwYjk4OWUwYjVjYjgyYzIyMjk0OWRjYzMwY2M4MTFiMjY1ZTgxN2FmZTk1NzMwZTNhMDE3NWY2NjY3YWYzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1YjkyNTAwMWY0OTgxNThkYTFiODNlZjJjZjJiOGQwNzZkMjM1ZGZkNmY2M2ZhNzQ1YjAzZjIxMzQ3NzIxOTA3IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4M2I5ZTllYjFiM2I1NDZiZWJkMDgzMTI4MzI3NjcwZTE5MzAyYmUxNzA0MmEwZjYyZGI4ZmE4NzU3OTVjMDg2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
           "resource": "repo://src/oo_ratchet/coupling/thresholds.py#L40-L43",
@@ -61,12 +61,12 @@
       "statement": "The coupling gate stores state in .punt-labs/oo-ratchet/coupling-baseline.json and coupling-audit.jsonl, opened through MetricGate.coupling() and the shared MetricGate.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/metricstate.py",
-          "version": "repo-file-v1:sha256:1eb8ce2755512113ccfb53c3f60e8d0439c715443f08a8ee86f1d5b39c5cee6b"
+          "resource": "repo://src/oo_ratchet/core/adapters/metricgate.py#L71-L80",
+          "version": "repo-lines-v1:sha256:c2b085145c32f44ac65363e5059137119849ad39c146d29060808a94c4f754fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5N2YyM2QxZGMzYzJkNTg1N2ZkM2VjZGQwZDAyMzQxMzQxNjFmNjZlNThmZWY1OGQ1M2FhMGEzOTg2OTg0YjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4Y2JhOWE1MGI2NDgxZTQxMDA5N2ZkM2JlNWVmYTYxYzM3MGNkMjgxM2NiM2ZjNDM1ZWI3N2ZjYWY5NDk0NDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYjkwOWJkZDE3YWQwZGNiZjA1YmMzMmI3MGJiZDMyNDUwY2VjYTc0YmE2ZGQ0MzZmMjAzZWMwYTJhNzJmODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5OGE0OWU4NzU4MDY3OWYyMjkwYzljZmY2NTBhNDI2ZTMxMDkxOTRlYzA3N2QxN2Y4NjdmOTQzODQyYzAzMTUifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/coupling/cli.py#L81-L81",
-          "version": "repo-lines-v1:sha256:f5143566eb53ec78a9dee96e4a1e33e114da6643da358a3cea592a625be63528:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUxNDM1NjZlYjUzZWM3OGE5ZGVlOTZlNGExZTMzZTExNGRhNjY0M2RhMzU4YTNjZWE1OTJhNjI1YmU2MzUyOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUxNDM1NjZlYjUzZWM3OGE5ZGVlOTZlNGExZTMzZTExNGRhNjY0M2RhMzU4YTNjZWE1OTJhNjI1YmU2MzUyOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTkzZGMzYjdmOGViZDIzODM5MzY5ZjJkMGMyYjEwMWI4NDgzZDY0Mzk3MjBlMTk1YjM4NWY4ZDc5NGU2ZDY1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjFlZDc0MjI1MWE1YTFiZDM0MmNhOGM5NTNjZWY1NjMzYTVhM2I3Mjk5ZDQyODA5ZDI3YTRiM2IxYmQxYTNlNCJ9"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L73-L74",
+          "version": "repo-lines-v1:sha256:c2c27be9b9d41fc4c12470c1308be654cde29cbaa5e7e7e7ac96d1fb503d9cc2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjg0ZTJiMmYxODI0NGIxNzlkZDBmZWFkMTQxZjU5NzNkMmMwZjNkNzdhNjdkN2FkYzYyMzI2MTRjODI3MjM0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdkNTM3ODg5ZjkyYzExOTBmMjk5YzBlOTViOGU0MTkyMzcxODEwYjJhMTVjYjkzYTA0MGE4MjQ1OTc4NjdmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDg0MmY3MjZmN2JjNWE1ZGQwOTY3YzBlNWQ2OTI1MTYzNGQwM2ViZjZmZTZjNjJkNzY2Mzc3MjczOTI1Nzk4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWY4ZjgzMTcyZDIzZDc4YzE2MTgzMjVkZWU4ZTU2MzRiMDZmMjQzYjFiMzMzMzM2ZWY4OWVhZDkxMzczZTVjNiJ9"
         }
       ]
     },
@@ -75,7 +75,7 @@
       "statement": "A rebaseline-files request without paths or without a non-blank reason is rejected by the argument parser, and read, configuration or baseline errors produce a FAIL line and exit 1.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/coupling/cli.py#L84-L101",
+          "resource": "repo://src/oo_ratchet/coupling/cli.py#L85-L102",
           "version": "repo-lines-v1:sha256:fc49ad9e4cf64c37e3bb325fdb57d210e1e657e0339395c8260982bfb059ff92:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNDcxNjdhZmY3OTUyNzdiY2UzZTI0ZmQwZTJmY2YwMTc3OGQyYzk2OWRiNGM4ZjEzMWZhMWQwZmYyYTNiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZDVkNDFmYWI1YmEyMDU2OTU2OTg0NDk1MDRmYzAwM2JmYzE4Zjk3ZDQwMGU5NjM5ZjMyNDk0OWQ5YjBhYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyZGYyZTQyNTAwNjg3N2Y0MWIxNDU5OWNlNzVhNzJjOTE2OTBkMjBmOGFmZTA4Mjg1N2FhYjkyZDE4MTc5YjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMTBhNzhjZTNkNjk3ZjhmYWQ2NWIzNWFkMzQ1MGQ3MDkzZmQ3MzllNDU3ZGRhYTdhYTBjZWVhNDI3OTlhMDkifQ"
         },
         {
@@ -94,10 +94,10 @@
       "evidence": [
         {
           "resource": "repo://src/oo_ratchet/coupling/thresholds.py#L1-L27",
-          "version": "repo-lines-v1:sha256:f802fb140810cba55269c5bfeb5270cc2dfaf4768fb68f58991ab66cca60ae27:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5MTdkMjZiMDNmMzE2NGExOWMyOWEzN2I4YWZjZmE1Yzk3ZmE4NTZmNTY1MThhZjdiOGM3NWVkMmY5YmI3NGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlZTg1NTkxODI4OTc2ZTM2ZWI0YzUyOWVkMGEwMmM3MDM2ZGI0Yjc1ODc1ZDI3ODI1MWE4ODYzYTkzMDU0MjEifQ"
+          "version": "repo-lines-v1:sha256:dbdc677e0ab152e79f5ad7004048aa06ca5d901017dddcadea191d63c9a89be2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5MTdkMjZiMDNmMzE2NGExOWMyOWEzN2I4YWZjZmE1Yzk3ZmE4NTZmNTY1MThhZjdiOGM3NWVkMmY5YmI3NGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlZTg1NTkxODI4OTc2ZTM2ZWI0YzUyOWVkMGEwMmM3MDM2ZGI0Yjc1ODc1ZDI3ODI1MWE4ODYzYTkzMDU0MjEifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/coupling/thresholds.py#L79-L95",
+          "resource": "repo://src/oo_ratchet/coupling/thresholds.py#L83-L99",
           "version": "repo-lines-v1:sha256:0b9f687e926314330c2be5ac96abde6e87be79bc59acff4850239c686bb38736:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxYWJjZDBjYzY5MTNkNGY1MWViMjFlNGY1YWZjMmU5MGY4NmQzNmE0NTBiYjQyY2IwNWM2ZjNlMGQ3MDZmOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzN2U1NzlmMDQ5NTZhY2MwMDliYTgzMzhhMTZjZWNlYmYwMjVmODI0ZDk2OGIxYmUwNTk5YTdkY2EzNzY3MTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4NGJiM2I0MTFkM2JjZTI1NWM4ZDQxOTYzYjY0ODE4MGI3MzZmZDcwZWE5OGY3OTc5YzFkZWE0MTZmNDkzZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyY2ViM2IyODgyNDczZDFhNzM2MmQ5NWYyY2Q3ZTM2ZDQ2ZGMxNGI0NWY1ODU4ZDVkNDA4Mjk5ODdkYzJlZGIifQ"
         }
       ]
@@ -105,6 +105,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-05T12:19:49.415Z"
+    "at": "2026-12-07T07:56:11.515Z"
   }
 }

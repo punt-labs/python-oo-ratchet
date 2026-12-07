@@ -6,7 +6,7 @@ tags: [architecture, cli, layers]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
@@ -28,9 +28,11 @@ sources:
     resource: repo://src/oo_ratchet/gates.py
   - id: openwiki-source-dbb79dd4dabdaa01d8c9423b
     resource: repo://src/oo_ratchet/goal/cli.py
+  - id: openwiki-source-e9ec71ef6555bba8611ce62f
+    resource: repo://src/oo_ratchet/goal/suppressed.py
   - id: openwiki-source-8209059b8d843fa2d2bf8422
     resource: repo://src/oo_ratchet/oo/cli.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
 ---
 
 # Architecture overview
@@ -92,4 +94,4 @@ The gate lets a ring import only what the fixed form allows; the `layers` gate k
 
 ## Goal target for the package itself
 
-`pyproject.toml` also declares `[tool.oo-ratchet.goal.*]` tables for every check. Only the `layers` check is enforced, with an allowance of 0 gaps. The `design`, `oo`, `coupling` and `suppressions` tables set `mode = "advise"` and `design-advisory` sets no mode, with these allowances: `design` 0, `design-advisory` 0, `oo` 0, `coupling` 30, `suppressions` 19. See [Goal mode](../goal/goal-mode.md).
+`pyproject.toml` also declares `[tool.oo-ratchet.goal.*]` tables for every check. Only the `layers` check is enforced. The `design`, `oo`, `coupling` and `suppressions` tables set `mode = "advise"` and `design-advisory` sets no mode. Every allowance is 0 gaps, so every check is met only with no gaps at all. A `[tool.oo-ratchet.goal.suppressions.accept]` table names the per-file ignores the package keeps on purpose (`S101` and `S603` in `tests/*`, `S603` in `core/adapters/gitprocess.py`); those pairs are not counted as gaps. See [Goal mode](../goal/goal-mode.md).

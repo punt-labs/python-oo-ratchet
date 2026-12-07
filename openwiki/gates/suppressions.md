@@ -6,21 +6,25 @@ tags: [suppressions, ratchet, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
+  - id: openwiki-source-7e3c7fed6d8378410b7cbb4e
+    resource: repo://src/oo_ratchet/core/adapters/statefiles.py
   - id: openwiki-source-b397a73987c1fed367b03c0a
     resource: repo://src/oo_ratchet/core/adapters/tallystate.py
+  - id: openwiki-source-e9ec71ef6555bba8611ce62f
+    resource: repo://src/oo_ratchet/goal/suppressed.py
   - id: openwiki-source-0b54f50bddcb9f3ae1092ac5
     resource: repo://src/oo_ratchet/suppression/cli.py
   - id: openwiki-source-fd21b2349f1600604d4e15ce
     resource: repo://src/oo_ratchet/suppression/patterns.py
   - id: openwiki-source-9b024fc794d075fc27b8a2f3
     resource: repo://src/oo_ratchet/suppression/pyproject.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
 ---
 
 # The suppressions gate
@@ -73,4 +77,4 @@ The gate itself is `TallyGate` (`core/adapters/tallygate.py`), shared with the t
 - All writes refuse under `GITHUB_ACTIONS=true` unless `--allow-ci-write` is passed.
 - `--tripwire` is the post-merge mode for pushes to `main`: an absent base baseline is treated as the one-time adoption merge.
 
-On this repository, `make check-suppressions` compares the total against the base. The `suppressions` target in `[tool.oo-ratchet.goal]` allows 19 gaps in advise mode. That number is an allowance measured on 2026-11-29, which the improve loop tightens over time; the live total comes from running the gate. See [Goal mode](../goal/goal-mode.md).
+On this repository, `make check-suppressions` compares the total against the base. The `suppressions` target in `[tool.oo-ratchet.goal]` allows 0 gaps in advise mode. `[tool.oo-ratchet.goal.suppressions.accept]` names the per-file ignores the repository keeps on purpose, as `pattern = [rules]`: here `S101` and `S603` in `tests/*` and `S603` in `src/oo_ratchet/core/adapters/gitprocess.py`. An accepted pair stops counting as a goal gap and as an advisor fix, but the gate still counts it, and its baseline and audit format are unchanged. Only pairs that `[tool.ruff.lint.per-file-ignores]` actually declares can be accepted, and `goal show --base-ref` warns when `accept` gains a pair. See [Goal mode](../goal/goal-mode.md).

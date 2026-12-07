@@ -6,10 +6,12 @@ tags: [coupling, cohesion, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
-  - id: openwiki-source-16cd18f6b78a2077ad8de53b
-    resource: repo://src/oo_ratchet/core/adapters/metricstate.py
+  - id: openwiki-source-ecf9b709dbdaadf6a8af9608
+    resource: repo://src/oo_ratchet/core/adapters/metricgate.py
+  - id: openwiki-source-7e3c7fed6d8378410b7cbb4e
+    resource: repo://src/oo_ratchet/core/adapters/statefiles.py
   - id: openwiki-source-f83ed2bb9f723e3c46d3a546
     resource: repo://src/oo_ratchet/coupling/cli.py
   - id: openwiki-source-2772980cd27f7ec6073ce10a
@@ -20,7 +22,7 @@ sources:
     resource: repo://src/oo_ratchet/coupling/thresholds.py
   - id: openwiki-source-d38b1baae12d5afd28492e79
     resource: repo://src/oo_ratchet/gate_options.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
 ---
 
 # The coupling gate
@@ -41,7 +43,7 @@ Five metrics are scored per file. Their targets live in `src/oo_ratchet/coupling
 | `max_lcom` | `<= 0.8` | The highest LCOM among the module's eligible classes, or 0 when there are none. |
 | `avg_lcom` | `<= 0.5` | The mean LCOM among eligible classes, rounded to three places, or 0 when there are none. |
 
-`ModuleCouplingMetrics` in `coupling/metrics.py` computes the per-module values from a parsed syntax tree. LCOM (lack of cohesion of methods) is the fraction of instance-method pairs that share no `self` data attribute, rounded to three places. A class needs at least two instance methods to get a score. Static and class methods are skipped, and a `self.helper()` call is not counted as shared state. Only top-level classes count.
+`ModuleCouplingMetrics` in `coupling/metrics.py` assembles the per-module values from a parsed syntax tree; the public-name count and the LCOM computation (exemptions, field-access rules, pair counting) are module functions in the same file. LCOM (lack of cohesion of methods) is the fraction of instance-method pairs that share no `self` data attribute, rounded to three places. A class needs at least two instance methods to get a score. Static and class methods are skipped, and a `self.helper()` call is not counted as shared state. Only top-level classes count.
 
 A class is exempt from LCOM when it is a `Protocol`, `TypedDict` or `BaseModel` definition, or when it is a value shape (a `@dataclass`, or a class with an empty `__slots__`) that stores no instance state. The `stateless-values` setting, when set to `any`, also exempts every class that stores no private `self._*` state.
 

@@ -6,8 +6,10 @@ tags: [goal, advisor, llm]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T15:44:23.769Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
+  - id: openwiki-source-ca6cb4b1a14fd7969dfae3ec
+    resource: repo://CHANGELOG.md
   - id: openwiki-source-43b6dd85113798e83cc299c0
     resource: repo://docs/CONFIGURING.md
   - id: openwiki-source-6a9b8db214d2d49530cdc118
@@ -36,7 +38,9 @@ sources:
     resource: repo://src/oo_ratchet/goal/flows.py
   - id: openwiki-source-71e7ef8de225540a04ed08d4
     resource: repo://src/oo_ratchet/goal/proposerun.py
-generated: { by: "claude-code", at: "2026-12-06T15:44:23.769Z" }
+  - id: openwiki-source-e9ec71ef6555bba8611ce62f
+    resource: repo://src/oo_ratchet/goal/suppressed.py
+generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
 ---
 
 # The goal advisor
@@ -56,7 +60,7 @@ The command is `goal propose SRC [--cause ID] [--json] [--dry-run-prompt]`, decl
 
 ### Whole-goal flow: two requests
 
-1. **The survey.** `Survey` (`core/application/survey.py`) ranks every cause and builds a prompt from the standings of all checks. `SurveyPrompt` frames it: every problem the static analysis found, including those within a check's allowance, grouped by cause; tier 0 is layer and size problems, tier 1 design smells, tier 2 file metrics and suppressions; choose the next step or at most `MOST_STEPS` (3) steps, from the large structure down to the details, and do not plan beyond them. Each line lists a cause with its tier, size, modules (with their rings) and problem, plus each check's gap count, allowance and whether it is enforced. It carries no source code. When the prompt would exceed `max-prompt-bytes`, the least important causes are left out and the count is stated; if even the framing alone is over, it raises `PlanRefusedError`.
+1. **The survey.** `Survey` (`core/application/survey.py`) ranks every cause and builds a prompt from the standings of all checks. `SurveyPrompt` frames it: every problem the static analysis found, including those within a check's allowance, grouped by cause; tier 0 is layer and size problems, tier 1 design smells, tier 2 file metrics and suppressions; choose the next step or at most `MOST_STEPS` (3) steps, from the large structure down to the details, and do not plan beyond them. Each line lists a cause with its tier, size, modules (with their rings) and problem, plus each check's gap count, allowance and whether it is enforced. It carries no source code. A per-file ignore named in `[tool.oo-ratchet.goal.suppressions.accept]` is not a gap, so it is never offered as a fix. When the prompt would exceed `max-prompt-bytes`, the least important causes are left out and the count is stated; if even the framing alone is over, it raises `PlanRefusedError`.
 2. **The plan.** `NextSteps` (`core/application/nextsteps.py`) reads the first reply. The reply must be an object with exactly one key, `steps`, holding between one and three steps; each step has exactly `causes` (at least one string), `why` (a string) and `read` (a list of strings). A cause id that was not offered raises `ModelError("bad_reply")`. A file to read is kept only if it matches a plain relative path pattern and has no `..`, and at most eight (`MOST_READS`) are kept. The chosen causes' gaps, plus a `read-first` context gap for each kept path, become one combined cause, and `ModelPlanner` plans it with the source of the modules involved. The first reply's `why` texts are added to the advice.
 
 The plan is not comprehensive. The agent makes the change, the gauges measure it, and the next run asks again.

@@ -6,7 +6,7 @@ tags: [design, advisory, evals]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
   - id: openwiki-source-f07520170d3d4915ae762528
     resource: repo://docs/DESIGN.md

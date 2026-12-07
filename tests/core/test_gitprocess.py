@@ -57,12 +57,31 @@ def test_bytes_run_finds_the_program_from_the_childs_directory(
     assert done.stdout == b"absolute\n"
 
 
-def test_an_absolute_match_is_started_by_its_full_path(
+def test_a_relative_entry_valid_only_from_the_child_comes_first(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _program(tmp_path / "absolute" / "tool", "absolute")
-    monkeypatch.setenv("PATH", str(tmp_path / "absolute"))
+    child = tmp_path / "child"
+    _program(child / "bin" / "tool", "child")
+    invoker = tmp_path / "invoker"
+    invoker.mkdir()
+    monkeypatch.chdir(invoker)
+    monkeypatch.setenv("PATH", os.pathsep.join(["bin", str(tmp_path / "absolute")]))
 
-    done = run_text(["tool"], cwd=tmp_path, timeout=10)
+    done = run_text(["tool"], cwd=child, timeout=10)
 
-    assert done.args[0] == str(tmp_path / "absolute" / "tool")
+    assert done.stdout == "child\n"
+
+
+def test_the_callers_env_path_is_the_one_searched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _program(tmp_path / "parent" / "tool", "parent")
+    _program(tmp_path / "given" / "tool", "given")
+    monkeypatch.setenv("PATH", str(tmp_path / "parent"))
+
+    done = run_text(
+        ["tool"], cwd=tmp_path, timeout=10, env={"PATH": str(tmp_path / "given")}
+    )
+
+    assert done.stdout == "given\n"

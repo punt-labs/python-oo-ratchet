@@ -241,7 +241,7 @@ def test_review_compares_with_the_merge_base() -> None:
 def test_a_release_target_needs_no_wrapper(words: tuple[str, ...], tail: str) -> None:
     run = _dry(*words, "VERSION=9.9.9", "CLONE=/outside/clone")
     assert run.returncode == 0, run.stderr
-    command = f'TMPDIR="{_TMP}" nice punt release 9.9.9 --path "/outside/clone"'
+    command = f'TMPDIR="{_TMP}" nice punt release run 9.9.9 --path "/outside/clone"'
     assert f"{command} {tail}".strip() in run.stdout
 
 

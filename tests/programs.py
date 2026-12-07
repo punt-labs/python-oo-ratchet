@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 from collections.abc import Mapping
+from pathlib import Path
 
 
 def program(name: str, env: Mapping[str, str] | None = None) -> str:
@@ -12,7 +13,9 @@ def program(name: str, env: Mapping[str, str] | None = None) -> str:
 
     A subprocess given ``env`` looks a bare name up on that environment's
     ``PATH`` (``os.defpath`` when it has none); without ``env``, on this
-    process's. Resolving it the same way starts the same program.
+    process's. Resolving it the same way starts the same program. A match under
+    a relative ``PATH`` entry is returned absolute, so it still names the same
+    file when the caller runs it from another working directory.
 
     Raises:
         FileNotFoundError: no such program on that ``PATH``, as subprocess raises.
@@ -22,4 +25,4 @@ def program(name: str, env: Mapping[str, str] | None = None) -> str:
     if found is None:
         msg = f"{name} is not on PATH"
         raise FileNotFoundError(msg)
-    return found
+    return str(Path(found).absolute())

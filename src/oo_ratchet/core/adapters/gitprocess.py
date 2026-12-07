@@ -1,30 +1,17 @@
-"""The two places the package starts a git process, with git resolved to a full path."""
+"""The two places the package starts a git process.
+
+The program is named as the caller wrote it, so the subprocess looks it up on the
+``PATH`` of the environment it is given, from its own working directory.
+"""
 
 from __future__ import annotations
 
-import shutil
 import subprocess
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-
-
-def _resolved(command: list[str]) -> list[str]:
-    """Return ``command`` with its first word resolved on ``PATH``, else as written.
-
-    Only an absolute resolution is used. A relative ``PATH`` entry would resolve
-    against the invoking directory, not the subprocess's ``cwd``, so for that case
-    the bare name is kept and the lookup happens in the child's context.
-    """
-    name = command[0]
-    return [_absolute_or(shutil.which(name) or name, name), *command[1:]]
-
-
-def _absolute_or(found: str, name: str) -> str:
-    """Return ``found`` when it is an absolute path, else the bare ``name``."""
-    return found if Path(found).is_absolute() else name
+    from pathlib import Path
 
 
 def run_text(
@@ -40,7 +27,7 @@ def run_text(
     repository and the caller's refs, so no shell parses them.
     """
     return subprocess.run(
-        _resolved(command),
+        command,
         capture_output=True,
         text=True,
         timeout=timeout,
@@ -62,7 +49,7 @@ def run_bytes(
     a line feed.
     """
     return subprocess.run(
-        _resolved(command),
+        command,
         capture_output=True,
         timeout=timeout,
         cwd=cwd,

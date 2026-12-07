@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1c0544ca6d0c841802e8ee07ffdbc4a96c2143527ed229d6ae3e09eede896f2b",
+  "pageVersion": "sha256:a8b8354489fa4c6627ee1a1273c1c27e1a92ff5932516e0b808aa3232fa98993",
   "claims": [
     {
       "id": "claim_0c6a79c45ae143ac8723dce0d0a58c96",
@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://Makefile",
-          "version": "repo-file-v1:sha256:2eb4077698c4a9ba6d598be1a8e86c9f3f83b82134ab87b29bb662e9eb8c77a9"
+          "version": "repo-file-v1:sha256:4e9c93647c1099296a9e9868afd24d6ec73701ec4e1cada6e7cc68e7e34fd1d5"
         },
         {
           "resource": "repo://pyproject.toml",
-          "version": "repo-file-v1:sha256:874eead4910894f9cc7aa2a6b05ec7fc61c04c00896127cb327b3bb5eb3265eb"
+          "version": "repo-file-v1:sha256:17592458c91d2fe4757438e902a082339e31f0048708721c6f043993bf8ec968"
         }
       ]
     },
@@ -144,7 +144,7 @@
       "evidence": [
         {
           "resource": "repo://Makefile",
-          "version": "repo-file-v1:sha256:2eb4077698c4a9ba6d598be1a8e86c9f3f83b82134ab87b29bb662e9eb8c77a9"
+          "version": "repo-file-v1:sha256:4e9c93647c1099296a9e9868afd24d6ec73701ec4e1cada6e7cc68e7e34fd1d5"
         }
       ]
     },
@@ -188,11 +188,15 @@
     },
     {
       "id": "claim_ba98286c83674b01beae9ea1277c6f8b",
-      "statement": "Tests start every external program by its full path through tests/programs.py, which searches the PATH a subprocess would search and raises FileNotFoundError when the program is missing.",
+      "statement": "Tests start every external program by its full path through tests/programs.py, which searches the PATH a subprocess would search, returns a match under a relative PATH entry as an absolute path, and raises FileNotFoundError when the program is missing.",
       "evidence": [
         {
           "resource": "repo://tests/programs.py",
-          "version": "repo-file-v1:sha256:7196d0d396d538942491bd43c3e801723bee44d3309a3de6c50f3ccf2cbd629e"
+          "version": "repo-file-v1:sha256:b4471b9247056ecc4014b5795f04a2b031a83462db18d9c470b4fff3753c7eed"
+        },
+        {
+          "resource": "repo://tests/test_programs.py",
+          "version": "repo-file-v1:sha256:18e60aa5b12b8857d66a6441464edbf73267bf5063482cba63d6c989ab5e59d2"
         }
       ]
     },
@@ -209,6 +213,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T07:56:11.515Z"
+    "at": "2026-12-07T19:42:58.955Z"
   }
 }

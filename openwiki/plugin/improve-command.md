@@ -6,7 +6,7 @@ tags: [plugin, commands, release]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T07:56:11.515Z
+    at: 2026-12-07T19:42:58.955Z
 sources:
   - id: openwiki-source-03ffc32a0ca502ab67c54b25
     resource: repo://install.sh

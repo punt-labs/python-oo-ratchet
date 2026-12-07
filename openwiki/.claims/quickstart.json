@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7d4d4925a66d376acc1dc60a11845e8fb6f95a41733cb580b905cd966b286225",
+  "pageVersion": "sha256:1f1e1bfa7d663c2b50dc9c082ebdc2a0cb148937377812ee489539662def0ed6",
   "claims": [
     {
       "id": "claim_f5f97a78d6ce4cfb90a5abf02a397e7c",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://pyproject.toml#L1-L22",
-          "version": "repo-lines-v1:sha256:d0bd265e512cb4ab693aa7f2b38843d6829a24ef339716565961d14a5c33dbdc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMmE4MWMzODM2ZWRlZjJkMGJhMTFkMjM1M2ZiNmRhYmM3NzcxNTBhN2NhODNlYTBkOWU5YTcwMzEzZmVhYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MTExNDg5YmRkOWViMTFkMDU1NzE4YWM0ZjgzMzFiMjc3NTUyM2IyMDdhMzUwNmVlMjQ4ZjQ1NDYwMThhNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NGI4NmI2MjEyOGI2YmJkNGE1MmQ0ZDM4NjYzYTZmNzk3NWMwMDNmN2FmZTU3NzEwMDQ3NTlmNTllYWJmZDQifQ"
+          "version": "repo-lines-v1:sha256:10f9ac406848266b5fd5c8751e0a15d7d826314690094f9a39e33a54fe3d67d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMmE4MWMzODM2ZWRlZjJkMGJhMTFkMjM1M2ZiNmRhYmM3NzcxNTBhN2NhODNlYTBkOWU5YTcwMzEzZmVhYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MTExNDg5YmRkOWViMTFkMDU1NzE4YWM0ZjgzMzFiMjc3NTUyM2IyMDdhMzUwNmVlMjQ4ZjQ1NDYwMThhNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NGI4NmI2MjEyOGI2YmJkNGE1MmQ0ZDM4NjYzYTZmNzk3NWMwMDNmN2FmZTU3NzEwMDQ3NTlmNTllYWJmZDQifQ"
         }
       ]
     },
@@ -58,7 +58,7 @@
       "evidence": [
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:2815eec29a120c0268e9b22e8563afcd16531db9cffb2aea64906e7483febd6d"
+          "version": "repo-file-v1:sha256:fe815d37696025e6e8758b63e9441d585fdba315f180030daa3cd08b2c1c379a"
         },
         {
           "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L96-L155",
@@ -89,12 +89,12 @@
       "statement": "The plugin has eight slash commands (setup, check, status, summary, update, goal, advise, improve), each with a -dev twin in the working tree; install.sh installs the CLI and the plugin, with the README giving a one-line curl of it pinned to a commit SHA; scripts/ holds the release and restore scripts.",
       "evidence": [
         {
-          "resource": "repo://README.md#L192-L192",
-          "version": "repo-lines-v1:sha256:e67f175460f7e7e6a5dad335ed69839f5521736488341896bb6fb8bbc3c02134:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTY3ZjE3NTQ2MGY3ZTdlNmE1ZGFkMzM1ZWQ2OTgzOWY1NTIxNzM2NDg4MzQxODk2YmI2ZmI4YmJjM2MwMjEzNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTY3ZjE3NTQ2MGY3ZTdlNmE1ZGFkMzM1ZWQ2OTgzOWY1NTIxNzM2NDg4MzQxODk2YmI2ZmI4YmJjM2MwMjEzNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTAwMTE4N2M1YjUzMDY4MGJkZmU4ZmM3YjgwMWI4MWViZjEzYjc0ZDIyMzEwNGI0ZTUwMzZiNDdlMTNhMWI1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWM5MzA3NzEwZmM3Y2EwMjU3ZDMwZDk3NzUzODFmMTIzNjAwNzU2ZTJmNjFlMThkNTNkNmUxNWI5NjViYzVlNiJ9"
+          "resource": "repo://README.md#L194-L194",
+          "version": "repo-lines-v1:sha256:7a61dbe61e23563704f21bb42445c8013b36ae4eee7d1b0e0de952ee9ca32601:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E2MWRiZTYxZTIzNTYzNzA0ZjIxYmI0MjQ0NWM4MDEzYjM2YWU0ZWVlN2QxYjBlMGRlOTUyZWU5Y2EzMjYwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E2MWRiZTYxZTIzNTYzNzA0ZjIxYmI0MjQ0NWM4MDEzYjM2YWU0ZWVlN2QxYjBlMGRlOTUyZWU5Y2EzMjYwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTAwMTE4N2M1YjUzMDY4MGJkZmU4ZmM3YjgwMWI4MWViZjEzYjc0ZDIyMzEwNGI0ZTUwMzZiNDdlMTNhMWI1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWM5MzA3NzEwZmM3Y2EwMjU3ZDMwZDk3NzUzODFmMTIzNjAwNzU2ZTJmNjFlMThkNTNkNmUxNWI5NjViYzVlNiJ9"
         },
         {
           "resource": "repo://install.sh#L1-L20",
-          "version": "repo-lines-v1:sha256:34976bc0e558b2f366c3e1f919938dc1cc0a7e69c7ab7f9de288f6ec80582c6f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MDc2ZDNkMjhkMjFlMDIwMTJiMjBlYWY3ZGJmNzU0MDlhNjI3NzEzNDQzOTAyNWYyODJlMzY4ZTMzMDVhYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMGRhNzc1MzdkMjk0ZGVkYTRmZWVkYTg3OTZjYWZjMTEzNzQyM2E4NjEyYjhkYWVlNjVlMzMzYjAyZTE5OTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzZTE0ZWZmYTVlOGI2MDdhMDE5NTU0ODgxMzdlODFiNmZlMWMxMzhiZDY5OWQxZjg1NzZmNDA4OGZiMjQxNWMifQ"
+          "version": "repo-lines-v1:sha256:2f0f65c4c7ebb88f4006f5c97b1606695e2a372fd164d14c928aa2d0ede05e17:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MDc2ZDNkMjhkMjFlMDIwMTJiMjBlYWY3ZGJmNzU0MDlhNjI3NzEzNDQzOTAyNWYyODJlMzY4ZTMzMDVhYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMGRhNzc1MzdkMjk0ZGVkYTRmZWVkYTg3OTZjYWZjMTEzNzQyM2E4NjEyYjhkYWVlNjVlMzMzYjAyZTE5OTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzZTE0ZWZmYTVlOGI2MDdhMDE5NTU0ODgxMzdlODFiNmZlMWMxMzhiZDY5OWQxZjg1NzZmNDA4OGZiMjQxNWMifQ"
         },
         {
           "resource": "repo://plugin/README.md",
@@ -139,7 +139,7 @@
       "statement": "A release is made with punt release, never by hand, started with make release VERSION=X.Y.Z.",
       "evidence": [
         {
-          "resource": "repo://CLAUDE.md#L240-L244",
+          "resource": "repo://CLAUDE.md#L242-L246",
           "version": "repo-lines-v1:sha256:0bca2ceb09d702905aa4210fee9fe6db738ff6baeac72a4d7e6888f0086b8836:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY4NTc2Y2I0ZDI1NzRmOWI5MTY0MTAwYThiZTUyNzNkZjYwMzE0MGNhNjRlZjhjMDAzOTMyNTUyZmU0OWY0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZmNmU4MTA3NmMzZTAxYTJlODg4YTRmNzM1MTI1ODViMDdlMWEyNGIzYTk3Njg2MjFiNjA4YTg4NmI1NjM5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjMwOTMzODYyY2Q5NWEyNzllNmJlMzk4MzEyZmMwMGI1MjdjYjliMDVkOGEwN2IxMTM5ODUxMGZjNGFhMzBjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDc1ZmQxMmE1MWJkZDEwMTA1MGU1NWVmMmZlMTMzZDY1YzM3NmRhNzE1NzIxYWUxZjRlOTZhOWU0ZTAzMmQ2ZCJ9"
         },
         {
@@ -161,6 +161,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T07:56:11.515Z"
+    "at": "2026-12-07T19:42:58.955Z"
   }
 }

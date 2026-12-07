@@ -6,7 +6,7 @@ tags: [testing, fixtures, ratchet]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T07:56:11.515Z
+    at: 2026-12-07T19:42:58.955Z
 sources:
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
@@ -52,11 +52,13 @@ sources:
     resource: repo://tests/suppression/__init__.py
   - id: openwiki-source-b7ad93c75758b06920c50007
     resource: repo://tests/test_docs_structure.py
+  - id: openwiki-source-94027caceb50643bad90bd68
+    resource: repo://tests/test_programs.py
   - id: openwiki-source-efc0633f94f5e9c5d6670ff1
     resource: repo://tests/test_readme_guide.py
   - id: openwiki-source-a10574d46567571139916b8b
     resource: repo://tests/test_state_dir.py
-generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
+generated: { by: "claude-code", at: "2026-12-07T19:42:58.955Z" }
 ---
 
 # Testing and self-ratcheting
@@ -79,7 +81,7 @@ Tests sit in directories that mirror what they test. `tests/oo/`, `tests/couplin
 
 The merge-base gates read the baseline committed at the base commit, so they can only be tested faithfully against a real commit graph. `GitSandbox` in `tests/conftest.py` is a throwaway git repository created in `tmp_path`. It configures a test identity and no commit signing, writes files, commits everything and returns the hash, adds a real submodule, and can run arbitrary git commands, for example to seed a `refs/remotes/origin/main` pointer without a real remote. The `git_sandbox` fixture creates one, and the `repo` fixture wraps it in `LayersRepo` (`tests/layers_repo.py`), a repository whose `app.kernel` imports `app.service`, a layer violation. Modules that drive these repositories set the `slow` marker with a module-level `pytestmark`.
 
-Every external program a test starts (`git`, `make`, `uv`, `sh`, `bash`, `shellcheck`) is started by its full path from `program(name, env)` in `tests/programs.py`. It searches the `PATH` a subprocess would search, the given environment's when the call passes one and this process's otherwise, and raises `FileNotFoundError` when the program is missing, as `subprocess` does. That is why the tests need no `S607` lint ignore.
+Every external program a test starts (`git`, `make`, `uv`, `sh`, `bash`, `shellcheck`) is started by its full path from `program(name, env)` in `tests/programs.py`. It searches the `PATH` a subprocess would search, the given environment's when the call passes one and this process's otherwise, and raises `FileNotFoundError` when the program is missing, as `subprocess` does. A match found under a relative `PATH` entry is returned as an absolute path, so it names the same file when the test runs it from another working directory (`tests/test_programs.py`). That is why the tests need no `S607` lint ignore.
 
 The OO gate's `GitFixture` in `tests/oo/test_oo_ratchet.py` turns off `maintenance.auto` and `gc.auto` in its repositories: git 2.47 and later run auto-maintenance detached after a commit, and its lock file appearing and vanishing made copying the sandbox with `shutil.copytree` fail intermittently.
 

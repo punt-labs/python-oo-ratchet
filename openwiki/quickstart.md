@@ -6,7 +6,7 @@ tags: [quickstart, overview]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T07:56:11.515Z
+    at: 2026-12-07T20:01:01.217Z
 sources:
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md

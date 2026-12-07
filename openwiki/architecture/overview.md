@@ -6,7 +6,7 @@ tags: [architecture, cli, layers]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T07:56:11.515Z
+    at: 2026-12-07T20:01:01.217Z
 sources:
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
@@ -32,7 +32,9 @@ sources:
     resource: repo://src/oo_ratchet/goal/suppressed.py
   - id: openwiki-source-8209059b8d843fa2d2bf8422
     resource: repo://src/oo_ratchet/oo/cli.py
-generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
+  - id: openwiki-source-bdc78bd7c5e3f0fbcf9df7ff
+    resource: repo://tests/test_dispatcher.py
+generated: { by: "claude-code", at: "2026-12-07T20:01:01.217Z" }
 ---
 
 # Architecture overview
@@ -43,7 +45,7 @@ Related pages: [Quickstart](../quickstart.md), [Source selection](source-selecti
 
 ## From command line to gate
 
-`oo-ratchet <gate> <src> [flags]` starts in `src/oo_ratchet/__main__.py`. A `Dispatcher` object takes the first argument and looks it up in `COMMANDS`, a dict defined in `src/oo_ratchet/commands.py`. `COMMANDS` is `GATES` (defined in `src/oo_ratchet/gates.py`) plus `doctor`, which checks the installation and is not a ratchet gate. `GATES` maps six names to six `main` functions:
+`oo-ratchet <gate> <src> [flags]` starts in `src/oo_ratchet/__main__.py`. A `Dispatcher` object takes the first argument. It answers help and `version` itself (below); any other first word it looks up in `COMMANDS`, a dict defined in `src/oo_ratchet/commands.py`. `COMMANDS` is `GATES` (defined in `src/oo_ratchet/gates.py`) plus `doctor`, which checks the installation and is not a ratchet gate. `GATES` maps six names to six `main` functions:
 
 | Name | Gate module |
 | --- | --- |
@@ -54,12 +56,15 @@ Related pages: [Quickstart](../quickstart.md), [Source selection](source-selecti
 | `layers` | `oo_ratchet.layers.cli` |
 | `goal` | `oo_ratchet.goal.cli` |
 
-`doctor` is `oo_ratchet.doctor.cli`: its `Probes` (`doctor/probes.py`) check Python, the installed package, whether the install is editable (an `install` line that reads `editable install of <checkout>` or `not editable`, from the package's `direct_url.json`), git, `uv`, Claude Code, the repository's configuration, state files left at the repository root (a warning that the next gate run moves them into `.punt-labs/oo-ratchet/`) and the advisor key, and a `Diagnosis` (`doctor/results.py`) prints one line per check and exits 1 only when a required check fails. Adding a gate means adding it to `GATES` and to the `Dispatcher.USAGE` text; adding a command that is not a gate means adding it to `COMMANDS`.
+`doctor` is `oo_ratchet.doctor.cli`: its `Probes` (`doctor/probes.py`) check Python, the installed package, whether the install is editable (an `install` line that reads `editable install of <checkout>` or `not editable`, from the package's `direct_url.json`), git, `uv`, Claude Code, the repository's configuration, state files left at the repository root (a warning that the next gate run moves them into `.punt-labs/oo-ratchet/`) and the advisor key, and a `Diagnosis` (`doctor/results.py`) prints one line per check and exits 1 only when a required check fails. Adding a gate means adding it to `GATES` and to the `Dispatcher.USAGE` text; adding a command that is not a gate, and that runs with the diagnostic log and a usage event as `doctor` does, means adding it to `COMMANDS`. `version` is not in `COMMANDS`: it is a built-in of the `Dispatcher`, answered before the log opens.
 
-The `Dispatcher` does four things around the call:
+The `Dispatcher` answers two things itself, before it opens the diagnostic log or starts a usage event:
 
-- No argument, `-h` or `--help` prints the usage and exits 0 when there was an argument and 2 when there was none. `--version` prints the version.
-- An unknown command name prints an error and exits 2.
+- No argument, `-h` or `--help` prints the usage to standard output and exits 0.
+- `version` prints `oo-ratchet <version>`, and `version --json` prints one object, `{"name": "oo-ratchet", "version": ...}`. `version -h` prints its help (the usage line, what the command prints and the shape of the `--json` object) and exits 0. Any other argument exits 2 with the usage line on standard error, and under `--json` it also prints one `{"error": ...}` object. There is no `--version` flag: it is an unknown command.
+
+An unknown first word prints `unknown command` with the usage and exits 2, also before any log or usage event. For a recognized command, the `Dispatcher` does two things around the call:
+
 - It configures the diagnostic log through `DiagnosticLog`. If the log cannot be opened it exits 2.
 - It wraps the run in a usage event (`Usage`, with `TelemetrySettings` read from the current directory). The `goal` gate also receives the telemetry sink for advisor proposals as an extra argument.
 

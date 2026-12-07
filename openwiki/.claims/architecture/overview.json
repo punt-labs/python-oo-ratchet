@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:02dea4a3dd5dde947c1fe8566f0c3109f2416ccfd5fe0126ae35973734af3c4d",
+  "pageVersion": "sha256:2f604e99da7b6a0bd10db37fa5c6fe25612f6a628cd72baac9ab1917b4fd6e5a",
   "claims": [
     {
       "id": "claim_a3e286fe379545aba873902ed755e2d1",
@@ -56,11 +56,11 @@
     },
     {
       "id": "claim_b16732f95d544e2ab33ca19883ccc25a",
-      "statement": "The dispatcher looks the first argument up in COMMANDS in src/oo_ratchet/commands.py, which is GATES plus the doctor command; doctor is not a ratchet gate and is the oo_ratchet.doctor.cli main.",
+      "statement": "The dispatcher answers help and version itself and looks any other first argument up in COMMANDS in src/oo_ratchet/commands.py, which is GATES plus the doctor command; doctor is not a ratchet gate and is the oo_ratchet.doctor.cli main, and version is not a COMMANDS entry.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/__main__.py",
-          "version": "repo-file-v1:sha256:18f2a37f3da0576dfbb50a6ad13209cab3fc199d3a2bdbf226b74053252715b9"
+          "resource": "repo://src/oo_ratchet/__main__.py#L62-L95",
+          "version": "repo-lines-v1:sha256:6a78466d8bf531d3ba81625c02f32becbae017bf57e584fc3310bc2ab1d39ffb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0YmIxZjAzN2FhMmE1ZjNlZmUxYmI4ODBlNmFkMjZlY2I4NTU1OGVjYzE3ZTVjOTU3YzIzYWFhYzhmYTk5OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhYWYwMzM3MTU2MDc3M2YyYjllMzY0Yzk0MjI0NDkyYzQ3YzU1OWJiZTZkOTUxMzI2MGJlNjQ4ZmIwM2U4N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNTIxNzA0N2ZlM2EwMjJjNDk3M2M3Yzc5NTc5ODk5OGJkZmNjYWUwOTkwNDdhYTdkZTEwMmZlMTRlMGFjNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxN2E4NTA3NWFlMGJjNjExMjJkYWUwMDY2YmE1MDc5ZTQzNDRjMDVhMGM2ZGU4NmU1MjU2Y2VkOGQyZmI5YzIifQ"
         },
         {
           "resource": "repo://src/oo_ratchet/commands.py",
@@ -131,10 +131,42 @@
           "version": "repo-file-v1:sha256:8a7bb7aaa8d89ea6e59aa03a45f1f07ae30c6e22692be829ea6a24a5ec20d6a9"
         }
       ]
+    },
+    {
+      "id": "claim_d94cc58f7de84590bb88c394470f9a63",
+      "statement": "The Dispatcher answers help (no argument, -h, --help; exit 0), the version command and an unknown first word (exit 2) before it configures the diagnostic log or starts a usage event; only a recognized command reaches the point in _dispatch that opens the log and wraps the gate in a usage event.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/__main__.py#L62-L107",
+          "version": "repo-lines-v1:sha256:664b536d51cb85993bc0284b036353fa13b31b49bda6d2cab104bee2ccff84f1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0YmIxZjAzN2FhMmE1ZjNlZmUxYmI4ODBlNmFkMjZlY2I4NTU1OGVjYzE3ZTVjOTU3YzIzYWFhYzhmYTk5OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1OTBlMzk4MjdhMTBmYzdkNjY0Mzc5NjhmNDU5ZjVkNTg0MmFjYWE1ZDc5MTM4NTE3YWYxMzE1YmU2ZmM3Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNTIxNzA0N2ZlM2EwMjJjNDk3M2M3Yzc5NTc5ODk5OGJkZmNjYWUwOTkwNDdhYTdkZTEwMmZlMTRlMGFjNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmNWY4NmJiMTg1Nzg5NTMwZWVkNTRkNWRkMDIyNjAyZWQ3NTRlMmZiMjc2NjBlZTRkNjBiMTdjNjFhZDBkZDMifQ"
+        },
+        {
+          "resource": "repo://tests/test_dispatcher.py",
+          "version": "repo-file-v1:sha256:850b09d65e21f077b19b0d31ad5ec0bdad6a4baf29b8964b3e4a768e2ebfc603"
+        }
+      ]
+    },
+    {
+      "id": "claim_ba0f0d95c199426a97c89947554dc10d",
+      "statement": "oo-ratchet version prints 'oo-ratchet <version>', version --json prints one object with name and version, version -h/--help prints help describing the output and the --json object with exit 0, and any other argument exits 2, also printing one {\"error\": ...} object when --json is present; --version is not accepted and is reported as an unknown command with exit 2.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/__main__.py#L21-L38",
+          "version": "repo-lines-v1:sha256:6f7be26d12493b98ec4cdff02124dc4777e9476aaa21eb5d813004e1286f1e9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlYjk5NmIyNjQzODA3ZWNiZjUyMGYwNjQ3M2Q5MDBjY2M1YWExMmFjY2I1MmJmNDczMGZhNTY5OTBkMzBhYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1YzFjNDYyZTJhMzlkNzQ3NTlmNWUxYjEyNmY3NjgzYTJiNzMwMTE4ZTE4ZjUxMjJiMDhjZWRlZWI2NTBlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlOTQwZTZhNDYwOTAxZTJkZWNhYWYxYzBmZGViMjUwMDc5ZDU1ZjQyOTNkYWQ0N2M1NmFmZDgyNTFhNDdhMDYifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/__main__.py#L74-L95",
+          "version": "repo-lines-v1:sha256:b9dbaff3392a718e1f40e5b5817a72f518c8f2b7a720a4be9ef367821c02c2d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxODI1MGZmMWExMTY5MDhiNzJjZjQ1Y2E1YzAwNGVlZTYwYmZkNjUwZTE1ZjkxMDE4N2NjODU0NjY0ZTZlNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhYWYwMzM3MTU2MDc3M2YyYjllMzY0Yzk0MjI0NDkyYzQ3YzU1OWJiZTZkOTUxMzI2MGJlNjQ4ZmIwM2U4N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxYjJmMGMwNGI3ODdjNzI1NTJhODZjMjczOTBmNjc4NDEwNWE2Y2Q4OGQ5OTU5MzU4ZjNkNmI3ZTQyOWIyZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxN2E4NTA3NWFlMGJjNjExMjJkYWUwMDY2YmE1MDc5ZTQzNDRjMDVhMGM2ZGU4NmU1MjU2Y2VkOGQyZmI5YzIifQ"
+        },
+        {
+          "resource": "repo://tests/test_dispatcher.py",
+          "version": "repo-file-v1:sha256:850b09d65e21f077b19b0d31ad5ec0bdad6a4baf29b8964b3e4a768e2ebfc603"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T07:56:11.515Z"
+    "at": "2026-12-07T20:01:01.217Z"
   }
 }

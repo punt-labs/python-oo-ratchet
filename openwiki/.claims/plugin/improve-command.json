@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:85a5feab9311a3ffc895794c400c782ebed3eea69be658bdfde7ac0c8a64b816",
+  "pageVersion": "sha256:985a6e266bb1cccdb18cec63989149e02df6522c6d72d36b0034f9630f7dcb9b",
   "claims": [
     {
       "id": "claim_f7134cd07aee496499db51d2b4a3f006",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://plugin/.claude-plugin/plugin.json",
-          "version": "repo-file-v1:sha256:0995506443b5b41209dce79fb42327dc01f11c3c60f7cf67bb629fddc8ef3958"
+          "version": "repo-file-v1:sha256:e3e791ed2909864e9dfcdf93b572d4e964de8781e4249fd0deac61d76425c9cf"
         },
         {
           "resource": "repo://tests/plugin/test_layout.py#L179-L264",
@@ -205,6 +205,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T07:56:11.515Z"
+    "at": "2026-12-07T19:42:58.955Z"
   }
 }

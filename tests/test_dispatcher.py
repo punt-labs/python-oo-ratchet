@@ -26,7 +26,11 @@ def _never(*_args: object) -> NoReturn:
         (["--help"], 0),
         (["version"], 0),
         (["version", "--json"], 0),
+        (["version", "-h"], 0),
+        (["version", "--help"], 0),
         (["version", "--short"], 2),
+        (["version", "--json", "--short"], 2),
+        (["nope"], 2),
     ],
 )
 def test_help_and_version_open_no_log_and_no_usage_event(

@@ -567,3 +567,5 @@
 {"ts":"2026-12-07T12:47:16Z","commit":"8086bbf","source":null,"files_scored":290,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-07T12:48:47Z","commit":"76b59ac","source":null,"files_scored":290,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-07T13:14:25Z","commit":"358f115","source":null,"files_scored":290,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-07T19:37:53Z","commit":"b173106","source":null,"files_scored":290,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-12-07T19:38:02Z","commit":"b173106","source":null,"files_scored":290,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}

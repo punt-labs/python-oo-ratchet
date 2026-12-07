@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
 from collections.abc import Callable
@@ -26,8 +27,10 @@ class Dispatcher:
         "usage: oo-ratchet {oo,coupling,suppressions,design,layers,goal}"
         " <src> [flags]\n"
         "       oo-ratchet doctor [--json]\n"
+        "       oo-ratchet version [--json]\n"
         "       oo-ratchet <gate> --help for that gate's flags"
     )
+    VERSION_USAGE: ClassVar[str] = "usage: oo-ratchet version [--json]"
 
     _args: list[str]
 
@@ -38,23 +41,35 @@ class Dispatcher:
         return self
 
     def run(self) -> int:
-        """Run the named gate, or answer ``--help``/``--version`` itself."""
+        """Run the named gate, or answer help and ``version`` itself.
+
+        A bare ``oo-ratchet`` prints the help and succeeds, as ``--help`` does.
+        """
         if self._args[:1] in ([], ["-h"], ["--help"]):
-            return self._usage()
-        if self._args[0] == "--version":
-            sys.stdout.write(f"oo-ratchet {__version__}\n")
+            sys.stdout.write(self.USAGE + "\n")
             return 0
+        if self._args[0] == "version":
+            return self._version()
         return self._dispatch()
 
-    def _usage(self) -> int:
-        sys.stdout.write(self.USAGE + "\n")
-        return 0 if self._args else 2
+    def _version(self) -> int:
+        """Print ``oo-ratchet <version>``, or one JSON object under ``--json``."""
+        rest = self._args[1:]
+        if rest == []:
+            sys.stdout.write(f"oo-ratchet {__version__}\n")
+            return 0
+        if rest == ["--json"]:
+            payload = {"name": "oo-ratchet", "version": __version__}
+            sys.stdout.write(json.dumps(payload) + "\n")
+            return 0
+        sys.stderr.write(f"{self.VERSION_USAGE}\n")
+        return 2
 
     def _dispatch(self) -> int:
         name = self._args[0]
         gate = self.GATES.get(name)
         if gate is None:
-            sys.stderr.write(f"oo-ratchet: unknown gate {name!r}\n{self.USAGE}\n")
+            sys.stderr.write(f"oo-ratchet: unknown command {name!r}\n{self.USAGE}\n")
             return 2
         try:
             DiagnosticLog().configure()

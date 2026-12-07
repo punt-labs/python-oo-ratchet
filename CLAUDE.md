@@ -170,8 +170,10 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   `commands.py`'s `COMMANDS` (the `GATES` of `gates.py`, which are `oo`,
   `coupling`, `suppressions`, `design`, `layers` and `goal`, plus `doctor`),
   configures the diagnostic log (`logging_config.py`, via `punt-observe`), wraps
-  the run in a usage event (`usage.py`) and calls that `main(argv)`. Adding a
-  gate means adding it to `GATES` and to `Dispatcher.USAGE`.
+  the run in a usage event (`usage.py`) and calls that `main(argv)`. It answers
+  help (no argument, `-h`, `--help`; exit 0) and `version [--json]` itself,
+  with no log and no usage event. Adding a gate means adding it to `GATES` and
+  to `Dispatcher.USAGE`.
 - `gate_command.py` and `gate_options.py` are the one command every gate but
   `design` runs: parse, refuse paths outside the repository
   (`core/adapters/containment.py`), pick the mode, run, print.

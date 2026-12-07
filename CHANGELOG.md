@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Added
+
+- `oo-ratchet version` prints `oo-ratchet <version>`, and `oo-ratchet version
+  --json` prints `{"name": "oo-ratchet", "version": "<version>"}`, as the
+  Punt Labs CLI standard asks (CLI-1).
+
+### Changed
+
+- A bare `oo-ratchet` prints the help to stdout and exits 0, as `--help` does.
+  It used to exit 2.
+- An unknown first word is reported as `unknown command`, not `unknown gate`,
+  because `doctor` and `version` are commands too. It still exits 2.
+
+### Removed
+
+- `oo-ratchet --version`. Use `oo-ratchet version`, the one spelling the CLI
+  standard allows. `--version` now exits 2 as an unknown command.
+
 ## [0.10.0] - 2026-12-07
 
 ### Added

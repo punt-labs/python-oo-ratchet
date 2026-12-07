@@ -447,7 +447,7 @@ def test_cli_text_report_and_missing_source(
 
 
 def test_dispatcher_usage_and_unknown_gate(capsys: pytest.CaptureFixture[str]) -> None:
-    assert cli_main([]) == 2
+    assert cli_main([]) == 0
     assert cli_main(["--help"]) == 0
     assert "design" in capsys.readouterr().out
     assert cli_main(["nope"]) == 2

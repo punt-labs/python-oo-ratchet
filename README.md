@@ -63,6 +63,8 @@ uv run oo-ratchet doctor
 
 It checks Python, git, `uv`, Claude Code, whether the install is editable, this
 repository's configuration and the advisor key. It exits 1 on a required failure.
+`uv run oo-ratchet version` prints the installed version (`--json` for one JSON
+object).
 
 </details>
 

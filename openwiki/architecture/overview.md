@@ -6,7 +6,7 @@ tags: [architecture, cli, layers]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T19:47:29.257Z
+    at: 2026-12-07T20:01:01.217Z
 sources:
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
@@ -34,7 +34,7 @@ sources:
     resource: repo://src/oo_ratchet/oo/cli.py
   - id: openwiki-source-bdc78bd7c5e3f0fbcf9df7ff
     resource: repo://tests/test_dispatcher.py
-generated: { by: "claude-code", at: "2026-12-07T19:47:29.257Z" }
+generated: { by: "claude-code", at: "2026-12-07T20:01:01.217Z" }
 ---
 
 # Architecture overview
@@ -45,7 +45,7 @@ Related pages: [Quickstart](../quickstart.md), [Source selection](source-selecti
 
 ## From command line to gate
 
-`oo-ratchet <gate> <src> [flags]` starts in `src/oo_ratchet/__main__.py`. A `Dispatcher` object takes the first argument and looks it up in `COMMANDS`, a dict defined in `src/oo_ratchet/commands.py`. `COMMANDS` is `GATES` (defined in `src/oo_ratchet/gates.py`) plus `doctor`, which checks the installation and is not a ratchet gate. `GATES` maps six names to six `main` functions:
+`oo-ratchet <gate> <src> [flags]` starts in `src/oo_ratchet/__main__.py`. A `Dispatcher` object takes the first argument. It answers help and `version` itself (below); any other first word it looks up in `COMMANDS`, a dict defined in `src/oo_ratchet/commands.py`. `COMMANDS` is `GATES` (defined in `src/oo_ratchet/gates.py`) plus `doctor`, which checks the installation and is not a ratchet gate. `GATES` maps six names to six `main` functions:
 
 | Name | Gate module |
 | --- | --- |
@@ -56,7 +56,7 @@ Related pages: [Quickstart](../quickstart.md), [Source selection](source-selecti
 | `layers` | `oo_ratchet.layers.cli` |
 | `goal` | `oo_ratchet.goal.cli` |
 
-`doctor` is `oo_ratchet.doctor.cli`: its `Probes` (`doctor/probes.py`) check Python, the installed package, whether the install is editable (an `install` line that reads `editable install of <checkout>` or `not editable`, from the package's `direct_url.json`), git, `uv`, Claude Code, the repository's configuration, state files left at the repository root (a warning that the next gate run moves them into `.punt-labs/oo-ratchet/`) and the advisor key, and a `Diagnosis` (`doctor/results.py`) prints one line per check and exits 1 only when a required check fails. Adding a gate means adding it to `GATES` and to the `Dispatcher.USAGE` text; adding a command that is not a gate means adding it to `COMMANDS`.
+`doctor` is `oo_ratchet.doctor.cli`: its `Probes` (`doctor/probes.py`) check Python, the installed package, whether the install is editable (an `install` line that reads `editable install of <checkout>` or `not editable`, from the package's `direct_url.json`), git, `uv`, Claude Code, the repository's configuration, state files left at the repository root (a warning that the next gate run moves them into `.punt-labs/oo-ratchet/`) and the advisor key, and a `Diagnosis` (`doctor/results.py`) prints one line per check and exits 1 only when a required check fails. Adding a gate means adding it to `GATES` and to the `Dispatcher.USAGE` text; adding a command that is not a gate, and that runs with the diagnostic log and a usage event as `doctor` does, means adding it to `COMMANDS`. `version` is not in `COMMANDS`: it is a built-in of the `Dispatcher`, answered before the log opens.
 
 The `Dispatcher` answers two things itself, before it opens the diagnostic log or starts a usage event:
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7f7182c1054ebc255e2576293bb664cbd4f316e9c424d7510012a66b4e975274",
+  "pageVersion": "sha256:2f604e99da7b6a0bd10db37fa5c6fe25612f6a628cd72baac9ab1917b4fd6e5a",
   "claims": [
     {
       "id": "claim_a3e286fe379545aba873902ed755e2d1",
@@ -56,11 +56,11 @@
     },
     {
       "id": "claim_b16732f95d544e2ab33ca19883ccc25a",
-      "statement": "The dispatcher looks the first argument up in COMMANDS in src/oo_ratchet/commands.py, which is GATES plus the doctor command; doctor is not a ratchet gate and is the oo_ratchet.doctor.cli main.",
+      "statement": "The dispatcher answers help and version itself and looks any other first argument up in COMMANDS in src/oo_ratchet/commands.py, which is GATES plus the doctor command; doctor is not a ratchet gate and is the oo_ratchet.doctor.cli main, and version is not a COMMANDS entry.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/__main__.py",
-          "version": "repo-file-v1:sha256:7489d7504dfdb6daf0ba2981aa06833649041b4ce8c82e6fa64c1de350d61ddc"
+          "resource": "repo://src/oo_ratchet/__main__.py#L62-L95",
+          "version": "repo-lines-v1:sha256:6a78466d8bf531d3ba81625c02f32becbae017bf57e584fc3310bc2ab1d39ffb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0YmIxZjAzN2FhMmE1ZjNlZmUxYmI4ODBlNmFkMjZlY2I4NTU1OGVjYzE3ZTVjOTU3YzIzYWFhYzhmYTk5OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhYWYwMzM3MTU2MDc3M2YyYjllMzY0Yzk0MjI0NDkyYzQ3YzU1OWJiZTZkOTUxMzI2MGJlNjQ4ZmIwM2U4N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNTIxNzA0N2ZlM2EwMjJjNDk3M2M3Yzc5NTc5ODk5OGJkZmNjYWUwOTkwNDdhYTdkZTEwMmZlMTRlMGFjNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxN2E4NTA3NWFlMGJjNjExMjJkYWUwMDY2YmE1MDc5ZTQzNDRjMDVhMGM2ZGU4NmU1MjU2Y2VkOGQyZmI5YzIifQ"
         },
         {
           "resource": "repo://src/oo_ratchet/commands.py",
@@ -142,7 +142,7 @@
         },
         {
           "resource": "repo://tests/test_dispatcher.py",
-          "version": "repo-file-v1:sha256:b4435029c395611491818ce07b80fe48a200e857233cde853c50d0a772161826"
+          "version": "repo-file-v1:sha256:850b09d65e21f077b19b0d31ad5ec0bdad6a4baf29b8964b3e4a768e2ebfc603"
         }
       ]
     },
@@ -160,13 +160,13 @@
         },
         {
           "resource": "repo://tests/test_dispatcher.py",
-          "version": "repo-file-v1:sha256:b4435029c395611491818ce07b80fe48a200e857233cde853c50d0a772161826"
+          "version": "repo-file-v1:sha256:850b09d65e21f077b19b0d31ad5ec0bdad6a4baf29b8964b3e4a768e2ebfc603"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T19:47:29.257Z"
+    "at": "2026-12-07T20:01:01.217Z"
   }
 }

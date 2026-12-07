@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1f1e1bfa7d663c2b50dc9c082ebdc2a0cb148937377812ee489539662def0ed6",
+  "pageVersion": "sha256:0bdfab4658b6fb40df56c8d5671a616084b0e2c7c442797388499c5e1f8ed408",
   "claims": [
     {
       "id": "claim_f5f97a78d6ce4cfb90a5abf02a397e7c",
@@ -89,7 +89,7 @@
       "statement": "The plugin has eight slash commands (setup, check, status, summary, update, goal, advise, improve), each with a -dev twin in the working tree; install.sh installs the CLI and the plugin, with the README giving a one-line curl of it pinned to a commit SHA; scripts/ holds the release and restore scripts.",
       "evidence": [
         {
-          "resource": "repo://README.md#L194-L194",
+          "resource": "repo://README.md#L192-L192",
           "version": "repo-lines-v1:sha256:7a61dbe61e23563704f21bb42445c8013b36ae4eee7d1b0e0de952ee9ca32601:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E2MWRiZTYxZTIzNTYzNzA0ZjIxYmI0MjQ0NWM4MDEzYjM2YWU0ZWVlN2QxYjBlMGRlOTUyZWU5Y2EzMjYwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E2MWRiZTYxZTIzNTYzNzA0ZjIxYmI0MjQ0NWM4MDEzYjM2YWU0ZWVlN2QxYjBlMGRlOTUyZWU5Y2EzMjYwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTAwMTE4N2M1YjUzMDY4MGJkZmU4ZmM3YjgwMWI4MWViZjEzYjc0ZDIyMzEwNGI0ZTUwMzZiNDdlMTNhMWI1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWM5MzA3NzEwZmM3Y2EwMjU3ZDMwZDk3NzUzODFmMTIzNjAwNzU2ZTJmNjFlMThkNTNkNmUxNWI5NjViYzVlNiJ9"
         },
         {
@@ -161,6 +161,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T19:42:58.955Z"
+    "at": "2026-12-07T20:01:01.217Z"
   }
 }

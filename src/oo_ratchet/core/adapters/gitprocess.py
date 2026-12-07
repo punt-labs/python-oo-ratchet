@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-    from pathlib import Path
 
 
 def _resolved(command: list[str]) -> list[str]:
@@ -25,7 +24,7 @@ def _resolved(command: list[str]) -> list[str]:
 
 def _absolute_or(found: str, name: str) -> str:
     """Return ``found`` when it is an absolute path, else the bare ``name``."""
-    return found if os.path.isabs(found) else name
+    return found if Path(found).is_absolute() else name
 
 
 def run_text(

@@ -49,7 +49,8 @@ def no_sockets(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     yield
 
 
-def test_model_planner_builds_prompt_from_fake_model(no_sockets: None) -> None:
+@pytest.mark.usefixtures("no_sockets")
+def test_model_planner_builds_prompt_from_fake_model() -> None:
     model = ScriptedModel(REPLY)
     files = MemoryFiles({"a/b.py": "BIG_SOURCE_MARKER = 1\n"})
     plan = ModelPlanner(model, files, rings={"a.b": "domain"}).plan(CAUSE, "Split it.")
@@ -120,7 +121,7 @@ def test_same_scripted_reply_gives_the_same_plan_and_prompt() -> None:
     assert runs[0] == runs[1]
 
 
-def test_rings_without_openai_import(tmp_path: Path) -> None:
+def test_rings_without_openai_import() -> None:
     code = (
         "import sys\n"
         "class Block:\n"

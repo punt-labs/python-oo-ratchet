@@ -8,6 +8,8 @@ from pathlib import Path
 
 from oo_ratchet.core.domain.errors import GitError
 
+from .gitprocess import run_bytes
+
 _TIMEOUT = 10
 
 
@@ -21,9 +23,7 @@ def nul_listing(root: Path, args: list[str]) -> list[str]:
     """
     command = ["git", "-c", "core.quotePath=false", *args]
     try:
-        done = subprocess.run(
-            command, capture_output=True, timeout=_TIMEOUT, cwd=root, check=False
-        )
+        done = run_bytes(command, cwd=root, timeout=_TIMEOUT)
     except (OSError, subprocess.TimeoutExpired) as exc:
         msg = f"git {args[0]} did not run: {exc}"
         raise GitError(msg) from exc

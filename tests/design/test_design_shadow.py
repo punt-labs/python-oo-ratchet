@@ -9,12 +9,20 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.__main__ import main
+from tests.programs import program
 from tests.state_files import write_state
 
 
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(
-        ["git", "-c", "user.name=Test", "-c", "user.email=test@example.org", *args],
+        [
+            program("git"),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            *args,
+        ],
         cwd=repo,
         capture_output=True,
         text=True,
@@ -57,7 +65,7 @@ def scan(repo: Path, capsys: pytest.CaptureFixture[str], *args: str) -> str:
 @pytest.mark.parametrize("external", [False, True])
 @pytest.mark.parametrize("dotted", [False, True])
 def test_symlink_package_spelling_matches_layers_in_both_snapshots(
-    repo: Path, capsys: pytest.CaptureFixture[str], external: bool, dotted: bool
+    repo: Path, capsys: pytest.CaptureFixture[str], *, external: bool, dotted: bool
 ) -> None:
     seed(repo, {"model.py": 'open("existing")\n'})
     parent = repo.parent / (repo.name + "-links") if external else repo
@@ -165,9 +173,9 @@ def test_repeated_domain_io_key_is_new_tier0_debt(
 
 @pytest.mark.parametrize("remove", [False, True])
 def test_existing_clump_key_multiplicity_changes(
-    repo: Path, capsys: pytest.CaptureFixture[str], remove: bool
+    repo: Path, capsys: pytest.CaptureFixture[str], *, remove: bool
 ) -> None:
-    def source(extra: bool) -> str:
+    def source(*, extra: bool) -> str:
         fields = {
             "A": "abcdefgh" if extra else "abcd",
             "B": "abcd",
@@ -182,8 +190,8 @@ def test_existing_clump_key_multiplicity_changes(
             for owner, names in fields.items()
         )
 
-    seed(repo, {"model.py": source(remove)})
-    write(repo, {"model.py": source(not remove)})
+    seed(repo, {"model.py": source(extra=remove)})
+    write(repo, {"model.py": source(extra=not remove)})
     payload = json.loads(scan(repo, capsys, "--json"))
     assert payload["verdict"] == ("good-deed: trade" if remove else "would-fail: tier1")
     key = {"rule": "data-clump", "module": "pkg.model", "symbol": "A"}
@@ -257,7 +265,7 @@ def test_trade_is_repo_wide_and_accepts_oo_regressions(
 
 @pytest.mark.parametrize("cap", [False, True])
 def test_new_design_keys_cannot_be_paid_for_by_removals(
-    repo: Path, capsys: pytest.CaptureFixture[str], cap: bool
+    repo: Path, capsys: pytest.CaptureFixture[str], *, cap: bool
 ) -> None:
     seed(repo, {"model.py": "def f(a,b): pass\ndef g(a,b): pass\n"})
     source = "def f(a: V,b: V): pass\ndef g(a: V,b: V): pass\ndef h(a,b): pass\n"

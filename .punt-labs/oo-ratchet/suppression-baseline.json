@@ -1,20 +1,20 @@
 {
-  "total": 15,
+  "total": 3,
   "by_category": {
     "noqa": 0,
     "type_ignore": 0,
     "pylint_disable": 0,
     "pyright_ignore": 0,
     "file_level": 0,
-    "per_file_ignores": 15
+    "per_file_ignores": 3
   },
   "by_file": {
     "tests/*": {
-      "per_file_ignores": 8
+      "per_file_ignores": 2
     },
-    "src/oo_ratchet/**": {
-      "per_file_ignores": 7
+    "src/oo_ratchet/core/adapters/gitprocess.py": {
+      "per_file_ignores": 1
     }
   },
-  "updated_at": "2026-12-06T16:24:59Z"
+  "updated_at": "2026-12-07T01:49:46Z"
 }

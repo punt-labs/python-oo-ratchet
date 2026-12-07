@@ -48,11 +48,11 @@ class ModuleCouplingMetrics:
 
     def compute(self) -> dict[str, float | int | str]:
         """Return every per-module metric as a JSON-serializable dict."""
-        lcom_values = self._lcom_values()
+        lcom_values = _lcom_values(self._tree, self._stateless_values)
         return {
             "file": self._path,
             "efferent_coupling": len(self._resolver.internal_imports(self._tree)),
-            "public_names": self._public_names(),
+            "public_names": _public_names(self._tree),
             "circular_imports": 0,  # filled by the scorer after graph analysis
             "max_lcom": max(lcom_values) if lcom_values else 0.0,
             "avg_lcom": (
@@ -60,147 +60,161 @@ class ModuleCouplingMetrics:
             ),
         }
 
-    # ---- public interface width ----
 
-    def _public_names(self) -> int:
-        explicit = self._all_count()
-        return explicit if explicit is not None else self._heuristic_count()
+# ---- public interface width ----
 
-    def _all_count(self) -> int | None:
-        """Return ``len(__all__)`` if the module declares it, else ``None``."""
-        for node in ast.iter_child_nodes(self._tree):
-            if not isinstance(node, ast.Assign):
-                continue
-            for target in node.targets:
-                if (
-                    isinstance(target, ast.Name)
-                    and target.id == "__all__"
-                    and isinstance(node.value, (ast.List, ast.Tuple))
-                ):
-                    return len(node.value.elts)
-        return None
 
-    def _heuristic_count(self) -> int:
+def _public_names(tree: ast.Module) -> int:
+    """Return the module's public name count: ``__all__`` when declared."""
+    explicit = _all_count(tree)
+    return explicit if explicit is not None else _heuristic_count(tree)
+
+
+def _all_count(tree: ast.Module) -> int | None:
+    """Return ``len(__all__)`` if the module declares it, else ``None``."""
+    for node in ast.iter_child_nodes(tree):
+        if not isinstance(node, ast.Assign):
+            continue
+        for target in node.targets:
+            if (
+                isinstance(target, ast.Name)
+                and target.id == "__all__"
+                and isinstance(node.value, (ast.List, ast.Tuple))
+            ):
+                return len(node.value.elts)
+    return None
+
+
+def _heuristic_count(tree: ast.Module) -> int:
+    """Return the count of top-level names that do not start with ``_``."""
+    return sum(_node_public_names(node) for node in ast.iter_child_nodes(tree))
+
+
+def _node_public_names(node: ast.AST) -> int:
+    """Return how many public names one top-level statement binds."""
+    if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+        return 0 if node.name.startswith("_") else 1
+    if isinstance(node, ast.Assign):
         return sum(
-            self._node_public_names(node) for node in ast.iter_child_nodes(self._tree)
+            1
+            for t in node.targets
+            if isinstance(t, ast.Name) and not t.id.startswith("_")
         )
+    return 0
 
-    @staticmethod
-    def _node_public_names(node: ast.AST) -> int:
-        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            return 0 if node.name.startswith("_") else 1
-        if isinstance(node, ast.Assign):
-            return sum(
-                1
-                for t in node.targets
-                if isinstance(t, ast.Name) and not t.id.startswith("_")
-            )
-        return 0
 
-    # ---- LCOM cohesion ----
+# ---- LCOM cohesion ----
 
-    def _lcom_values(self) -> list[float]:
-        values: list[float] = []
-        for node in ast.iter_child_nodes(self._tree):
-            if not isinstance(node, ast.ClassDef) or self._is_exempt(node):
-                continue
-            lcom = self._class_lcom(node)
-            if lcom is not None:
-                values.append(lcom)
-        return values
 
-    def _class_lcom(self, cls_node: ast.ClassDef) -> float | None:
-        """Return the class's LCOM, or ``None`` when it has < 2 instance methods."""
-        methods = self._instance_method_attrs(cls_node)
-        if len(methods) <= 1:
-            return None
-        return self._lcom_from(methods)
+def _lcom_values(tree: ast.Module, stateless_values: str) -> list[float]:
+    """Return the LCOM of every top-level class LCOM can measure."""
+    values: list[float] = []
+    for node in ast.iter_child_nodes(tree):
+        if not isinstance(node, ast.ClassDef) or _is_exempt(node, stateless_values):
+            continue
+        lcom = _class_lcom(node)
+        if lcom is not None:
+            values.append(lcom)
+    return values
 
-    def _instance_method_attrs(self, cls_node: ast.ClassDef) -> list[set[str]]:
-        methods: list[set[str]] = []
-        for item in ast.iter_child_nodes(cls_node):
-            if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            if is_static_or_class(item):
-                continue
-            methods.append(self._method_self_attrs(item))
-        return methods
 
-    @staticmethod
-    def _method_self_attrs(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
-        # LCOM measures DATA cohesion -- fields shared between methods. Count
-        # every ``self.<name>`` field read/write, public or private (an
-        # underscore-only filter under-reads frozen dataclass value objects
-        # whose fields are public by contract, PY-CC-6), but exclude
-        # ``self.helper()`` call targets: sharing a helper method is method
-        # dispatch, not shared state.
-        call_targets = {
-            node.func
-            for node in ast.walk(method)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-        }
-        return {
-            node.attr
-            for node in ast.walk(method)
-            if isinstance(node, ast.Attribute)
-            and isinstance(node.value, ast.Name)
-            and node.value.id == "self"
-            and node not in call_targets
-        }
+def _class_lcom(cls_node: ast.ClassDef) -> float | None:
+    """Return the class's LCOM, or ``None`` when it has < 2 instance methods."""
+    methods = _instance_method_attrs(cls_node)
+    if len(methods) <= 1:
+        return None
+    return _lcom_from(methods)
 
-    @staticmethod
-    def _lcom_from(methods: list[set[str]]) -> float:
-        total = 0
-        disjoint = 0
-        for m1, m2 in combinations(methods, 2):
-            total += 1
-            if not m1 & m2:
-                disjoint += 1
-        return round(disjoint / total, 3) if total else 0.0
 
-    def _is_exempt(self, node: ast.ClassDef) -> bool:
-        """Return True for data shapes and stateless values, which LCOM cannot see.
+def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
+    """Return the ``self`` fields each instance method of the class uses."""
+    methods: list[set[str]] = []
+    for item in ast.iter_child_nodes(cls_node):
+        if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if is_static_or_class(item):
+            continue
+        methods.append(_method_self_attrs(item))
+    return methods
 
-        The default exempts value shapes that store no instance state;
-        ``stateless_values == "any"`` also exempts every class that stores no
-        private ``self._*`` state, so it is a superset of the default.
-        """
-        if self._is_type_definition(node):
+
+def _method_self_attrs(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """Return the ``self`` fields ``method`` reads or writes."""
+    # LCOM measures DATA cohesion -- fields shared between methods. Count
+    # every ``self.<name>`` field read/write, public or private (an
+    # underscore-only filter under-reads frozen dataclass value objects
+    # whose fields are public by contract, PY-CC-6), but exclude
+    # ``self.helper()`` call targets: sharing a helper method is method
+    # dispatch, not shared state.
+    call_targets = {
+        node.func
+        for node in ast.walk(method)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+    }
+    return {
+        node.attr
+        for node in ast.walk(method)
+        if isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "self"
+        and node not in call_targets
+    }
+
+
+def _lcom_from(methods: list[set[str]]) -> float:
+    """Return the share of method pairs that use no field in common."""
+    total = 0
+    disjoint = 0
+    for m1, m2 in combinations(methods, 2):
+        total += 1
+        if not m1 & m2:
+            disjoint += 1
+    return round(disjoint / total, 3) if total else 0.0
+
+
+def _is_exempt(node: ast.ClassDef, stateless_values: str) -> bool:
+    """Return True for data shapes and stateless values, which LCOM cannot see.
+
+    The default exempts value shapes that store no instance state;
+    ``stateless_values == "any"`` also exempts every class that stores no
+    private ``self._*`` state, so it is a superset of the default.
+    """
+    if _is_type_definition(node):
+        return True
+    if _declares_value_shape(node) and ClassState(node).stores_nothing():
+        return True
+    return stateless_values == "any" and ClassState(node).stores_none()
+
+
+def _declares_value_shape(node: ast.ClassDef) -> bool:
+    """Return True for a ``@dataclass`` or an empty-``__slots__`` marker class."""
+    return any(map(_is_dataclass, node.decorator_list)) or any(
+        map(_is_empty_slots, node.body)
+    )
+
+
+def _is_dataclass(deco: ast.expr) -> bool:
+    """Return whether the decorator ``deco`` is ``dataclass``, called or not."""
+    target = deco.func if isinstance(deco, ast.Call) else deco
+    if isinstance(target, ast.Name):
+        return target.id == "dataclass"
+    return isinstance(target, ast.Attribute) and target.attr == "dataclass"
+
+
+def _is_empty_slots(item: ast.stmt) -> bool:
+    """Return whether ``item`` declares ``__slots__ = ()``."""
+    return (
+        isinstance(item, ast.Assign)
+        and any(isinstance(t, ast.Name) and t.id == "__slots__" for t in item.targets)
+        and isinstance(item.value, ast.Tuple)
+        and not item.value.elts
+    )
+
+
+def _is_type_definition(node: ast.ClassDef) -> bool:
+    """Return True for Protocol/TypedDict/BaseModel classes (excluded from LCOM)."""
+    for base in node.bases:
+        target = base.value if isinstance(base, ast.Subscript) else base
+        if isinstance(target, ast.Name) and target.id in _TYPE_BASES:
             return True
-        if self._declares_value_shape(node) and ClassState(node).stores_nothing():
-            return True
-        return self._stateless_values == "any" and ClassState(node).stores_none()
-
-    @classmethod
-    def _declares_value_shape(cls, node: ast.ClassDef) -> bool:
-        """Return True for a ``@dataclass`` or an empty-``__slots__`` marker class."""
-        return any(map(cls._is_dataclass, node.decorator_list)) or any(
-            map(cls._is_empty_slots, node.body)
-        )
-
-    @staticmethod
-    def _is_dataclass(deco: ast.expr) -> bool:
-        target = deco.func if isinstance(deco, ast.Call) else deco
-        if isinstance(target, ast.Name):
-            return target.id == "dataclass"
-        return isinstance(target, ast.Attribute) and target.attr == "dataclass"
-
-    @staticmethod
-    def _is_empty_slots(item: ast.stmt) -> bool:
-        return (
-            isinstance(item, ast.Assign)
-            and any(
-                isinstance(t, ast.Name) and t.id == "__slots__" for t in item.targets
-            )
-            and isinstance(item.value, ast.Tuple)
-            and not item.value.elts
-        )
-
-    @staticmethod
-    def _is_type_definition(node: ast.ClassDef) -> bool:
-        """Return True for Protocol/TypedDict/BaseModel classes (excluded from LCOM)."""
-        for base in node.bases:
-            target = base.value if isinstance(base, ast.Subscript) else base
-            if isinstance(target, ast.Name) and target.id in _TYPE_BASES:
-                return True
-        return False
+    return False

@@ -38,25 +38,37 @@ class ExportChain:
 
     def follow(self, start: Origin) -> list[str]:
         """Return the modules reached by following the ``start`` name onward."""
-        reached: list[str] = []
-        seen: set[Origin] = set()
-        frontier = [start]
-        while frontier:
-            fresh = (
-                origin
-                for here, name in frontier
-                for origin in self._origins(here, name)
-                if origin not in seen
-            )
-            frontier = list(dict.fromkeys(fresh))
-            seen.update(frontier)
-            reached.extend(module for module, _ in frontier)
-        return reached
+        modules, rows, trees = self._modules, self._rows, self._trees
 
-    def _origins(self, target: str, symbol: str) -> frozenset[Origin]:
-        """Return where ``symbol`` of ``target`` is bound, in other modules."""
-        module = self._modules.get(target)
-        if module is None or not module.is_package:
-            return frozenset()
-        reexports = Reexports(module.tree, self._rows(module), self._trees)
-        return frozenset(o for o in reexports.get(symbol) if o[0] != target)
+        def origins(origin: Origin) -> frozenset[Origin]:
+            """Return where ``origin``'s symbol is bound, in other modules."""
+            target, symbol = origin
+            module = modules.get(target)
+            if module is None or not module.is_package:
+                return frozenset()
+            reexports = Reexports(module.tree, rows(module), trees)
+            return frozenset(o for o in reexports.get(symbol) if o[0] != target)
+
+        return _reach(start, origins)
+
+
+def _reach(start: Origin, origins: Callable[[Origin], frozenset[Origin]]) -> list[str]:
+    """Return the modules reached from ``start``, one hop of ``origins`` at a time.
+
+    Each round follows every new origin once, in order; an origin already seen
+    is not followed again, so a cycle ends.
+    """
+    reached: list[str] = []
+    seen: set[Origin] = set()
+    frontier = [start]
+    while frontier:
+        fresh = (
+            origin
+            for here in frontier
+            for origin in origins(here)
+            if origin not in seen
+        )
+        frontier = list(dict.fromkeys(fresh))
+        seen.update(frontier)
+        reached.extend(module for module, _ in frontier)
+    return reached

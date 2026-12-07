@@ -6,7 +6,7 @@ tags: [oo, ratchet, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
@@ -22,7 +22,7 @@ sources:
     resource: repo://src/oo_ratchet/oo/cli.py
   - id: openwiki-source-a0331bf8ace673748c4cfaed
     resource: repo://src/oo_ratchet/oo/thresholds.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
 ---
 
 # The oo gate
@@ -63,7 +63,7 @@ A `Metric` ranks a value by badness, where lower is better: the value itself for
 
 ## What `--check` decides
 
-`--check` compares touched-file scores with the baseline committed at the merge base, never with an intermediate commit on the branch, follows renames, and rejects regressions. It normally requires at least one improvement across existing touched files. If all touched files are new, meeting their targets suffices. If every touched file already in the base meets all eight targets and nothing regressed, the improvement requirement is met and the gate prints `PASS: all touched files at target, no regressions`. One touched file off target on any metric restores the requirement. The in-tree baseline must equal the current scores for touched files, otherwise the check fails with `baseline out of date -- run make update-oo`.
+`--check` compares touched-file scores with the baseline committed at the merge base, never with an intermediate commit on the branch, follows renames, and rejects regressions. It normally requires at least one improvement across existing touched files. If all touched files are new, meeting their targets suffices. If every touched file already in the base meets all eight targets and nothing regressed, the improvement requirement is met and the gate prints `PASS: all touched files at target, no regressions`. One touched file off target on any metric restores the requirement. The in-tree baseline must equal the current scores for touched files, otherwise the check fails with `baseline out of date -- run make update-oo`. A baseline row keyed outside the repository (an absolute or `../` key) also fails the check, naming the rows; `--update --base-ref REF` or `--rebaseline` drops them.
 
 `--allow-no-improvement` waives only the improvement requirement. It does not waive regressions, parse failures or baseline integrity. CI passes it for `release/*` and `post-release/*` branches and for pushes to `main`.
 

@@ -29,6 +29,7 @@ from oo_ratchet.core.adapters.layertablefile import LayerTableFile
 from oo_ratchet.core.domain.errors import BoundaryError
 from oo_ratchet.telemetry_settings import TelemetrySettings
 from tests.conftest import GitSandbox
+from tests.programs import program
 
 pytestmark = pytest.mark.slow
 
@@ -79,7 +80,7 @@ def separate(tmp_path: Path) -> Path:
     inner = tmp_path / "inner"
     subprocess.run(
         [
-            "git",
+            program("git"),
             "init",
             "-q",
             "--separate-git-dir",

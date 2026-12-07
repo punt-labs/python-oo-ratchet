@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from oo_ratchet.__main__ import main as dispatch
+from oo_ratchet.oo.scoring import Scoring
 from oo_ratchet.oo.tree import Scorer
+from tests.programs import program
 
 if TYPE_CHECKING:
     import pytest
@@ -91,7 +93,7 @@ class TestCharacterization:
         # from its repository root, so make tmp_path that root. Otherwise, with
         # TMPDIR inside a checkout, the scratch root is the repository (see
         # ``separate_project``) and the file reads ``<test dir>/pkg/broken.py``.
-        subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+        subprocess.run([program("git"), "init", "-q"], cwd=tmp_path, check=True)
         monkeypatch.chdir(tmp_path)
         code = dispatch(["oo", "pkg"])
         out = capsys.readouterr().out
@@ -119,8 +121,6 @@ class TestScoringIsDomain:
         assert not any("source_set" in n or n.endswith("tree") for n in names), names
 
     def test_scoring_takes_result_dicts(self) -> None:
-        from oo_ratchet.oo.scoring import Scoring
-
         scoring = Scoring(
             [{"file": "a.py", "avg_params": 2.0}, {"file": "b.py", "error": "x"}]
         )

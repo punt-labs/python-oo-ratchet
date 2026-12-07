@@ -22,6 +22,7 @@ from oo_ratchet.coupling.cli import main as coupling_main
 from oo_ratchet.oo.cli import main as oo_main
 from oo_ratchet.suppression.cli import main as suppression_main
 from tests.oo.test_oo_ratchet import BROKEN, GOOD, WORSE, GitFixture
+from tests.programs import program
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -170,11 +171,11 @@ class TestAuditCarriesReasonAndDeltas:
 class TestUnparseableRowKept:
     """A reset never drops the row of a recorded file that fails to parse."""
 
+    @pytest.mark.usefixtures("capsys")
     @pytest.mark.parametrize("main", [oo_main, coupling_main])
     def test_refused_and_row_kept(
         self,
         fx: GitFixture,
-        capsys: pytest.CaptureFixture[str],
         main: Callable[[list[str]], int],
     ) -> None:
         _seat(fx, main)
@@ -212,11 +213,11 @@ needs_permissions = pytest.mark.skipif(
 class TestUnreadableDirectoryIsNotDeleted:
     """A directory the scan cannot read fails the gate; no row is dropped."""
 
+    @pytest.mark.usefixtures("capsys")
     @pytest.mark.parametrize("main", [oo_main, coupling_main])
     def test_rebaseline_fails_as_unreadable(
         self,
         fx: GitFixture,
-        capsys: pytest.CaptureFixture[str],
         main: Callable[[list[str]], int],
     ) -> None:
         _seat(fx, main)
@@ -231,9 +232,8 @@ class TestUnreadableDirectoryIsNotDeleted:
             locked.chmod(0o755)
         assert (fx.root / state).read_text() == before
 
-    def test_reconcile_fails_as_unreadable(
-        self, fx: GitFixture, capsys: pytest.CaptureFixture[str]
-    ) -> None:
+    @pytest.mark.usefixtures("capsys")
+    def test_reconcile_fails_as_unreadable(self, fx: GitFixture) -> None:
         fx.set_origin_main(_seat(fx, oo_main))
         before = (fx.root / OO_STATE).read_text()
         locked = fx.root / "pkg/sub"
@@ -250,7 +250,9 @@ class TestCaseOnlyRename:
     """A file renamed only in case is gone under its old name."""
 
     def _rename(self, fx: GitFixture) -> None:
-        subprocess.run(["git", "mv", "pkg/a.py", "pkg/A.py"], cwd=fx.root, check=True)
+        subprocess.run(
+            [program("git"), "mv", "pkg/a.py", "pkg/A.py"], cwd=fx.root, check=True
+        )
 
     def test_rebaseline(self, fx: GitFixture) -> None:
         _seat(fx, oo_main)
@@ -283,7 +285,8 @@ class TestFirstBaselineNeedsNoReason:
         audit = ".punt-labs/oo-ratchet/suppression-audit.jsonl"
         assert _audit(fx, audit)[-1].get("reason") is None
 
-    def test_suppressions_later_needs_one(self, fx: GitFixture) -> None:
+    @pytest.mark.usefixtures("fx")
+    def test_suppressions_later_needs_one(self) -> None:
         assert suppression_main(["pkg", "--rebaseline"]) == 0
         assert _usage_error(suppression_main, ["pkg", "--rebaseline"]) == 2
 

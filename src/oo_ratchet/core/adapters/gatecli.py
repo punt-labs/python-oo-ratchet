@@ -82,7 +82,7 @@ class GateCli:
             lines += [self.HEADER, "-" * 108, *map(self._row, rows)]
             if not rows:
                 lines.append("  (all metrics unchanged)")
-        lines += [self._failure(f) for f in verdict.failures]
+        lines += [self._fail_line(f, self._fix) for f in verdict.failures]
         lines += [f"  written: {path}" for path in verdict.written]
         if verdict.passed:
             lines.append(f"PASS: {verdict.note}" if verdict.note else "PASS")
@@ -130,11 +130,12 @@ class GateCli:
             return Verdict.refused(Failure("ci-write"))
         return None
 
-    def _failure(self, failure: Failure) -> str:
-        what = self.MESSAGES.get(failure.kind, failure.kind)
+    @classmethod
+    def _fail_line(cls, failure: Failure, fix: str) -> str:
+        what = cls.MESSAGES.get(failure.kind, failure.kind)
         text = f"FAIL: {what}"
         if failure.kind in ("missing-row", "stale-row"):
-            text += f" -- run {self._fix}"
+            text += f" -- run {fix}"
         if failure.subjects:
             text += ": " + ", ".join(failure.subjects)
         return text

@@ -101,20 +101,21 @@ class TestUnmet:
 class TestEveryLayersProblemIsAGap:
     """``goal show`` may not say met while ``layers --check`` has problems."""
 
-    def _write(self, goal: GoalRunner, repo: LayersRepo, allow: int) -> None:
+    def _write(self, repo: LayersRepo, allow: int) -> None:
         repo.edit("kernel", CLIMBING)
         repo.write("pyproject.toml", PYPROJECT + GHOST + _target(allow))
 
     def test_climbing_import_and_empty_layer_are_two_gaps(
         self, goal: GoalRunner, repo: LayersRepo
     ) -> None:
-        self._write(goal, repo, 0)
+        self._write(repo, 0)
         code, out, _ = goal.show()
         assert code == 1
         assert "2 gaps remain" in out
 
+    @pytest.mark.usefixtures("goal")
     def test_each_climbing_import_is_its_own_gap_with_its_own_key(
-        self, goal: GoalRunner, repo: LayersRepo
+        self, repo: LayersRepo
     ) -> None:
         repo.edit("kernel", CLIMBING + "from ...other import thing\n")
         repo.write("pyproject.toml", PYPROJECT + _target(0))
@@ -128,7 +129,7 @@ class TestEveryLayersProblemIsAGap:
     def test_gap_count_equals_the_layers_problem_count(
         self, goal: GoalRunner, repo: LayersRepo
     ) -> None:
-        self._write(goal, repo, 2)
+        self._write(repo, 2)
         repo.edit("extra_a", "")
         repo.edit("extra_b", "")
         scan = LayerScan(SourceSelection(repo.root / "src" / "app"))

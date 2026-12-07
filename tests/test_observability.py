@@ -18,7 +18,7 @@ import stat
 import subprocess
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, final
+from typing import TYPE_CHECKING, Any, ClassVar, final
 
 import pytest
 from opentelemetry.sdk.metrics.export import (
@@ -222,19 +222,28 @@ def test_schema_validation_rejects_unknown_and_free_text(
 class _CapturingMetricExporter(MetricExporter):
     """Accept metric batches without network or disk IO."""
 
+    exported: ClassVar[list[MetricsData]] = []
+    timeouts: ClassVar[list[float]] = []
+    extras: ClassVar[list[dict[str, object]]] = []
+
     def export(
         self,
         metrics_data: MetricsData,
         timeout_millis: float = 10_000,
         **kwargs: object,
     ) -> MetricExportResult:
+        self.exported.append(metrics_data)
+        self.timeouts.append(timeout_millis)
+        self.extras.append(kwargs)
         return MetricExportResult.SUCCESS
 
     def force_flush(self, timeout_millis: float = 10_000) -> bool:
+        self.timeouts.append(timeout_millis)
         return True
 
     def shutdown(self, timeout_millis: float = 30_000, **kwargs: object) -> None:
-        return None
+        self.timeouts.append(timeout_millis)
+        self.extras.append(kwargs)
 
 
 @final
@@ -242,7 +251,7 @@ class _FailingSpanExporter(SpanExporter):
     """An exporter whose every write fails, like a full disk or dead collector."""
 
     def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
-        raise OSError("disk full")
+        raise OSError(f"disk full: {len(spans)} spans dropped")
 
 
 def _otlp(span_exporter: SpanExporter) -> TelemetryConfig:
@@ -271,7 +280,8 @@ def test_exporter_swap_needs_no_reinstrumentation(private_home: Path) -> None:
     assert not _db(private_home).exists()
 
 
-def test_exporter_failure_never_changes_the_result(private_home: Path) -> None:
+@pytest.mark.usefixtures("private_home")
+def test_exporter_failure_never_changes_the_result() -> None:
     usage = Usage(["oo"])
     usage.start(_otlp(_FailingSpanExporter()))
 
@@ -279,7 +289,8 @@ def test_exporter_failure_never_changes_the_result(private_home: Path) -> None:
     usage.stop()
 
 
-def test_run_records_error_and_reraises(private_home: Path) -> None:
+@pytest.mark.usefixtures("private_home")
+def test_run_records_error_and_reraises() -> None:
     captured = InMemorySpanExporter()
     usage = Usage(["oo"])
     usage.start(_otlp(captured))
@@ -321,7 +332,8 @@ def test_unstarted_usage_opens_no_store(private_home: Path) -> None:
     assert not (private_home / ".punt-labs").exists()
 
 
-def test_log_records_are_redacted_and_single_line(private_home: Path) -> None:
+@pytest.mark.usefixtures("private_home")
+def test_log_records_are_redacted_and_single_line() -> None:
     path = DiagnosticLog().configure()
 
     logging.getLogger("oo_ratchet.test").warning(

@@ -6,7 +6,7 @@ tags: [testing, fixtures, ratchet]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
@@ -30,12 +30,16 @@ sources:
     resource: repo://tests/layers/__init__.py
   - id: openwiki-source-e7aab793bc197abd47fe742d
     resource: repo://tests/oo/__init__.py
+  - id: openwiki-source-f487ec0ef5e823a2a467388d
+    resource: repo://tests/oo/test_oo_ratchet.py
   - id: openwiki-source-305249d74f156062a5ddca47
     resource: repo://tests/plugin/__init__.py
   - id: openwiki-source-73fa7a20bfec3bb21e342f5f
     resource: repo://tests/plugin/test_layout.py
   - id: openwiki-source-63b63c29173c2765134ff9ca
     resource: repo://tests/plugin/test_release_state.py
+  - id: openwiki-source-fd022b9d6a1532f37bfaf82c
+    resource: repo://tests/programs.py
   - id: openwiki-source-5a7d7c47e0a0dc488bb0c3f9
     resource: repo://tests/scripts/__init__.py
   - id: openwiki-source-9b175e8f59223bc83fb2c2fc
@@ -52,7 +56,7 @@ sources:
     resource: repo://tests/test_readme_guide.py
   - id: openwiki-source-a10574d46567571139916b8b
     resource: repo://tests/test_state_dir.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
 ---
 
 # Testing and self-ratcheting
@@ -63,7 +67,7 @@ Related pages: [State files, CI and release](state-files-and-release.md).
 
 ## Running tests
 
-Use the `make` targets. `make test` runs the whole suite as `uv run pytest -m ""`, which includes the `slow` tier. `make lint` runs `ruff check` and `ruff format --check` over `src tests evals`, and `make format` rewrites those files with `ruff format`. `make type` runs strict `mypy` on `src` and `tests` and `pyright` on `tests` and `evals`, and first runs `mypy` once for each `evals/design/*/bad` and `evals/design/*/good` variant because every variant uses the package name `loans`.
+Use the `make` targets. `make test` runs the whole suite as `uv run pytest -m ""`, which includes the `slow` tier. `make lint` runs `ruff check` and `ruff format --check` over `src tests evals`, plus `make check-docstrings` (pydoclint on Google-style docstrings) and `make check-comments` (no tracker reference in a comment or docstring), and `make format` rewrites those files with `ruff format`. `make type` runs strict `mypy` on `src` and `tests` and strict `pyright` on `src`, `tests` and `evals`, and first runs `mypy` once for each `evals/design/*/bad` and `evals/design/*/good` variant because every variant uses the package name `loans`.
 
 Pytest configuration is in `pyproject.toml`: `addopts = "-ra -q"`, test paths `tests` and `docs/architecture/tools`, and two markers. `slow` marks tests that drive real throwaway git repositories (run only those with `-m slow`), and `integration` marks opt-in tests that call a live service and need `OO_RATCHET_LIVE=1`. Every test file under `tests/` is collected by pytest.
 
@@ -74,6 +78,10 @@ Tests sit in directories that mirror what they test. `tests/oo/`, `tests/couplin
 ## Real git, not mocks
 
 The merge-base gates read the baseline committed at the base commit, so they can only be tested faithfully against a real commit graph. `GitSandbox` in `tests/conftest.py` is a throwaway git repository created in `tmp_path`. It configures a test identity and no commit signing, writes files, commits everything and returns the hash, adds a real submodule, and can run arbitrary git commands, for example to seed a `refs/remotes/origin/main` pointer without a real remote. The `git_sandbox` fixture creates one, and the `repo` fixture wraps it in `LayersRepo` (`tests/layers_repo.py`), a repository whose `app.kernel` imports `app.service`, a layer violation. Modules that drive these repositories set the `slow` marker with a module-level `pytestmark`.
+
+Every external program a test starts (`git`, `make`, `uv`, `sh`, `bash`, `shellcheck`) is started by its full path from `program(name, env)` in `tests/programs.py`. It searches the `PATH` a subprocess would search, the given environment's when the call passes one and this process's otherwise, and raises `FileNotFoundError` when the program is missing, as `subprocess` does. That is why the tests need no `S607` lint ignore.
+
+The OO gate's `GitFixture` in `tests/oo/test_oo_ratchet.py` turns off `maintenance.auto` and `gc.auto` in its repositories: git 2.47 and later run auto-maintenance detached after a commit, and its lock file appearing and vanishing made copying the sandbox with `shutil.copytree` fail intermittently.
 
 A session fixture, `separate_project`, makes the scratch root its own repository when `TMPDIR` lies inside a checkout, so that checkout's `pyproject.toml` is not read as a test package's policy.
 
@@ -104,7 +112,7 @@ An autouse fixture, `private_home`, points `HOME` at a scratch directory made ou
 
 ## Plugin, script and doctor tests
 
-`tests/plugin/test_layout.py` pins each of the eight commands' `allowed-tools` exactly, that only `setup` and `update` may carry `--update`, that no prefix could carry `--relax` or `--rebaseline`, that every `oo-ratchet` command a body names is real with flags its verb has, that each `-dev` twin is its command with follow-ups renamed into the `/oo-ratchet-dev:NAME-dev` namespace plus the rule that runs `oo-ratchet doctor` and reads its `install` line (the twin tests are skipped on the tagged release commit, which has no twins, and the other layout tests accept either state), that `setup` never gives an unclassified module a ring, that `check` waives the must-improve rule only on release branches, that `improve` takes a `SRC` argument, that the improve loop's guide asks the advisor before the ranking, and that the release sections of `CLAUDE.md` and `docs/WORKFLOW.md` name every version file (`pyproject.toml`, `src/oo_ratchet/__init__.py`, `install.sh`, `uv.lock`), say a release runs "through `punt release`" and say "never by hand". `tests/plugin/test_release_state.py` runs the release swap on a copy of the tracked files and then the layout tests on the result, so a test that reads a `-dev` file fails before a release does. `tests/scripts/test_release_plugin.py` builds a throwaway dev-state git repository from the real production commands (so it also passes on the swapped release commit) and runs the release and restore scripts in it. `tests/scripts/test_install.py` runs `install.sh` in a scratch home against stub `uv`, `claude`, `ssh`, `python3` and `oo-ratchet` commands. `tests/doctor/` tests the checks, the report and the command's exit codes, and `tests/core/test_statefiles.py` tests `StateMigration.legacy_files()`.
+`tests/plugin/test_layout.py` pins each of the eight commands' `allowed-tools` exactly, that only `setup`, `update` and `improve` may carry `--update`, that no prefix could carry `--relax` or `--rebaseline`, that every `oo-ratchet` command a body names is real with flags its verb has, that each `-dev` twin is its command with follow-ups renamed into the `/oo-ratchet-dev:NAME-dev` namespace plus the rule that runs `oo-ratchet doctor` and reads its `install` line (the twin tests are skipped on the tagged release commit, which has no twins, and the other layout tests accept either state), that `setup` never gives an unclassified module a ring, that `check` waives the must-improve rule only on release branches, that `improve` takes a `SRC` argument, that the improve loop's guide asks the advisor before the ranking, and that the release sections of `CLAUDE.md` and `docs/WORKFLOW.md` name every version file (`pyproject.toml`, `src/oo_ratchet/__init__.py`, `install.sh`, `uv.lock`), say a release runs "through `punt release`" and say "never by hand". `tests/plugin/test_release_state.py` runs the release swap on a copy of the tracked files and then the layout tests on the result, so a test that reads a `-dev` file fails before a release does. `tests/scripts/test_release_plugin.py` builds a throwaway dev-state git repository from the real production commands (so it also passes on the swapped release commit) and runs the release and restore scripts in it. `tests/scripts/test_install.py` runs `install.sh` in a scratch home against stub `uv`, `claude`, `ssh`, `python3` and `oo-ratchet` commands. `tests/doctor/` tests the checks, the report and the command's exit codes, and `tests/core/test_statefiles.py` tests `StateMigration.legacy_files()`.
 
 ## The package ratchets itself
 

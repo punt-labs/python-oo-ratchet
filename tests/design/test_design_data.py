@@ -115,7 +115,7 @@ def test_data_class_shapes(tmp_path: Path, declaration: str) -> None:
 )
 @pytest.mark.parametrize("behavior", [False, True])
 def test_envied_data_property_accessors(
-    tmp_path: Path, accessors: str, behavior: bool
+    tmp_path: Path, accessors: str, *, behavior: bool
 ) -> None:
     declaration = (
         MODEL + " @property\n def total(self): return self.a + self.b\n" + accessors
@@ -305,7 +305,7 @@ def test_clump_does_not_union_separate_signatures_in_class_family(
 
 @pytest.mark.parametrize("complement", [False, True], ids=["one-extra", "all-but-one"])
 def test_clump_adversarial_thirty_owners_under_one_second(
-    tmp_path: Path, complement: bool
+    tmp_path: Path, *, complement: bool
 ) -> None:
     root = tmp_path / "pkg"
     root.mkdir()
@@ -593,7 +593,7 @@ def test_repeated_module_bindings_block_module_alias(tmp_path: Path) -> None:
 )
 @pytest.mark.parametrize("later", [False, True])
 def test_locally_bound_constructor_name_has_no_receiver_type(
-    tmp_path: Path, binding: str, later: bool
+    tmp_path: Path, binding: str, *, later: bool
 ) -> None:
     statements = ["x = Item()", binding] if later else [binding, "x = Item()"]
     body = "\n".join(" " + line for s in statements for line in s.splitlines())

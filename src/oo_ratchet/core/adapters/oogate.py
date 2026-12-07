@@ -13,7 +13,6 @@ from oo_ratchet.core.application.operation import Ports
 from oo_ratchet.core.application.reconcile import Reconcile
 from oo_ratchet.core.application.update import Update
 from oo_ratchet.core.application.waive import Rebaseline, Relax
-from oo_ratchet.source_set import Source
 
 from .gatecli import GateCli
 from .oocli import OoCli
@@ -23,6 +22,7 @@ from .ootree import OoTree
 if TYPE_CHECKING:
     from oo_ratchet.core.application.policy import GatePolicy
     from oo_ratchet.oo.tree import Scorer
+    from oo_ratchet.source_set import Source
 
     from .gitrepo import GitRepo
     from .oorequest import Requested

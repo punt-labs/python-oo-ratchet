@@ -48,7 +48,7 @@ class TestMetricClassifies:
         ],
     )
     def test_status(
-        self, current: float, base: float | None, waived: bool, status: str
+        self, current: float, base: float | None, *, waived: bool, status: str
     ) -> None:
         metric = Metric("max_complexity", "<=", 10)
         assert metric.classify(Metric.Reading(current, base), waived=waived) == status

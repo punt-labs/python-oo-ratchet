@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
 from oo_ratchet.core.domain.errors import IncompleteScanError
+from tests.programs import program
 
 if TYPE_CHECKING:
     import pytest
@@ -88,7 +89,7 @@ class Play:
     def git(self, *args: str) -> str:
         """Run a git command in the repository."""
         out = subprocess.run(
-            ["git", *args],
+            [program("git"), *args],
             cwd=self._root,
             check=True,
             capture_output=True,

@@ -6,7 +6,7 @@ tags: [layers, architecture, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
   - id: openwiki-source-b2fb5b7292706f1f79a76a0f
     resource: repo://docs/LAYERS.md

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Iterator
 from typing import Any
 
@@ -82,8 +83,9 @@ def real(env: dict[str, str]) -> OpenAiText:
     return OpenAiText(OpenAiSettings("gpt-x"), env={"OPENAI_API_KEY": KEY, **env})
 
 
+@pytest.mark.usefixtures("sdk_loggers")
 def test_sdk_loggers_never_record_the_prompt_or_key(
-    wire: Wire, sdk_loggers: None, caplog: pytest.LogCaptureFixture
+    wire: Wire, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
     logging.getLogger().setLevel(logging.DEBUG)
@@ -119,13 +121,12 @@ def test_environment_cannot_steer_headers_proxy_or_host(
     assert all("proxy" not in args for args in wire.transport_args)
 
 
+@pytest.mark.usefixtures("wire")
 def test_environment_is_restored_after_construction(
-    wire: Wire, monkeypatch: pytest.MonkeyPatch
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("OPENAI_ORG_ID", "org-x")
     real({})
-    import os
-
     assert os.environ["OPENAI_ORG_ID"] == "org-x"
 
 
@@ -198,7 +199,7 @@ def test_failing_output_text_is_a_bad_reply(error: type[Exception]) -> None:
     text = OpenAiText(
         OpenAiSettings("gpt-x"),
         env={"OPENAI_API_KEY": KEY},
-        client_factory=lambda key, url, timeout: BadClient(error),
+        client_factory=lambda _key, _url, _timeout: BadClient(error),
     )
     with pytest.raises(ModelError) as caught:
         text.complete(PROMPT)
@@ -278,7 +279,7 @@ def test_transport_error_openai_does_not_wrap_is_a_model_error(
 ) -> None:
     """openai 3 wraps only httpx2.RequestError; every other transport error maps too."""
 
-    def fail(request: httpx2.Request) -> httpx2.Response:
+    def fail(_request: httpx2.Request) -> httpx2.Response:
         raise error
 
     def transport(**_: Any) -> httpx2.MockTransport:

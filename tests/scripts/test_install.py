@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.programs import program
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 INSTALL = ROOT / "install.sh"
 
@@ -71,7 +73,7 @@ def _run(tmp_path: Path, *, uv_install_ok: bool = True, doctor_rc: int = 0) -> R
         "GIT_CONFIG_NOSYSTEM": "1",
     }
     done = subprocess.run(
-        ["sh", str(INSTALL)],
+        [program("sh", environment), str(INSTALL)],
         env=environment,
         capture_output=True,
         text=True,
@@ -88,7 +90,9 @@ def _pinned_version() -> str:
 
 
 def test_the_script_is_posix_shell_that_parses() -> None:
-    assert subprocess.run(["sh", "-n", str(INSTALL)], check=False).returncode == 0
+    assert (
+        subprocess.run([program("sh"), "-n", str(INSTALL)], check=False).returncode == 0
+    )
 
 
 def test_the_script_is_executable() -> None:
@@ -98,7 +102,10 @@ def test_the_script_is_executable() -> None:
 @pytest.mark.skipif(shutil.which("shellcheck") is None, reason="shellcheck not found")
 def test_shellcheck_passes() -> None:
     done = subprocess.run(
-        ["shellcheck", str(INSTALL)], capture_output=True, text=True, check=False
+        [program("shellcheck"), str(INSTALL)],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert done.returncode == 0, done.stdout
 

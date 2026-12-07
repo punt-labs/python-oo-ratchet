@@ -41,6 +41,7 @@ class Scan:
     unassigned: tuple[str, ...] = ()
     problems: tuple[str, ...] = ()
     config_path: Path | None = None
+    asked: list[tuple[object, ...]] = field(default_factory=list)
 
     @property
     def violations(self) -> tuple[Violation, ...]:
@@ -53,6 +54,7 @@ class Scan:
     def held_edges(
         self, config: LayerConfig, shared: Iterable[str], exclude: Iterable[Edge]
     ) -> list[Edge]:
+        self.asked.append((config, shared, exclude))
         return []
 
     def tightened_over(
@@ -62,14 +64,17 @@ class Scan:
         return self.edges & (found[0] - found[1]) if found else frozenset()
 
     def widened_over(self, base: LayerConfig) -> list[str]:
+        self.asked.append((base,))
         return []
 
     def relabelled_over(self, base: LayerConfig, shared: Iterable[str]) -> list[str]:
+        self.asked.append((base, shared))
         return []
 
     def moved_over(
         self, base: LayerConfig, shared: Iterable[str]
     ) -> dict[str, tuple[str | None, str | None]]:
+        self.asked.append((base, shared))
         return {}
 
 
@@ -80,6 +85,7 @@ class History:
     exists: bool = False
     broken_policy: bool = False
     policy: LayerConfig | None = None
+    asked: list[tuple[object, ...]] = field(default_factory=list)
 
     def resolve(self, ref: str | None) -> str | None:
         return self.refs.get(ref)
@@ -91,16 +97,19 @@ class History:
         return self.books.get(ref)
 
     def has_package(self, ref: str, package: str) -> bool:
+        self.asked.append((ref, package))
         return self.exists
 
     def policy_at(
         self, ref: str, config_path: Path | None, *, strict: bool
     ) -> LayerConfig | None:
+        self.asked.append((ref, config_path, strict))
         if self.broken_policy:
             raise LayerConfigError("layer config is outside the repository")
         return self.policy
 
     def shared_at(self, ref: str, modules: Iterable[str], package: str) -> list[str]:
+        self.asked.append((ref, package))
         return list(modules)
 
     def head(self) -> str | None:
@@ -159,7 +168,7 @@ class Tree:
         return name in self.present
 
 
-def no_code(scan: Survey, base: str | None, wanted: frozenset[Edge]) -> Tightened:
+def no_code(_scan: Survey, _base: str | None, wanted: frozenset[Edge]) -> Tightened:
     note = f"base code at base0 could not be scanned: absent; {NO_ROWS}"
     return frozenset(), (note,) if wanted else ()
 
@@ -167,7 +176,7 @@ def no_code(scan: Survey, base: str | None, wanted: frozenset[Edge]) -> Tightene
 def code_holding(now: set[Edge], then: set[Edge]) -> Tighten:
     """Return a tightening port whose base code violates ``now`` and ``then``."""
 
-    def tighten(scan: Survey, base: str | None, wanted: frozenset[Edge]) -> Tightened:
+    def tighten(scan: Survey, _base: str | None, _wanted: frozenset[Edge]) -> Tightened:
         return scan.tightened_over(
             BEFORE, lambda _: (frozenset(now), frozenset(then))
         ), ()

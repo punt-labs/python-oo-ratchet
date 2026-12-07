@@ -7,10 +7,13 @@ as "failed to parse". Both are incomplete scans now: exit 2, naming the file.
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING
 
 import pytest
 
+from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.core.domain.errors import IncompleteScanError
 from tests.incomplete_scan.scan_cli import CLEAN, commit, run
 
 if TYPE_CHECKING:
@@ -93,8 +96,6 @@ def test_update_exits_2_on_an_unparseable_module_and_writes_nothing(
 @pytest.fixture
 def locked_module(git_sandbox: GitSandbox) -> Iterator[Path]:
     """Return ``pkg/a.py`` of an adopted package, changed and made unreadable."""
-    import os
-
     if os.geteuid() == 0:
         pytest.skip("root reads a mode-000 file")
     path = git_sandbox.root / "pkg" / "a.py"
@@ -125,8 +126,6 @@ def test_coupling_exits_2_on_an_unreadable_package_init(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    import os
-
     if os.geteuid() == 0:
         pytest.skip("root reads a mode-000 file")
     root = commit(
@@ -165,8 +164,6 @@ def unlistable_parent(git_sandbox: GitSandbox) -> Iterator[Path]:
     ``stat`` of ``outer/pkg`` then fails with EACCES: the gate cannot tell
     whether its source is there, which is not the same as "not found".
     """
-    import os
-
     if os.geteuid() == 0:
         pytest.skip("root stats through a mode-600 directory")
     root = commit(
@@ -210,9 +207,6 @@ def test_source_under_an_unlistable_parent_exits_2(
 def test_repository_lookup_under_an_unlistable_parent_raises(
     unlistable_parent: Path,
 ) -> None:
-    from oo_ratchet.core.adapters.gitrepo import GitRepo
-    from oo_ratchet.core.domain.errors import IncompleteScanError
-
     with pytest.raises(
         IncompleteScanError, match=r"cannot tell whether .*: Permission denied"
     ):

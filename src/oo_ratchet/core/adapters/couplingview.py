@@ -7,6 +7,7 @@ from typing import ClassVar, Self
 
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
+from .auditview import AuditView
 from .gatecli import GateCli
 
 
@@ -163,6 +164,11 @@ class CouplingView(GateCli):
             )
             lines += [f"    {why}" for why in failure.subjects]
         return lines
+
+    @staticmethod
+    def log(audit: Path) -> list[str]:
+        """Return the lines of a ``--log`` run: the audit history at ``audit``."""
+        return AuditView(audit, "coupling").lines()
 
     @classmethod
     def _plain(cls, verdict: Verdict) -> list[str]:

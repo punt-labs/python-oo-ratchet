@@ -295,7 +295,7 @@ class TestScratchTree:
         kept: list[object] = []
         real = shutil.rmtree
 
-        def failing(path: object, *args: object, **kwargs: object) -> None:
+        def failing(path: object, *_args: object, **_kwargs: object) -> None:
             kept.append(path)
             raise OSError("busy")
 
@@ -326,11 +326,11 @@ class TestScratchTree:
         assert "app.kernel -> app.cli" in out
 
 
-def _broken_open(self: GitScratchTree, ref: str) -> NoReturn:
+def _broken_open(_self: GitScratchTree, ref: str) -> NoReturn:
     raise GitError(f"cannot check out {ref} in a scratch directory")
 
 
-def _forbidden_open(self: GitScratchTree, ref: str) -> NoReturn:
+def _forbidden_open(_self: GitScratchTree, _ref: str) -> NoReturn:
     raise AssertionError("the base was checked out")
 
 

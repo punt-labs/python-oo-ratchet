@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.source_set import SourceSelection
+
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "oo_ratchet"
 
 
@@ -47,8 +49,6 @@ def test_class_is_defined_once(name: str) -> None:
 
 
 def test_source_selection_keeps_only_selection_methods() -> None:
-    from oo_ratchet.source_set import SourceSelection
-
     for moved in ("at_base", "remap_metrics", "shadow", "report_paths", "rescan"):
         assert not hasattr(SourceSelection, moved), moved
     methods = [m for m in vars(SourceSelection) if not m.startswith("__")]

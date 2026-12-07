@@ -5,13 +5,9 @@ from __future__ import annotations
 import json
 import re
 import shlex
-from typing import TYPE_CHECKING
 
 from oo_ratchet.__main__ import main as dispatch
 from tests.goal.test_goal_design import ADVISORY, LAYERS, DesignRunner, goal
-
-if TYPE_CHECKING:
-    import pytest
 
 __all__ = ["goal"]
 
@@ -45,9 +41,7 @@ def test_cause_of_the_advisory_target_exits_0_and_the_enforced_one_exits_1(
     assert goal.show("--cause", BAG_CAUSE)[0] == 0
 
 
-def test_cause_naming_an_undeclared_check_exits_2(
-    goal: DesignRunner, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_cause_naming_an_undeclared_check_exits_2(goal: DesignRunner) -> None:
     goal.target(LAYERS + DESIGN)
     code, _, err = goal.show("--cause", BAG_CAUSE)
     assert code == 2

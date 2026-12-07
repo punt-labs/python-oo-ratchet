@@ -12,10 +12,12 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+import pytest
+
 from oo_ratchet.logging_config import DiagnosticLog
 
 
-def _written(home: Path, *emit: tuple[int, str, object]) -> str:
+def _written(*emit: tuple[int, str, object]) -> str:
     path = DiagnosticLog().configure()
     log = logging.getLogger("oo_ratchet.redaction")
     for level, message, arg in emit:
@@ -27,7 +29,6 @@ def _written(home: Path, *emit: tuple[int, str, object]) -> str:
 
 def test_the_home_directory_prefix_becomes_a_tilde(private_home: Path) -> None:
     text = _written(
-        private_home,
         (
             logging.INFO,
             "Wrote baseline %s",
@@ -39,10 +40,10 @@ def test_the_home_directory_prefix_becomes_a_tilde(private_home: Path) -> None:
     assert "Wrote baseline ~/proj/.punt-labs/oo-ratchet/oo-baseline.json" in text
 
 
-def test_a_path_outside_home_keeps_its_directory_names(private_home: Path) -> None:
+@pytest.mark.usefixtures("private_home")
+def test_a_path_outside_home_keeps_its_directory_names() -> None:
     """Only the home prefix is masked: repository directory names stay visible."""
     text = _written(
-        private_home,
         (
             logging.INFO,
             "Wrote baseline %s",
@@ -53,9 +54,8 @@ def test_a_path_outside_home_keeps_its_directory_names(private_home: Path) -> No
     assert "/srv/acme-project/.punt-labs/oo-ratchet/oo-baseline.json" in text
 
 
-def test_url_credentials_and_path_are_masked_in_message_and_traceback(
-    private_home: Path,
-) -> None:
+@pytest.mark.usefixtures("private_home")
+def test_url_credentials_and_path_are_masked_in_message_and_traceback() -> None:
     path = DiagnosticLog().configure()
     log = logging.getLogger("oo_ratchet.redaction")
     try:

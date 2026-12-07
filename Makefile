@@ -18,7 +18,7 @@ EVAL_TYPE_TARGETS := $(addprefix type-,$(EVAL_VARIANTS))
 BASE ?= $(shell git merge-base origin/main HEAD)
 GATE_TMP ?= $(HOME)/.cache/punt-oo-ratchet/tmp
 CLONE ?= $(abspath $(CURDIR)/../python-oo-ratchet-release-$(VERSION))
-RELEASE = TMPDIR="$(GATE_TMP)" nice punt release $(VERSION) --path "$(CLONE)"
+RELEASE = TMPDIR="$(GATE_TMP)" nice punt release run $(VERSION) --path "$(CLONE)"
 # The 5-minute load average under which the suite fits the release tool's 30 minutes.
 MAX_LOAD ?= 24
 need = $(if $($(1)),,$(error $(1) is required))

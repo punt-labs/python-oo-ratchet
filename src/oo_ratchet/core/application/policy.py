@@ -142,9 +142,13 @@ class GatePolicy:
                 worse[m] = pair
             elif metric.strictly_better(Metric.Change(pair[1], pair[0])):
                 better[m] = pair
-        for m, pair in self._added(entry, old).items():
-            if not self.metric(m).grants(pair[1]):
-                worse[m] = pair
+        worse.update(
+            {
+                m: pair
+                for m, pair in self._added(entry, old).items()
+                if not self.metric(m).grants(pair[1])
+            }
+        )
         return worse, better
 
     @staticmethod

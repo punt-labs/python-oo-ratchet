@@ -6,7 +6,7 @@ tags: [state, ci, release]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -18,18 +18,12 @@ sources:
     resource: repo://docs/REFERENCE.md
   - id: openwiki-source-5b9a638a7ae319876bbe900e
     resource: repo://docs/WORKFLOW.md
-  - id: openwiki-source-03ffc32a0ca502ab67c54b25
-    resource: repo://install.sh
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
-  - id: openwiki-source-05ccef8d4cf1698187f20464
-    resource: repo://pyproject.toml
   - id: openwiki-source-c8e5902f87e0ea565d7f3acc
     resource: repo://scripts/release-plugin.sh
   - id: openwiki-source-1075601fba7013359b12d81e
     resource: repo://scripts/restore-dev-plugin.sh
-  - id: openwiki-source-54ed8c00e449d7934a7b76cc
-    resource: repo://src/oo_ratchet/__init__.py
   - id: openwiki-source-7e3c7fed6d8378410b7cbb4e
     resource: repo://src/oo_ratchet/core/adapters/statefiles.py
   - id: openwiki-source-a32d2a174e00775e0152707b
@@ -38,7 +32,7 @@ sources:
     resource: repo://tests/scripts/test_release_plugin.py
   - id: openwiki-source-a10574d46567571139916b8b
     resource: repo://tests/test_state_dir.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
 ---
 
 # State files, CI and release
@@ -105,7 +99,7 @@ A final step runs `make check-goal` with `GOAL_BASE="--base-ref <base>"`, using 
 
 ## Release
 
-A release runs through `punt release X.Y.Z`, never by hand: a hand edit or a hand-pushed tag skips the plugin swap and the propagation, and the release then fails its own verification. `CLAUDE.md` describes the command; it runs on a clean clone of `main` that sits next to clean `main` checkouts of `claude-plugins`, `public-website` and `.github`.
+A release runs through `punt release`, never by hand: a hand edit or a hand-pushed tag skips the plugin swap and the propagation, and the release then fails its own verification. It is started with `make release VERSION=X.Y.Z` from the main checkout. The target fast-forwards the sibling `claude-plugins`, `public-website` and `.github` checkouts, makes or updates a clean clone of `main` beside them (`../python-oo-ratchet-release-X.Y.Z`), and runs `punt release run` there, niced, with a temporary folder outside every repository. `make release-dry VERSION=X.Y.Z` does the same checkout preparation (it fast-forwards the siblings and makes or updates the clone) and then passes `--dry-run`, so only the release itself is previewed, and `make release-resume VERSION=X.Y.Z FROM=<phase>` resumes a release that stopped at a phase.
 
 `punt release` runs `make check`, then bumps `version` in `pyproject.toml`, `src/oo_ratchet/__init__.py` (`__version__`), `plugin/.claude-plugin/plugin.json` (a test fails when they differ), the `VERSION` line of `install.sh` and `uv.lock`, and stamps `CHANGELOG.md`. It opens the release pull request on a `release/vX.Y.Z` branch, and pushes the `vX.Y.Z` tag after that pull request merges. CI lets `release/*` and `post-release/*` branches pass the OO gate without a metric improvement. A post-release pull request restores the dev plugin, and the command pins the release commit in the marketplace, `.github/install-all.sh` and the website.
 

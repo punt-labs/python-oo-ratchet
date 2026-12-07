@@ -157,8 +157,9 @@ class TestArgumentErrorsAreOneJsonObject:
         goal.target(ENFORCE)
         assert goal.show("--js")[1] == UNMET_GOLDEN
 
+    @pytest.mark.usefixtures("goal")
     def test_help_under_json_exits_0_with_no_error_object(
-        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
+        self, capsys: pytest.CaptureFixture[str]
     ) -> None:
         capsys.readouterr()
         with pytest.raises(SystemExit) as stop:
@@ -229,7 +230,7 @@ class TestNamespaceAndVerbErrors:
         assert _error_of(capsys.readouterr().out)
 
     def test_namespace_matching_nothing_prints_error_object(
-        self, goal: GoalRunner, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+        self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
     ) -> None:
         goal.target(ENFORCE)
         capsys.readouterr()

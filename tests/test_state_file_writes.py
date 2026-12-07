@@ -50,7 +50,7 @@ def _tally(count: int) -> Tally:
 
 
 class _RaisingAudit:
-    def append(self, record: TallyRecord) -> None:
+    def append(self, _record: TallyRecord) -> None:
         raise OSError(errno.ENOSPC, "No space left on device")
 
 

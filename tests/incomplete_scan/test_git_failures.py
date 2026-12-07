@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import subprocess
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -15,8 +16,6 @@ from oo_ratchet.core.adapters.gitrepo import GitRepo
 from tests.incomplete_scan.scan_cli import CLEAN, commit, run
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from tests.conftest import GitSandbox
 
 pytestmark = pytest.mark.slow
@@ -168,6 +167,11 @@ def _german(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LANGUAGE", "de")
 
 
+def _is_git(argv: list[str]) -> bool:
+    """Return whether ``argv`` starts git, however its path was resolved."""
+    return Path(argv[0]).name == "git"
+
+
 def _spy(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], dict[str, str]]]:
     """Record the argv and env of every ``subprocess.run`` call."""
     seen: list[tuple[list[str], dict[str, str]]] = []
@@ -210,7 +214,7 @@ def test_a_check_reads_every_git_answer_in_the_c_locale(
     seen = _spy(monkeypatch)
     code, out = run(capsys, "oo", "pkg", "--check", "--base-ref", "HEAD")
     assert code == 0, out
-    gits = [(argv, env) for argv, env in seen if argv and argv[0] == "git"]
+    gits = [(argv, env) for argv, env in seen if argv and _is_git(argv)]
     assert any("show" in argv for argv, _ in gits), gits
     assert [argv for argv, env in gits if not _c_locale(env)] == []
 
@@ -223,7 +227,7 @@ def test_archive_paths_runs_git_in_the_c_locale(
     repo = GitRepo.stateless(root)
     seen = _spy(monkeypatch)
     repo.archive_paths("HEAD", ["pkg/__init__.py"], tmp_path / "out")
-    archives = [env for argv, env in seen if argv[:2] == ["git", "archive"]]
+    archives = [env for argv, env in seen if _is_git(argv) and argv[1] == "archive"]
     assert archives
     assert all(_c_locale(env) for env in archives)
     assert (tmp_path / "out" / "pkg" / "__init__.py").read_text() == CLEAN

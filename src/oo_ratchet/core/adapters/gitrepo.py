@@ -18,6 +18,7 @@ from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
 from .formats import AuditFormat, BaselineFormat
+from .gitprocess import run_bytes, run_text
 
 if TYPE_CHECKING:
     from .statefiles import StateFile
@@ -184,25 +185,25 @@ class GitRepo:
     def baseline_at(self, ref: str) -> Rows | None:
         """Return the baseline committed at ``ref``, ``None`` if it is absent."""
         state = _required(self._baseline_file)
-        text = self._state_text(ref, state)
+        if self._root is None:
+            return None
+        text = state.committed_at(self, ref)
         if text is None:
             return None
         return BaselineFormat.decode(text, f"{ref}:{state.relative}")
 
     def adopted_at(self, ref: str) -> bool:
         """Return whether a baseline file is committed at ``ref``."""
-        return self._state_text(ref, _required(self._baseline_file)) is not None
+        state = _required(self._baseline_file)
+        return self._root is not None and state.committed_at(self, ref) is not None
 
     def audit_at(self, ref: str) -> tuple[AuditRecord, ...] | None:
         """Return the audit records committed at ``ref``, ``None`` if absent."""
-        text = self._state_text(ref, _required(self._audit_file))
-        return None if text is None else AuditFormat.decode(text)
-
-    def _state_text(self, ref: str, state: StateFile) -> str | None:
-        """Return a state file as committed at ``ref``; ``None`` outside a repo."""
+        state = _required(self._audit_file)
         if self._root is None:
             return None
-        return state.committed_at(self, ref)
+        text = state.committed_at(self, ref)
+        return None if text is None else AuditFormat.decode(text)
 
     def exists_at(self, ref: str, path: str) -> bool:
         """Return whether ``path`` is a blob or tree at ``ref``.
@@ -236,11 +237,10 @@ class GitRepo:
         if not paths:
             return
         try:
-            archive = subprocess.run(
+            archive = run_bytes(
                 ["git", "archive", ref, "--", *paths],
-                capture_output=True,
-                timeout=TIMEOUT,
                 cwd=root,
+                timeout=TIMEOUT,
                 env=_c_locale(),
             )
         except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
@@ -277,14 +277,7 @@ class GitRepo:
         ref), so they must stay untranslated whatever the user's locale.
         """
         try:
-            return subprocess.run(
-                args,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-                cwd=cwd,
-                env=_c_locale(),
-            )
+            return run_text(args, cwd=cwd, timeout=timeout, env=_c_locale())
         except FileNotFoundError as exc:
             msg = f"git did not run ({' '.join(args[:3])}): {exc}"
             raise IncompleteScanError(msg) from exc

@@ -394,16 +394,15 @@ class TestSelectedCheckout:
     """The count uses the checkout of the source, not the caller's."""
 
     @pytest.fixture
-    def other(
-        self, scratch: Scratch, tmp_path_factory: pytest.TempPathFactory
-    ) -> Scratch:
+    def other(self, tmp_path_factory: pytest.TempPathFactory) -> Scratch:
         """Return a second repository, whose clean package is the caller's X."""
         root = tmp_path_factory.mktemp("other")
         GitSandbox(root)
         return Scratch(root)
 
+    @pytest.mark.usefixtures("scratch")
     def test_oo_names_files_relative_to_the_selected_checkout(
-        self, scratch: Scratch, other: Scratch
+        self, other: Scratch
     ) -> None:
         other.target(OO)
         spec = GoalSpec.from_table({"oo": {"allow": 0}})

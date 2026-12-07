@@ -9,6 +9,8 @@ from pathlib import Path
 
 from oo_ratchet.core.domain.errors import BoundaryError
 
+from .gitprocess import run_text
+
 _TIMEOUT_S = 30
 # Git runs inside a nested repository whose own config could name programs to
 # run; these settings keep it from starting any.
@@ -113,12 +115,10 @@ class CheckoutRoot:
         args = ["git", *_HARDENED, "-C", str(marker.parent)]
         args += ["rev-parse", "--show-superproject-working-tree"]
         try:
-            result = subprocess.run(
+            result = run_text(
                 args,
-                capture_output=True,
-                text=True,
+                cwd=None,
                 timeout=_TIMEOUT_S,
-                check=False,
                 env=CheckoutRoot._environment(),
             )
         except (OSError, subprocess.TimeoutExpired, UnicodeError) as exc:

@@ -34,7 +34,8 @@ def test_propose_prints_a_numbered_plan_and_asks_once(
     assert repo.root.joinpath("src/app/kernel.py").read_text() == before
 
 
-def test_propose_json_is_one_object(propose: Propose, fake: FakeOpenAi) -> None:
+@pytest.mark.usefixtures("fake")
+def test_propose_json_is_one_object(propose: Propose) -> None:
     code, out, _ = propose.run("--json")
     document = json.loads(out)
     assert code == 0
@@ -44,7 +45,8 @@ def test_propose_json_is_one_object(propose: Propose, fake: FakeOpenAi) -> None:
     assert document["plan"]["summary"] == "cut the kernel edge"
 
 
-def test_the_key_is_never_printed(propose: Propose, fake: FakeOpenAi) -> None:
+@pytest.mark.usefixtures("fake")
+def test_the_key_is_never_printed(propose: Propose) -> None:
     _, out, err = propose.run("--dry-run-prompt")
     assert KEY not in out + err
 
@@ -68,8 +70,9 @@ def test_a_missing_key_is_refused_before_any_request(
     assert fake.requests == []
 
 
+@pytest.mark.usefixtures("fake")
 def test_the_key_variable_is_the_one_the_setting_names(
-    propose: Propose, fake: FakeOpenAi, monkeypatch: pytest.MonkeyPatch
+    propose: Propose, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     propose.configure('api-key-env = "MY_ADVISOR_KEY"\n')
     code, _, err = propose.run()
@@ -111,8 +114,9 @@ def test_dry_run_prints_the_request_and_sends_nothing(
     assert fake.requests == []
 
 
+@pytest.mark.usefixtures("fake")
 def test_dry_run_needs_the_key_and_the_consent(
-    propose: Propose, fake: FakeOpenAi, monkeypatch: pytest.MonkeyPatch
+    propose: Propose, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("OPENAI_API_KEY")
     code, out, err = propose.run("--dry-run-prompt")
@@ -123,9 +127,8 @@ def test_dry_run_needs_the_key_and_the_consent(
     assert propose.run("--dry-run-prompt")[0] == 2
 
 
-def test_dry_run_over_the_limit_prints_no_body(
-    propose: Propose, fake: FakeOpenAi
-) -> None:
+@pytest.mark.usefixtures("fake")
+def test_dry_run_over_the_limit_prints_no_body(propose: Propose) -> None:
     propose.configure("max-prompt-bytes = 100\n")
     code, out, err = propose.run("--dry-run-prompt")
     assert (code, out) == (2, "")
@@ -197,8 +200,9 @@ def test_a_met_goal_has_nothing_to_propose(
     assert fake.requests == []
 
 
+@pytest.mark.usefixtures("fake")
 def test_propose_leaves_the_work_tree_byte_identical(
-    propose: Propose, fake: FakeOpenAi, repo: LayersRepo
+    propose: Propose, repo: LayersRepo
 ) -> None:
     def snapshot() -> dict[str, bytes]:
         files = (p for p in Path(repo.root).rglob("*") if p.is_file())
@@ -216,8 +220,9 @@ def test_a_relative_source_path_works(propose: Propose, fake: FakeOpenAi) -> Non
     assert MARKER in fake.requests[0]["input"]
 
 
+@pytest.mark.usefixtures("fake")
 def test_json_nothing_to_propose_is_one_object(
-    propose: Propose, fake: FakeOpenAi, repo: LayersRepo
+    propose: Propose, repo: LayersRepo
 ) -> None:
     repo.write("src/app/kernel.py", "")
     code, out, _ = propose.whole("--json")
@@ -239,9 +244,8 @@ def test_json_dry_run_is_one_object_and_sends_nothing(
     assert fake.requests == []
 
 
-def test_the_dry_run_shows_only_what_is_sent(
-    propose: Propose, fake: FakeOpenAi
-) -> None:
+@pytest.mark.usefixtures("fake")
+def test_the_dry_run_shows_only_what_is_sent(propose: Propose) -> None:
     """``timeout`` is an SDK option, not a field of the request body."""
     _, out, _ = propose.run("--dry-run-prompt")
     body = json.loads(out[out.index("{") : out.rindex("}") + 1])
@@ -298,8 +302,8 @@ def test_fallback_advice_names_the_source_that_was_scanned(
     assert "src/app" in prompt
 
 
+@pytest.mark.usefixtures("propose")
 def test_proposing_from_the_current_directory_finds_the_package_source(
-    propose: Propose,
     fake: FakeOpenAi,
     repo: LayersRepo,
     monkeypatch: pytest.MonkeyPatch,
@@ -310,8 +314,9 @@ def test_proposing_from_the_current_directory_finds_the_package_source(
     assert MARKER in fake.requests[0]["input"]
 
 
+@pytest.mark.usefixtures("propose")
 def test_a_source_path_through_a_symlinked_checkout_finds_the_source(
-    propose: Propose, fake: FakeOpenAi, repo: LayersRepo, tmp_path: Path
+    fake: FakeOpenAi, repo: LayersRepo, tmp_path: Path
 ) -> None:
     link = tmp_path / "checkout-link"
     link.symlink_to(repo.root, target_is_directory=True)

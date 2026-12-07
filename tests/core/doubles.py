@@ -39,6 +39,7 @@ class FakeHistory:
     audits: dict[str, tuple[AuditRecord, ...] | None] = field(default_factory=dict)
     diff: Diff = field(default_factory=Diff)
     short: str | None = "abc1234"
+    asked: list[str] = field(default_factory=list)
 
     def resolve(self, ref: str | None) -> str | None:
         """Return the base a ref names."""
@@ -58,6 +59,7 @@ class FakeHistory:
 
     def changes_since(self, base: str) -> Diff:
         """Return the configured diff."""
+        self.asked.append(base)
         return self.diff
 
     def head(self) -> str | None:

@@ -160,8 +160,9 @@ def _run_keeping_config(
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory modes")
+@pytest.mark.usefixtures("untraversable_pyproject")
 def test_an_untraversable_pyproject_never_fails_the_gate(
-    private_home: Path, repo: GitSandbox, untraversable_pyproject: None
+    private_home: Path, repo: GitSandbox
 ) -> None:
     result = _run_keeping_config(private_home, repo)
 
@@ -175,8 +176,9 @@ def test_an_untraversable_pyproject_never_fails_the_gate(
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory modes")
+@pytest.mark.usefixtures("untraversable_pyproject")
 def test_env_off_switch_wins_before_any_filesystem_probe(
-    private_home: Path, repo: GitSandbox, untraversable_pyproject: None
+    private_home: Path, repo: GitSandbox
 ) -> None:
     result = _run_keeping_config(private_home, repo, PUNT_TELEMETRY="off")
 

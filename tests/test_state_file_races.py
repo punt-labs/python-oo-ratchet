@@ -45,7 +45,7 @@ def _fail_after_another_writer(monkeypatch: pytest.MonkeyPatch, log: Path) -> No
 
 @pytest.mark.parametrize("present", [True, False], ids=["existing", "absent"])
 def test_another_writers_line_survives_a_failed_append(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, present: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, present: bool
 ) -> None:
     log = tmp_path / "audit.jsonl"
     if present:
@@ -99,7 +99,8 @@ def test_a_failed_temporary_cleanup_is_one_state_error_naming_both(
     def no_sync(_fd: int) -> None:
         raise OSError(errno.EIO, "Input/output error")
 
-    def no_unlink(self: Path, missing_ok: bool = False) -> None:
+    def no_unlink(_self: Path, *, missing_ok: bool = False) -> None:
+        assert missing_ok
         raise PermissionError(errno.EACCES, "Permission denied")
 
     monkeypatch.setattr(os, "fsync", no_sync)

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -156,8 +155,8 @@ def test_a_moved_package_keeps_its_base_rows(repo: LayersRepo) -> None:
     """Moving a package directory under the same import name is not an adoption."""
     repo.adopt()
     base = repo.commit_as_origin_main()
-    subprocess.run(["mkdir", "lib"], cwd=repo.root, check=True)
-    subprocess.run(["mv", "src/app", "lib/app"], cwd=repo.root, check=True)
+    (repo.root / "lib").mkdir()
+    (repo.root / "src" / "app").rename(repo.root / "lib" / "app")
     rows = {"app.kernel": ["app.service"], "app.service": ["app.cli"]}
     repo.write(".punt-labs/oo-ratchet/layers-baseline.json", json.dumps(rows))
     repo.write("lib/app/service.py", "import app.kernel\nimport app.cli\n")

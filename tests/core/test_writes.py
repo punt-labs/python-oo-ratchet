@@ -219,7 +219,11 @@ def test_rebaseline_refuses_a_blank_reason() -> None:
 class _RaisingAudit:
     """An audit sink whose write fails, as a full disk would."""
 
+    def __init__(self) -> None:
+        self.refused: list[object] = []
+
     def append(self, record: object) -> None:
+        self.refused.append(record)
         raise OSError("disk full")
 
     def records(self) -> tuple[()]:

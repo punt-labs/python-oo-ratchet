@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.programs import program
+
 _ROOT = Path(__file__).resolve().parents[1]
 _BASE = "0123456789abcdef0123456789abcdef01234567"
 _TMP = "/outside/tmp"
@@ -27,10 +29,11 @@ def _inherited() -> set[str]:
 def _dry(*words: str) -> subprocess.CompletedProcess[str]:
     """Return what make would run for ``words``, running nothing."""
     inherited = _inherited()
+    env = {k: v for k, v in os.environ.items() if k not in inherited}
     # Without the flag GNU make announces the directory around ``-C``.
     return subprocess.run(
         [
-            "make",
+            program("make", env),
             "--no-print-directory",
             "-n",
             "-C",
@@ -41,14 +44,14 @@ def _dry(*words: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         check=False,
-        env={k: v for k, v in os.environ.items() if k not in inherited},
+        env=env,
     )
 
 
 def _git(cwd: Path, *words: str, env: dict[str, str]) -> str:
     who = ("-c", "user.name=t", "-c", "user.email=t@example.invalid")
     done = subprocess.run(
-        ["git", *who, "-c", "commit.gpgsign=false", *words],
+        [program("git", env), *who, "-c", "commit.gpgsign=false", *words],
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -61,7 +64,7 @@ def _git(cwd: Path, *words: str, env: dict[str, str]) -> str:
 def _released(tmp_path: Path) -> tuple[Path, dict[str, str]]:
     """Return a repository standing in for origin, and the environment naming it."""
     url = subprocess.run(
-        ["git", "config", "--get", "remote.origin.url"],
+        [program("git"), "config", "--get", "remote.origin.url"],
         cwd=_ROOT,
         capture_output=True,
         text=True,
@@ -90,7 +93,7 @@ def _repository(path: Path, name: str, *, env: dict[str, str]) -> None:
 def _release_clone(clone: Path, env: dict[str, str]) -> None:
     words = ["release-clone", "VERSION=9.9.9", f"CLONE={clone}", "SIBLINGS="]
     done = subprocess.run(
-        ["make", "-C", str(_ROOT), *words],
+        [program("make", env), "-C", str(_ROOT), *words],
         capture_output=True,
         text=True,
         check=False,
@@ -165,7 +168,7 @@ def test_check_branch_warns_when_the_goal_loosened() -> None:
     ],
 )
 def test_check_branch_waives_must_improve_only_where_ci_does(
-    branch: str, waived: bool
+    branch: str, *, waived: bool
 ) -> None:
     run = _dry("check-branch", f"BASE={_BASE}", f"BRANCH={branch}")
     assert run.returncode == 0, run.stderr
@@ -183,7 +186,10 @@ def test_release_clone_pulls_a_sibling_only_when_it_is_on_main() -> None:
 
 def test_help_lists_every_workflow_target() -> None:
     run = subprocess.run(
-        ["make", "-C", str(_ROOT), "help"], capture_output=True, text=True, check=True
+        [program("make"), "-C", str(_ROOT), "help"],
+        capture_output=True,
+        text=True,
+        check=True,
     )
     listed = {line.split()[0] for line in run.stdout.splitlines() if line[:2] == "  "}
     for target in ("update-oo", "update-coupling", "update-suppressions", "clean"):
@@ -235,7 +241,7 @@ def test_review_compares_with_the_merge_base() -> None:
 def test_a_release_target_needs_no_wrapper(words: tuple[str, ...], tail: str) -> None:
     run = _dry(*words, "VERSION=9.9.9", "CLONE=/outside/clone")
     assert run.returncode == 0, run.stderr
-    command = f'TMPDIR="{_TMP}" nice punt release 9.9.9 --path "/outside/clone"'
+    command = f'TMPDIR="{_TMP}" nice punt release run 9.9.9 --path "/outside/clone"'
     assert f"{command} {tail}".strip() in run.stdout
 
 
@@ -304,7 +310,10 @@ def test_lint_runs_the_docstring_rules_and_both_gates() -> None:
 
 def test_the_docstring_targets_are_listed_by_help() -> None:
     run = subprocess.run(
-        ["make", "-C", str(_ROOT), "help"], capture_output=True, text=True, check=True
+        [program("make"), "-C", str(_ROOT), "help"],
+        capture_output=True,
+        text=True,
+        check=True,
     )
     listed = {line.split()[0] for line in run.stdout.splitlines() if line[:2] == "  "}
     assert {"check-comments", "check-docstrings"} <= listed

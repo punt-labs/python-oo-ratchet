@@ -6,7 +6,7 @@ tags: [source-selection, namespaces, containment]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T12:19:49.415Z
+    at: 2026-12-07T07:56:11.515Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
@@ -20,7 +20,7 @@ sources:
     resource: repo://src/oo_ratchet/source_history.py
   - id: openwiki-source-ed90944db33cd89b7d6b4681
     resource: repo://src/oo_ratchet/sources.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
 ---
 
 # Source selection and namespaces
@@ -53,7 +53,13 @@ With no `src`, no `--namespace` and no `roots` or `namespace` key, `Sources.sele
 
 ## Paths outside the repository
 
-A command that judges or writes refuses, with exit 2 and nothing written, a source or a named file that leads outside the repository once symbolic links are followed, and anything in a repository nested inside it. `layers` takes the repository that holds its source; the other gates take the working directory's repository, or the working directory itself when it is in none. A path the file system will not answer for stops the run as an incomplete scan. The rules are in `docs/REFERENCE.md`, "Paths Outside the Repository"; the code is `core/adapters/containment.py`.
+A command that judges or writes refuses, with exit 2 and nothing written, a source or a named file that leads outside the repository once symbolic links are followed, and anything in a repository nested inside it. `layers` takes the repository that holds its source; the other gates take the working directory's repository, or the working directory itself when it is in none. A path the file system will not answer for stops the run as an incomplete scan.
+
+A source inside the repository must also be spelled as it is on disk. A file system that ignores letter case opens `src/PKG` for `src/pkg`, but the baseline keys it would produce match nothing git reports, so the same actions refuse it with exit 2; when the repository directory itself is respelled, the refusal says so.
+
+A baseline row keyed outside the repository (an absolute or `../` key written by an earlier version) fails `oo --check` and `coupling --check` with exit 1, naming the rows. `--update --base-ref REF` or `--rebaseline --reason TEXT` on a source inside the repository drops such rows.
+
+The rules are in `docs/REFERENCE.md`, "Paths Outside the Repository"; the code is `core/adapters/containment.py`.
 
 ## What `Sources` guarantees
 

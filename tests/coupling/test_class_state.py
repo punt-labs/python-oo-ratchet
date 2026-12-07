@@ -27,7 +27,7 @@ def _cls(source: str) -> ast.ClassDef:
         ("def f(self): self.__dict__['_x'] = 1", False),
     ],
 )
-def test_stores_none_reads_the_held_class(body: str, stores_none: bool) -> None:
+def test_stores_none_reads_the_held_class(body: str, *, stores_none: bool) -> None:
     node = _cls(f"class A:\n    {body}\n")
     assert ClassState(node).stores_none() is stores_none
 
@@ -40,7 +40,9 @@ def test_stores_none_reads_the_held_class(body: str, stores_none: bool) -> None:
         ("def f(self): setattr(self, 'y', 1)", False),
     ],
 )
-def test_stores_nothing_reads_the_held_class(body: str, stores_nothing: bool) -> None:
+def test_stores_nothing_reads_the_held_class(
+    body: str, *, stores_nothing: bool
+) -> None:
     node = _cls(f"class A:\n    {body}\n")
     assert ClassState(node).stores_nothing() is stores_nothing
 

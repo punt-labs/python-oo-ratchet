@@ -514,7 +514,7 @@ wheels = [
 
 [[package]]
 name = "punt-oo-ratchet"
-version = "0.9.6"
+version = "0.10.0"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },

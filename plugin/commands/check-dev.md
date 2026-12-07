@@ -52,14 +52,13 @@ reading, and say in one line that a release branch must be checked out by
 name to get the waiver.
 
 Run each gate from the working directory above, in this order, with that SHA in
-place of `SHA`. The `design` gate is the exception: it takes `origin/BASE`
-(the current tip of `BASE`), as CI does, not the SHA:
+place of `SHA`:
 
 1. `oo-ratchet oo --check --base-ref SHA --require-base SRC`
 2. `oo-ratchet coupling --check --base-ref SHA --require-base SRC`
 3. `oo-ratchet suppressions --check --base-ref SHA --require-base SRC`
 4. `oo-ratchet layers --check --base-ref SHA --require-base SRC`
-5. `oo-ratchet design --base-ref origin/BASE --enforce SRC`
+5. `oo-ratchet design --base-ref SHA --enforce SRC`
 
 Run all five, whatever the repository configures. Call `layers` a CI check only
 if the repository's CI workflow runs it. With no ring table for `SRC`, `layers`

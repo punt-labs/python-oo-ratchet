@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-07
+
 ### Added
 
 - `[tool.oo-ratchet.goal.suppressions.accept]` names per-file ignores a

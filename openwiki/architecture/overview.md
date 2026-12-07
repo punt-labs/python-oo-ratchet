@@ -6,7 +6,7 @@ tags: [architecture, cli, layers]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T19:42:58.955Z
+    at: 2026-12-07T19:47:29.257Z
 sources:
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
@@ -34,7 +34,7 @@ sources:
     resource: repo://src/oo_ratchet/oo/cli.py
   - id: openwiki-source-bdc78bd7c5e3f0fbcf9df7ff
     resource: repo://tests/test_dispatcher.py
-generated: { by: "claude-code", at: "2026-12-07T19:42:58.955Z" }
+generated: { by: "claude-code", at: "2026-12-07T19:47:29.257Z" }
 ---
 
 # Architecture overview
@@ -61,11 +61,10 @@ Related pages: [Quickstart](../quickstart.md), [Source selection](source-selecti
 The `Dispatcher` answers two things itself, before it opens the diagnostic log or starts a usage event:
 
 - No argument, `-h` or `--help` prints the usage to standard output and exits 0.
-- `version` prints `oo-ratchet <version>`, and `version --json` prints one object, `{"name": "oo-ratchet", "version": ...}`. `version -h` prints its own usage and exits 0. Any other argument exits 2 with that usage on standard error, and under `--json` it also prints one `{"error": ...}` object. There is no `--version` flag: it is an unknown command.
+- `version` prints `oo-ratchet <version>`, and `version --json` prints one object, `{"name": "oo-ratchet", "version": ...}`. `version -h` prints its help (the usage line, what the command prints and the shape of the `--json` object) and exits 0. Any other argument exits 2 with the usage line on standard error, and under `--json` it also prints one `{"error": ...}` object. There is no `--version` flag: it is an unknown command.
 
-For every other first word it does four things around the call:
+An unknown first word prints `unknown command` with the usage and exits 2, also before any log or usage event. For a recognized command, the `Dispatcher` does two things around the call:
 
-- An unknown command name prints `unknown command` with the usage and exits 2.
 - It configures the diagnostic log through `DiagnosticLog`. If the log cannot be opened it exits 2.
 - It wraps the run in a usage event (`Usage`, with `TelemetrySettings` read from the current directory). The `goal` gate also receives the telemetry sink for advisor proposals as an extra argument.
 

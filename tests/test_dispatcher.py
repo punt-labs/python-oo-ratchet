@@ -70,7 +70,9 @@ def test_version_help_prints_its_usage_and_succeeds(
 ) -> None:
     assert main(["version", flag]) == 0
     done = capsys.readouterr()
-    assert done.out == "usage: oo-ratchet version [--json]\n"
+    assert done.out.startswith("usage: oo-ratchet version [--json]\n")
+    assert "oo-ratchet <version>" in done.out
+    assert '{"name": "oo-ratchet", "version": "<version>"}' in done.out
     assert done.err == ""
 
 

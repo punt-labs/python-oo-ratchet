@@ -19,12 +19,22 @@ from oo_ratchet.usage import Usage
 logger = logging.getLogger(__name__)
 
 _VERSION_USAGE = "usage: oo-ratchet version [--json]"
+_VERSION_HELP = (
+    f"{_VERSION_USAGE}\n"
+    "\n"
+    "Print the installed version as one line, oo-ratchet <version>, and exit 0.\n"
+    "\n"
+    "options:\n"
+    "  -h, --help  show this help and exit\n"
+    '  --json      print one object instead: {"name": "oo-ratchet", '
+    '"version": "<version>"}'
+)
 # What ``oo-ratchet version`` prints to stdout, with exit 0, for each argument list.
 _VERSION_REPLIES: dict[tuple[str, ...], str] = {
     (): f"oo-ratchet {__version__}",
     ("--json",): json.dumps({"name": "oo-ratchet", "version": __version__}),
-    ("-h",): _VERSION_USAGE,
-    ("--help",): _VERSION_USAGE,
+    ("-h",): _VERSION_HELP,
+    ("--help",): _VERSION_HELP,
 }
 
 

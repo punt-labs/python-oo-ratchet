@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
@@ -23,6 +24,14 @@ class LayersScanError(Exception):
     """The scanned directory is not a readable package with modules to check."""
 
 
+@dataclass(frozen=True, slots=True)
+class _Settings:
+    """The layer config a scan runs under and the pyproject it was read from."""
+
+    config: LayerConfig
+    path: Path | None
+
+
 class LayerScan:
     """The violating import edges of one package under a layer config.
 
@@ -40,12 +49,11 @@ class LayerScan:
     """
 
     _src: SourceTree
-    _config: LayerConfig
+    _settings: _Settings
     _modules: tuple[str, ...]
     _violations: tuple[Violation, ...]
     _unassigned: tuple[str, ...]
     _unresolvable: tuple[tuple[str, str, str], ...]
-    _config_path: Path | None
     _package: str
 
     def __new__(cls, src: SourceTree, config: LayerConfig | None = None) -> Self:
@@ -61,18 +69,17 @@ class LayerScan:
         self._src = src
         if config is None:
             read = src.layer_settings()
-            self._config = cls._config_of(read.table, src)
-            self._config_path = read.path
+            self._settings = _Settings(cls._config_of(read.table, src), read.path)
         else:
-            self._config = config
-            self._config_path = src.layer_settings(parse=False).path
+            path = src.layer_settings(parse=False).path
+            self._settings = _Settings(config, path)
         self._src.require_package(LayersScanError)
         index = ModuleIndex(self._src)
         if index.skipped:
             names = ", ".join(sorted(str(p) for p in index.skipped))
             msg = f"{names} could not be parsed"
             raise IncompleteScanError(msg)
-        edges = PackageEdges(index, self._config)
+        edges = PackageEdges(index, self._settings.config)
         self._modules = tuple(edges.names())
         if all("." not in m for m in self._modules):
             msg = f"no modules to check under {src}"
@@ -91,7 +98,9 @@ class LayerScan:
         Only edges whose source is in ``shared`` and that are not in
         ``exclude`` count.
         """
-        scan = self if config is self._config else type(self)(self._src, config)
+        scan = (
+            self if config is self._settings.config else type(self)(self._src, config)
+        )
         found = scan.edges - frozenset(exclude)
         sources = set(shared)
         return sorted(e for e in found if e.source in sources)
@@ -106,7 +115,7 @@ class LayerScan:
         ``scan_base`` scans the code at the base under each config it is given
         and returns nothing when it cannot, or when the two configs are alike.
         """
-        found = scan_base((self._config, base))
+        found = scan_base((self._settings.config, base))
         if len(found) < 2:
             return frozenset()
         now, then = found
@@ -121,11 +130,11 @@ class LayerScan:
 
     def widened_over(self, base: LayerConfig) -> list[str]:
         """Return each layer whose permitted imports grew over ``base``'s."""
-        return LayerWidening(self._config, base).lines()
+        return LayerWidening(self._settings.config, base).lines()
 
     def relabelled_over(self, base: LayerConfig, shared: Iterable[str]) -> list[str]:
         """Return each new layer, then each ``shared`` module, loosening ``base``."""
-        widening = LayerWidening(self._config, base)
+        widening = LayerWidening(self._settings.config, base)
         modules = sorted(set(shared))
         return widening.newcomers(modules) + widening.moves(modules)
 
@@ -133,11 +142,11 @@ class LayerScan:
         self, base: LayerConfig, shared: Iterable[str]
     ) -> dict[str, tuple[str | None, str | None]]:
         """Map each ``shared`` module whose layer differs under ``base`` to both."""
-        return LayerWidening(self._config, base).moved(sorted(set(shared)))
+        return LayerWidening(self._settings.config, base).moved(sorted(set(shared)))
 
     def rings(self) -> dict[str, str | None]:
         """Return each scanned module's layer, ``None`` when none claims it."""
-        return {m: self._config.layer(m) for m in self._modules}
+        return {m: self._settings.config.layer(m) for m in self._modules}
 
     @property
     def modules(self) -> tuple[str, ...]:
@@ -161,7 +170,7 @@ class LayerScan:
         Purity edges exist in the fixed four-layer form alone, where no layer is
         named ``io``. An edge that also breaks a layer rule is not one.
         """
-        if not self._config.ORDERED:
+        if not self._settings.config.ORDERED:
             return frozenset()
         other = {v.edge for v in self._violations if v.target_layer != "io"}
         return frozenset(v.edge for v in self._violations if v.edge not in other)
@@ -184,23 +193,23 @@ class LayerScan:
     @property
     def config(self) -> LayerConfig:
         """Return the layer config the scan ran under."""
-        return self._config
+        return self._settings.config
 
     @property
     def config_path(self) -> Path | None:
         """Return the pyproject the scan's config was read from, if one was found."""
-        return self._config_path
+        return self._settings.path
 
     @property
     def problems(self) -> tuple[str, ...]:
         """Return why this scan cannot vouch for the package, if it cannot."""
-        used = {self._config.layer(m) for m in self._modules}
+        used = {self._settings.config.layer(m) for m in self._modules}
         return (
             *(f"unassigned module: {m}" for m in self._unassigned),
             *(f"unresolvable relative import: {at}" for _, at, _ in self._unresolvable),
             *(
                 f"layer {name!r} matches no module"
-                for name in self._config.layer_names()
+                for name in self._settings.config.layer_names()
                 if name not in used
             ),
         )

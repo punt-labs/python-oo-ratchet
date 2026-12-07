@@ -19,9 +19,13 @@ def _resolved(command: list[str]) -> list[str]:
     against the invoking directory, not the subprocess's ``cwd``, so for that case
     the bare name is kept and the lookup happens in the child's context.
     """
-    found = shutil.which(command[0])
-    program = found if found and os.path.isabs(found) else command[0]
-    return [program, *command[1:]]
+    name = command[0]
+    return [_absolute_or(shutil.which(name) or name, name), *command[1:]]
+
+
+def _absolute_or(found: str, name: str) -> str:
+    """Return ``found`` when it is an absolute path, else the bare ``name``."""
+    return found if os.path.isabs(found) else name
 
 
 def run_text(

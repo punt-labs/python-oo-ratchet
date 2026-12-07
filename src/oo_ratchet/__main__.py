@@ -18,6 +18,15 @@ from oo_ratchet.usage import Usage
 
 logger = logging.getLogger(__name__)
 
+_VERSION_USAGE = "usage: oo-ratchet version [--json]"
+# What ``oo-ratchet version`` prints to stdout, with exit 0, for each argument list.
+_VERSION_REPLIES: dict[tuple[str, ...], str] = {
+    (): f"oo-ratchet {__version__}",
+    ("--json",): json.dumps({"name": "oo-ratchet", "version": __version__}),
+    ("-h",): _VERSION_USAGE,
+    ("--help",): _VERSION_USAGE,
+}
+
 
 class Dispatcher:
     """Route one command line to the gate its first argument names."""
@@ -30,7 +39,7 @@ class Dispatcher:
         "       oo-ratchet version [--json]\n"
         "       oo-ratchet <gate> --help for that gate's flags"
     )
-    VERSION_USAGE: ClassVar[str] = "usage: oo-ratchet version [--json]"
+    VERSION_USAGE: ClassVar[str] = _VERSION_USAGE
 
     _args: list[str]
 
@@ -53,15 +62,18 @@ class Dispatcher:
         return self._dispatch()
 
     def _version(self) -> int:
-        """Print ``oo-ratchet <version>``, or one JSON object under ``--json``."""
-        rest = self._args[1:]
-        if rest == []:
-            sys.stdout.write(f"oo-ratchet {__version__}\n")
+        """Print ``oo-ratchet <version>``, or one JSON object under ``--json``.
+
+        ``-h``/``--help`` prints the usage and succeeds. Any other argument is
+        a usage error; under ``--json`` it is also one ``{"error": ...}`` object.
+        """
+        rest = tuple(self._args[1:])
+        reply = _VERSION_REPLIES.get(rest)
+        if reply is not None:
+            sys.stdout.write(f"{reply}\n")
             return 0
-        if rest == ["--json"]:
-            payload = {"name": "oo-ratchet", "version": __version__}
-            sys.stdout.write(json.dumps(payload) + "\n")
-            return 0
+        if "--json" in rest:
+            sys.stdout.write(json.dumps({"error": self.VERSION_USAGE}) + "\n")
         sys.stderr.write(f"{self.VERSION_USAGE}\n")
         return 2
 

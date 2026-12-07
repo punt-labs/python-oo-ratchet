@@ -6,7 +6,9 @@
 
 - `oo-ratchet version` prints `oo-ratchet <version>`, and `oo-ratchet version
   --json` prints `{"name": "oo-ratchet", "version": "<version>"}`, as the
-  Punt Labs CLI standard asks (CLI-1).
+  Punt Labs CLI standard asks (CLI-1). `version -h` prints its usage and
+  exits 0. Any other argument exits 2; under `--json` it also prints one
+  `{"error": ...}` object.
 
 ### Changed
 

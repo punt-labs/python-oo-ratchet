@@ -446,7 +446,9 @@ def test_cli_text_report_and_missing_source(
     assert cli_main(["design", str(tmp_path / "missing")]) == 2
 
 
-def test_dispatcher_usage_and_unknown_gate(capsys: pytest.CaptureFixture[str]) -> None:
+def test_dispatcher_usage_and_unknown_command(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     assert cli_main([]) == 0
     assert cli_main(["--help"]) == 0
     assert "design" in capsys.readouterr().out

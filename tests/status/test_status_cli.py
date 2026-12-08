@@ -298,8 +298,8 @@ def test_a_legacy_root_baseline_is_read_in_place_and_named(
     legacy.write_text(json.dumps({"src/pkg/core.py": {}, "src/pkg/__init__.py": {}}))
     assert main(["status", str(package)]) == 0
     lines = capsys.readouterr().out.splitlines()
-    expected = "oo           baseline 2 rows (legacy .oo-baseline.json)"
-    assert lines[0].startswith(expected)
+    expected = "oo           baseline 2 rows (legacy .oo-baseline.json) last audit none"
+    assert lines[0] == expected
     assert main(["status", str(package), "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["gates"]["oo"]["legacy"] == [".oo-baseline.json"]

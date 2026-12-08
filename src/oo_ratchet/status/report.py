@@ -130,7 +130,7 @@ class GateStatus:
 
     def line(self) -> str:
         """Return the gate's text line."""
-        return f"{self.name:<13}{self._baseline_text():<20}{self._audit_text()}"
+        return f"{self.name:<13}{self._baseline_text():<19} {self._audit_text()}"
 
     @staticmethod
     def _legacy(name: str | None) -> str:

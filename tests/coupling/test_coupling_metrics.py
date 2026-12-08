@@ -248,6 +248,69 @@ def test_a_slot_field_called_through_is_shared_state() -> None:
     assert metrics["max_lcom"] == 0.0
 
 
+def test_a_class_body_alias_of_a_method_is_dispatch_not_data() -> None:
+    """``execute = run``, a partialmethod or a staticmethod wrapper is a method.
+
+    Calling one is dispatch; it must not join two methods that share no field.
+    Each class scores as main scores it: the alias adds nothing.
+    """
+    cases = {
+        """
+        class Alias:
+            def __init__(self) -> None:
+                self.a = 1
+                self.b = 2
+
+            def run(self) -> int:
+                return 0
+
+            execute = run
+
+            def f(self) -> int:
+                return self.a + self.execute()
+
+            def g(self) -> int:
+                return self.b + self.execute()
+        """: 0.667,
+        """
+        from functools import partialmethod
+
+        class Partial:
+            def __init__(self) -> None:
+                self.a = 1
+                self.b = 2
+
+            def _move(self, n: int) -> int:
+                return n
+
+            _go = partialmethod(_move, 1)
+
+            def f(self) -> int:
+                return self.a + self._go()
+
+            def g(self) -> int:
+                return self.b + self._go()
+        """: 0.667,
+        """
+        import json
+
+        class Static:
+            _parse = staticmethod(json.loads)
+
+            def __init__(self) -> None:
+                self.a = 1
+
+            def f(self) -> object:
+                return self._parse(self.a)
+
+            def g(self) -> object:
+                return self._parse("{}")
+        """: 0.667,
+    }
+    for source, expected in cases.items():
+        assert _score(source)["max_lcom"] == expected, source.split("class ")[1][:8]
+
+
 def test_disjoint_methods_score_incohesive() -> None:
     """Two methods that touch no shared ``self`` attribute score LCOM 1.0."""
     metrics = _score(

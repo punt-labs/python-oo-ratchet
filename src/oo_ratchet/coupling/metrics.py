@@ -156,9 +156,33 @@ def _stored_fields(
         for node in _self_attributes(item)
         if isinstance(node.ctx, ast.Store)
     }
+    methods = {item.name for item in defs}
     for item in ast.iter_child_nodes(cls_node):
-        names |= _body_fields(item)
-    return names - {item.name for item in defs}
+        if not _binds_a_method(item, methods):
+            names |= _body_fields(item)
+    return names - methods
+
+
+_METHOD_WRAPPERS = frozenset(
+    {"staticmethod", "classmethod", "property", "cached_property", "partialmethod"}
+)
+"""Wrappers whose result, bound in the class body, is a method, not data."""
+
+
+def _binds_a_method(item: ast.AST, methods: set[str]) -> bool:
+    """Return whether a class-body assignment binds a method, not data.
+
+    ``execute = run`` aliases a method of the class; ``staticmethod(f)``,
+    ``partialmethod(f, 1)`` and the like build one. Calling either is dispatch.
+    """
+    value = item.value if isinstance(item, (ast.Assign, ast.AnnAssign)) else None
+    if isinstance(value, ast.Name):
+        return value.id in methods
+    if not isinstance(value, ast.Call):
+        return False
+    func = value.func
+    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+    return name in _METHOD_WRAPPERS
 
 
 def _body_fields(item: ast.AST) -> set[str]:

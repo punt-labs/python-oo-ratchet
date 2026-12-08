@@ -435,8 +435,12 @@ to 3 places. It measures shared data only:
 - A method's set holds X for every `self.X` anywhere in its body, nested
   functions, lambdas and comprehensions included.
 - A call `self.X(...)` is a use of field X only when the class stores X:
-  X is assigned on `self` in some method, annotated or assigned in the class
-  body, or named in `__slots__`, and is not a `def` of the class. So a field
+  X is assigned on `self` in some method (nested functions included), bound
+  by a top-level `X = ...` or `X: T` statement of the class body, or named in
+  `__slots__`, and is not a `def` of the class. A class-body binding of a
+  method is not data: `X = run` where `run` is a `def` of the class, or
+  `X = staticmethod(...)`, `classmethod(...)`, `property(...)`,
+  `cached_property(...)` or `partialmethod(...)`. So a field
   holding an injected callable (`self._run(...)` after `__new__` stored
   `self._run = run`) counts. Any other call, to a method defined on the class
   (plain, static, class or property) or inherited from a base, is dispatch,

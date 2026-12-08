@@ -31,11 +31,28 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   and the timestamp and action (`verdict`, or `update` when the entry names
   none) of the last audit entry. Then the goal: how many
   `[tool.oo-ratchet.goal.*]` checks are declared and how many are met, as
-  `goal show` measures them. A missing file is `none`. A baseline or audit
-  line that cannot be read or parsed, or an invalid goal, exits 2 with the
-  error. `--json` prints `{"gates": {"oo": {"baseline": N, "unit": "rows",
-  "last_audit": {"ts": ..., "action": ...}}, ...}, "goal": {"checks": N,
-  "met": M}}`; `baseline`, `last_audit` and `goal` are `null` when absent.
+  `goal show` measures them. Each file is decoded by its gate's own decoder,
+  so status refuses what the gate refuses and reads what the gate reads: a
+  suppressions total that is a float, or missing, reads as the gate reads it,
+  blank audit lines are skipped, and an audit entry with no `verdict` (or a
+  `null` one) shows `update`. A file that is not there is `none`; any other
+  file is read or refused. A file an older version kept in the repository
+  root (`.oo-baseline.json` and the like) is read where it is when the state
+  directory has none, and the line names it: `baseline 12 rows (legacy
+  .oo-baseline.json)`. status never moves it; the next gate run does. A
+  source that does not exist exits 2 with `Not found: <path>`, and a source
+  that is a file exits 2 with `Not a package directory: <path>`, as `goal
+  show` refuses them. Exit 2, with the error, also follows a state file that
+  cannot be opened (a permission error included) or does not decode
+  (`null`, a non-object, a non-numeric metric, a malformed audit line, named
+  with its file); a `.punt-labs` or `.punt-labs/oo-ratchet` that is a
+  symbolic link, or a state file both in the root and in the state
+  directory, which the gates refuse with the same message; and a goal `goal
+  show` refuses, a malformed `[tool.oo-ratchet.goal.llm]` table included.
+  `--json` prints `{"gates": {"oo": {"baseline": N, "unit": "rows",
+  "last_audit": {"ts": ..., "action": ...}, "legacy": [...]}, ...}, "goal":
+  {"checks": N, "met": M}}`; `baseline`, `last_audit` and `goal` are `null`
+  when absent, and `legacy` lists the legacy root files read, `[]` when none.
 - `install [--no-plugin]` registers the Claude Code plugin
   `oo-ratchet@punt-labs` from the marketplace `punt-labs/claude-plugins`: it
   adds the marketplace, or updates it when it is registered; uninstalls the
@@ -126,7 +143,7 @@ the work proves depends on the verb:
 | `goal summary` | The movement was measured at every commit on the path, and the last commit meets every `enforce` target |
 | `goal propose` | The model's plan was printed. It changes no file and proves nothing about the plan |
 | `goal guide`, `version` | The text was printed |
-| `status` | Every state file that exists was read and parsed, and the goal was measured. A missing baseline is reported as `none` and is not a failure; it proves nothing about whether a check would pass |
+| `status` | The source is a package directory; the state layout is one the gates accept; every state file that is there, in the state directory or at its legacy root path, was opened and decoded by its gate's own decoder; and the goal was measured as `goal show` loads it. Only a file that is not there is reported as `none`; that is not a failure, and it proves nothing about whether a check would pass |
 | `install` | The plugin is installed and `claude plugin list` names it, or the plugin was skipped and the output names the reason (`--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, no `claude` or no `git` on PATH) |
 | `uninstall` | `claude plugin uninstall` succeeded; or `claude plugin list` did not name the plugin; or there is no `claude` on PATH. The plugin list is not read again after the removal |
 | `doctor` | No check reported `FAIL`. A check that reports `warn` does not change the exit code |

@@ -333,3 +333,16 @@ def test_a_malformed_advisor_table_fails_closed_as_goal_show_does(
     capsys.readouterr()
     code, _err = _refused(package, capsys)
     assert code == 2
+
+
+def test_a_state_file_in_two_places_is_refused_as_the_gates_refuse_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "oo-baseline.json", "{}")
+    (tmp_path / ".oo-baseline.json").write_text("{}")
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert "state file in two places: .oo-baseline.json" in err
+    assert (tmp_path / ".oo-baseline.json").is_file()

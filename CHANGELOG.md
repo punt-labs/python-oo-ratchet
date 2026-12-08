@@ -5,8 +5,12 @@
 ### Added
 
 - `oo-ratchet status [SRC]` prints each gate's baseline size and last audit
-  entry, and how many goal checks are met. It writes nothing; a corrupt state
-  file exits 2.
+  entry, and how many goal checks are met. It writes nothing. It decodes each
+  state file with its gate's own decoder and reads a legacy root file in
+  place, naming it. It exits 2 on a missing or file source, on a state file
+  that is present but cannot be opened or decoded, on a state layout the gates
+  refuse (a linked state directory, a file in two places), and on a goal
+  `goal show` refuses.
 - `oo-ratchet install [--no-plugin]` registers the Claude Code plugin
   `oo-ratchet@punt-labs`; a failed `claude` command exits 1. It is skipped
   under `--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, or without `claude` or

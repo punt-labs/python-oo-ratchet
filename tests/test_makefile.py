@@ -400,7 +400,14 @@ def test_depot_is_beside_the_main_checkout_in_every_layout(tmp_path: Path) -> No
     meta = root / "meta"
     meta.mkdir()
     split = other / "split"
-    _git(root, "init", "-q", f"--separate-git-dir={meta / 'split.git'}", str(split), env=env)
+    _git(
+        root,
+        "init",
+        "-q",
+        f"--separate-git-dir={meta / 'split.git'}",
+        str(split),
+        env=env,
+    )
     for checkout, holder in ((main, workspace), (linked, workspace), (split, other)):
         commands = _depot_seen_from(checkout, env)
         assert f'mkdir -p "{holder}/.depot"' in commands, checkout

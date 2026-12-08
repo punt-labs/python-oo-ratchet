@@ -96,7 +96,7 @@ def test_undecodable_claude_output_is_a_json_error_not_a_traceback(
     claude.write_text(
         "#!/bin/sh\n"
         f'echo "claude $*" >> "{log}"\n'
-        "case \"$*\" in\n  \"plugin list --json\") printf '\\377\\376' ;;\n"
+        'case "$*" in\n  "plugin list --json") printf \'\\377\\376\' ;;\n'
         "  \"plugin marketplace list --json\") printf '[]' ;;\nesac\n"
     )
     assert main(["install", "--json"]) == 1

@@ -178,7 +178,9 @@ def test_a_marketplace_registered_by_url_is_ours_and_updated() -> None:
         "punt-labs/claude-plugins.git",
     ):
         row = {"name": "punt-labs", "source": "git", "url": url}
-        shell = FakeShell(answers={MARKETS: Ran(0, json.dumps([row]), ""), LIST: LISTED})
+        shell = FakeShell(
+            answers={MARKETS: Ran(0, json.dumps([row]), ""), LIST: LISTED}
+        )
         assert _install(shell)[0], url
         assert "claude plugin marketplace update punt-labs" in shell.lines(), url
 

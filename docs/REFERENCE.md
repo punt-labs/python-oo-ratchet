@@ -445,8 +445,14 @@ to 3 places. It measures shared data only:
   `abstractmethod(run)`, or a decorator factory such as
   `lru_cache(maxsize=None)(run)`), or `X = staticmethod(...)`,
   `classmethod(...)`, `property(...)`, `cached_property(...)` or
-  `partialmethod(...)`. Any other class-body value, `factory = dict` included,
-  is data. So a field
+  `partialmethod(...)`. A class-body alias of such a method (`Y = X`), or a
+  same-module class's method (`Y = Base.run` where `Base` is a top-level class
+  of the module defining `run`), is a method too. Bindings apply in source
+  order, so a later binding replaces an earlier one, and a tuple unpacking
+  such as `a, b = print, run` binds each name to its own value. A callable
+  object from `functools.partial(...)` is data, and an unknown factory given a
+  method is taken as a method binding. Any other class-body value, `factory =
+  dict` included, is data. So a field
   holding an injected callable (`self._run(...)` after `__new__` stored
   `self._run = run`) counts. Any other call, to a method defined on the class
   (plain, static, class or property) or inherited from a base, is dispatch,

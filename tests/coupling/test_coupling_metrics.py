@@ -181,7 +181,7 @@ def test_mixed_method_calls_and_stored_callable_calls() -> None:
             a: int = 1
             b: int = 2
             c: int = 3
-            _hook: Callable[[], None]
+            _hook: Callable[[], None] = print
 
             def helper(self) -> None:
                 pass
@@ -309,6 +309,93 @@ def test_a_class_body_alias_of_a_method_is_dispatch_not_data() -> None:
     }
     for source, expected in cases.items():
         assert _score(source)["max_lcom"] == expected, source.split("class ")[1][:8]
+
+
+def test_a_callable_stored_only_in_the_constructor_is_shared_state() -> None:
+    """No class-body annotation: the store in ``__new__`` alone makes it a field."""
+    metrics = _score(
+        """
+        class Command:
+            def __new__(cls, run, persist):
+                self = super().__new__(cls)
+                self._run = run
+                self._persist = persist
+                return self
+
+            def run(self, arg):
+                self._persist(self._run(arg))
+        """
+    )
+    assert metrics["max_lcom"] == 0.0
+
+
+def test_stores_and_annotations_that_are_not_this_instance_add_no_field() -> None:
+    """A nested class's own ``self.helper``, or a bare annotation of an inherited
+    method, does not make ``self.helper()`` a field of the outer class."""
+    cases = (
+        """
+        class Base:
+            def helper(self) -> None:
+                pass
+
+        class Outer(Base):
+            a: int = 1
+            b: int = 2
+
+            def reads_a(self) -> int:
+                class Inner:
+                    def __init__(self) -> None:
+                        self.helper = print
+                self.helper()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.helper()
+                return self.b
+        """,
+        """
+        from collections.abc import Callable
+
+        class Base:
+            def helper(self) -> None:
+                pass
+
+        class Child(Base):
+            a: int = 1
+            b: int = 2
+            helper: Callable[[], None]
+
+            def reads_a(self) -> int:
+                self.helper()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.helper()
+                return self.b
+        """,
+    )
+    for source in cases:
+        assert _score(source)["max_lcom"] == 1.0
+
+
+def test_every_slots_spelling_declares_its_fields() -> None:
+    template = """
+        class Slotted:
+            {slots}
+
+            def first(self) -> None:
+                self._run()
+
+            def second(self) -> None:
+                self._run()
+        """
+    for slots in (
+        '__slots__: tuple[str, ...] = ("_run",)',
+        '__slots__ = {"_run": "the injected runner"}',
+        '__slots__ = ["_run"]',
+        '__slots__ = "_run"',
+    ):
+        assert _score(template.format(slots=slots))["max_lcom"] == 0.0, slots
 
 
 def test_disjoint_methods_score_incohesive() -> None:

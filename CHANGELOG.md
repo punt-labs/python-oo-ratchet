@@ -80,7 +80,11 @@
   method used the same fields. Only an attribute the class stores (assigned
   on `self`, annotated or assigned in the class body, or in `__slots__`) counts
   when called through; a call to a method, defined on the class or inherited,
-  is still left out as dispatch (PL-1951). The change can only lower an adopter's LCOM values, never raise
+  is still left out as dispatch (PL-1951). A class-body alias of a method,
+  or a `staticmethod`/`classmethod`/`property`/`cached_property`/
+  `partialmethod` binding, is a method, not data. After upgrading, run
+  `coupling update` to record the lower values; until then the committed
+  baseline keeps the old ones. The change can only lower an adopter's LCOM values, never raise
   them; this package's own per-file LCOM values did not move.
 
 ### Changed

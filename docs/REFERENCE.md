@@ -435,9 +435,11 @@ to 3 places. It measures shared data only:
 - A method's set holds X for every `self.X` anywhere in its body, nested
   functions, lambdas and comprehensions included.
 - A call `self.X(...)` is a use of field X only when the class stores X:
-  X is assigned on `self` in some method (nested functions included), bound
-  by a top-level `X = ...` or `X: T` statement of the class body, or named in
-  `__slots__`, and is not a `def` of the class. A class-body binding of a
+  X is assigned on `self` in some method (nested functions and lambdas
+  included, a nested class's own `self` not), bound with a value by a
+  top-level `X = ...` or `X: T = ...` statement of the class body, or named in
+  `__slots__` (a string, a sequence or a dict, annotated or not), and is not a
+  `def` of the class. A bare annotation `X: T` binds nothing by itself. A class-body binding of a
   method is not data: `X = run` where `run` is a `def` of the class, or
   `X = staticmethod(...)`, `classmethod(...)`, `property(...)`,
   `cached_property(...)` or `partialmethod(...)`. So a field
@@ -467,7 +469,7 @@ class:
 | Methods left out | static and class methods | static and class methods, properties, setters and deleters, `__init__`, `__new__`, `__post_init__` |
 | Too few methods | under 2: no score | under 3: 1 |
 | Body scanned | the whole body, nested functions and lambdas included | the body without nested functions, classes or lambdas |
-| `self.m()` where `m` is a method, here or inherited | not a field; joins nothing | joins the caller and `m`, when `m` is a counted method of this class |
+| `self.m()` where `m` is a method, here or inherited | not a field; joins nothing | a method of this class: joins the caller and `m`, when `m` is counted; an inherited one: a use of field `m`, so callers of the same inherited method are joined |
 | `self.f()` where the class stores `f` | a use of field `f` | a use of field `f`; a property `p` called as `self.p()` is also a field |
 | Shared field | joins the pair | joins the pair |
 

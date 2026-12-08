@@ -224,8 +224,11 @@ Additional advisory shape checks run with the same syntactic project-class index
   other as `self.m(...)`. A call `self.X(...)` where X names a method of the
   class (a plain, static or class method) is a call, not a field use; a call
   through anything else, such as a field holding an injected callable or a
-  property, is a use of field X. With fewer than three counted methods, or
-  when no method uses a field or calls another, LCOM4 is 1. The coupling
+  property, or a method inherited from a base class, is a use of field X. With
+  fewer than three counted methods, or when no method uses a field and none
+  calls a method of the class, LCOM4 is 1. A call that connects nothing (a
+  method calling itself, or calling `__init__`) still counts as a call there,
+  so three field-free methods with such a call score 3. The coupling
   gate's LCOM differs: it measures shared data only, so a call never joins
   two methods there, and it scores the share of method pairs that share no
   field. A class whose methods share no field but all call one helper method

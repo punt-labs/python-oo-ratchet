@@ -150,12 +150,7 @@ def _stored_fields(
     class body, or listed in ``__slots__``; a name the class defines as a
     method is not stored data, whatever else assigns it.
     """
-    names = {
-        node.attr
-        for item in defs
-        for node in _self_attributes(item)
-        if isinstance(node.ctx, ast.Store)
-    }
+    names = {name for item in defs for name in _own_stores(item)}
     methods = {item.name for item in defs}
     for item in ast.iter_child_nodes(cls_node):
         if not _binds_a_method(item, methods):
@@ -186,23 +181,64 @@ def _binds_a_method(item: ast.AST, methods: set[str]) -> bool:
 
 
 def _body_fields(item: ast.AST) -> set[str]:
-    """Return the field names one class-body statement declares."""
-    if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
-        return {item.target.id}
-    if not isinstance(item, ast.Assign):
+    """Return the field names one class-body statement binds.
+
+    A bare annotation (``x: T`` with no value) binds nothing by itself: an
+    instance store or a value makes the name data.
+    """
+    if isinstance(item, ast.AnnAssign) and item.value is not None:
+        targets: list[ast.expr] = [item.target]
+    elif isinstance(item, ast.Assign):
+        targets = list(item.targets)
+    else:
         return set()
-    targets = {t.id for t in item.targets if isinstance(t, ast.Name)}
-    return targets | _slot_names(item.value) if "__slots__" in targets else targets
+    names = {t.id for t in targets if isinstance(t, ast.Name)}
+    value = item.value
+    if "__slots__" in names and value is not None:
+        return names | _slot_names(value)
+    return names
 
 
 def _slot_names(value: ast.expr) -> set[str]:
-    """Return the names a ``__slots__`` value lists: one string or a sequence."""
-    elts = value.elts if isinstance(value, (ast.Tuple, ast.List, ast.Set)) else [value]
+    """Return the names a ``__slots__`` value lists: a string, sequence or dict."""
+    if isinstance(value, ast.Dict):
+        elts: list[ast.expr | None] = list(value.keys)
+    elif isinstance(value, (ast.Tuple, ast.List, ast.Set)):
+        elts = list(value.elts)
+    else:
+        elts = [value]
     return {
         e.value
         for e in elts
         if isinstance(e, ast.Constant) and isinstance(e.value, str)
     }
+
+
+def _own_stores(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """Return the names ``method`` assigns on its own ``self``.
+
+    Nested functions and lambdas share the method's ``self``; a nested class
+    has its own, so its body is not searched.
+    """
+    stores: set[str] = set()
+    pending: list[ast.AST] = list(ast.iter_child_nodes(method))
+    while pending:
+        node = pending.pop()
+        if isinstance(node, ast.ClassDef):
+            continue
+        name = _self_store_name(node)
+        if name is not None:
+            stores.add(name)
+        pending.extend(ast.iter_child_nodes(node))
+    return stores
+
+
+def _self_store_name(node: ast.AST) -> str | None:
+    """Return X when ``node`` is a store to ``self.X``, else ``None``."""
+    if not isinstance(node, ast.Attribute) or not isinstance(node.ctx, ast.Store):
+        return None
+    owner = node.value
+    return node.attr if isinstance(owner, ast.Name) and owner.id == "self" else None
 
 
 def _method_self_attrs(

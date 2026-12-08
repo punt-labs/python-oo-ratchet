@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.application.bases import Bases
 from oo_ratchet.core.domain.changes import Diff
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.core.domain.records import AuditRecord
@@ -43,6 +44,7 @@ class GitRepo:
     gate never fails open on a broken git call.
     """
 
+    _start: Path
     _root: Path | None
     _baseline_file: StateFile | None
     _audit_file: StateFile | None
@@ -63,6 +65,7 @@ class GitRepo:
                 than "not a repository" (dubious ownership, a broken ``.git``).
         """
         self = super().__new__(cls)
+        self._start = start
         self._root = cls._toplevel(start)
         self._baseline_file = baseline_file
         self._audit_file = audit_file
@@ -116,6 +119,16 @@ class GitRepo:
             ["git", "-c", "core.quotePath=false", *args], self._root, timeout
         )
 
+    @staticmethod
+    def _refuse_named(ref: str | None, start: Path) -> None:
+        """Raise ``GitError`` for a ref named outside any repository."""
+        if ref is not None:
+            msg = (
+                f"--base-ref {Bases.shown(ref)} needs a git repository; "
+                f"{Bases.shown(str(start))} is not inside one"
+            )
+            raise GitError(msg)
+
     def resolve(self, ref: str | None) -> str | None:
         """Return the comparison base: ``ref`` as a commit, else the merge base.
 
@@ -123,8 +136,14 @@ class GitRepo:
         base, that origin/main and HEAD share no history). A ref git cannot
         read, or a merge base it cannot compute, raises ``IncompleteScanError``:
         read as "unresolved" it would bootstrap-pass a first adoption.
+
+        Raises:
+            GitError: ``ref`` is named outside any repository, where no commit
+                can exist: read as "unresolved" it would blame the ref, or
+                bootstrap-pass a first adoption.
         """
         if self._root is None:
+            self._refuse_named(ref, self._start)
             return None
         if ref is not None:
             return self._commit(ref)

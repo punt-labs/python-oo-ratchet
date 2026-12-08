@@ -8,6 +8,7 @@ from typing import Self
 from oo_ratchet.core.domain.scores import Rows
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
+from .bases import Bases
 from .ports import History
 
 
@@ -45,7 +46,7 @@ class BlessBase:
         if history.resolve(base_ref) is not None:
             return None
         if base_ref is not None:
-            return Verdict.refused(Failure("bless-bad-ref", (base_ref,)))
+            return Verdict.refused(Failure("bless-bad-ref", (Bases.shown(base_ref),)))
         if require_base:
             return Verdict.refused(Failure("base-unresolvable"))
         return None
@@ -63,7 +64,9 @@ class BlessBase:
         base = history.resolve(base_ref)
         if base is None:
             if base_ref is not None:
-                return Verdict.refused(Failure("bless-bad-ref", (base_ref,)))
+                return Verdict.refused(
+                    Failure("bless-bad-ref", (Bases.shown(base_ref),))
+                )
             if require_base:
                 return Verdict.refused(Failure("base-unresolvable"))
             return None

@@ -32,7 +32,7 @@
     "--require-base"
    ],
    "code": 1,
-   "out": "FAIL: base ref unresolvable and --require-base is set\n",
+   "out": "FAIL: cannot resolve --base-ref nope and --require-base is set\n",
    "state": {
     ".punt-labs/oo-ratchet/layers-audit.jsonl": "{\"ts\":\"T\",\"commit\":null,\"source\":null,\"modules_scanned\":4,\"violations\":1,\"verdict\":\"adopt\",\"added\":[\"app.kernel -> app.service\"],\"removed\":[]}\n",
     ".punt-labs/oo-ratchet/layers-baseline.json": "{\n  \"app.kernel\": [\n    \"app.service\"\n  ]\n}\n"

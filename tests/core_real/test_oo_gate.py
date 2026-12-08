@@ -328,7 +328,7 @@ def test_check_base_does_not_resolve(
         capsys,
         check("nosuchref"),
         code=1,
-        has="base ref unresolvable and --require-base is set",
+        has="cannot resolve --base-ref nosuchref and --require-base is set",
     )
     both(
         fx,
@@ -571,7 +571,7 @@ def test_update_without_a_base(
         capsys,
         ["oo", "update", "sub", "--base-ref", "nosuchref", "--require-base"],
         code=1,
-        has="base ref unresolvable and --require-base is set",
+        has="cannot resolve --base-ref nosuchref and --require-base is set",
     )
     both(
         fx,

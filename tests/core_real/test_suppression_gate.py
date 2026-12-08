@@ -341,7 +341,7 @@ def test_no_base(gate: Gate) -> None:
     bad = "0" * 40
     assert gate.run(*check(bad, "--require-base")) == (
         1,
-        out("FAIL: base ref unresolvable and --require-base is set"),
+        out(f"FAIL: cannot resolve --base-ref {bad} and --require-base is set"),
     )
     assert gate.run(*check(bad)) == (
         0,

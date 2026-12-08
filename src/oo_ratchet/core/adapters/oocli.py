@@ -26,6 +26,7 @@ class OoCli:
 
     COMMON: ClassVar[dict[str, str]] = {
         "base-unresolvable": "base ref unresolvable and --require-base is set",
+        "base-ref-unresolvable": GateCli.REQUIRED_REF,
         "ci-write": (
             "refusing to write baseline under GITHUB_ACTIONS without --allow-ci-write"
         ),

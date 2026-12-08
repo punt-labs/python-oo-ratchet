@@ -82,7 +82,7 @@ def test_unresolvable_base_is_a_warning_naming_the_reason(
 
     assert result.returncode == 1
     assert "[WARNING]" in _log(private_home)
-    assert "refused: base-unresolvable" in _log(private_home)
+    assert "refused: base-ref-unresolvable" in _log(private_home)
 
 
 def test_corrupt_baseline_is_a_warning_without_its_content(

@@ -21,8 +21,12 @@ class GateCli:
     STALE_REF: ClassVar[str] = (
         "cannot resolve --base-ref {0} with an in-tree baseline present"
     )
+    REQUIRED_REF: ClassVar[str] = (
+        "cannot resolve --base-ref {0} and --require-base is set"
+    )
     MESSAGES: ClassVar[dict[str, str]] = {
         "base-unresolvable": "base ref unresolvable and --require-base is set",
+        "base-ref-unresolvable": REQUIRED_REF,
         "base-stale": (
             "cannot resolve merge-base (origin/main unfetched or stale) with an "
             "in-tree baseline present; fetch origin/main or pass --base-ref"
@@ -54,7 +58,9 @@ class GateCli:
             "rebaseline --file PATH --reason TEXT"
         ),
     )
-    INLINE: ClassVar[frozenset[str]] = frozenset({"base-ref-stale"})
+    INLINE: ClassVar[frozenset[str]] = frozenset(
+        {"base-ref-stale", "base-ref-unresolvable", "bless-bad-ref"}
+    )
     """The kinds whose message names its subjects itself, so none follow it."""
     HEADER: ClassVar[str] = (
         f"\n{'File':<40} {'Metric':<26} {'Baseline':>10} "

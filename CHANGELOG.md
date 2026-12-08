@@ -185,6 +185,22 @@
   `--base-ref` the message is unchanged. The exit code stays 1 and nothing is
   written. A ref holding a newline or another non-printable character is shown
   escaped, so the failure stays one line.
+- The same verbs given `--require-base` and a `--base-ref REF` that does not
+  resolve name that ref too: `FAIL: cannot resolve --base-ref REF and
+  --require-base is set`, in the text report and in the `--json` report
+  lines. They used to print `FAIL: base ref unresolvable and --require-base is
+  set`, which names no ref; that text stays for `--require-base` without
+  `--base-ref` (PL-1958). The diagnostic log line names the new kind:
+  `Operation refused: base-ref-unresolvable` where it read
+  `base-unresolvable`. `coupling rebaseline` (with or without `--file`) and
+  `coupling relax` given a `--base-ref` that does not resolve show the ref
+  escaped on one line; the whole-tree rebaseline used to print the ref a
+  second time below the failure. An empty or blank ref is shown quoted
+  (`--base-ref ''`). The exit code stays 1 and nothing is written.
+- `oo`, `coupling` and `suppressions` given a `--base-ref` outside any git
+  repository fail with `FAIL: --base-ref REF needs a git repository; PATH is
+  not inside one`. With `--require-base` they used to blame the ref; without
+  it they passed as a first adoption, though no named commit can exist there.
 - `coupling update` refused for an unresolvable base advises `coupling
   rebaseline --reason TEXT`; it used to advise `coupling rebaseline` alone,
   which refuses without a reason once a baseline exists.

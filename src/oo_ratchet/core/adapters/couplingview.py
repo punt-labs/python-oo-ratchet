@@ -19,6 +19,7 @@ class CouplingView(GateCli):
 
     FAILS: ClassVar[dict[str, str]] = {
         "base-unresolvable": "base ref unresolvable and --require-base is set",
+        "base-ref-unresolvable": GateCli.REQUIRED_REF,
         "base-stale": (
             "cannot resolve merge-base (origin/main unfetched or stale) with an "
             "in-tree baseline present; fetch origin/main or pass --base-ref"

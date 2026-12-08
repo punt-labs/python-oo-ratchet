@@ -25,7 +25,7 @@
  },
  "test_check_base_does_not_resolve#0": {
   "code": 1,
-  "out": "FAIL: base ref unresolvable and --require-base is set\n",
+  "out": "FAIL: cannot resolve --base-ref nosuchref and --require-base is set\n",
   "state": {
    ".punt-labs/oo-ratchet/oo-audit.jsonl": null,
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
@@ -425,7 +425,7 @@
  },
  "test_update_without_a_base#0": {
   "code": 1,
-  "out": "FAIL: base ref unresolvable and --require-base is set\n",
+  "out": "FAIL: cannot resolve --base-ref nosuchref and --require-base is set\n",
   "state": {
    ".punt-labs/oo-ratchet/oo-audit.jsonl": null,
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"

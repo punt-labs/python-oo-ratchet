@@ -161,8 +161,10 @@ class GateMode:
         directories in the base tree, never from the working tree's files.
         """
         repo = config.repo
-        ref = repo.resolve(base_ref) if repo is not None else None
-        if repo is None or ref is None or repo.root is None:
+        if repo is None or repo.root is None:
+            return Mode.ENFORCE  # no repository: the gate run reports a named ref
+        ref = repo.resolve(base_ref)
+        if ref is None:
             return Mode.ENFORCE  # a base that cannot be read cannot vouch for advise
         try:
             rel = config.walk_from.resolve().relative_to(repo.root.resolve())

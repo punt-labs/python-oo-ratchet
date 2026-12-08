@@ -146,19 +146,63 @@ def _stored_fields(
 ) -> set[str]:
     """Return the attributes the class stores: data, never a method.
 
-    A name assigned on ``self`` in any method, annotated or assigned in the
-    class body, or listed in ``__slots__``; a name the class defines as a
-    method is not stored data, whatever else assigns it.
+    A name assigned on ``self`` in any method, or bound to data by the class
+    body (read in order, ``__slots__`` included); a name that ends up bound to
+    a method -- a ``def``, an alias of one, or a wrapper of one -- is not data.
     """
-    names = {name for item in defs for name in _own_stores(item)}
-    methods = {item.name for item in defs}
-    body: set[str] = set()
+    stores = {name for item in defs for name in _own_stores(item)}
+    data, methods = _body_bindings(cls_node, {item.name for item in defs})
+    return (stores | data) - methods
+
+
+_Bindings = tuple[set[str], set[str], set[str]]
+"""What the class body has bound so far: (data names, method names, slots)."""
+
+
+def _body_bindings(cls_node: ast.ClassDef, defs: set[str]) -> tuple[set[str], set[str]]:
+    """Read the class body in order; return (data names, method names).
+
+    A later binding replaces an earlier one, ``del`` unbinds, and the last
+    ``__slots__`` binding names the slots.
+    """
+    bases = {b.id for b in cls_node.bases if isinstance(b, ast.Name)}
+    state: _Bindings = (set(), set(defs), set())
     for item in cls_node.body:
-        if isinstance(item, ast.Delete):
-            body -= {t.id for t in item.targets if isinstance(t, ast.Name)}
-        elif not _binds_a_method(item, methods):
-            body |= _body_fields(item)
-    return (names | body) - methods
+        state = _read_binding(item, state, bases)
+    data, methods, slots = state
+    return data | slots, methods
+
+
+def _read_binding(item: ast.AST, state: _Bindings, bases: set[str]) -> _Bindings:
+    """Return the bindings after one top-level class-body statement."""
+    data, methods, slots = state
+    if isinstance(item, ast.Delete):
+        gone = _names(item.targets)
+        return data - gone, methods - gone, set() if "__slots__" in gone else slots
+    names, value = _binding(item)
+    if value is None:
+        return state
+    if "__slots__" in names:
+        slots = _slot_names(value)
+    if _is_method_value(value, methods, bases):
+        return data - names, methods | names, slots
+    return data | names, methods - names, slots
+
+
+def _binding(item: ast.AST) -> tuple[set[str], ast.expr | None]:
+    """Return the names a class-body statement binds and the value, if any.
+
+    A bare annotation (``x: T`` with no value) binds nothing.
+    """
+    if isinstance(item, ast.AnnAssign) and item.value is not None:
+        return _names([item.target]), item.value
+    if isinstance(item, ast.Assign):
+        return _names(item.targets), item.value
+    return set(), None
+
+
+def _names(targets: list[ast.expr]) -> set[str]:
+    return {t.id for t in targets if isinstance(t, ast.Name)}
 
 
 _METHOD_WRAPPERS = frozenset(
@@ -167,49 +211,30 @@ _METHOD_WRAPPERS = frozenset(
 """Wrappers whose result, bound in the class body, is a method, not data."""
 
 
-def _binds_a_method(item: ast.AST, methods: set[str]) -> bool:
-    """Return whether a class-body assignment binds a method, not data.
+def _is_method_value(value: ast.expr, methods: set[str], bases: set[str]) -> bool:
+    """Return whether ``value`` names, wraps or builds a method of the class.
 
-    ``execute = run`` aliases a method of the class; a call that wraps one
-    (``partialmethod(f, 1)``, ``singledispatchmethod(f)``, a decorator factory
-    ``lru_cache(maxsize=None)(f)``) or a known method wrapper
-    (``staticmethod(...)``, ``property(...)``) builds one. Calling either is
-    dispatch.
+    ``execute = run`` (or an alias of an alias) names one; ``Base.run`` names
+    a base class's; a call taking one as an argument (``singledispatchmethod(f)``,
+    ``lru_cache(maxsize=None)(f)``) or a known method wrapper builds one.
+    ``functools.partial(f, ...)`` builds a plain callable object: data.
     """
-    value = item.value if isinstance(item, (ast.Assign, ast.AnnAssign)) else None
-    return value is not None and _is_method_value(value, methods)
-
-
-def _is_method_value(value: ast.expr, methods: set[str]) -> bool:
-    """Return whether ``value`` names, wraps or builds a method of the class."""
     if isinstance(value, ast.Name):
         return value.id in methods
-    if not isinstance(value, ast.Call):
-        return False
-    func = value.func
+    if isinstance(value, ast.Attribute):
+        return isinstance(value.value, ast.Name) and value.value.id in bases
+    return isinstance(value, ast.Call) and _is_method_call(value, methods, bases)
+
+
+def _is_method_call(call: ast.Call, methods: set[str], bases: set[str]) -> bool:
+    """Return whether a class-body call builds a method (see ``_is_method_value``)."""
+    func = call.func
     name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
-    wrapped = any(isinstance(a, ast.Name) and a.id in methods for a in value.args)
-    nested = isinstance(func, ast.Call) and _is_method_value(func, methods)
+    if name == "partial":
+        return False
+    wrapped = any(isinstance(a, ast.Name) and a.id in methods for a in call.args)
+    nested = isinstance(func, ast.Call) and _is_method_call(func, methods, bases)
     return name in _METHOD_WRAPPERS or wrapped or nested
-
-
-def _body_fields(item: ast.AST) -> set[str]:
-    """Return the field names one class-body statement binds.
-
-    A bare annotation (``x: T`` with no value) binds nothing by itself: an
-    instance store or a value makes the name data.
-    """
-    if isinstance(item, ast.AnnAssign) and item.value is not None:
-        targets: list[ast.expr] = [item.target]
-    elif isinstance(item, ast.Assign):
-        targets = list(item.targets)
-    else:
-        return set()
-    names = {t.id for t in targets if isinstance(t, ast.Name)}
-    value = item.value
-    if "__slots__" in names and value is not None:
-        return names | _slot_names(value)
-    return names
 
 
 def _slot_names(value: ast.expr) -> set[str]:
@@ -230,20 +255,36 @@ def _slot_names(value: ast.expr) -> set[str]:
 def _own_stores(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
     """Return the names ``method`` assigns on its own ``self``.
 
-    Nested functions and lambdas share the method's ``self``; a nested class
-    has its own, so its body is not searched.
+    A closure shares the method's ``self``; a nested class, or a nested
+    function or lambda with a ``self`` parameter of its own, has another
+    receiver and is not searched. A bare annotation ``self.x: T`` writes
+    nothing.
     """
     stores: set[str] = set()
     pending: list[ast.AST] = list(ast.iter_child_nodes(method))
     while pending:
         node = pending.pop()
-        if isinstance(node, ast.ClassDef):
+        if _other_receiver(node) or (
+            isinstance(node, ast.AnnAssign) and node.value is None
+        ):
             continue
         name = _self_store_name(node)
         if name is not None:
             stores.add(name)
         pending.extend(ast.iter_child_nodes(node))
     return stores
+
+
+def _other_receiver(node: ast.AST) -> bool:
+    """Return whether ``node`` binds its own ``self`` (a class, or a ``self`` arg)."""
+    if isinstance(node, ast.ClassDef):
+        return True
+    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        return False
+    args = node.args
+    return any(
+        a.arg == "self" for a in [*args.posonlyargs, *args.args, *args.kwonlyargs]
+    )
 
 
 def _self_store_name(node: ast.AST) -> str | None:

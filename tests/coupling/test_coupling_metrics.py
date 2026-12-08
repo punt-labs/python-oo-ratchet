@@ -460,6 +460,90 @@ def test_a_class_body_name_deleted_again_is_not_stored() -> None:
     assert metrics["max_lcom"] == 1.0
 
 
+INHERITED = """
+        import functools
+        from collections.abc import Callable
+
+        class Base:
+            def hook(self) -> None:
+                pass
+
+        class Other:
+            def run(self) -> None:
+                pass
+
+        class Child(Base, Other):
+            {body}
+
+            def __init__(self) -> None:
+                self.a = 1
+                self.b = 2
+
+            def reads_a(self) -> int:
+                {extra}
+                {call}
+                return self.a
+
+            def reads_b(self) -> int:
+                {call}
+                return self.b
+        """
+
+
+def _inherited(body: str, extra: str = "pass") -> tuple[float, float]:
+    """Return Child's LCOM with and without its two ``self.hook()`` calls.
+
+    Base and Other have one method each, so only Child is scored. Equal values
+    mean ``self.hook()`` is dispatch; a lower first value means it is data.
+    """
+    scores = []
+    for call in ("self.hook()", "pass"):
+        source = INHERITED.format(
+            body=body.replace("\n", "\n            "), extra=extra, call=call
+        )
+        scores.append(float(_score(source)["max_lcom"]))
+    return scores[0], scores[1]
+
+
+def test_bindings_that_leave_hook_a_method_are_dispatch() -> None:
+    """Each body leaves ``hook`` a method (here or inherited), never data."""
+    for body in (
+        "hook = print\nhook = Other.run",
+        "def _run(self) -> None:\n    pass\nalias = _run\nhook = alias",
+        "hook = Other.run",
+        '__slots__ = ("hook",)\n__slots__ = ("a", "b")',
+        '__slots__ = ("hook", "a", "b")\ndel __slots__',
+    ):
+        with_call, without = _inherited(body)
+        assert with_call == without, body
+
+
+def test_a_receiver_that_is_not_this_instance_stores_nothing() -> None:
+    """A nested function's own ``self``, or a bare instance annotation, is no store."""
+    for extra in (
+        "def inner(self) -> None:\n                    self.hook = print",
+        "self.hook: Callable[[], None]",
+    ):
+        with_call, without = _inherited("", extra)
+        assert with_call == without, extra
+
+
+def test_a_closure_over_the_outer_self_still_stores() -> None:
+    """A nested function without its own ``self`` writes the method's instance."""
+    extra = "def inner() -> None:\n                    self.hook = print"
+    with_call, without = _inherited("", extra)
+    assert with_call < without
+
+
+def test_a_functools_partial_binding_is_data_not_a_method() -> None:
+    """``partial(f, ...)`` builds a callable object, not a method descriptor."""
+    body = (
+        "def _render(self) -> None:\n    pass\nhook = functools.partial(_render, None)"
+    )
+    with_call, without = _inherited(body)
+    assert with_call < without
+
+
 def test_disjoint_methods_score_incohesive() -> None:
     """Two methods that touch no shared ``self`` attribute score LCOM 1.0."""
     metrics = _score(

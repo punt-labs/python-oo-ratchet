@@ -435,18 +435,22 @@ to 3 places. It measures shared data only:
 - A method's set holds X for every `self.X` anywhere in its body, nested
   functions, lambdas and comprehensions included.
 - A call `self.X(...)` is a use of field X only when the class stores X:
-  X is assigned on `self` in some method (nested functions and lambdas
-  included, a nested class's own `self` not), bound with a value by a
-  top-level `X = ...` or `X: T = ...` statement of the class body, or named in
-  `__slots__` (a string, a sequence or a dict, annotated or not), and is not a
-  `def` of the class. A bare annotation `X: T` binds nothing by itself. A class-body binding of a
-  method is not data: `X = run` where `run` is a `def` of the class, a call
-  that takes a `def` of the class as an argument (`singledispatchmethod(run)`,
-  `abstractmethod(run)`, or a decorator factory such as
-  `lru_cache(maxsize=None)(run)`), or `X = staticmethod(...)`,
+  X is assigned on `self` in some method (a closure included; a nested class,
+  or a nested function or lambda with a `self` parameter of its own, has
+  another receiver and is not read), or the class body, read in order, leaves
+  X bound to data by a top-level `X = ...` or `X: T = ...` statement or names
+  it in its last `__slots__` binding (a string, a sequence or a dict,
+  annotated or not); a later binding replaces an earlier one and `del`
+  unbinds. A bare annotation, `X: T` in the body or `self.X: T` in a method,
+  binds nothing by itself. A class-body binding of a
+  method is not data: `X = run` where `run` is a `def` of the class or an
+  alias of one, `X = Base.run` where `Base` is a base class named in the class
+  statement, a call that takes a method of the class as an argument
+  (`singledispatchmethod(run)`, `abstractmethod(run)`, or a decorator factory
+  such as `lru_cache(maxsize=None)(run)`), or `X = staticmethod(...)`,
   `classmethod(...)`, `property(...)`, `cached_property(...)` or
-  `partialmethod(...)`. Any other class-body value, `factory = dict` included,
-  is data. So a field
+  `partialmethod(...)`. `functools.partial(run, ...)` builds a plain callable,
+  so it is data, as is any other class-body value (`factory = dict`). So a field
   holding an injected callable (`self._run(...)` after `__new__` stored
   `self._run = run`) counts. Any other call, to a method defined on the class
   (plain, static, class or property) or inherited from a base, is dispatch,

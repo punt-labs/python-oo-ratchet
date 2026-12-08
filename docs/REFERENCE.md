@@ -440,9 +440,13 @@ to 3 places. It measures shared data only:
   top-level `X = ...` or `X: T = ...` statement of the class body, or named in
   `__slots__` (a string, a sequence or a dict, annotated or not), and is not a
   `def` of the class. A bare annotation `X: T` binds nothing by itself. A class-body binding of a
-  method is not data: `X = run` where `run` is a `def` of the class, or
-  `X = staticmethod(...)`, `classmethod(...)`, `property(...)`,
-  `cached_property(...)` or `partialmethod(...)`. So a field
+  method is not data: `X = run` where `run` is a `def` of the class, a call
+  that takes a `def` of the class as an argument (`singledispatchmethod(run)`,
+  `abstractmethod(run)`, or a decorator factory such as
+  `lru_cache(maxsize=None)(run)`), or `X = staticmethod(...)`,
+  `classmethod(...)`, `property(...)`, `cached_property(...)` or
+  `partialmethod(...)`. Any other class-body value, `factory = dict` included,
+  is data. So a field
   holding an injected callable (`self._run(...)` after `__new__` stored
   `self._run = run`) counts. Any other call, to a method defined on the class
   (plain, static, class or property) or inherited from a base, is dispatch,

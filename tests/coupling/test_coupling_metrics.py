@@ -398,6 +398,42 @@ def test_every_slots_spelling_declares_its_fields() -> None:
         assert _score(template.format(slots=slots))["max_lcom"] == 0.0, slots
 
 
+def test_any_wrapper_of_a_method_in_the_class_body_is_a_method() -> None:
+    """A call wrapping a ``def`` of the class binds a method, whatever the wrapper.
+
+    ``singledispatchmethod(_render)``, ``abstractmethod(_hook)`` and a decorator
+    factory ``lru_cache(maxsize=None)(_load)`` all bind methods; two methods
+    calling the binding share no data. Each scores 0.667, as main scores it.
+    """
+    template = """
+        import abc
+        import functools
+
+        class Repo:
+            def __init__(self) -> None:
+                self.a = 1
+                self.b = 2
+
+            def _target(self, key: int) -> int:
+                return key
+
+            bound = {wrapper}
+
+            def reads_a(self) -> int:
+                return self.a + self.bound(1)
+
+            def reads_b(self) -> int:
+                return self.b + self.bound(2)
+        """
+    for wrapper in (
+        "functools.singledispatchmethod(_target)",
+        "abc.abstractmethod(_target)",
+        "functools.lru_cache(maxsize=None)(_target)",
+    ):
+        source = template.format(wrapper=wrapper)
+        assert _score(source)["max_lcom"] == 0.667, wrapper
+
+
 def test_disjoint_methods_score_incohesive() -> None:
     """Two methods that touch no shared ``self`` attribute score LCOM 1.0."""
     metrics = _score(

@@ -167,17 +167,27 @@ _METHOD_WRAPPERS = frozenset(
 def _binds_a_method(item: ast.AST, methods: set[str]) -> bool:
     """Return whether a class-body assignment binds a method, not data.
 
-    ``execute = run`` aliases a method of the class; ``staticmethod(f)``,
-    ``partialmethod(f, 1)`` and the like build one. Calling either is dispatch.
+    ``execute = run`` aliases a method of the class; a call that wraps one
+    (``partialmethod(f, 1)``, ``singledispatchmethod(f)``, a decorator factory
+    ``lru_cache(maxsize=None)(f)``) or a known method wrapper
+    (``staticmethod(...)``, ``property(...)``) builds one. Calling either is
+    dispatch.
     """
     value = item.value if isinstance(item, (ast.Assign, ast.AnnAssign)) else None
+    return value is not None and _is_method_value(value, methods)
+
+
+def _is_method_value(value: ast.expr, methods: set[str]) -> bool:
+    """Return whether ``value`` names, wraps or builds a method of the class."""
     if isinstance(value, ast.Name):
         return value.id in methods
     if not isinstance(value, ast.Call):
         return False
     func = value.func
     name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
-    return name in _METHOD_WRAPPERS
+    wrapped = any(isinstance(a, ast.Name) and a.id in methods for a in value.args)
+    nested = isinstance(func, ast.Call) and _is_method_value(func, methods)
+    return name in _METHOD_WRAPPERS or wrapped or nested
 
 
 def _body_fields(item: ast.AST) -> set[str]:

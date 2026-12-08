@@ -242,11 +242,14 @@ def test_an_unreadable_plugin_listing_fails_closed() -> None:
 
 
 def test_a_plugin_listing_that_is_not_a_list_of_objects_fails_closed() -> None:
-    for printed in ('{"id": "oo-ratchet@punt-labs"}', '["oo-ratchet@punt-labs"]'):
+    for printed, problem in (
+        ('{"id": "oo-ratchet@punt-labs"}', "JSON that is not a list"),
+        ('["oo-ratchet@punt-labs"]', "a JSON list holding a non-object"),
+    ):
         shell = FakeShell(answers={LIST: Ran(0, printed, "")})
         ok, message = _install(shell)
         assert not ok
-        assert "not a list" in message
+        assert problem in message
 
 
 def test_a_failed_uninstall_of_the_old_plugin_fails_the_install() -> None:

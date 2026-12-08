@@ -172,9 +172,12 @@ def _entries(claude: _Claude, *args: str) -> list[dict[str, object]]:
     except json.JSONDecodeError as exc:
         msg = f"claude plugin {' '.join(args)} printed no JSON ({exc}): {out!r}"
         raise _StepError(msg) from exc
-    rows = cast("list[object]", data) if isinstance(data, list) else [None]
-    if not all(isinstance(row, dict) for row in rows):
+    if not isinstance(data, list):
         msg = f"claude plugin {' '.join(args)} printed JSON that is not a list"
+        raise _StepError(msg)
+    rows = cast("list[object]", data)
+    if not all(isinstance(row, dict) for row in rows):
+        msg = f"claude plugin {' '.join(args)} printed a JSON list holding a non-object"
         raise _StepError(msg)
     return [cast("dict[str, object]", row) for row in rows]
 

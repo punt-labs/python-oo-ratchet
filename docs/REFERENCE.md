@@ -357,10 +357,13 @@ bootstrap the whole scored tree. Reconcile also needs a resolvable default base
 when a baseline exists, to preserve rename provenance. `--source` is optional
 audit metadata (for example a PR/bead reference), not authorization;
 `--justify` belongs to `relax` and `--reason` to `rebaseline`, both the bounded bless (`--file`) and the reset.
-Either refuses an option as its text, before anything is written (exit 2,
-`<value> is an option, not a reason; quote the text`): any word that starts
-with `--`, or `-v`, `-q` or `-h`. An unquoted, empty `$REASON` would otherwise
-make the next flag the audited reason and drop it from the run.
+`--reason`, `--justify` and `--source` refuse an option as their text, before
+anything is written (exit 2, `<value> is an option, not its text: the text may
+not start with -- or be short flags such as -v`): any word that starts with
+`--`, or a `-` followed only by letters (`-v`, `-hv`). An unquoted, empty
+`$REASON` would otherwise make the next flag the audited text and drop it from
+the run; quoting cannot tell the two apart, so such text is refused in every
+spelling.
 `coupling relax --base-ref REF` writes nothing and exits 1
 (`FAIL: cannot resolve --base-ref REF`) when `REF` does not resolve.
 

@@ -316,6 +316,9 @@ def test_relax_fails_closed_on_a_base_it_cannot_resolve(
         ["oo", "rebaseline", "src/app", "--reason", "--allow-ci-write"],
         ["coupling", "rebaseline", "src/app", "--reason", "--source", "PL-1"],
         ["coupling", "relax", "src/app", "--file", "a.py", "--justify", "--base-ref"],
+        ["coupling", "rebaseline", "src/app", "--reason", "-hv"],
+        ["coupling", "rebaseline", "src/app", "--reason", "r", "--source", "--json"],
+        ["oo", "update", "src/app", "--source", "--require-base"],
     ],
     ids=[
         "reason-json",
@@ -324,6 +327,9 @@ def test_relax_fails_closed_on_a_base_it_cannot_resolve(
         "reason-allow-ci-write",
         "reason-source",
         "justify-base-ref",
+        "reason-short-flags",
+        "source-json",
+        "source-require-base",
     ],
 )
 def test_a_reason_that_is_a_global_flag_is_refused_before_anything_is_written(
@@ -338,7 +344,7 @@ def test_a_reason_that_is_a_global_flag_is_refused_before_anything_is_written(
     capsys.readouterr()
     assert main(argv) == 2
     captured = capsys.readouterr()
-    says = "is an option, not a reason; quote the text"
+    says = "is an option, not its text: the text may not start with -- or be"
     assert says in captured.err
     if "--json" in argv:
         assert says in json.loads(captured.out)["error"]

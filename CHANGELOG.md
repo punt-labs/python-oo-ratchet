@@ -68,8 +68,9 @@
 - `coupling relax` fails closed on a `--base-ref` that does not resolve:
   it writes nothing and exits 1. It used to judge the waiver against the
   working tree's caps alone and write it.
-- `--reason` and `--justify` refuse an option as their text: any `--` word,
-  or `-v`, `-q`, `-h` (`--reason --allow-ci-write` from an empty `$REASON`),
+- `--reason`, `--justify` and `--source` refuse an option as their text: any `--` word,
+  or a `-` followed only by letters such as `-v` or `-hv`
+  (`--reason --allow-ci-write` from an empty `$REASON`),
   exit 2, before anything is written. The audit used to record the flag as
   the reason and the run lost it.
 - The plugin commands tell the person to run `uv tool upgrade punt-oo-ratchet`

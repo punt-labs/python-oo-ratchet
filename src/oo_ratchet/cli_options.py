@@ -7,6 +7,7 @@ option; a verb lists the ones it reads, and Typer builds its parser from them.
 from __future__ import annotations
 
 import inspect
+import re
 from typing import Annotated, Any, ClassVar
 
 import typer
@@ -27,17 +28,27 @@ def flag(name: str, spelling: str, text: str) -> inspect.Parameter:
 
 
 def _text(value: str) -> str:
-    """Return ``value``, a ``--reason`` or ``--justify``, refusing a flag.
+    """Return ``value``, the text of ``--reason``, ``--justify`` or ``--source``.
 
     An unquoted, empty ``$REASON`` lets the next flag become the text; the
-    audit would record ``--allow-ci-write`` or ``--json`` as the reason and the
-    run would lose the flag. Every long option starts with ``--``; the short
-    ones are the global and help flags.
+    audit would record ``--allow-ci-write`` or ``--require-base`` as the text
+    and the run would lose the flag. Quoting cannot tell the two apart, so no
+    such text may start with ``--`` or be short flags such as ``-v`` or ``-hv``.
     """
     if Opt.is_flag(value):
-        msg = f"{value} is an option, not a reason; quote the text"
+        msg = (
+            f"{value} is an option, not its text: the text may not start with --"
+            " or be short flags such as -v"
+        )
         raise typer.BadParameter(msg)
     return value
+
+
+def _source(value: str | None) -> str | None:
+    """Return ``value``, an optional ``--source``, refusing a flag as ``_text`` does."""
+    if value is None:
+        return None
+    return _text(value)
 
 
 def _path(value: str) -> str:
@@ -59,10 +70,13 @@ class Opt:
     )
     """The flags every command takes before the noun or after the verb."""
 
+    FLAG: ClassVar[re.Pattern[str]] = re.compile(r"--.*|-[A-Za-z]+", re.DOTALL)
+    """A word that spells an option: ``--`` and anything, or short flags (``-hv``)."""
+
     @classmethod
     def is_flag(cls, value: str) -> bool:
-        """Return whether ``value`` spells an option: a ``--`` word or a short flag."""
-        return value.startswith("--") or value in cls.GLOBAL_FLAGS | cls.HELP_FLAGS
+        """Return whether ``value`` spells an option, as :attr:`FLAG` reads it."""
+        return cls.FLAG.fullmatch(value) is not None
 
     SRC = option(
         "src",
@@ -139,6 +153,7 @@ class Opt:
                 "--source",
                 metavar="REF",
                 help="the PR or issue the audit entry records",
+                callback=_source,
             ),
         ],
     )

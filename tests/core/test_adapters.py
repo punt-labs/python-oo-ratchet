@@ -140,14 +140,24 @@ def test_a_line_nested_too_deeply_to_compare_is_a_malformed_entry(key: str) -> N
         AuditFormat.decode(line)
 
 
-def test_a_line_past_the_parser_depth_limit_is_a_malformed_entry() -> None:
-    """The JSON parser's own recursion limit fails closed, by name, too."""
-    deep = "[" * 100000 + "]" * 100000
-    line = '{"verdict":"relaxed","note":' + deep + "}\n"
+def test_a_line_past_the_parser_depth_limit_is_a_malformed_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The JSON parser's own recursion limit fails closed, by name, too.
+
+    The depth at which ``json.loads`` overflows depends on the runtime's stack
+    (100000 levels overflow on macOS and parse on CI's Linux runners), so the
+    parser is made to overflow here rather than relying on a fixed depth.
+    """
+
+    def overflow(_text: str) -> object:
+        raise RecursionError("maximum recursion depth exceeded")
+
+    monkeypatch.setattr("oo_ratchet.core.adapters.formats.json.loads", overflow)
     with pytest.raises(
         StateError, match=r"malformed audit entry.*nested too deeply to parse"
     ):
-        AuditFormat.decode(line)
+        AuditFormat.decode('{"verdict":"relaxed"}\n')
 
 
 def test_audit_format_reads_an_integer_too_large_for_a_float() -> None:

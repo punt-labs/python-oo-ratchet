@@ -99,6 +99,451 @@ def test_shared_helper_calls_do_not_fake_cohesion() -> None:
     assert metrics["max_lcom"] == 1.0
 
 
+def test_calls_through_stored_callable_fields_count_as_shared_state() -> None:
+    """A call through a field holding an injected callable is a use of that field.
+
+    Regression for PL-1951: ``__new__`` stores ``self._run`` and
+    ``self._persist``, and ``run`` calls both. The call target is a field,
+    not a method of the class, so both methods share it and LCOM is 0, not 1.0.
+    """
+    metrics = _score(
+        """
+        from collections.abc import Callable
+
+        class Command:
+            _run: Callable[[str], int]
+            _persist: Callable[[int], None]
+
+            def __new__(
+                cls, run: Callable[[str], int], persist: Callable[[int], None]
+            ) -> "Command":
+                self = super().__new__(cls)
+                self._run = run
+                self._persist = persist
+                return self
+
+            def run(self, arg: str) -> None:
+                self._persist(self._run(arg))
+        """
+    )
+    assert metrics["max_lcom"] == 0.0
+
+
+def test_calls_to_static_class_and_property_methods_are_dispatch() -> None:
+    """A call to any method defined on the class, decorated or not, is dispatch."""
+    metrics = _score(
+        """
+        class Split:
+            a: int = 1
+            b: int = 2
+
+            @staticmethod
+            def tool() -> None:
+                pass
+
+            @classmethod
+            def make(cls) -> None:
+                pass
+
+            @property
+            def getter(self) -> object:
+                return print
+
+            def reads_a(self) -> int:
+                self.tool()
+                self.make()
+                self.getter()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.tool()
+                self.make()
+                self.getter()
+                return self.b
+        """
+    )
+    assert metrics["max_lcom"] == 1.0
+
+
+def test_mixed_method_calls_and_stored_callable_calls() -> None:
+    """Method calls stay dispatch while a shared stored callable joins the pair.
+
+    ``reads_a`` and ``reads_b`` share only the ``helper`` method (dispatch) and
+    the ``_hook`` field called through; ``other`` and ``helper`` touch neither.
+    Of the six pairs of the four instance methods, only (reads_a, reads_b) is
+    joined, by ``_hook``: LCOM 5/6.
+    """
+    metrics = _score(
+        """
+        from collections.abc import Callable
+
+        class Mixed:
+            a: int = 1
+            b: int = 2
+            c: int = 3
+            _hook: Callable[[], None] = print
+
+            def helper(self) -> None:
+                pass
+
+            def reads_a(self) -> int:
+                self.helper()
+                self._hook()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.helper()
+                self._hook()
+                return self.b
+
+            def other(self) -> int:
+                return self.c
+        """
+    )
+    assert metrics["max_lcom"] == 0.833
+
+
+def test_calls_to_an_inherited_method_are_dispatch_not_shared_state() -> None:
+    """A method the class does not store is dispatch, defined here or inherited.
+
+    Two methods that both call ``self.helper()`` from a base class share no
+    field; only an attribute the class stores (assigned on ``self``, annotated
+    in the body, or in ``__slots__``) is data when called through.
+    """
+    metrics = _score(
+        """
+        class Base:
+            def helper(self) -> None:
+                pass
+
+        class Child(Base):
+            a: int = 1
+            b: int = 2
+
+            def reads_a(self) -> int:
+                self.helper()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.helper()
+                return self.b
+        """
+    )
+    assert metrics["max_lcom"] == 1.0
+
+
+def test_a_slot_field_called_through_is_shared_state() -> None:
+    metrics = _score(
+        """
+        class Slotted:
+            __slots__ = ("_run",)
+
+            def first(self) -> None:
+                self._run()
+
+            def second(self) -> None:
+                self._run()
+        """
+    )
+    assert metrics["max_lcom"] == 0.0
+
+
+def test_a_class_body_alias_of_a_method_is_dispatch_not_data() -> None:
+    """``execute = run``, a partialmethod or a staticmethod wrapper is a method.
+
+    Calling one is dispatch; it must not join two methods that share no field.
+    Each class scores as main scores it: the alias adds nothing.
+    """
+    cases = {
+        """
+        class Alias:
+            def __init__(self) -> None:
+                self.a = 1
+                self.b = 2
+
+            def run(self) -> int:
+                return 0
+
+            execute = run
+
+            def f(self) -> int:
+                return self.a + self.execute()
+
+            def g(self) -> int:
+                return self.b + self.execute()
+        """: 0.667,
+        """
+        from functools import partialmethod
+
+        class Partial:
+            def __init__(self) -> None:
+                self.a = 1
+                self.b = 2
+
+            def _move(self, n: int) -> int:
+                return n
+
+            _go = partialmethod(_move, 1)
+
+            def f(self) -> int:
+                return self.a + self._go()
+
+            def g(self) -> int:
+                return self.b + self._go()
+        """: 0.667,
+        """
+        import json
+
+        class Static:
+            _parse = staticmethod(json.loads)
+
+            def __init__(self) -> None:
+                self.a = 1
+
+            def f(self) -> object:
+                return self._parse(self.a)
+
+            def g(self) -> object:
+                return self._parse("{}")
+        """: 0.667,
+    }
+    for source, expected in cases.items():
+        assert _score(source)["max_lcom"] == expected, source.split("class ")[1][:8]
+
+
+def test_a_callable_stored_only_in_the_constructor_is_shared_state() -> None:
+    """No class-body annotation: the store in ``__new__`` alone makes it a field."""
+    metrics = _score(
+        """
+        class Command:
+            def __new__(cls, run, persist):
+                self = super().__new__(cls)
+                self._run = run
+                self._persist = persist
+                return self
+
+            def run(self, arg):
+                self._persist(self._run(arg))
+        """
+    )
+    assert metrics["max_lcom"] == 0.0
+
+
+def test_stores_and_annotations_that_are_not_this_instance_add_no_field() -> None:
+    """A nested class's own ``self.helper``, or a bare annotation of an inherited
+    method, does not make ``self.helper()`` a field of the outer class."""
+    cases = (
+        """
+        class Base:
+            def helper(self) -> None:
+                pass
+
+        class Outer(Base):
+            a: int = 1
+            b: int = 2
+
+            def reads_a(self) -> int:
+                class Inner:
+                    def __init__(self) -> None:
+                        self.helper = print
+                self.helper()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.helper()
+                return self.b
+        """,
+        """
+        from collections.abc import Callable
+
+        class Base:
+            def helper(self) -> None:
+                pass
+
+        class Child(Base):
+            a: int = 1
+            b: int = 2
+            helper: Callable[[], None]
+
+            def reads_a(self) -> int:
+                self.helper()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.helper()
+                return self.b
+        """,
+    )
+    for source in cases:
+        assert _score(source)["max_lcom"] == 1.0
+
+
+def test_every_slots_spelling_declares_its_fields() -> None:
+    template = """
+        class Slotted:
+            {slots}
+
+            def first(self) -> None:
+                self._run()
+
+            def second(self) -> None:
+                self._run()
+        """
+    for slots in (
+        '__slots__: tuple[str, ...] = ("_run",)',
+        '__slots__ = {"_run": "the injected runner"}',
+        '__slots__ = ["_run"]',
+        '__slots__ = "_run"',
+    ):
+        assert _score(template.format(slots=slots))["max_lcom"] == 0.0, slots
+
+
+def test_any_wrapper_of_a_method_in_the_class_body_is_a_method() -> None:
+    """A call wrapping a ``def`` of the class binds a method, whatever the wrapper.
+
+    ``singledispatchmethod(_render)``, ``abstractmethod(_hook)`` and a decorator
+    factory ``lru_cache(maxsize=None)(_load)`` all bind methods; two methods
+    calling the binding share no data. Each scores 0.667, as main scores it.
+    """
+    template = """
+        import abc
+        import functools
+
+        class Repo:
+            def __init__(self) -> None:
+                self.a = 1
+                self.b = 2
+
+            def _target(self, key: int) -> int:
+                return key
+
+            bound = {wrapper}
+
+            def reads_a(self) -> int:
+                return self.a + self.bound(1)
+
+            def reads_b(self) -> int:
+                return self.b + self.bound(2)
+        """
+    for wrapper in (
+        "functools.singledispatchmethod(_target)",
+        "abc.abstractmethod(_target)",
+        "functools.lru_cache(maxsize=None)(_target)",
+    ):
+        source = template.format(wrapper=wrapper)
+        assert _score(source)["max_lcom"] == 0.667, wrapper
+
+
+def test_a_class_body_name_deleted_again_is_not_stored() -> None:
+    """``hook = print`` then ``del hook`` leaves ``self.hook()`` to the base."""
+    metrics = _score(
+        """
+        class Base:
+            def hook(self) -> None:
+                pass
+
+        class Child(Base):
+            a: int = 1
+            b: int = 2
+            hook = print
+            del hook
+
+            def reads_a(self) -> int:
+                self.hook()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.hook()
+                return self.b
+        """
+    )
+    assert metrics["max_lcom"] == 1.0
+
+
+INHERITED = """
+        import functools
+        from collections.abc import Callable
+
+        class Base:
+            def hook(self) -> None:
+                pass
+
+        class Other:
+            def run(self) -> None:
+                pass
+
+        class Child(Base, Other):
+            {body}
+
+            def __init__(self) -> None:
+                self.a = 1
+                self.b = 2
+
+            def reads_a(self) -> int:
+                {extra}
+                {call}
+                return self.a
+
+            def reads_b(self) -> int:
+                {call}
+                return self.b
+        """
+
+
+def _inherited(body: str, extra: str = "pass") -> tuple[float, float]:
+    """Return Child's LCOM with and without its two ``self.hook()`` calls.
+
+    Base and Other have one method each, so only Child is scored. Equal values
+    mean ``self.hook()`` is dispatch; a lower first value means it is data.
+    """
+    scores = []
+    for call in ("self.hook()", "pass"):
+        source = INHERITED.format(
+            body=body.replace("\n", "\n            "), extra=extra, call=call
+        )
+        scores.append(float(_score(source)["max_lcom"]))
+    return scores[0], scores[1]
+
+
+def test_bindings_that_leave_hook_a_method_are_dispatch() -> None:
+    """Each body leaves ``hook`` a method (here or inherited), never data."""
+    for body in (
+        "hook = print\nhook = Other.run",
+        "def _run(self) -> None:\n    pass\nalias = _run\nhook = alias",
+        "hook = Other.run",
+        '__slots__ = ("hook",)\n__slots__ = ("a", "b")',
+        '__slots__ = ("hook", "a", "b")\ndel __slots__',
+    ):
+        with_call, without = _inherited(body)
+        assert with_call == without, body
+
+
+def test_a_receiver_that_is_not_this_instance_stores_nothing() -> None:
+    """A nested function's own ``self``, or a bare instance annotation, is no store."""
+    for extra in (
+        "def inner(self) -> None:\n                    self.hook = print",
+        "self.hook: Callable[[], None]",
+    ):
+        with_call, without = _inherited("", extra)
+        assert with_call == without, extra
+
+
+def test_a_closure_over_the_outer_self_still_stores() -> None:
+    """A nested function without its own ``self`` writes the method's instance."""
+    extra = "def inner() -> None:\n                    self.hook = print"
+    with_call, without = _inherited("", extra)
+    assert with_call < without
+
+
+def test_a_functools_partial_binding_is_data_not_a_method() -> None:
+    """``partial(f, ...)`` builds a callable object, not a method descriptor."""
+    body = (
+        "def _render(self) -> None:\n    pass\nhook = functools.partial(_render, None)"
+    )
+    with_call, without = _inherited(body)
+    assert with_call < without
+
+
 def test_disjoint_methods_score_incohesive() -> None:
     """Two methods that touch no shared ``self`` attribute score LCOM 1.0."""
     metrics = _score(

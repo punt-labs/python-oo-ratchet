@@ -128,37 +128,205 @@ def _class_lcom(cls_node: ast.ClassDef) -> float | None:
 
 def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
     """Return the ``self`` fields each instance method of the class uses."""
-    methods: list[set[str]] = []
-    for item in ast.iter_child_nodes(cls_node):
-        if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        if is_static_or_class(item):
-            continue
-        methods.append(_method_self_attrs(item))
-    return methods
+    defs = [
+        item
+        for item in ast.iter_child_nodes(cls_node)
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+    ]
+    stored = _stored_fields(cls_node, defs)
+    return [
+        _method_self_attrs(item, stored)
+        for item in defs
+        if not is_static_or_class(item)
+    ]
 
 
-def _method_self_attrs(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
-    """Return the ``self`` fields ``method`` reads or writes."""
+def _stored_fields(
+    cls_node: ast.ClassDef, defs: list[ast.FunctionDef | ast.AsyncFunctionDef]
+) -> set[str]:
+    """Return the attributes the class stores: data, never a method.
+
+    A name assigned on ``self`` in any method, or bound to data by the class
+    body (read in order, ``__slots__`` included); a name that ends up bound to
+    a method -- a ``def``, an alias of one, or a wrapper of one -- is not data.
+    """
+    stores = {name for item in defs for name in _own_stores(item)}
+    data, methods = _body_bindings(cls_node, {item.name for item in defs})
+    return (stores | data) - methods
+
+
+_Bindings = tuple[set[str], set[str], set[str]]
+"""What the class body has bound so far: (data names, method names, slots)."""
+
+
+def _body_bindings(cls_node: ast.ClassDef, defs: set[str]) -> tuple[set[str], set[str]]:
+    """Read the class body in order; return (data names, method names).
+
+    A later binding replaces an earlier one, ``del`` unbinds, and the last
+    ``__slots__`` binding names the slots.
+    """
+    bases = {b.id for b in cls_node.bases if isinstance(b, ast.Name)}
+    state: _Bindings = (set(), set(defs), set())
+    for item in cls_node.body:
+        state = _read_binding(item, state, bases)
+    data, methods, slots = state
+    return data | slots, methods
+
+
+def _read_binding(item: ast.AST, state: _Bindings, bases: set[str]) -> _Bindings:
+    """Return the bindings after one top-level class-body statement."""
+    data, methods, slots = state
+    if isinstance(item, ast.Delete):
+        gone = _names(item.targets)
+        return data - gone, methods - gone, set() if "__slots__" in gone else slots
+    names, value = _binding(item)
+    if value is None:
+        return state
+    if "__slots__" in names:
+        slots = _slot_names(value)
+    if _is_method_value(value, methods, bases):
+        return data - names, methods | names, slots
+    return data | names, methods - names, slots
+
+
+def _binding(item: ast.AST) -> tuple[set[str], ast.expr | None]:
+    """Return the names a class-body statement binds and the value, if any.
+
+    A bare annotation (``x: T`` with no value) binds nothing.
+    """
+    if isinstance(item, ast.AnnAssign) and item.value is not None:
+        return _names([item.target]), item.value
+    if isinstance(item, ast.Assign):
+        return _names(item.targets), item.value
+    return set(), None
+
+
+def _names(targets: list[ast.expr]) -> set[str]:
+    return {t.id for t in targets if isinstance(t, ast.Name)}
+
+
+_METHOD_WRAPPERS = frozenset(
+    {"staticmethod", "classmethod", "property", "cached_property", "partialmethod"}
+)
+"""Wrappers whose result, bound in the class body, is a method, not data."""
+
+
+def _is_method_value(value: ast.expr, methods: set[str], bases: set[str]) -> bool:
+    """Return whether ``value`` names, wraps or builds a method of the class.
+
+    ``execute = run`` (or an alias of an alias) names one; ``Base.run`` names
+    a base class's; a call taking one as an argument (``singledispatchmethod(f)``,
+    ``lru_cache(maxsize=None)(f)``) or a known method wrapper builds one.
+    ``functools.partial(f, ...)`` builds a plain callable object: data.
+    """
+    if isinstance(value, ast.Name):
+        return value.id in methods
+    if isinstance(value, ast.Attribute):
+        return isinstance(value.value, ast.Name) and value.value.id in bases
+    return isinstance(value, ast.Call) and _is_method_call(value, methods, bases)
+
+
+def _is_method_call(call: ast.Call, methods: set[str], bases: set[str]) -> bool:
+    """Return whether a class-body call builds a method (see ``_is_method_value``)."""
+    func = call.func
+    name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+    if name == "partial":
+        return False
+    wrapped = any(isinstance(a, ast.Name) and a.id in methods for a in call.args)
+    nested = isinstance(func, ast.Call) and _is_method_call(func, methods, bases)
+    return name in _METHOD_WRAPPERS or wrapped or nested
+
+
+def _slot_names(value: ast.expr) -> set[str]:
+    """Return the names a ``__slots__`` value lists: a string, sequence or dict."""
+    if isinstance(value, ast.Dict):
+        elts: list[ast.expr | None] = list(value.keys)
+    elif isinstance(value, (ast.Tuple, ast.List, ast.Set)):
+        elts = list(value.elts)
+    else:
+        elts = [value]
+    return {
+        e.value
+        for e in elts
+        if isinstance(e, ast.Constant) and isinstance(e.value, str)
+    }
+
+
+def _own_stores(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """Return the names ``method`` assigns on its own ``self``.
+
+    A closure shares the method's ``self``; a nested class, or a nested
+    function or lambda with a ``self`` parameter of its own, has another
+    receiver and is not searched. A bare annotation ``self.x: T`` writes
+    nothing.
+    """
+    stores: set[str] = set()
+    pending: list[ast.AST] = list(ast.iter_child_nodes(method))
+    while pending:
+        node = pending.pop()
+        if _other_receiver(node) or (
+            isinstance(node, ast.AnnAssign) and node.value is None
+        ):
+            continue
+        name = _self_store_name(node)
+        if name is not None:
+            stores.add(name)
+        pending.extend(ast.iter_child_nodes(node))
+    return stores
+
+
+def _other_receiver(node: ast.AST) -> bool:
+    """Return whether ``node`` binds its own ``self`` (a class, or a ``self`` arg)."""
+    if isinstance(node, ast.ClassDef):
+        return True
+    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        return False
+    args = node.args
+    return any(
+        a.arg == "self" for a in [*args.posonlyargs, *args.args, *args.kwonlyargs]
+    )
+
+
+def _self_store_name(node: ast.AST) -> str | None:
+    """Return X when ``node`` is a store to ``self.X``, else ``None``."""
+    if not isinstance(node, ast.Attribute) or not isinstance(node.ctx, ast.Store):
+        return None
+    owner = node.value
+    return node.attr if isinstance(owner, ast.Name) and owner.id == "self" else None
+
+
+def _method_self_attrs(
+    method: ast.FunctionDef | ast.AsyncFunctionDef, stored: set[str]
+) -> set[str]:
+    """Return the ``self`` fields ``method`` reads, writes or calls through."""
     # LCOM measures DATA cohesion -- fields shared between methods. Count
     # every ``self.<name>`` field read/write, public or private (an
     # underscore-only filter under-reads frozen dataclass value objects
-    # whose fields are public by contract, PY-CC-6), but exclude
-    # ``self.helper()`` call targets: sharing a helper method is method
-    # dispatch, not shared state.
+    # whose fields are public by contract, PY-CC-6). A call ``self.X()`` is
+    # method dispatch, not shared state -- whether X is defined here or
+    # inherited -- unless X is a field the class stores (an injected callable),
+    # which is a use of that field.
     call_targets = {
-        node.func
-        for node in ast.walk(method)
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        node.func for node in ast.walk(method) if isinstance(node, ast.Call)
     }
     return {
         node.attr
+        for node in _self_attributes(method)
+        if node not in call_targets or node.attr in stored
+    }
+
+
+def _self_attributes(
+    method: ast.FunctionDef | ast.AsyncFunctionDef,
+) -> list[ast.Attribute]:
+    """Return every ``self.<name>`` attribute node inside ``method``."""
+    return [
+        node
         for node in ast.walk(method)
         if isinstance(node, ast.Attribute)
         and isinstance(node.value, ast.Name)
         and node.value.id == "self"
-        and node not in call_targets
-    }
+    ]
 
 
 def _lcom_from(methods: list[set[str]]) -> float:

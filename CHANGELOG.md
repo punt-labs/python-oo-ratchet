@@ -73,6 +73,21 @@
   message used to name only the line. `install` and `uninstall` fail with
   exit 1 and the listing named on a `claude` listing or a `GIT_CONFIG_COUNT`
   too long for Python to read, instead of exiting 2.
+- The coupling gate's LCOM counts a call through a field, `self._run(...)`
+  where `_run` holds an injected callable, as a use of the field `_run`. It
+  used to drop every `self.X(...)` call target, so a class whose `__new__`
+  stores callables and whose methods call them scored LCOM 1.0 though every
+  method used the same fields. Only an attribute the class stores (assigned
+  on `self`, annotated or assigned in the class body, or in `__slots__`) counts
+  when called through; a call to a method, defined on the class or inherited,
+  is still left out as dispatch (PL-1951). A class-body alias of a method,
+  or a `staticmethod`/`classmethod`/`property`/`cached_property`/
+  `partialmethod` binding, is a method, not data. `coupling update` records
+  only touched files, so after upgrading record the lower values of the
+  files that fell with `coupling rebaseline SRC --file PATH --reason TEXT`
+  (repeat `--file`), an audited write; until then the committed baseline
+  keeps the old, higher values, which the new scores still pass. The change can only lower an adopter's LCOM values, never raise
+  them; this package's own per-file LCOM values did not move.
 
 ### Changed
 

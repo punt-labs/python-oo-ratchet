@@ -425,8 +425,68 @@ same limit.
 
 [`LCOM`](../src/oo_ratchet/coupling/metrics.py) is the fraction of instance-method
 pairs with disjoint sets of `self` data attributes (public or private), rounded
-to 3 places. Direct `self.helper()` call targets are excluded; static and class
-methods are excluded; fewer than two instance methods yields no class score.
+to 3 places. It measures shared data only:
+
+- The methods counted are every `def` in the class body except
+  `@staticmethod` and `@classmethod` ones. `__init__`, `__new__`,
+  `__post_init__` and properties count like any other method; `__new__` counts
+  through the `self = super().__new__(cls)` it binds. Fewer than two methods
+  yields no class score.
+- A method's set holds X for every `self.X` anywhere in its body, nested
+  functions, lambdas and comprehensions included.
+- A call `self.X(...)` is a use of field X only when the class stores X:
+  X is assigned on `self` in some method (a closure included; a nested class,
+  or a nested function or lambda with a `self` parameter of its own, has
+  another receiver and is not read), or the class body, read in order, leaves
+  X bound to data by a top-level `X = ...` or `X: T = ...` statement or names
+  it in its last `__slots__` binding (a string, a sequence or a dict,
+  annotated or not); a later binding replaces an earlier one and `del`
+  unbinds. A bare annotation, `X: T` in the body or `self.X: T` in a method,
+  binds nothing by itself. A class-body binding of a
+  method is not data: `X = run` where `run` is a `def` of the class or an
+  alias of one, `X = Base.run` where `Base` is a base class named in the class
+  statement, a call that takes a method of the class as an argument
+  (`singledispatchmethod(run)`, `abstractmethod(run)`, or a decorator factory
+  such as `lru_cache(maxsize=None)(run)`), or `X = staticmethod(...)`,
+  `classmethod(...)`, `property(...)`, `cached_property(...)` or
+  `partialmethod(...)`. `functools.partial(run, ...)` builds a plain callable,
+  so it is data, as is any other class-body value (`factory = dict`). So a field
+  holding an injected callable (`self._run(...)` after `__new__` stored
+  `self._run = run`) counts. Any other call, to a method defined on the class
+  (plain, static, class or property) or inherited from a base, is dispatch,
+  not shared state, and is left out.
+- Two methods are joined only by a field both use. A method calling another
+  never joins them.
+
+For example, a class whose `__new__` stores `self._run` and `self._persist`
+and whose `run` calls `self._persist(self._run(arg))` scores 0: both methods
+use `_run`. A class whose `reads_a` uses `self.a` and calls `self.helper()`,
+and whose `reads_b` uses `self.b` and calls `self.helper()`, scores 1.0 over
+its three methods: no pair shares a field.
+
+The design check's `split-cohesion` rule counts cohesion differently, as LCOM4
+(the number of connected groups of methods; [Advisory Design Check](DESIGN.md#advisory-design-check)). The
+two measures differ on purpose: coupling LCOM asks whether methods share
+data, LCOM4 asks whether the class splits into unconnected pieces, and a
+method that calls another is connected to it. To predict both numbers for one
+class:
+
+| | Coupling LCOM | LCOM4 (`split-cohesion`) |
+| --- | --- | --- |
+| Result | share of disjoint method pairs, 0 to 1 | count of connected groups, 1 or more |
+| Methods left out | static and class methods | static and class methods, properties, setters and deleters, `__init__`, `__new__`, `__post_init__` |
+| Too few methods | under 2: no score | under 3: 1 |
+| Body scanned | the whole body, nested functions and lambdas included | the body without nested functions, classes or lambdas |
+| `self.m()` where `m` is a method, here or inherited | not a field; joins nothing | a method of this class: joins the caller and `m`, when `m` is counted; an inherited one: a use of field `m`, so callers of the same inherited method are joined |
+| `self.f()` where the class stores `f` | a use of field `f` | a use of field `f`; a property `p` called as `self.p()` is also a field |
+| Shared field | joins the pair | joins the pair |
+
+So the `helper` example above scores coupling LCOM 1.0 but LCOM4 1: both
+methods call `helper`, which links all three into one group. Fields also
+join methods in a chain under LCOM4 but not under LCOM: if `a` and `b` share
+one field and `b` and `c` another, LCOM4 is 1 while the pair (`a`, `c`)
+still adds to LCOM.
+
 Only top-level classes are considered. Bare/subscripted bare `Protocol`,
 `TypedDict` and `BaseModel` bases are exempt, as are stateless value shapes
 described in [Configuring a Repo](CONFIGURING.md#coupling-settings). Imports inside functions, classes or conditional

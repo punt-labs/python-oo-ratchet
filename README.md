@@ -22,9 +22,9 @@ curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978
 
 The URL pins a commit, so the script cannot change after you read it. It gets
 `uv` and Python 3.13 when missing, installs the CLI and its Claude Code plugin,
-and runs `oo-ratchet doctor`. For the CLI alone, pipe it to `sh -s --
---no-plugin` or `OO_RATCHET_NO_PLUGIN=1 sh`; `oo-ratchet install` adds the
-plugin later and `oo-ratchet uninstall` removes it.
+and runs `oo-ratchet doctor`. For the CLI alone, use the manual install below;
+the `--no-plugin` and `OO_RATCHET_NO_PLUGIN=1` opt-outs are not available in
+the pinned script yet.
 
 <details>
 <summary>Manual install (if you already have uv)</summary>
@@ -42,11 +42,16 @@ through `uv run`, as the examples below do.
 <summary>Verify before running: stop if the download fails, and compare the hash with one you trust</summary>
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh -o install.sh
-shasum -a 256 install.sh
-cat install.sh
+curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh -o install.sh \
+  && shasum -a 256 install.sh \
+  && cat install.sh
+# Compare the SHA-256 above with the digest published for commit 6fb5978
+# (not yet published in this README). Only if it matches, run:
 sh install.sh
 ```
+
+The `&&` chain stops before `cat` if the download fails. Do not run
+`sh install.sh` until the printed digest matches the published one.
 
 </details>
 

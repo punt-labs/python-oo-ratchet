@@ -98,6 +98,19 @@ def test_a_failed_uninstall_under_json_reports_on_both_streams(
     assert "oo-ratchet uninstall: error:" in captured.err
 
 
+def test_uninstall_under_json_prints_one_success_object(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _stubs(tmp_path, monkeypatch, "[]")
+    assert main(["uninstall", "--json"]) == 0
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert report["ok"] is True
+    assert set(report) == {"ok", "plugin", "message"}
+    assert "not installed" in report["message"]
+    assert captured.err == ""
+
+
 def test_uninstall_of_an_absent_plugin_exits_zero(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

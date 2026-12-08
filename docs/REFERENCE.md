@@ -31,11 +31,14 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   and the timestamp and action (`verdict`, or `update` when the entry names
   none) of the last audit entry. Then the goal: how many
   `[tool.oo-ratchet.goal.*]` checks are declared and how many are met, as
-  `goal show` measures them. Each file is decoded by its gate's own decoder,
-  so status refuses what the gate refuses and reads what the gate reads: a
-  suppressions total that is a float, or missing, reads as the gate reads it,
-  blank audit lines are skipped, and an audit entry with no `verdict` (or a
-  `null` one) shows `update`. A file that is not there is `none`; any other
+  `goal show` measures them. Each baseline is decoded by its gate's own
+  decoder, so status refuses what the gate refuses and reads what the gate
+  reads: a suppressions total that is a float, or missing, reads as the gate
+  reads it. The oo and coupling audits are decoded as those gates decode them;
+  the suppressions and layers gates never decode their audits, so status reads
+  them as `suppressions log` does, any JSON object per line. Blank audit lines
+  are skipped, an audit entry with no `verdict` (or a `null` one) shows
+  `update`, and one with no `ts` shows `?` (`null` under `--json`). A file that is not there is `none`; any other
   file is read or refused. A file an older version kept in the repository
   root (`.oo-baseline.json` and the like) is read where it is when the state
   directory has none, and the line names it: `baseline 12 rows (legacy

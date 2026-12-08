@@ -10,6 +10,7 @@ before it moves those files (``StateMigration.check``) apply here too.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -32,6 +33,7 @@ from oo_ratchet.core.adapters.statefiles import (
 )
 from oo_ratchet.core.adapters.tallyformats import TallyFormat
 from oo_ratchet.core.domain.errors import StateError
+from oo_ratchet.core.domain.parsed import is_table
 from oo_ratchet.goal.measured import standings_of
 
 if TYPE_CHECKING:
@@ -59,22 +61,57 @@ def _edges(text: str, label: str) -> int:
     return len(EdgeFormat.decode(text, label).edges)
 
 
+Entry = tuple[object, object]
+"""An audit entry's ``ts`` and ``verdict``, as the entry holds them."""
+
+
+def _decoded(text: str) -> Entry | None:
+    """Return the last entry of an audit the gate decodes (oo, coupling)."""
+    records = AuditFormat.decode(text)
+    return None if not records else (records[-1].ts, records[-1].verdict)
+
+
+def _listed(text: str) -> Entry | None:
+    """Return the last entry of an audit only ``log`` reads (suppressions, layers).
+
+    Those gates never decode their audit; ``log`` takes any JSON object per
+    line, so status refuses only what ``log`` refuses.
+    """
+    last: dict[str, object] | None = None
+    for raw in text.splitlines():
+        if not raw.strip():
+            continue
+        try:
+            entry: object = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            msg = f"malformed audit entry {raw!r}: {exc}"
+            raise StateError(msg) from exc
+        if not is_table(entry):
+            msg = f"audit entry is not an object: {raw!r}"
+            raise StateError(msg)
+        last = entry
+    return None if last is None else (last.get("ts"), last.get("verdict"))
+
+
 @dataclass(frozen=True, slots=True)
 class GateState:
-    """One gate's state files and how its baseline is counted."""
+    """One gate's state files, how its baseline is counted and its audit read."""
 
     name: str
     baseline: StateFile
     audit: StateFile
     unit: str
     count: Callable[[str, str], int]
+    last: Callable[[str], Entry | None]
 
 
 GATE_STATES = (
-    GateState("oo", OO_BASELINE, OO_AUDIT, "rows", _rows),
-    GateState("coupling", COUPLING_BASELINE, COUPLING_AUDIT, "rows", _rows),
-    GateState("suppressions", SUPPRESSION_BASELINE, SUPPRESSION_AUDIT, "total", _total),
-    GateState("layers", LAYERS_BASELINE, LAYERS_AUDIT, "edges", _edges),
+    GateState("oo", OO_BASELINE, OO_AUDIT, "rows", _rows, _decoded),
+    GateState("coupling", COUPLING_BASELINE, COUPLING_AUDIT, "rows", _rows, _decoded),
+    GateState(
+        "suppressions", SUPPRESSION_BASELINE, SUPPRESSION_AUDIT, "total", _total, _listed
+    ),
+    GateState("layers", LAYERS_BASELINE, LAYERS_AUDIT, "edges", _edges, _listed),
 )
 
 
@@ -86,20 +123,26 @@ class _StateText:
     label: str
     legacy: str | None
 
-    def last_audit(self) -> dict[str, str] | None:
-        """Return the last audit entry's ``ts`` and action; None for an empty log."""
+    def last_audit(
+        self, last: Callable[[str], Entry | None]
+    ) -> dict[str, str | None] | None:
+        """Return the last audit entry's ``ts`` and action; None for an empty log.
+
+        A ``ts`` that is not a string is ``None``, shown as ``?`` as ``log``
+        shows it; a verdict that is not a string is ``update``.
+        """
         try:
-            records = AuditFormat.decode(self.text)
+            entry = last(self.text)
         except StateError as exc:
             msg = f"{self.label}: {exc}"
             raise StateError(msg) from exc
-        if not records:
+        if entry is None:
             return None
-        last = records[-1]
-        if last.ts is None:
-            msg = f"the last entry of {self.label} has no ts"
-            raise StateError(msg)
-        return {"ts": last.ts, "action": last.verdict or _UNTAGGED}
+        ts, verdict = entry
+        return {
+            "ts": ts if isinstance(ts, str) else None,
+            "action": verdict if isinstance(verdict, str) and verdict else _UNTAGGED,
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +157,7 @@ class GateStatus:
     name: str
     unit: str
     baseline: int | None
-    last_audit: dict[str, str] | None
+    last_audit: dict[str, str | None] | None
     baseline_legacy: str | None = None
     audit_legacy: str | None = None
 
@@ -148,7 +191,7 @@ class GateStatus:
     def _audit_text(self) -> str:
         if self.last_audit is None:
             return "last audit none"
-        day = self.last_audit["ts"][:10]
+        day = (self.last_audit["ts"] or "?")[:10]
         text = f"last audit {day} {self.last_audit['action']}"
         return text + self._legacy(self.audit_legacy)
 
@@ -178,7 +221,7 @@ class StateReader:
             state.name,
             state.unit,
             None if baseline is None else state.count(baseline.text, baseline.label),
-            None if audit is None else audit.last_audit(),
+            None if audit is None else audit.last_audit(state.last),
             None if baseline is None else baseline.legacy,
             None if audit is None else audit.legacy,
         )

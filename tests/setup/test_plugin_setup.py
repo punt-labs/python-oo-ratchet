@@ -168,6 +168,30 @@ def test_a_registered_marketplace_is_updated_not_added() -> None:
     assert not any("marketplace add" in line for line in shell.lines())
 
 
+def test_a_marketplace_registered_by_url_is_ours_and_updated() -> None:
+    """``owner/repo``, the https URL and the ssh URL, with or without ``.git``."""
+    for url in (
+        "https://github.com/punt-labs/claude-plugins",
+        "https://github.com/punt-labs/claude-plugins.git",
+        "git@github.com:punt-labs/claude-plugins",
+        "git@github.com:punt-labs/claude-plugins.git",
+        "punt-labs/claude-plugins.git",
+    ):
+        row = {"name": "punt-labs", "source": "git", "url": url}
+        shell = FakeShell(answers={MARKETS: Ran(0, json.dumps([row]), ""), LIST: LISTED})
+        assert _install(shell)[0], url
+        assert "claude plugin marketplace update punt-labs" in shell.lines(), url
+
+
+def test_no_ssh_on_path_takes_the_https_fallback() -> None:
+    shell = FakeShell(found=("claude", "git"), answers={LIST: LISTED})
+    assert _install(shell)[0]
+    install = f"claude plugin install {PLUGIN} --scope user"
+    assert install in shell.lines()
+    assert REWRITE.items() <= shell.env_of(install).items()
+    assert not any(line.startswith("ssh") for line in shell.lines())
+
+
 def test_a_marketplace_of_another_name_from_the_same_repo_is_not_ours() -> None:
     other = markets(("punt-labs-dev", "punt-labs/claude-plugins"))
     shell = FakeShell(answers={MARKETS: other, LIST: LISTED})

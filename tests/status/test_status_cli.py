@@ -277,6 +277,68 @@ def test_an_audit_log_reads_as_the_gate_reads_it(
     assert lines[0].endswith("last audit 2026-12-03 update")
 
 
+def test_a_suppressions_audit_line_the_log_reads_is_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The suppressions gate never decodes its audit; its ``log`` takes any object.
+
+    A ``commit`` that is not a string, or an entry with no ``ts``, is shown,
+    not refused, as ``suppressions log`` shows it.
+    """
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(
+        tmp_path,
+        "suppression-audit.jsonl",
+        _audit({"ts": "2026-12-01T00:00:00Z", "commit": 5}, {"total": 3}),
+    )
+    assert main(["status", str(package)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[2].endswith("last audit ? update")
+
+
+def test_an_oo_audit_entry_with_no_ts_is_shown_as_the_gate_accepts_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "oo-audit.jsonl", _audit({"verdict": "pass"}))
+    assert main(["--json", "status", str(package)]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["gates"]["oo"]["last_audit"] == {"ts": None, "action": "pass"}
+
+
+NAMESPACE = """
+[tool.oo-ratchet]
+namespace = "ns"
+roots = ["a/ns", "b/ns"]
+
+[tool.oo-ratchet.layers]
+entry = ["ns.x", "ns.y"]
+
+[tool.oo-ratchet.goal.layers]
+mode = "enforce"
+allow = 0
+"""
+
+
+def test_status_joins_the_portions_of_a_namespace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``--namespace`` joins the roots into one scan, as every gate joins them."""
+    monkeypatch.chdir(tmp_path)
+    for portion, module in (("a", "x"), ("b", "y")):
+        folder = tmp_path / portion / "ns"
+        folder.mkdir(parents=True)
+        (folder / f"{module}.py").write_text("from __future__ import annotations\n")
+    project = '[project]\nname = "ns"\nversion = "0.1.0"\n' + NAMESPACE
+    (tmp_path / "pyproject.toml").write_text(project)
+    subprocess.run([program("git"), "init", "-q", str(tmp_path)], check=True)
+    assert main(["--json", "status", "a/ns", "b/ns", "--namespace", "ns"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["goal"] == {"checks": 1, "met": 1}
+
+
 def test_a_partial_last_audit_line_names_the_file_and_the_line(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -14,13 +14,50 @@ JSON file, committed to the repository, that holds the scores of each file.
 The tool is the shared copy of gates that vox, quarry, lux and z-spec each
 used to keep in their own `tools/` directory.
 
-## Quick Start
+## Install
 
-The tool needs Python 3.13 or newer.
+```bash
+curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh | sh
+```
+
+The URL pins a commit, so the script cannot change after you read it. It gets
+`uv` and Python 3.13 when they are missing, installs the CLI and its Claude
+Code plugin, and ends by running `oo-ratchet doctor`.
+
+<details>
+<summary>Manual install (if you already have uv)</summary>
+
+```bash
+uv tool install punt-oo-ratchet && oo-ratchet doctor
+```
+
+</details>
+
+<details>
+<summary>Verify before running</summary>
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh -o install.sh
+shasum -a 256 install.sh
+cat install.sh
+sh install.sh
+```
+
+</details>
+
+<details>
+<summary>As a development dependency of one project (for CI)</summary>
 
 ```bash
 uv add --dev punt-oo-ratchet
 ```
+
+Call it through `uv run`, as the examples below do. `pip install
+punt-oo-ratchet` works too.
+
+</details>
+
+## Quick Start
 
 Record today's scores for a package as the first baseline:
 
@@ -36,35 +73,6 @@ with `cannot resolve merge-base`. On a branch, check a change:
 ```bash
 uv run oo-ratchet oo check src/pkg/
 ```
-
-<details>
-<summary>Other ways to install</summary>
-
-With pip:
-
-```bash
-pip install punt-oo-ratchet
-```
-
-Without installing, with uvx:
-
-```bash
-uvx --from punt-oo-ratchet oo-ratchet --help
-```
-
-</details>
-
-<details>
-<summary>Verify the install</summary>
-
-```bash
-uv run oo-ratchet doctor
-```
-
-It checks Python, git, `uv`, Claude Code, whether the install is editable, this
-repository's configuration and the advisor key. It exits 1 on a required failure.
-
-</details>
 
 ## Features
 

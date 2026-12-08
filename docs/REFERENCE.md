@@ -105,6 +105,29 @@ that could not be read), `layers show`, `design list`, `design diff`, `design
 check`, every `goal` verb, `doctor` and `version`. Read their exit status, not a field: a
 view whose scan was incomplete still prints its document and exits 2. Gate verdict lines (`PASS`, `FAIL: ...`) go to stdout.
 
+### What exit 0 proves
+
+Every command finishes its work before it exits; none queues work for later.
+So exit 0 always means the work was performed, never only accepted. What
+the work proves depends on the verb:
+
+| Command | Exit 0 proves |
+|---------|---------------|
+| `oo check`, `coupling check`, `suppressions check` | Every selected source file was scanned, the base resolved, and the gate's rule held against it. A base that does not resolve exits 1. In `advise` mode a measured failure also exits 0; its report still prints `FAIL`, so read the report, not only the exit code |
+| `layers check` | Every module was scanned; no forbidden import exists outside the baseline; every baselined import still violates; every module matches a layer and every layer a module; and the layer policy did not widen against the base unless `--allow-config-change` was given ([LAYERS.md](LAYERS.md)). `advise` mode is as above |
+| `oo update`, `oo reconcile`, `coupling update`, `suppressions update`, `layers update` | The baseline file was replaced and its audit line appended, both on disk. On a failure neither changed |
+| `rebaseline`, `relax` (every gate) | The same, with the reason or justification recorded in the audit line |
+| `oo audit` | Every scored file has a baseline row |
+| `oo show`, `coupling show` | The scores were printed, and every file meets every target (a file that misses one exits 1) |
+| `suppressions show`, `layers show`, `layers suggest`, every `log` | The view was printed from a complete scan or a readable file. It proves nothing about whether a check would pass |
+| `design list`, `design diff` | The findings were printed. These are advisory: findings of any kind still exit 0 |
+| `design check` | The change adds no finding of a gate-capable rule. Findings that existed at the base do not count |
+| `goal show` | Every check in `enforce` mode is within its allowance. An `advise` check over its allowance prints `NOT MET` and still exits 0 |
+| `goal summary` | The movement was measured at every commit on the path, and the last commit meets every `enforce` target |
+| `goal propose` | The model's plan was printed. It changes no file and proves nothing about the plan |
+| `goal guide`, `version` | The text was printed |
+| `doctor` | No check reported `FAIL`. A check that reports `warn` does not change the exit code |
+
 ### Options every gate verb takes
 
 | Option | Meaning |

@@ -20,6 +20,13 @@
   Punt Labs CLI standard asks (CLI-1). `version -h` prints its usage and
   exits 0. Any other argument exits 2; under `--json` it also prints one
   `{"error": ...}` object.
+- `make depot` builds the wheel and copies it to the workspace's `.depot/`
+  for testing it in another project, and `make build` now starts from an
+  empty `dist/` and runs `twine check` on what it built.
+- The README's Quick Start leads with the pinned `curl … | sh` one-liner,
+  with a manual install, a verify-before-running path and the development
+  dependency path below it. `docs/REFERENCE.md` states what exit 0 proves
+  for every command.
 
 ### Changed
 

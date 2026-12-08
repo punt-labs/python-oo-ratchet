@@ -31,7 +31,7 @@ installation and `version` prints `oo-ratchet <version>` (with `--json`,
 
 | Option | Meaning |
 |--------|---------|
-| `-h`, `--help` | Print the usage of the program, a noun or a verb, and exit 0 |
+| `-h`, `--help` | Print the usage of the program, a noun or a verb, as text even with `--json`, and exit 0 |
 | `-v`, `--verbose` | Echo diagnostic logging to stderr |
 | `-q`, `--quiet` | Echo only errors to stderr |
 | `--json` | Print exactly one JSON value on stdout |
@@ -45,11 +45,12 @@ the verb (`oo-ratchet oo show --json`), never between the noun and the verb.
 | Exit | Meaning |
 |------|---------|
 | 0 | Pass, or a view that printed what was asked |
-| 1 | A check failed: a regression, a missing improvement, a refused write, unreadable state, or a source that does not exist (`Not found: <path>`) |
-| 2 | A usage or input error: an unknown verb or option, a missing required option, a path outside the repository, an incomplete scan |
+| 1 | A check failed: a regression, a missing improvement, a refused write, or unreadable state; `oo show` and `coupling show` also exit 1 when a file misses a target |
+| 2 | A usage or input error: an unknown verb or option, a missing required option, a source that does not exist (`Not found: <path>`), a path outside the repository, an incomplete scan |
 | 130 | Interrupted with Ctrl-C |
 
-`oo-ratchet` with no arguments prints the help and exits 0. A noun without a
+`oo-ratchet` with no arguments, or with only global options such as
+`oo-ratchet --json`, prints the help as text and exits 0. A noun without a
 verb is a usage error, exit 2, that names the verbs. A usage error prints two
 lines on stderr:
 
@@ -67,8 +68,11 @@ unreadable state) prints `{"error": "<message>"}`. A run that reached a
 verdict, passing or failing, prints its report: an object with `command`,
 `exit` and `report` (the report lines). A fail-closed verdict, such as
 `FAIL: base ref unresolvable and --require-base is set`, is a failing verdict
-and prints as a report with `exit` 1. Gate verdict lines (`PASS`, `FAIL: ...`)
-go to stdout.
+and prints as a report with `exit` 1. The `show` and `list` views print
+their own JSON document instead of a report object: the scores, and an error
+row for each file that could not be read. A view whose scan was incomplete
+still prints that document and exits 2, so read the exit status as well as the
+document. Gate verdict lines (`PASS`, `FAIL: ...`) go to stdout.
 
 ### Options every gate verb takes
 
@@ -95,7 +99,7 @@ Each verb's table below lists which of these it takes.
 
 | Verb | Options | Does |
 |------|---------|------|
-| `show` | `--per-file` | Print the OO scores against the targets; writes nothing. `--per-file` adds the per-file breakdown |
+| `show` | `--per-file` | Print the OO scores against the targets; writes nothing. Exit 1 if a file misses a target. `--per-file` adds the per-file breakdown |
 | `check` | `--base-ref`, `--require-base`, `--tripwire`, `--allow-no-improvement` | Compare touched files with the base: exit 1 if a metric regressed or none improved. `--allow-no-improvement` waives the must-improve rule; regressions still fail |
 | `update` | `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Record the touched files' scores in the baseline after a passing check |
 | `reconcile` | `--allow-ci-write`, `--source` | Bring the baseline in line with the whole tree, never loosening a row |
@@ -108,11 +112,11 @@ Each verb's table below lists which of these it takes.
 
 | Verb | Options | Does |
 |------|---------|------|
-| `show` | `--per-file` | Print the coupling scores against the targets; writes nothing |
+| `show` | `--per-file` | Print the coupling scores against the targets; writes nothing. Exit 1 if a file misses a target |
 | `check` | `--base-ref`, `--require-base`, `--tripwire` | Compare touched files with the base: exit 1 if a metric regressed |
 | `update` | `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Record the touched files' scores in the baseline after a passing check |
-| `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file`; `--base-ref` and `--require-base` apply to `--file` |
-| `relax` | `--file PATH` (required), `--justify TEXT` (required), `--allow-ci-write`, `--source` | Record a justified waiver for one file's scores, audited |
+| `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file`. `--base-ref` and `--require-base` apply only with `--file`; the whole-tree reset reads no base and refuses them (exit 2) |
+| `relax` | `--file PATH` (required), `--justify TEXT` (required), `--base-ref`, `--allow-ci-write`, `--source` | Record a justified waiver for one file's scores, audited. `--base-ref` names the commit whose committed caps it compares with |
 | `log` | | Print the audit history |
 
 ### `suppressions`

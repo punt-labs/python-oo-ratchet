@@ -11,12 +11,15 @@ import json
 import os
 import subprocess
 import sys
-from typing import TYPE_CHECKING
+from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING, NoReturn
 
 import pytest
 import typer
 
 from oo_ratchet.__main__ import app, main
+from oo_ratchet.core.adapters.oogate import OoGate
 from oo_ratchet.gates import GATES
 
 if TYPE_CHECKING:
@@ -244,6 +247,33 @@ def test_rebaseline_refuses_a_blank_reason_as_an_input_error(
     assert f"oo-ratchet {gate} rebaseline: error: {message}" in captured.err
 
 
+@pytest.mark.parametrize("gate", ["coupling", "suppressions"])
+def test_relax_takes_the_base_whose_caps_it_compares_with(
+    gate: str, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``coupling relax`` reads the committed caps at ``--base-ref``."""
+    del repo
+    capsys.readouterr()
+    argv = [gate, "relax", "src/app", "--file", "src/app/x.py", "--justify", "why"]
+    main([*argv, "--base-ref", "HEAD"])
+    assert "No such option" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("flag", [["--base-ref", "HEAD"], ["--require-base"]])
+def test_a_whole_tree_rebaseline_refuses_a_base_it_would_not_read(
+    flag: list[str], repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Only ``rebaseline --file`` compares with a base; the whole tree is reset."""
+    del repo
+    capsys.readouterr()
+    argv = ["coupling", "rebaseline", "src/app", "--reason", "why", *flag]
+    assert main(argv) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    message = "--base-ref and --require-base apply only with --file"
+    assert f"oo-ratchet coupling rebaseline: error: {message}" in captured.err
+
+
 def test_suppressions_log_prints_the_audit_history(
     repo: LayersRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -254,6 +284,29 @@ def test_suppressions_log_prints_the_audit_history(
     lines = capsys.readouterr().out.strip().splitlines()
     assert lines[0].split() == ["Timestamp", "Total", "Verdict", "Reason"]
     assert lines[-1].split()[1:] == ["0", "update"]
+
+
+def test_suppressions_log_names_the_file_a_relax_counted_not_a_total(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A relax entry counts one file, so its row names the file and its counts."""
+    del repo
+    entry = {
+        "ts": "2026-01-01T00:00:00Z",
+        "verdict": "relaxed",
+        "file": "src/app/kernel.py",
+        "before": 1,
+        "after": 3,
+        "reason": "vendor API",
+        "commit": "abc1234",
+    }
+    audit = Path(".punt-labs/oo-ratchet/suppression-audit.jsonl")
+    audit.write_text(json.dumps(entry) + "\n", encoding="utf-8")
+    capsys.readouterr()
+    assert main(["suppressions", "log", "src/app"]) == 0
+    row = capsys.readouterr().out.strip().splitlines()[-1]
+    assert row.split()[1:3] == ["-", "relaxed"]
+    assert row.endswith("src/app/kernel.py 1 -> 3: vendor API")
 
 
 def _complete(words: str) -> list[str]:
@@ -316,3 +369,45 @@ def test_a_value_refused_while_the_verb_runs_is_an_input_error_not_a_crash(
     assert says in err
     assert "Traceback" not in err
     assert "[ERROR]" not in err
+
+
+def _crash(error: BaseException) -> Callable[..., NoReturn]:
+    def run(*_args: object) -> NoReturn:
+        raise error
+
+    return run
+
+
+@pytest.mark.parametrize(
+    ("error", "says"),
+    [
+        (RuntimeError("boom"), "failed unexpectedly: RuntimeError: boom"),
+        (KeyError(), "failed unexpectedly: KeyError"),
+    ],
+    ids=["message", "no-message"],
+)
+def test_a_crash_is_no_verdict_with_one_error_line_and_one_error_object(
+    error: Exception,
+    says: str,
+    repo: LayersRepo,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A gate that crashed reached no verdict: exit 2, never 1 or 0."""
+    del repo
+    monkeypatch.setattr(OoGate, "run", _crash(error))
+    capsys.readouterr()
+    assert main(["oo", "show", "src/app", "--json"]) == 2
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == {"error": says}
+    assert f"oo-ratchet oo show: error: {says}\n" in captured.err
+    assert "Finished oo gate: error" in captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_an_interrupt_exits_130(
+    repo: LayersRepo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    del repo
+    monkeypatch.setattr(OoGate, "run", _crash(KeyboardInterrupt()))
+    assert main(["oo", "show", "src/app"]) == 130

@@ -25,13 +25,16 @@ decision: |
   - `design`: list (no base), diff `--base-ref REF`, check `--base-ref REF` (exit 1 on an added
     finding of a gate-capable rule).
   - `goal`: show, summary, propose, guide.
-  - Top level: `doctor`, `version`. `oo-ratchet` alone prints help and exits 0.
+  - Top level: `doctor`, `version`. `oo-ratchet` alone, or with only global flags, prints
+    help and exits 0. Help is always text, `--json` or not.
 
   Exit codes: 0 pass, 1 a check failed, 2 a usage or input error, 130 an interrupt. A noun
   given without a verb is a usage error, exit 2: a gate named without its verb never runs, so
   it must never read as a pass. Under `--json` stdout holds exactly one JSON value. A run that
   reached a verdict, passing or failing (a fail-closed verdict such as an unresolvable base
-  included), prints its report with its exit code. A run that reached no verdict (a usage
+  included), prints its report with its exit code; a `show` or `list` view prints its own
+  document, with an error row per unreadable file and exit 2 when its scan was incomplete. A
+  run that reached no verdict (a usage
   error, an input refusal, unreadable state) prints `{"error": "..."}`. Usage errors and input
   refusals also go to stderr, one `oo-ratchet ...: error: ...` line each; the usage event's
   log line stays in the diagnostic log.

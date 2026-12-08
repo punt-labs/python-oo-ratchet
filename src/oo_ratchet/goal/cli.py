@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import logging
 import sys
 from importlib import resources
 from typing import TYPE_CHECKING, Annotated, Self
@@ -13,7 +12,6 @@ import typer
 from oo_ratchet.cli_verbs import Call, GateVerb, Noun, Verb, option
 from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
 from oo_ratchet.core.adapters.goalpost import GoalPost, GuardedReport
-from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.gate_command import Build, Report
 from oo_ratchet.source_set import SourceSelection
 
@@ -27,8 +25,6 @@ if TYPE_CHECKING:
     from oo_ratchet.gate_options import GateOptions
 
 __all__ = ["GoalRun", "GoalVerb", "app"]
-
-logger = logging.getLogger(__name__)
 
 
 class GoalRun:
@@ -77,9 +73,9 @@ class GoalVerb:
 
     Exit 0 or 1 is an answer; exit 2 is no answer, so an agent that loops on
     exit 1 never mistakes a crash for "not met yet". Bad input prints the
-    tool's one-line message on stderr. An unexpected exception logs its
-    traceback at INFO (log file only) and prints one error line on stderr.
-    Under ``--json`` both also print one ``{"error": ...}`` object.
+    tool's one-line message on stderr; under ``--json`` it also prints one
+    ``{"error": ...}`` object. An unexpected exception is handled as in every
+    verb (``Invocation``): exit 2, one error line, the traceback in the log.
     """
 
     _verb: GateVerb
@@ -97,20 +93,6 @@ class GoalVerb:
             return verb(call)
         except GoalInputError as exc:
             return call.output.refused(str(exc))
-        except (typer.TyperException, IncompleteScanError):
-            # Usage errors and an incomplete scan get the shared handling
-            # every gate's verb gets.
-            raise
-        except Exception as exc:
-            # The traceback goes to the log file only (INFO is below the
-            # stderr echo level, WARNING); stderr gets the one error line.
-            logger.info("goal failed unexpectedly: %s", exc, exc_info=True)
-            return self._crashed(call, exc)
-
-    @staticmethod
-    def _crashed(call: Call, exc: Exception) -> int:
-        """Report an unexpected exception as no answer; return exit 2."""
-        return call.output.refused(f"failed unexpectedly: {exc}")
 
 
 def guide(call: Call) -> int:

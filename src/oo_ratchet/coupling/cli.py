@@ -136,7 +136,8 @@ NOUN = Noun(
     (
         _VERBS.verb(
             "show",
-            "Print the coupling scores against the targets; writes nothing.",
+            "Print the coupling scores against the targets; writes nothing. "
+            "Exit 1 if a file misses a target.",
             (Opt.PER_FILE,),
         ),
         _VERBS.verb(
@@ -152,7 +153,7 @@ NOUN = Noun(
         _VERBS.verb(
             "rebaseline",
             "Reset the baseline, audited: the whole tree, or only each --file "
-            "(--base-ref and --require-base apply to --file).",
+            "(--base-ref and --require-base apply only with --file).",
             (
                 Opt.REASON,
                 Opt.FILES,
@@ -164,8 +165,9 @@ NOUN = Noun(
         ),
         _VERBS.verb(
             "relax",
-            "Record a justified waiver for one file's scores, audited.",
-            (Opt.FILE, Opt.JUSTIFY, Opt.ALLOW_CI_WRITE, Opt.SOURCE),
+            "Record a justified waiver for one file's scores, audited; "
+            "--base-ref names the commit whose caps it compares with.",
+            (Opt.FILE, Opt.JUSTIFY, Opt.BASE_REF, Opt.ALLOW_CI_WRITE, Opt.SOURCE),
         ),
         _VERBS.verb("log", "Print the audit history.", ()),
     ),

@@ -56,6 +56,16 @@
 - An unknown first word is reported as `No such command '<word>'.`, not
   `unknown gate`, because `doctor` and `version` are commands too. It still
   exits 2.
+- A crash in any command (an exception the gate did not expect) exits 2 with
+  one `oo-ratchet <noun> <verb>: error: failed unexpectedly: <Type>: <message>`
+  line on stderr, and `{"error": ...}` under `--json`. The traceback goes to
+  the diagnostic log only, and the usage event records `error`.
+- `coupling rebaseline` without `--file` refuses `--base-ref` and
+  `--require-base` (exit 2): the whole-tree reset reads no base, so the flags
+  did nothing.
+- `suppressions log` names the file and its counts on a relax row
+  (`src/pkg/x.py 1 -> 3: <reason>`) and leaves the Total column empty. It used
+  to show the one file's count as the total.
 
 ### Removed
 

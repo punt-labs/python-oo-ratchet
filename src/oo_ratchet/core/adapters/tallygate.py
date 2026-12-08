@@ -230,16 +230,24 @@ class TallyGate:
 class _TallyAuditView(AuditView):
     """Render a total-count gate's audit log: the total and the verdict.
 
-    An entry without a verdict is a plain baseline update.
+    An entry without a verdict is a plain baseline update. A relax entry
+    counts one file, not the total: its row has no total and names the file
+    with its count before and after.
     """
 
     HEAD = f"\n{'Timestamp':<22} {'Total':>7} {'Verdict':>16}  Reason"
 
     @staticmethod
     def _row(entry: dict[str, object]) -> str:
-        total = entry.get("total", entry.get("after", "-"))
-        reason = entry.get("reason") or ""
         return (
-            f"{entry.get('ts', '?')!s:<22} {total!s:>7} "
-            f"{entry.get('verdict', 'update')!s:>16}  {reason!s}"
+            f"{entry.get('ts', '?')!s:<22} {entry.get('total', '-')!s:>7} "
+            f"{entry.get('verdict', 'update')!s:>16}  "
+            f"{_TallyAuditView._counted(entry)}{entry.get('reason') or ''!s}"
         ).rstrip()
+
+    @staticmethod
+    def _counted(entry: dict[str, object]) -> str:
+        """Return the file a relax entry counted and its counts, else nothing."""
+        if "file" not in entry:
+            return ""
+        return f"{entry['file']} {entry.get('before')} -> {entry.get('after')}: "

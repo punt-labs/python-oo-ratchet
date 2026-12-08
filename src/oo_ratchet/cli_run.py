@@ -9,7 +9,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields, replace
 from itertools import takewhile
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 import typer
 
@@ -127,6 +127,7 @@ class Output:
 class Invocation:
     """Run one command with the diagnostic log open and its usage event recorded."""
 
+    _started: ClassVar[int] = 0
     _noun: str
     _settings: Settings
     _output: Output
@@ -140,19 +141,25 @@ class Invocation:
         return self
 
     @classmethod
+    def started(cls) -> int:
+        """Return how many commands this process has started running."""
+        return cls._started
+
+    @classmethod
     def answered(cls, args: Sequence[str], code: int) -> int:
         """Record the usage event of a command line Typer answered; return ``code``.
 
         Help (``-h``) and a usage error never reach a verb. The command they
-        name still records its event: ``pass`` for help, ``invalid`` for exit 2.
-        A command line that names no command records nothing.
+        name, the first word that is not a flag, still records its event:
+        ``pass`` for help, ``invalid`` for exit 2. A command line whose first
+        word names no command records nothing. ``code`` is returned even when
+        the diagnostic log cannot open.
         """
         words = takewhile(lambda arg: arg != "--", args)
-        noun = next((word for word in words if word in COMMANDS), None)
-        if noun is None:
-            return code
-        output = Output(noun, as_json=False)
-        return cls(noun, Settings(), output).run(lambda _sink: code)
+        noun = next((word for word in words if not word.startswith("-")), "")
+        if noun in COMMANDS:
+            cls(noun, Settings(), Output(noun, as_json=False)).run(lambda _: code)
+        return code
 
     def run(self, call: Callable[[ProposalSink], int]) -> int:
         """Run ``call`` and return its exit code; ``call`` gets the proposal sink."""
@@ -160,13 +167,32 @@ class Invocation:
             DiagnosticLog(self._settings.stderr_level).configure()
         except LoggingSetupError as exc:
             return self._output.refused(f"cannot open the diagnostic log: {exc}")
+        Invocation._started += 1
         logger.info("Running %s (oo-ratchet %s)", self._noun, __version__)
         usage = Usage(COMMANDS)
         usage.start(TelemetrySettings(Path.cwd()).config())
         try:
-            return usage.run(self._noun, lambda: self._guarded(call, usage))
+            return self._recorded(call, usage)
         finally:
             usage.stop()
+
+    def _recorded(self, call: Callable[[ProposalSink], int], usage: Usage) -> int:
+        """Run ``call`` under its usage event; a crash is no verdict, exit 2.
+
+        The event records the crash as ``error`` and the log file holds its
+        traceback; stderr gets one error line naming the exception.
+        """
+        try:
+            return usage.run(self._noun, lambda: self._guarded(call, usage))
+        except typer.Exit:
+            raise
+        except Exception as exc:
+            # Below the stderr echo level: the traceback stays in the log file.
+            logger.info("%s gate traceback", self._noun, exc_info=True)
+            text = str(exc)
+            kind = type(exc).__name__
+            named = f"{kind}: {text}" if text else kind
+            return self._output.refused(f"failed unexpectedly: {named}")
 
     def _guarded(self, call: Callable[[ProposalSink], int], usage: Usage) -> int:
         try:

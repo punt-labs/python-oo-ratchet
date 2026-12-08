@@ -24,15 +24,17 @@ __all__ = ["app", "main"]
 
 EPILOG = (
     "Every command takes --json, -v and -q before the noun or after the verb. "
-    "Under --json stdout holds one JSON value: a verdict is its report, and a run "
-    'that reached no verdict is {"error": ...}. '
+    "Under --json stdout holds one JSON value: a verdict is its report, a show "
+    "or list view is its own document, and a run that reached no verdict is "
+    '{"error": ...}. Help is always text. '
     "Exit 0 passes, 1 fails a check, 2 is a usage or input error."
 )
 
 HELP_FLAGS = frozenset(("-h", "--help"))
+"""The options that ask for help instead of running a command."""
+
 GLOBAL_FLAGS = frozenset(("--json", "-v", "--verbose", "-q", "--quiet"))
 """The flags every command takes before the noun or after the verb."""
-"""The options that ask for help instead of running a command."""
 
 INSTALLATION = "Installation"
 """The help panel of the commands about the tool itself, listed after the gates."""
@@ -122,14 +124,20 @@ def _usage_error(exc: typer.TyperException, args: list[str]) -> int:
     return exc.exit_code
 
 
-def _exit_code(result: object, args: list[str]) -> int:
+def _exit_code(result: object, args: list[str], *, ran: bool) -> int:
     """Return a command's exit code; a command that returned nothing passed.
 
-    Help is answered before any verb runs, so its usage event is recorded here.
+    Help is answered before any verb runs, so its usage event is recorded
+    here. A ``-h`` that a verb took as an option's value is not help: the verb
+    ``ran`` and recorded its own event.
     """
     code = result if isinstance(result, int) else 0
-    asked = not HELP_FLAGS.isdisjoint(_options(args))
-    return Invocation.answered(args, code) if asked else code
+    return Invocation.answered(args, code) if _asked_help(args, ran=ran) else code
+
+
+def _asked_help(args: list[str], *, ran: bool) -> bool:
+    """Return whether ``args`` asked for help: a help flag, and no verb ran."""
+    return not ran and not HELP_FLAGS.isdisjoint(_options(args))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -145,13 +153,14 @@ def main(argv: list[str] | None = None) -> int:
 
 def _run(args: list[str]) -> int:
     """Run the command line ``args`` and return its exit code."""
+    started = Invocation.started()
     try:
         result = app(args, prog_name="oo-ratchet", standalone_mode=False)
     except typer.TyperException as exc:
         return Invocation.answered(args, _usage_error(exc, args))
     except typer.Abort:
         return 1
-    return _exit_code(result, args)
+    return _exit_code(result, args, ran=Invocation.started() > started)
 
 
 if __name__ == "__main__":

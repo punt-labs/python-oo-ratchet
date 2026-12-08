@@ -249,7 +249,7 @@ class _Records(logging.Handler):
 
 @pytest.fixture
 def records() -> Iterator[list[logging.LogRecord]]:
-    logger = logging.getLogger("oo_ratchet.goal.cli")
+    logger = logging.getLogger("oo_ratchet")
     handler = _Records()
     level = logger.level
     logger.addHandler(handler)
@@ -276,11 +276,12 @@ class TestLogging:
         )
         code, _, err = goal.show()
         assert code == 2
-        line = "oo-ratchet goal show: error: failed unexpectedly: injected failure"
-        assert line in err
-        logged = [r for r in records if "injected failure" in r.getMessage()]
-        assert [r.levelno for r in logged] == [logging.INFO]
-        assert logged[0].exc_info is not None
+        says = "failed unexpectedly: RuntimeError: injected failure"
+        assert f"oo-ratchet goal show: error: {says}" in err
+        finished = [r for r in records if "Finished goal gate" in r.getMessage()]
+        assert [(r.levelno, r.exc_info) for r in finished] == [(logging.ERROR, None)]
+        traced = [r for r in records if r.exc_info is not None]
+        assert [r.levelno for r in traced] == [logging.INFO]
         assert "Traceback" not in err
 
     def test_bad_input_logs_no_traceback(

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 import typer
@@ -100,7 +100,13 @@ class GateVerb:
         """Run ``action`` (a ``GateOptions`` field, or "" for a view) of ``gate``.
 
         A ``native`` verb prints the gate's own JSON view under ``--json``.
+
+        Raises:
+            ValueError: ``action`` names no ``GateOptions`` field.
         """
+        if action and action not in {f.name for f in fields(GateOptions)}:
+            msg = f"{action!r} is not a gate option"
+            raise ValueError(msg)
         self = super().__new__(cls)
         self._gate = gate
         self._action = action
@@ -125,11 +131,14 @@ class GateVerb:
         """Turn ``rebaseline --file`` into a reset of those files only.
 
         No ``--file`` resets the whole tree. Either reset needs a non-blank
-        reason, which the audit entry records.
+        reason, which the audit entry records. Only the reset of named files
+        compares with a base, so the whole tree refuses ``--base-ref`` and
+        ``--require-base``.
         """
         if not values.get("files"):
             values["files"] = None
             GateVerb._reasoned(values)
+            GateVerb._unbased(values)
             return
         values.pop("rebaseline", None)
         if not str(values.get("reason") or "").strip():
@@ -141,6 +150,14 @@ class GateVerb:
         """Refuse a whole-tree rebaseline given a blank ``--reason``."""
         if values.get("rebaseline") and not str(values.get("reason") or "").strip():
             msg = "rebaseline requires a non-blank --reason TEXT"
+            raise typer.BadParameter(msg)
+
+    @staticmethod
+    def _unbased(values: Mapping[str, Any]) -> None:
+        """Refuse a base on a whole-tree rebaseline, which reads none."""
+        based = any((values.get("base_ref"), values.get("require_base")))
+        if values.get("rebaseline") and based:
+            msg = "--base-ref and --require-base apply only with --file"
             raise typer.BadParameter(msg)
 
 

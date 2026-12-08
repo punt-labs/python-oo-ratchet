@@ -31,7 +31,8 @@ NOUN = Noun(
     (
         _VERBS.verb(
             "show",
-            "Print the OO scores against the targets; writes nothing.",
+            "Print the OO scores against the targets; writes nothing. "
+            "Exit 1 if a file misses a target.",
             (Opt.PER_FILE,),
         ),
         _VERBS.verb(

@@ -171,9 +171,9 @@ class TestUnexpectedExceptionUnderJson:
         )
         code, out, err = goal.show("--json")
         assert code == 2
-        assert json.loads(out) == {"error": "failed unexpectedly: injected failure"}
-        line = "oo-ratchet goal show: error: failed unexpectedly: injected failure"
-        assert line in err
+        says = "failed unexpectedly: RuntimeError: injected failure"
+        assert json.loads(out) == {"error": says}
+        assert f"oo-ratchet goal show: error: {says}" in err
 
 
 class TestCountIsNotExcess:

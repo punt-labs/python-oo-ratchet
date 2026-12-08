@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
-from typing import NoReturn
+from collections.abc import Callable
+from typing import ClassVar, NoReturn
 
 import pytest
 
 from oo_ratchet import __version__, cli_run
 from oo_ratchet.__main__ import main
+from oo_ratchet.logging_config import LoggingSetupError
 
 
 def _never(*_args: object) -> NoReturn:
@@ -118,3 +120,63 @@ def test_an_unknown_command_is_a_usage_error(
 ) -> None:
     assert main(["nope"]) == 2
     assert "No such command 'nope'" in capsys.readouterr().err
+
+
+class _CountedUsage:
+    """Stand in for ``Usage``: count the events, run the command."""
+
+    events: ClassVar[list[str]] = []
+
+    def __init__(self, *_args: object) -> None:
+        """Take the command table, as ``Usage`` does."""
+
+    def start(self, *_args: object) -> None:
+        """Open nothing."""
+
+    def stop(self) -> None:
+        """Close nothing."""
+
+    def proposal_sink(self) -> None:
+        """Hand the command no sink."""
+
+    def run(self, gate: str, call: Callable[[], int]) -> int:
+        """Record one event for ``gate`` and run ``call``."""
+        self.events.append(gate)
+        return call()
+
+
+def test_help_given_as_an_option_value_records_one_event(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``-h`` as ``--namespace``'s value runs the verb; that is its only event."""
+    _CountedUsage.events.clear()
+    monkeypatch.setattr(cli_run, "Usage", _CountedUsage)
+    assert main(["oo", "show", "--namespace", "-h", "nowhere"]) == 2
+    assert _CountedUsage.events == ["oo"]
+
+
+def test_help_exits_0_when_the_diagnostic_log_cannot_open(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class _BrokenLog:
+        def __init__(self, *_args: object) -> None:
+            """Take the level, as ``DiagnosticLog`` does."""
+
+        def configure(self) -> None:
+            """Fail as an unwritable log directory does."""
+            msg = "read-only"
+            raise LoggingSetupError(msg)
+
+    monkeypatch.setattr(cli_run, "DiagnosticLog", _BrokenLog)
+    assert main(["oo", "show", "-h"]) == 0
+    assert "Usage: oo-ratchet oo show" in capsys.readouterr().out
+
+
+def test_an_unknown_command_records_no_event_for_a_later_noun(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Typer never selected ``oo`` in ``nope oo``: no gate ran, none is counted."""
+    _CountedUsage.events.clear()
+    monkeypatch.setattr(cli_run, "Usage", _CountedUsage)
+    assert main(["nope", "oo"]) == 2
+    assert _CountedUsage.events == []

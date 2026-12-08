@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-08
+
 ### Added
 
 - `oo-ratchet status [SRC]` prints each gate's baseline size and last audit

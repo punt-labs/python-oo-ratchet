@@ -85,13 +85,28 @@ def test_audit_format_refuses_a_wrong_typed_field(line: str) -> None:
     "line",
     [
         '{"verdict":"relaxed","deltas":{"a.py":{"m":[1,"bad"]}}}',
-        '{"verdict":"relaxed","deltas":{"a.py":{"m":"1"}}}',
         '{"verdict":"relaxed","deltas":{"a.py":{"m":[true]}}}',
     ],
 )
 def test_audit_format_refuses_malformed_delta_values(line: str) -> None:
+    """A list with a non-number fails closed: repairing it could mask a waiver."""
     with pytest.raises(StateError, match="malformed audit entry"):
         AuditFormat.decode(line + "\n")
+
+
+@pytest.mark.parametrize("value", ["true", '"1"', "{}", "null", "3"])
+def test_audit_format_drops_a_delta_value_that_is_not_a_list(value: str) -> None:
+    """A hand-written marker such as ``{"new": true}`` waives nothing: dropped.
+
+    vox's audit log holds ``"reply_delivery.py": {"new": true}`` (PL-1961); the
+    well-formed metrics of the same line are kept.
+    """
+    line = (
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":[1.0,2.0]},'
+        '"b.py":{"new":' + value + ',"n":[3.0,4.0]}}}\n'
+    )
+    (record,) = AuditFormat.decode(line)
+    assert record.deltas == {"a.py": {"m": [1.0, 2.0]}, "b.py": {"n": [3.0, 4.0]}}
 
 
 def test_audit_format_reads_an_integer_too_large_for_a_float() -> None:

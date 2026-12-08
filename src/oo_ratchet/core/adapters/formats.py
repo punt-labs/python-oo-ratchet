@@ -121,9 +121,7 @@ class AuditFormat:
         raise StateError("'removed' must be a list of paths")
 
     @staticmethod
-    def _numbers(raw: object) -> list[float]:
-        if not is_list(raw):
-            raise StateError("'deltas' values must be lists of numbers")
+    def _numbers(raw: list[object]) -> list[float]:
         numbers: list[float] = []
         for item in raw:
             if not isinstance(item, (int, float)) or isinstance(item, bool):
@@ -133,16 +131,21 @@ class AuditFormat:
 
     @classmethod
     def _deltas(cls, raw: object) -> dict[str, dict[str, list[float]]]:
-        """Keep the well-formed ``{path: {metric: ...}}`` part of a hand-edited log.
+        """Keep the well-formed ``{path: {metric: [numbers]}}`` part of a log.
 
-        A malformed entry waives nothing: it is dropped, never read as a waiver.
+        A path or metric whose value is not a table or a list (a hand-written
+        marker such as ``{"new": true}``) waives nothing: it is dropped, never
+        read as a waiver. A list holding a non-number fails closed: repairing it
+        could turn a malformed line into a copy of a later waiver and mask it.
         """
         if not is_table(raw):
             return {}
         deltas: dict[str, dict[str, list[float]]] = {}
         for path, metrics in raw.items():
             if is_table(metrics):
-                deltas[path] = {m: cls._numbers(v) for m, v in metrics.items()}
+                deltas[path] = {
+                    m: cls._numbers(v) for m, v in metrics.items() if is_list(v)
+                }
         return deltas
 
     @classmethod

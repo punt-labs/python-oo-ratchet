@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- An audit log line whose `deltas` give a file a value that is not a list,
+  such as a hand-written `"reply_delivery.py": {"new": true}`, no longer
+  fails every gate that reads the log. 0.11.0 refused the whole log with
+  `'deltas' values must be lists of numbers`, so vox's OO check failed on any
+  change to `src/` (PL-1961). The value waives nothing and is dropped, as
+  0.10 and earlier dropped it; the line's well-formed metrics are kept. A
+  list holding a non-number (`[1, "bad"]`, `[true]`) still fails closed.
+
 ## [0.11.0] - 2026-12-08
 
 ### Added

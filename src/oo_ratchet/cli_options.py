@@ -7,7 +7,7 @@ option; a verb lists the ones it reads, and Typer builds its parser from them.
 from __future__ import annotations
 
 import inspect
-from typing import Annotated, Any
+from typing import Annotated, Any, ClassVar
 
 import typer
 
@@ -26,6 +26,18 @@ def flag(name: str, spelling: str, text: str) -> inspect.Parameter:
     )
 
 
+def _text(value: str) -> str:
+    """Return ``value``, a ``--reason`` or ``--justify``, refusing a flag.
+
+    An unquoted, empty ``$REASON`` lets the next flag become the text; the
+    audit would record ``--json`` as the reason and the run would lose it.
+    """
+    if value in Opt.GLOBAL_FLAGS | Opt.HELP_FLAGS:
+        msg = f"{value} is an option, not a reason; quote the text"
+        raise typer.BadParameter(msg)
+    return value
+
+
 def _path(value: str) -> str:
     """Return ``value``, a ``--file`` path, refusing a blank one."""
     if not value.strip():
@@ -36,6 +48,14 @@ def _path(value: str) -> str:
 
 class Opt:
     """The shared options, by name: ``Opt.BASE_REF``, ``Opt.REASON`` ..."""
+
+    HELP_FLAGS: ClassVar[frozenset[str]] = frozenset(("-h", "--help"))
+    """The options that ask for help instead of running a command."""
+
+    GLOBAL_FLAGS: ClassVar[frozenset[str]] = frozenset(
+        ("--json", "-v", "--verbose", "-q", "--quiet")
+    )
+    """The flags every command takes before the noun or after the verb."""
 
     SRC = option(
         "src",
@@ -118,14 +138,20 @@ class Opt:
     REASON = option(
         "reason",
         Annotated[
-            str, typer.Option("--reason", help="why; the audit entry records it")
+            str,
+            typer.Option(
+                "--reason", help="why; the audit entry records it", callback=_text
+            ),
         ],
         default=...,
     )
     JUSTIFY = option(
         "justify",
         Annotated[
-            str, typer.Option("--justify", help="why; the audit entry records it")
+            str,
+            typer.Option(
+                "--justify", help="why; the audit entry records it", callback=_text
+            ),
         ],
         default=...,
     )

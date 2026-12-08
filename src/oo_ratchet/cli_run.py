@@ -162,15 +162,18 @@ class Invocation:
         return code
 
     def run(self, call: Callable[[ProposalSink], int]) -> int:
-        """Run ``call`` and return its exit code; ``call`` gets the proposal sink."""
+        """Run ``call`` and return its exit code; ``call`` gets the proposal sink.
+
+        The command counts as started before the diagnostic log opens, so a
+        refusal here is the command's own answer and is not reported again.
+        """
+        Invocation._started += 1
         try:
             DiagnosticLog(self._settings.stderr_level).configure()
         except LoggingSetupError as exc:
             return self._output.refused(f"cannot open the diagnostic log: {exc}")
-        Invocation._started += 1
         logger.info("Running %s (oo-ratchet %s)", self._noun, __version__)
         usage = Usage(COMMANDS)
-        usage.start(TelemetrySettings(Path.cwd()).config())
         try:
             return self._recorded(call, usage)
         finally:
@@ -179,13 +182,15 @@ class Invocation:
     def _recorded(self, call: Callable[[ProposalSink], int], usage: Usage) -> int:
         """Run ``call`` under its usage event; a crash is no verdict, exit 2.
 
-        The event records the crash as ``error`` and the log file holds its
-        traceback; stderr gets one error line naming the exception.
+        Starting capture is inside the guard: a working directory that is gone
+        fails there, before any event exists. A crash in the call is recorded
+        as ``error``. Either way the log file holds the traceback and stderr
+        gets one error line naming the exception. A ``typer.Exit`` raised
+        inside a gate is a crash too, never its exit code.
         """
         try:
+            usage.start(TelemetrySettings(Path.cwd()).config())
             return usage.run(self._noun, lambda: self._guarded(call, usage))
-        except typer.Exit:
-            raise
         except Exception as exc:
             # Below the stderr echo level: the traceback stays in the log file.
             logger.info("%s gate traceback", self._noun, exc_info=True)

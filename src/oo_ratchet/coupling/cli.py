@@ -85,9 +85,13 @@ class CouplingRun:
         gate = self._gate
         if opts.rebaseline:
             return gate.rebaseline(
-                reason=opts.reason,
-                allow_ci_write=opts.allow_ci_write,
-                source=opts.source,
+                MetricGate.ResetRequest(
+                    opts.reason,
+                    opts.allow_ci_write,
+                    opts.source,
+                    opts.base_ref,
+                    require_base=opts.require_base,
+                )
             )
         if opts.relax is not None:
             return gate.relax(
@@ -152,8 +156,8 @@ NOUN = Noun(
         ),
         _VERBS.verb(
             "rebaseline",
-            "Reset the baseline, audited: the whole tree, or only each --file "
-            "(--base-ref and --require-base apply only with --file).",
+            "Reset the baseline, audited: the whole tree, or only each --file; "
+            "--base-ref names the commit whose caps it reads.",
             (
                 Opt.REASON,
                 Opt.FILES,

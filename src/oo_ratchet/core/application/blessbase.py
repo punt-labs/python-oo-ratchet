@@ -32,6 +32,24 @@ class BlessBase:
         if old is not None and old != path:
             rows.pop(old, None)
 
+    @staticmethod
+    def refusal(
+        history: History, base_ref: str | None, *, require_base: bool
+    ) -> Verdict | None:
+        """Return the refusal of a base that does not resolve, or None.
+
+        A named ref that does not resolve refuses; so does no base at all under
+        ``--require-base``. A whole-tree reset needs only this: it replaces
+        every row, so it needs no baseline at the base.
+        """
+        if history.resolve(base_ref) is not None:
+            return None
+        if base_ref is not None:
+            return Verdict.refused(Failure("bless-bad-ref", (base_ref,)))
+        if require_base:
+            return Verdict.refused(Failure("base-unresolvable"))
+        return None
+
     @classmethod
     def load(
         cls, history: History, base_ref: str | None, *, require_base: bool

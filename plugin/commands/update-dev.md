@@ -74,6 +74,11 @@ commit them.
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.
 
+If an `oo-ratchet` command exits 2 with `unrecognized arguments` or
+`invalid choice`, the installed CLI is older than the noun-verb commands
+this plugin runs (0.11.0). Tell the person to run
+`uv tool upgrade punt-oo-ratchet` and stop.
+
 This is the dev command: it must exercise the working tree. Before anything
 else, run `oo-ratchet doctor` (the person approves it when prompted) and read
 its `install` line. It must say `editable install of` followed by the root of

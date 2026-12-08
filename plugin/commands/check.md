@@ -93,3 +93,8 @@ refreshes the baselines once the code is right.
 
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.
+
+If an `oo-ratchet` command exits 2 with `unrecognized arguments` or
+`invalid choice`, the installed CLI is older than the noun-verb commands
+this plugin runs (0.11.0). Tell the person to run
+`uv tool upgrade punt-oo-ratchet` and stop.

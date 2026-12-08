@@ -10,6 +10,7 @@ from typing import Annotated
 import typer
 
 from oo_ratchet import __version__
+from oo_ratchet.cli_options import Opt
 from oo_ratchet.cli_run import Invocation, Output, Settings
 from oo_ratchet.cli_verbs import HELP_OPTIONS, Noun
 from oo_ratchet.coupling.cli import app as coupling_app
@@ -29,12 +30,6 @@ EPILOG = (
     '{"error": ...}. Help is always text. '
     "Exit 0 passes, 1 fails a check, 2 is a usage or input error."
 )
-
-HELP_FLAGS = frozenset(("-h", "--help"))
-"""The options that ask for help instead of running a command."""
-
-GLOBAL_FLAGS = frozenset(("--json", "-v", "--verbose", "-q", "--quiet"))
-"""The flags every command takes before the noun or after the verb."""
 
 INSTALLATION = "Installation"
 """The help panel of the commands about the tool itself, listed after the gates."""
@@ -108,7 +103,7 @@ def _options(args: list[str]) -> list[str]:
 def _placement(exc: typer.TyperException) -> str:
     """Return where a global flag goes, when ``exc`` refused one; else nothing."""
     flag = getattr(exc, "option_name", None)
-    if flag not in GLOBAL_FLAGS:
+    if flag not in Opt.GLOBAL_FLAGS:
         return ""
     return f"{flag} goes before the noun or after the verb.\n"
 
@@ -137,7 +132,7 @@ def _exit_code(result: object, args: list[str], *, ran: bool) -> int:
 
 def _asked_help(args: list[str], *, ran: bool) -> bool:
     """Return whether ``args`` asked for help: a help flag, and no verb ran."""
-    return not ran and not HELP_FLAGS.isdisjoint(_options(args))
+    return not ran and not Opt.HELP_FLAGS.isdisjoint(_options(args))
 
 
 def main(argv: list[str] | None = None) -> int:

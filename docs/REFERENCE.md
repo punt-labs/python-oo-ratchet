@@ -68,11 +68,12 @@ unreadable state) prints `{"error": "<message>"}`. A run that reached a
 verdict, passing or failing, prints its report: an object with `command`,
 `exit` and `report` (the report lines). A fail-closed verdict, such as
 `FAIL: base ref unresolvable and --require-base is set`, is a failing verdict
-and prints as a report with `exit` 1. The `show` and `list` views print
-their own JSON document instead of a report object: the scores, and an error
-row for each file that could not be read. A view whose scan was incomplete
-still prints that document and exits 2, so read the exit status as well as the
-document. Gate verdict lines (`PASS`, `FAIL: ...`) go to stdout.
+and prints as a report with `exit` 1. Some commands print their own JSON
+document instead of a report object, and it has no `exit` field: `show` of
+`oo`, `coupling` and `suppressions` (the scores, and an error row for each file
+that could not be read), `layers show`, `design list`, `design diff`, `design
+check`, every `goal` verb, `doctor` and `version`. Read their exit status, not a field: a
+view whose scan was incomplete still prints its document and exits 2. Gate verdict lines (`PASS`, `FAIL: ...`) go to stdout.
 
 ### Options every gate verb takes
 
@@ -115,7 +116,7 @@ Each verb's table below lists which of these it takes.
 | `show` | `--per-file` | Print the coupling scores against the targets; writes nothing. Exit 1 if a file misses a target |
 | `check` | `--base-ref`, `--require-base`, `--tripwire` | Compare touched files with the base: exit 1 if a metric regressed |
 | `update` | `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Record the touched files' scores in the baseline after a passing check |
-| `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file`. `--base-ref` and `--require-base` apply only with `--file`; the whole-tree reset reads no base and refuses them (exit 2) |
+| `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file`. `--base-ref` names the commit whose committed caps it reads. A `--base-ref` that does not resolve, or `--require-base` with no base, writes nothing and exits 1 |
 | `relax` | `--file PATH` (required), `--justify TEXT` (required), `--base-ref`, `--allow-ci-write`, `--source` | Record a justified waiver for one file's scores, audited. `--base-ref` names the commit whose committed caps it compares with |
 | `log` | | Print the audit history |
 
@@ -641,11 +642,9 @@ listed as skipped and the run exits 0 (below).
   `skipped (unparseable)` list (the `skipped` array in `--json`) and exits 0;
   `design diff` and `design check` exit 2 with `oo-ratchet design diff: error:
   unreadable or unparseable Python: pkg/bad.py`.
-- **A directory the scan cannot list.** The `oo`, `coupling`, `suppressions`,
-  `design` and `layers` gates stop before scoring with `oo-ratchet <noun> <verb>:
-  error: incomplete scan: cannot read pkg/locked: Permission denied` on stderr.
-  `goal show` stops with exit 2 and logs `goal failed unexpectedly: cannot
-  read pkg/locked: Permission denied` at ERROR, which reaches stderr. A configured root pattern (`roots =
+- **A directory the scan cannot list.** Every gate, `goal` included, stops
+  before scoring with exit 2 and `oo-ratchet <noun> <verb>: error: incomplete
+  scan: cannot read pkg/locked: Permission denied` on stderr. A configured root pattern (`roots =
   ["parts/*/ns"]`) that must list a directory it cannot read, such as
   `parts/b`, stops the gate the same way instead of dropping that portion.
 - **A module the scan cannot read** (no read permission, not UTF-8, a
@@ -699,13 +698,14 @@ record: `2026-11-27 22:28:00 [INFO] oo_ratchet.usage: Finished oo gate: pass in 
   The home directory prefix of a path becomes `~`. The rest of a path is kept
   as written, so a repository's directory names appear in the lines that name
   a baseline or audit file.
-- **Levels.** INFO records a decision or a state change. WARNING records a
-  refusal the caller must act on or state that could not be read. ERROR
-  records an unexpected exception, with its redacted traceback. Warnings and
-  errors are also echoed to stderr.
+- **Levels.** INFO records a decision or a state change, and the redacted
+  traceback of an unexpected exception. WARNING records a refusal the caller
+  must act on or state that could not be read. ERROR records a run that ended
+  in an unexpected exception. Warnings and errors are also echoed to stderr;
+  with `-v` INFO is too, the traceback included.
 - **What a run logs.**
-  - Start: `Running <gate> gate (oo-ratchet <version>)`; end:
-    `Finished <gate> gate: <outcome> in <n> ms`.
+  - Start: `Running <noun> (oo-ratchet <version>)`; end:
+    `Finished <noun> gate: <outcome> in <n> ms`.
   - A write that changes state: `Wrote baseline <path>: <n> files`,
     `Wrote suppression baseline <path>: <n> total`,
     `Wrote layers baseline <path>: <n> edges`,
@@ -723,8 +723,12 @@ record: `2026-11-27 22:28:00 [INFO] oo_ratchet.usage: Finished oo gate: pass in 
   - Unreadable state: `Gate state unreadable for <gate> (<ErrorType>): '<message>'`, a
     WARNING, for a corrupt baseline, an unreadable audit log, a bad
     `pyproject.toml` or a failed git command.
-  - An unexpected exception: an ERROR line with the traceback, then the
-    exception propagates.
+  - An unexpected exception: `Finished <noun> gate: error in <n> ms` at
+    ERROR, then `<noun> gate traceback` at INFO with the traceback. The run
+    prints `oo-ratchet <noun> <verb>: error: failed unexpectedly: <Type>:
+    <message>` on stderr (and `{"error": ...}` under `--json`) and exits 2. A
+    failure before the run starts, such as a working directory that no longer
+    exists, prints the same line and exits 2 without the `Finished` line.
   - Git degradation: a WARNING when git cannot run.
   - Nothing else: no per-file or per-iteration lines.
 

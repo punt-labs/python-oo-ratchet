@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, NoReturn
 import pytest
 import typer
 
+from oo_ratchet import cli_run
 from oo_ratchet.__main__ import app, main
 from oo_ratchet.core.adapters.oogate import OoGate
 from oo_ratchet.gates import GATES
@@ -259,19 +260,66 @@ def test_relax_takes_the_base_whose_caps_it_compares_with(
     assert "No such option" not in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("flag", [["--base-ref", "HEAD"], ["--require-base"]])
-def test_a_whole_tree_rebaseline_refuses_a_base_it_would_not_read(
-    flag: list[str], repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+def test_a_whole_tree_rebaseline_takes_the_base_whose_caps_it_reads(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Only ``rebaseline --file`` compares with a base; the whole tree is reset."""
+    """``--base-ref`` picks the committed caps, so a reset can name a usable base."""
+    sha = repo.commit()
+    capsys.readouterr()
+    argv = ["coupling", "rebaseline", "src/app", "--reason", "why", "--base-ref", sha]
+    assert main([*argv, "--require-base"]) == 0
+    assert "Baseline reset" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("flags", "says"),
+    [
+        (["--base-ref", "nosuchref"], "FAIL: cannot resolve --base-ref nosuchref"),
+        (["--require-base"], "FAIL: base ref unresolvable and --require-base is set"),
+    ],
+    ids=["bad-ref", "require-base"],
+)
+def test_a_whole_tree_rebaseline_fails_closed_on_a_base_it_cannot_resolve(
+    flags: list[str], says: str, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A named ref that is not there, or no base under --require-base: exit 1."""
+    repo.commit()
+    capsys.readouterr()
+    argv = ["coupling", "rebaseline", "src/app", "--reason", "why", *flags]
+    assert main(argv) == 1
+    assert says in capsys.readouterr().out
+    assert not Path(".punt-labs/oo-ratchet/coupling-baseline.json").exists()
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["oo", "rebaseline", "src/app", "--reason", "--json"],
+        ["coupling", "rebaseline", "src/app", "--reason", "-q"],
+        ["oo", "relax", "src/app", "--file", "src/app/kernel.py", "--justify", "-v"],
+    ],
+    ids=["reason-json", "reason-quiet", "justify-verbose"],
+)
+def test_a_reason_that_is_a_global_flag_is_refused_before_anything_is_written(
+    argv: list[str], repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An empty ``$REASON`` lets the next flag become the text; nothing is written.
+
+    The caller meant that flag, so a ``--json`` it swallowed still gets its
+    one ``{"error": ...}`` object.
+    """
     del repo
     capsys.readouterr()
-    argv = ["coupling", "rebaseline", "src/app", "--reason", "why", *flag]
     assert main(argv) == 2
     captured = capsys.readouterr()
-    assert captured.out == ""
-    message = "--base-ref and --require-base apply only with --file"
-    assert f"oo-ratchet coupling rebaseline: error: {message}" in captured.err
+    says = "is an option, not a reason; quote the text"
+    assert says in captured.err
+    if "--json" in argv:
+        assert says in json.loads(captured.out)["error"]
+    else:
+        assert captured.out == ""
+    assert not Path(".punt-labs/oo-ratchet/oo-audit.jsonl").exists()
+    assert not Path(".punt-labs/oo-ratchet/coupling-audit.jsonl").exists()
 
 
 def test_suppressions_log_prints_the_audit_history(
@@ -383,8 +431,9 @@ def _crash(error: BaseException) -> Callable[..., NoReturn]:
     [
         (RuntimeError("boom"), "failed unexpectedly: RuntimeError: boom"),
         (KeyError(), "failed unexpectedly: KeyError"),
+        (typer.Exit(0), "failed unexpectedly: Exit: 0"),
     ],
-    ids=["message", "no-message"],
+    ids=["message", "no-message", "stray-exit-0"],
 )
 def test_a_crash_is_no_verdict_with_one_error_line_and_one_error_object(
     error: Exception,
@@ -402,6 +451,27 @@ def test_a_crash_is_no_verdict_with_one_error_line_and_one_error_object(
     assert json.loads(captured.out) == {"error": says}
     assert f"oo-ratchet oo show: error: {says}\n" in captured.err
     assert "Finished oo gate: error" in captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_a_crash_while_telemetry_starts_is_no_verdict(
+    repo: LayersRepo,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A deleted working directory fails before the verb: still exit 2, never 1."""
+    del repo
+
+    def gone(_root: object) -> NoReturn:
+        raise FileNotFoundError(2, "No such file or directory")
+
+    monkeypatch.setattr(cli_run, "TelemetrySettings", gone)
+    capsys.readouterr()
+    assert main(["oo", "show", "src/app", "--json"]) == 2
+    captured = capsys.readouterr()
+    says = "failed unexpectedly: FileNotFoundError: [Errno 2] No such file or directory"
+    assert json.loads(captured.out) == {"error": says}
+    assert f"oo-ratchet oo show: error: {says}\n" in captured.err
     assert "Traceback" not in captured.err
 
 

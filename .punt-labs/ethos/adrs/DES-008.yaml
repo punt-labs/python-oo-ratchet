@@ -32,10 +32,11 @@ decision: |
   given without a verb is a usage error, exit 2: a gate named without its verb never runs, so
   it must never read as a pass. Under `--json` stdout holds exactly one JSON value. A run that
   reached a verdict, passing or failing (a fail-closed verdict such as an unresolvable base
-  included), prints its report with its exit code; a `show` or `list` view prints its own
-  document, with an error row per unreadable file and exit 2 when its scan was incomplete. A
-  run that reached no verdict (a usage
-  error, an input refusal, unreadable state) prints `{"error": "..."}`. Usage errors and input
+  included), prints its report with its exit code. The views (`show`, `layers show`, `design`,
+  every `goal` verb, `doctor`, `version`) print their own document instead, with no exit
+  field; a view whose scan was incomplete still prints it and exits 2. A run that reached no
+  verdict (a usage error, an input refusal, unreadable state, a crash) prints
+  `{"error": "..."}`; a crash exits 2, never 1. Usage errors and input
   refusals also go to stderr, one `oo-ratchet ...: error: ...` line each; the usage event's
   log line stays in the diagnostic log.
 

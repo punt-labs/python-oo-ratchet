@@ -172,6 +172,25 @@ def test_help_exits_0_when_the_diagnostic_log_cannot_open(
     assert "Usage: oo-ratchet oo show" in capsys.readouterr().out
 
 
+def test_a_help_flag_a_verb_took_as_a_value_reports_a_broken_log_once(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The verb ran and refused; the ``-h`` it took as a value is not help."""
+
+    class _BrokenLog:
+        def __init__(self, *_args: object) -> None:
+            """Take the level, as ``DiagnosticLog`` does."""
+
+        def configure(self) -> None:
+            """Fail as an unwritable log directory does."""
+            msg = "read-only"
+            raise LoggingSetupError(msg)
+
+    monkeypatch.setattr(cli_run, "DiagnosticLog", _BrokenLog)
+    assert main(["oo", "show", "--namespace", "-h", "nowhere"]) == 2
+    assert capsys.readouterr().err.count("cannot open the diagnostic log") == 1
+
+
 def test_an_unknown_command_records_no_event_for_a_later_noun(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

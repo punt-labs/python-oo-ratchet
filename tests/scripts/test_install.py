@@ -1,4 +1,4 @@
-"""`install.sh` installs the CLI, registers the plugin and runs `doctor`.
+"""`install.sh` installs the CLI, runs `oo-ratchet install` and runs `doctor`.
 
 Each test runs the real script in a scratch HOME with stub `uv`, `claude`, `ssh`
 and `oo-ratchet` commands that log their arguments, so nothing real is installed
@@ -35,12 +35,18 @@ def _stub(path: Path, body: str) -> None:
     path.chmod(0o755)
 
 
-def _run(tmp_path: Path, *, uv_install_ok: bool = True, doctor_rc: int = 0) -> Run:
+def _run(
+    tmp_path: Path,
+    *args: str,
+    uv_install_ok: bool = True,
+    doctor_rc: int = 0,
+    extra: dict[str, str] | None = None,
+) -> Run:
     home = tmp_path / "home"
     bin_dir = tmp_path / "bin"
     tool_bin = tmp_path / "toolbin"
     for directory in (home, bin_dir, tool_bin):
-        directory.mkdir()
+        directory.mkdir(parents=True)
     log = tmp_path / "calls.log"
     log.write_text("")
     install = "exit 0" if uv_install_ok else "exit 1"
@@ -71,9 +77,10 @@ def _run(tmp_path: Path, *, uv_install_ok: bool = True, doctor_rc: int = 0) -> R
         "PATH": path,
         "GIT_CONFIG_GLOBAL": str(home / ".gitconfig"),
         "GIT_CONFIG_NOSYSTEM": "1",
+        **(extra or {}),
     }
     done = subprocess.run(
-        [program("sh", environment), str(INSTALL)],
+        [program("sh", environment), str(INSTALL), *args],
         env=environment,
         capture_output=True,
         text=True,
@@ -114,7 +121,7 @@ def test_the_pinned_version_names_a_release_of_this_package() -> None:
     assert re.fullmatch(r"\d+\.\d+\.\d+", _pinned_version())
 
 
-def test_it_installs_the_pinned_cli_then_the_plugin_then_runs_doctor(
+def test_it_installs_the_pinned_cli_then_runs_install_then_doctor(
     tmp_path: Path,
 ) -> None:
     run = _run(tmp_path)
@@ -123,8 +130,7 @@ def test_it_installs_the_pinned_cli_then_the_plugin_then_runs_doctor(
     expected = [
         f"uv tool install --force punt-oo-ratchet=={version}",
         "uv tool dir --bin",
-        "claude plugin marketplace add punt-labs/claude-plugins",
-        "claude plugin install oo-ratchet@punt-labs --scope user",
+        "oo-ratchet install",
         "oo-ratchet doctor",
     ]
     positions = [
@@ -152,17 +158,51 @@ def test_a_failed_cli_install_stops_the_script(tmp_path: Path) -> None:
     assert not any(call.startswith("claude plugin install") for call in run.calls)
 
 
-def test_the_ssh_probe_never_trusts_a_new_host_key(tmp_path: Path) -> None:
-    """An installer must not write GitHub's key into known_hosts on first sight.
+def test_the_script_runs_no_plugin_command_itself(tmp_path: Path) -> None:
+    """`oo-ratchet install` owns the plugin steps, the SSH probe included."""
+    calls = _run(tmp_path).calls
+    assert not any(c.startswith(("claude ", "ssh ")) for c in calls)
 
-    With strict checking an unknown host fails the probe, and the script takes
-    the HTTPS fallback instead.
-    """
-    probes = [c for c in _run(tmp_path).calls if c.startswith("ssh ")]
-    assert probes
-    for probe in probes:
-        assert "StrictHostKeyChecking=yes" in probe
-        assert "accept-new" not in probe
+
+def test_no_plugin_flag_is_passed_to_the_install_command(tmp_path: Path) -> None:
+    run = _run(tmp_path, "--no-plugin")
+    assert run.done.returncode == 0, run.done.stderr
+    assert "oo-ratchet install --no-plugin" in run.calls
+    assert "installed and works" in run.done.stdout
+    assert "restart" not in run.done.stdout.lower()
+
+
+def test_the_environment_switch_is_exactly_one(tmp_path: Path) -> None:
+    one = _run(tmp_path / "one", extra={"OO_RATCHET_NO_PLUGIN": "1"})
+    assert "oo-ratchet install --no-plugin" in one.calls
+    other = _run(tmp_path / "yes", extra={"OO_RATCHET_NO_PLUGIN": "yes"})
+    assert "oo-ratchet install" in other.calls
+    assert "oo-ratchet install --no-plugin" not in other.calls
+
+
+def test_help_prints_usage_and_installs_nothing(tmp_path: Path) -> None:
+    for flag in ("-h", "--help"):
+        run = _run(tmp_path / flag.strip("-"), flag)
+        assert run.done.returncode == 0
+        assert "--no-plugin" in run.done.stdout
+        assert run.calls == []
+
+
+def test_an_unknown_option_exits_two_before_any_work(tmp_path: Path) -> None:
+    run = _run(tmp_path, "--bogus")
+    assert run.done.returncode == 2
+    assert "install.sh: unknown option: --bogus" in run.done.stderr
+    assert "Usage:" in run.done.stderr
+    assert run.calls == []
+
+
+def test_a_failed_plugin_setup_is_reported_and_doctor_still_runs(
+    tmp_path: Path,
+) -> None:
+    run = _run(tmp_path, doctor_rc=1)
+    assert run.done.returncode == 0
+    assert "plugin setup failed" in run.done.stdout
+    assert "oo-ratchet doctor" in run.calls
 
 
 def test_the_https_fallback_for_ssh_is_removed_when_the_script_ends(

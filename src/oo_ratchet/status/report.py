@@ -26,6 +26,7 @@ from oo_ratchet.core.adapters.statefiles import (
     StateFile,
 )
 from oo_ratchet.core.domain.errors import StateError
+from oo_ratchet.core.domain.parsed import is_table
 from oo_ratchet.goal.measured import standings_of
 
 if TYPE_CHECKING:
@@ -39,7 +40,7 @@ _UNTAGGED = "update"
 
 def _rows(loaded: object, label: str) -> int:
     """Return the row count of a per-file baseline: one row per file."""
-    if not isinstance(loaded, dict):
+    if not is_table(loaded):
         msg = f"{label} must map a file to its metrics"
         raise StateError(msg)
     return len(loaded)
@@ -47,7 +48,7 @@ def _rows(loaded: object, label: str) -> int:
 
 def _total(loaded: object, label: str) -> int:
     """Return the suppressions baseline's total."""
-    total = loaded.get("total") if isinstance(loaded, dict) else None
+    total = loaded.get("total") if is_table(loaded) else None
     if isinstance(total, bool) or not isinstance(total, int):
         msg = f"{label} has no integer total"
         raise StateError(msg)
@@ -167,12 +168,12 @@ def _parsed(text: str, label: str) -> object:
 
 def _entry(loaded: object, label: str) -> dict[str, str]:
     """Return an audit entry's timestamp and action."""
-    ts = loaded.get("ts") if isinstance(loaded, dict) else None
+    entry = loaded if is_table(loaded) else {}
+    ts = entry.get("ts")
     if not isinstance(ts, str):
         msg = f"the last entry of {label} has no ts"
         raise StateError(msg)
-    action = loaded.get("verdict", _UNTAGGED) if isinstance(loaded, dict) else None
-    return {"ts": ts, "action": str(action)}
+    return {"ts": ts, "action": str(entry.get("verdict", _UNTAGGED))}
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,4 +1,4 @@
-"""The two places the package starts a git process.
+"""The places the package starts a process: git, and the plugin commands.
 
 The program is named as the caller wrote it, so the subprocess looks it up on the
 ``PATH`` of the environment it is given, from its own working directory.
@@ -53,5 +53,23 @@ def run_bytes(
         capture_output=True,
         timeout=timeout,
         cwd=cwd,
+        env=env,
+    )
+
+
+def run_unattended(
+    command: list[str], *, timeout: float, env: Mapping[str, str]
+) -> subprocess.CompletedProcess[str]:
+    """Run ``command`` with no stdin, so it can never wait on a prompt.
+
+    ``oo-ratchet install`` runs ``claude`` and ``ssh`` through it; the command
+    is a fixed list, never a shell string.
+    """
+    return subprocess.run(
+        command,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
         env=env,
     )

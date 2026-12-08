@@ -1,7 +1,27 @@
 #!/bin/sh
 # Install oo-ratchet — quality ratchets for Python packages, and its Claude Code plugin.
 # Usage: curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/<SHA>/install.sh | sh
+#        ... | sh -s -- --no-plugin      (CLI only; also OO_RATCHET_NO_PLUGIN=1)
 set -eu
+
+usage() {
+  printf 'Usage: install.sh [--no-plugin] [-h|--help]\n'
+  printf '  --no-plugin  install only the oo-ratchet CLI, not the Claude Code plugin\n'
+  printf '  OO_RATCHET_NO_PLUGIN=1 does the same.\n'
+}
+
+NO_PLUGIN=0
+if [ "${OO_RATCHET_NO_PLUGIN:-}" = "1" ]; then
+  NO_PLUGIN=1
+fi
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --no-plugin) NO_PLUGIN=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf 'install.sh: unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
 
 # --- Colors (disabled when not a terminal) ---
 if [ -t 1 ]; then
@@ -18,7 +38,6 @@ fail() { printf '  %b✗%b %s\n' "$YELLOW" "$NC" "$1"; exit 1; }
 PACKAGE="punt-oo-ratchet"
 VERSION="0.10.0"
 BINARY="oo-ratchet"
-PLUGIN="oo-ratchet@punt-labs"
 
 # --- Step 1: uv ---
 
@@ -90,58 +109,15 @@ ok "$BINARY $(command -v "$BINARY")"
 
 # --- Step 4: Claude Code plugin (optional) ---
 
-if command -v claude >/dev/null 2>&1; then
-  info "Setting up Claude Code plugin..."
-
-  if ! command -v git >/dev/null 2>&1; then
-    warn "'git' not found — skipping plugin install"
-    printf '  Install git (https://git-scm.com/downloads), then run: claude plugin install %s\n' "$PLUGIN"
-  else
-
-  NEED_HTTPS_REWRITE=0
-  cleanup_https_rewrite() {
-    if [ "$NEED_HTTPS_REWRITE" = "1" ]; then
-      git config --global --unset url."https://github.com/".insteadOf 2>/dev/null || true
-      NEED_HTTPS_REWRITE=0
-    fi
-  }
-  trap cleanup_https_rewrite EXIT INT TERM
-
-  # Strict: an installer must not add a host key to known_hosts on first sight.
-  # An unknown GitHub host fails the probe and takes the HTTPS fallback below.
-  if ! ssh -n -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=5 -T git@github.com 2>&1 | grep -q "successfully authenticated"; then
-    if ! git config --global --get url."https://github.com/".insteadOf >/dev/null 2>&1; then
-      warn "SSH auth to GitHub unavailable, using HTTPS fallback"
-      git config --global url."https://github.com/".insteadOf "git@github.com:"
-      NEED_HTTPS_REWRITE=1
-    fi
-  fi
-
-  if claude plugin marketplace list < /dev/null 2>/dev/null | grep -q "punt-labs"; then
-    ok "marketplace already registered"
-    claude plugin marketplace update "punt-labs" < /dev/null 2>/dev/null || true
-  else
-    claude plugin marketplace add "punt-labs/claude-plugins" < /dev/null || warn "Failed to register marketplace"
-    ok "marketplace registered"
-  fi
-
-  claude plugin uninstall "$PLUGIN" < /dev/null 2>/dev/null || true
-  if claude plugin install "$PLUGIN" --scope user < /dev/null 2>/dev/null; then
-    if claude plugin list < /dev/null 2>/dev/null | grep -q "$PLUGIN"; then
-      ok "Claude Code plugin installed"
-    else
-      warn "Plugin install reported success but plugin not found (install manually: claude plugin install $PLUGIN)"
-    fi
-  else
-    warn "Failed to install plugin (install manually: claude plugin install $PLUGIN)"
-  fi
-
-  cleanup_https_rewrite
-
-  fi
+PLUGIN_RC=0
+if [ "$NO_PLUGIN" = "1" ]; then
+  "$BINARY" install --no-plugin || PLUGIN_RC=$?
 else
-  warn "Claude Code not found — skipping plugin install"
-  printf '  Install Claude Code, then run: claude plugin install %s\n' "$PLUGIN"
+  info "Setting up Claude Code plugin..."
+  "$BINARY" install || PLUGIN_RC=$?
+fi
+if [ "$PLUGIN_RC" -ne 0 ]; then
+  warn "plugin setup failed (see above); the CLI works. Retry with: $BINARY install"
 fi
 
 # --- Step 5: Verify ---
@@ -154,7 +130,9 @@ printf '\n'
 
 # --- Done ---
 
-if [ "$doctor_rc" -eq 0 ]; then
+if [ "$doctor_rc" -eq 0 ] && [ "$NO_PLUGIN" = "1" ]; then
+  printf '%b%b%s is installed and works (CLI only).%b\n\n' "$GREEN" "$BOLD" "$BINARY" "$NC"
+elif [ "$doctor_rc" -eq 0 ]; then
   printf '%b%b%s is ready!%b\n\n' "$GREEN" "$BOLD" "$PACKAGE" "$NC"
 else
   warn "$BINARY installed but doctor reported issues (see above)"

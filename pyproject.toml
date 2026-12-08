@@ -163,6 +163,7 @@ adapters = [
   "oo_ratchet.*.suggest_table",
   "oo_ratchet.*.output",
   "oo_ratchet.doctor.probes",
+  "oo_ratchet.setup.process",
   "oo_ratchet.*.layout",
   "oo_ratchet.*.tree",
   "oo_ratchet.*.trees",
@@ -190,6 +191,7 @@ adapters = [
 application = [
   "oo_ratchet.core.application.*",
   "oo_ratchet.backfill",
+  "oo_ratchet.setup.plugin",
   "oo_ratchet.*.ratchet",
   "oo_ratchet.*.compare",
   "oo_ratchet.*.bless",

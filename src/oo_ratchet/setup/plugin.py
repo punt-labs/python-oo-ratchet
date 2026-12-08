@@ -161,6 +161,11 @@ def _marketplace(claude: _Claude) -> str | None:
     return None
 
 
+def _ours(source: str) -> bool:
+    """Return whether a marketplace source names the punt-labs catalog."""
+    return source.removesuffix(".git") in _MARKETPLACE_SOURCES
+
+
 def _entries(claude: _Claude, *args: str) -> list[dict[str, object]]:
     """Return the JSON list ``claude plugin ARGS`` prints; raise when it is not."""
     out = claude.plugin(*args)
@@ -295,7 +300,7 @@ class _PluginSteps:
         if source is None:
             self._claude.plugin("marketplace", "add", _MARKETPLACE_REPO)
             return
-        if source.removesuffix(".git") not in _MARKETPLACE_SOURCES:
+        if not _ours(source):
             msg = (
                 f"a marketplace named {_MARKETPLACE} is registered from {source}, "
                 f"not {_MARKETPLACE_REPO}; it is left as it is. Remove it with "
@@ -327,24 +332,41 @@ class PluginUninstall:
             )
         claude = _Claude(self._shell, {})
         try:
-            removed = self._remove(claude)
+            if not _installed(claude):
+                return Outcome(
+                    ok=True,
+                    plugin="absent",
+                    message=f"{_PLUGIN} not installed at {_SCOPE} scope. {_REMOVE_CLI}",
+                )
+            claude.plugin("uninstall", _PLUGIN, "--scope", _SCOPE)
+            market = _retire_marketplace(claude)
         except _StepError as exc:
             return Outcome(ok=False, plugin="failed", message=str(exc))
-        if not removed:
-            return Outcome(
-                ok=True,
-                plugin="absent",
-                message=f"{_PLUGIN} not installed at {_SCOPE} scope. {_REMOVE_CLI}",
-            )
         return Outcome(
             ok=True,
             plugin="uninstalled",
-            message=f"{_PLUGIN} uninstalled. {_REMOVE_CLI}",
+            message=f"{_PLUGIN} uninstalled; {market}. {_REMOVE_CLI}",
         )
 
-    @staticmethod
-    def _remove(claude: _Claude) -> bool:
-        if not _installed(claude):
-            return False
-        claude.plugin("uninstall", _PLUGIN, "--scope", _SCOPE)
-        return True
+
+def _retire_marketplace(claude: _Claude) -> str:
+    """Remove our marketplace once no punt-labs plugin is left; say what happened.
+
+    Every plugin of every scope counts, so a project-scope punt-labs plugin
+    keeps the marketplace. A ``punt-labs`` marketplace from another source is
+    not ours and is left as it is.
+    """
+    left = sorted(
+        str(entry.get("id"))
+        for entry in _entries(claude, "list", "--json")
+        if str(entry.get("id", "")).endswith(f"@{_MARKETPLACE}")
+    )
+    if left:
+        return f"marketplace {_MARKETPLACE} kept for {', '.join(left)}"
+    source = _marketplace(claude)
+    if source is None:
+        return f"marketplace {_MARKETPLACE} not registered"
+    if not _ours(source):
+        return f"marketplace {_MARKETPLACE} from {source} is not ours; left as it is"
+    claude.plugin("marketplace", "remove", _MARKETPLACE)
+    return f"marketplace {_MARKETPLACE} removed"

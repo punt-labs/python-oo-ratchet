@@ -67,7 +67,8 @@ INSTALL = Verb(
 UNINSTALL = Verb(
     "",
     "Remove the Claude Code plugin oo-ratchet@punt-labs when it is installed at "
-    "user scope; exit 1 when claude fails to list or remove it.",
+    "user scope, then the punt-labs marketplace when no punt-labs plugin is "
+    "left; exit 1 when claude fails to list or remove either.",
     (),
     _uninstall,
     sourced=False,

@@ -27,7 +27,10 @@
   under `--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, or without `claude` or
   `git`; any other non-empty `OO_RATCHET_NO_PLUGIN` installs the plugin and
   names the variable and its value in a warning on stderr, which `install.sh`
-  users see too. `oo-ratchet uninstall` removes the user-scope plugin. A failure
+  users see too. `oo-ratchet uninstall` removes the user-scope plugin, then
+  the `punt-labs` marketplace when no `@punt-labs` plugin is left in any
+  scope and it comes from `punt-labs/claude-plugins`; a failed listing or
+  removal exits 1. A failure
   under `--json` is also written to stderr.
 - `install.sh` takes `--no-plugin` (or `OO_RATCHET_NO_PLUGIN=1`) to install
   only the CLI, `-h`, and refuses an unknown option with exit 2. It skips the

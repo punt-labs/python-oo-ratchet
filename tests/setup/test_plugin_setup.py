@@ -101,9 +101,11 @@ class Listing(FakeShell):
 
     _lists: list[Ran]
 
-    def __new__(cls, lists: Sequence[Ran]) -> Self:
-        """Answer the plugin listing from ``lists`` in order."""
-        self = super().__new__(cls)
+    def __new__(
+        cls, lists: Sequence[Ran], answers: Mapping[str, Ran] | None = None
+    ) -> Self:
+        """Answer the plugin listing from ``lists`` in order, the rest from ``answers``."""
+        self = super().__new__(cls, answers=answers)
         self._lists = list(lists)
         return self
 
@@ -495,3 +497,67 @@ def test_a_failed_uninstall_fails() -> None:
     outcome = PluginUninstall(shell).run()
     assert not outcome.ok
     assert "cannot remove" in outcome.message
+
+
+REMOVE_MARKET = "claude plugin marketplace remove punt-labs"
+
+
+def test_uninstall_of_the_last_punt_labs_plugin_removes_the_marketplace() -> None:
+    shell = Listing([LISTED, EMPTY], answers={MARKETS: MARKET})
+    outcome = PluginUninstall(shell).run()
+    assert outcome.ok, outcome.message
+    assert shell.lines()[-2:] == [MARKETS, REMOVE_MARKET]
+    assert "marketplace punt-labs removed" in outcome.message
+    assert "uv tool uninstall punt-oo-ratchet" in outcome.message
+
+
+def test_uninstall_keeps_the_marketplace_while_a_punt_labs_plugin_remains() -> None:
+    for remaining in (("vox@punt-labs", "user", True), (PLUGIN, "project", False)):
+        shell = Listing([LISTED, listing(remaining)], answers={MARKETS: MARKET})
+        outcome = PluginUninstall(shell).run()
+        assert outcome.ok, remaining
+        assert REMOVE_MARKET not in shell.lines(), remaining
+        assert "marketplace punt-labs kept" in outcome.message, remaining
+
+
+def test_uninstall_leaves_a_punt_labs_marketplace_from_another_source() -> None:
+    other = markets(("punt-labs", "someone/fork"))
+    shell = Listing([LISTED, EMPTY], answers={MARKETS: other})
+    outcome = PluginUninstall(shell).run()
+    assert outcome.ok
+    assert REMOVE_MARKET not in shell.lines()
+    assert "removed" not in outcome.message.split("uninstalled", 1)[1]
+
+
+def test_uninstall_without_the_marketplace_removes_nothing_more() -> None:
+    shell = Listing([LISTED, EMPTY], answers={MARKETS: EMPTY})
+    outcome = PluginUninstall(shell).run()
+    assert outcome.ok
+    assert REMOVE_MARKET not in shell.lines()
+
+
+def test_uninstall_of_an_absent_plugin_leaves_the_marketplace() -> None:
+    shell = FakeShell(answers={MARKETS: MARKET})
+    outcome = PluginUninstall(shell).run()
+    assert outcome.ok
+    assert shell.lines() == [LIST]
+
+
+def test_uninstall_fails_when_a_listing_after_the_removal_fails() -> None:
+    cases = (
+        Listing([LISTED, Ran(1, "", "list broke")], answers={MARKETS: MARKET}),
+        Listing([LISTED, EMPTY], answers={MARKETS: Ran(1, "", "markets broke")}),
+        Listing([LISTED, Ran(0, "garbage", "")], answers={MARKETS: MARKET}),
+    )
+    for shell, said in zip(cases, ("list broke", "markets broke", "JSON"), strict=True):
+        outcome = PluginUninstall(shell).run()
+        assert not outcome.ok, said
+        assert said in outcome.message
+        assert REMOVE_MARKET not in shell.lines()
+
+
+def test_uninstall_fails_when_the_marketplace_removal_fails() -> None:
+    answers = {MARKETS: MARKET, REMOVE_MARKET: Ran(1, "", "cannot remove market")}
+    outcome = PluginUninstall(Listing([LISTED, EMPTY], answers=answers)).run()
+    assert not outcome.ok
+    assert "cannot remove market" in outcome.message

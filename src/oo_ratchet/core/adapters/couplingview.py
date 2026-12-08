@@ -69,11 +69,12 @@ class CouplingView(GateCli):
         "base-stale": (
             "cannot resolve base (origin/main unfetched or stale) with a coupling "
             "baseline present; fetch origin/main, pass --base-ref, or run "
-            "`coupling rebaseline` for an intentional whole-tree reset"
+            "`coupling rebaseline --reason TEXT` for an intentional whole-tree reset"
         ),
         "base-ref-stale": (
             "cannot resolve --base-ref {0} with a coupling baseline present; "
-            "run `coupling rebaseline` for an intentional whole-tree reset"
+            "run `coupling rebaseline --reason TEXT` for an intentional "
+            "whole-tree reset"
         ),
     }
     BOOTSTRAPS: ClassVar[dict[str, str]] = {

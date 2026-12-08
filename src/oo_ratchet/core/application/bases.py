@@ -45,11 +45,14 @@ class Bases:
     def stale(base_ref: str | None) -> Failure:
         """Return the failure of a base that does not resolve beside a baseline.
 
-        A ``base_ref`` the run named is named back; ``None`` blames origin/main.
+        A ``base_ref`` the run named is named back, its non-printable
+        characters escaped so a report line stays one line; ``None`` blames
+        origin/main.
         """
         if base_ref is None:
             return Failure("base-stale")
-        return Failure("base-ref-stale", (base_ref,))
+        shown = "".join(c if c.isprintable() else repr(c)[1:-1] for c in base_ref)
+        return Failure("base-ref-stale", (shown,))
 
     def undocumented(self, *, tripwire: bool) -> Verdict:
         """Judge a run whose base commit carries no baseline."""

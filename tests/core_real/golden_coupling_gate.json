@@ -1869,7 +1869,7 @@
    ],
    "code": 1,
    "out": [
-    "FAIL: cannot resolve base (origin/main unfetched or stale) with a coupling baseline present; fetch origin/main, pass --base-ref, or run `coupling rebaseline` for an intentional whole-tree reset"
+    "FAIL: cannot resolve base (origin/main unfetched or stale) with a coupling baseline present; fetch origin/main, pass --base-ref, or run `coupling rebaseline --reason TEXT` for an intentional whole-tree reset"
    ],
    "err": [],
    "state": {
@@ -2618,7 +2618,7 @@
    ],
    "code": 1,
    "out": [
-    "FAIL: cannot resolve --base-ref nope with a coupling baseline present; run `coupling rebaseline` for an intentional whole-tree reset"
+    "FAIL: cannot resolve --base-ref nope with a coupling baseline present; run `coupling rebaseline --reason TEXT` for an intentional whole-tree reset"
    ],
    "err": [],
    "state": {

@@ -36,7 +36,8 @@ UPDATES = {
     ),
     "coupling": (
         "FAIL: cannot resolve --base-ref nosuchref with a coupling baseline "
-        "present; run `coupling rebaseline` for an intentional whole-tree reset"
+        "present; run `coupling rebaseline --reason TEXT` for an intentional "
+        "whole-tree reset"
     ),
 }
 
@@ -50,7 +51,7 @@ DEFAULT_UPDATES = {
     "coupling": (
         "FAIL: cannot resolve base (origin/main unfetched or stale) with a coupling "
         "baseline present; fetch origin/main, pass --base-ref, or run "
-        "`coupling rebaseline` for an intentional whole-tree reset"
+        "`coupling rebaseline --reason TEXT` for an intentional whole-tree reset"
     ),
 }
 
@@ -132,3 +133,15 @@ def test_update_without_base_ref_still_blames_origin_main(
     assert main([gate, "update", "src/app"]) == 1
     assert capsys.readouterr().out.splitlines() == [DEFAULT_UPDATES[gate]]
     assert _state() == before
+
+
+@pytest.mark.parametrize("gate", GATES)
+def test_a_control_character_in_the_ref_is_shown_escaped_on_one_line(
+    gate: str, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A newline in --base-ref cannot split or overwrite the failure line."""
+    _adopt(repo, capsys)
+    assert main([gate, "check", "src/app", "--base-ref", "bad\nref\r"]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "FAIL: cannot resolve --base-ref bad\\nref\\r with an in-tree baseline present"
+    ]

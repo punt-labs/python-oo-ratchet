@@ -168,7 +168,11 @@
   present`. They used to blame an unfetched origin/main and advise passing
   `--base-ref`, which the run had already done (PL-1945). Without
   `--base-ref` the message is unchanged. The exit code stays 1 and nothing is
-  written.
+  written. A ref holding a newline or another non-printable character is shown
+  escaped, so the failure stays one line.
+- `coupling update` refused for an unresolvable base advises `coupling
+  rebaseline --reason TEXT`; it used to advise `coupling rebaseline` alone,
+  which refuses without a reason once a baseline exists.
 
 ## [0.10.0] - 2026-12-07
 

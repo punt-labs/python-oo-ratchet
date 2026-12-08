@@ -26,6 +26,8 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
 `layers`, `design` and `goal`. Five commands take no verb:
 
 - `status [SRC...] [--namespace NS]` reads, and never writes, each gate's state
+  (like every command it writes the diagnostic log and, when enabled, a usage
+  event)
   under `.punt-labs/oo-ratchet/` of the root that gate uses: for `oo`,
   `coupling` and `suppressions` the repository holding the working directory
   (the working directory itself outside a repository), for `layers` the
@@ -198,7 +200,7 @@ the work proves depends on the verb:
 | `oo check`, `coupling check`, `suppressions check` | Every selected source file was scanned and the gate's rule held against the base. Some cases pass with less. With no base and no baseline in the tree, the run is a first adoption and passes with nothing compared (`first-adoption bootstrap pass`); `--require-base` makes that case exit 1. A base that resolves but carries no baseline also passes with nothing compared, even under `--require-base`: as a first adoption when neither the base nor `origin/main` has one, and under `--tripwire` as the one adoption merge when the tree has the baseline. `--allow-no-improvement` waives the `oo` must-improve rule, so only the absence of regressions is proven; and in `advise` mode a measured failure exits 0, its report still printing `FAIL`. A base that does not resolve while a baseline is in the tree exits 1 |
 | `layers check` | Every module was scanned; no forbidden import exists outside the baseline; every baselined import still violates; every module matches a layer and every layer a module; and the layer policy did not widen against the base unless `--allow-config-change` was given ([LAYERS.md](LAYERS.md)). With no base, no move or policy widening is compared. `advise` mode is as above |
 | `oo update`, `oo reconcile`, `coupling update`, `suppressions update`, `layers update` | The baseline file was replaced and its audit line appended, both on disk. When the audit line cannot be written, the previous baseline is restored and the command exits 1; only if that restore also fails can the new baseline stay without its audit line, and the command still exits 1 |
-| `rebaseline`, `relax` (every gate) | The same, with the reason or justification recorded in the audit line. `suppressions relax` writes its per-file ceiling to `suppression-relax.json`, not to the baseline, and appends the audit line |
+| `rebaseline`, `relax` (`oo`, `coupling`, `suppressions`; `layers` has neither) | The same, with the reason or justification recorded in the audit line. `suppressions relax` writes its per-file ceiling to `suppression-relax.json`, not to the baseline, and appends the audit line |
 | `oo audit` | Every scored file has a baseline row |
 | `oo show`, `coupling show` | The scores were printed, and every file meets every target (a file that misses one exits 1) |
 | `suppressions show`, `layers show`, `layers suggest`, every `log` | The view was printed from a complete scan or a readable file; a `log` with no audit file prints `No audit log found`. It proves nothing about whether a check would pass |

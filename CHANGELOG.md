@@ -68,6 +68,11 @@
   digits is refused as an unreadable state file, with the file named, by
   every gate, its `log` verb and `status`, instead of crashing with a
   `ValueError`: a gate `check` fails (exit 1) and `status` exits 2.
+- A malformed line in the oo or coupling audit log is reported with the
+  audit file's path (or, for the base commit's copy, the commit), where the
+  message used to name only the line. `install` and `uninstall` fail with
+  exit 1 and the listing named on a `claude` listing or a `GIT_CONFIG_COUNT`
+  too long for Python to read, instead of exiting 2.
 
 ### Changed
 

@@ -589,3 +589,26 @@ def test_uninstall_fails_when_the_marketplace_removal_fails() -> None:
     outcome = PluginUninstall(Listing([LISTED, EMPTY], answers=answers)).run()
     assert not outcome.ok
     assert "cannot remove market" in outcome.message
+
+
+HUGE = "1" * 5000
+"""A decimal past Python's int-string digit limit (4300)."""
+
+
+def test_a_listing_with_an_oversized_number_fails_closed_naming_it() -> None:
+    shell = FakeShell(answers={LIST: Ran(0, f"[{HUGE}]", "")})
+    ok, message = _install(shell)
+    assert not ok
+    assert "claude plugin list --json printed no JSON" in message
+
+
+def test_an_oversized_git_config_count_fails_closed() -> None:
+    shell = FakeShell(
+        found=("claude", "git"),
+        answers={LIST: LISTED},
+        settings={"GIT_CONFIG_COUNT": HUGE},
+    )
+    ok, message = _install(shell)
+    assert not ok
+    assert "GIT_CONFIG_COUNT" in message
+    assert not any(line.startswith("claude plugin install") for line in shell.lines())

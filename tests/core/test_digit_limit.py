@@ -15,6 +15,7 @@ import pytest
 from oo_ratchet.core.adapters.auditview import AuditView
 from oo_ratchet.core.adapters.edgeformats import EdgeFormat
 from oo_ratchet.core.adapters.formats import AuditFormat, BaselineFormat
+from oo_ratchet.core.adapters.jsonstore import AuditFile
 from oo_ratchet.core.adapters.tallyformats import LedgerFormat, TallyFormat
 from oo_ratchet.core.domain.errors import StateError
 
@@ -60,3 +61,11 @@ def test_the_audit_log_view_refuses_a_huge_integer(tmp_path: Path) -> None:
     log.write_text('{"ts": ' + HUGE + "}\n")
     with pytest.raises(StateError, match=r"corrupt oo audit log .*Exceeds"):
         AuditView(log, "oo").lines()
+
+
+def test_a_gate_audit_error_names_the_audit_file(tmp_path: Path) -> None:
+    """oo log and the ratchet read the audit through AuditFile; name the file."""
+    audit = tmp_path / "oo-audit.jsonl"
+    audit.write_text('{"files_scored": ' + HUGE + "}\n")
+    with pytest.raises(StateError, match=r"oo-audit\.jsonl: malformed audit entry"):
+        AuditFile(audit).records()

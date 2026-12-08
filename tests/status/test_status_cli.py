@@ -705,3 +705,15 @@ def test_a_legacy_relax_ledger_is_named_in_text_and_json(
     report = json.loads(capsys.readouterr().out)
     assert report["gates"]["suppressions"]["legacy"] == [".suppression-relax.json"]
     assert report["gates"]["oo"]["legacy"] == []
+
+
+def test_an_empty_legacy_audit_is_named_in_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An empty audit at its legacy root path differs from a missing one."""
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    (tmp_path / ".oo-audit.jsonl").write_text("")
+    assert main(["status", str(package)]) == 0
+    first = capsys.readouterr().out.splitlines()[0]
+    assert first.endswith("last audit none (legacy .oo-audit.jsonl)"), first

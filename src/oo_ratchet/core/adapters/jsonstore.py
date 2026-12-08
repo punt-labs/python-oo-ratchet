@@ -8,6 +8,7 @@ from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Self
 
+from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
@@ -96,4 +97,12 @@ class AuditFile:
     def records(self) -> tuple[AuditRecord, ...]:
         """Return every record, oldest first; ``()`` when there is no file."""
         text = self._file.text()
-        return () if text is None else AuditFormat.decode(text)
+        return () if text is None else self._decoded(text)
+
+    def _decoded(self, text: str) -> tuple[AuditRecord, ...]:
+        """Decode ``text``; a malformed line's error names this audit file."""
+        try:
+            return AuditFormat.decode(text)
+        except StateError as exc:
+            msg = f"{self._file.path}: {exc}"
+            raise StateError(msg) from exc

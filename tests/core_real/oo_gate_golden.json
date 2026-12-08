@@ -273,7 +273,7 @@
  },
  "test_corrupt_audit_log_fails_closed#0": {
   "code": 1,
-  "out": "FAIL: malformed audit entry '<<<<<<< not json': Expecting value: line 1 column 1 (char 0)\n",
+  "out": "FAIL: <root>/.punt-labs/oo-ratchet/oo-audit.jsonl: malformed audit entry '<<<<<<< not json': Expecting value: line 1 column 1 (char 0)\n",
   "state": {
    ".punt-labs/oo-ratchet/oo-audit.jsonl": "<<<<<<< not json\n",
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 3.0,\n    \"avg_complexity\": 2.0,\n    \"module_size\": 13.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"

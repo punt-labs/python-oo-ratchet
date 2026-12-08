@@ -247,7 +247,7 @@ class GateStatus:
 
     def _audit_text(self) -> str:
         if self.last_audit is None:
-            return "last audit none"
+            return "last audit none" + self._legacy(self.audit_legacy)
         day = (self.last_audit["ts"] or "?")[:10]
         text = f"last audit {day} {self.last_audit['action']}"
         return text + self._legacy(self.audit_legacy)

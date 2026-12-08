@@ -171,7 +171,7 @@ def _entries(claude: _Claude, *args: str) -> list[dict[str, object]]:
     out = claude.plugin(*args)
     try:
         data: object = json.loads(out)
-    except json.JSONDecodeError as exc:
+    except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
         msg = f"claude plugin {' '.join(args)} printed no JSON ({exc}): {out!r}"
         raise _StepError(msg) from exc
     if not isinstance(data, list):
@@ -257,7 +257,13 @@ class PluginInstall:
         if not (count.isascii() and count.isdigit()):
             msg = f"GIT_CONFIG_COUNT is {count!r}, not a count; git refuses it"
             raise _StepError(msg)
-        index = int(count)
+        try:
+            index = int(count)
+        except ValueError as exc:  # past Python's int-string digit limit
+            msg = (
+                f"GIT_CONFIG_COUNT has {len(count)} digits, not a count; git refuses it"
+            )
+            raise _StepError(msg) from exc
         return {
             "GIT_CONFIG_COUNT": str(index + 1),
             f"GIT_CONFIG_KEY_{index}": _REWRITE_KEY,

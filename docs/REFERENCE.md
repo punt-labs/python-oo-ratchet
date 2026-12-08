@@ -26,7 +26,14 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
 `layers`, `design` and `goal`. Five commands take no verb:
 
 - `status [SRC...] [--namespace NS]` reads, and never writes, each gate's state
-  under `.punt-labs/oo-ratchet/`: whether its baseline exists, its size (rows
+  under `.punt-labs/oo-ratchet/` of the root that gate uses: for `oo`,
+  `coupling` and `suppressions` the repository holding the working directory
+  (the working directory itself outside a repository), for `layers` the
+  repository holding the source. From a parent checkout whose package sits in
+  a nested checkout, the first three are the parent's records and `layers` the
+  nested checkout's, as each gate's own verbs read them. Outside a repository
+  `layers` refuses to run, so status shows its baseline and audit as `none`.
+  For each gate it shows whether its baseline exists, its size (rows
   for `oo` and `coupling`, the total for `suppressions`, edges for `layers`),
   and the timestamp and action (`verdict`, or `update` when the entry names
   none) of the last audit entry. Then the goal: how many
@@ -36,7 +43,10 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   reads: a suppressions total that is a float, or missing, reads as the gate
   reads it. The oo and coupling audits are decoded as those gates decode them;
   the suppressions and layers gates never decode their audits, so status reads
-  them as `suppressions log` does, any JSON object per line. Blank audit lines
+  them as `suppressions log` does, any JSON object per line. The suppressions
+  gate's relax ledger (`suppression-relax.json`), when it is there, is decoded
+  as `suppressions check` loads it and nothing of it is shown; a malformed one
+  exits 2 naming the file, and an absent one is not an error. Blank audit lines
   are skipped, an audit entry with no `verdict` (or a `null` one) shows
   `update`, and one with no `ts` shows `?` (`null` under `--json`). A file that is not there is `none`; any other
   file is read or refused. A file an older version kept in the repository
@@ -171,7 +181,7 @@ the work proves depends on the verb:
 | `goal summary` | The movement was measured at every commit on the path, and the last commit meets every `enforce` target |
 | `goal propose` | The model's plan was printed; or there was nothing to propose and the output says so; or, under `--dry-run-prompt`, the request was printed and no model was called. It changes no file and proves nothing about the plan |
 | `goal guide`, `version` | The text was printed |
-| `status` | The source is a package directory; the state layout is one the gates accept; every state file that is there, in the state directory or at its legacy root path, was opened and decoded by its gate's own decoder; and the goal was measured as `goal show` loads it. Only a file that is not there is reported as `none`; that is not a failure, and it proves nothing about whether a check would pass |
+| `status` | The source is a package directory; under each gate's own root (the working directory's repository for `oo`, `coupling` and `suppressions`, the source's repository for `layers`) the state layout is one the gates accept, and every state file that is there, in the state directory or at its legacy root path, was opened and decoded by its gate's own decoder: each baseline, each audit, and the suppressions relax ledger; and the goal was measured as `goal show` loads it. Only a file that is not there is reported as `none`; that is not a failure, and it proves nothing about whether a check would pass |
 | `install` | `claude plugin list --json` has `oo-ratchet@punt-labs` at `user` scope after the install, and the `punt-labs` marketplace comes from `punt-labs/claude-plugins`; or the plugin was skipped and the output names the reason (`--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, no `claude` or no `git` on PATH) |
 | `uninstall` | `claude plugin uninstall oo-ratchet@punt-labs --scope user` succeeded; or `claude plugin list --json` printed a JSON list with no user-scope `oo-ratchet@punt-labs` entry; or there is no `claude` on PATH. The list is not read again after the removal, and a project-scope entry is not touched |
 | `doctor` | No check reported `FAIL`. A check that reports `warn` does not change the exit code |

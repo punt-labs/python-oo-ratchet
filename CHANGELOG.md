@@ -5,8 +5,11 @@
 ### Added
 
 - `oo-ratchet status [SRC]` prints each gate's baseline size and last audit
-  entry, and how many goal checks are met. It writes nothing. It decodes each
-  state file with its gate's own decoder and reads a legacy root file in
+  entry, and how many goal checks are met. It writes nothing. It reads each
+  gate's files under the root that gate uses (the working directory's
+  repository for `oo`, `coupling` and `suppressions`, the source's for
+  `layers`). It decodes each state file, the suppressions relax ledger
+  included, with its gate's own decoder and reads a legacy root file in
   place, naming it. It exits 2 on a missing or file source, on a state file
   that is present but cannot be opened or decoded, on a state layout the gates
   refuse (a linked state directory, a file in two places), and on a goal

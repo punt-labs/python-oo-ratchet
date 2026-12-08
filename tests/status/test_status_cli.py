@@ -408,3 +408,96 @@ def test_a_state_file_in_two_places_is_refused_as_the_gates_refuse_it(
     assert code == 2
     assert "state file in two places: .oo-baseline.json" in err
     assert (tmp_path / ".oo-baseline.json").is_file()
+
+
+def test_each_gate_is_read_from_the_root_that_gate_uses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """From a parent checkout, oo, coupling and suppressions read the parent's
+    files (their root is the working directory's repository) and layers reads
+    the nested checkout's (its root is the repository holding the source)."""
+    monkeypatch.chdir(tmp_path)
+    subprocess.run([program("git"), "init", "-q", str(tmp_path)], check=True)
+    inner = tmp_path / "inner"
+    package = _project(inner)
+    _state(tmp_path, "oo-baseline.json", json.dumps({"inner/src/pkg/core.py": {}}))
+    _state(tmp_path, "suppression-baseline.json", json.dumps({"total": 7}))
+    _state(tmp_path, "layers-baseline.json", json.dumps({"a": ["b"]}))
+    _full_state(inner)
+    assert main(["status", str(package)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[:4] == [
+        "oo           baseline 1 rows     last audit none",
+        "coupling     baseline none       last audit none",
+        "suppressions baseline total 7    last audit none",
+        "layers       baseline 2 edges    last audit none",
+    ]
+    assert main(["oo", "log", str(package)]) == 0
+    assert "no audit log" in capsys.readouterr().out.lower()
+
+
+def test_outside_a_repository_layers_has_no_state_and_the_rest_read_the_cwd(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The layers gate refuses to run outside a repository, so it has no state;
+    the other gates take the working directory as their root."""
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    (tmp_path / ".git").rename(tmp_path / "moved-git")
+    _full_state(tmp_path)
+    assert main(["layers", "check", str(package)]) == 1
+    assert "is not inside a git repository" in capsys.readouterr().out
+    assert main(["status", str(package)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith("oo           baseline 2 rows ")
+    assert lines[3] == "layers       baseline none       last audit none"
+
+
+def test_a_repository_git_refuses_fails_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    git_dir = tmp_path / ".git"
+    git_dir.rename(tmp_path / "moved-git")
+    git_dir.write_text(f"gitdir: {tmp_path / 'absent'}\n")
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert "git refused the repository" in err
+
+
+def test_a_corrupt_suppression_ledger_fails_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "suppression-relax.json", json.dumps({"file": "x"}))
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert "suppression-relax.json" in err
+
+
+def test_a_suppression_ledger_entry_the_gate_rejects_is_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    entry = {"file": "a.py", "ceiling": 2.5, "justify": "j", "added_at": "t"}
+    _state(tmp_path, "suppression-relax.json", json.dumps([entry]))
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert "non-integer ceiling for 'a.py'" in err
+
+
+def test_a_valid_suppression_ledger_changes_nothing_shown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _full_state(tmp_path)
+    entry = {"file": "a.py", "ceiling": 2, "justify": "j", "added_at": "t"}
+    _state(tmp_path, "suppression-relax.json", json.dumps([entry]))
+    assert main(["status", str(package)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[2] == "suppressions baseline total 3    last audit 2026-12-02 update"

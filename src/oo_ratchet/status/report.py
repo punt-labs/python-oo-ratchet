@@ -1,7 +1,11 @@
 """Read each gate's baseline and audit log, and the goal; write nothing.
 
-Each file is decoded by the gate's own decoder, so status refuses what the gate
-refuses. Only a file that is not there is absent: one that exists but cannot be
+Each gate's files are read under the root that gate uses: ``oo``, ``coupling``
+and ``suppressions`` take the repository of the working directory (else the
+working directory), ``layers`` the repository holding the source. Each file is
+decoded by the gate's own decoder, so status refuses what the gate refuses;
+the suppressions gate's relax ledger is decoded too, though nothing of it is
+shown. Only a file that is not there is absent: one that exists but cannot be
 opened or parsed raises ``StateError``, so a broken state file is never "none".
 A file an older version kept in the repository root is read where it is and
 named in the report; status never moves it. The layout checks a gate run makes
@@ -12,6 +16,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from oo_ratchet.core.adapters.edgeformats import EdgeFormat
@@ -28,22 +33,27 @@ from oo_ratchet.core.adapters.statefiles import (
     OO_BASELINE,
     SUPPRESSION_AUDIT,
     SUPPRESSION_BASELINE,
+    SUPPRESSION_RELAX,
     StateFile,
     StateMigration,
 )
-from oo_ratchet.core.adapters.tallyformats import TallyFormat
+from oo_ratchet.core.adapters.tallyformats import LedgerFormat, TallyFormat
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.parsed import is_table
 from oo_ratchet.goal.measured import standings_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
     from oo_ratchet.source_set import SourceSelection
 
 _UNTAGGED = "update"
 """The action of an audit entry that names none: the suppressions log's entries."""
+
+
+def _action(verdict: object) -> str:
+    """Return an audit entry's action: its verdict when a non-empty string."""
+    return verdict if isinstance(verdict, str) and verdict else _UNTAGGED
 
 
 def _rows(text: str, label: str) -> int:
@@ -79,23 +89,57 @@ def _listed(text: str) -> _Entry | None:
     """
     last: dict[str, object] | None = None
     for raw in text.splitlines():
-        if not raw.strip():
-            continue
-        try:
-            entry: object = json.loads(raw)
-        except json.JSONDecodeError as exc:
-            msg = f"malformed audit entry {raw!r}: {exc}"
-            raise StateError(msg) from exc
-        if not is_table(entry):
-            msg = f"audit entry is not an object: {raw!r}"
-            raise StateError(msg)
-        last = entry
+        if raw.strip():
+            last = _object(raw)
     return None if last is None else (last.get("ts"), last.get("verdict"))
+
+
+def _object(raw: str) -> dict[str, object]:
+    """Return one audit line as ``log`` reads it: a JSON object, else StateError."""
+    try:
+        entry: object = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        msg = f"malformed audit entry {raw!r}: {exc}"
+        raise StateError(msg) from exc
+    if not is_table(entry):
+        msg = f"audit entry is not an object: {raw!r}"
+        raise StateError(msg)
+    return entry
+
+
+def _ledger(text: str, label: str) -> object:
+    """Decode the suppressions relax ledger as the suppressions gate loads it."""
+    return LedgerFormat.decode(text, label)
+
+
+def _cwd_root(_selection: SourceSelection) -> Path | None:
+    """Return the root of oo, coupling and suppressions: the cwd's repository.
+
+    Outside a repository it is the working directory, as those gates take it.
+    """
+    return GitRepo.stateless(Path.cwd()).project_root()
+
+
+def _source_root(selection: SourceSelection) -> Path | None:
+    """Return the root of layers: the repository holding the source.
+
+    ``None`` outside a repository, where the layers gate refuses to run and so
+    has no state.
+    """
+    return GitRepo.stateless(selection.start_dir or Path.cwd()).root
+
+
+_Checked = tuple[StateFile, "Callable[[str, str], object]"]
+"""A state file status shows nothing of, and the decoder that must accept it."""
 
 
 @dataclass(frozen=True, slots=True)
 class GateState:
-    """One gate's state files, how its baseline is counted and its audit read."""
+    """One gate's state files, its root, how its baseline is counted and read.
+
+    ``checked`` holds the gate's other state files: each is decoded as the gate
+    decodes it, so a broken one fails status, and nothing of it is shown.
+    """
 
     name: str
     baseline: StateFile
@@ -103,9 +147,11 @@ class GateState:
     unit: str
     count: Callable[[str, str], int]
     last: Callable[[str], _Entry | None]
+    root: Callable[[SourceSelection], Path | None] = _cwd_root
+    checked: tuple[_Checked, ...] = ()
 
 
-GATE_STATES = (
+_GATE_STATES = (
     GateState("oo", OO_BASELINE, OO_AUDIT, "rows", _rows, _decoded),
     GateState("coupling", COUPLING_BASELINE, COUPLING_AUDIT, "rows", _rows, _decoded),
     GateState(
@@ -115,8 +161,11 @@ GATE_STATES = (
         "total",
         _total,
         _listed,
+        checked=((SUPPRESSION_RELAX, _ledger),),
     ),
-    GateState("layers", LAYERS_BASELINE, LAYERS_AUDIT, "edges", _edges, _listed),
+    GateState(
+        "layers", LAYERS_BASELINE, LAYERS_AUDIT, "edges", _edges, _listed, _source_root
+    ),
 )
 
 
@@ -144,10 +193,7 @@ class _StateText:
         if entry is None:
             return None
         ts, verdict = entry
-        return {
-            "ts": ts if isinstance(ts, str) else None,
-            "action": verdict if isinstance(verdict, str) and verdict else _UNTAGGED,
-        }
+        return {"ts": ts if isinstance(ts, str) else None, "action": _action(verdict)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,18 +254,18 @@ class StateReader:
     root: Path
 
     @classmethod
-    def of(cls, selection: SourceSelection) -> StateReader:
-        """Return the reader of the repository holding ``selection``, else the cwd.
+    def at(cls, root: Path) -> StateReader:
+        """Return the reader of the state files under ``root``.
 
         Raises StateError for a layout a gate run refuses: a linked state
         directory, or a file both in the root and in the state directory.
         """
-        root = GitRepo.stateless(selection.anchor).project_root()
         StateMigration(root).check()
         return cls(root)
 
     def gate(self, state: GateState) -> GateStatus:
         """Return what ``state``'s gate has recorded; raises StateError if broken."""
+        self._check(state.checked)
         baseline = self._read(state.baseline)
         audit = self._read(state.audit)
         return GateStatus(
@@ -230,6 +276,13 @@ class StateReader:
             None if baseline is None else baseline.legacy,
             None if audit is None else audit.legacy,
         )
+
+    def _check(self, checked: tuple[_Checked, ...]) -> None:
+        """Decode each file that is there; raises StateError on a broken one."""
+        for file, decode in checked:
+            other = self._read(file)
+            if other is not None:
+                decode(other.text, other.label)
 
     def _read(self, file: StateFile) -> _StateText | None:
         """Return the file from the state directory, else from its legacy place."""
@@ -291,10 +344,26 @@ class Status:
 
     @classmethod
     def of(cls, selection: SourceSelection) -> Status:
-        """Read the status of ``selection``; raises on a broken file or goal."""
-        reader = StateReader.of(selection)
-        gates = tuple(reader.gate(state) for state in GATE_STATES)
+        """Read the status of ``selection``; raises on a broken file or goal.
+
+        Each gate is read under the root it uses; a gate with no root (layers
+        outside a repository) has recorded nothing.
+        """
+        readers: dict[Path, StateReader] = {}
+        gates = tuple(cls._gate(state, selection, readers) for state in _GATE_STATES)
         return cls(gates, GoalStatus.of(selection))
+
+    @staticmethod
+    def _gate(
+        state: GateState, selection: SourceSelection, readers: dict[Path, StateReader]
+    ) -> GateStatus:
+        """Return ``state``'s status, opening one reader per root."""
+        root = state.root(selection)
+        if root is None:
+            return GateStatus(state.name, state.unit, None, None)
+        if root not in readers:
+            readers[root] = StateReader.at(root)
+        return readers[root].gate(state)
 
     def as_json(self) -> dict[str, object]:
         """Return the one JSON object ``status --json`` prints."""

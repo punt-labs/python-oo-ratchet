@@ -219,6 +219,18 @@ Additional advisory shape checks run with the same syntactic project-class index
   Static/class methods, property/cached-property accessors (including setters
   and deleters), and `__init__`, `__new__`, `__post_init__` do not enter
   the count or graph. Nested declaration bodies do not contribute edges.
+  LCOM4 is the number of connected groups the counted methods form. Two
+  methods are joined when both use a field `self.X`, or when one calls the
+  other as `self.m(...)`. A call `self.X(...)` where X names a method of the
+  class (a plain, static or class method) is a call, not a field use; a call
+  through anything else, such as a field holding an injected callable or a
+  property, is a use of field X. With fewer than three counted methods, or
+  when no method uses a field or calls another, LCOM4 is 1. The coupling
+  gate's LCOM differs: it measures shared data only, so a call never joins
+  two methods there, and it scores the share of method pairs that share no
+  field. A class whose methods share no field but all call one helper method
+  has LCOM4 1 and coupling LCOM 1.0. [Targets and Counting Rules](REFERENCE.md#targets-and-counting-rules) has the
+  side-by-side rules for predicting both numbers.
 - `size-cap`: modules over 400 code lines, classes over 25 methods, signatures
   over five parameters, or complexity over ten. Code lines and complexity use
   existing ratchet measures; parameter counting excludes receivers and variadics.

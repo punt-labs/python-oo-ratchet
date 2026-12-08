@@ -11,6 +11,15 @@
   change to `src/` (PL-1961). The value waives nothing and is dropped, as
   0.10 and earlier dropped it; the line's well-formed metrics are kept. A
   list holding a non-number (`[1, "bad"]`, `[true]`) still fails closed.
+  The record keeps the line's `deltas` as written, so a dropped value neither
+  makes a later clean waiver look like history nor disappears when the log is
+  rewritten.
+- A usage error no longer crashes with `AttributeError: module 'typer' has
+  no attribute 'TyperException'` (exit 1) when typer is older than 0.28: the
+  dependency floor is now `typer>=0.28`, the first release with
+  `TyperException`, and the error exits 2 as documented (PL-1963). A project
+  that locks an older typer, as quarry did at 0.21.1, moves to 0.28 or later
+  with this release.
 
 ## [0.11.0] - 2026-12-08
 

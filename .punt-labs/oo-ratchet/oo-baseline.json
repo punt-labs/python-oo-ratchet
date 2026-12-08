@@ -325,9 +325,9 @@
   "src/oo_ratchet/core/adapters/gatemode.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 2.45,
-    "max_complexity": 7.0,
-    "avg_complexity": 4.73,
-    "module_size": 130.0,
+    "max_complexity": 6.0,
+    "avg_complexity": 4.64,
+    "module_size": 132.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

@@ -276,3 +276,42 @@ def test_a_named_ref_outside_a_repository_blames_the_repository(
     assert out[0].startswith("FAIL: --base-ref main needs a git repository; "), out
     assert out[0].endswith("is not inside one"), out
     assert not (tmp_path / STATE).exists()
+
+
+def _outside(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str) -> Path:
+    """Return a project directory ``name`` that no git repository holds."""
+    project = tmp_path / name
+    (project / "pkg").mkdir(parents=True)
+    (project / "pkg" / "__init__.py").write_text("")
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    monkeypatch.chdir(project)
+    return project
+
+
+@pytest.mark.parametrize("gate", ["oo", "coupling", "suppressions"])
+def test_advise_mode_outside_a_repository_blames_the_repository(
+    gate: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """``mode = "advise"`` does not turn the missing repository into a crash."""
+    project = _outside(tmp_path, monkeypatch, "proj")
+    (project / "pyproject.toml").write_text(
+        f'[tool.oo-ratchet.{gate}]\nmode = "advise"\n'
+    )
+    assert main([gate, "check", "pkg", "--base-ref", "main"]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert len(out) == 1, out
+    assert out[0].startswith("FAIL: --base-ref main needs a git repository; "), out
+
+
+def test_a_control_character_in_the_directory_stays_on_one_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The directory named in the no-repository failure is escaped like the ref."""
+    _outside(tmp_path, monkeypatch, "bad\ndir")
+    assert main(["oo", "check", "pkg", "--base-ref", "main"]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert len(out) == 1, out
+    assert "bad\\ndir" in out[0], out

@@ -125,7 +125,7 @@ class GitRepo:
         if ref is not None:
             msg = (
                 f"--base-ref {Bases.shown(ref)} needs a git repository; "
-                f"{start} is not inside one"
+                f"{Bases.shown(str(start))} is not inside one"
             )
             raise GitError(msg)
 

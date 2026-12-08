@@ -332,20 +332,37 @@ class PluginUninstall:
             )
         claude = _Claude(self._shell, {})
         try:
-            if not _installed(claude):
-                return Outcome(
-                    ok=True,
-                    plugin="absent",
-                    message=f"{_PLUGIN} not installed at {_SCOPE} scope. {_REMOVE_CLI}",
-                )
-            claude.plugin("uninstall", _PLUGIN, "--scope", _SCOPE)
-            market = _retire_marketplace(claude)
+            installed = _installed(claude)
+            if installed:
+                claude.plugin("uninstall", _PLUGIN, "--scope", _SCOPE)
         except _StepError as exc:
             return Outcome(ok=False, plugin="failed", message=str(exc))
+        return self._retired(claude, installed=installed)
+
+    @staticmethod
+    def _retired(claude: _Claude, *, installed: bool) -> Outcome:
+        """Retire the marketplace after the plugin step, on every run.
+
+        A rerun after a failed marketplace step finds the plugin absent and
+        retries the step here.
+        """
+        try:
+            market = _retire_marketplace(claude)
+        except _StepError as exc:
+            gone = "was uninstalled" if installed else "is not installed"
+            return Outcome(
+                ok=False,
+                plugin="failed",
+                message=(
+                    f"{_PLUGIN} {gone}, but the marketplace step failed: {exc}; "
+                    "run oo-ratchet uninstall again"
+                ),
+            )
+        done = "uninstalled" if installed else f"not installed at {_SCOPE} scope"
         return Outcome(
             ok=True,
-            plugin="uninstalled",
-            message=f"{_PLUGIN} uninstalled; {market}. {_REMOVE_CLI}",
+            plugin="uninstalled" if installed else "absent",
+            message=f"{_PLUGIN} {done}; {market}. {_REMOVE_CLI}",
         )
 
 

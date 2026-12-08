@@ -108,15 +108,18 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
 - `uninstall` runs `claude plugin uninstall oo-ratchet@punt-labs --scope user`
   when `claude plugin list --json` has the user-scope entry. No user-scope
   entry, or no `claude` on PATH, is success; a project-scope entry is left as
-  it is. After the removal it reads `claude plugin list --json` again, every
-  scope counted: while any entry's `id` ends with `@punt-labs` the `punt-labs`
+  it is. Then, whether it removed the plugin or found none, it reads `claude
+  plugin list --json` again, every scope counted: while any entry's `id` ends
+  with `@punt-labs` the `punt-labs`
   marketplace is kept. When none is left it reads `claude plugin marketplace
   list --json` and runs `claude plugin marketplace remove punt-labs` when that
   marketplace comes from `punt-labs/claude-plugins` (the same sources `install`
   accepts); one of that name from any other source is left as it is. The
   message says which happened. A listing that fails or is not a JSON list of
-  objects, a failed plugin removal or a failed marketplace removal exits 1.
-  The CLI itself is removed with `uv tool uninstall punt-oo-ratchet`.
+  objects, a failed plugin removal or a failed marketplace removal exits 1;
+  a failure after the plugin was removed says so, and running `uninstall`
+  again finishes the marketplace step. The CLI itself is removed with
+  `uv tool uninstall punt-oo-ratchet`.
 - `doctor` checks the installation.
 - `version` prints `oo-ratchet <version>` (with `--json`,
   `{"name": "oo-ratchet", "version": "<version>"}`).
@@ -207,7 +210,7 @@ the work proves depends on the verb:
 | `goal guide`, `version` | The text was printed |
 | `status` | The source is a package directory; under each gate's own root (the working directory's repository for `oo`, `coupling` and `suppressions`, the source's repository for `layers`) the state layout is one the gates accept, and every state file that is there, in the state directory or at its legacy root path, was a regular file (or a link to one) and was opened and decoded by its gate's own decoder: each baseline, each audit, and the suppressions relax ledger; and the goal table, when present even empty, was validated and measured as `goal show` loads it. Only a path with no directory entry is reported as `none`, and only a missing goal table as `none declared`; that is not a failure, and it proves nothing about whether a check would pass |
 | `install` | `claude plugin list --json` has `oo-ratchet@punt-labs` at `user` scope after the install, and the `punt-labs` marketplace comes from `punt-labs/claude-plugins`; or the plugin was skipped and the output names the reason (`--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, no `claude` or no `git` on PATH) |
-| `uninstall` | `claude plugin uninstall oo-ratchet@punt-labs --scope user` succeeded, the list read again after it and `claude plugin marketplace list --json` printed JSON lists, and `claude plugin marketplace remove punt-labs` succeeded when it ran (no `@punt-labs` plugin left in any scope and the marketplace from `punt-labs/claude-plugins`); or `claude plugin list --json` printed a JSON list with no user-scope `oo-ratchet@punt-labs` entry, and nothing was removed; or there is no `claude` on PATH. A project-scope entry is not touched |
+| `uninstall` | `claude plugin uninstall oo-ratchet@punt-labs --scope user` succeeded, the list read again after it and `claude plugin marketplace list --json` printed JSON lists, and `claude plugin marketplace remove punt-labs` succeeded when it ran (no `@punt-labs` plugin left in any scope and the marketplace from `punt-labs/claude-plugins`); or `claude plugin list --json` printed a JSON list with no user-scope `oo-ratchet@punt-labs` entry, and the same marketplace step ran and succeeded; or there is no `claude` on PATH. A project-scope entry is not touched |
 | `doctor` | No check reported `FAIL`. A check that reports `warn` does not change the exit code |
 
 ### Options every gate verb takes

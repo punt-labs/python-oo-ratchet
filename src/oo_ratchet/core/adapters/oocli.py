@@ -65,9 +65,8 @@ class OoCli:
             "or run `oo reconcile` for an intentional whole-tree sweep"
         ),
         "base-ref-stale": (
-            f"{GateCli.STALE_REF}; retry with a ref that resolves, or run "
-            "`oo reconcile` for an intentional whole-tree sweep (needs a "
-            "resolvable merge base of origin/main and HEAD)"
+            f"{GateCli.STALE_REF}; run `oo reconcile` for an intentional "
+            "whole-tree sweep"
         ),
         "reconcile-no-base": (
             "cannot resolve base for reconcile (origin/main unfetched or stale) "

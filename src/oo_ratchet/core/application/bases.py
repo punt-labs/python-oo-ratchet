@@ -45,16 +45,13 @@ class Bases:
     def stale(base_ref: str | None) -> Failure:
         """Return the failure of a base that does not resolve beside a baseline.
 
-        A ``base_ref`` the run named is named back, every character outside
-        printable ASCII escaped so a report line stays one line and encodes on
-        any stdout; ``None`` blames origin/main.
+        A ``base_ref`` the run named is named back, its non-printable
+        characters escaped so a report line stays one line; ``None`` blames
+        origin/main.
         """
         if base_ref is None:
             return Failure("base-stale")
-        shown = "".join(
-            c if " " <= c <= "~" else c.encode("unicode_escape").decode("ascii")
-            for c in base_ref
-        )
+        shown = "".join(c if c.isprintable() else repr(c)[1:-1] for c in base_ref)
         return Failure("base-ref-stale", (shown,))
 
     def undocumented(self, *, tripwire: bool) -> Verdict:

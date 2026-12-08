@@ -9,26 +9,11 @@ from oo_ratchet.core.adapters.headgoal import HeadGoal
 from oo_ratchet.core.adapters.scratchtree import GitCommitPath, GitScratchTree
 from oo_ratchet.core.adapters.summaryview import SummaryView
 from oo_ratchet.core.application.goalsummary import GoalSummary
-from oo_ratchet.gate_command import Flag, GateOptions, GateSpec, Kind, Report
+from oo_ratchet.gate_command import GateOptions, Report
 from oo_ratchet.source_set import SourceSelection
 
 from .failures import UNANSWERABLE, GoalInputError
 from .treemeasure import TreeMeasure
-
-SUMMARY_SPEC = GateSpec(
-    prog="oo-ratchet goal summary",
-    description="how the code moved since a commit, measured from git history",
-    actions=(),
-    modifiers=(
-        Flag("--json", Kind.SWITCH, "emit one JSON object"),
-        Flag(
-            "--since",
-            Kind.OPTIONAL,
-            "the commit the session started at (default: where the branch left main)",
-            "SHA",
-        ),
-    ),
-)
 
 _UNLISTED = "git could not list the commits since origin/main: pass --since SHA"
 

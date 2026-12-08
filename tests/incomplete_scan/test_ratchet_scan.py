@@ -1,6 +1,6 @@
 """The ratchet actions fail closed on a scan that missed part of the package.
 
-``--check`` and ``--update`` used to look only at the files the diff touched:
+``check`` and ``update`` used to look only at the files the diff touched:
 an unparseable module elsewhere passed, and an unreadable touched module read
 as "failed to parse". Both are incomplete scans now: exit 2, naming the file.
 """
@@ -37,7 +37,7 @@ def _adopted(git_sandbox: GitSandbox, capsys: pytest.CaptureFixture[str]) -> Pat
     """Commit a clean package with both gates' baselines; return the root."""
     root = commit(git_sandbox, {"pkg/__init__.py": CLEAN, "pkg/a.py": GOOD})
     for gate in GATES:
-        code, out = run(capsys, gate, "pkg", "--update")
+        code, out = run(capsys, gate, "update", "pkg")
         assert code == 0, out
     git_sandbox.commit("baselines")
     return root
@@ -54,7 +54,7 @@ def test_check_exits_2_on_an_untouched_unparseable_module(
     _adopted(git_sandbox, capsys)
     git_sandbox.write("pkg/b.py", BROKEN)
     git_sandbox.commit("broken module")
-    code, out = run(capsys, gate, "pkg", "--check", "--base-ref", "HEAD")
+    code, out = run(capsys, gate, "check", "pkg", "--base-ref", "HEAD")
     assert code == 2, out
     assert "incomplete scan: pkg/b.py could not be parsed" in out
 
@@ -69,7 +69,7 @@ def test_check_exits_2_on_a_touched_unparseable_module(
     monkeypatch.chdir(git_sandbox.root)
     _adopted(git_sandbox, capsys)
     git_sandbox.write("pkg/a.py", BROKEN)
-    code, out = run(capsys, gate, "pkg", "--check", "--base-ref", "HEAD")
+    code, out = run(capsys, gate, "check", "pkg", "--base-ref", "HEAD")
     assert code == 2, out
     assert "incomplete scan: pkg/a.py could not be parsed" in out
 
@@ -87,7 +87,7 @@ def test_update_exits_2_on_an_unparseable_module_and_writes_nothing(
     git_sandbox.write("pkg/a.py", GOOD + "\n\ndef _two() -> int:\n    return 2\n")
     state = root / ".punt-labs" / "oo-ratchet"
     before = {p.name: p.read_text() for p in state.iterdir()}
-    code, out = run(capsys, gate, "pkg", "--update", "--base-ref", "HEAD")
+    code, out = run(capsys, gate, "update", "pkg", "--base-ref", "HEAD")
     assert code == 2, out
     assert "incomplete scan: pkg/b.py could not be parsed" in out
     assert {p.name: p.read_text() for p in state.iterdir()} == before
@@ -115,7 +115,7 @@ def test_check_exits_2_on_an_unreadable_touched_module(
     _adopted(git_sandbox, capsys)
     locked_module.write_text(GOOD + "\n\ndef _two() -> int:\n    return 2\n")
     locked_module.chmod(0)
-    code, out = run(capsys, gate, "pkg", "--check", "--base-ref", "HEAD")
+    code, out = run(capsys, gate, "check", "pkg", "--base-ref", "HEAD")
     assert code == 2, out
     assert "incomplete scan: cannot read pkg/a.py: Permission denied" in out
     assert "failed to parse" not in out
@@ -136,7 +136,7 @@ def test_coupling_exits_2_on_an_unreadable_package_init(
     init.chmod(0)
     monkeypatch.chdir(root)
     try:
-        code, out = run(capsys, "coupling", "pkg", "--json")
+        code, out = run(capsys, "coupling", "show", "pkg", "--json")
     finally:
         init.chmod(0o644)
     assert code == 2, out
@@ -150,9 +150,9 @@ def test_audit_completeness_exits_2_on_an_unbaselined_unparseable_module(
 ) -> None:
     root = commit(git_sandbox, {"pkg/__init__.py": CLEAN, "pkg/a.py": GOOD})
     monkeypatch.chdir(root)
-    assert run(capsys, "oo", "pkg", "--update")[0] == 0
+    assert run(capsys, "oo", "update", "pkg")[0] == 0
     git_sandbox.write("pkg/b.py", BROKEN)
-    code, out = run(capsys, "oo", "pkg", "--audit-completeness")
+    code, out = run(capsys, "oo", "audit", "pkg")
     assert code == 2, out
     assert "incomplete scan: pkg/b.py could not be parsed" in out
 
@@ -183,10 +183,10 @@ def unlistable_parent(git_sandbox: GitSandbox) -> Iterator[Path]:
 @pytest.mark.parametrize(
     "argv",
     [
-        ("oo", "outer/pkg", "--threshold"),
-        ("coupling", "outer/pkg", "--threshold"),
-        ("layers", "outer/pkg", "--json"),
-        ("suppressions", "outer/pkg", "--json"),
+        ("oo", "show", "outer/pkg", "--per-file"),
+        ("coupling", "show", "outer/pkg", "--per-file"),
+        ("layers", "show", "outer/pkg", "--json"),
+        ("suppressions", "show", "outer/pkg", "--json"),
         ("goal", "show", "outer/pkg"),
         ("goal", "propose", "outer/pkg", "--dry-run-prompt"),
     ],

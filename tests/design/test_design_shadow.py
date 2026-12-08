@@ -56,7 +56,7 @@ def seed(repo: Path, files: dict[str, str]) -> None:
 
 
 def scan(repo: Path, capsys: pytest.CaptureFixture[str], *args: str) -> str:
-    assert main(["design", str(repo / "pkg"), "--base-ref", "base", *args]) == 0
+    assert main(["design", "diff", str(repo / "pkg"), "--base-ref", "base", *args]) == 0
     output = capsys.readouterr()
     assert not output.err
     return output.out
@@ -78,6 +78,7 @@ def test_symlink_package_spelling_matches_layers_in_both_snapshots(
     source = str(link) + "/." if dotted else str(link)
     args = [
         "design",
+        "diff",
         source,
         "--base-ref",
         "base",
@@ -108,7 +109,10 @@ def test_module_and_package_collisions_keep_both_files(
     config = repo / "layers.toml"
     module = "pkg." + name.replace("/", ".")
     config.write_text(f'[tool.oo-ratchet.layers]\ndomain=["{module}"]\n')
-    assert main(["design", str(repo / "pkg"), "--layers", str(config), "--json"]) == 0
+    assert (
+        main(["design", "list", str(repo / "pkg"), "--layers", str(config), "--json"])
+        == 0
+    )
     plain = json.loads(capsys.readouterr().out)
     assert plain["files_scanned"] == 2
     assert plain["counts"]["domain-io"] == 2
@@ -148,7 +152,7 @@ def test_same_named_classes_in_colliding_modules_are_distinct_clump_owners(
             "other.py": source.replace("Record", "Other"),
         },
     )
-    assert main(["design", str(repo / "pkg"), "--json"]) == 0
+    assert main(["design", "list", str(repo / "pkg"), "--json"]) == 0
     plain = json.loads(capsys.readouterr().out)
     assert plain["files_scanned"] == 3
     assert plain["counts"]["data-clump"] == 3
@@ -341,7 +345,9 @@ def test_divergent_ref_uses_merge_base(
     git(repo, "add", "pkg/model.py")
     git(repo, "commit", "-qm", "side debt")
     git(repo, "checkout", "-q", "main")
-    assert main(["design", str(repo / "pkg"), "--base-ref", "side", "--json"]) == 0
+    assert (
+        main(["design", "diff", str(repo / "pkg"), "--base-ref", "side", "--json"]) == 0
+    )
     payload = json.loads(capsys.readouterr().out)
     assert payload["base"] == git(repo, "rev-parse", "base")
     assert payload["verdict"] == "neutral"
@@ -399,7 +405,7 @@ def test_input_errors_exit_two(
 ) -> None:
     seed(repo, {"model.py": "def _f(): return 1\n"})
     ref = "missing-ref" if bad == "ref" else "base"
-    args = ["design", str(repo / "pkg"), "--base-ref", ref]
+    args = ["design", "diff", str(repo / "pkg"), "--base-ref", ref]
     if bad == "layers":
         args.extend(["--layers", str(repo / "missing.toml")])
     if bad == "syntax":
@@ -408,7 +414,7 @@ def test_input_errors_exit_two(
         (repo / "pkg/model.py").write_bytes(b"\xff")
     assert main(args) == 2
     output = capsys.readouterr()
-    assert not output.out and "oo-ratchet design:" in output.err
+    assert not output.out and "oo-ratchet design diff: error:" in output.err
 
 
 def test_non_git_input_exits_two(
@@ -419,7 +425,7 @@ def test_non_git_input_exits_two(
     # pytest's temp root may itself sit inside a git checkout; stop git from
     # discovering a repository above the test directory.
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
-    assert main(["design", str(tmp_path), "--base-ref", "HEAD"]) == 2
+    assert main(["design", "diff", str(tmp_path), "--base-ref", "HEAD"]) == 2
     assert "requires a git repository" in capsys.readouterr().err
 
 
@@ -430,5 +436,5 @@ def test_unrelated_history_is_an_input_error(
     git(repo, "checkout", "--orphan", "unrelated")
     git(repo, "commit", "-qm", "unrelated root")
     git(repo, "checkout", "-q", "main")
-    assert main(["design", str(repo / "pkg"), "--base-ref", "unrelated"]) == 2
+    assert main(["design", "diff", str(repo / "pkg"), "--base-ref", "unrelated"]) == 2
     assert "merge base" in capsys.readouterr().err

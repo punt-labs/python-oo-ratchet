@@ -1,4 +1,4 @@
-"""``layers --suggest``: print a starter ring table for a human to review."""
+"""``layers suggest``: print a starter ring table for a human to review."""
 
 from __future__ import annotations
 

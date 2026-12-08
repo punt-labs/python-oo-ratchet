@@ -1,0 +1,50 @@
+id: DES-008
+title: 'The oo-ratchet command line is a noun-verb tree: one verb is one action'
+status: settled
+created_at: "2026-12-08T00:00:00Z"
+updated_at: "2026-12-08T00:00:00Z"
+author: jfreeman
+context: |
+  Status: Accepted, 2026-12-08. Decider: Jim Freeman, the product manager, who approved the
+  command map below as written (Linear PL-1922).
+
+  Each gate took its action as a flag: `oo-ratchet oo SRC --check`, `--update`, `--relax FILE`,
+  `--rebaseline-files a,b`, `--log`. One parser per gate accepted any mix of them and refused
+  the bad mixes by hand. Help, JSON errors, `-v` and `-q` differed between gates. The punt-kit
+  CLI standard (`standards/cli.md`) requires an approved noun-verb command map, help at every
+  command path, and `--json` on every command that returns a result.
+decision: |
+  The command tree, built with Typer:
+
+  - Global flags `-h`/`--help`, `-v`/`--verbose`, `-q`/`--quiet` (not both) and `--json`, given
+    before the noun or after the verb.
+  - `oo`: show (`--per-file`), check, update, reconcile, audit, rebaseline (`--reason` required;
+    `--file`, repeatable, resets only those files), relax (`--file`, `--justify`), log.
+  - `coupling` and `suppressions`: show, check, update, rebaseline, relax, log.
+  - `layers`: show, check, update, suggest.
+  - `design`: list (no base), diff `--base-ref REF`, check `--base-ref REF` (exit 1 on an added
+    finding of a gate-capable rule).
+  - `goal`: show, summary, propose, guide.
+  - Top level: `doctor`, `version`. `oo-ratchet` alone, or with only global flags, prints
+    help and exits 0. Help is always text, `--json` or not.
+
+  Exit codes: 0 pass, 1 a check failed, 2 a usage or input error, 130 an interrupt. A noun
+  given without a verb is a usage error, exit 2: a gate named without its verb never runs, so
+  it must never read as a pass. Under `--json` stdout holds exactly one JSON value. A run that
+  reached a verdict, passing or failing (a fail-closed verdict such as an unresolvable base
+  included), prints its report with its exit code. The views (`show`, `layers show`, `design`,
+  every `goal` verb, `doctor`, `version`) print their own document instead, with no exit
+  field; a view whose scan was incomplete still prints it and exits 2. A run that reached no
+  verdict (a usage error, an input refusal, unreadable state, a crash) prints
+  `{"error": "..."}`; a crash exits 2, never 1. Usage errors and input
+  refusals also go to stderr, one `oo-ratchet ...: error: ...` line each; the usage event's
+  log line stays in the diagnostic log.
+
+  The old flag spellings are removed, with no aliases.
+consequences: |
+  - Every caller changes in the same release: the Makefile, CI, the plugin commands and their
+    `-dev` twins, the docs, and each adopter repo (vox, quarry, lux, z-spec), which adopts the
+    new spellings with its version bump.
+  - One verb is one action, so the hand-written refusals of action mixes are gone; Typer
+    refuses an unknown option or command.
+  - Baseline and audit file formats do not change.

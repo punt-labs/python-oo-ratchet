@@ -39,11 +39,11 @@ EACH ROUND
 2. Make the change its advice describes, and only that change.
 3. Record the new scores. For each of these files that exists in
    .punt-labs/oo-ratchet/, run its command:
-     oo-baseline.json: oo-ratchet oo --update --base-ref START SOURCE_DIR
+     oo-baseline.json: oo-ratchet oo update --base-ref START SOURCE_DIR
      coupling-baseline.json:
-       oo-ratchet coupling --update --base-ref START SOURCE_DIR
-     suppression-baseline.json: oo-ratchet suppressions --update SOURCE_DIR
-     layers-baseline.json: oo-ratchet layers --update SOURCE_DIR
+       oo-ratchet coupling update --base-ref START SOURCE_DIR
+     suppression-baseline.json: oo-ratchet suppressions update SOURCE_DIR
+     layers-baseline.json: oo-ratchet layers update SOURCE_DIR
    A file still at the repository root under its old name
    (.oo-baseline.json, .oo-coupling-baseline.json, .suppression-baseline.json,
    .oo-layers-baseline.json) counts too: its update moves it into the
@@ -84,8 +84,8 @@ RULES
 - The only edit to the [tool.oo-ratchet.goal] tables is step 5's lowering of
   an allow to the count reached. Never raise an allow, and never change a mode
   or remove a table.
-- Never edit a baseline or audit file by hand, and never use --relax,
-  --rebaseline or --rebaseline-files. Only the updates of step 3 write them.
+- Never edit a baseline or audit file by hand, and never run relax or
+  rebaseline. Only the updates of step 3 write them.
 - Never add a suppression comment to hide a finding.
 - Never open a pull request during the session.
 - The advisor only plans. If a step of its plan would break a rule above (an

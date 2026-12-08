@@ -1,9 +1,9 @@
 """A whole-tree write refuses a source that covers part of the baseline (PL-604).
 
-``--rebaseline`` (OO and coupling) and ``--reconcile`` (OO) rewrite every row
+``rebaseline`` (OO and coupling) and ``reconcile`` (OO) rewrite every row
 from the scored source. Given a path that covers only part of the recorded
 baseline they used to drop every other row and exit 0, turning the gate off
-for those files. They now refuse with exit 2 and write nothing. ``--rebaseline``
+for those files. They now refuse with exit 2 and write nothing. ``rebaseline``
 also requires a non-blank ``--reason`` and audits every changed metric
 (PL-677).
 """
@@ -17,15 +17,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from oo_ratchet.core.domain.errors import IncompleteScanError
-from oo_ratchet.coupling.cli import main as coupling_main
-from oo_ratchet.oo.cli import main as oo_main
-from oo_ratchet.suppression.cli import main as suppression_main
+from oo_ratchet.__main__ import main
 from tests.oo.test_oo_ratchet import BROKEN, GOOD, WORSE, GitFixture
 from tests.programs import program
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
 pytestmark = pytest.mark.slow
@@ -59,17 +55,21 @@ def _audit(fx: GitFixture, audit: str) -> list[dict[str, object]]:
     return [json.loads(line) for line in lines]
 
 
-def _seat(fx: GitFixture, main: Callable[[list[str]], int]) -> str:
-    assert main(["pkg", "--rebaseline", "--reason", "seed"]) == 0
+def _seat(fx: GitFixture, gate: str) -> str:
+    assert main([gate, "rebaseline", "pkg", "--reason", "seed"]) == 0
     return fx.commit("seed")
 
 
-def _usage_error(main: Callable[[list[str]], int], argv: list[str]) -> int:
-    """Return the exit code of a call that may stop in argparse."""
-    try:
-        return main(argv)
-    except SystemExit as stop:
-        return int(stop.code or 0)
+def _usage_error(argv: list[str], capsys: pytest.CaptureFixture[str]) -> int:
+    """Return the exit code of a refused call; stderr names the refusal."""
+    capsys.readouterr()
+    code = main(argv)
+    out = capsys.readouterr()
+    first = out.err.splitlines()[0]
+    assert first.startswith("oo-ratchet"), out.err
+    assert ": error: " in first, out.err
+    assert out.out == ""
+    return code
 
 
 class TestPartialSourceRefused:
@@ -79,22 +79,22 @@ class TestPartialSourceRefused:
     def test_oo_rebaseline(
         self, fx: GitFixture, capsys: pytest.CaptureFixture[str], target: str
     ) -> None:
-        _seat(fx, oo_main)
+        _seat(fx, "oo")
         before = (fx.root / OO_STATE).read_text()
         capsys.readouterr()
-        code = oo_main([target, "--rebaseline", "--reason", "x"])
+        code = main(["oo", "rebaseline", target, "--reason", "x"])
         out = capsys.readouterr().out
         assert code == 2, out
-        assert "--rebaseline-files PATH --reason TEXT" in out
+        assert "rebaseline --file PATH --reason TEXT" in out
         assert (fx.root / OO_STATE).read_text() == before
 
     def test_oo_reconcile(
         self, fx: GitFixture, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        fx.set_origin_main(_seat(fx, oo_main))
+        fx.set_origin_main(_seat(fx, "oo"))
         before = (fx.root / OO_STATE).read_text()
         capsys.readouterr()
-        code = oo_main(["pkg/sub", "--reconcile"])
+        code = main(["oo", "reconcile", "pkg/sub"])
         out = capsys.readouterr().out
         assert code == 2, out
         assert "pkg/a.py" in out
@@ -103,40 +103,41 @@ class TestPartialSourceRefused:
     def test_coupling_rebaseline(
         self, fx: GitFixture, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        _seat(fx, coupling_main)
+        _seat(fx, "coupling")
         before = (fx.root / COUPLING_STATE).read_text()
         capsys.readouterr()
-        code = coupling_main(["pkg/sub", "--rebaseline", "--reason", "x"])
+        code = main(["coupling", "rebaseline", "pkg/sub", "--reason", "x"])
         out = capsys.readouterr().out
         assert code == 2, out
-        assert "--rebaseline-files PATH --reason TEXT" in out
+        assert "rebaseline --file PATH --reason TEXT" in out
         assert (fx.root / COUPLING_STATE).read_text() == before
 
     def test_deleted_file_row_is_still_dropped(self, fx: GitFixture) -> None:
         """A row whose file is gone from disk is not a coverage gap."""
-        _seat(fx, oo_main)
+        _seat(fx, "oo")
         (fx.root / "pkg/a.py").unlink()
-        assert oo_main(["pkg", "--rebaseline", "--reason", "drop a"]) == 0
+        assert main(["oo", "rebaseline", "pkg", "--reason", "drop a"]) == 0
         assert "pkg/a.py" not in _rows(fx, OO_STATE)
         assert _audit(fx, OO_AUDIT)[-1]["removed"] == ["pkg/a.py"]
 
 
 class TestReasonRequired:
-    """``--rebaseline`` without a non-blank ``--reason`` is a usage error."""
+    """``rebaseline`` without a non-blank ``--reason`` is a usage error."""
 
-    @pytest.mark.parametrize("main", [oo_main, coupling_main])
+    @pytest.mark.parametrize("gate", ["oo", "coupling"])
     @pytest.mark.parametrize("reason", [[], ["--reason", "  "]])
     def test_refused(
         self,
         fx: GitFixture,
-        main: Callable[[list[str]], int],
+        gate: str,
         reason: list[str],
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
-        _seat(fx, main)
-        state = OO_STATE if main is oo_main else COUPLING_STATE
+        _seat(fx, gate)
+        state = OO_STATE if gate == "oo" else COUPLING_STATE
         before = (fx.root / state).read_text()
         fx.write("pkg/a.py", WORSE)
-        assert _usage_error(main, ["pkg", "--rebaseline", *reason]) == 2
+        assert _usage_error([gate, "rebaseline", "pkg", *reason], capsys) == 2
         assert (fx.root / state).read_text() == before
 
 
@@ -144,9 +145,9 @@ class TestAuditCarriesReasonAndDeltas:
     """The rebaseline audit line names the reason and every changed metric."""
 
     def test_oo(self, fx: GitFixture) -> None:
-        _seat(fx, oo_main)
+        _seat(fx, "oo")
         fx.write("pkg/a.py", WORSE)
-        assert oo_main(["pkg", "--rebaseline", "--reason", "accept a"]) == 0
+        assert main(["oo", "rebaseline", "pkg", "--reason", "accept a"]) == 0
         entry = _audit(fx, OO_AUDIT)[-1]
         assert entry["verdict"] == "rebaseline"
         assert entry["reason"] == "accept a"
@@ -158,9 +159,9 @@ class TestAuditCarriesReasonAndDeltas:
         assert entry["files_regressed"] == 1
 
     def test_coupling(self, fx: GitFixture) -> None:
-        _seat(fx, coupling_main)
+        _seat(fx, "coupling")
         fx.write("pkg/a.py", "from pkg.sub import b\n" + GOOD)
-        assert coupling_main(["pkg", "--rebaseline", "--reason", "accept a"]) == 0
+        assert main(["coupling", "rebaseline", "pkg", "--reason", "accept a"]) == 0
         entry = _audit(fx, COUPLING_AUDIT)[-1]
         assert entry["reason"] == "accept a"
         deltas = entry["deltas"]
@@ -171,37 +172,39 @@ class TestAuditCarriesReasonAndDeltas:
 class TestUnparseableRowKept:
     """A reset never drops the row of a recorded file that fails to parse."""
 
-    @pytest.mark.usefixtures("capsys")
-    @pytest.mark.parametrize("main", [oo_main, coupling_main])
+    @pytest.mark.parametrize("gate", ["oo", "coupling"])
     def test_refused_and_row_kept(
         self,
         fx: GitFixture,
-        main: Callable[[list[str]], int],
+        gate: str,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
-        _seat(fx, main)
-        state = OO_STATE if main is oo_main else COUPLING_STATE
+        _seat(fx, gate)
+        state = OO_STATE if gate == "oo" else COUPLING_STATE
         before = (fx.root / state).read_text()
         fx.write("pkg/a.py", BROKEN)
-        # The scan is incomplete: the dispatcher turns this into exit 2.
-        with pytest.raises(IncompleteScanError, match=r"pkg/a\.py could not be parsed"):
-            main(["pkg", "--rebaseline", "--reason", "x"])
+        capsys.readouterr()
+        # The scan is incomplete: the command refuses it with exit 2.
+        assert main([gate, "rebaseline", "pkg", "--reason", "x"]) == 2
+        assert "pkg/a.py could not be parsed" in capsys.readouterr().err
         assert (fx.root / state).read_text() == before
 
 
 class TestBlessReasonRequired:
-    """``--rebaseline-files`` without a non-blank ``--reason`` exits 2 too."""
+    """``rebaseline --file`` without a non-blank ``--reason`` exits 2 too."""
 
-    @pytest.mark.parametrize("main", [oo_main, coupling_main])
+    @pytest.mark.parametrize("gate", ["oo", "coupling"])
     @pytest.mark.parametrize("reason", [[], ["--reason", "  "]])
     def test_refused(
         self,
         fx: GitFixture,
-        main: Callable[[list[str]], int],
+        gate: str,
         reason: list[str],
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
-        _seat(fx, main)
-        argv = ["pkg", "--rebaseline-files", "pkg/a.py", *reason]
-        assert _usage_error(main, argv) == 2
+        _seat(fx, gate)
+        argv = [gate, "rebaseline", "pkg", "--file", "pkg/a.py", *reason]
+        assert _usage_error(argv, capsys) == 2
 
 
 needs_permissions = pytest.mark.skipif(
@@ -213,36 +216,39 @@ needs_permissions = pytest.mark.skipif(
 class TestUnreadableDirectoryIsNotDeleted:
     """A directory the scan cannot read fails the gate; no row is dropped."""
 
-    @pytest.mark.usefixtures("capsys")
-    @pytest.mark.parametrize("main", [oo_main, coupling_main])
+    @pytest.mark.parametrize("gate", ["oo", "coupling"])
     def test_rebaseline_fails_as_unreadable(
         self,
         fx: GitFixture,
-        main: Callable[[list[str]], int],
+        gate: str,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
-        _seat(fx, main)
-        state = OO_STATE if main is oo_main else COUPLING_STATE
+        _seat(fx, gate)
+        state = OO_STATE if gate == "oo" else COUPLING_STATE
         before = (fx.root / state).read_text()
         locked = fx.root / "pkg/sub"
         locked.chmod(0)
+        capsys.readouterr()
         try:
-            with pytest.raises(IncompleteScanError, match="Permission denied"):
-                main(["pkg", "--rebaseline", "--reason", "again"])
+            assert main([gate, "rebaseline", "pkg", "--reason", "again"]) == 2
         finally:
             locked.chmod(0o755)
+        assert "Permission denied" in capsys.readouterr().err
         assert (fx.root / state).read_text() == before
 
-    @pytest.mark.usefixtures("capsys")
-    def test_reconcile_fails_as_unreadable(self, fx: GitFixture) -> None:
-        fx.set_origin_main(_seat(fx, oo_main))
+    def test_reconcile_fails_as_unreadable(
+        self, fx: GitFixture, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        fx.set_origin_main(_seat(fx, "oo"))
         before = (fx.root / OO_STATE).read_text()
         locked = fx.root / "pkg/sub"
         locked.chmod(0)
+        capsys.readouterr()
         try:
-            with pytest.raises(IncompleteScanError, match="Permission denied"):
-                oo_main(["pkg", "--reconcile"])
+            assert main(["oo", "reconcile", "pkg"]) == 2
         finally:
             locked.chmod(0o755)
+        assert "Permission denied" in capsys.readouterr().err
         assert (fx.root / OO_STATE).read_text() == before
 
 
@@ -255,59 +261,74 @@ class TestCaseOnlyRename:
         )
 
     def test_rebaseline(self, fx: GitFixture) -> None:
-        _seat(fx, oo_main)
+        _seat(fx, "oo")
         self._rename(fx)
-        assert oo_main(["pkg", "--rebaseline", "--reason", "rename"]) == 0
+        assert main(["oo", "rebaseline", "pkg", "--reason", "rename"]) == 0
         rows = _rows(fx, OO_STATE)
         assert "pkg/A.py" in rows
         assert "pkg/a.py" not in rows
 
     def test_reconcile(self, fx: GitFixture) -> None:
-        fx.set_origin_main(_seat(fx, oo_main))
+        fx.set_origin_main(_seat(fx, "oo"))
         self._rename(fx)
-        assert oo_main(["pkg", "--reconcile"]) == 0
+        assert main(["oo", "reconcile", "pkg"]) == 0
         assert "pkg/a.py" not in _rows(fx, OO_STATE)
 
 
 class TestFirstBaselineNeedsNoReason:
-    """Creating the first baseline discards nothing, so it needs no reason."""
+    """Creating the first baseline discards nothing, so ``update`` needs no reason.
 
-    @pytest.mark.parametrize("main", [oo_main, coupling_main])
+    ``rebaseline`` always takes ``--reason``, the first baseline included.
+    """
+
+    @pytest.mark.parametrize("gate", ["oo", "coupling"])
     def test_metric_gates(
-        self, fx: GitFixture, main: Callable[[list[str]], int]
+        self, fx: GitFixture, gate: str, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        assert main(["pkg", "--rebaseline"]) == 0
-        audit = OO_AUDIT if main is oo_main else COUPLING_AUDIT
+        state = OO_STATE if gate == "oo" else COUPLING_STATE
+        assert _usage_error([gate, "rebaseline", "pkg"], capsys) == 2
+        assert not (fx.root / state).exists()
+        assert main([gate, "update", "pkg"]) == 0
+        audit = OO_AUDIT if gate == "oo" else COUPLING_AUDIT
         assert _audit(fx, audit)[-1].get("reason") is None
 
-    def test_suppressions(self, fx: GitFixture) -> None:
-        assert suppression_main(["pkg", "--rebaseline"]) == 0
+    def test_suppressions(
+        self, fx: GitFixture, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        state = ".punt-labs/oo-ratchet/suppression-baseline.json"
+        assert _usage_error(["suppressions", "rebaseline", "pkg"], capsys) == 2
+        assert not (fx.root / state).exists()
+        assert main(["suppressions", "update", "pkg"]) == 0
         audit = ".punt-labs/oo-ratchet/suppression-audit.jsonl"
         assert _audit(fx, audit)[-1].get("reason") is None
 
     @pytest.mark.usefixtures("fx")
-    def test_suppressions_later_needs_one(self) -> None:
-        assert suppression_main(["pkg", "--rebaseline"]) == 0
-        assert _usage_error(suppression_main, ["pkg", "--rebaseline"]) == 2
+    def test_suppressions_later_needs_one(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert main(["suppressions", "update", "pkg"]) == 0
+        assert _usage_error(["suppressions", "rebaseline", "pkg"], capsys) == 2
 
 
 class TestEmptyPathList:
-    """``--rebaseline-files ,`` names no file: a usage error."""
+    """``rebaseline --file ""`` names no file: a usage error."""
 
-    @pytest.mark.parametrize("main", [oo_main, coupling_main])
-    def test_exit_2(self, fx: GitFixture, main: Callable[[list[str]], int]) -> None:
-        _seat(fx, main)
-        argv = ["pkg", "--rebaseline-files", ",", "--reason", "x"]
-        assert _usage_error(main, argv) == 2
+    @pytest.mark.parametrize("gate", ["oo", "coupling"])
+    def test_exit_2(
+        self, fx: GitFixture, gate: str, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _seat(fx, gate)
+        argv = [gate, "rebaseline", "pkg", "--file", "", "--reason", "x"]
+        assert _usage_error(argv, capsys) == 2
 
 
 def test_the_refusal_names_both_ways_forward(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _seat(fx, oo_main)
+    _seat(fx, "oo")
     capsys.readouterr()
-    assert oo_main(["pkg/sub", "--rebaseline", "--reason", "x"]) == 2
+    assert main(["oo", "rebaseline", "pkg/sub", "--reason", "x"]) == 2
     out = capsys.readouterr().out
     assert "outside this source" in out
-    assert "--check ignores them" in out
+    assert "check ignores them" in out
     assert "pkg/a.py" in out

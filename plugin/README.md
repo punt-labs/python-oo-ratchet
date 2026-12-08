@@ -6,7 +6,7 @@ printed.
 
 | Command | What it does | Writes files |
 |---------|--------------|--------------|
-| `/oo-ratchet:setup [SRC]` | A repository's first run: the layer table from `layers --suggest`, the first baselines in `.punt-labs/oo-ratchet/`, and the goal tables | `pyproject.toml`, `.punt-labs/oo-ratchet/` |
+| `/oo-ratchet:setup [SRC]` | A repository's first run: the layer table from `layers suggest`, the first baselines in `.punt-labs/oo-ratchet/`, and the goal tables | `pyproject.toml`, `.punt-labs/oo-ratchet/` |
 | `/oo-ratchet:check [SRC]` | Runs the gates exactly as CI runs them, against the commit where the branch left `main` | no |
 | `/oo-ratchet:status [SRC]` | `goal show`: how far the package is from its goal, and the next fixes | no |
 | `/oo-ratchet:summary [SRC] [--since SHA]` | `goal summary`: what moved against the goal since a commit | no |

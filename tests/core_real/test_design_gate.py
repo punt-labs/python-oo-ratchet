@@ -1,10 +1,16 @@
 """The design gate on the shared core, pinned against the previous gate.
 
-Each scenario builds a real repository and runs ``oo_ratchet.design.cli.main``.
+Each scenario builds a real repository and runs ``oo-ratchet design diff`` (or
+``design list`` when it names no base) through ``oo_ratchet.__main__.main``.
 ``design_golden.json`` holds the exit code, stdout and stderr the per-gate
 implementation produced for every scenario, recorded before its git code was
 deleted. Regenerate only with ``UPDATE_DESIGN_GOLDEN=1`` on a trusted tree.
-Commit SHAs and the temporary directory are masked.
+Commit SHAs and the temporary directory are masked, and diagnostic log lines
+dropped.
+
+The noun-verb command tree changed one thing in the record: an input error's
+stderr line reads ``oo-ratchet design diff: error: ...`` where it read
+``oo-ratchet design: ...``. Every exit code and every stdout is unchanged.
 """
 
 from __future__ import annotations
@@ -17,13 +23,15 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.design.cli import main
+from oo_ratchet.__main__ import main
 from tests.design.test_design_shadow import git, seed, write
 
 pytestmark = pytest.mark.slow
 
 GOLDEN = Path(__file__).with_name("design_golden.json")
 SHA = re.compile(r"\b[0-9a-f]{40}\b")
+LOG_LINE = re.compile(r"(?m)^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \[[A-Z]+\] .*\n")
+"""A diagnostic log line echoed to stderr: its time and duration vary per run."""
 DOMAIN = '[tool.oo-ratchet.layers]\ndomain=["pkg*"]\n'
 BRANCHY = "def _f(a):\n if a:\n  return a\n return 0\n"
 FLAT = "def _f(a): return a\n"
@@ -31,7 +39,8 @@ Build = Callable[[Path], list[str]]
 
 
 def mask(text: str, root: Path) -> str:
-    return SHA.sub("<SHA>", text.replace(str(root), "<ROOT>"))
+    """Mask SHAs and the repository root, and drop diagnostic log lines."""
+    return SHA.sub("<SHA>", LOG_LINE.sub("", text).replace(str(root), "<ROOT>"))
 
 
 def side_branch(repo: Path) -> list[str]:
@@ -117,7 +126,8 @@ def run_gate(
     root: Path, argv: list[str], capsys: pytest.CaptureFixture[str]
 ) -> dict[str, object]:
     capsys.readouterr()
-    code = main([str(root / "pkg"), *argv])
+    verb = "diff" if "--base-ref" in argv else "list"
+    code = main(["design", verb, str(root / "pkg"), *argv])
     seen = capsys.readouterr()
     return {"code": code, "out": mask(seen.out, root), "err": mask(seen.err, root)}
 
@@ -145,5 +155,5 @@ def test_scenarios_match_the_recorded_gate(
 def test_not_a_directory_exits_two(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main([str(tmp_path / "nowhere")]) == 2
+    assert main(["design", "list", str(tmp_path / "nowhere")]) == 2
     assert "is not a directory" in capsys.readouterr().err

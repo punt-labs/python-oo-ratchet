@@ -1,4 +1,4 @@
-"""The audit history of a gate, as a table: the ``--log`` view."""
+"""The audit history of a gate, as a table: the ``log`` view."""
 
 from __future__ import annotations
 
@@ -37,12 +37,14 @@ class AuditView:
         except (OSError, UnicodeDecodeError) as exc:
             msg = f"unreadable {self._label} audit log {self._path}: {exc}"
             raise StateError(msg) from exc
-        head = (
-            f"\n{'Timestamp':<22} {'Commit':<10} {'Scored':>7} "
-            f"{'Improved':>9} {'Regressed':>10} {'Verdict':>12}"
-        )
         rows = [self._row(self._entry(raw)) for raw in text.splitlines() if raw.strip()]
-        return [head, "-" * 74, *rows]
+        return [self.HEAD, "-" * 74, *rows]
+
+    HEAD = (
+        f"\n{'Timestamp':<22} {'Commit':<10} {'Scored':>7} "
+        f"{'Improved':>9} {'Regressed':>10} {'Verdict':>12}"
+    )
+    """The column titles; a subclass with other columns replaces it and ``_row``."""
 
     def _entry(self, raw: str) -> dict[str, object]:
         try:

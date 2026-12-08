@@ -141,10 +141,8 @@ def test_dry_run_is_only_a_modifier_of_propose(
 ) -> None:
     repo.write("pyproject.toml", f"{PYPROJECT}\n{GOAL}")
     src = str(repo.root / "src" / "app")
-    with pytest.raises(SystemExit) as stopped:
-        dispatch(["goal", "show", src, "--dry-run-prompt"])
-    assert stopped.value.code == 2
-    assert "unrecognized arguments" in capsys.readouterr().err
+    assert dispatch(["goal", "show", src, "--dry-run-prompt"]) == 2
+    assert "No such option: --dry-run-prompt" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(

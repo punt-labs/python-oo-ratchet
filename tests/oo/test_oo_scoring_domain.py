@@ -95,7 +95,7 @@ class TestCharacterization:
         # ``separate_project``) and the file reads ``<test dir>/pkg/broken.py``.
         subprocess.run([program("git"), "init", "-q"], cwd=tmp_path, check=True)
         monkeypatch.chdir(tmp_path)
-        code = dispatch(["oo", "pkg"])
+        code = dispatch(["oo", "show", "pkg"])
         out = capsys.readouterr().out
         assert code == 2  # pkg/broken.py does not parse: the scan is incomplete
         assert "Metric" in out
@@ -134,7 +134,7 @@ class TestScoringIsDomain:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         monkeypatch.chdir(ROOT)
-        dispatch(["design", "src/oo_ratchet/"])
+        dispatch(["design", "list", "src/oo_ratchet/"])
         lines = capsys.readouterr().out.splitlines()
         hits = [
             ln

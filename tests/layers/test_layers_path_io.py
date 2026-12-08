@@ -51,7 +51,7 @@ def _local_writes(monkeypatch: pytest.MonkeyPatch) -> None:
 def _adopt(repo: LayersRepo, domain: str) -> object:
     _fixed(repo, "app", {**FILES, "domain": domain})
     repo.commit_as_origin_main()
-    assert _run(repo, "app", "--update")[0] == 0
+    assert _run(repo, "app", "update")[0] == 0
     return json.loads(repo.baseline.read_text())
 
 
@@ -63,13 +63,13 @@ class TestPathMethodIsAnEdge:
     ) -> None:
         _fixed(repo, "app", {**FILES, "domain": "X = 1\n"})
         repo.commit_as_origin_main()
-        assert _run(repo, "app", "--update")[0] == 0
+        assert _run(repo, "app", "update")[0] == 0
         repo.commit()
         repo.write(
             "src/app/domain.py",
             GUARD + "\n\ndef load(path: Path) -> str:\n    return path.read_text()\n",
         )
-        code, out = _run(repo, "app", "--check")
+        code, out = _run(repo, "app", "check")
         assert code == 1
         assert "app.domain -> pathlib" in out
 
@@ -160,5 +160,5 @@ class TestNoFalsePositives:
         cli = GUARD + "\n\ndef f(p: Path):\n    return p.read_text()\n"
         _fixed(repo, "app", {**FILES, "domain": "X = 1\n", "cli": cli})
         repo.commit_as_origin_main()
-        assert _run(repo, "app", "--update")[0] == 0
+        assert _run(repo, "app", "update")[0] == 0
         assert json.loads(repo.baseline.read_text()) == {}

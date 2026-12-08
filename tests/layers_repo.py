@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.layers.cli import main
+from oo_ratchet.__main__ import main
 
 if TYPE_CHECKING:
     import pytest
@@ -96,17 +96,17 @@ class LayersRepo:
         """Write a file under the repository root."""
         self._sandbox.write(relpath, text)
 
-    def run(self, *args: str) -> tuple[int, str]:
-        """Run the layers gate on the package; return its exit code and stdout."""
-        return self.run_on(self._sandbox.root / "src" / "app", *args)
+    def run(self, verb: str, *args: str) -> tuple[int, str]:
+        """Run ``oo-ratchet layers VERB`` on the package; return its code and stdout."""
+        return self.run_on(self._sandbox.root / "src" / "app", verb, *args)
 
-    def run_on(self, src: Path, *args: str) -> tuple[int, str]:
-        """Run the layers gate on ``src``; return its exit code and stdout."""
+    def run_on(self, src: Path, verb: str, *args: str) -> tuple[int, str]:
+        """Run ``oo-ratchet layers VERB`` on ``src``; return its code and stdout."""
         self._out.readouterr()
-        code = main([str(src), *args])
+        code = main(["layers", verb, str(src), *args])
         return code, self._out.readouterr().out
 
     def adopt(self) -> None:
         """Commit the violating tree as main, then write the first baseline."""
         self.commit_as_origin_main()
-        assert self.run("--update")[0] == 0
+        assert self.run("update")[0] == 0

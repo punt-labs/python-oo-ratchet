@@ -14,11 +14,11 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from oo_ratchet.__main__ import main as coupling_main
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import COUPLING_AUDIT, COUPLING_BASELINE
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.metrics import Metric
-from oo_ratchet.coupling.cli import main as coupling_main
 from oo_ratchet.coupling.thresholds import COUPLING_METRICS, CouplingTargets
 from oo_ratchet.coupling.trees import score_path
 
@@ -94,7 +94,14 @@ def _seat_package(sandbox: GitSandbox, hub_imports: str) -> None:
     sandbox.write("src/pkg/hub.py", hub_imports)
     assert (
         coupling_main(
-            ["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]
+            [
+                "coupling",
+                "rebaseline",
+                "src/pkg",
+                "--reason",
+                "seed",
+                "--allow-ci-write",
+            ]
         )
         == 0
     )
@@ -121,12 +128,19 @@ class TestRegressionOnlyVerdict:
         git_sandbox.write("src/pkg/hub.py", "from . import a, b, c\n")
         assert (
             coupling_main(
-                ["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]
+                [
+                    "coupling",
+                    "rebaseline",
+                    "src/pkg",
+                    "--reason",
+                    "seed",
+                    "--allow-ci-write",
+                ]
             )
             == 0
         )
         code = coupling_main(
-            ["src/pkg", "--check", "--base-ref", base, "--require-base"]
+            ["coupling", "check", "src/pkg", "--base-ref", base, "--require-base"]
         )
         out = capsys.readouterr().out
         assert code == 1
@@ -147,13 +161,20 @@ class TestRegressionOnlyVerdict:
         git_sandbox.write("src/pkg/d.py", "from . import a\n")
         assert (
             coupling_main(
-                ["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]
+                [
+                    "coupling",
+                    "rebaseline",
+                    "src/pkg",
+                    "--reason",
+                    "seed",
+                    "--allow-ci-write",
+                ]
             )
             == 0
         )
         git_sandbox.commit("add d")
         code = coupling_main(
-            ["src/pkg", "--check", "--base-ref", base, "--require-base"]
+            ["coupling", "check", "src/pkg", "--base-ref", base, "--require-base"]
         )
         assert code == 0
         assert "no regressions" in capsys.readouterr().out
@@ -168,7 +189,7 @@ class TestRegressionOnlyVerdict:
         _seat_package(git_sandbox, "from . import a\n")
         git_sandbox.commit("base")
         code = coupling_main(
-            ["src/pkg", "--check", "--base-ref", "nope", "--require-base"]
+            ["coupling", "check", "src/pkg", "--base-ref", "nope", "--require-base"]
         )
         assert code == 1
         assert "unresolvable" in capsys.readouterr().out
@@ -210,7 +231,7 @@ class TestBaselineBootstrap:
         # Touch hub.py without changing any coupling metric.
         git_sandbox.write("src/pkg/hub.py", "from . import a\n# note: unchanged\n")
         code = coupling_main(
-            ["src/pkg", "--check", "--base-ref", base, "--require-base"]
+            ["coupling", "check", "src/pkg", "--base-ref", base, "--require-base"]
         )
         assert code == 0
         assert "no regressions" in capsys.readouterr().out
@@ -237,7 +258,14 @@ class TestPushTripwireAdoption:
         pre = sandbox.commit("pre-adoption (no coupling baseline)")
         assert (
             coupling_main(
-                ["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]
+                [
+                    "coupling",
+                    "rebaseline",
+                    "src/pkg",
+                    "--reason",
+                    "seed",
+                    "--allow-ci-write",
+                ]
             )
             == 0
         )
@@ -254,7 +282,7 @@ class TestPushTripwireAdoption:
         monkeypatch.chdir(git_sandbox.root)
         pre = self._adoption_repo(git_sandbox)
         code = coupling_main(
-            ["src/pkg", "--check", "--base-ref", pre, "--require-base"]
+            ["coupling", "check", "src/pkg", "--base-ref", pre, "--require-base"]
         )
         assert code == 1
         assert "rebase onto current main" in capsys.readouterr().out
@@ -268,7 +296,15 @@ class TestPushTripwireAdoption:
         monkeypatch.chdir(git_sandbox.root)
         pre = self._adoption_repo(git_sandbox)
         code = coupling_main(
-            ["src/pkg", "--check", "--base-ref", pre, "--require-base", "--tripwire"]
+            [
+                "coupling",
+                "check",
+                "src/pkg",
+                "--base-ref",
+                pre,
+                "--require-base",
+                "--tripwire",
+            ]
         )
         assert code == 0
         assert "bootstrap pass" in capsys.readouterr().out

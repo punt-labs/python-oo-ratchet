@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.__main__ import main
 from oo_ratchet.core.domain.layer_table import LayerTable
-from oo_ratchet.layers.cli import main
 from oo_ratchet.layers.suggest_text import SafeText
 from tests.layers.test_layers_suggest import (
     MARK_ADAPTERS,
@@ -42,7 +42,7 @@ class TestInertOutput:
     def test_newline_in_a_module_name(self, repo: LayersRepo) -> None:
         start(repo)
         repo.write(f"src/app/{HOSTILE}.py", "import json\n")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert_inert(out)
         assert "[tool.other]" in out
         assert "\\n[tool.other]" in out
@@ -51,7 +51,7 @@ class TestInertOutput:
         start(repo)
         for name in ("a\r[evil]", "b" + LS + "[evil]", "c\x85[evil]", "d\x7f[evil]"):
             repo.write(f"src/app/{name}.py", MARK_ADAPTERS)
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert_inert(out)
         assert "\r" not in out
         assert LS not in out
@@ -64,7 +64,7 @@ class TestInertOutput:
         )
         repo.write("pyproject.toml", text)
         repo.write("src/app/runner.py", "")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert_inert(out)
         assert "app.runner" in out
 
@@ -82,7 +82,7 @@ def capture(pkg: Path) -> str:
     """Run ``--suggest`` and return stdout."""
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer):
-        assert main([str(pkg), "--suggest"]) == 0
+        assert main(["layers", "suggest", str(pkg)]) == 0
     return buffer.getvalue()
 
 
@@ -98,7 +98,7 @@ class TestScriptTargets:
             "pyproject.toml",
             f'[project]\nname = "app"\n[project.scripts]\nrun = "{target}"\n',
         )
-        code, out = repo.run("--suggest")
+        code, out = repo.run("suggest")
         assert code == 1
         assert out.startswith("FAIL:")
         assert "run" in out
@@ -123,7 +123,7 @@ class TestScriptTargets:
             f'[project]\nname = "app"\n[project.scripts]\nrun = "{target}"\n',
         )
         repo.write("src/app/runner.py", "")
-        assert "app.runner" in rings(repo.run("--suggest")[1])["entry"]
+        assert "app.runner" in rings(repo.run("suggest")[1])["entry"]
 
 
 class TestPrefixEscape:
@@ -138,7 +138,7 @@ class TestPrefixEscape:
         repo.write("src/app/p[1]/b.py", MARK_ADAPTERS)
         repo.write("src/app/p1/__init__.py", MARK_DOMAIN)
         repo.write("src/app/p1/mod.py", MARK_DOMAIN)
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         adapters = rings(out)["adapters"]
         assert "app.p[[]1].*" in adapters
         config = LayerTable.from_text(
@@ -178,7 +178,7 @@ class TestEntryPointSyntax:
     )
     def test_valid(self, repo: LayersRepo, target: str) -> None:
         self.write(repo, target)
-        code, out = repo.run("--suggest")
+        code, out = repo.run("suggest")
         assert code == 0, out
         assert "app.runner" in rings(out)["entry"]
 
@@ -202,7 +202,7 @@ class TestEntryPointSyntax:
     )
     def test_malformed(self, repo: LayersRepo, target: str) -> None:
         self.write(repo, target)
-        code, out = repo.run("--suggest")
+        code, out = repo.run("suggest")
         assert code == 1
         assert out.startswith("FAIL:")
         assert "run" in out
@@ -217,12 +217,12 @@ class TestNonBmpNames:
         for other in ("kernel", "service", "cli"):
             repo.edit(other, MARK_DOMAIN)
         repo.write(f"src/app/{name}.py", MARK_ADAPTERS)
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert_inert(out)
         layers = tomllib.loads(out)["tool"]["oo-ratchet"]["layers"]
         assert f"app.{name}" in layers["adapters"]
         repo.write("pyproject.toml", PROJECT + "\n" + out)
-        code, text = repo.run("--json")
+        code, text = repo.run("show", "--json")
         assert code == 0
         data = json.loads(text)
         assert data["unassigned"] == []
@@ -239,7 +239,7 @@ class TestRootException:
 
     def test_header_names_the_exception(self, repo: LayersRepo) -> None:
         start(repo)
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "The package root goes in entry" in out
         assert "non-entry module imports it" in out
         assert "relative import above the package" in out
@@ -249,6 +249,6 @@ class TestRootException:
     ) -> None:
         start(repo)
         repo.write("src/app/__init__.py", "from .. import x\n")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "app" not in rings(out)["entry"]
         assert "#   app: unclassified (unresolvable relative import" in out

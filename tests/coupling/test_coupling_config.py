@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.coupling.cli import main
+from oo_ratchet.__main__ import main
 from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
 from oo_ratchet.coupling.imports import ImportResolver
 from oo_ratchet.coupling.metrics import ModuleCouplingMetrics
@@ -411,8 +411,10 @@ class TestCouplingBless:
         monkeypatch.chdir(fx.root)
         code = main(
             [
+                "coupling",
+                "rebaseline",
                 "pkg",
-                "--rebaseline-files",
+                "--file",
                 "pkg/hub.py",
                 "--reason",
                 "hub",
@@ -422,15 +424,18 @@ class TestCouplingBless:
         assert code == 0, capsys.readouterr().out
 
     def test_cli_requires_reason(
-        self, fx: GitFixture, monkeypatch: pytest.MonkeyPatch
+        self,
+        fx: GitFixture,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
         monkeypatch.chdir(fx.root)
-        with pytest.raises(SystemExit) as stop:
-            main(["pkg", "--rebaseline-files", "pkg/hub.py"])
-        assert stop.value.code == 2
-        with pytest.raises(SystemExit) as empty:
-            main(["pkg", "--rebaseline-files", ",", "--reason", "x"])
-        assert empty.value.code == 2
+        assert main(["coupling", "rebaseline", "pkg", "--file", "pkg/hub.py"]) == 2
+        assert "Missing option '--reason'" in capsys.readouterr().err
+        assert (
+            main(["coupling", "rebaseline", "pkg", "--file", "", "--reason", "x"]) == 2
+        )
+        assert "a blank path names no file" in capsys.readouterr().err
 
     def test_cli_bad_config_fails_cleanly(
         self, fx: GitFixture, monkeypatch: pytest.MonkeyPatch
@@ -440,4 +445,4 @@ class TestCouplingBless:
             "pyproject.toml", '[tool.oo-ratchet.coupling]\nstateless-values = "x"\n'
         )
         monkeypatch.chdir(fx.root)
-        assert main(["pkg", "--json"]) == 1
+        assert main(["coupling", "show", "pkg", "--json"]) == 1

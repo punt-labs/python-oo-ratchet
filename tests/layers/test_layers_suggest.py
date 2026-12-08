@@ -40,7 +40,7 @@ class TestRules:
     def test_argparse_is_entry(self, repo: LayersRepo) -> None:
         start(repo)
         repo.edit("cli", "import argparse\n")
-        code, out = repo.run("--suggest")
+        code, out = repo.run("suggest")
         assert code == 0
         assert rings(out)["entry"] == ["app", "app.cli"]
         assert "app.cli: entry (imports argparse)" in out
@@ -48,12 +48,12 @@ class TestRules:
     def test_typer_is_entry(self, repo: LayersRepo) -> None:
         start(repo)
         repo.edit("cli", "from typer import Typer\n")
-        assert rings(repo.run("--suggest")[1])["entry"] == ["app", "app.cli"]
+        assert rings(repo.run("suggest")[1])["entry"] == ["app", "app.cli"]
 
     def test_console_script_target_is_entry(self, repo: LayersRepo) -> None:
         start(repo)
         repo.edit("runner", "")
-        code, out = repo.run("--suggest")
+        code, out = repo.run("suggest")
         assert code == 0
         assert rings(out)["entry"] == ["app", "app.runner"]
         assert "console script app-run" in out
@@ -63,7 +63,7 @@ class TestRules:
     ) -> None:
         start(repo)
         repo.edit("cli", "import argparse\nimport json\n")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert rings(out)["entry"] == ["app", "app.cli"]
         assert "app.cli: entry (imports argparse)" in out
 
@@ -77,7 +77,7 @@ class TestRules:
         repo.write("src/app/mixed/__init__.py", "")
         repo.write("src/app/mixed/a.py", MARK_DOMAIN)
         repo.write("src/app/mixed/b.py", MARK_ADAPTERS)
-        table = rings(repo.run("--suggest")[1])
+        table = rings(repo.run("suggest")[1])
         assert "app.pure.*" in table["domain"]
         assert "app.pure" in table["domain"]
         assert "app.mixed.a" in table["domain"]
@@ -92,7 +92,7 @@ class TestSafety:
         start(repo)
         before = repo._sandbox.run_git("status", "--porcelain", "--ignored")
         pyproject = (repo.root / "pyproject.toml").read_text()
-        code, _ = repo.run("--suggest")
+        code, _ = repo.run("suggest")
         assert code == 0
         assert repo._sandbox.run_git("status", "--porcelain", "--ignored") == before
         assert (repo.root / "pyproject.toml").read_text() == pyproject
@@ -102,26 +102,21 @@ class TestSafety:
         start(repo)
         repo.edit("service", "import json\n")
         repo.edit("kernel", "import app.service\n")
-        assert repo.run("--suggest") == repo.run("--suggest")
+        assert repo.run("suggest") == repo.run("suggest")
 
     def test_needs_no_existing_layers_table(self, repo: LayersRepo) -> None:
         start(repo)
-        code, out = repo.run("--suggest")
+        code, out = repo.run("suggest")
         assert (code, out.startswith("# ")) == (0, True)
 
     def test_says_it_is_not_applied(self, repo: LayersRepo) -> None:
         start(repo)
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "never applied" in out
 
-    def test_refuses_to_combine_with_check(self, repo: LayersRepo) -> None:
+    def test_takes_no_check_flag(self, repo: LayersRepo) -> None:
         start(repo)
-        try:
-            repo.run("--suggest", "--check")
-        except SystemExit as exc:
-            assert exc.code == 2
-        else:
-            raise AssertionError("--suggest --check was accepted")
+        assert repo.run("suggest", "--check") == (2, "")
 
 
 class TestRoundTrip:
@@ -132,10 +127,10 @@ class TestRoundTrip:
         repo.edit("cli", "import argparse\n")
         repo.edit("service", MARK_ADAPTERS)
         repo.edit("kernel", MARK_DOMAIN)
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         repo.write("pyproject.toml", PROJECT + "\n" + out)
-        code, report = repo.run()
+        code, report = repo.run("show")
         assert code == 0, report
         assert "Unassigned modules: 0" in report
-        code, _ = repo.run("--json")
+        code, _ = repo.run("show", "--json")
         assert code == 0

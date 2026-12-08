@@ -38,8 +38,8 @@ def commands_in(text: str) -> list[list[str]]:
 
 
 def files_of(argv: list[str]) -> list[Path]:
-    """Return the files a printed ``<gate> SRC... [--namespace NS]`` command scans."""
-    roots = [a for a in argv[1:] if not a.startswith("--") and a != "app"]
+    """Return the files a printed ``<gate> <verb> SRC... [--namespace NS]`` scans."""
+    roots = [a for a in argv[2:] if not a.startswith("--") and a != "app"]
     namespace = "app" if "--namespace" in argv else None
     return Sources.files(Sources.select(roots, namespace))
 
@@ -63,7 +63,7 @@ class TestSelection:
         assert printed
         want = Sources.files(Sources.select([str(first), str(second)], "app"))
         for argv in printed:
-            assert argv[0] == "design"
+            assert argv[:2] == ["design", "list"]
             assert files_of(argv) == want
             assert dispatch(argv) in (0, 1)
             capsys.readouterr()
@@ -100,7 +100,7 @@ class TestWrapping:
         ],
     )
     def test_a_command_is_never_broken_across_lines(self, path: Path) -> None:
-        command = f"oo-ratchet oo {shlex.quote(str(path))}"
+        command = f"oo-ratchet oo show {shlex.quote(str(path))}"
         assert f"`{command}`" in fix_text([path])
 
     def test_namespace_selection_is_in_the_arguments(self) -> None:

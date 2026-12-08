@@ -9,7 +9,7 @@ from .suggest_text import SafeText
 from .suggest_values import Verdict
 
 HEADER = (
-    "# oo-ratchet layers --suggest {package}: a starting point, never applied.",
+    "# oo-ratchet layers suggest {package}: a starting point, never applied.",
     "# Nothing was written. A wrong ring lets forbidden imports pass: review each",
     "# reason below, then copy the table into pyproject.toml yourself.",
     "# A ring comes from intent, never from a guess: a declaration (a module-level",

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.__main__ import main as oo_main
 from oo_ratchet.core.adapters.atomicfile import AtomicFile
 from oo_ratchet.core.adapters.jsonstore import AuditFile
 from oo_ratchet.core.adapters.oostore import OoBaselineStore
@@ -34,7 +35,6 @@ from oo_ratchet.core.application.tallyports import TallyPorts
 from oo_ratchet.core.application.waive import Rebaseline
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.tallies import Tally, TallyRecord
-from oo_ratchet.oo.cli import main as oo_main
 from tests.core.doubles import World
 from tests.core.test_capped_gate import policy
 from tests.core.test_tally import BASE, FakeHistory
@@ -226,12 +226,12 @@ def test_a_read_only_state_directory_is_a_clean_gate_failure(
     fx = GitFixture(tmp_path / "work")
     fx.write("pkg/__init__.py", "")
     fx.write("pkg/a.py", GOOD)
-    assert oo_main(["pkg", "--rebaseline"]) == 0
+    assert oo_main(["oo", "rebaseline", "pkg", "--reason", "seed"]) == 0
     state = fx.root / ".punt-labs/oo-ratchet"
     state.chmod(0o555)
     capsys.readouterr()
     try:
-        code = oo_main(["pkg", "--rebaseline", "--reason", "x"])
+        code = oo_main(["oo", "rebaseline", "pkg", "--reason", "x"])
     finally:
         state.chmod(0o755)
     out = capsys.readouterr().out

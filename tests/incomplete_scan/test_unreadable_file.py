@@ -22,11 +22,11 @@ LAYERS = (
 )
 GOOD = CLEAN + "\n\ndef one() -> int:\n    return 1\n"
 GATES = [
-    ("layers", "pkg", "--json"),
-    ("design", "pkg"),
-    ("design", "pkg", "--json"),
-    ("suppressions", "pkg", "--json"),
-    ("suppressions", "pkg", "--check", "--base-ref", "HEAD"),
+    ("layers", "show", "pkg", "--json"),
+    ("design", "list", "pkg"),
+    ("design", "list", "pkg", "--json"),
+    ("suppressions", "show", "pkg", "--json"),
+    ("suppressions", "check", "pkg", "--base-ref", "HEAD"),
 ]
 
 
@@ -86,7 +86,7 @@ def test_layers_unparseable_module_exits_2_naming_it(
 ) -> None:
     (package / "pkg" / "bad.py").write_text("def broken(:\n")
     monkeypatch.chdir(package)
-    code, out = run(capsys, "layers", "pkg", "--json")
+    code, out = run(capsys, "layers", "show", "pkg", "--json")
     assert code == 2, out
     assert "incomplete scan: pkg/bad.py could not be parsed" in out
 
@@ -98,7 +98,7 @@ def test_design_keeps_an_unparseable_module_advisory(
 ) -> None:
     (package / "pkg" / "bad.py").write_text("def broken(:\n")
     monkeypatch.chdir(package)
-    code, out = run(capsys, "design", "pkg")
+    code, out = run(capsys, "design", "list", "pkg")
     assert code == 0, out
     assert "skipped (unparseable): pkg/bad.py" in out
 
@@ -114,6 +114,6 @@ def test_suppressions_refuses_a_module_its_coding_cookie_rejects(
         "# coding: ascii\ny = 'é'\n", encoding="utf-8"
     )
     monkeypatch.chdir(package)
-    code, out = run(capsys, "suppressions", "pkg", "--json")
+    code, out = run(capsys, "suppressions", "show", "pkg", "--json")
     assert code == 2, out
     assert "cannot read pkg/liar.py: not valid under its declared encoding" in out

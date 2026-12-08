@@ -17,7 +17,6 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from oo_ratchet.core.domain.errors import IncompleteScanError
 from tests.programs import program
 
 if TYPE_CHECKING:
@@ -156,7 +155,7 @@ class Play:
 
     def seed(self, target: str = "pkg") -> Self:
         """Write the baseline for ``target`` without recording the run."""
-        self._invoke([target, "--rebaseline", "--allow-ci-write", "--reason", "seed"])
+        self._invoke(["rebaseline", target, "--allow-ci-write", "--reason", "seed"])
         return self
 
     def setup(self, *argv: str) -> Self:
@@ -173,37 +172,47 @@ class Play:
 
         The wording of a state error names the file format in use, which the
         core words once for every gate; the exit code, the single ``FAIL:`` line
-        and the untouched state files are what is compared.
+        (or, under ``--json``, the single ``{"error": ...}`` object) and the
+        untouched state files are what is compared.
         """
         return self._record(argv, detail=False)
 
+    @staticmethod
+    def _state_error(lines: list[str]) -> list[str]:
+        assert len(lines) == 1, lines
+        if lines[0].startswith("FAIL: "):
+            return ["FAIL: <state error>"]
+        assert set(json.loads(lines[0])) == {"error"}, lines
+        return ['{"error": "<state error>"}']
+
     def _record(self, argv: tuple[str, ...], *, detail: bool) -> Self:
-        code, lines = self._invoke(list(argv))
+        code, lines, errors = self._invoke(list(argv))
         if not detail:
-            assert len(lines) == 1 and lines[0].startswith("FAIL: "), lines
-            lines = ["FAIL: <state error>"]
+            lines = self._state_error(lines)
         self._steps.append(
             {
                 "argv": [a.replace(str(self._root), "<root>") for a in argv],
                 "code": code,
                 "out": lines,
+                "err": errors,
                 "state": self._state(),
             }
         )
         return self
 
-    def _invoke(self, argv: list[str]) -> tuple[int | str, list[str]]:
+    def _invoke(self, argv: list[str]) -> tuple[int, list[str], list[str]]:
+        """Run ``oo-ratchet coupling ARGV``: its code, stdout and error lines.
+
+        The error lines are the stderr lines that report a usage or input
+        error (``...: error: ...``); diagnostic logging is left out.
+        """
         self._capsys.readouterr()
-        try:
-            code: int | str = self._main(argv)
-        except SystemExit as exc:
-            code = f"exit {exc.code}"
-        except IncompleteScanError as exc:
-            # What the dispatcher prints and returns for every gate.
-            self._capsys.readouterr()
-            return 2, [f"incomplete scan: {exc}".replace(str(self._root), "<root>")]
-        out = self._capsys.readouterr().out.replace(str(self._root), "<root>")
-        return code, [self._volatile(line) for line in out.splitlines()]
+        code = self._main(["coupling", *argv])
+        captured = self._capsys.readouterr()
+        out = captured.out.replace(str(self._root), "<root>")
+        err = captured.err.replace(str(self._root), "<root>")
+        errors = [line for line in err.splitlines() if ": error: " in line]
+        return code, [self._volatile(line) for line in out.splitlines()], errors
 
     @staticmethod
     def _volatile(line: str) -> str:

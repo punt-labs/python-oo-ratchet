@@ -49,7 +49,9 @@ _BY_EXIT_CODE: dict[int | None, Outcome] = {
 _LEVELS: dict[Outcome, int] = {
     "pass": logging.INFO,
     "fail": logging.INFO,
-    "invalid": logging.WARNING,
+    # A refused run prints its own error line on stderr, and a report that
+    # exits 2 states its reason on stdout; the event is a log-file record.
+    "invalid": logging.INFO,
     "error": logging.ERROR,
 }
 
@@ -156,12 +158,11 @@ class Usage:
         recording an ``error`` outcome. Recording itself never raises.
         """
         outcome: Outcome = "error"
-        failure: Exception | None = None
         started = time.monotonic()
         try:
             code = call()
         except (SystemExit, Exception) as exc:
-            outcome, failure = self._classify(exc)
+            outcome = self._classify(exc)
             raise
         else:
             outcome = _outcome_of(code)
@@ -174,7 +175,6 @@ class Usage:
                 gate,
                 outcome,
                 duration_ms,
-                exc_info=failure,
             )
             self._telemetry.event(
                 _SIGNAL_PREFIX + gate,
@@ -184,8 +184,8 @@ class Usage:
             )
 
     @staticmethod
-    def _classify(exc: SystemExit | Exception) -> tuple[Outcome, Exception | None]:
-        """Return the outcome of an exit and the exception to log, if unexpected."""
+    def _classify(exc: SystemExit | Exception) -> Outcome:
+        """Return the outcome of an exit; any other exception is an ``error``."""
         if isinstance(exc, SystemExit):
-            return _outcome_of(exc.code), None
-        return "error", exc
+            return _outcome_of(exc.code)
+        return "error"

@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 class DesignRun:
-    """Scan once, render the report, and name the findings ``--enforce`` blocks.
+    """Scan once, render the report, and name the findings ``design check`` blocks.
 
     A plain scan blocks nothing. A shadow comparison blocks on each added key of
     a gate-capable rule, read from the documented JSON ``tier0`` and ``tier1``
@@ -56,7 +56,7 @@ class DesignRun:
     @staticmethod
     def _required(ref: str | None) -> str:
         if ref is None:
-            msg = "--enforce needs --base-ref"
+            msg = "design check needs --base-ref"
             raise ValueError(msg)
         return ref
 
@@ -85,7 +85,7 @@ class DesignRun:
             "Design findings enforced: %d added gate-capable", len(self._blocking)
         )
         sys.stderr.write(
-            f"oo-ratchet design: --enforce: {len(self._blocking)} added "
+            f"oo-ratchet design check: {len(self._blocking)} added "
             f"gate-capable finding(s): {', '.join(self._blocking)}\n"
         )
         return 1

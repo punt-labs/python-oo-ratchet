@@ -22,7 +22,7 @@ def own_findings() -> frozenset[tuple[str, str]]:
     """Return the (rule, symbol) pairs of the design scan over this package."""
     buffer = io.StringIO()
     with contextlib.redirect_stdout(buffer):
-        dispatch(["design", str(SOURCE), "--json"])
+        dispatch(["design", "list", str(SOURCE), "--json"])
     rows = json.loads(buffer.getvalue())["findings"]
     return frozenset((row["rule"], row["symbol"]) for row in rows)
 

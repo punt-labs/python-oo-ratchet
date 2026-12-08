@@ -22,10 +22,11 @@ quality got worse:
   `.punt-labs/oo-ratchet/layers-baseline.json`, `.punt-labs/oo-ratchet/layers-audit.jsonl`. The four-ring table
   (entry/adapters/application/domain) is `[tool.oo-ratchet.layers]` in
   `pyproject.toml`; `make check-layers` runs the gate.
-- `design`: advisory; findings exit 0, bad input exits 2. `--base-ref REF`
-  compares findings at the merge base of REF and HEAD with the working tree;
-  with `--enforce` an added finding of a gate-capable rule exits 1. `make check-design` runs it on this package.
-  No state files.
+- `design`: advisory; `design list` and `design diff` exit 0 on findings, bad
+  input exits 2. `design diff --base-ref REF` compares findings at the merge
+  base of REF and HEAD with the working tree; `design check --base-ref REF`
+  does the same and exits 1 on an added finding of a gate-capable rule.
+  `make check-design` runs `design check` on this package. No state files.
 - `goal`: reports how far the package is from the target in
   `[tool.oo-ratchet.goal.*]`. This repository declares a table for every check.
   `make check-goal` runs `goal show` and CI runs it. Only the enforced target
@@ -41,7 +42,7 @@ All state files live in `.punt-labs/oo-ratchet/` under the repository root, neve
 in the project root. A run moves a legacy root file (`.oo-baseline.json` and the
 like) into it by itself.
 
-`docs/REFERENCE.md` is the specification of every rule, metric and flag (the
+`docs/REFERENCE.md` is the specification of every rule, metric, verb and option (the
 `layers` gate is in `docs/LAYERS.md`, the `design` check in `docs/DESIGN.md`);
 read the section for the gate you are changing before changing it.
 `docs/CONFIGURING.md` is how a user sets a repo up, and `README.md` is the
@@ -70,7 +71,7 @@ make lint             # ruff check + ruff format --check (src tests evals)
 make type             # mypy --strict on src+tests, pyright on src+tests+evals,
                       # plus a separate mypy run per evals/design/*/{bad,good}
 make test             # full suite: pytest -m "" (includes real-git `slow` tests)
-uv run pytest tests/oo/test_oo_cli.py::TestOptionsParse -m ""  # one class
+uv run pytest tests/oo/test_oo_cli.py::TestVerbOptions -m ""  # one class
 uv run pytest -m slow                     # only the real-git tier
 uv run pytest tests/design/test_design_evals.py  # design eval harness
 ```
@@ -98,9 +99,9 @@ Consequences for any change under `src/oo_ratchet/`:
   and nothing regressed. New files must meet the targets below; a change that only
   adds files passes by meeting them, with no improvement needed elsewhere.
   After editing, run `make update-branch` ("Workflow commands" below) and
-  commit the rewritten baseline and audit files with the source change. `--check` requires the in-tree baseline to equal the current
+  commit the rewritten baseline and audit files with the source change. `oo check` requires the in-tree baseline to equal the current
   scores.
-- `check-design` runs `design --base-ref <base> --enforce` and exits 1 when
+- `check-design` runs `design check --base-ref <base>` and exits 1 when
   the change adds a finding of `layer-import`, `unlayered-module`,
   `thick-entry`, `size-cap` or `stateless-single-method` (the last fires only
   outside the adapters and entry rings). Existing findings do not fail. The
@@ -114,7 +115,7 @@ Consequences for any change under `src/oo_ratchet/`:
   through `make update-layers LAYERS_UPDATE="--allow-config-change --source
   <ref>"`: adopting a domain module's IO edges, and tightening the policy so that
   imports already in the base code become forbidden. In that pull request CI
-  runs `--check --allow-config-change` with the merge-base `--base-ref`, and the
+  runs `layers check --allow-config-change` with the merge-base `--base-ref`, and the
   one merge commit's `push: [main]` run needs the flag with `--base-ref HEAD~1
   --require-base --tripwire`; it comes off both afterward (`docs/LAYERS.md`,
   "Adopting Domain Purity Edges"). Widening the table, or moving a module outward
@@ -124,11 +125,11 @@ Consequences for any change under `src/oo_ratchet/`:
   fails the gate unless the same change removes another.
 - On a pull request, CI passes `--allow-no-improvement` to the OO gate only
   for `release/*` and `post-release/*` branches. On pushes to `main` it runs
-  `oo`, `coupling`, `suppressions` and `layers` with `--base-ref HEAD~1
+  `check` of `oo`, `coupling`, `suppressions` and `layers` with `--base-ref HEAD~1
   --require-base --tripwire`, the OO gate also with `--allow-no-improvement`,
-  and `design` and `goal` with `--base-ref HEAD~1`.
-- Loosening is only through audited operations (`--relax FILE --justify`,
-  `--rebaseline-files PATHS --reason`, `--rebaseline`). Writes refuse under
+  `design check` with `--base-ref HEAD~1` and `goal show` with `--base-ref HEAD~1`.
+- Loosening is only through audited verbs (`relax --file FILE --justify TEXT`,
+  `rebaseline --file FILE --reason TEXT`, `rebaseline --reason TEXT`). Writes refuse under
   `GITHUB_ACTIONS=true` without `--allow-ci-write`.
 
 OO targets new code must meet, all eight (`src/oo_ratchet/oo/thresholds.py`,
@@ -166,17 +167,25 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
 
 ## Architecture
 
-- `__main__.py`: `Dispatcher` takes the first argv word, looks it up in
-  `commands.py`'s `COMMANDS` (the `GATES` of `gates.py`, which are `oo`,
-  `coupling`, `suppressions`, `design`, `layers` and `goal`, plus `doctor`),
-  configures the diagnostic log (`logging_config.py`, via `punt-observe`), wraps
-  the run in a usage event (`usage.py`) and calls that `main(argv)`. It answers
-  help (no argument, `-h`, `--help`; exit 0) and `version [--json]` itself,
-  with no log and no usage event. Adding a gate means adding it to `GATES` and
-  to `Dispatcher.USAGE`.
-- `gate_command.py` and `gate_options.py` are the one command every gate but
-  `design` runs: parse, refuse paths outside the repository
-  (`core/adapters/containment.py`), pick the mode, run, print.
+- `__main__.py` holds the Typer command tree `app`, `oo-ratchet <noun> <verb>`:
+  one noun per gate (each gate's `cli.py` defines its `app`), plus `doctor` and
+  `version`. `main(argv)` runs it. Bare `oo-ratchet` prints help and exits 0;
+  `-h` answers at every path. A usage error prints `oo-ratchet: error: <message>`
+  on stderr and exits 2 (under `--json`, stdout holds `{"error": ...}`); Ctrl-C
+  exits 130. `cli_verbs.py` holds `Noun` (a noun without a verb is a usage
+  error naming its verbs), `Verb` and `GateVerbs`; `cli_options.py` the options
+  verbs share; `cli_run.py` the global flags `--json`, `-v`, `-q` (`Settings`,
+  given before the noun or after the verb), the output (`Output`: one JSON
+  value under `--json`) and `Invocation`, which opens the diagnostic log
+  (`logging_config.py`, via `punt-observe`) and records the usage event
+  (`usage.py`). `commands.py`'s `COMMANDS` (the `GATES` of `gates.py`, which
+  are `oo`, `coupling`, `suppressions`, `design`, `layers` and `goal`, plus
+  `doctor`) are the commands that record a usage event. Adding a gate means
+  adding it to `GATES` and adding its noun to `__main__.py`.
+- `gate_command.py` and `gate_options.py` are the one run every gate verb but
+  `design`'s makes: build the options from the verb's values, refuse paths
+  outside the repository (`core/adapters/containment.py`), pick the mode, run,
+  print.
 - `core/` holds what the gates share, in three rings. `core/domain` is pure
   rules: metrics and verdicts, gaps, causes and ranking, goal specifications,
   and the layer table, layer edges, module index and project-class types.
@@ -189,13 +198,13 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   (`thresholds.py` holds the targets), `coupling/`, `suppression/`. A ceiling
   metric (`module_size`, `avg_params`, `avg_complexity`,
   `efferent_coupling`) ranks every value under its target the same.
-  `backfill.py` (top level) adds missing baseline rows on scoped `--update`.
+  `backfill.py` (top level) adds missing baseline rows on a scoped `update`.
 - `design/` is the advisory scanner: rule modules (`*_rules.py`,
   `middle_man.py`, `tag_switch.py`, `layers.py`) emit findings over the
   syntactic class index in `core/domain`; the `shadow_*` modules implement
-  `--base-ref` by scanning the merge base in a detached temporary worktree and
+  `design diff` and `design check` by scanning the merge base in a detached temporary worktree and
   comparing finding multisets keyed by `(rule, module, symbol)`.
-- `layers/` scans import edges and implements `--suggest`; its baselined gate is
+- `layers/` scans import edges and implements `layers suggest`; its baselined gate is
   `core/adapters/edgegate.py` over `core/application/edgeops.py`.
 - `goal/` holds the `goal` verbs and `improve.md`, the guide `goal guide`
   prints; `doctor/` checks the installation.

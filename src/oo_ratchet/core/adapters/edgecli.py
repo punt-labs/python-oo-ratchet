@@ -33,10 +33,10 @@ class EdgeCli:
         ),
         "tree-no-baseline": (
             "the base has a layers baseline but the tree has none; "
-            "restore it or run --update"
+            "restore it or run `layers update`"
         ),
         "update-base-unresolvable": (
-            "--update --allow-config-change records the modules whose layer "
+            "`layers update --allow-config-change` records the modules whose layer "
             "changed since the merge base of origin/main and HEAD, and that "
             "merge base is unresolvable; fetch origin/main"
         ),
@@ -47,7 +47,7 @@ class EdgeCli:
     }
     TITLES: ClassVar[dict[str, str]] = {
         "new-violations": "layer violations not in the baseline:",
-        "stale-entries": "baseline entries that no longer violate (--update):",
+        "stale-entries": "baseline entries that no longer violate (layers update):",
         "baseline-grown": "baseline holds edges the base {0} did not:",
         "under-base": (
             "edges that violate under the base config, not in the base baseline:"
@@ -65,7 +65,7 @@ class EdgeCli:
     PURITY: ClassVar[str] = (
         "  domain purity: move the IO behind a port in the application layer, "
         "implemented in an adapter; or accept the edge once with "
-        "`oo-ratchet layers --update --allow-config-change --source <ref>`"
+        "`oo-ratchet layers update --allow-config-change --source <ref>`"
     )
 
     @staticmethod

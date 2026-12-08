@@ -1,126 +1,168 @@
-"""``oo-ratchet <gate> <src> [flags]`` — dispatch to one of the ratchets."""
+"""``oo-ratchet <noun> <verb>``: the command tree and its entry point."""
 
 from __future__ import annotations
 
 import json
-import logging
 import sys
-from collections.abc import Callable
-from pathlib import Path
-from typing import ClassVar, Self
+from itertools import takewhile
+from typing import Annotated
+
+import typer
+from typer import rich_utils
 
 from oo_ratchet import __version__
-from oo_ratchet.commands import COMMANDS as REGISTRY
-from oo_ratchet.core.domain.errors import IncompleteScanError
-from oo_ratchet.logging_config import DiagnosticLog, LoggingSetupError
-from oo_ratchet.telemetry_settings import TelemetrySettings
-from oo_ratchet.usage import Usage
+from oo_ratchet.cli_options import Opt
+from oo_ratchet.cli_run import Invocation, Output, Settings
+from oo_ratchet.cli_verbs import HELP_OPTIONS, Noun
+from oo_ratchet.coupling.cli import app as coupling_app
+from oo_ratchet.design.cli import app as design_app
+from oo_ratchet.doctor.cli import VERB as DOCTOR
+from oo_ratchet.goal.cli import app as goal_app
+from oo_ratchet.layers.cli import app as layers_app
+from oo_ratchet.oo.cli import app as oo_app
+from oo_ratchet.suppression.cli import app as suppressions_app
 
-logger = logging.getLogger(__name__)
+__all__ = ["app", "main"]
 
-_VERSION_USAGE = "usage: oo-ratchet version [--json]"
-_VERSION_HELP = (
-    f"{_VERSION_USAGE}\n"
-    "\n"
-    "Print the installed version as one line, oo-ratchet <version>, and exit 0.\n"
-    "\n"
-    "options:\n"
-    "  -h, --help  show this help and exit\n"
-    '  --json      print one object instead: {"name": "oo-ratchet", '
-    '"version": "<version>"}'
+EPILOG = (
+    "Every command takes --json, -v and -q before the noun or after the verb. "
+    "Under --json stdout holds one JSON value: a verdict is its report, a show "
+    "or list view is its own document, and a run that reached no verdict is "
+    '{"error": ...}. Help is always text. '
+    "Exit 0 passes, 1 fails a check, 2 is a usage or input error."
 )
-# What ``oo-ratchet version`` prints to stdout, with exit 0, for each argument list.
-_VERSION_REPLIES: dict[tuple[str, ...], str] = {
-    (): f"oo-ratchet {__version__}",
-    ("--json",): json.dumps({"name": "oo-ratchet", "version": __version__}),
-    ("-h",): _VERSION_HELP,
-    ("--help",): _VERSION_HELP,
-}
+
+INSTALLATION = "Installation"
+"""The help panel of the commands about the tool itself, listed after the gates."""
+
+JsonFlag = Annotated[
+    bool, typer.Option("--json", help="print one JSON value on stdout")
+]
+VerboseFlag = Annotated[
+    bool, typer.Option("--verbose", "-v", help="echo diagnostic logging to stderr")
+]
+QuietFlag = Annotated[
+    bool, typer.Option("--quiet", "-q", help="echo only errors to stderr")
+]
+
+app = typer.Typer(
+    name="oo-ratchet",
+    help="Quality gates that ratchet a Python package: no metric may get worse.",
+    epilog=EPILOG,
+    context_settings=HELP_OPTIONS,
+    invoke_without_command=True,
+)
 
 
-class Dispatcher:
-    """Route one command line to the gate its first argument names."""
+@app.callback()
+def root(
+    ctx: typer.Context,
+    *,
+    as_json: JsonFlag = False,
+    verbose: VerboseFlag = False,
+    quiet: QuietFlag = False,
+) -> None:
+    """Keep the global flags for the command; with no command, print the help."""
+    ctx.obj = Settings().merged({"json": as_json, "verbose": verbose, "quiet": quiet})
+    if ctx.invoked_subcommand is None:
+        typer.echo(ctx.get_help())
+        raise typer.Exit(0)
 
-    GATES: ClassVar[dict[str, Callable[..., int]]] = REGISTRY
-    USAGE: ClassVar[str] = (
-        "usage: oo-ratchet {oo,coupling,suppressions,design,layers,goal}"
-        " <src> [flags]\n"
-        "       oo-ratchet doctor [--json]\n"
-        "       oo-ratchet version [--json]\n"
-        "       oo-ratchet <gate> --help for that gate's flags"
+
+for _noun in (oo_app, coupling_app, suppressions_app, layers_app, design_app, goal_app):
+    app.add_typer(_noun)
+
+app.command("doctor", help=DOCTOR.help, rich_help_panel=INSTALLATION)(
+    Noun("doctor", DOCTOR.help, ()).handler(DOCTOR)
+)
+
+
+@app.command("version", rich_help_panel=INSTALLATION)
+def version(
+    ctx: typer.Context,
+    *,
+    as_json: JsonFlag = False,
+    verbose: VerboseFlag = False,
+    quiet: QuietFlag = False,
+) -> None:
+    """Print the installed version as one line: oo-ratchet <version>.
+
+    With --json: {"name": "oo-ratchet", "version": "<version>"}.
+    """
+    flags = {"json": as_json, "verbose": verbose, "quiet": quiet}
+    if Settings.of(ctx).merged(flags).json:
+        typer.echo(json.dumps({"name": "oo-ratchet", "version": __version__}))
+    else:
+        typer.echo(f"oo-ratchet {__version__}")
+
+
+def _options(args: list[str]) -> list[str]:
+    """Return the words before a ``--``: after it every word is a path."""
+    return list(takewhile(lambda arg: arg != "--", args))
+
+
+def _placement(exc: typer.TyperException) -> str:
+    """Return where a global flag goes, when ``exc`` refused one; else nothing."""
+    flag = getattr(exc, "option_name", None)
+    if flag not in Opt.GLOBAL_FLAGS:
+        return ""
+    return f"{flag} goes before the noun or after the verb.\n"
+
+
+def _usage_error(exc: typer.TyperException, args: list[str]) -> int:
+    """Report a usage error on stderr, and as JSON when asked; return its code."""
+    sys.stderr.write(
+        f"oo-ratchet: error: {exc.format_message()}\n{_placement(exc)}"
+        "Run oo-ratchet -h, or the command with -h, for its usage.\n"
     )
-    VERSION_USAGE: ClassVar[str] = _VERSION_USAGE
+    if "--json" in _options(args):
+        Output.error(exc.format_message())
+    return exc.exit_code
 
-    _args: list[str]
 
-    def __new__(cls, argv: list[str] | None) -> Self:
-        """Take the command line ``argv``; ``None`` reads ``sys.argv[1:]``."""
-        self = super().__new__(cls)
-        self._args = sys.argv[1:] if argv is None else argv
-        return self
+def _exit_code(result: object, args: list[str], *, ran: bool) -> int:
+    """Return a command's exit code; a command that returned nothing passed.
 
-    def run(self) -> int:
-        """Run the named gate, or answer help and ``version`` itself.
+    Help is answered before any verb runs, so its usage event is recorded
+    here. A ``-h`` that a verb took as an option's value is not help: the verb
+    ``ran`` and recorded its own event.
+    """
+    code = result if isinstance(result, int) else 0
+    return Invocation.answered(args, code) if _asked_help(args, ran=ran) else code
 
-        A bare ``oo-ratchet`` prints the help and succeeds, as ``--help`` does.
-        """
-        if self._args[:1] in ([], ["-h"], ["--help"]):
-            sys.stdout.write(self.USAGE + "\n")
-            return 0
-        if self._args[0] == "version":
-            return self._version()
-        return self._dispatch()
 
-    def _version(self) -> int:
-        """Print ``oo-ratchet <version>``, or one JSON object under ``--json``.
-
-        ``-h``/``--help`` prints the usage and succeeds. Any other argument is
-        a usage error; under ``--json`` it is also one ``{"error": ...}`` object.
-        """
-        rest = tuple(self._args[1:])
-        reply = _VERSION_REPLIES.get(rest)
-        if reply is not None:
-            sys.stdout.write(f"{reply}\n")
-            return 0
-        if "--json" in rest:
-            sys.stdout.write(json.dumps({"error": self.VERSION_USAGE}) + "\n")
-        sys.stderr.write(f"{self.VERSION_USAGE}\n")
-        return 2
-
-    def _dispatch(self) -> int:
-        name = self._args[0]
-        gate = self.GATES.get(name)
-        if gate is None:
-            sys.stderr.write(f"oo-ratchet: unknown command {name!r}\n{self.USAGE}\n")
-            return 2
-        try:
-            DiagnosticLog().configure()
-        except LoggingSetupError as exc:
-            sys.stderr.write(f"oo-ratchet: cannot open the diagnostic log: {exc}\n")
-            return 2
-        logger.info("Running %s gate (oo-ratchet %s)", name, __version__)
-        usage = Usage(self.GATES)
-        usage.start(TelemetrySettings(Path.cwd()).config())
-        try:
-            return usage.run(name, lambda: self._call(name, gate, usage))
-        finally:
-            usage.stop()
-
-    def _call(self, name: str, gate: Callable[..., int], usage: Usage) -> int:
-        """Run ``gate``; the goal gate also gets the telemetry sink for proposals."""
-        extra = (usage.proposal_sink(),) if name == "goal" else ()
-        try:
-            return gate(self._args[1:], *extra)
-        except IncompleteScanError as exc:
-            # The gate did not see all of its input: never a pass, never a
-            # plain FAIL that reads as a measured regression.
-            sys.stderr.write(f"oo-ratchet {name}: error: incomplete scan: {exc}\n")
-            return 2
+def _asked_help(args: list[str], *, ran: bool) -> bool:
+    """Return whether ``args`` asked for help: a help flag, and no verb ran."""
+    return not ran and not Opt.HELP_FLAGS.isdisjoint(_options(args))
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the gate named by the first argument with the remaining arguments."""
-    return Dispatcher(argv).run()
+    """Run the command ``argv`` names (``sys.argv[1:]`` when None); return its code.
+
+    A usage error exits 2 with its message on stderr; under ``--json`` stdout
+    also holds one ``{"error": ...}`` object. Ctrl-C exits 130, the shell's code
+    for an interrupt; an aborted prompt exits 1. Help and a usage error record
+    the usage event of the command they name, as a run does.
+    """
+    return _run(sys.argv[1:] if argv is None else argv)
+
+
+def _run(args: list[str]) -> int:
+    """Run the command line ``args`` and return its exit code.
+
+    Typer forces a terminal, and so ANSI colour, whenever ``GITHUB_ACTIONS``
+    is set, even when stdout is a pipe. Help is always text, so Rich decides
+    from the stream itself; it still honours ``FORCE_COLOR``.
+    """
+    rich_utils.FORCE_TERMINAL = None
+    started = Invocation.started()
+    try:
+        result = app(args, prog_name="oo-ratchet", standalone_mode=False)
+    except typer.TyperException as exc:
+        return Invocation.answered(args, _usage_error(exc, args))
+    except typer.Abort:
+        return 1
+    return _exit_code(result, args, ran=Invocation.started() > started)
 
 
 if __name__ == "__main__":

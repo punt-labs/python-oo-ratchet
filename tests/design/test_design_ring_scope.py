@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.__main__ import main
 from oo_ratchet.core.domain.findings import Rules
-from oo_ratchet.design.cli import main
 from tests.design_runs import design_json
 
 RINGS = """[tool.oo-ratchet.layers]
@@ -112,7 +112,7 @@ def test_concrete_import_without_rings_is_still_reported(tmp_path: Path) -> None
 
 def test_unknown_ring_key_is_still_an_error(tmp_path: Path) -> None:
     root = tree(tmp_path, {}, RINGS + 'plugins = ["pkg.plugins"]\n')
-    assert main([str(root)]) == 2
+    assert main(["design", "list", str(root)]) == 2
 
 
 FROM_DOMAIN = "from ..domain.store import Store\n\n\ndef make():\n    return Store()\n"

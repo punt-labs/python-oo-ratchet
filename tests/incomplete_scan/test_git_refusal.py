@@ -16,9 +16,9 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.slow
 
 GATES = [
-    ("coupling", "pkg", "--threshold"),
-    ("oo", "pkg", "--check"),
-    ("suppressions", "pkg", "--check"),
+    ("coupling", "show", "pkg", "--per-file"),
+    ("oo", "check", "pkg"),
+    ("suppressions", "check", "pkg"),
 ]
 
 
@@ -53,7 +53,7 @@ def test_unsupported_repository_format_exits_2(
     root = commit(git_sandbox, {"pkg/__init__.py": CLEAN})
     git_sandbox.run_git("config", "core.repositoryformatversion", "99")
     monkeypatch.chdir(root)
-    code, out = run(capsys, "oo", "pkg", "--threshold")
+    code, out = run(capsys, "oo", "show", "pkg", "--per-file")
     assert code == 2, out
     assert "incomplete scan: git refused the repository" in out
 
@@ -67,6 +67,6 @@ def test_outside_any_repository_still_scans(
     (tmp_path / "pkg" / "__init__.py").write_text(CLEAN)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
-    code, out = run(capsys, "coupling", "pkg", "--threshold")
+    code, out = run(capsys, "coupling", "show", "pkg", "--per-file")
     assert code == 0, out
     assert "incomplete scan" not in out

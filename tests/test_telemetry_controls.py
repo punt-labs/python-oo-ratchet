@@ -27,7 +27,7 @@ from punt_observe.telemetry import (
     open_telemetry,
 )
 
-from oo_ratchet.__main__ import Dispatcher
+from oo_ratchet.commands import COMMANDS
 from oo_ratchet.telemetry_settings import TelemetrySettings
 from oo_ratchet.usage import Usage
 from tests.conftest import GitSandbox
@@ -60,7 +60,7 @@ def _run(
 ) -> subprocess.CompletedProcess[str]:
     repo.write("pyproject.toml", config)
     return subprocess.run(
-        [sys.executable, "-m", "oo_ratchet", "suppressions", "pkg"],
+        [sys.executable, "-m", "oo_ratchet", "suppressions", "show", "pkg"],
         cwd=repo.root,
         capture_output=True,
         text=True,
@@ -149,7 +149,7 @@ def _run_keeping_config(
     home: Path, repo: GitSandbox, **env: str
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "oo_ratchet", "suppressions", "pkg"],
+        [sys.executable, "-m", "oo_ratchet", "suppressions", "show", "pkg"],
         cwd=repo.root,
         capture_output=True,
         text=True,
@@ -252,8 +252,8 @@ def test_a_project_retention_setting_never_prunes_the_shared_store(
 
 
 def test_every_gate_declares_only_a_closed_outcome_and_a_duration() -> None:
-    gates = [s for s in Usage(Dispatcher.GATES).schemas if ".cli." in s.name]
-    assert len(gates) == len(Dispatcher.GATES)
+    gates = [s for s in Usage(COMMANDS).schemas if ".cli." in s.name]
+    assert len(gates) == len(COMMANDS)
     for schema in gates:
         assert set(schema.attributes) == {"outcome", "duration_ms"}, schema.name
         assert isinstance(schema.attributes["outcome"], EnumAttr)
@@ -382,9 +382,7 @@ def test_loose_existing_log_files_and_directories_are_tightened(
 
 
 def test_the_proposal_event_declares_only_typed_attributes() -> None:
-    (schema,) = [
-        s for s in Usage(Dispatcher.GATES).schemas if s.name.endswith("goal.proposal")
-    ]
+    (schema,) = [s for s in Usage(COMMANDS).schemas if s.name.endswith("goal.proposal")]
     assert set(schema.attributes) == {"outcome", "provider", "duration_ms", "steps"}
     assert isinstance(schema.attributes["outcome"], EnumAttr)
     assert set(schema.attributes["outcome"].values) == {

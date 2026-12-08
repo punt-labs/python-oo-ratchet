@@ -64,14 +64,14 @@ class TestNoGuessing:
     def test_pure_module_without_intent_is_unclassified(self, repo: LayersRepo) -> None:
         start(repo)
         repo.edit("kernel", "X = 1\n")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.kernel") is None
         assert any("app.kernel" in line for line in unclassified(out))
 
     def test_io_module_without_intent_is_unclassified(self, repo: LayersRepo) -> None:
         start(repo)
         repo.edit("service", "import json\n")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.service") is None
         assert any("app.service" in line for line in unclassified(out))
 
@@ -79,7 +79,7 @@ class TestNoGuessing:
         start(repo)
         repo.edit("kernel", "from typing import Protocol\n\n\nclass S(Protocol): ...\n")
         repo.edit("service", "import json\nimport app.kernel\n")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert rings(out)["application"] == []
         assert any("app.kernel" in line for line in unclassified(out))
 
@@ -89,30 +89,30 @@ class TestIntent:
 
     def test_marker_declares_the_ring(self, repo: LayersRepo) -> None:
         package(repo, {"util.py": '__ring__ = "domain"\n'})
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.util") == "domain"
         assert any("app.util: domain (__ring__ marker" in x for x in ringed(out))
 
     def test_marker_on_an_adapter(self, repo: LayersRepo) -> None:
         package(repo, {"store.py": '__ring__: str = "adapters"\nimport json\n'})
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.store") == "adapters"
 
     def test_marker_is_never_imported(self, repo: LayersRepo) -> None:
         package(
             repo, {"util.py": 'raise SystemExit("imported")\n__ring__ = "domain"\n'}
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.util") == "domain"
 
     def test_invalid_marker_is_unclassified(self, repo: LayersRepo) -> None:
         package(repo, {"util.py": '__ring__ = "core"\n'})
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert any("app.util" in x and "__ring__" in x for x in unclassified(out))
 
     def test_non_literal_marker_is_unclassified(self, repo: LayersRepo) -> None:
         package(repo, {"util.py": 'R = "domain"\n__ring__ = R\n'})
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert any("app.util" in x for x in unclassified(out))
 
     def test_existing_layers_table_is_a_declaration(self, repo: LayersRepo) -> None:
@@ -121,7 +121,7 @@ class TestIntent:
             "pyproject.toml",
             PROJECT + '\n[tool.oo-ratchet.layers]\ndomain = ["app.util"]\n',
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert any(
             "app.util: domain ([tool.oo-ratchet.layers]" in x for x in ringed(out)
         )
@@ -134,7 +134,7 @@ class TestIntent:
             "pyproject.toml",
             PROJECT + '\n[tool.oo-ratchet.layers]\nadapters = ["app.util"]\n',
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert any("app.util" in x and "disagree" in x for x in unclassified(out))
 
     @pytest.mark.parametrize(
@@ -151,7 +151,7 @@ class TestIntent:
         self, repo: LayersRepo, path: str, ring: str
     ) -> None:
         package(repo, {path.split("/")[0] + "/__init__.py": "", path: ""})
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         module = "app." + path.removesuffix(".py").replace("/", ".")
         assert ring_of(out, module) == ring
         assert any(f"{module}: {ring} (name convention" in x for x in ringed(out))
@@ -165,7 +165,7 @@ class TestIntent:
                 "infra/domain/a.py": "",
             },
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert any("app.infra.domain.a" in x for x in unclassified(out))
 
     def test_name_table_is_configurable(self, repo: LayersRepo) -> None:
@@ -182,7 +182,7 @@ class TestIntent:
             "pyproject.toml",
             PROJECT + '\n[tool.oo-ratchet.suggest]\ndomain = ["logic"]\n',
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.logic.a") == "domain"
         assert ring_of(out, "app.domain.b") != "domain"
 
@@ -191,14 +191,14 @@ class TestIntent:
         repo.write(
             "pyproject.toml", PROJECT + '\n[tool.oo-ratchet.suggest]\nbogus = ["x"]\n'
         )
-        code, out = repo.run("--suggest")
+        code, out = repo.run("suggest")
         assert code == 1
         assert "bogus" in out
 
     def test_entry_rule_stays(self, repo: LayersRepo) -> None:
         start(repo)
         repo.edit("cli", "import argparse\n")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert rings(out)["entry"] == ["app", "app.cli"]
         assert any("app.cli: entry (imports argparse" in x for x in ringed(out))
 
@@ -210,7 +210,7 @@ class TestNeverDomainWhenIoIsReached:
         self, repo: LayersRepo
     ) -> None:
         package(repo, {"domain/__init__.py": "", "domain/m.py": "import json\n"})
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.domain.m") != "domain"
         assert any(
             "app.domain.m: CONFLICT" in x and "app.domain.m -> json" in x
@@ -227,7 +227,7 @@ class TestNeverDomainWhenIoIsReached:
                 "store.py": "def read(p):\n    return open(p)\n",
             },
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.domain.m") != "domain"
         assert any(
             "app.domain.m -> app.helper -> app.store -> open()" in x
@@ -244,7 +244,7 @@ class TestNeverDomainWhenIoIsReached:
                 "helper.py": "import subprocess\n",
             },
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.m") != "domain"
         assert any("app.m -> app.helper -> subprocess" in x for x in conflicts(out))
 
@@ -257,7 +257,7 @@ class TestNeverDomainWhenIoIsReached:
                 "domain/b.py": "import app.domain.a\nimport json\n",
             },
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "app.domain.a -> app.domain.b -> json" in "\n".join(conflicts(out))
 
     def test_domain_importing_an_adapter_is_a_conflict(self, repo: LayersRepo) -> None:
@@ -270,7 +270,7 @@ class TestNeverDomainWhenIoIsReached:
                 "adapters/db.py": "X = 1\n",
             },
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.domain.m") != "domain"
         assert any(
             "app.domain.m: CONFLICT" in x and "app.adapters.db" in x
@@ -286,7 +286,7 @@ class TestNeverDomainWhenIoIsReached:
                 "domain/b.py": "",
             },
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.domain.a") == ring_of(out, "app.domain.b") == "domain"
         assert any("reaches no IO" in x for x in ringed(out) if "app.domain.a" in x)
 
@@ -314,7 +314,7 @@ class TestNeverDomainWhenIoIsReached:
                 "helper2.py": "import socket\n",
             },
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert ring_of(out, "app.domain.m") != "domain"
         assert any("app.domain.m" in x for x in conflicts(out))
 
@@ -333,7 +333,7 @@ class TestEveryLineHasAReason:
                 "cli2.py": "import argparse\n",
             },
         )
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         listed = [
             x for name in HEADINGS for x in sections(out)[name] if "none" not in x
         ]
@@ -342,10 +342,10 @@ class TestEveryLineHasAReason:
 
     def test_empty_lists_say_none(self, repo: LayersRepo) -> None:
         start(repo)
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert conflicts(out) == ["#   none"]
 
     def test_summary_counts(self, repo: LayersRepo) -> None:
         package(repo, {"domain/__init__.py": "", "domain/a.py": "", "free.py": ""})
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert re.search(r"# Summary: \d+ of \d+ modules", out)

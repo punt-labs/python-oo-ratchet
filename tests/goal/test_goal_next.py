@@ -147,12 +147,12 @@ class TestNext:
         assert (code, out) == (2, "")
         assert "--next must be 1 or more" in err
 
-    def test_next_that_is_not_a_number_is_refused_by_argparse(
+    def test_next_that_is_not_a_number_is_a_usage_error(
         self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        with pytest.raises(SystemExit) as stop:
-            show(broken, capsys, "--next", "x")
-        assert stop.value.code == 2
+        code, out, err = show(broken, capsys, "--next", "x")
+        assert (code, out) == (2, "")
+        assert "Invalid value for '--next'" in err
 
 
 class TestCause:

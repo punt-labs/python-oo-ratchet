@@ -293,7 +293,7 @@ class TestMonorepoRoot:
     ) -> None:
         src = self._monorepo(scratch)
         capsys.readouterr()
-        assert dispatch(["coupling", str(src), "--threshold"]) == 1
+        assert dispatch(["coupling", "show", str(src), "--per-file"]) == 1
         gate = self._gate_misses(capsys.readouterr().out)
         assert gate == {
             ("sub/src/pkg/loop_a.py", "circular_imports"),
@@ -311,7 +311,7 @@ class TestMonorepoRoot:
         src = self._monorepo(scratch)
         scratch.write("sub/src/pkg/loop_b.py", CLEAN)
         capsys.readouterr()
-        assert dispatch(["coupling", str(src), "--threshold"]) == 0
+        assert dispatch(["coupling", "show", str(src), "--per-file"]) == 0
         assert self._gate_misses(capsys.readouterr().out) == set()
         assert dispatch(["goal", "show", str(src)]) == 0
         assert "The goal is met" in capsys.readouterr().out

@@ -14,7 +14,6 @@ import pytest
 
 from oo_ratchet.__main__ import main as oo_ratchet_main
 from oo_ratchet.core.adapters.jsonstore import JsonBaselineStore
-from oo_ratchet.coupling.cli import main as coupling_main
 
 if TYPE_CHECKING:
     from tests.conftest import GitSandbox
@@ -48,7 +47,19 @@ class Hub:
         for sibling in SIBLINGS:
             self._sandbox.write(f"src/pkg/{sibling}.py", "x = 1\n")
         self.imports(imports)
-        assert coupling_main(["src/pkg", "--rebaseline", "--allow-ci-write"]) == 0
+        assert (
+            oo_ratchet_main(
+                [
+                    "coupling",
+                    "rebaseline",
+                    "src/pkg",
+                    "--reason",
+                    "seat",
+                    "--allow-ci-write",
+                ]
+            )
+            == 0
+        )
         return self._sandbox.commit("base")
 
     def imports(self, count: int) -> None:
@@ -60,15 +71,15 @@ class Hub:
         self._sandbox.write(self.path, shared + body)
 
     def check(self, base: str) -> int:
-        """Run ``--check`` against ``base``."""
-        return coupling_main(
-            ["src/pkg", "--check", "--base-ref", base, "--require-base"]
+        """Run ``check`` against ``base``."""
+        return oo_ratchet_main(
+            ["coupling", "check", "src/pkg", "--base-ref", base, "--require-base"]
         )
 
     def update(self, base: str) -> int:
-        """Run ``--update`` against ``base``."""
-        return coupling_main(
-            ["src/pkg", "--update", "--base-ref", base, "--allow-ci-write"]
+        """Run ``update`` against ``base``."""
+        return oo_ratchet_main(
+            ["coupling", "update", "src/pkg", "--base-ref", base, "--allow-ci-write"]
         )
 
     def recorded(self) -> float:
@@ -169,8 +180,16 @@ class TestARaisedCapWaitsForTheBase:
         base = hub.seat(2)
         _cap(git_sandbox, hub.path, "20")
         hub.imports(15)
-        argv = ["src/pkg", "--rebaseline-files", hub.path, "--reason", "hub"]
-        assert coupling_main([*argv, "--base-ref", base, "--allow-ci-write"]) == 0
+        argv = [
+            "coupling",
+            "rebaseline",
+            "src/pkg",
+            "--file",
+            hub.path,
+            "--reason",
+            "hub",
+        ]
+        assert oo_ratchet_main([*argv, "--base-ref", base, "--allow-ci-write"]) == 0
         audit = (git_sandbox.root / AUDIT).read_text().splitlines()
         assert (
             '"deltas":{"src/pkg/hub.py":{"efferent_coupling":[2.0,15.0]}}'
@@ -236,7 +255,7 @@ class TestOddCapTablesFailCleanly:
         base = hub.seat(2)
         _cap(git_sandbox, hub.path, "9" * digits)
         capsys.readouterr()
-        argv = ["coupling", "src/pkg", "--check", "--base-ref", base]
+        argv = ["coupling", "check", "src/pkg", "--base-ref", base]
         assert oo_ratchet_main([*argv, "--require-base"]) == 1
         assert "FAIL:" in capsys.readouterr().out
 
@@ -315,8 +334,16 @@ class TestAMissingCountIsHeldToTheSameLimit:
         base = self._without_the_count(hub, git_sandbox)
         _cap(git_sandbox, hub.path, "30")
         hub.imports(after)
-        argv = ["src/pkg", "--rebaseline-files", hub.path, "--reason", "r"]
-        assert coupling_main([*argv, "--base-ref", base, "--allow-ci-write"]) == 0
+        argv = [
+            "coupling",
+            "rebaseline",
+            "src/pkg",
+            "--file",
+            hub.path,
+            "--reason",
+            "r",
+        ]
+        assert oo_ratchet_main([*argv, "--base-ref", base, "--allow-ci-write"]) == 0
         audit = json.loads((git_sandbox.root / AUDIT).read_text().splitlines()[-1])
         assert audit[key] == {hub.path: {"efferent_coupling": [0.0, after]}}
         git_sandbox.commit("bless")
@@ -331,8 +358,16 @@ class TestAMissingCountIsHeldToTheSameLimit:
         del rows[hub.path]["public_names"], rows[hub.path]["max_lcom"]
         store.write_text(json.dumps(rows))
         base = git_sandbox.commit("row without two metrics")
-        argv = ["src/pkg", "--rebaseline-files", hub.path, "--reason", "r"]
-        assert coupling_main([*argv, "--base-ref", base, "--allow-ci-write"]) == 0
+        argv = [
+            "coupling",
+            "rebaseline",
+            "src/pkg",
+            "--file",
+            hub.path,
+            "--reason",
+            "r",
+        ]
+        assert oo_ratchet_main([*argv, "--base-ref", base, "--allow-ci-write"]) == 0
         audit = json.loads((git_sandbox.root / AUDIT).read_text().splitlines()[-1])
         added = {"public_names": [0.0, 0.0], "max_lcom": [0.0, 0.0]}
         assert audit["within_limit"] == {hub.path: added}
@@ -397,8 +432,16 @@ class TestAuditedWritesUseTheFilesOwnLimit:
     ) -> None:
         base = hub.seat(2)
         hub.imports(8)
-        argv = ["src/pkg", "--rebaseline-files", hub.path, "--reason", "r"]
-        assert coupling_main([*argv, "--base-ref", base, "--allow-ci-write"]) == 0
+        argv = [
+            "coupling",
+            "rebaseline",
+            "src/pkg",
+            "--file",
+            hub.path,
+            "--reason",
+            "r",
+        ]
+        assert oo_ratchet_main([*argv, "--base-ref", base, "--allow-ci-write"]) == 0
         audit = json.loads((git_sandbox.root / AUDIT).read_text().splitlines()[-1])
         assert audit["deltas"] == {}
         assert audit["within_limit"] == {hub.path: {"efferent_coupling": [2.0, 8.0]}}
@@ -415,8 +458,15 @@ class TestAuditedWritesUseTheFilesOwnLimit:
         main = Hub(git_sandbox, "__main__.py")
         main.seat(12)
         main.imports(after)
-        argv = ["src/pkg", "--rebaseline", "--reason", "r", "--allow-ci-write"]
-        assert coupling_main(argv) == 0
+        argv = [
+            "coupling",
+            "rebaseline",
+            "src/pkg",
+            "--reason",
+            "r",
+            "--allow-ci-write",
+        ]
+        assert oo_ratchet_main(argv) == 0
         audit = (git_sandbox.root / AUDIT).read_text().splitlines()
         assert f'"files_regressed":{lost}' in audit[-1]
 
@@ -431,8 +481,9 @@ class TestAuditedWritesUseTheFilesOwnLimit:
         main.seat(12)
         main.imports(14)
         capsys.readouterr()
-        argv = ["src/pkg", "--relax", main.path, "--justify", "r", "--allow-ci-write"]
-        assert coupling_main(argv) == 1
+        argv = ["coupling", "relax", "src/pkg", "--file", main.path, "--justify", "r"]
+        argv.append("--allow-ci-write")
+        assert oo_ratchet_main(argv) == 1
         assert "nothing to relax" in capsys.readouterr().out
 
 

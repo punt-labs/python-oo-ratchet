@@ -136,9 +136,9 @@ def test_check_branch_runs_every_gate_against_the_merge_base() -> None:
     run = _dry("check-branch", f"BASE={_BASE}")
     assert run.returncode == 0, run.stderr
     for gate in ("oo", "coupling", "suppressions", "layers"):
-        line = f"{gate} src/oo_ratchet/ --check --base-ref {_BASE} --require-base"
+        line = f"{gate} check src/oo_ratchet/ --base-ref {_BASE} --require-base"
         assert line in run.stdout
-    assert f"design src/oo_ratchet/ --base-ref {_BASE} --enforce" in run.stdout
+    assert f"design check src/oo_ratchet/ --base-ref {_BASE}" in run.stdout
     assert f'TMPDIR="{_TMP}" nice ' in run.stdout
 
 
@@ -148,7 +148,7 @@ def test_check_gates_runs_everything_but_the_suite() -> None:
     assert run.returncode == 0, run.stderr
     assert "uv run ruff check" in run.stdout
     assert "uv run pyright" in run.stdout
-    line = f"oo src/oo_ratchet/ --check --base-ref {_BASE} --require-base"
+    line = f"oo check src/oo_ratchet/ --base-ref {_BASE} --require-base"
     assert line in run.stdout
     assert f"goal show src/oo_ratchet/ --base-ref {_BASE}" in run.stdout
     assert "uv run pytest" not in run.stdout
@@ -212,7 +212,7 @@ def test_update_branch_rewrites_baselines_against_the_merge_base() -> None:
     run = _dry("update-branch", f"BASE={_BASE}")
     assert run.returncode == 0, run.stderr
     for gate in ("oo", "coupling"):
-        line = f"{gate} src/oo_ratchet/ --update --base-ref {_BASE} --require-base"
+        line = f"{gate} update src/oo_ratchet/ --base-ref {_BASE} --require-base"
         assert line in run.stdout
 
 

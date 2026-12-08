@@ -2,20 +2,17 @@
 
 from __future__ import annotations
 
-import argparse
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import pytest
-
+from oo_ratchet.__main__ import main
 from oo_ratchet.gate_options import GateOptions
+from oo_ratchet.source_set import SourceSelection
+
+if TYPE_CHECKING:
+    import pytest
 
 OUTER_CONFIG = '[tool.oo-ratchet]\nnamespace = "app"\nroots = ["src/app"]\n'
-
-
-def _parse(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser()
-    GateOptions.add_source(parser)
-    return GateOptions.namespace(parser, argv)
 
 
 def _outer_and_inner(tmp_path: Path) -> Path:
@@ -33,9 +30,7 @@ def test_config_above_a_git_directory_is_not_adopted(
     inner = _outer_and_inner(tmp_path)
     (inner / ".git").mkdir()
     monkeypatch.chdir(inner)
-    with pytest.raises(SystemExit) as excinfo:
-        _parse([])
-    assert excinfo.value.code == 2
+    assert main(["oo", "show"]) == 2
 
 
 def test_a_git_file_naming_no_gitdir_fails_closed(
@@ -47,9 +42,7 @@ def test_a_git_file_naming_no_gitdir_fails_closed(
     inner = _outer_and_inner(tmp_path)
     (inner / ".git").write_text("gitdir: ../elsewhere\n", encoding="utf-8")
     monkeypatch.chdir(inner)
-    with pytest.raises(SystemExit) as excinfo:
-        _parse([])
-    assert excinfo.value.code == 2
+    assert main(["oo", "show"]) == 2
     assert str(inner / ".git") in capsys.readouterr().err
 
 
@@ -58,8 +51,9 @@ def test_config_is_found_without_a_git_boundary(
 ) -> None:
     inner = _outer_and_inner(tmp_path)
     monkeypatch.chdir(inner)
-    src = _parse([]).src
-    assert src.namespace == "app"
+    selection = GateOptions.select(None, None)
+    assert isinstance(selection, SourceSelection)
+    assert selection.namespace == "app"
 
 
 def test_config_beside_the_git_directory_is_found(
@@ -68,5 +62,6 @@ def test_config_beside_the_git_directory_is_found(
     _outer_and_inner(tmp_path)
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path / "inner")
-    src = _parse([]).src
-    assert src.namespace == "app"
+    selection = GateOptions.select(None, None)
+    assert isinstance(selection, SourceSelection)
+    assert selection.namespace == "app"

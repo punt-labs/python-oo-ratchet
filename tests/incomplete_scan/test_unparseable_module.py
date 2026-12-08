@@ -17,7 +17,7 @@ BROKEN = {"pkg/__init__.py": CLEAN, "pkg/bad.py": "def broken(:\n"}
 
 
 @pytest.mark.parametrize("gate", ["coupling", "oo"])
-@pytest.mark.parametrize("view", [(), ("--threshold",)])
+@pytest.mark.parametrize("view", [(), ("--per-file",)])
 def test_table_view_exits_2_naming_the_file(
     gate: str,
     view: tuple[str, ...],
@@ -26,7 +26,7 @@ def test_table_view_exits_2_naming_the_file(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.chdir(commit(git_sandbox, BROKEN))
-    code, out = run(capsys, gate, "pkg", *view)
+    code, out = run(capsys, gate, "show", "pkg", *view)
     assert code == 2, out
     assert "ERROR: pkg/bad.py could not be parsed: invalid syntax" in out
 
@@ -39,7 +39,7 @@ def test_json_view_exits_2_with_the_error_row(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.chdir(commit(git_sandbox, BROKEN))
-    code, out = run(capsys, gate, "pkg", "--json")
+    code, out = run(capsys, gate, "show", "pkg", "--json")
     assert code == 2, out
     assert '"file": "pkg/bad.py"' in out
 
@@ -50,12 +50,12 @@ def test_clean_package_still_passes(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.chdir(commit(git_sandbox, {"pkg/__init__.py": CLEAN}))
-    code, out = run(capsys, "coupling", "pkg", "--threshold")
+    code, out = run(capsys, "coupling", "show", "pkg", "--per-file")
     assert code == 0, out
     assert "ERROR" not in out
 
 
-@pytest.mark.parametrize("argv", [(), ("--threshold",), ("--json",)])
+@pytest.mark.parametrize("argv", [(), ("--per-file",), ("--json",)])
 def test_single_file_view_exits_2_naming_the_file(
     argv: tuple[str, ...],
     git_sandbox: GitSandbox,
@@ -63,7 +63,7 @@ def test_single_file_view_exits_2_naming_the_file(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.chdir(commit(git_sandbox, BROKEN))
-    code, out = run(capsys, "oo", "pkg/bad.py", *argv)
+    code, out = run(capsys, "oo", "show", "pkg/bad.py", *argv)
     assert code == 2, out
     assert "cannot score" not in out
     if argv != ("--json",):
@@ -76,6 +76,6 @@ def test_single_file_check_exits_2_naming_the_file(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.chdir(commit(git_sandbox, BROKEN))
-    code, out = run(capsys, "oo", "pkg/bad.py", "--check", "--base-ref", "HEAD")
+    code, out = run(capsys, "oo", "check", "pkg/bad.py", "--base-ref", "HEAD")
     assert code == 2, out
     assert "incomplete scan: pkg/bad.py could not be parsed" in out

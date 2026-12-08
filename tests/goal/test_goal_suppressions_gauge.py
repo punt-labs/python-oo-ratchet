@@ -272,7 +272,7 @@ class TestMalformedIgnores:
         goal.target(bad + _suppressions(0), layers=False)
         code, out, err = goal.show()
         assert (code, out) == (2, "")
-        assert err.startswith("oo-ratchet goal:")
+        assert err.startswith("oo-ratchet goal show: error:")
         assert "unexpectedly" not in err
 
 

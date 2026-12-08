@@ -173,7 +173,7 @@ Read:
   `langlearn-tts`.
 - OpenAI's Responses API and Decisions API behaviour comes from OpenAI's
   published documentation, including the Decisions guide at
-  https://developers.openai.com/api/docs/guides/decisions. The Responses API
+  <https://developers.openai.com/api/docs/guides/decisions>. The Responses API
   points were run against the live API on 2026-11-29 (Design 8, "Live test
   results"); the Decisions API has not been run, and Unit 14's integration
   test must confirm it.
@@ -391,7 +391,7 @@ Rejected alternatives.
 - A percentage or health score. It hides zero, and it is not tied to work:
   adding code changes the denominator.
 - Distance as change from the baseline or the merge base. That is what the
-  ratchets and `design --base-ref` already report. A goal is absolute.
+  ratchets and `design diff --base-ref` already report. A goal is absolute.
 - Counting magnitude (how far over a limit a metric is). It is used only to
   break ties in ranking (Design 6), never in distance, so distance is zero
   exactly when the target is met.
@@ -424,7 +424,7 @@ Behaviour:
 
 Gate-capable rules. Only rules measured right at least 90% of the time may be
 enforced (`DESIGN.md` 290-310; `Rules.GATE_CAPABLE`, `findings.py` 70-80): that
-is the line the existing `--enforce` already draws (`enforcement/output.py` 43-51).
+is the line the existing `design check` already draws (`enforcement/output.py` 43-51).
 `design` holds exactly those, so it may be enforced. `design-advisory` holds the
 rest and a config of `mode = "enforce"` on it is an error: the tool refuses to
 fail a build on a rule that is wrong more than a third of the time.
@@ -442,8 +442,8 @@ or enforce. Inside goal mode that holds from Unit 1. The four existing gates
 (`oo`, `coupling`, `suppressions`, `layers`) get their own advise mode as a
 separate build unit (Unit 13, ruling R18). It adds a `mode` key to each gate's own table,
 defaulting to today's `enforce`, so no adopter's exit code moves until the
-adopter sets `mode = "advise"`. `design` already advises unless
-`--base-ref REF --enforce`. Ruling R18 settles it.
+adopter sets `mode = "advise"`. `design` already advises unless run as
+`design check --base-ref REF`. Ruling R18 settles it.
 
 Rejected alternatives.
 
@@ -697,11 +697,11 @@ EACH ROUND
 2. Make the change its advice describes, and only that change.
 3. Record the new scores. For each of these files that exists in
    .punt-labs/oo-ratchet/, run its command:
-     oo-baseline.json: oo-ratchet oo --update --base-ref START SOURCE_DIR
+     oo-baseline.json: oo-ratchet oo update --base-ref START SOURCE_DIR
      coupling-baseline.json:
-       oo-ratchet coupling --update --base-ref START SOURCE_DIR
-     suppression-baseline.json: oo-ratchet suppressions --update SOURCE_DIR
-     layers-baseline.json: oo-ratchet layers --update SOURCE_DIR
+       oo-ratchet coupling update --base-ref START SOURCE_DIR
+     suppression-baseline.json: oo-ratchet suppressions update SOURCE_DIR
+     layers-baseline.json: oo-ratchet layers update SOURCE_DIR
    A file still at the repository root under its old name
    (.oo-baseline.json, .oo-coupling-baseline.json, .suppression-baseline.json,
    .oo-layers-baseline.json) counts too: its update moves it into the
@@ -742,8 +742,8 @@ RULES
 - The only edit to the [tool.oo-ratchet.goal] tables is step 5's lowering of
   an allow to the count reached. Never raise an allow, and never change a mode
   or remove a table.
-- Never edit a baseline or audit file by hand, and never use --relax,
-  --rebaseline or --rebaseline-files. Only the updates of step 3 write them.
+- Never edit a baseline or audit file by hand, and never run relax or
+  rebaseline. Only the updates of step 3 write them.
 - Never add a suppression comment to hide a finding.
 - Never open a pull request during the session.
 - The advisor only plans. If a step of its plan would break a rule above (an
@@ -1097,7 +1097,7 @@ Request rules for `OpenAiText` (each is a test):
 
 Some questions are not "plan this change" but a judgment with a fixed set of
 answers. OpenAI's Decisions API is built for these
-(https://developers.openai.com/api/docs/guides/decisions). It is a separate
+(<https://developers.openai.com/api/docs/guides/decisions>). It is a separate
 endpoint from the Responses API: `POST /v1/decisions`, called from the same SDK
 as `client.decisions.create(model, input, questions)`. The guide says it is
 generally available and about ten times faster than the Responses API. It
@@ -1526,7 +1526,7 @@ unknown check table, unknown key, wrong type, negative `allow`, unknown rule, a
 rule in two targets, a rule `layers` covers, `enforce` on `design-advisory`, no
 target at all. A `goal`-level `mode = "enforce"` leaves `design-advisory` in
 advise mode. A test that an adopter pyproject with a `goal` table leaves
-`oo-ratchet oo --check` output unchanged.
+`oo-ratchet oo check` output unchanged.
 
 Distance and mode: `test_met_iff_every_allow_holds`;
 `test_improves_accepts_a_trade_within_the_cap`;
@@ -1650,9 +1650,10 @@ version 0.7.0 plus the changes merged since. The tool is run as
 `oo-ratchet <command> SRC [flags]`, where `SRC` is a package directory.
 Running `oo-ratchet --help` prints the usage line only.
 
-### Current commands
+### Commands at version 0.7.0
 
-Each command takes one action flag (they exclude one another) and any number of
+This table is the flag-based command line this design started from; the
+noun-verb map below replaced it (DES-008). Each command took one action flag (they exclude one another) and any number of
 modifier flags. On `oo`, `coupling`, `suppressions` and `layers`, `--json` is an
 action, and so is `--log` on `oo` and `coupling`: `GateSpec` rejects either
 alongside `--check`. On `design`, `--json` is a modifier.
@@ -1717,7 +1718,7 @@ The right-hand column is the command map, approved by Jim (ruling R12).
 |-------------------|----------------|
 | `oo-ratchet oo SRC --check` | `oo-ratchet oo check SRC` |
 | `oo-ratchet oo SRC --update` | `oo-ratchet oo update SRC` |
-| `oo-ratchet oo SRC --relax FILE --justify TEXT` | `oo-ratchet oo relax SRC FILE --justify TEXT` |
+| `oo-ratchet oo SRC --relax FILE --justify TEXT` | `oo-ratchet oo relax SRC --file FILE --justify TEXT` |
 | `oo-ratchet coupling SRC --check` | `oo-ratchet coupling check SRC` |
 | `oo-ratchet coupling SRC --update` | `oo-ratchet coupling update SRC` |
 | `oo-ratchet suppressions SRC --check` | `oo-ratchet suppressions check SRC` |
@@ -1725,18 +1726,20 @@ The right-hand column is the command map, approved by Jim (ruling R12).
 | `oo-ratchet layers SRC --check` | `oo-ratchet layers check SRC` |
 | `oo-ratchet layers SRC --update` | `oo-ratchet layers update SRC` |
 | `oo-ratchet layers SRC --suggest` | `oo-ratchet layers suggest SRC` |
-| `oo-ratchet design SRC` | `oo-ratchet design report SRC` |
-| `oo-ratchet design SRC --base-ref REF` | `oo-ratchet design check SRC --base-ref REF` |
+| `oo-ratchet design SRC` | `oo-ratchet design list SRC` |
+| `oo-ratchet design SRC --base-ref REF` | `oo-ratchet design diff SRC --base-ref REF`; with `--enforce`, `oo-ratchet design check SRC --base-ref REF` |
 | `oo-ratchet goal SRC` | `oo-ratchet goal show SRC` |
 | `oo-ratchet goal SRC --summary --since SHA` | `oo-ratchet goal summary SRC --since SHA` |
 | `oo-ratchet goal --guide` | `oo-ratchet goal guide` |
 | `oo-ratchet goal SRC --propose` | `oo-ratchet goal propose SRC` |
 
-The same applies to the other action flags in the current-commands table
-(`--reconcile`, `--rebaseline`, `--threshold`, `--audit-completeness`,
-`--rebaseline-files`): each becomes a verb after the check's name. The report actions `--log` and
-`--json` become `log` and `report`, as in `oo-ratchet oo report SRC --json`. Flags that
-modify an action keep their spelling. The five callers (vox,
+The other action flags in the 0.7.0 table became verbs too: `--reconcile` is
+`reconcile`, `--audit-completeness` is `audit`, `--rebaseline` is `rebaseline`,
+and `--rebaseline-files PATHS` is `rebaseline --file PATH` (repeatable).
+`--log` is the `log` verb. A gate with no action flag reported its scores; that
+is the `show` verb, and `--threshold` is `show --per-file`. `--json` is a global
+flag, given before the noun or after the verb, not a verb. Flags that modify
+an action keep their spelling. DES-008 records the full map. The five callers (vox,
 quarry, lux, z-spec and punt-kit) update their Makefiles and CI in one
 coordinated change, after Jim says "rollout" (ruling R10, Unit 17).
 

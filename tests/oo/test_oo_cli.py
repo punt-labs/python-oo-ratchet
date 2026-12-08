@@ -1,16 +1,23 @@
-"""Argument-parsing unit tests plus a CLI entry-point test against a real
-git fixture -- module-level `slow`, see the marker rationale below."""
+"""How ``oo-ratchet oo <verb>`` turns its words into gate options, plus a CLI
+entry-point test against a real git fixture -- module-level `slow`, see the
+marker rationale below."""
 
 from __future__ import annotations
 
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
-from oo_ratchet.gate_options import GateOptions
-from oo_ratchet.oo.cli import SPEC, main
+from oo_ratchet.__main__ import main
+from oo_ratchet.gate_command import GateCommand
 from tests.programs import program
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from oo_ratchet.gate_options import GateOptions
 
 # Shares a real git-tmp-repo fixture with test_oo_ratchet.py -- see the
 # marker rationale there and the measured timing in TESTING.md.
@@ -34,68 +41,92 @@ class Widget:
 '''
 
 
-class TestOptionsParse:
-    """argparse replaces the old substring argv sniffing (F6)."""
+@pytest.fixture
+def parsed(monkeypatch: pytest.MonkeyPatch) -> Callable[..., GateOptions]:
+    """Return a function that runs ``oo-ratchet ARGV`` and returns its options.
 
-    def test_defaults(self) -> None:
-        opts = GateOptions.parse(SPEC, ["src/pkg"])
-        assert opts.src == Path("src/pkg")
-        assert not opts.check
+    The gate itself does not run: the options it would be given are kept.
+    """
+    seen: list[GateOptions] = []
+
+    def keep(_command: GateCommand, options: GateOptions, *_rest: object) -> int:
+        seen.append(options)
+        return 0
+
+    monkeypatch.setattr(GateCommand, "main", keep)
+
+    def run(*argv: str) -> GateOptions:
+        assert main(list(argv)) == 0
+        return seen.pop()
+
+    return run
+
+
+class TestVerbOptions:
+    """Each verb sets its own action field and passes its options through."""
+
+    def test_show_sets_no_action(self, parsed: Callable[..., GateOptions]) -> None:
+        opts = parsed("oo", "show", "src/pkg")
+        assert opts.anchor == Path("src/pkg")
+        assert not opts.judges
         assert opts.base_ref is None
         assert not opts.require_base
         assert opts.justify == ""
 
-    def test_check_with_base_ref_and_require(self) -> None:
-        opts = GateOptions.parse(
-            SPEC, ["src/pkg", "--check", "--base-ref", "abc123", "--require-base"]
+    def test_check_with_base_ref_and_require(
+        self, parsed: Callable[..., GateOptions]
+    ) -> None:
+        opts = parsed(
+            "oo", "check", "src/pkg", "--base-ref", "abc123", "--require-base"
         )
         assert opts.check
         assert opts.base_ref == "abc123"
         assert opts.require_base
 
-    def test_relax_and_justify(self) -> None:
-        opts = GateOptions.parse(
-            SPEC, ["src/pkg", "--relax", "src/pkg/m.py", "--justify", "accepted"]
+    def test_relax_and_justify(self, parsed: Callable[..., GateOptions]) -> None:
+        opts = parsed(
+            "oo", "relax", "src/pkg", "--file", "src/pkg/m.py", "--justify", "ok"
         )
         assert opts.relax == "src/pkg/m.py"
-        assert opts.justify == "accepted"
+        assert opts.justify == "ok"
 
-    def test_allow_ci_write_and_source(self) -> None:
-        opts = GateOptions.parse(
-            SPEC, ["src", "--reconcile", "--allow-ci-write", "--source", "vox-1"]
-        )
+    def test_allow_ci_write_and_source(
+        self, parsed: Callable[..., GateOptions]
+    ) -> None:
+        opts = parsed("oo", "reconcile", "src", "--allow-ci-write", "--source", "vox-1")
         assert opts.reconcile
         assert opts.allow_ci_write
         assert opts.source == "vox-1"
 
+    def test_audit_log_and_per_file(self, parsed: Callable[..., GateOptions]) -> None:
+        assert parsed("oo", "audit", "src").audit_completeness
+        assert parsed("oo", "log", "src").log
+        assert parsed("oo", "show", "src", "--per-file").threshold
 
-class TestActionExclusivity:
-    """Action flags are mutually exclusive -- two is an error, not a pick."""
+    def test_json_reaches_only_the_native_view(
+        self, parsed: Callable[..., GateOptions]
+    ) -> None:
+        assert parsed("oo", "show", "src", "--json").json
+        assert not parsed("oo", "check", "src", "--json").json
 
-    def test_two_actions_is_argparse_error(self) -> None:
-        with pytest.raises(SystemExit):
-            GateOptions.parse(SPEC, ["src", "--check", "--update"])
 
-    def test_relax_and_reconcile_conflict(self) -> None:
-        with pytest.raises(SystemExit):
-            GateOptions.parse(SPEC, ["src", "--relax", "src/m.py", "--reconcile"])
+class TestOneActionPerCall:
+    """A verb is the one action: another action's flag is a usage error."""
 
-    def test_single_action_still_parses(self) -> None:
-        assert GateOptions.parse(SPEC, ["src", "--check"]).check
-        assert GateOptions.parse(SPEC, ["src", "--reconcile"]).reconcile
-        assert GateOptions.parse(
-            SPEC, ["src", "--audit-completeness"]
-        ).audit_completeness
-
-    def test_log_and_json_are_actions_not_silently_ignored(self) -> None:
-        # --log/--json are views: combining with another action is an error,
-        # not a silent no-op.
-        with pytest.raises(SystemExit):
-            GateOptions.parse(SPEC, ["src", "--check", "--log"])
-        with pytest.raises(SystemExit):
-            GateOptions.parse(SPEC, ["src", "--check", "--json"])
-        assert GateOptions.parse(SPEC, ["src", "--log"]).log
-        assert GateOptions.parse(SPEC, ["src", "--json"]).json
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["oo", "check", "src", "--update"],
+            ["oo", "relax", "src", "--file", "src/m.py", "--reconcile"],
+            ["oo", "check", "src", "--log"],
+            ["oo", "show", "src", "--check"],
+        ],
+    )
+    def test_a_second_action_is_refused(
+        self, argv: list[str], parsed: Callable[..., GateOptions]
+    ) -> None:
+        del parsed  # the gate must not run
+        assert main(argv) == 2
 
 
 class TestMainEntry:
@@ -111,10 +142,10 @@ class TestMainEntry:
         sub.mkdir()
         (sub / "good.py").write_text(GOOD)
         monkeypatch.chdir(tmp_path)
-        assert main(["sub", "--json"]) == 0
+        assert main(["oo", "show", "sub", "--json"]) == 0
 
-    def test_missing_target_returns_one(
+    def test_missing_target_is_an_input_error(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.chdir(tmp_path)
-        assert main(["does-not-exist", "--json"]) == 1
+        assert main(["oo", "show", "does-not-exist", "--json"]) == 2

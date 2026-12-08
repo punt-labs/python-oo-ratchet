@@ -1,7 +1,7 @@
 ---
 description: "Set a repository up for oo-ratchet: layers, baselines and goal"
 argument-hint: "[SRC]"
-allowed-tools: Bash(oo-ratchet layers --suggest:*), Bash(oo-ratchet oo --update:*), Bash(oo-ratchet coupling --update:*), Bash(oo-ratchet suppressions --update:*), Bash(oo-ratchet layers --update:*), Bash(oo-ratchet goal show:*), Bash(git rev-parse:*), Bash(git status:*), Read, Edit, Write, Glob, Grep
+allowed-tools: Bash(oo-ratchet layers suggest:*), Bash(oo-ratchet oo update:*), Bash(oo-ratchet coupling update:*), Bash(oo-ratchet suppressions update:*), Bash(oo-ratchet layers update:*), Bash(oo-ratchet goal show:*), Bash(git rev-parse:*), Bash(git status:*), Read, Edit, Write, Glob, Grep
 ---
 <!-- markdownlint-disable MD041 -->
 
@@ -48,7 +48,7 @@ If `PYPROJECT` already has a `[tool.oo-ratchet.layers]` table or any
 `[tool.oo-ratchet.goal.` table, keep it: say what exists and do only the steps
 still missing.
 
-1. **Layers table.** Run `oo-ratchet layers --suggest SRC` and show its output.
+1. **Layers table.** Run `oo-ratchet layers suggest SRC` and show its output.
    It writes nothing. Copy the suggested `[tool.oo-ratchet.layers]` table into
    `PYPROJECT`. A conflict stays out of the table, so keep each conflicting
    module unassigned and list it with its reason for the person to decide. A
@@ -61,8 +61,8 @@ still missing.
 
 2. **Baselines.** Run these in this order. Each writes the first baseline for its
    gate into `.punt-labs/oo-ratchet/`:
-   `oo-ratchet suppressions --update SRC`, then `oo-ratchet oo --update SRC`,
-   then `oo-ratchet coupling --update SRC`, then `oo-ratchet layers --update SRC`.
+   `oo-ratchet suppressions update SRC`, then `oo-ratchet oo update SRC`,
+   then `oo-ratchet coupling update SRC`, then `oo-ratchet layers update SRC`.
    Skip the last if step 1 left modules unassigned, and say why: the layers gate
    refuses a table that does not cover the package.
 
@@ -85,3 +85,8 @@ still missing.
 
 If `oo-ratchet` is not on the PATH, tell the person to install it with
 `uv tool install punt-oo-ratchet` and stop.
+
+If an `oo-ratchet` command exits 2 with `unrecognized arguments` or
+`invalid choice`, the installed CLI is older than the noun-verb commands
+this plugin runs (0.11.0). Tell the person to run
+`uv tool upgrade punt-oo-ratchet` and stop.

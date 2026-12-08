@@ -1,80 +1,71 @@
-"""Command-line entry point: parse arguments and dispatch to the ratchet."""
+"""``oo-ratchet oo <verb>``: the OO scores and their must-improve ratchet."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+from oo_ratchet.cli_verbs import GateVerbs, Noun, Opt
 from oo_ratchet.core.adapters.oogate import OoGate
 from oo_ratchet.core.application.policy import GatePolicy
-from oo_ratchet.gate_command import (
-    Flag,
-    GateCommand,
-    GateOptions,
-    GateSpec,
-    Kind,
-)
 
 from .thresholds import OO_METRICS
 from .tree import Scorer
 
+if TYPE_CHECKING:
+    from oo_ratchet.core.application.proposalports import ProposalSink
+    from oo_ratchet.gate_options import GateOptions
+
 POLICY = GatePolicy(OO_METRICS.items)
 
-SPEC = GateSpec(
-    prog="oo-ratchet oo",
-    name="oo",
-    description="OO quality scorer and baseline ratchet",
-    # Exactly one action selects the operation; passing two is an argparse
-    # error, not a silent first-wins pick. --log and --json are distinct views,
-    # not modifiers: each selects the operation on its own.
-    actions=(
-        Flag("--check", Kind.SWITCH, "ratchet check"),
-        Flag("--update", Kind.SWITCH, "scoped update"),
-        Flag("--reconcile", Kind.SWITCH, "whole-tree"),
-        Flag(
-            "--rebaseline",
-            Kind.SWITCH,
-            "reset baseline over the whole tree, --reason required",
-        ),
-        Flag("--threshold", Kind.SWITCH, "per-file table"),
-        Flag("--audit-completeness", Kind.SWITCH, "whole-tree completeness"),
-        Flag("--relax", Kind.OPTIONAL, "relax one file's baseline", "FILE"),
-        Flag(
-            "--rebaseline-files",
-            Kind.PATHS,
-            "DES-097: bounded scoped bless of named files, --reason required",
-            "PATH[,PATH...]",
-        ),
-        Flag("--log", Kind.SWITCH, "show audit history"),
-        Flag("--json", Kind.SWITCH, "emit JSON scores"),
-    ),
-    modifiers=(
-        Flag("--justify", Kind.TEXT, "justification for --relax"),
-        Flag(
-            "--reason", Kind.TEXT, "justification for --rebaseline-files / --rebaseline"
-        ),
-        Flag("--base-ref", Kind.OPTIONAL, "comparison base commit", "REF"),
-        Flag("--require-base", Kind.SWITCH, "fail if base unresolvable"),
-        Flag(
-            "--tripwire",
-            Kind.SWITCH,
-            "post-merge push:[main] mode: an absent base baseline is the "
-            "one-time adoption merge and bootstrap-passes",
-        ),
-        # Waive only the must-improve gate (mechanical version-bump PRs improve
-        # no metric); regressions and baseline lock-in are still enforced.
-        Flag(
-            "--allow-no-improvement",
-            Kind.SWITCH,
-            "waive the must-improve gate; still reject regressions",
-        ),
-        Flag("--allow-ci-write", Kind.SWITCH, "permit writes under CI"),
-        Flag("--source", Kind.OPTIONAL, "audit source (PR/bead)", "REF"),
-    ),
-)
 
-
-def _gate(options: GateOptions) -> OoGate:
+def _gate(options: GateOptions, _sink: ProposalSink) -> OoGate:
     return OoGate(options, Scorer, POLICY)
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Parse arguments and run the ratchet CLI, returning an exit code."""
-    return GateCommand(SPEC, _gate).main(argv)
+_VERBS = GateVerbs("oo", _gate)
+
+
+NOUN = Noun(
+    "oo",
+    "OO quality scores and their must-improve ratchet.",
+    (
+        _VERBS.verb(
+            "show",
+            "Print the OO scores against the targets; writes nothing. "
+            "Exit 1 if a file misses a target.",
+            (Opt.PER_FILE,),
+        ),
+        _VERBS.verb(
+            "check",
+            "Compare touched files with the base: exit 1 if a metric regressed "
+            "or none improved.",
+            (Opt.BASE_REF, Opt.REQUIRE_BASE, Opt.TRIPWIRE, Opt.ALLOW_NO_IMPROVEMENT),
+        ),
+        _VERBS.verb(
+            "update",
+            "Record the touched files' scores in the baseline after a passing check.",
+            (Opt.BASE_REF, Opt.REQUIRE_BASE, Opt.ALLOW_CI_WRITE, Opt.SOURCE),
+        ),
+        _VERBS.verb(
+            "reconcile",
+            "Bring the baseline in line with the whole tree, never loosening a row.",
+            (Opt.ALLOW_CI_WRITE, Opt.SOURCE),
+        ),
+        _VERBS.verb(
+            "audit", "Exit 1 if a scored file is missing from the baseline.", ()
+        ),
+        _VERBS.verb(
+            "rebaseline",
+            "Reset the baseline, audited: the whole tree, or only each --file.",
+            (Opt.REASON, Opt.FILES, Opt.ALLOW_CI_WRITE, Opt.SOURCE),
+        ),
+        _VERBS.verb(
+            "relax",
+            "Record a justified waiver for one file's scores, audited.",
+            (Opt.FILE, Opt.JUSTIFY, Opt.ALLOW_CI_WRITE, Opt.SOURCE),
+        ),
+        _VERBS.verb("log", "Print the audit history.", ()),
+    ),
+)
+
+app = NOUN.app()

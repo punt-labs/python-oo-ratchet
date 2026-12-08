@@ -32,7 +32,8 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 )
 from punt_observe.telemetry import SchemaRegistry, TelemetryConfig
 
-from oo_ratchet.__main__ import Dispatcher, main
+from oo_ratchet.__main__ import main
+from oo_ratchet.commands import COMMANDS
 from oo_ratchet.logging_config import DiagnosticLog
 from oo_ratchet.usage import SCHEMA_VERSION, Usage
 
@@ -90,7 +91,7 @@ def secret_src(tmp_path: Path) -> Path:
 def test_cli_entry_point_writes_private_durable_log(
     private_home: Path, secret_src: Path
 ) -> None:
-    result = _cli(private_home, "suppressions", str(secret_src))
+    result = _cli(private_home, "suppressions", "show", str(secret_src))
 
     assert result.returncode == 0, result.stderr
     assert result.stdout.lstrip().startswith("Total suppressions:")
@@ -99,14 +100,14 @@ def test_cli_entry_point_writes_private_durable_log(
     assert _mode(log.parent) == 0o700
     assert _mode(log) == 0o600
     text = log.read_text("utf-8")
-    assert re.search(r"\[INFO\] \S+: Running suppressions gate", text)
+    assert re.search(r"\[INFO\] \S+: Running suppressions \(oo-ratchet ", text)
     assert "Finished suppressions gate: pass" in text
 
 
 def test_cli_usage_event_carries_only_typed_attributes(
     private_home: Path, secret_src: Path
 ) -> None:
-    _cli(private_home, "coupling", str(secret_src))
+    _cli(private_home, "coupling", "show", str(secret_src))
 
     [(name, attrs)] = _events(private_home)
     assert name == "oo-ratchet.cli.coupling"
@@ -122,7 +123,7 @@ def test_cli_usage_event_carries_only_typed_attributes(
 def test_off_switch_stops_capture_but_not_diagnostics(
     private_home: Path, secret_src: Path, switch: str
 ) -> None:
-    result = _cli(private_home, "design", str(secret_src), **{switch: "off"})
+    result = _cli(private_home, "design", "list", str(secret_src), **{switch: "off"})
 
     assert result.returncode == 0, result.stderr
     assert not _db(private_home).exists()
@@ -132,7 +133,7 @@ def test_off_switch_stops_capture_but_not_diagnostics(
 def test_invalid_gate_input_records_an_invalid_outcome(
     private_home: Path, tmp_path: Path
 ) -> None:
-    result = _cli(private_home, "design", str(tmp_path / "missing"))
+    result = _cli(private_home, "design", "list", str(tmp_path / "missing"))
 
     assert result.returncode == 2
     [(_, attrs)] = _events(private_home)
@@ -145,7 +146,7 @@ def test_unopenable_store_never_changes_the_gate_result(
 ) -> None:
     _db(private_home).mkdir(parents=True)  # a directory where the store goes
 
-    result = _cli(private_home, "suppressions", str(secret_src))
+    result = _cli(private_home, "suppressions", "show", str(secret_src))
 
     assert result.returncode == 0, result.stderr
     assert result.stdout.lstrip().startswith("Total suppressions:")
@@ -166,7 +167,14 @@ def test_concurrent_cli_processes_share_one_intact_log(
     writers = 6
     procs = [
         subprocess.Popen(
-            [sys.executable, "-m", "oo_ratchet", "suppressions", str(secret_src)],
+            [
+                sys.executable,
+                "-m",
+                "oo_ratchet",
+                "suppressions",
+                "show",
+                str(secret_src),
+            ],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             text=True,
@@ -186,10 +194,10 @@ def test_concurrent_cli_processes_share_one_intact_log(
 
 
 def test_schemas_cover_every_gate() -> None:
-    declared = Usage(Dispatcher.GATES).schemas
+    declared = Usage(COMMANDS).schemas
 
     assert {schema.name for schema in declared} == {
-        *(f"oo-ratchet.cli.{gate}" for gate in Dispatcher.GATES),
+        *(f"oo-ratchet.cli.{gate}" for gate in COMMANDS),
         "oo-ratchet.goal.proposal",
     }
     for schema in declared:
@@ -311,10 +319,10 @@ def test_run_records_error_and_reraises() -> None:
     ("args", "code", "outcome"),
     [(["--help"], 0, "pass"), (["--bogus-flag"], 2, "invalid")],
 )
-def test_argparse_exit_is_classified_by_its_code(
+def test_a_command_line_typer_answers_is_classified_by_its_code(
     private_home: Path, secret_src: Path, args: list[str], code: int, outcome: str
 ) -> None:
-    result = _cli(private_home, "oo", str(secret_src), *args)
+    result = _cli(private_home, "oo", "show", str(secret_src), *args)
 
     assert result.returncode == code
     [(_, attrs)] = _events(private_home)
@@ -355,7 +363,7 @@ def test_cli_exits_cleanly_when_home_cannot_be_found(
 
     monkeypatch.setattr(Path, "home", staticmethod(no_home))
 
-    assert main(["oo", "."]) == 2
+    assert main(["oo", "show", "."]) == 2
     assert "cannot open the diagnostic log" in capsys.readouterr().err
 
 

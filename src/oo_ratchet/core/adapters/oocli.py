@@ -54,14 +54,14 @@ class OoCli:
         "no-improvement": "no metric improved on any touched file",
         "outside-row": (
             "baseline holds rows for files outside the repository; drop them "
-            "with --update --base-ref REF"
+            "with `oo update --base-ref REF`"
         ),
     }
     UPDATE: ClassVar[dict[str, str]] = {
         "base-stale": (
             "cannot resolve base (origin/main unfetched or stale) with "
             "an in-tree baseline present; fetch origin/main, pass --base-ref, "
-            "or use --reconcile for an intentional whole-tree sweep"
+            "or run `oo reconcile` for an intentional whole-tree sweep"
         ),
         "reconcile-no-base": (
             "cannot resolve base for reconcile (origin/main unfetched or stale) "
@@ -149,11 +149,11 @@ class OoCli:
                 f"  baseline: {self._baseline}",
             ]
         messages = {
-            "blank-justification": "--relax requires a non-empty --justify",
+            "blank-justification": "relax requires a non-empty --justify",
             "not-scored": f"not a scored file: {file}",
             "no-row": (
                 f"{file} has no baseline entry to relax; "
-                "use --update or --reconcile to add a new file"
+                "run `oo update` or `oo reconcile` to add a new file"
             ),
             "nothing-to-relax": (
                 f"nothing to relax for {file} (no metric is worse than its baseline)"
@@ -167,7 +167,7 @@ class OoCli:
         kinds = {f.kind for f in verdict.failures}
         if kinds - {"refused"}:
             messages = {
-                "blank-reason": "--rebaseline-files requires a non-blank --reason"
+                "blank-reason": "rebaseline --file requires a non-blank --reason"
             }
             return [cls._failure(f, messages) for f in verdict.failures]
         accepted = verdict.written
@@ -186,7 +186,7 @@ class OoCli:
         if not verdict.passed:
             messages = {
                 "blank-reason": (
-                    "--rebaseline needs a non-blank --reason once a baseline exists"
+                    "rebaseline needs a non-blank --reason once a baseline exists"
                 ),
                 "parse-error": ("recorded file(s) fail to parse; nothing written"),
             }

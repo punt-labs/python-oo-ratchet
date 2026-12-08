@@ -7,7 +7,7 @@ order: install the tool, adopt the three baseline gates, set options in
 Every command here was run on a small scratch package, `shop`. Paths, hashes
 and the merge-base SHA differ in your repo.
 
-**Contents**
+**Contents:**
 
 - [Install](#install)
 - [Choose Gates and Their Order](#choose-gates-and-their-order)
@@ -42,6 +42,18 @@ uvx --from punt-oo-ratchet oo-ratchet --help
 The examples below use `uv run oo-ratchet`. Drop `uv run` if the command is on
 your `PATH`.
 
+Every command is a noun and a verb: `oo-ratchet <gate> <verb> [SRC]...`, for
+example `oo-ratchet oo check src/shop/`. `oo-ratchet -h` lists the gates,
+`oo-ratchet <gate> -h` lists a gate's verbs, and `oo-ratchet <gate> <verb> -h`
+lists that verb's options. `--json`, `-v` (`--verbose`) and `-q` (`--quiet`)
+go before the gate or after the verb. Exit 0 passes, 1 fails a check, 2 is a
+usage or input error. A gate with no verb is a usage error:
+
+```text
+oo-ratchet: error: oo needs a command: show, check, update, reconcile, audit, rebaseline, relax, log
+Run oo-ratchet -h, or the command with -h, for its usage.
+```
+
 ## Choose Gates and Their Order
 
 A gate is one check that compares your code against a recorded state. Turn
@@ -61,20 +73,20 @@ fails when a module imports from a ring it may not use.
 ## Adopt the Baseline Gates
 
 A baseline is the saved scores for each file, kept in a JSON file in
-`.punt-labs/oo-ratchet/`. The first `--update` writes it. Run these from the
+`.punt-labs/oo-ratchet/`. The first `update` writes it. Run these from the
 repository root, once per gate, with your package directory in place of
 `src/shop/`:
 
 ```bash
-uv run oo-ratchet suppressions src/shop/ --update
+uv run oo-ratchet suppressions update src/shop/
 ```
 
 ```bash
-uv run oo-ratchet oo src/shop/ --update
+uv run oo-ratchet oo update src/shop/
 ```
 
 ```bash
-uv run oo-ratchet coupling src/shop/ --update
+uv run oo-ratchet coupling update src/shop/
 ```
 
 The `oo` and `coupling` updates print each file they recorded as
@@ -83,12 +95,12 @@ the new files in `.punt-labs/oo-ratchet/`: `oo-baseline.json`,
 `coupling-baseline.json`, `suppression-baseline.json` and the `.jsonl` audit logs
 next to them.
 
-From then on, `--check` compares your branch with the main branch. In a pull
+From then on, `check` compares your branch with the main branch. In a pull
 request, pass the merge-base SHA, the commit where your branch left main. An
 explicit `origin/main` would also pull in later main changes.
 
 ```bash
-uv run oo-ratchet oo src/shop/ --check --base-ref "$(git merge-base origin/main HEAD)" --require-base
+uv run oo-ratchet oo check src/shop/ --base-ref "$(git merge-base origin/main HEAD)" --require-base
 ```
 
 Here is a real failure, from a branch that added a class with an explicit
@@ -102,15 +114,18 @@ src/shop/application/checkout.py         encapsulation_ratio             1.000  
 src/shop/application/checkout.py         init_violations                 0.000      1.000   +1.000  REGRESSED
 src/shop/application/checkout.py         public_attr_violations          0.000      1.000   +1.000  REGRESSED
 FAIL: regression detected
+  src/shop/application/checkout.py: encapsulation_ratio
+  src/shop/application/checkout.py: init_violations
+  src/shop/application/checkout.py: public_attr_violations
 FAIL: no metric improved on any touched file
 ```
 
-Fix the code, run `--update` again for the changed files, and commit the
-rewritten baseline with your change. `--update` never loosens a recorded
+Fix the code, run `update` again for the changed files, and commit the
+rewritten baseline with your change. `update` never loosens a recorded
 score. [Changing a Baseline Later](#changing-a-baseline-later) covers the
 audited ways to accept a worse score.
 
-On the first run, before any baseline exists on `main`, `--check` prints
+On the first run, before any baseline exists on `main`, `check` prints
 `No baseline at base or origin/main tip -- first-adoption bootstrap pass` and
 passes.
 
@@ -132,15 +147,15 @@ takes a `mode` in its own table, `advise` or `enforce`. With none, the mode is
 mode = "advise"
 ```
 
-In `advise` mode `--check` prints the same report and exits 0 when the
+In `advise` mode `check` prints the same report and exits 0 when the
 failure is a measured one: a regression, no improvement, a suppression
 increase, a new or stale layer violation, or a baseline row out of date. A
 run that could not reach a verdict still exits 1: an unresolvable or empty
 base, an unreadable or corrupt baseline, a Python source file that does not
 parse, a refused write. A malformed or unreadable `pyproject.toml` is not
-softened either: `oo --check` exits 2 naming the file, and `coupling`,
+softened either: `oo check` exits 2 naming the file, and `coupling`,
 `suppressions` and `layers` report it with their own message and exit 1.
-Writes (`--update`, `--relax`, `--rebaseline`) are never softened.
+Writes (`update`, `relax`, `rebaseline`) are never softened.
 
 The `mode` is read from the pyproject the gate reads its own settings from:
 the repository root's for `oo`, `coupling` and `suppressions`, and the nearest
@@ -169,12 +184,12 @@ The goal, telemetry and source-selection settings are found the same way;
 telemetry turns capture off instead of failing. In `layers`, a scalar `mode` is the setting;
 a table named `mode` is a layer called `mode`.
 
-The mode that binds a `--check` is the stricter of the working tree's and the
+The mode that binds a `check` is the stricter of the working tree's and the
 base commit's (`--base-ref`, else the merge base with `origin/main`). A change
 that adds `mode = "advise"` is still enforced until it is on the base; the
 report then ends with
 `mode advise in this change is not effective until it is on the base`. A
-`--check` whose base cannot be resolved or read is enforced too: a base that
+`check` whose base cannot be resolved or read is enforced too: a base that
 cannot be read cannot vouch for `advise`. When advise softens a failure to exit
 0, the report ends with `advise mode: exit 0; enforce mode would exit 1`.
 Under advise a stale baseline row looser than the real score becomes the base
@@ -185,7 +200,8 @@ value, before the gate runs. So does an unknown key beside `mode` in the `oo`
 or `suppressions` table (`mdoe = "advise"`), and a `mode` directly under
 `[tool.oo-ratchet]`. The `layers` mode sits in the same
 `[tool.oo-ratchet.layers]` table as the rings; it is not a ring. `design`
-has no `mode`: it advises unless run with `--enforce`.
+has no `mode`: `design list` and `design diff` always exit 0, and only
+`design check` can exit 1.
 
 ### Coupling Settings
 
@@ -228,7 +244,7 @@ layer names. See [What the Gate Checks](LAYERS.md#what-the-gate-checks).
 
 ### Suggest Settings
 
-`layers --suggest` guesses a ring from a package name. Rename the names it
+`layers suggest` guesses a ring from a package name. Rename the names it
 looks for with a table of lists. Any other key, or a value that is not a
 list, exits 1:
 
@@ -287,7 +303,7 @@ allow = 14
 Each `pattern = [rules]` pair removes one gap and nothing else. A pair that is
 not an ignore in the root `pyproject.toml` exits 2. `accept` is read for the
 `suppressions` target only, and without it nothing changes. The gate and its
-baseline still count the ignore, so `suppressions --check` fails when the total
+baseline still count the ignore, so `suppressions check` fails when the total
 rises, accepted or not. `goal show --base-ref` warns when `accept` gained a
 pair since the merge base.
 
@@ -431,7 +447,7 @@ import only `domain`, and no IO module.
 ### 1. Ask for a Starting Table
 
 ```bash
-uv run oo-ratchet layers src/shop/ --suggest
+uv run oo-ratchet layers suggest src/shop/
 ```
 
 The command writes nothing and exits 0. It exits 1 when a
@@ -522,7 +538,7 @@ application = ["shop.application", "shop.application.*"]
 domain = ["shop.domain", "shop.domain.*", "shop.rules", "shop.helpers"]
 ```
 
-If you copy the suggested table as it is, `--check` refuses it, because the
+If you copy the suggested table as it is, `layers check` refuses it, because the
 conflicts and unclassified modules are unassigned:
 
 ```text
@@ -534,24 +550,25 @@ FAIL: the layer contract does not cover the package:
 
 ### 3. Baseline Today's Violations
 
-With the table complete, `--check` lists what violates it:
+With the table complete, `layers check` lists what violates it:
 
 ```bash
-uv run oo-ratchet layers src/shop/ --check
+uv run oo-ratchet layers check src/shop/
 ```
 
 ```text
 FAIL: layer violations not in the baseline:
   shop.domain.export -> json  (domain -> io)
   shop.domain.ledger -> shop.adapters.store  (domain -> adapters)
-  domain purity: move the IO behind a port in the application layer, implemented in an adapter; or accept the edge once with `oo-ratchet layers --update --allow-config-change --source <ref>`
+  domain purity: move the IO behind a port in the application layer, implemented in an adapter; or accept the edge once with `oo-ratchet layers update --allow-config-change --source <ref>`
 ```
 
-Adopt them as the first baseline. A first `--update` needs no extra flag. It
-writes `.punt-labs/oo-ratchet/layers-baseline.json` and appends `.punt-labs/oo-ratchet/layers-audit.jsonl`:
+Adopt them as the first baseline. A first `layers update` needs no extra
+option. It writes `.punt-labs/oo-ratchet/layers-baseline.json` and appends
+`.punt-labs/oo-ratchet/layers-audit.jsonl`:
 
 ```bash
-uv run oo-ratchet layers src/shop/ --update
+uv run oo-ratchet layers update src/shop/
 ```
 
 ```text
@@ -560,11 +577,11 @@ Wrote /path/to/repo/.punt-labs/oo-ratchet/layers-baseline.json
 ```
 
 Commit the table, both files and the code in one change. On a branch,
-`--check` compares against a base commit, so the base must exist locally
+`layers check` compares against a base commit, so the base must exist locally
 (`git fetch origin main`). Pass the merge base, as this repository's CI does:
 
 ```bash
-uv run oo-ratchet layers src/shop/ --check --base-ref "$(git merge-base origin/main HEAD)" --require-base
+uv run oo-ratchet layers check src/shop/ --base-ref "$(git merge-base origin/main HEAD)" --require-base
 ```
 
 ```text
@@ -574,20 +591,20 @@ PASS: 12 modules scanned, 0 unassigned, 2 baselined layer violations, none new/s
 ### 4. Shrink It
 
 Fix a violation. Here `shop.domain.ledger` takes its prices as an argument
-instead of importing the store. `--check` now says the baseline is stale, and
-`--update` drops the entry. It never adds a violation:
+instead of importing the store. `layers check` now says the baseline is
+stale, and `layers update` drops the entry. It never adds a violation:
 
 ```bash
-uv run oo-ratchet layers src/shop/ --check --base-ref "$(git merge-base origin/main HEAD)" --require-base
+uv run oo-ratchet layers check src/shop/ --base-ref "$(git merge-base origin/main HEAD)" --require-base
 ```
 
 ```text
-FAIL: baseline entries that no longer violate (--update):
+FAIL: baseline entries that no longer violate (layers update):
   shop.domain.ledger -> shop.adapters.store
 ```
 
 ```bash
-uv run oo-ratchet layers src/shop/ --update
+uv run oo-ratchet layers update src/shop/
 ```
 
 ```text
@@ -595,30 +612,32 @@ Wrote /path/to/repo/.punt-labs/oo-ratchet/layers-baseline.json
   violations: 1 (1 removed)
 ```
 
-`--base-ref`, `--require-base` and `--tripwire` belong to `--check` only. With
-`--update` they are a usage error (exit 2):
+`--base-ref`, `--require-base` and `--tripwire` are options of `layers check`
+only. `layers update` does not take them, so passing one is a usage error
+(exit 2):
 
 ```text
-oo-ratchet layers: error: --base-ref, --require-base and --tripwire need --check
+oo-ratchet: error: No such option: --base-ref
+Run oo-ratchet -h, or the command with -h, for its usage.
 ```
 
-A new violation is refused by `--update`. For a purity edge, such as
+A new violation is refused by `layers update`. For a purity edge, such as
 `shop.domain.pricing -> os`, the refusal names the way out:
 
 ```text
 FAIL: refusing to baseline new layer violations:
   shop.domain.pricing -> os
-  domain purity: move the IO behind a port in the application layer, implemented in an adapter; or accept the edge once with `oo-ratchet layers --update --allow-config-change --source <ref>`
+  domain purity: move the IO behind a port in the application layer, implemented in an adapter; or accept the edge once with `oo-ratchet layers update --allow-config-change --source <ref>`
 ```
 
 Accepting it once, as its own reviewed change, takes `--allow-config-change`.
-That flag admits these edges to IO, and the rows of a reviewed policy
+That option admits these edges to IO, and the rows of a reviewed policy
 tightening (imports already in the base code that the new policy forbids); it
 never admits an import the change itself adds
 ([Adopting Domain Purity Edges](LAYERS.md#adopting-domain-purity-edges)):
 
 ```bash
-uv run oo-ratchet layers src/shop/ --update --allow-config-change
+uv run oo-ratchet layers update src/shop/ --allow-config-change
 ```
 
 ```text
@@ -628,50 +647,53 @@ Wrote /path/to/repo/.punt-labs/oo-ratchet/layers-baseline.json
 
 The audit row records `"config_change":true`. This applies to a change made
 after the adoption change has merged, so the base contains the baseline.
-Then `--check` against a base that lacks the edge fails until you pass
+Then `layers check` against a base that lacks the edge fails until you pass
 `--allow-config-change` to it as well, in that one change:
 
 ```bash
-uv run oo-ratchet layers src/shop/ --check --base-ref "$(git merge-base origin/main HEAD)" --require-base --allow-config-change
+uv run oo-ratchet layers check src/shop/ --base-ref "$(git merge-base origin/main HEAD)" --require-base --allow-config-change
 ```
 
 ```text
 PASS: 12 modules scanned, 0 unassigned, 2 baselined layer violations, none new/stale
 ```
 
-Without the flag, the same check prints `FAIL: baseline holds edges the base
-<sha> did not` and `FAIL: edges that violate under the base config, not in
-the base baseline`. After that change merges, drop the flag from CI. While
+Without the option, the same check exits 1 and prints `FAIL: baseline holds
+edges the base <sha> did not` and `FAIL: edges that violate under the base
+config, not in the base baseline`, each followed by the edge and the purity
+hint. After that change merges, drop the option from CI. While
 the base has no baseline at all, as in the adoption pull request itself, the
-whole baseline is the first one and a purity edge passes without the flag. If
+whole baseline is the first one and a purity edge passes without the option. If
 `main` gained the baseline after you branched, merge `main` first so the
 comparison runs.
 
-To draw the rings, `layers --json` prints `module_rings`, `ring_edges` and
-`marked_violations` along with the older keys:
+To draw the rings, `layers show --json` prints `module_rings`, `ring_edges`
+and `marked_violations` along with the older keys:
 
 ```bash
-uv run oo-ratchet layers src/shop/ --json
+uv run oo-ratchet layers show src/shop/ --json
 ```
 
 ### 5. Add the Design Gate
 
-`design` finds smells the import baseline cannot. With `--base-ref REF`
-it scans the base commit (the merge base of `REF` and `HEAD`) and reports
-only the findings your change adds. Alone it always exits 0. With `--enforce` it exits 1 when the
-change adds a finding of a gate-capable rule, and prints the added keys:
+`design` finds smells the import baseline cannot. `design list` prints every
+finding. `design diff --base-ref REF` scans the base commit (the merge base of
+`REF` and `HEAD`) and reports only the findings your change adds and removes;
+both always exit 0. `design check --base-ref REF` reports the same, and exits
+1 when the change adds a finding of a gate-capable rule, printing the added
+keys:
 
 ```bash
-uv run oo-ratchet design src/shop/ --base-ref origin/main --enforce
+uv run oo-ratchet design check src/shop/ --base-ref origin/main
 ```
 
 For a branch that adds `shop/domain/audit.py`, importing the application
 layer from `domain`, the command exited 1 and printed:
 
 ```text
-oo-ratchet design: --enforce: 1 added gate-capable finding(s): (layer-import, shop.domain.audit, checkout)
+oo-ratchet design check: 1 added gate-capable finding(s): (layer-import, shop.domain.audit, checkout)
 would-fail: tier0 (base-ref; advisory)
-merge-base: 95c6232af577de122ac20a8a9cef6abf2f92d7ef
+merge-base: 47063191f5fd73325ae5af60033cbfc658c126fa
 tier0 added (1):
   (layer-import, shop.domain.audit, checkout)
 tier0 removed (0):
@@ -683,22 +705,32 @@ tier2 deltas:
 The per-file OO metric rows that follow are left out. On a branch with no
 added finding it exits 0 and prints `neutral`. A change that adds an advisory
 finding, or regresses an OO metric, prints `would-fail: tier1` or `tier2` and
-still exits 0, because `--enforce` blocks only added findings of
-gate-capable rules. Without `--base-ref`, `--enforce` exits 2
-(`--enforce needs --base-ref`). A `REF` with no merge base with `HEAD`
-exits 2 too.
+still exits 0, because `design check` blocks only added findings of
+gate-capable rules. `design check` and `design diff` require `--base-ref`;
+without it the command is a usage error (exit 2):
+
+```text
+oo-ratchet: error: Missing option '--base-ref'.
+Run oo-ratchet -h, or the command with -h, for its usage.
+```
+
+A `REF` with no merge base with `HEAD` exits 2 too:
+
+```text
+oo-ratchet design check: error: --base-ref has no resolvable merge base with HEAD
+```
 
 The adoption change is the one exception. `design` reports layer findings only
 where a layer table exists, and the base commit has none, so every forbidden
 import the table leaves in the first baseline counts as added. On the `shop`
 adoption branch (table plus two baselined violations),
-`design src/shop/ --base-ref <pre-adoption sha> --enforce` exited 1 and
+`design check src/shop/ --base-ref <pre-adoption sha>` exited 1 and
 listed `(domain-io, shop.domain.export, json)` and
-`(layer-import, shop.domain.ledger, store)` as added. So in the adoption change
-and its `main` run, run the design step without `--enforce`. It exits 0 and
-only reports. Add `--enforce` in the next change. From then on the base has
-the table: a branch that touched only `helpers.py` exited 0 and printed
-`neutral`.
+`(layer-import, shop.domain.ledger, load)` as added. So in the adoption change
+and its `main` run, run the design step as `design diff`. It exits 0 and
+only reports. Switch to `design check` in the next change. From then on the
+base has the table: a branch that touched only `helpers.py` exited 0 and
+printed `neutral`.
 
 Only the rules measured right at least 90% of the time on vox, quarry, lux and
 z-spec gate. The method and the raw labels are in
@@ -722,29 +754,30 @@ the `layers` gate on imports. The two gates are meant to run together.
 ### 6. Wire Both Into CI
 
 Add two targets to the `Makefile`, as this repository does. The design target
-has a `DESIGN_ENFORCE` variable for the adoption change; this repository has
-already adopted, so its own target always enforces:
+has a `DESIGN_VERB` variable for the adoption change; this repository has
+already adopted, so its own target always runs `design check`:
 
 ```make
 check-layers:
-	uv run oo-ratchet layers src/shop/ --check $(LAYERS_BASE)
+	uv run oo-ratchet layers check src/shop/ $(LAYERS_BASE)
 check-design:
-	uv run oo-ratchet design src/shop/ $(DESIGN_BASE) $(DESIGN_ENFORCE)
+	uv run oo-ratchet design $(DESIGN_VERB) src/shop/ $(DESIGN_BASE)
 ```
 
-Define `DESIGN_ENFORCE ?= --enforce` next to `DESIGN_BASE`. The adoption
-change and its `main` run pass `DESIGN_ENFORCE=` (empty), for the reason given
-in step 5. The full Makefile and the workflow are in the next two sections.
+Define `DESIGN_VERB ?= check` next to `DESIGN_BASE`. The adoption change and
+its `main` run pass `DESIGN_VERB=diff`, for the reason given in step 5. The
+full Makefile and the workflow are in the next two sections.
 
 On `shop`, `make check-layers LAYERS_BASE="--base-ref origin/main --require-base"`
-printed the `PASS` line shown above, and
-`make check-design DESIGN_BASE="--base-ref origin/main"` printed the
-verdict and per-file rows.
+printed the `PASS` line shown below, and
+`make check-design DESIGN_VERB=diff DESIGN_BASE="--base-ref HEAD~1"` printed
+the verdict and per-file rows.
 
-The `main` form of the layers check, run directly on `shop`:
+The `main` form of the layers check, run directly on `shop` after the change
+of step 4 merged:
 
 ```bash
-uv run oo-ratchet layers src/shop/ --check --base-ref HEAD~1 --require-base --tripwire
+uv run oo-ratchet layers check src/shop/ --base-ref HEAD~1 --require-base --tripwire
 ```
 
 ```text
@@ -760,30 +793,31 @@ take `--allow-config-change`, and the next change removes it.
 
 Commit `.punt-labs/oo-ratchet/layers-baseline.json` and `.punt-labs/oo-ratchet/layers-audit.jsonl` with the code
 that changes them, and the `[tool.oo-ratchet.layers]` table with
-`pyproject.toml`. The design gate has no state file. `--suggest` writes
+`pyproject.toml`. The design gate has no state file. `layers suggest` writes
 nothing. Both files live in `.punt-labs/oo-ratchet/` at the root of the git
 repository that holds the package, one baseline shared by every package in it.
 
 The gates fail closed. A failure is never a silent pass:
 
-- `layers --check --base-ref REF --require-base` with an unresolvable `REF`
+- `layers check --base-ref REF --require-base` with an unresolvable `REF`
   prints `FAIL: base ref unresolvable and --require-base is set` and exits 1.
-- `--check` on a branch whose merge base cannot be found, with a baseline in
+- `check` on a branch whose merge base cannot be found, with a baseline in
   the tree, prints `FAIL: cannot resolve merge-base (origin/main unfetched or
   stale) with an in-tree baseline present; fetch origin/main or pass
   --base-ref` and exits 1.
-- A `pyproject.toml` that is malformed or cannot be read: `oo --check` exits 2
+- A `pyproject.toml` that is malformed or cannot be read: `oo check` exits 2
   naming the file and the cause; `coupling`, `suppressions` and `layers`
   report it in their own `FAIL:` line and exit 1. A Python source file that
   does not parse keeps its existing exit (`design` exits 2, the others 1).
-- A module no layer claims, or a layer that claims no module, fails `--check`
-  as unassigned, so a misspelled pattern cannot hide a package.
-- A baseline entry for an edge that no longer exists fails `--check` until
-  `--update` drops it, and a baseline that gained an edge over the base fails.
-- `design --base-ref` with a bad ref, a bad layer table or a file that
-  does not parse exits 2 rather than reporting an incomplete scan as an
-  improvement.
-- `--update` and the other writes refuse under `GITHUB_ACTIONS=true` without
+- A module no layer claims, or a layer that claims no module, fails
+  `layers check` as unassigned, so a misspelled pattern cannot hide a package.
+- A baseline entry for an edge that no longer exists fails `layers check`
+  until `layers update` drops it, and a baseline that gained an edge over the
+  base fails.
+- `design diff` and `design check` with a bad ref, a bad layer table or a
+  file that does not parse exit 2 rather than reporting an incomplete scan as
+  an improvement.
+- `update` and the other writes refuse under `GITHUB_ACTIONS=true` without
   `--allow-ci-write`.
 
 ## Makefile Targets
@@ -798,20 +832,20 @@ COUPLING_BASE ?=
 SUPPRESSION_BASE ?=
 LAYERS_BASE ?=
 DESIGN_BASE ?= --base-ref origin/main
-DESIGN_ENFORCE ?= --enforce
+DESIGN_VERB ?= check
 
 check-oo:
-	uv run oo-ratchet oo $(SRC) --check $(OO_BASE)
+	uv run oo-ratchet oo check $(SRC) $(OO_BASE)
 update-oo:
-	uv run oo-ratchet oo $(SRC) --update $(OO_BASE)
+	uv run oo-ratchet oo update $(SRC) $(OO_BASE)
 check-coupling:
-	uv run oo-ratchet coupling $(SRC) --check $(COUPLING_BASE)
+	uv run oo-ratchet coupling check $(SRC) $(COUPLING_BASE)
 check-suppressions:
-	uv run oo-ratchet suppressions $(SRC) --check $(SUPPRESSION_BASE)
+	uv run oo-ratchet suppressions check $(SRC) $(SUPPRESSION_BASE)
 check-layers:
-	uv run oo-ratchet layers $(SRC) --check $(LAYERS_BASE)
+	uv run oo-ratchet layers check $(SRC) $(LAYERS_BASE)
 check-design:
-	uv run oo-ratchet design $(SRC) $(DESIGN_BASE) $(DESIGN_ENFORCE)
+	uv run oo-ratchet design $(DESIGN_VERB) $(SRC) $(DESIGN_BASE)
 ```
 
 Locally, `make check-oo` compares your working tree with the merge base of
@@ -822,7 +856,8 @@ merge-base SHA:
 make check-oo OO_BASE="--base-ref $(git merge-base origin/main HEAD) --require-base"
 ```
 
-`oo-ratchet <gate> --help` lists each gate's flags.
+`oo-ratchet <gate> -h` lists each gate's verbs, and
+`oo-ratchet <gate> <verb> -h` lists that verb's options.
 
 ## CI Workflow
 
@@ -848,7 +883,7 @@ gate without an improvement by adding `--allow-no-improvement`:
           make check-coupling COUPLING_BASE="--base-ref ${BASE} --require-base"
           make check-suppressions SUPPRESSION_BASE="--base-ref ${BASE} --require-base"
           make check-layers LAYERS_BASE="--base-ref ${BASE} --require-base"
-          make check-design DESIGN_BASE="--base-ref ${BASE}" DESIGN_ENFORCE=
+          make check-design DESIGN_BASE="--base-ref ${BASE}" DESIGN_VERB=diff
       - name: Ratchets (main)
         if: github.event_name == 'push'
         run: |
@@ -856,17 +891,18 @@ gate without an improvement by adding `--allow-no-improvement`:
           make check-coupling COUPLING_BASE="--base-ref HEAD~1 --require-base --tripwire"
           make check-suppressions SUPPRESSION_BASE="--base-ref HEAD~1 --require-base --tripwire"
           make check-layers LAYERS_BASE="--base-ref HEAD~1 --require-base --tripwire"
-          make check-design DESIGN_BASE="--base-ref HEAD~1" DESIGN_ENFORCE=
+          make check-design DESIGN_BASE="--base-ref HEAD~1" DESIGN_VERB=diff
 ```
 
-`DESIGN_ENFORCE=` (empty) turns `--enforce` off, so the design step only
-reports. Use it in the adoption change and its `main` run, as step 5 explains.
-In the next change delete `DESIGN_ENFORCE=` from both lines, so the Makefile
-default `--enforce` applies and added gate-capable findings fail the check.
+`DESIGN_VERB=diff` runs `design diff` instead of `design check`, so the design
+step only reports. Use it in the adoption change and its `main` run, as step 5
+explains. In the next change delete `DESIGN_VERB=diff` from both lines, so the
+Makefile default `check` applies and added gate-capable findings fail the
+check.
 
 On `main` the `oo` gate also takes `--allow-no-improvement`, which waives the
 must-improve rule but still rejects regressions. On a pull request this
-repository passes that flag only for `release/*` and `post-release/*`
+repository passes that option only for `release/*` and `post-release/*`
 branches.
 
 ## Where State Files Live
@@ -894,34 +930,37 @@ Each run also writes a log under `~/.punt-labs/oo-ratchet/`. See
 
 ## Changing a Baseline Later
 
-`--update` only records scores that are no worse than the base. When a worse
+`update` only records scores that are no worse than the base. When a worse
 score is the right call, use one of the audited commands. Each one writes an
 audit row.
 
 ```bash
-uv run oo-ratchet oo src/pkg/ --relax src/pkg/model.py --justify "Required API change" --source PL-123
+uv run oo-ratchet oo relax src/pkg/ --file src/pkg/model.py --justify "Required API change" --source PL-123
 ```
 
 ```bash
-uv run oo-ratchet oo src/pkg/ --rebaseline-files src/pkg/model.py --reason "Required API change" --source PL-123
+uv run oo-ratchet oo rebaseline src/pkg/ --file src/pkg/model.py --reason "Required API change" --source PL-123
 ```
 
 ```bash
-uv run oo-ratchet coupling src/pkg/ --rebaseline-files src/pkg/model.py --reason "Required API change"
+uv run oo-ratchet coupling rebaseline src/pkg/ --file src/pkg/model.py --reason "Required API change"
 ```
 
 ```bash
-uv run oo-ratchet suppressions src/pkg/ --rebaseline --reason "Counter changed in an upgrade"
+uv run oo-ratchet suppressions rebaseline src/pkg/ --reason "Counter changed in an upgrade"
 ```
 
-`--relax` waives named metrics of one file. `--rebaseline-files` records the
-named files unless a metric is both over its target and worse than before.
-`suppressions --rebaseline` resets the suppression total, the one write that
-may raise it. `oo --rebaseline` and `coupling --rebaseline` reset every row
-of the whole source tree. Once a baseline exists, each `--rebaseline` requires
-a non-blank `--reason` (exit 2 without one); the first baseline needs none. The OO and coupling resets refuse with exit 2, writing
-nothing, when the source you name leaves out a baselined file that is still
-on disk; to write some files only, use `--rebaseline-files PATH --reason
-TEXT`. Writes refuse under `GITHUB_ACTIONS=true` without
+`relax --file PATH` waives the worse scores of that one file. `rebaseline --file PATH` records the
+named files unless a metric is both over its target and worse than before;
+repeat `--file` for more files. `suppressions rebaseline` resets the
+suppression total, the one write that may raise it. `oo rebaseline` and
+`coupling rebaseline` without `--file` reset every row of the whole source
+tree. Every `rebaseline` takes `--reason`; leaving it out is a usage error
+(exit 2), and a blank reason is refused with exit 2 (`rebaseline requires a
+non-blank --reason TEXT` on stderr). The OO
+and coupling resets of the whole tree refuse with exit 2, writing nothing,
+when the source you name leaves out a baselined file that is still on disk; to
+write some files only, use `rebaseline --file PATH --reason TEXT`. Writes
+refuse under `GITHUB_ACTIONS=true` without
 `--allow-ci-write`. The rules for each are in
 [Updating and Making Exceptions](REFERENCE.md#updating-and-making-exceptions).

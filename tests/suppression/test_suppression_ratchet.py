@@ -14,6 +14,7 @@ from typing import NamedTuple, Self
 
 import pytest
 
+from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import SUPPRESSION_AUDIT, SUPPRESSION_BASELINE
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
@@ -21,7 +22,6 @@ from oo_ratchet.core.adapters.tallyformats import TallyFormat
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
 from oo_ratchet.core.domain.tallies import Tally
-from oo_ratchet.suppression.cli import main
 from oo_ratchet.suppression.gateinput import Scanner
 from oo_ratchet.suppression.patterns import FileSuppressions
 from oo_ratchet.suppression.pyproject import PerFileIgnoresCounter, PyprojectError
@@ -148,24 +148,24 @@ class GitFixture:
         pkg.mkdir(exist_ok=True)
         (pkg / "a.py").write_text(source)
 
-    def run(self, *argv: str) -> Result:
-        """Run the CLI on ``pkg`` and return its exit code and stdout lines."""
+    def run(self, verb: str, *argv: str) -> Result:
+        """Run ``suppressions VERB pkg ARGV``; return the code and stdout lines."""
         self._capsys.readouterr()
-        code = main(["pkg", *argv])
+        code = main(["suppressions", verb, "pkg", *argv])
         return Result(code, self._capsys.readouterr().out.splitlines())
 
     def check(self, *, base_ref: str, require_base: bool) -> Result:
         """Run the ratchet check against ``pkg``, the fixture's scan target."""
         flags = ["--require-base"] if require_base else []
-        return self.run("--check", "--base-ref", base_ref, *flags)
+        return self.run("check", "--base-ref", base_ref, *flags)
 
     def update(self, *, allow_ci_write: bool) -> Result:
-        return self.run("--update", *(["--allow-ci-write"] if allow_ci_write else []))
+        return self.run("update", *(["--allow-ci-write"] if allow_ci_write else []))
 
     def relax(self, base: str, justify: str, *, allow_ci_write: bool) -> Result:
         ci = ["--allow-ci-write"] if allow_ci_write else []
         return self.run(
-            "--relax", "pkg/a.py", "--justify", justify, "--base-ref", base, *ci
+            "relax", "--file", "pkg/a.py", "--justify", justify, "--base-ref", base, *ci
         )
 
     def write_baseline_text(self, text: str) -> None:
@@ -629,7 +629,7 @@ class TestSuppressionFailClosed:
         gfx.commit("corrupt baseline")
         # The corrupt in-tree baseline raises at construction; the CLI catches the
         # typed error and returns a clean non-zero exit.
-        assert main(["pkg", "--check"]) == 1
+        assert main(["suppressions", "check", "pkg"]) == 1
 
     def test_non_dict_in_tree_baseline_raises_typed_error(
         self, gfx: GitFixture
@@ -660,14 +660,18 @@ class TestSuppressionFailClosed:
             JsonTallyStore(path)
 
     def test_non_utf8_source_is_controlled_nonzero_via_cli(
-        self, gfx: GitFixture
+        self, gfx: GitFixture, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        # A non-UTF8 .py file is an incomplete scan, which the dispatcher turns
-        # into exit 2 -- not a traceback, not a plain FAIL, not a silent skip.
+        # A non-UTF8 .py file is an incomplete scan, which the CLI turns into
+        # exit 2 -- not a traceback, not a plain FAIL, not a silent skip.
         gfx.write_source("x = 1\n")
         (gfx.root / "pkg" / "bad.py").write_bytes(b"\xff\xfe# noqa\n")
-        with pytest.raises(IncompleteScanError, match=r"pkg/bad\.py: not UTF-8"):
-            main(["pkg", "--json"])
+        capsys.readouterr()
+        assert main(["suppressions", "show", "pkg", "--json"]) == 2
+        captured = capsys.readouterr()
+        error = json.loads(captured.out)["error"]
+        assert error.startswith("incomplete scan: cannot read pkg/bad.py: not UTF-8")
+        assert "suppressions show: error: incomplete scan" in captured.err
 
     def test_scanner_propagates_unreadable_file(self, gfx: GitFixture) -> None:
         # An unreadable path that matches *.py (here a directory named like a
@@ -679,14 +683,18 @@ class TestSuppressionFailClosed:
             Scanner(gfx.root / "pkg", gfx.root)
 
     def test_unreadable_file_is_controlled_nonzero_via_cli(
-        self, gfx: GitFixture
+        self, gfx: GitFixture, capsys: pytest.CaptureFixture[str]
     ) -> None:
         gfx.write_source("x = 1\n")
         (gfx.root / "pkg" / "isdir.py").mkdir()
-        # The unreadable module is an incomplete scan (exit 2 at the
-        # dispatcher), never a plain FAIL and never a silent skip.
-        with pytest.raises(IncompleteScanError, match=r"cannot read pkg/isdir\.py"):
-            main(["pkg", "--json"])
+        # The unreadable module is an incomplete scan (exit 2 at the CLI),
+        # never a plain FAIL and never a silent skip.
+        capsys.readouterr()
+        assert main(["suppressions", "show", "pkg", "--json"]) == 2
+        captured = capsys.readouterr()
+        error = json.loads(captured.out)["error"]
+        assert error.startswith("incomplete scan: cannot read pkg/isdir.py")
+        assert "suppressions show: error: incomplete scan" in captured.err
 
 
 class TestCiWriteGuard:
@@ -730,11 +738,11 @@ class TestPyproject:
         # the CLI turns it into a controlled non-zero, not a silent zero.
         gfx.write_source("x = 1\n")
         (gfx.root / "pyproject.toml").write_text("this is [ not valid toml")
-        assert main(["pkg", "--json"]) == 1
+        assert main(["suppressions", "show", "pkg", "--json"]) == 1
 
     def test_absent_pyproject_passes_via_cli(self, gfx: GitFixture) -> None:
         gfx.write_source("x = 1\n")
-        assert main(["pkg", "--json"]) == 0
+        assert main(["suppressions", "show", "pkg", "--json"]) == 0
 
     def test_no_ignores_section_is_zero(self, gfx: GitFixture) -> None:
         # A valid pyproject with no per-file-ignores section legitimately -> 0.
@@ -787,14 +795,14 @@ class TestRepoRootResolution:
         )  # writes repo-root .punt-labs/oo-ratchet/suppression-baseline.json
         gfx.commit("base with root baseline")
         monkeypatch.chdir(gfx.root / "pkg")
-        assert main([".", "--check", "--base-ref", "0" * 40]) == 1
+        assert main(["suppressions", "check", ".", "--base-ref", "0" * 40]) == 1
 
 
 def test_cli_json_roundtrip(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pkg" / "a.py").write_text(WITH_SUPPRESSIONS)
     monkeypatch.chdir(tmp_path)
-    assert main(["pkg", "--json"]) == 0
+    assert main(["suppressions", "show", "pkg", "--json"]) == 0
 
 
 class TestMergedWaiverRetires:

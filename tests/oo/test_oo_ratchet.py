@@ -16,10 +16,10 @@ from typing import Self
 import pytest
 
 import oo_ratchet.oo.cli as cli_module
+from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
-from oo_ratchet.oo.cli import main
 from tests.gate_runs import Ratchet, Scored, Writer
 from tests.programs import program
 from tests.state_files import write_state
@@ -541,8 +541,8 @@ class TestRelaxWaiver:
             fx.scorer(), "sub/w.py", justify="x", allow_ci_write=True, source=None
         )
         assert outcome.exit_code == 1
-        hint = "--update"
-        assert any(hint in line or "--reconcile" in line for line in outcome.lines)
+        hint = "oo update"
+        assert any(hint in line or "oo reconcile" in line for line in outcome.lines)
         assert Stored(fx.root).get("sub/w.py") is None  # not added
         audit_path = fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl"
         assert not audit_path.exists() or "relaxed" not in audit_path.read_text()
@@ -958,7 +958,7 @@ class TestGitFailClosed:
         fx.write("sub/w.py", WORSE)  # a regression that must not slip through
         fx.commit("valid in-tree baseline and regress")
         monkeypatch.chdir(fx.root)
-        assert main(["sub", "--check", "--base-ref", base, "--require-base"]) == 1
+        assert main(["oo", "check", "sub", "--base-ref", base, "--require-base"]) == 1
 
     def test_absent_baseline_blob_at_valid_ref_is_none(self, fx: GitFixture) -> None:
         # A path genuinely missing at a readable commit is trusted absence.
@@ -998,7 +998,7 @@ class TestGitFailClosed:
         fx.write(".punt-labs/oo-ratchet/oo-audit.jsonl", "<<<<<<< merge conflict\n")
         fx.commit("corrupt audit")
         monkeypatch.chdir(fx.root)
-        assert main(["sub", "--check", "--base-ref", base, "--require-base"]) == 1
+        assert main(["oo", "check", "sub", "--base-ref", base, "--require-base"]) == 1
 
     def test_corrupt_in_tree_baseline_is_controlled_nonzero(
         self, fx: GitFixture, monkeypatch: pytest.MonkeyPatch
@@ -1009,7 +1009,7 @@ class TestGitFailClosed:
         fx.write(".punt-labs/oo-ratchet/oo-baseline.json", "{ not valid json")
         fx.commit("corrupt baseline")
         monkeypatch.chdir(fx.root)
-        result = main(["sub", "--check"])
+        result = main(["oo", "check", "sub"])
         assert result == 1
 
 
@@ -1214,7 +1214,10 @@ class TestRebaselineFilesGuards:
     """Input guards of --rebaseline-files."""
 
     def test_missing_reason_errors_before_scoring(
-        self, fx: GitFixture, monkeypatch: pytest.MonkeyPatch
+        self,
+        fx: GitFixture,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
         # Regression guard for the ordering contract: --reason must be
         # checked before Scorer is even constructed, mirroring the coupling
@@ -1229,9 +1232,8 @@ class TestRebaselineFilesGuards:
 
         monkeypatch.setattr(cli_module, "Scorer", _must_not_construct)
         monkeypatch.chdir(fx.root)
-        with pytest.raises(SystemExit) as stop:
-            main(["sub", "--rebaseline-files", "sub/w.py"])
-        assert stop.value.code == 2
+        assert main(["oo", "rebaseline", "sub", "--file", "sub/w.py"]) == 2
+        assert "Missing option '--reason'" in capsys.readouterr().err
 
     def test_absolute_request_path_lands_on_existing_relative_key(
         self, fx: GitFixture

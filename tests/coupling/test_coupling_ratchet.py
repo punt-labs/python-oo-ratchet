@@ -16,13 +16,13 @@ from typing import Self
 
 import pytest
 
+from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.auditview import AuditView
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.jsonstore import JsonBaselineStore
 from oo_ratchet.core.adapters.statefiles import COUPLING_AUDIT, COUPLING_BASELINE
-from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
+from oo_ratchet.core.domain.errors import GitError, StateError
 from oo_ratchet.core.domain.exits import Outcome
-from oo_ratchet.coupling.cli import main
 from oo_ratchet.coupling.config import CouplingConfig
 from oo_ratchet.coupling.gateinput import GateInput
 from oo_ratchet.coupling.scorer import CouplingScorer
@@ -61,6 +61,7 @@ class GateRun:
     _fx: GitFixture
     _capsys: pytest.CaptureFixture[str]
     _monkeypatch: pytest.MonkeyPatch
+    _errors: str
 
     def __new__(
         cls,
@@ -72,22 +73,29 @@ class GateRun:
         self._fx = fx
         self._capsys = capsys
         self._monkeypatch = monkeypatch
+        self._errors = ""
         return self
 
-    def run(self, *argv: str) -> Outcome:
-        """Run ``oo-ratchet coupling pkg ARGV`` from the repository root."""
+    def errors(self) -> str:
+        """Return what the last run wrote to stderr."""
+        return self._errors
+
+    def run(self, verb: str, *argv: str) -> Outcome:
+        """Run ``oo-ratchet coupling VERB pkg ARGV`` from the repository root."""
         self._monkeypatch.chdir(self._fx.root)
         self._capsys.readouterr()
-        code = main(["pkg", *argv])
-        return Outcome(code, tuple(self._capsys.readouterr().out.splitlines()))
+        code = main(["coupling", verb, "pkg", *argv])
+        captured = self._capsys.readouterr()
+        self._errors = captured.err
+        return Outcome(code, tuple(captured.out.splitlines()))
 
     def check(
         self, *, base_ref: str, require_base: bool, tripwire: bool = False
     ) -> Outcome:
-        """Run ``--check``."""
+        """Run ``check``."""
         flags = ["--require-base"] if require_base else []
         flags += ["--tripwire"] if tripwire else []
-        return self.run("--check", "--base-ref", base_ref, *flags)
+        return self.run("check", "--base-ref", base_ref, *flags)
 
     def update(
         self,
@@ -97,28 +105,28 @@ class GateRun:
         allow_ci_write: bool,
         source: str | None,
     ) -> Outcome:
-        """Run ``--update``."""
+        """Run ``update``."""
         flags = ["--require-base"] if require_base else []
         flags += ["--allow-ci-write"] if allow_ci_write else []
         flags += ["--source", source] if source else []
-        return self.run("--update", "--base-ref", base_ref, *flags)
+        return self.run("update", "--base-ref", base_ref, *flags)
 
     def relax(
         self, file: str, *, justify: str, allow_ci_write: bool, source: str | None
     ) -> Outcome:
-        """Run ``--relax``."""
+        """Run ``relax``."""
         flags = ["--allow-ci-write"] if allow_ci_write else []
         flags += ["--source", source] if source else []
-        return self.run("--relax", file, "--justify", justify, *flags)
+        return self.run("relax", "--file", file, "--justify", justify, *flags)
 
     def rebaseline(
         self, *, allow_ci_write: bool, source: str | None, reason: str
     ) -> Outcome:
-        """Run ``--rebaseline``."""
+        """Run ``rebaseline``."""
         flags = ["--allow-ci-write"] if allow_ci_write else []
         flags += ["--reason", reason] if reason else []
         flags += ["--source", source] if source else []
-        return self.run("--rebaseline", *flags)
+        return self.run("rebaseline", *flags)
 
     def bless(
         self,
@@ -129,13 +137,12 @@ class GateRun:
         require_base: bool = False,
         allow_ci_write: bool = True,
     ) -> Outcome:
-        """Run ``--rebaseline-files``."""
+        """Run ``rebaseline --file``."""
         flags = ["--require-base"] if require_base else []
         flags += ["--base-ref", base_ref] if base_ref else []
         flags += ["--allow-ci-write"] if allow_ci_write else []
-        return self.run(
-            "--rebaseline-files", ",".join(paths), "--reason", reason, *flags
-        )
+        files = [arg for path in paths for arg in ("--file", path)]
+        return self.run("rebaseline", *files, "--reason", reason, *flags)
 
 
 class GitFixture:
@@ -389,8 +396,12 @@ class TestBaseCommitAuthoritative:
         base = fx.commit("base with empty baseline")
         fx.write("pkg/a.py", BROKEN)  # unparseable, touched
         fx.commit("break")
-        with pytest.raises(IncompleteScanError, match=r"pkg/a\.py could not be parsed"):
-            fx.ratchet().check(base_ref=base, require_base=False)
+        outcome = fx.ratchet().check(base_ref=base, require_base=False)
+        assert outcome.exit_code == 2
+        assert (
+            "oo-ratchet coupling check: error: incomplete scan: "
+            "pkg/a.py could not be parsed" in fx.ratchet().errors()
+        )
 
 
 class TestScopedUpdate:
@@ -496,7 +507,8 @@ class TestRelaxWaiver:
         )
         assert outcome.exit_code == 1
         assert any(
-            "--update" in line or "--rebaseline" in line for line in outcome.lines
+            "`coupling update` or `coupling rebaseline`" in line
+            for line in outcome.lines
         )
         assert fx.row("pkg/a.py") is None  # not added
         audit_path = fx.root / ".punt-labs/oo-ratchet/coupling-audit.jsonl"
@@ -670,8 +682,12 @@ class TestTouchedParseError:
         base = fx.commit("base")
         fx.write("pkg/a.py", BROKEN)  # now unparseable, still touched
         fx.commit("break")
-        with pytest.raises(IncompleteScanError, match=r"pkg/a\.py could not be parsed"):
-            fx.ratchet().check(base_ref=base, require_base=True)
+        outcome = fx.ratchet().check(base_ref=base, require_base=True)
+        assert outcome.exit_code == 2
+        assert (
+            "oo-ratchet coupling check: error: incomplete scan: "
+            "pkg/a.py could not be parsed" in fx.ratchet().errors()
+        )
 
 
 class TestFailClosed:
@@ -743,7 +759,7 @@ class TestFailClosed:
         fx.write("pkg/a.py", LOW)
         fx.write(BASELINE, "{ not valid json")
         fx.commit("corrupt baseline")
-        assert fx.ratchet().run("--check").exit_code == 1
+        assert fx.ratchet().run("check").exit_code == 1
 
     @pytest.mark.parametrize(
         "text",
@@ -821,10 +837,12 @@ class TestFailClosed:
         base = fx.commit("base")
         (fx.root / "pkg" / "a.py").write_bytes(b"\xff\xfe# noqa\n")  # non-UTF8, touched
         fx.commit("break encoding")
-        with pytest.raises(
-            IncompleteScanError, match=r"cannot read pkg/a\.py: not UTF-8"
-        ):
-            fx.ratchet().check(base_ref=base, require_base=True)
+        outcome = fx.ratchet().check(base_ref=base, require_base=True)
+        assert outcome.exit_code == 2
+        assert (
+            "oo-ratchet coupling check: error: incomplete scan: "
+            "cannot read pkg/a.py: not UTF-8" in fx.ratchet().errors()
+        )
 
     def test_audit_view_raises_on_corrupt_audit(self, fx: GitFixture) -> None:
         fx.write(AUDIT, "not json\n")
@@ -840,7 +858,7 @@ class TestFailClosed:
         fx.snapshot()
         fx.write(AUDIT, "<<<< merge conflict not json\n")
         fx.commit("corrupt audit")
-        assert fx.ratchet().run("--log").exit_code == 1
+        assert fx.ratchet().run("log").exit_code == 1
 
     def test_git_degrades_to_none_without_a_repo(self) -> None:
         gr = GitRepo(
@@ -895,11 +913,15 @@ class TestUpdateDropsDeletedRows:
         fx.snapshot()
         base = fx.commit("base")
         fx.write("pkg/b.py", BROKEN)
-        with pytest.raises(IncompleteScanError, match=r"pkg/b\.py could not be parsed"):
-            fx.writer().update(
-                base_ref=base,
-                require_base=False,
-                allow_ci_write=True,
-                source=None,
-            )
+        outcome = fx.writer().update(
+            base_ref=base,
+            require_base=False,
+            allow_ci_write=True,
+            source=None,
+        )
+        assert outcome.exit_code == 2
+        assert (
+            "oo-ratchet coupling update: error: incomplete scan: "
+            "pkg/b.py could not be parsed" in fx.writer().errors()
+        )
         assert fx.row("pkg/b.py") is not None

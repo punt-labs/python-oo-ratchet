@@ -1,22 +1,14 @@
-"""Command-line entry point: parse arguments and dispatch to the ratchet."""
+"""``oo-ratchet layers <verb>``: imports point only down the rings."""
 
 from __future__ import annotations
 
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.cli_verbs import GateVerb, Noun, Opt, Verb
 from oo_ratchet.core.adapters.edgegate import EdgeGate
-from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
 from oo_ratchet.core.domain.exits import Outcome
-from oo_ratchet.gate_command import (
-    Flag,
-    GateCommand,
-    GateOptions,
-    GateSpec,
-    Kind,
-    Needs,
-    Report,
-)
+from oo_ratchet.gate_command import NoVerdictError, Report
 from oo_ratchet.source_set import SourceSelection
 
 from .failures import FAILURES
@@ -24,55 +16,10 @@ from .report import LayersReport
 from .scan import LayerScan
 from .suggest import Suggestion
 
-SPEC = GateSpec(
-    prog="oo-ratchet layers",
-    name="layers",
-    description="package layer contract: imports only point down the layers",
-    actions=(
-        Flag("--check", Kind.SWITCH, "ratchet check"),
-        Flag(
-            "--update",
-            Kind.SWITCH,
-            "adopt the first baseline, then shrink it; never adds a violation",
-        ),
-        Flag("--json", Kind.SWITCH, "emit JSON report"),
-        Flag(
-            "--suggest",
-            Kind.SWITCH,
-            "print a starter ring table and the reasons for each module; "
-            "writes nothing and is never applied automatically",
-        ),
-    ),
-    modifiers=(
-        Flag("--base-ref", Kind.OPTIONAL, "comparison base commit (--check)", "REF"),
-        Flag("--require-base", Kind.SWITCH, "fail if base unresolvable"),
-        Flag("--allow-ci-write", Kind.SWITCH, "permit writes under CI"),
-        Flag("--source", Kind.OPTIONAL, "audit source (PR/bead)", "REF"),
-        Flag(
-            "--allow-config-change",
-            Kind.SWITCH,
-            "accept a layer policy that widens imports (recorded by --update)",
-        ),
-        Flag(
-            "--tripwire",
-            Kind.SWITCH,
-            "post-merge push:[main] mode: an absent base baseline is the "
-            "one-time adoption merge and bootstrap-passes",
-        ),
-    ),
-    needs=(
-        Needs(
-            ("base_ref", "require_base", "tripwire"),
-            ("check",),
-            "--base-ref, --require-base and --tripwire need --check",
-        ),
-        Needs(
-            ("allow_config_change",),
-            ("check", "update"),
-            "--allow-config-change needs --check or --update",
-        ),
-    ),
-)
+if TYPE_CHECKING:
+    from oo_ratchet.core.adapters.gitrepo import GitRepo
+    from oo_ratchet.core.application.proposalports import ProposalSink
+    from oo_ratchet.gate_options import GateOptions
 
 
 class LayersRun:
@@ -80,30 +27,32 @@ class LayersRun:
 
     _opts: GateOptions
 
-    def __new__(cls, options: GateOptions) -> Self:
-        """Bind the parsed options of one ``layers`` run."""
+    def __new__(cls, options: GateOptions, _sink: ProposalSink | None = None) -> Self:
+        """Bind the options of one ``layers`` run."""
         self = super().__new__(cls)
         self._opts = options
         return self
 
     def run(self) -> Report:
-        """Execute the requested operation and return its report."""
-        if not self._opts.present:
-            return [f"Not found: {self._opts.src}"], 1
+        """Execute the requested operation and return its report.
+
+        Raises:
+            NoVerdictError: the source is outside a git repository, or
+                the layer table or a module is unreadable.
+        """
         outcome = self._suggest() if self._opts.suggest else self._checked()
         return list(outcome.lines), outcome.exit_code
 
     def _checked(self) -> Outcome:
         git = EdgeGate.repo(self._opts.src)
         if not self._inside(git):
-            return Outcome.failed(
-                f"FAIL: {self._opts.src} is not inside a git repository"
-            )
+            msg = f"FAIL: {self._opts.src} is not inside a git repository"
+            raise NoVerdictError(msg)
         try:
             return self._dispatch(LayerScan(SourceSelection(self._opts.src)), git)
         except FAILURES as exc:
             OutcomeLog.unreadable(exc)
-            return Outcome.failed(f"FAIL: {exc}")
+            raise NoVerdictError(f"FAIL: {exc}") from exc
 
     def _inside(self, git: GitRepo) -> bool:
         root = git.root
@@ -115,7 +64,7 @@ class LayersRun:
             return Suggestion(self._opts.src).outcome()
         except FAILURES as exc:
             OutcomeLog.unreadable(exc)
-            return Outcome.failed(f"FAIL: {exc}")
+            raise NoVerdictError(f"FAIL: {exc}") from exc
 
     def _dispatch(self, scan: LayerScan, git: GitRepo) -> Outcome:
         opts = self._opts
@@ -144,6 +93,37 @@ class LayersRun:
         )
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Parse arguments and run the layers ratchet CLI, returning an exit code."""
-    return GateCommand(SPEC, LayersRun).main(argv)
+NOUN = Noun(
+    "layers",
+    "The four-ring layer contract and its baseline of forbidden imports, "
+    "which may only shrink.",
+    (
+        Verb(
+            "show",
+            "Print every forbidden import and each module's ring; writes nothing.",
+            (),
+            GateVerb("layers", "", LayersRun, native=True),
+        ),
+        Verb(
+            "check",
+            "Exit 1 on a forbidden import that is not in the baseline.",
+            (Opt.BASE_REF, Opt.REQUIRE_BASE, Opt.TRIPWIRE, Opt.ALLOW_CONFIG_CHANGE),
+            GateVerb("layers", "check", LayersRun),
+        ),
+        Verb(
+            "update",
+            "Adopt the first baseline, then shrink it; never adds a forbidden import.",
+            (Opt.ALLOW_CI_WRITE, Opt.SOURCE, Opt.ALLOW_CONFIG_CHANGE),
+            GateVerb("layers", "update", LayersRun),
+        ),
+        Verb(
+            "suggest",
+            "Print a starter ring table and the reason for each module; "
+            "writes nothing and is never applied.",
+            (),
+            GateVerb("layers", "suggest", LayersRun),
+        ),
+    ),
+)
+
+app = NOUN.app()

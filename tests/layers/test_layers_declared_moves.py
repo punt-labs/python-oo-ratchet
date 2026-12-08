@@ -77,14 +77,14 @@ class TestRelabelThatDropsAnEdge:
                 'prefixes = ["service", "kernel", "helpers"]',
             ),
         )
-        code, out = repo.run("--update")
+        code, out = repo.run("update")
         assert code == 0, out
         assert '"app.kernel"' not in repo.baseline.read_text()
         entry = repo.audit[-1]
         assert entry["removed"] == [KERNEL_VIOLATION]
         assert "config_change" not in entry
         assert entry["moved"] == {"app.kernel": ["kernel", "service"]}
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1, out
         assert "FAIL: layer membership changed" in out
         assert (
@@ -103,10 +103,10 @@ class TestRelabelThatDropsAnEdge:
                 'prefixes = ["service", "kernel", "helpers"]',
             ),
         )
-        assert repo.run("--update", "--allow-config-change")[0] == 0
+        assert repo.run("update", "--allow-config-change")[0] == 0
         assert repo.audit[-1]["config_change"] is True
         assert repo.audit[-1]["moved"] == {"app.kernel": ["kernel", "service"]}
-        code, out = repo.run("--check", "--allow-config-change")
+        code, out = repo.run("check", "--allow-config-change")
         assert code == 0, out
 
 
@@ -116,8 +116,8 @@ class TestRelabelOfTheTarget:
     def test_check_fails_without_the_flag(self, repo: LayersRepo) -> None:
         _adopted(repo)
         repo.write("pyproject.toml", SERVICE_TO_KERNEL)
-        assert repo.run("--update")[0] == 0
-        code, out = repo.run("--check")
+        assert repo.run("update")[0] == 0
+        code, out = repo.run("check")
         assert code == 1, out
         assert (
             f"baselined edge {KERNEL_VIOLATION} no longer violates "
@@ -143,13 +143,13 @@ class TestMoreImporters:
                 'prefixes = ["kernel", "paths", "helpers"]',
             ),
         )
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1, out
         assert (
             "module 'app.helpers' changed layer from 'service' to 'kernel'; "
             "layers that may now import it: kernel"
         ) in out
-        assert repo.run("--check", "--allow-config-change")[0] == 0
+        assert repo.run("check", "--allow-config-change")[0] == 0
 
 
 class TestStricterMove:
@@ -172,7 +172,7 @@ class TestStricterMove:
                 'prefixes = ["util"]', 'prefixes = ["util", "helpers"]'
             ),
         )
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 0, out
         assert "changed layer" not in out
 
@@ -187,13 +187,13 @@ class TestPermissiveMove:
             "pyproject.toml",
             BASE.replace('prefixes = ["cli"]', 'prefixes = ["cli", "helpers"]'),
         )
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1, out
         assert (
             "module 'app.helpers' changed layer from 'service' to 'cli'; "
             "it may now import cli"
         ) in out
-        assert repo.run("--check", "--allow-config-change")[0] == 0
+        assert repo.run("check", "--allow-config-change")[0] == 0
 
 
 class TestLayerSplit:
@@ -209,7 +209,7 @@ class TestLayerSplit:
             BASE + '\n[tool.oo-ratchet.layers.service_core]\nprefixes = ["helpers"]\n'
             'imports = ["kernel"]\n',
         )
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1, out
         assert "widened" not in out
         assert "FAIL: layer membership changed" in out
@@ -228,7 +228,7 @@ class TestLayerSplit:
             BASE + '\n[tool.oo-ratchet.layers.service_core]\nprefixes = ["helpers"]\n'
             'imports = ["kernel", "cli"]\n',
         )
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1, out
         assert "layer 'service_core' is new to the table and may import cli" in out
 
@@ -246,13 +246,13 @@ class TestNewLayer:
             + '\n[tool.oo-ratchet.layers.free]\nprefixes = ["kernel_new"]\n'
             'imports = ["kernel", "service"]\n',
         )
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1, out
         assert "FAIL: layer membership changed" in out
         assert (
             "layer 'free' is new to the table and may import kernel, service"
         ) in out
-        assert repo.run("--check", "--allow-config-change")[0] == 0
+        assert repo.run("check", "--allow-config-change")[0] == 0
 
     def test_check_passes_when_it_imports_only_itself(self, repo: LayersRepo) -> None:
         repo.edit("kernel", "")
@@ -264,7 +264,7 @@ class TestNewLayer:
             + '\n[tool.oo-ratchet.layers.free]\nprefixes = ["kernel_new"]\n'
             "imports = []\n",
         )
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 0, out
 
 
@@ -276,7 +276,7 @@ class TestUpdateBase:
     ) -> None:
         repo.edit("kernel", "")
         repo.commit()
-        code, out = repo.run("--update", "--allow-config-change")
+        code, out = repo.run("update", "--allow-config-change")
         assert code == 1, out
         assert "merge base" in out
         assert not repo.baseline.exists()
@@ -307,15 +307,15 @@ class TestFourRingTargetMovedInward:
                 '["app.service", "app.helpers"]', '["app.helpers"]'
             ).replace('["app.kernel"]', '["app.kernel", "app.service"]'),
         )
-        assert repo.run("--update")[0] == 0
-        code, out = repo.run("--check")
+        assert repo.run("update")[0] == 0
+        code, out = repo.run("check")
         assert code == 1, out
         assert (
             f"baselined edge {KERNEL_VIOLATION} no longer violates "
             "under the current layers"
         ) in out
         assert "changed layer" not in out
-        assert repo.run("--check", "--allow-config-change")[0] == 0
+        assert repo.run("check", "--allow-config-change")[0] == 0
 
 
 UTIL = """\

@@ -11,6 +11,7 @@ dependencies = [
     "httpx2>=2.12,<3",
     "openai>=3.62,<4",
     "punt-observe==0.1.1",
+    "typer>=0.20,<1",
 ]
 
 [project.urls]
@@ -130,6 +131,9 @@ entry = [
   "oo_ratchet.__main__",
   "oo_ratchet.gates",
   "oo_ratchet.commands",
+  "oo_ratchet.cli_options",
+  "oo_ratchet.cli_run",
+  "oo_ratchet.cli_verbs",
   "oo_ratchet.logging_config",
   "oo_ratchet.usage",
   "oo_ratchet.telemetry_settings",

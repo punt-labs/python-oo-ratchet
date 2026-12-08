@@ -37,12 +37,12 @@ class TestModuleAssignment:
 
     def test_unchanged_table_passes(self, repo: LayersRepo) -> None:
         _setup(repo, BASE)
-        assert repo.run("--check")[0] == 0
+        assert repo.run("check")[0] == 0
 
     def test_promoting_a_domain_module_fails(self, repo: LayersRepo) -> None:
         _setup(repo, BASE)
         repo.write("pyproject.toml", PROMOTED)
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1
         assert "app.thing" in out
         assert "--allow-config-change" in out
@@ -50,12 +50,12 @@ class TestModuleAssignment:
     def test_promotion_passes_with_the_flag(self, repo: LayersRepo) -> None:
         _setup(repo, BASE)
         repo.write("pyproject.toml", PROMOTED)
-        assert repo.run("--check", "--allow-config-change")[0] == 0
+        assert repo.run("check", "--allow-config-change")[0] == 0
 
     def test_moving_inward_passes(self, repo: LayersRepo) -> None:
         _setup(repo, DEMOTED)
         repo.write("pyproject.toml", BASE)
-        assert repo.run("--check")[0] == 0
+        assert repo.run("check")[0] == 0
 
 
 CATCH_ALL = """\
@@ -81,7 +81,7 @@ class TestNewModules:
                 'adapters = ["app.store"]', 'adapters = ["app.store", "app.fresh"]'
             ),
         )
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert (code, "moved" in out) == (0, False), out
 
     def test_new_adapter_importing_an_adapter_passes(self, repo: LayersRepo) -> None:
@@ -93,7 +93,7 @@ class TestNewModules:
                 'adapters = ["app.store"]', 'adapters = ["app.store", "app.fresh"]'
             ),
         )
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 0, out
 
     def test_existing_module_matching_the_catch_all_still_fails(
@@ -106,7 +106,7 @@ class TestNewModules:
                 'adapters = ["app.store"]', 'adapters = ["app.store", "app.thing"]'
             ),
         )
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1
         assert "app.thing" in out
 
@@ -117,7 +117,7 @@ class TestPackageRootAssignment:
     def test_removing_the_roots_domain_assignment_fails(self, repo: LayersRepo) -> None:
         _setup(repo, WITH_ROOT)
         repo.write("pyproject.toml", BASE)
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1
         assert "'app'" in out
         assert "--allow-config-change" in out
@@ -125,8 +125,8 @@ class TestPackageRootAssignment:
     def test_removal_passes_with_the_flag(self, repo: LayersRepo) -> None:
         _setup(repo, WITH_ROOT)
         repo.write("pyproject.toml", BASE)
-        assert repo.run("--check", "--allow-config-change")[0] == 0
+        assert repo.run("check", "--allow-config-change")[0] == 0
 
     def test_a_root_never_classified_passes(self, repo: LayersRepo) -> None:
         _setup(repo, BASE)
-        assert repo.run("--check")[0] == 0
+        assert repo.run("check")[0] == 0

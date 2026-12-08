@@ -18,6 +18,7 @@ from typing import Any, cast
 
 import pytest
 
+from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.edgecli import EdgeCli
 from oo_ratchet.gates import GATES
 
@@ -46,8 +47,8 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
         "Grep",
     ),
     "check": (
-        *(f"Bash(oo-ratchet {gate} --check:*)" for gate in GATES_CHECKED),
-        "Bash(oo-ratchet design --base-ref:*)",
+        *(f"Bash(oo-ratchet {gate} check:*)" for gate in GATES_CHECKED),
+        "Bash(oo-ratchet design check:*)",
         "Bash(git merge-base:*)",
         "Bash(git rev-parse:*)",
         "Read",
@@ -64,7 +65,7 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
     ),
     "improve": (
         "Bash(oo-ratchet goal:*)",
-        *(f"Bash(oo-ratchet {gate} --update:*)" for gate in GATES_CHECKED),
+        *(f"Bash(oo-ratchet {gate} update:*)" for gate in GATES_CHECKED),
         "Bash(git rev-parse:*)",
         "Bash(git status:*)",
         "Bash(git diff:*)",
@@ -83,8 +84,8 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
         "Grep",
     ),
     "setup": (
-        "Bash(oo-ratchet layers --suggest:*)",
-        *(f"Bash(oo-ratchet {gate} --update:*)" for gate in GATES_CHECKED),
+        "Bash(oo-ratchet layers suggest:*)",
+        *(f"Bash(oo-ratchet {gate} update:*)" for gate in GATES_CHECKED),
         "Bash(oo-ratchet goal show:*)",
         *GIT_READ[:2],
         "Read",
@@ -101,7 +102,7 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
         "Read",
     ),
     "update": (
-        *(f"Bash(oo-ratchet {gate} --update:*)" for gate in GATES_CHECKED),
+        *(f"Bash(oo-ratchet {gate} update:*)" for gate in GATES_CHECKED),
         "Bash(git merge-base:*)",
         *GIT_READ,
         "Read",
@@ -305,22 +306,30 @@ def _bash_words(tool: str) -> list[str]:
     return _bash_entry(tool)[0]
 
 
+def _bash_verb(tool: str) -> str | None:
+    """The verb an `oo-ratchet <noun> <verb>` entry grants, else None."""
+    if not tool.startswith("Bash(oo-ratchet "):
+        return None
+    words = _bash_words(tool)
+    return words[2] if len(words) > 2 else None
+
+
 def _oo_ratchet_entry_is_allowed(words: list[str]) -> bool:
     """Whether a prefix of an `oo-ratchet` command may be pre-approved.
 
-    The goal verbs, a gate's `--check` or `--update`, `layers --suggest` and
-    `design --base-ref` are. `--rebaseline`, `--relax` and `--rebaseline-files`
-    loosen a baseline, so a prefix that could carry one is never granted.
+    The goal verbs, a gate's `check` or `update`, `layers suggest` and
+    `design check` are. `rebaseline` and `relax` loosen a baseline, so they are
+    never granted, and neither is a bare noun, a prefix of every verb.
     """
     if words[:2] == ["oo-ratchet", "goal"]:
         return len(words) == 2 or (len(words) == 3 and words[2] in GOAL_VERBS)
     if len(words) != 3 or words[1] not in {*GATES_CHECKED, "design"}:
         return False
     if words[1] == "design":
-        return words[2] == "--base-ref"
-    allowed: set[str] = {"--check", "--update"}
+        return words[2] == "check"
+    allowed: set[str] = {"check", "update"}
     if words[1] == "layers":
-        allowed.add("--suggest")
+        allowed.add("suggest")
     return words[2] in allowed
 
 
@@ -370,16 +379,16 @@ def test_allowed_tools_cannot_reach_push_or_remote(name: str) -> None:
 @pytest.mark.parametrize("name", NAMES)
 def test_only_the_writing_commands_may_write_a_baseline(name: str) -> None:
     fields, _ = _split_command(COMMANDS / f"{name}.md")
-    writes = [t for t in _tools(fields) if "--update" in t]
+    writes = [t for t in _tools(fields) if _bash_verb(t) == "update"]
     assert bool(writes) == (name in WRITERS), name
 
 
 @pytest.mark.parametrize("name", NAMES)
-def test_no_command_pre_approves_or_asks_for_a_loosening_flag(name: str) -> None:
+def test_no_command_pre_approves_or_asks_for_a_loosening_verb(name: str) -> None:
     fields, body = _split_command(COMMANDS / f"{name}.md")
-    text = " ".join(_tools(fields)) + body
-    for flag in ("--relax", "--rebaseline"):
-        assert flag not in text, flag
+    text = " ".join(_tools(fields)) + " " + body
+    found = re.findall(r"oo-ratchet\s+\S+\s+(relax|rebaseline)\b", text)
+    assert not found, found
 
 
 @pytest.mark.parametrize(
@@ -393,15 +402,18 @@ def test_no_command_pre_approves_or_asks_for_a_loosening_flag(name: str) -> None
         "Bash(oo-ratchet:*)",
         "Bash(oo-ratchet oo:*)",
         "Bash(oo-ratchet goal)",
-        "Bash(oo-ratchet oo --rebaseline:*)",
-        "Bash(oo-ratchet oo --relax:*)",
-        "Bash(oo-ratchet coupling --rebaseline-files:*)",
-        "Bash(oo-ratchet suppressions --rebaseline:*)",
+        "Bash(oo-ratchet oo rebaseline:*)",
+        "Bash(oo-ratchet oo relax:*)",
+        "Bash(oo-ratchet coupling rebaseline:*)",
+        "Bash(oo-ratchet suppressions rebaseline:*)",
+        "Bash(oo-ratchet suppressions relax:*)",
         "Bash(oo-ratchet layers --allow-config-change:*)",
-        "Bash(oo-ratchet oo --suggest:*)",
-        "Bash(oo-ratchet oo --check)",
+        "Bash(oo-ratchet oo suggest:*)",
+        "Bash(oo-ratchet oo check)",
+        "Bash(oo-ratchet oo --update:*)",
         "Bash(oo-ratchet design:*)",
-        "Bash(oo-ratchet design --enforce:*)",
+        "Bash(oo-ratchet design diff:*)",
+        "Bash(oo-ratchet design --base-ref:*)",
         "Bash(oo-ratchet goal show --json)",
         "Bash(oo-ratchet goal unknown:*)",
         "Bash(git merge-base)",
@@ -439,16 +451,13 @@ def test_improve_body_never_asks_for_a_pull_request() -> None:
         assert banned not in lowered, banned
 
 
-def _usage_by_verb(capsys: pytest.CaptureFixture[str]) -> dict[str, str]:
-    """Map each `goal` verb to its usage line, read from `goal --help`."""
-    with pytest.raises(SystemExit):
-        GATES["goal"](["--help"])
-    usage: dict[str, str] = {}
-    for line in capsys.readouterr().out.splitlines():
-        match = re.search(r"oo-ratchet goal (\w+)", line)
-        if match:
-            usage[match.group(1)] = line
-    return usage
+def _verb_help(words: list[str], capsys: pytest.CaptureFixture[str]) -> str:
+    """Return the help of ``oo-ratchet NOUN VERB``, failing on an unknown verb."""
+    capsys.readouterr()
+    code = main([*words[:2], "-h"])
+    captured = capsys.readouterr()
+    assert code == 0, f"unknown verb in {words}: {captured.err}"
+    return captured.out
 
 
 def _assert_commands_are_real(body: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -456,19 +465,11 @@ def _assert_commands_are_real(body: str, capsys: pytest.CaptureFixture[str]) -> 
     assert commands
     for words in commands:
         assert words[0] in GATES, words
-        if words[0] == "goal":
-            usage = _usage_by_verb(capsys)
-            assert words[1] in usage, f"unknown goal verb in {words}"
-            known = _known_flags(usage[words[1]])
-            rest = words[2:]
-        else:
-            with pytest.raises(SystemExit):
-                GATES[words[0]](["--help"])
-            known = _known_flags(capsys.readouterr().out)
-            rest = words[1:]
-        for word in rest:
+        assert len(words) > 1, f"no verb in {words}"
+        known = _known_flags(_verb_help(words, capsys))
+        for word in words[2:]:
             if word.startswith("-") and word not in PLACEHOLDER_FLAGS:
-                assert word in known, f"{words[0]}: unknown flag {word}"
+                assert word in known, f"{words[0]} {words[1]}: unknown flag {word}"
 
 
 @pytest.mark.parametrize("name", NAMES)
@@ -488,11 +489,11 @@ REQUIRED_TEXT: dict[str, tuple[str, ...]] = {
     ),
     "check": (
         "git merge-base origin/BASE HEAD",
-        "`oo-ratchet oo --check --base-ref",
-        "`oo-ratchet coupling --check --base-ref",
-        "`oo-ratchet suppressions --check --base-ref",
-        "`oo-ratchet layers --check --base-ref",
-        "`oo-ratchet design --base-ref",
+        "`oo-ratchet oo check --base-ref",
+        "`oo-ratchet coupling check --base-ref",
+        "`oo-ratchet suppressions check --base-ref",
+        "`oo-ratchet layers check --base-ref",
+        "`oo-ratchet design check --base-ref",
         "--require-base",
     ),
     "goal": (
@@ -502,11 +503,11 @@ REQUIRED_TEXT: dict[str, tuple[str, ...]] = {
     ),
     "improve": ("`oo-ratchet goal guide`", "--rounds"),
     "setup": (
-        "`oo-ratchet layers --suggest",
-        "`oo-ratchet suppressions --update",
-        "`oo-ratchet oo --update",
-        "`oo-ratchet coupling --update",
-        "`oo-ratchet layers --update",
+        "`oo-ratchet layers suggest",
+        "`oo-ratchet suppressions update",
+        "`oo-ratchet oo update",
+        "`oo-ratchet coupling update",
+        "`oo-ratchet layers update",
         "`oo-ratchet goal show",
         ".punt-labs/oo-ratchet/",
     ),
@@ -516,10 +517,10 @@ REQUIRED_TEXT: dict[str, tuple[str, ...]] = {
         "--since",
     ),
     "update": (
-        "`oo-ratchet suppressions --update",
-        "`oo-ratchet oo --update",
-        "`oo-ratchet coupling --update",
-        "`oo-ratchet layers --update",
+        "`oo-ratchet suppressions update",
+        "`oo-ratchet oo update",
+        "`oo-ratchet coupling update",
+        "`oo-ratchet layers update",
         ".punt-labs/oo-ratchet/",
     ),
 }
@@ -684,7 +685,7 @@ def test_baselines_are_adopted_in_the_documented_order(name: str) -> None:
     """suppressions, oo, coupling, then layers (docs/CONFIGURING.md)."""
     _, body = _split_command(COMMANDS / f"{name}.md")
     order = [
-        body.index(f"`oo-ratchet {gate} --update")
+        body.index(f"`oo-ratchet {gate} update")
         for gate in ("suppressions", "oo", "coupling", "layers")
     ]
     assert order == sorted(order)
@@ -713,7 +714,7 @@ def test_command_check_rejects_a_misspelled_verb(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     _, body = _split_command(IMPROVE)
-    with pytest.raises(AssertionError, match="unknown goal verb"):
+    with pytest.raises(AssertionError, match="unknown verb"):
         _assert_commands_are_real(body.replace("goal guide", "goal guid"), capsys)
 
 
@@ -875,14 +876,14 @@ def _assert_clean_tree_rule(guide: str) -> None:
 
 
 def test_each_round_records_the_new_scores_before_the_checks() -> None:
-    """`oo --check` fails a touched file whose stored scores are out of date."""
+    """`oo check` fails a touched file whose stored scores are out of date."""
     each_round = _flat(_round(GUIDE.read_text(encoding="utf-8")))
     checks = each_round.index("run the repository's own checks")
     for command in (
-        "oo-ratchet oo --update --base-ref START SOURCE_DIR",
-        "oo-ratchet coupling --update --base-ref START SOURCE_DIR",
-        "oo-ratchet suppressions --update SOURCE_DIR",
-        "oo-ratchet layers --update SOURCE_DIR",
+        "oo-ratchet oo update --base-ref START SOURCE_DIR",
+        "oo-ratchet coupling update --base-ref START SOURCE_DIR",
+        "oo-ratchet suppressions update SOURCE_DIR",
+        "oo-ratchet layers update SOURCE_DIR",
     ):
         assert 0 <= each_round.find(command) < checks, command
     assert "does not start one" in each_round
@@ -909,7 +910,7 @@ def test_check_says_the_bootstrap_rule_reads_main_whatever_the_base(
 def test_the_rules_allow_only_the_audited_update_to_write_a_baseline() -> None:
     guide = _flat(GUIDE.read_text(encoding="utf-8"))
     assert "Never edit a baseline or audit file by hand" in guide
-    assert "--rebaseline" in guide and "--relax" in guide
+    assert "never run relax or rebaseline" in guide
 
 
 def test_guide_checks_for_a_clean_tree_before_anything_else() -> None:

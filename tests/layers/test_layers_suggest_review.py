@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.__main__ import main
+from oo_ratchet.__main__ import main as design_main
 from oo_ratchet.core.adapters.layertablefile import LayerTableFile
 from oo_ratchet.core.domain.layer_table import LayerTable
-from oo_ratchet.design.cli import main as design_main
-from oo_ratchet.layers.cli import main
 from tests.conftest import GitSandbox
 from tests.layers.test_layers_suggest import (
     MARK_ADAPTERS,
@@ -27,9 +27,9 @@ from tests.layers_repo import LayersRepo
 
 def roundtrip(repo: LayersRepo) -> tuple[str, dict[str, object]]:
     """Write the suggestion into pyproject; return it and the gate's JSON."""
-    out = repo.run("--suggest")[1]
+    out = repo.run("suggest")[1]
     repo.write("pyproject.toml", PROJECT + "\n" + out)
-    code, text = repo.run("--json")
+    code, text = repo.run("show", "--json")
     assert code == 0, text
     return out, json.loads(text)
 
@@ -70,7 +70,7 @@ class TestNoSelfViolations:
         self, repo: LayersRepo
     ) -> None:
         layered(repo)
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "#   app.mid: CONFLICT" in out
         assert "app.user -> app.mid -> app.db -> json" in out
 
@@ -136,7 +136,7 @@ class TestShadowedModules:
         start(repo)
         repo.write("src/app/a.py", "X = 1\n")
         repo.write("src/app/a/__init__.py", "Y = 2\n")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "shadow" in out
         assert "a.py" in out or "a/__init__.py" in out
 
@@ -180,7 +180,7 @@ class TestShadowedRoundTrip:
             repo.edit(name, "import app\nfrom app import a\n")
         repo.write("src/app/a/__init__.py", "")
         repo.write("src/app/a.py", "")
-        assert "# Conflicts:\n#   none" in repo.run("--suggest")[1]
+        assert "# Conflicts:\n#   none" in repo.run("suggest")[1]
 
 
 class TestEvidenceMatchesTheGate:
@@ -192,14 +192,14 @@ class TestEvidenceMatchesTheGate:
             "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import argparse\n"
         )
         repo.edit("cli", src)
-        assert "app.cli" not in rings(repo.run("--suggest")[1])["entry"]
+        assert "app.cli" not in rings(repo.run("suggest")[1])["entry"]
 
     def test_relative_import_past_the_root_is_unclassified(
         self, repo: LayersRepo
     ) -> None:
         start(repo)
         repo.edit("kernel", "from .. import x\n")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "#   app.kernel: unclassified" in out
         assert "relative import" in out
 
@@ -218,7 +218,7 @@ class TestScriptsTable:
     def test_malformed_scripts_fail_cleanly(self, repo: LayersRepo, text: str) -> None:
         start(repo)
         repo.write("pyproject.toml", text)
-        code, out = repo.run("--suggest")
+        code, out = repo.run("suggest")
         assert code == 1
         assert out.startswith("FAIL:")
         assert "project.scripts" in out
@@ -228,7 +228,7 @@ class TestScriptsTable:
     ) -> None:
         start(repo)
         monkeypatch.setattr(LayerTableFile, "nearest", staticmethod(none_nearest))
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "console scripts were not read" in out
 
 
@@ -237,7 +237,7 @@ class TestHeader:
 
     def test_glob_warning(self, repo: LayersRepo) -> None:
         start(repo)
-        assert "added later" in repo.run("--suggest")[1]
+        assert "added later" in repo.run("suggest")[1]
 
 
 class TestOutsideGit:
@@ -250,7 +250,7 @@ class TestOutsideGit:
         (pkg / "a.py").write_text("import json\n")
         env = {"GIT_CEILING_DIRECTORIES": str(tmp_path), "PATH": "/usr/bin:/bin"}
         done = subprocess.run(
-            [sys.executable, "-m", "oo_ratchet", "layers", str(pkg), "--suggest"],
+            [sys.executable, "-m", "oo_ratchet", "layers", "suggest", str(pkg)],
             capture_output=True,
             text=True,
             env={**env, "HOME": str(tmp_path)},
@@ -272,7 +272,7 @@ class TestSeveralScripts:
         )
         repo.write("pyproject.toml", scripts)
         repo.write("src/app/runner.py", "")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "console script app-run, console script zed" in out
 
 
@@ -281,7 +281,7 @@ class TestPackageRoot:
 
     def test_root_is_entry(self, repo: LayersRepo) -> None:
         start(repo)
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "app" in rings(out)["entry"]
 
     def test_root_imported_by_a_non_entry_module_is_unclassified(
@@ -291,7 +291,7 @@ class TestPackageRoot:
         repo.write("src/app/__init__.py", "from app.kernel import K\n")
         repo.edit("kernel", "class K: ...\n")
         repo.edit("service", "from app import K\n")
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "app" not in rings(out)["entry"]
         assert "#   app: unclassified (" in out
 
@@ -313,7 +313,7 @@ class TestPackageRoot:
 def design(repo: LayersRepo) -> tuple[int, str]:
     """Run the design check on the package; return its exit code and stdout."""
     repo._out.readouterr()
-    code = design_main([str(repo.root / "src" / "app"), "--json"])
+    code = design_main(["design", "list", str(repo.root / "src" / "app"), "--json"])
     return code, repo._out.readouterr().out
 
 
@@ -331,17 +331,20 @@ class TestSingleModulePackage:
 
     def test_one_module_without_a_root_initializer(self, tmp_path: Path) -> None:
         assert (
-            main([str(self.package(tmp_path)), "--namespace", "pkg", "--suggest"]) == 0
+            main(
+                ["layers", "suggest", str(self.package(tmp_path)), "--namespace", "pkg"]
+            )
+            == 0
         )
 
     def test_round_trips_through_the_gate(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
         pkg = self.package(tmp_path)
-        assert main([str(pkg), "--namespace", "pkg", "--suggest"]) == 0
+        assert main(["layers", "suggest", str(pkg), "--namespace", "pkg"]) == 0
         out = capsys.readouterr().out
         (tmp_path / "pyproject.toml").write_text(PROJECT + "\n" + out)
-        assert main([str(pkg), "--namespace", "pkg", "--json"]) == 0
+        assert main(["layers", "show", str(pkg), "--namespace", "pkg", "--json"]) == 0
         data = json.loads(capsys.readouterr().out)
         assert (data["violations"], data["unassigned"]) == ([], [])
 
@@ -393,7 +396,7 @@ class TestNoGitNeeded:
 
         monkeypatch.setattr(subprocess, "run", boom)
         monkeypatch.setattr(subprocess, "Popen", boom)
-        assert main([str(pkg), "--suggest"]) == 0
+        assert main(["layers", "suggest", str(pkg)]) == 0
 
     def test_runs_with_git_off_the_path(self, tmp_path: Path) -> None:
         pkg = self.package(tmp_path)
@@ -401,7 +404,7 @@ class TestNoGitNeeded:
         empty.mkdir()
         env = {"PATH": str(empty), "HOME": str(tmp_path)}
         done = subprocess.run(
-            [sys.executable, "-m", "oo_ratchet", "layers", str(pkg), "--suggest"],
+            [sys.executable, "-m", "oo_ratchet", "layers", "suggest", str(pkg)],
             capture_output=True,
             text=True,
             env=env,
@@ -418,6 +421,6 @@ class TestRootScripts:
         start(repo)
         text = '[project]\nname = "app"\n[project.scripts]\ntool = "app:main"\n'
         repo.write("pyproject.toml", text)
-        out = repo.run("--suggest")[1]
+        out = repo.run("suggest")[1]
         assert "#   app: entry (" in out
         assert "console script tool" in out

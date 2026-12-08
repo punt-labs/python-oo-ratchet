@@ -39,12 +39,12 @@ class TallyCli:
             "refusing to write suppression baseline under GITHUB_ACTIONS "
             "without --allow-ci-write"
         ),
-        "blank-justification": "--relax requires a non-empty --justify",
+        "blank-justification": "relax requires a non-empty --justify",
         "blank-reason": (
-            "--rebaseline needs a non-blank --reason once a baseline exists"
+            "rebaseline needs a non-blank --reason once a baseline exists"
         ),
         "relax-no-base": (
-            "cannot resolve comparison base for --relax (base_ref={0}); "
+            "cannot resolve comparison base for relax (base_ref={0}); "
             "nothing was relaxed"
         ),
         "relax-absent-base": "{0} does not exist at base {1}; nothing was relaxed",

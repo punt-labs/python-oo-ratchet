@@ -66,7 +66,7 @@ class TestCharacterization:
     ) -> str:
         pkg = self._tree(tmp_path)
         monkeypatch.chdir(tmp_path)
-        assert dispatch(["suppressions", str(pkg), flag]) == 0
+        assert dispatch(["suppressions", "show", str(pkg), flag]) == 0
         return capsys.readouterr().out
 
     def test_json_output_is_pinned(
@@ -102,6 +102,6 @@ class TestCharacterization:
         capsys: pytest.CaptureFixture[str],
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        out = self._run(tmp_path, capsys, monkeypatch, "--threshold")
+        out = self._run(tmp_path, capsys, monkeypatch, "--per-file")
         assert "Total suppressions: 8" in out
         assert "per_file_ignores" in out

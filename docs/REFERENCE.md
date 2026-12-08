@@ -1,14 +1,15 @@
 # Reference
 
-The detailed specification of every gate: targets, counting rules,
-updates and exceptions, file formats, namespace workspaces, incomplete scans,
-diagnostics, and
+The detailed specification of every gate: commands and options, targets,
+counting rules, updates and exceptions, file formats, namespace workspaces,
+incomplete scans, diagnostics, and
 what the gates do not measure. For setup, see
 [Configuring a Repo](CONFIGURING.md). The `layers` gate is in
 [LAYERS.md](LAYERS.md) and the `design` check in [DESIGN.md](DESIGN.md).
 
-**Contents**
+**Contents:**
 
+- [Commands and Options](#commands-and-options)
 - [Targets and Counting Rules](#targets-and-counting-rules)
 - [Updating and Making Exceptions](#updating-and-making-exceptions)
 - [Baseline and Audit Formats](#baseline-and-audit-formats)
@@ -18,13 +19,157 @@ what the gates do not measure. For setup, see
 - [What the Ratchet Measures and Does Not](#what-the-ratchet-measures-and-does-not)
 - [Provenance](#provenance)
 
+## Commands and Options
+
+Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
+[OPTIONS]`. The nouns are the gates `oo`, `coupling`, `suppressions`,
+`layers`, `design` and `goal`. Two commands take no verb: `doctor` checks the
+installation and `version` prints `oo-ratchet <version>` (with `--json`,
+`{"name": "oo-ratchet", "version": "<version>"}`).
+
+### Global options
+
+| Option | Meaning |
+|--------|---------|
+| `-h`, `--help` | Print the usage of the program, a noun or a verb, as text even with `--json`, and exit 0 |
+| `-v`, `--verbose` | Echo diagnostic logging to stderr |
+| `-q`, `--quiet` | Echo only errors to stderr |
+| `--json` | Print exactly one JSON value on stdout |
+
+The global options go before the noun (`oo-ratchet --json oo show`) or after
+the verb (`oo-ratchet oo show --json`), never between the noun and the verb.
+`-v` and `-q` together are a usage error.
+
+### Exit codes and messages
+
+| Exit | Meaning |
+|------|---------|
+| 0 | Pass, or a view that printed what was asked |
+| 1 | A check failed: a regression, a missing improvement, a refused write, or unreadable state; `oo show` and `coupling show` also exit 1 when a file misses a target |
+| 2 | A usage or input error: an unknown verb or option, a missing required option, a source that does not exist (`Not found: <path>`), a path outside the repository, an incomplete scan |
+| 130 | Interrupted with Ctrl-C |
+
+`oo-ratchet` with no arguments, or with only global options such as
+`oo-ratchet --json`, prints the help as text and exits 0. A noun without a
+verb is a usage error, exit 2, that names the verbs. A usage error prints two
+lines on stderr:
+
+```text
+$ oo-ratchet oo
+oo-ratchet: error: oo needs a command: show, check, update, reconcile, audit, rebaseline, relax, log
+Run oo-ratchet -h, or the command with -h, for its usage.
+```
+
+A refused input prints `oo-ratchet <noun> <verb>: error: <message>` on stderr,
+for example `oo-ratchet oo check: error: outside the repository at <root>:
+/nonexistent/pkg (nothing written)`. Under `--json` stdout still holds one
+JSON value. A run that reached no verdict (a usage error, a refused input,
+unreadable state) prints `{"error": "<message>"}`. A run that reached a
+verdict, passing or failing, prints its report: an object with `command`,
+`exit` and `report` (the report lines). A fail-closed verdict, such as
+`FAIL: base ref unresolvable and --require-base is set`, is a failing verdict
+and prints as a report with `exit` 1. Some commands print their own JSON
+document instead of a report object, and it has no `exit` field: `show` of
+`oo`, `coupling` and `suppressions` (the scores, and an error row for each file
+that could not be read), `layers show`, `design list`, `design diff`, `design
+check`, every `goal` verb, `doctor` and `version`. Read their exit status, not a field: a
+view whose scan was incomplete still prints its document and exits 2. Gate verdict lines (`PASS`, `FAIL: ...`) go to stdout.
+
+### Options every gate verb takes
+
+| Option | Meaning |
+|--------|---------|
+| `SRC...` | Package directories or namespace portions to scan (default: the configured roots, see [Namespace Workspaces](#namespace-workspaces)) |
+| `--namespace NS` | Join the roots of this top-level namespace into one scan |
+
+`goal guide`, `doctor` and `version` take neither.
+
+### Base and write options
+
+Each verb's table below lists which of these it takes.
+
+| Option | Meaning |
+|--------|---------|
+| `--base-ref REF` | The comparison base commit |
+| `--require-base` | Fail if the base cannot be resolved |
+| `--tripwire` | Post-merge push mode: an absent base baseline is the one-time adoption merge and passes |
+| `--allow-ci-write` | Permit writes when `GITHUB_ACTIONS=true` |
+| `--source REF` | The PR or issue the audit entry records |
+
+### `oo`
+
+| Verb | Options | Does |
+|------|---------|------|
+| `show` | `--per-file` | Print the OO scores against the targets; writes nothing. Exit 1 if a file misses a target. `--per-file` adds the per-file breakdown |
+| `check` | `--base-ref`, `--require-base`, `--tripwire`, `--allow-no-improvement` | Compare touched files with the base: exit 1 if a metric regressed or none improved. `--allow-no-improvement` waives the must-improve rule; regressions still fail |
+| `update` | `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Record the touched files' scores in the baseline after a passing check |
+| `reconcile` | `--allow-ci-write`, `--source` | Bring the baseline in line with the whole tree, never loosening a row |
+| `audit` | | Exit 1 if a scored file is missing from the baseline |
+| `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file` |
+| `relax` | `--file PATH` (required), `--justify TEXT` (required), `--allow-ci-write`, `--source` | Record a justified waiver for one file's scores, audited |
+| `log` | | Print the audit history |
+
+### `coupling`
+
+| Verb | Options | Does |
+|------|---------|------|
+| `show` | `--per-file` | Print the coupling scores against the targets; writes nothing. Exit 1 if a file misses a target |
+| `check` | `--base-ref`, `--require-base`, `--tripwire` | Compare touched files with the base: exit 1 if a metric regressed |
+| `update` | `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Record the touched files' scores in the baseline after a passing check |
+| `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file`. `--base-ref` names the commit whose committed caps it reads. A `--base-ref` that does not resolve, or `--require-base` with no base, writes nothing and exits 1 |
+| `relax` | `--file PATH` (required), `--justify TEXT` (required), `--base-ref`, `--allow-ci-write`, `--source` | Record a justified waiver for one file's scores, audited. `--base-ref` names the commit whose committed caps it compares with |
+| `log` | | Print the audit history |
+
+### `suppressions`
+
+| Verb | Options | Does |
+|------|---------|------|
+| `show` | `--per-file` | Print the suppression counts; writes nothing |
+| `check` | `--base-ref`, `--require-base`, `--tripwire` | Compare the total with a scan of the base: exit 1 if it rose |
+| `update` | `--allow-ci-write` | Record the counts in the baseline, never loosening it |
+| `rebaseline` | `--reason TEXT` (required), `--allow-ci-write`, `--source` | Reset the baseline to the current counts, audited; it may rise |
+| `relax` | `--file PATH` (required), `--justify TEXT` (required), `--base-ref`, `--allow-ci-write` | Waive one file's rise for this change, justified and audited |
+| `log` | | Print the audit history |
+
+### `layers`
+
+| Verb | Options | Does |
+|------|---------|------|
+| `show` | | Print every forbidden import and each module's ring; writes nothing |
+| `check` | `--base-ref`, `--require-base`, `--tripwire`, `--allow-config-change` | Exit 1 on a forbidden import that is not in the baseline |
+| `update` | `--allow-ci-write`, `--source`, `--allow-config-change` | Adopt the first baseline, then shrink it; never adds a forbidden import |
+| `suggest` | | Print a starter ring table and the reason for each module; writes nothing and is never applied |
+
+`--allow-config-change` accepts a layer policy that widens imports. The gate
+is specified in [LAYERS.md](LAYERS.md).
+
+### `design`
+
+| Verb | Options | Does |
+|------|---------|------|
+| `list` | `--layers FILE` | Print every finding; exit 0 |
+| `diff` | `--base-ref REF` (required), `--layers FILE` | Print the findings the change adds and removes since the merge base of REF and `HEAD`, and the per-file metric deltas; exit 0 |
+| `check` | `--base-ref REF` (required), `--layers FILE` | As `diff`, but exit 1 when the change adds a finding of a gate-capable rule (`layer-import`, `size-cap`, `thick-entry`, `unlayered-module`, `stateless-single-method`) |
+
+`--layers FILE` names a TOML layer table to use instead of the configured one.
+The rules are specified in [DESIGN.md](DESIGN.md).
+
+### `goal`
+
+| Verb | Options | Does |
+|------|---------|------|
+| `show` | `--next N` (default 3), `--all`, `--cause ID`, `--base-ref REF` | Print each check's gaps against its allowance and the next fixes; exit 1 when an enforced check is not met. `--base-ref` warns if the goal loosened since REF |
+| `summary` | `--since SHA` (default: where the branch left main) | Print how the code moved since a commit, measured from git history |
+| `propose` | `--cause ID`, `--dry-run-prompt` | Ask a model for a step-by-step plan to fix the next cause; `--dry-run-prompt` prints the request and sends nothing |
+| `guide` | | Print the instructions the improve command follows |
+
 ## Targets and Counting Rules
 
 The OO targets are fixed in
 [`oo/thresholds.py`](../src/oo_ratchet/oo/thresholds.py), not configurable.
 These are absolute targets for new files, not permission to regress an
 existing file that is already below a cap. Existing debt may remain unchanged
-or improve; `--update` never loosens a recorded metric, even within a cap,
+or improve; `update` never loosens a recorded metric, even within a cap,
 except the ceiling metrics `module_size`, `avg_params` and `avg_complexity` under their targets (below).
 
 | OO baseline field | Target | Computation |
@@ -45,7 +190,7 @@ its target, any rise regresses and any fall improves. Comparing module size
 file by file rewarded splitting cohesive code into tiny modules; comparing the
 averages punished deleting trivial functions or adding real decisions.
 
-Module shape is not gated. `--json` still reports `method_ratio`,
+Module shape is not gated. `oo show --json` still reports `method_ratio`,
 `class_to_func_ratio` and `classes_per_module` per file, but no target applies
 to them and baselines do not record them: requiring classes over functions and
 few classes per module pushed code into one-class modules and functions
@@ -131,7 +276,7 @@ that import. The other four coupling metrics are compared value by value.
 A cap loosens a comparison only as far as the comparison base's
 `pyproject.toml` already grants it (else the default limit). A change that
 raises a file's cap and uses the room records the rise with
-`--rebaseline-files PATH --reason TEXT`; once the cap is on the base, rises
+`coupling rebaseline --file PATH --reason TEXT`; once the cap is on the base, rises
 under it pass by themselves. A cap tighter than the default that is on the base
 still binds a change that deletes it, and follows its file through a rename. If
 the base's coupling settings cannot be parsed, no import count may rise. A cap
@@ -163,27 +308,27 @@ zero. See [`suppression/patterns.py`](../src/oo_ratchet/suppression/patterns.py)
 ## Updating and Making Exceptions
 
 Run from the repository root, using the scored file's repository-relative path
-for `--relax`. Commit baseline and audit changes with the source change.
+for `relax --file`. Commit baseline and audit changes with the source change.
 
 ```bash
-oo-ratchet oo src/pkg/ --update --source PL-123
-oo-ratchet oo src/pkg/ --relax src/pkg/model.py --justify "Required API change" --source PL-123
-oo-ratchet oo src/pkg/ --rebaseline-files src/pkg/model.py --reason "Required API change" --source PL-123
-oo-ratchet oo src/pkg/ --check --base-ref "$(git merge-base origin/main HEAD)" --require-base
+oo-ratchet oo update src/pkg/ --source PL-123
+oo-ratchet oo relax src/pkg/ --file src/pkg/model.py --justify "Required API change" --source PL-123
+oo-ratchet oo rebaseline src/pkg/ --file src/pkg/model.py --reason "Required API change" --source PL-123
+oo-ratchet oo check src/pkg/ --base-ref "$(git merge-base origin/main HEAD)" --require-base
 ```
 
-OO actions are mutually exclusive. The write contracts, implemented in
+Each command runs one verb. The write contracts, implemented in
 [`core/application/update.py`](../src/oo_ratchet/core/application/update.py),
 [`core/application/reconcile.py`](../src/oo_ratchet/core/application/reconcile.py) and
 [`core/application/waive.py`](../src/oo_ratchet/core/application/waive.py), are:
 
-| Action | Allowed / refused |
-|--------|-------------------|
-| `--update` | Scopes to the base diff, carries rename history, removes vanished rows, writes new/non-regressing rows; refuses any metric regression against the baseline at the merge base (the in-tree baseline when the base has none) and preserves refused rows. A later commit on a branch may give back part of an earlier commit's gain while it stays no worse than the base. A module anywhere in the scan that does not parse stops it before anything is written (exit 2). |
-| `--reconcile` | Explicit whole-scored-tree never-loosening sweep, with rename carry and deletion pruning; not a reset. Refuses (exit 2, nothing written) when the source leaves out a baselined file that is still on disk, or when a module anywhere in the scan does not parse. |
-| `--relax FILE --justify TEXT` | Writes all current metrics for an already-baselined scored file, even over target. Refuses blank justification, unscored files, new files, or a file with no actual regression. Audits only loosened metrics as waiver deltas. |
-| `--rebaseline-files PATH[,PATH...] --reason TEXT` | Bounded bless of only named scored files; refuses a blank reason (exit 2) or an empty path list. A metric blocks its file only if both outside target and worse than its prior baseline. Unchanged/improved over-target debt carries; without a prior metric, outside target refuses. Accepted files are written even if others refuse (exit 1). |
-| `--rebaseline --reason TEXT` | Reset of the whole source tree to the parse-clean current snapshot. Can loosen; audited with the reason and every changed metric, but unlike relax/bless does not itself grant a check-time regression waiver. Once a baseline exists, refuses a blank or missing reason (exit 2); the first baseline needs none and audits `reason` as absent (OO) or null (coupling, suppressions). Refuses (exit 2, nothing written) when the source leaves out a baselined file that is still on disk: run it on a source that covers those files, or name the changed files with `--rebaseline-files PATH --reason TEXT`. Stops (exit 2, `incomplete scan`, nothing written) when a module anywhere in the scan does not parse. Rows of files deleted from disk are dropped and listed under `removed`. |
+| Verb | Allowed / refused |
+|------|-------------------|
+| `update` | Scopes to the base diff, carries rename history, removes vanished rows, writes new/non-regressing rows; refuses any metric regression against the baseline at the merge base (the in-tree baseline when the base has none) and preserves refused rows. A later commit on a branch may give back part of an earlier commit's gain while it stays no worse than the base. A module anywhere in the scan that does not parse stops it before anything is written (exit 2). |
+| `reconcile` | Explicit whole-scored-tree never-loosening sweep, with rename carry and deletion pruning; not a reset. Refuses (exit 2, nothing written) when the source leaves out a baselined file that is still on disk, or when a module anywhere in the scan does not parse. |
+| `relax --file FILE --justify TEXT` | Writes all current metrics for an already-baselined scored file, even over target. Refuses blank justification, unscored files, new files, or a file with no actual regression. Audits only loosened metrics as waiver deltas. |
+| `rebaseline --file PATH [--file PATH...] --reason TEXT` | Bounded bless of only the named scored files; refuses a blank reason (exit 2) or a blank `--file` (exit 2, `a blank path names no file`). A metric blocks its file only if both outside target and worse than its prior baseline. Unchanged/improved over-target debt carries; without a prior metric, outside target refuses. Accepted files are written even if others refuse (exit 1). |
+| `rebaseline --reason TEXT` | Reset of the whole source tree to the parse-clean current snapshot. Can loosen; audited with the reason and every changed metric, but unlike relax/bless does not itself grant a check-time regression waiver. `--reason` is a required option, and a blank one is refused before anything runs (exit 2, `oo-ratchet <gate> rebaseline: error: rebaseline requires a non-blank --reason TEXT` on stderr). Refuses (exit 2, nothing written) when the source leaves out a baselined file that is still on disk: run it on a source that covers those files, or name the changed files with `rebaseline --file PATH --reason TEXT`. Stops (exit 2, `incomplete scan`, nothing written) when a module anywhere in the scan does not parse. Rows of files deleted from disk are dropped and listed under `removed`. |
 
 A write treats a baselined file as deleted, and drops its row, only when the
 file's exact name is missing from its directory (or the directory is
@@ -193,13 +338,13 @@ write never drops a row it could not check; a file renamed only in case is
 deleted under its old name.
 
 Rows for files outside the gated source (for example after the gated source is
-narrowed in `[tool.oo-ratchet]`) are kept: `--rebaseline` and `--reconcile`
-refuse to drop them, and `--check` ignores them, because it compares only the
+narrowed in `[tool.oo-ratchet]`) are kept: `rebaseline` and `reconcile`
+refuse to drop them, and `check` ignores them, because it compares only the
 scored files a change touches.
 
 All OO writes refuse when `GITHUB_ACTIONS=true` unless `--allow-ci-write` is
 passed. Every write of a baseline or ledger (OO, coupling and suppressions:
-`--update`, `--reconcile`, `--rebaseline`, `--rebaseline-files`, `--relax`)
+`update`, `reconcile`, `rebaseline`, `rebaseline --file`, `relax`)
 saves the file first and then appends its audit line. The file is replaced
 whole (a temporary file, synced, then renamed over it, keeping its mode), so
 a failed save leaves it byte-identical and appends nothing. If the audit line
@@ -211,9 +356,18 @@ state (`cannot write <file>`), exit 1, with no traceback. Scoped update refuses 
 bootstrap the whole scored tree. Reconcile also needs a resolvable default base
 when a baseline exists, to preserve rename provenance. `--source` is optional
 audit metadata (for example a PR/bead reference), not authorization;
-`--justify` belongs to relax and `--reason` to the bounded bless and the reset.
+`--justify` belongs to `relax` and `--reason` to `rebaseline`, both the bounded bless (`--file`) and the reset.
+`--reason`, `--justify` and `--source` refuse an option as their text, before
+anything is written (exit 2, `<value> is an option, not its text: the text may
+not start with -- or be short flags such as -v`): any word that starts with
+`--`, or a `-` followed only by letters (`-v`, `-hv`). An unquoted, empty
+`$REASON` would otherwise make the next flag the audited text and drop it from
+the run; quoting cannot tell the two apart, so such text is refused in every
+spelling.
+`coupling relax --base-ref REF` writes nothing and exits 1
+(`FAIL: cannot resolve --base-ref REF`) when `REF` does not resolve.
 
-OO `--check` requires touched-file baseline values to equal current scores.
+`oo check` requires touched-file baseline values to equal current scores.
 It compares those scores against the baseline committed at the merge base,
 never against an intermediate commit on the branch, follows renames, rejects
 regressions, and normally requires at least one improvement across existing
@@ -223,10 +377,10 @@ their targets suffices. If every touched file already in the base meets all
 eight targets and nothing regressed, the requirement
 is met, even though `max_complexity` could still fall, and the gate prints `PASS: all touched files at target, no
 regressions`. One touched file off target on any metric restores the
-requirement: some existing file must improve. With no touched scored Python files, `--check`
+requirement: some existing file must improve. With no touched scored Python files, `check`
 passes once every row the branch rewrote matches the code: a file improved
 and then reverted to its base contents leaves its row out of date until
-`--update` refreshes it.
+`update` refreshes it.
 `--allow-no-improvement` waives only the improvement requirement, not
 regressions or baseline integrity; a module that does not parse stops every
 action (see [Incomplete Scans](#incomplete-scans)).
@@ -237,7 +391,7 @@ in-tree baseline; an exercised waiver also satisfies must-improve. Historical
 entries already at the base do not waive later regressions. A full reset is
 therefore not a substitute for relax when a change needs a waiver.
 
-Since 0.3.1, both OO and coupling scoped `--update` also **backfill missing rows**
+Since 0.3.1, both OO and coupling scoped `update` also **backfill missing rows**
 for parse-clean scored files outside the diff, including untracked files in
 the scored tree. Existing untouched rows are not refreshed. Rename targets
 use the normal carry path, not backfill. Backfills appear as `backfilled` audit
@@ -246,18 +400,18 @@ may still write accepted rows/backfills when another file refuses; they return
 nonzero and suppress the success-only backfill output. See
 [`tests/test_update_backfill.py`](../tests/test_update_backfill.py).
 
-Both scoped `--update` runs also drop the baseline row of any file that no
+Both scoped `update` runs also drop the baseline row of any file that no
 longer exists in the tree, whether or not the diff names it, and report it under
 `removed` (in the printed summary and the audit entry). A rename source keeps its
 row until the rename target is written.
 
 Coupling is regression-only (no must-improve condition) and supports its own
-relax/bless flow. Its `--rebaseline` has the OO contract: a non-blank
+relax/bless flow. Its `rebaseline` has the OO contract: a non-blank
 `--reason` is required, a source that leaves out a baselined file still on
 disk refuses with exit 2, and the audit line carries the reason and every
-changed metric. Suppression `--update` refuses a static-total increase;
-`--rebaseline --reason` may raise that snapshot, but does not waive a live
-base-tree increase. Suppression `--relax FILE --justify TEXT` records a per-file
+changed metric. `suppressions update` refuses a static-total increase;
+`suppressions rebaseline --reason TEXT` may raise that snapshot, but does not waive a live
+base-tree increase. `suppressions relax --file FILE --justify TEXT` records a per-file
 ceiling in `.punt-labs/oo-ratchet/suppression-relax.json`; only the current change can use it, and
 growth beyond the ceiling is not covered.
 
@@ -315,8 +469,8 @@ write. Their fields are:
 | `files_scored` | Number of parse-clean files scored |
 | `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`) that stays under its target); coupling updates count changed accepted rows, including new rows, not backfills |
 | `files_regressed` | Writer's refused/regressed file count; not necessarily zero for an intentional bless |
-| `verdict` | Operation/result: `pass`, `fail`, `relaxed`, `rebaseline-files`, `rebaseline` |
-| `reason` | Human justification; always present for `relaxed`, `rebaseline-files`, and `rebaseline` once a baseline exists (the first `--rebaseline` writes it absent for OO, null for coupling); otherwise OO omits it and coupling writes null |
+| `verdict` | Operation/result: `pass`, `fail`, `relaxed`, `rebaseline-files` (written by `rebaseline --file`), `rebaseline` |
+| `reason` | Human justification; always present for `relaxed`, `rebaseline-files`, and `rebaseline` (audit files written before 0.11 may hold a first `rebaseline` with it absent for OO, null for coupling); otherwise OO omits it and coupling writes null |
 | `deltas` | Path -> metric -> `[old, new]`; ordinary update changes, every changed metric for `rebaseline`, but only waived regressions for relax/bless. For `rebaseline`, a file with no previous row records each metric's before as `0.0`, and a metric the scorer no longer emits records its after as `0.0` |
 | `removed` | Deleted baseline paths; always present for OO, omitted when empty for coupling |
 | `improved` | Optional bless-only path/metric deltas for gains, separate from waivers |
@@ -338,7 +492,7 @@ Example OO rebaseline audit line (illustrative values):
 `.punt-labs/oo-ratchet/suppression-baseline.json` has `total` (sum of categories), `by_category`
 (all six category totals), `by_file` (only nonzero categories per source path
 or literal per-file-ignore pattern), and `updated_at` (UTC timestamp).
-Unlike OO/coupling snapshots, it is not the comparison source for `--check`:
+Unlike OO/coupling snapshots, it is not the comparison source for `check`:
 both current and base source are scanned with the current counter.
 
 ```json
@@ -373,9 +527,9 @@ and `added_at` (UTC timestamp). Re-relaxing a file replaces its entry:
 All gates accept portions of one top-level namespace as a single scan:
 
 ```bash
-oo-ratchet coupling --namespace punt_lux \
-  packages/lux-kernel/src/punt_lux packages/lux-hub/src/punt_lux --check
-oo-ratchet design --namespace punt_lux \
+oo-ratchet coupling check --namespace punt_lux \
+  packages/lux-kernel/src/punt_lux packages/lux-hub/src/punt_lux
+oo-ratchet design diff --namespace punt_lux \
   packages/lux-kernel/src/punt_lux packages/lux-hub/src/punt_lux \
   --base-ref origin/main
 ```
@@ -418,7 +572,7 @@ the legacy namespace-relative spelling (`kernel.paths`); layer edges retain
 fully qualified names. Existing module-name declarations therefore need **no
 rekey**. Physical-path configuration (coupling caps, suppression waivers),
 baselines and audit rows retain actual repository-relative file paths. Moving
-a file changes its physical key as before; `--base-ref` uses Git rename
+a file changes its physical key; `--base-ref` uses Git rename
 detection to pair its old and new keys, including the base-commit scans of
 the design and suppression checks. List all portions of the namespace when moving a monolith
 into a workspace so its before/after graph scopes are equivalent.
@@ -430,8 +584,8 @@ roots rather than absolute symlinks for portable history checks. Historical
 scans retain both the selected project's configuration and repository-root Ruff
 ignores.
 
-The usual `--check`, `--update`, `--base-ref` and `--require-base` flags apply
-to the baseline gates; design retains its advisory `--base-ref REF`.
+The usual `check` and `update` verbs and their `--base-ref` and `--require-base` options apply
+to the baseline gates; `design diff` and `design check` take `--base-ref REF`.
 
 ## Paths Outside the Repository
 
@@ -439,8 +593,8 @@ A gate judges and records only its own repository. `oo`, `coupling` and
 `suppressions` take the repository of the working directory (the working
 directory itself when it is in none: everything below it is then inside,
 checkouts included); `layers` takes the repository that holds
-its source. `--check`, `--update`, `--reconcile`, `--rebaseline`,
-`--rebaseline-files`, `--relax` and `--audit-completeness` stop with exit 2,
+its source. `check`, `update`, `reconcile`, `rebaseline` (with or without
+`--file`), `relax` and `oo audit` stop with exit 2,
 before anything is judged or written, and name each path that is outside:
 
 - a source directory, file or namespace portion;
@@ -448,7 +602,7 @@ before anything is judged or written, and name each path that is outside:
 - anything in a repository nested inside this one (another repository, a
   submodule, a linked worktree), whether named itself or found in the source:
   git reports none of its changes here. Run the gate from inside it instead;
-- a file named by `--relax` or `--rebaseline-files`. One such name refuses the
+- a file named by `--file` to `relax` or `rebaseline`. One such name refuses the
   whole command, including the other files it lists. A relative name is read
   from the repository root and the working directory: a reading that is on
   disk decides, and a name on disk under neither must be inside under both.
@@ -462,14 +616,14 @@ will not answer for (a permission error, a link loop) stops the run as an
 incomplete scan, exit 2. `..` spellings, a subdirectory of the repository,
 links that stay inside it, and runs from inside a submodule, a nested
 repository or a linked worktree (each judged as its own repository) work as
-usual. The views (the default
-table, `--threshold`, `--json`, `--log`, `--suggest`) write nothing and accept
+usual. The views (`show`, `show --per-file`,
+`log`, `layers suggest`, each with or without `--json`) write nothing and accept
 any path.
 
 A baseline that holds a row for an outside file (an absolute or `../` key,
-written by an earlier version) fails `oo --check` and `coupling --check` with
-exit 1, naming the rows. It is repaired by `--update --base-ref REF` or
-`--rebaseline --reason TEXT` on a source inside the repository: either drops
+written by an earlier version) fails `oo check` and `coupling check` with
+exit 1, naming the rows. It is repaired by `update --base-ref REF` or
+`rebaseline --reason TEXT` on a source inside the repository: either drops
 the row. A row keyed by an in-repository symbolic link leading outside is
 dropped the same way once the link is removed. The audit log keeps its
 history.
@@ -479,28 +633,27 @@ history.
 A gate that cannot see all of its input stops with exit 2 and names the cause.
 It never passes over the part it could read, and it never reports a plain
 `FAIL`, which would read as a measured regression. The one exception is the
-advisory `design` check without `--base-ref`: a module that does not parse is
+advisory `design list`: a module that does not parse is
 listed as skipped and the run exits 0 (below).
 
-- **A module that does not parse.** The `oo` and `coupling` views (no action,
-  `--threshold`, `--json`) exit 2. The table views end with one line per such
+- **A module that does not parse.** The `oo` and `coupling` views (`show`,
+  `show --per-file`, `--json`) exit 2. The table views end with one line per such
   module, `ERROR: pkg/bad.py could not be parsed: invalid syntax (bad.py, line
   1)`; the JSON keeps the module's `{"file", "error"}` row. Every ratchet
-  action (`--check`, `--update`, `--reconcile`, `--rebaseline`, `--relax`,
-  `--rebaseline-files`, and `oo --audit-completeness`) stops before any
+  verb (`check`, `update`, `reconcile`, `rebaseline`, `relax`,
+  and `oo audit`) stops before any
   verdict or write with `incomplete scan: pkg/bad.py could not be parsed`,
   whether or not the diff touches the module; the completeness audit cannot
   tell whether a module it could not score is in the baseline. A single-file
-  source (`oo pkg/bad.py`) behaves the same as a directory: the views exit 2
-  with the `ERROR:` line and the actions with `incomplete scan:`. `layers`
-  stops with the same message. `design` is advisory and keeps such a module in its
+  source (`oo show pkg/bad.py`) behaves the same as a directory: the views exit 2
+  with the `ERROR:` line and the ratchet verbs with `incomplete scan:`. `layers`
+  stops with the same message. `design list` is advisory and keeps such a module in its
   `skipped (unparseable)` list (the `skipped` array in `--json`) and exits 0;
-  with `--base-ref` it exits 2.
-- **A directory the scan cannot list.** The `oo`, `coupling`, `suppressions`,
-  `design` and `layers` gates stop before scoring with `oo-ratchet <gate>:
-  error: incomplete scan: cannot read pkg/locked: Permission denied` on stderr.
-  `goal` stops the same way with `oo-ratchet goal: cannot read pkg/locked: the
-  scan would be incomplete`. A configured root pattern (`roots =
+  `design diff` and `design check` exit 2 with `oo-ratchet design diff: error:
+  unreadable or unparseable Python: pkg/bad.py`.
+- **A directory the scan cannot list.** Every gate, `goal` included, stops
+  before scoring with exit 2 and `oo-ratchet <noun> <verb>: error: incomplete
+  scan: cannot read pkg/locked: Permission denied` on stderr. A configured root pattern (`roots =
   ["parts/*/ns"]`) that must list a directory it cannot read, such as
   `parts/b`, stops the gate the same way instead of dropping that portion.
 - **A module the scan cannot read** (no read permission, not UTF-8, a
@@ -518,13 +671,14 @@ listed as skipped and the run exits 0 (below).
   (or any of the parent directories)" means the source is outside a repository,
   a state the gates handle (the cwd stands in for the repository root). Any other
   refusal, such as "detected dubious ownership" or an unsupported repository
-  format, stops the gate with `incomplete scan: git refused the repository at
-  <dir>: <git's message>`. git runs in the C locale, so a translated git
+  format, stops the gate with
+  `incomplete scan: git refused the repository at <dir>: <git's message>`.
+  git runs in the C locale, so a translated git
   gives the same answers: a baseline missing at the base commit is still a
   first adoption.
 
 The import name of a scanned package does not depend on the cwd: `oo-ratchet
-coupling .` run inside `pkg/`, `coupling ../pkg` and `coupling pkg` from its
+coupling show .` run inside `pkg/`, `coupling show ../pkg` and `coupling show pkg` from its
 parent all resolve `from pkg.a import x` and report the same coupling and
 cycles.
 
@@ -553,19 +707,20 @@ record: `2026-11-27 22:28:00 [INFO] oo_ratchet.usage: Finished oo gate: pass in 
   The home directory prefix of a path becomes `~`. The rest of a path is kept
   as written, so a repository's directory names appear in the lines that name
   a baseline or audit file.
-- **Levels.** INFO records a decision or a state change. WARNING records a
-  refusal the caller must act on or state that could not be read. ERROR
-  records an unexpected exception, with its redacted traceback. Warnings and
-  errors are also echoed to stderr.
+- **Levels.** INFO records a decision or a state change, and the redacted
+  traceback of an unexpected exception. WARNING records a refusal the caller
+  must act on or state that could not be read. ERROR records a run that ended
+  in an unexpected exception. Warnings and errors are also echoed to stderr;
+  with `-v` INFO is too, the traceback included.
 - **What a run logs.**
-  - Start: `Running <gate> gate (oo-ratchet <version>)`; end:
-    `Finished <gate> gate: <outcome> in <n> ms`.
+  - Start: `Running <noun> (oo-ratchet <version>)`; end:
+    `Finished <noun> gate: <outcome> in <n> ms`.
   - A write that changes state: `Wrote baseline <path>: <n> files`,
     `Wrote suppression baseline <path>: <n> total`,
     `Wrote layers baseline <path>: <n> edges`,
     `Appended <verdict> entry to audit <path>` (the verdict is `pass`,
-    `rebaseline-files`, `relax` and so on). `--update`, `--rebaseline`,
-    `--rebaseline-files`, `--reconcile` and `--relax` all log through these.
+    `rebaseline-files`, `relax` and so on). `update`, `rebaseline` (with or without
+    `--file`), `reconcile` and `relax` all log through these.
     Counts and file names only: never a baseline row, a `--reason` or a
     `--justify` text.
   - A refusal or failed check: `Operation refused: <kind>, <kind> (<n>
@@ -574,11 +729,15 @@ record: `2026-11-27 22:28:00 [INFO] oo_ratchet.usage: Finished oo gate: pass in 
     and `ci-write`. A gate doing its job (a regression, a refused loosening)
     is INFO; a cause you can fix, such as an unresolvable base, is a WARNING.
     The subjects (file names) are counted, not listed.
-  - Unreadable state: `Gate state unreadable (<ErrorType>): '<message>'`, a
+  - Unreadable state: `Gate state unreadable for <gate> (<ErrorType>): '<message>'`, a
     WARNING, for a corrupt baseline, an unreadable audit log, a bad
     `pyproject.toml` or a failed git command.
-  - An unexpected exception: an ERROR line with the traceback, then the
-    exception propagates.
+  - An unexpected exception: `Finished <noun> gate: error in <n> ms` at
+    ERROR, then `<noun> gate traceback` at INFO with the traceback. The run
+    prints `oo-ratchet <noun> <verb>: error: failed unexpectedly: <Type>:
+    <message>` on stderr (and `{"error": ...}` under `--json`) and exits 2. A
+    failure before the run starts, such as a working directory that no longer
+    exists, prints the same line and exits 2 without the `Finished` line.
   - Git degradation: a WARNING when git cannot run.
   - Nothing else: no per-file or per-iteration lines.
 
@@ -634,12 +793,12 @@ prompts and regression protection, not a replacement for design review.
 Seeded from vox (`tools/oo_ratchet`, `tools/coupling`, `tools/suppression`),
 then merged:
 
-- **quarry**: coupling `--tripwire`, `tokenize`-based suppression scan, and an
+- **quarry**: `coupling check --tripwire`, `tokenize`-based suppression scan, and an
   extraction waiver for the two class-shape ratios, since removed with those
   ratios.
-- **lux**: `--rebaseline-files` bounded bless with over-cap carry (`bless.py`),
-  vanished-row cleanup on `--update`, removed rows recorded in the audit log;
+- **lux**: the bounded bless (`rebaseline --file`) with over-cap carry (`bless.py`),
+  vanished-row cleanup on `update`, removed rows recorded in the audit log;
   in 0.2.0 the broad stateless-value LCOM exemption, exact-path coupling caps
-  (as `[tool.oo-ratchet.coupling]` config) and coupling `--rebaseline-files`.
+  (as `[tool.oo-ratchet.coupling]` config) and the coupling bounded bless.
 - **new here**: unreadable or non-UTF-8 files become error rows instead of
   crashing the OO scorer (PL-778).

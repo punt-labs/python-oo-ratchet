@@ -1,10 +1,10 @@
 # Design Check Reference
 
-The advisory `design` check, its rules, and the `--base-ref`
-ratchet that compares findings against a base commit. For CI wiring, start
+The advisory `design` check, its rules, and the `design diff` and
+`design check` ratchet that compares findings against a base commit. For CI wiring, start
 with [Configuring a Repo](CONFIGURING.md).
 
-**Contents**
+**Contents:**
 
 - [Advisory Design Check](#advisory-design-check)
 - [Base-ref Design Ratchet](#base-ref-design-ratchet)
@@ -12,11 +12,11 @@ with [Configuring a Repo](CONFIGURING.md).
 
 ## Advisory Design Check
 
-`oo-ratchet design src/pkg/ [--json] [--layers FILE]` reports OO design smells the metric
+`oo-ratchet design list src/pkg/ [--json] [--layers FILE]` reports OO design smells the metric
 gates cannot see: stateless classes with one public method (a function wearing
 a class) or several (a namespace of free functions), getter-heavy classes, and
 stateful concrete classes imported across top-level subpackages instead of a
-Protocol/ABC. Findings exit 0 unless `--base-ref REF --enforce` is given (below); invalid
+Protocol/ABC. Findings exit 0 except under `design check --base-ref REF` (below); invalid
 input/configuration exits 2. It has no baseline file.
 
 Optional layers come from the **nearest** `pyproject.toml` above the scanned
@@ -140,8 +140,8 @@ With the fixed four-ring table, two class and import rules are scoped by ring
   still fires when the imported module is in the same `application` ring (in
   another top-level package; a Protocol would decouple them) or an outer
   ring, or matches no ring, and for imports made by unlayered modules.
-  The rule is advisory and not gate-capable, so under `--base-ref` and
-  `--enforce` adopters see these findings removed from the added set, and
+  The rule is advisory and not gate-capable, so under `design diff` and
+  `design check` adopters see these findings removed from the added set, and
   nothing new can block.
   The ring of the imported module is that of the module the name is imported
   from, not of a re-exported definition behind it. With no table, or the
@@ -172,7 +172,7 @@ domain and unlayered modules remain eligible:
   Protocol re-exported from a project module (`from .compat import Protocol`),
   since a relative import is not followed; and a name with another binding
   (`else: Protocol = object`). `feature-envy` stays advisory; it is not
-  gate-capable, so `--enforce` never fails on it.
+  gate-capable, so `design check` never fails on it.
 - `data-clump` (D3): at least four field/parameter names are shared by at least
   three class/signature owners. Names occurring in fewer than three owners are
   pruned before pairwise intersections, retaining maximal sets for each identical
@@ -225,18 +225,19 @@ Additional advisory shape checks run with the same syntactic project-class index
   A symbol has one finding with all exceeded measures in `detail`; module overflow
   is keyed on `<module>`. These caps apply regardless of layer.
 
-All design findings remain advisory and exit 0, unless `--base-ref` runs with
-`--enforce` (below). These ceilings are design signals, not new adopter ratchet
+All design findings remain advisory and exit 0, except under `design check`
+(below). These ceilings are design signals, not new adopter ratchet
 gates or changes to existing OO/coupling thresholds.
 
 ## Base-ref Design Ratchet
 
-`--base-ref REF` scans the base commit and reports only the findings the change
-adds.
+`design diff --base-ref REF` scans the base commit and reports only the findings
+the change adds and removes. `design check --base-ref REF` prints the same report.
 
 ```bash
-oo-ratchet design src/pkg/ --base-ref origin/main
-oo-ratchet design src/pkg/ --base-ref origin/main --layers layers.toml --json
+oo-ratchet design diff src/pkg/ --base-ref origin/main
+oo-ratchet design diff src/pkg/ --base-ref origin/main --layers layers.toml --json
+oo-ratchet design check src/pkg/ --base-ref origin/main
 ```
 
 `--base-ref` scans the source at the Git merge-base of the reference and `HEAD`,
@@ -275,21 +276,23 @@ per-file OO metric deltas; JSON includes the same content, improved/regressed
 lists and accepted regressions. Both formats have deterministic ordering and
 are byte-identical on repeat runs against unchanged inputs.
 
-**`--base-ref` does not gate a build unless asked.** All findings and verdicts
+**`design diff` does not gate a build.** All findings and verdicts
 exit **0**, even `would-fail`. Invalid paths, refs, layer configuration,
 unreadable Python or parse errors exit **2** rather than presenting an incomplete
 scan as an improvement.
 
-**Without `--base-ref`**, a module that does not parse is listed under
+**Under `design list`**, a module that does not parse is listed under
 `skipped (unparseable)` (the `skipped` array in `--json`) and the run still
 exits 0. A module or directory the scan cannot read (no read permission, not
 UTF-8) exits **2** with `cannot read <path>: <reason>`: the findings of such a
 scan would describe only part of the package. Existing adopter gates, thresholds and release behavior
 are unchanged.
 
-`--base-ref REF --enforce` is the opt-in gate. It exits **1**, after printing
+`design check --base-ref REF` is the opt-in gate. It exits **1**, after printing
 the report, when the comparison adds a finding of a **gate-capable** rule, and
-writes the added keys to stderr. `--enforce` without `--base-ref` exits 2.
+writes the added keys to stderr. `design diff` and `design check` require
+`--base-ref`; without it they exit 2 (`oo-ratchet: error: Missing option
+'--base-ref'.`). `design list` takes no `--base-ref` and exits 2 when given one.
 Added findings of every other rule still exit 0.
 
 Limits of the comparison: it matches findings by key (rule, module, symbol), so

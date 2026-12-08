@@ -49,7 +49,7 @@ class GateMode:
         """Return the mode for a run of ``gate`` on the source ``src``.
 
         The mode comes from the pyproject the gate reads its own settings from.
-        It is the working tree's. A ``--check`` also reads the mode at the base
+        It is the working tree's. A ``check`` also reads the mode at the base
         commit and the stricter of the two wins, so a change cannot switch its
         own gate off: ``advise`` takes effect once it is on the base. With no
         resolvable base the change is enforced: a base that cannot be read
@@ -92,7 +92,7 @@ class GateMode:
     def _head(config: Config, gate: str, *, check: bool) -> Mode:
         """Return the working tree's mode.
 
-        On a ``--check`` of a gate that reads no pyproject itself (``oo``), a file
+        On a ``check`` of a gate that reads no pyproject itself (``oo``), a file
         that cannot be read or parsed is an error (``ModeError``), in every mode;
         the other gates fail with their own message. A pyproject that is a symlink,
         or lies outside the repository, is never trusted to set ``advise``: the

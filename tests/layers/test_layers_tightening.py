@@ -68,7 +68,7 @@ class TestReviewedTightening:
     def test_update_writes_the_newly_condemned_rows(self, repo: LayersRepo) -> None:
         _adopted(repo)
         repo.write("pyproject.toml", TIGHTER_POLICY)
-        code, out = repo.run("--update", FLAG, "--source", "PL-1902")
+        code, out = repo.run("update", FLAG, "--source", "PL-1902")
         assert code == 0, out
         assert json.loads(repo.baseline.read_text()) == {
             "app.kernel": ["app.service"],
@@ -78,27 +78,27 @@ class TestReviewedTightening:
     def test_update_audits_the_adoption_with_the_rows(self, repo: LayersRepo) -> None:
         _adopted(repo)
         repo.write("pyproject.toml", TIGHTER_POLICY)
-        repo.run("--update", FLAG, "--source", "PL-1902")
+        repo.run("update", FLAG, "--source", "PL-1902")
         entry = repo.audit[-1]
         assert (entry["config_change"], entry["added"]) == (True, [CONDEMNED])
 
     def test_check_passes_after_the_update(self, repo: LayersRepo) -> None:
         _adopted(repo)
         repo.write("pyproject.toml", TIGHTER_POLICY)
-        repo.run("--update", FLAG)
-        code, out = repo.run("--check", *BASE, FLAG)
+        repo.run("update", FLAG)
+        code, out = repo.run("check", *BASE, FLAG)
         assert code == 0, out
 
     def test_tripwire_passes_after_the_update(self, repo: LayersRepo) -> None:
         _adopted(repo)
         repo.write("pyproject.toml", TIGHTER_POLICY)
-        repo.run("--update", FLAG)
+        repo.run("update", FLAG)
         repo.commit()
-        code, out = repo.run("--check", "--base-ref", "HEAD~1", "--require-base")
+        code, out = repo.run("check", "--base-ref", "HEAD~1", "--require-base")
         assert code == 1
         assert "baseline holds edges the base" in out
         code, out = repo.run(
-            "--check", "--base-ref", "HEAD~1", "--require-base", "--tripwire", FLAG
+            "check", "--base-ref", "HEAD~1", "--require-base", "--tripwire", FLAG
         )
         assert code == 0, out
 
@@ -110,7 +110,7 @@ class TestTighteningRefusals:
         _adopted(repo)
         repo.write("pyproject.toml", TIGHTER_CLI)
         repo.edit("cli", "import app.service\n")
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         assert code == 1
         assert _rows(out) == [NEW_IMPORT]
         assert CONDEMNED not in out
@@ -131,7 +131,7 @@ class TestTighteningRefusals:
                 }
             )
         )
-        code, out = repo.run("--check", *BASE, FLAG)
+        code, out = repo.run("check", *BASE, FLAG)
         assert code == 1
         assert GROWN in out
         assert NEW_IMPORT in out
@@ -140,7 +140,7 @@ class TestTighteningRefusals:
     def test_without_the_flag_update_refuses(self, repo: LayersRepo) -> None:
         _adopted(repo)
         repo.write("pyproject.toml", TIGHTER_POLICY)
-        code, out = repo.run("--update")
+        code, out = repo.run("update")
         assert code == 1
         assert CONDEMNED in out
 
@@ -152,7 +152,7 @@ class TestTighteningRefusals:
         repo.baseline.write_text(
             json.dumps({"app.kernel": ["app.service"], "app.service": ["app.cli"]})
         )
-        code, out = repo.run("--check", *BASE)
+        code, out = repo.run("check", *BASE)
         assert code == 1
         assert GROWN in out
         assert CONDEMNED in out
@@ -175,7 +175,7 @@ class TestConditionTwo:
     ) -> None:
         _base_already_condemns(repo)
         repo.write("pyproject.toml", TIGHTER_CLI)
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         assert code == 1
         assert _rows(out) == [CONDEMNED]
         assert json.loads(repo.baseline.read_text()) == {"app.kernel": ["app.service"]}
@@ -188,7 +188,7 @@ class TestConditionTwo:
         repo.baseline.write_text(
             json.dumps({"app.kernel": ["app.service"], "app.service": ["app.cli"]})
         )
-        code, out = repo.run("--check", *BASE, FLAG)
+        code, out = repo.run("check", *BASE, FLAG)
         assert code == 1
         assert GROWN in out
         assert CONDEMNED in out
@@ -198,7 +198,7 @@ class TestBaseCommitRecorded:
     def test_the_audit_entry_names_the_base_commit(self, repo: LayersRepo) -> None:
         sha = _adopted(repo)
         repo.write("pyproject.toml", TIGHTER_POLICY)
-        repo.run("--update", FLAG)
+        repo.run("update", FLAG)
         assert repo.audit[-1]["base"] == sha
 
 
@@ -206,8 +206,8 @@ class TestFailClosed:
     def test_an_unknown_base_ref_fails(self, repo: LayersRepo) -> None:
         _adopted(repo)
         repo.write("pyproject.toml", TIGHTER_POLICY)
-        repo.run("--update", FLAG)
-        code, out = repo.run("--check", "--base-ref", "0" * 40, "--require-base", FLAG)
+        repo.run("update", FLAG)
+        code, out = repo.run("check", "--base-ref", "0" * 40, "--require-base", FLAG)
         assert code == 1
         assert "Traceback" not in out
 
@@ -220,7 +220,7 @@ class TestFailClosed:
         repo.baseline.write_text(
             json.dumps({"app.kernel": ["app.service"], "app.service": ["app.cli"]})
         )
-        code, out = repo.run("--check", *BASE, FLAG)
+        code, out = repo.run("check", *BASE, FLAG)
         assert code == 1
         assert "no layer config at the base" in out
 
@@ -232,7 +232,7 @@ class TestFailClosed:
         repo.commit_as_origin_main()
         repo.write("pyproject.toml", TIGHTER_POLICY)
         repo.edit("service", SERVICE_CODE)
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         assert code == 1
         assert "no rows were accepted as policy tightening" in out
 
@@ -248,7 +248,7 @@ class TestFailClosed:
             (repo.root / f"{name}.bak").rename(repo.root / f"src/app/{name}.py")
         repo.edit("service", SERVICE_CODE)
         repo.write("pyproject.toml", TIGHTER_POLICY)
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         assert code == 1
         assert "could not be scanned" in out
         assert "no rows were accepted as policy tightening" in out
@@ -262,7 +262,7 @@ class TestFailClosed:
         repo.commit_as_origin_main()
         repo.edit("service", SERVICE_CODE)
         repo.write("pyproject.toml", TIGHTER_POLICY)
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         assert code == 1
         assert out.startswith("FAIL: base code at ")
         assert "oo-scratch" not in out
@@ -274,7 +274,7 @@ class TestFailClosed:
         _adopted(repo)
         repo.write("pyproject.toml", TIGHTER_POLICY)
         monkeypatch.setattr(GitScratchTree, "open", _broken_open)
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         assert code == 1
         assert "cannot check out" in out
         assert len(out.strip().splitlines()) == 1
@@ -284,7 +284,7 @@ class TestScratchTree:
     def test_no_worktree_is_left_behind(self, repo: LayersRepo) -> None:
         _adopted(repo)
         repo.write("pyproject.toml", TIGHTER_POLICY)
-        assert repo.run("--update", FLAG)[0] == 0
+        assert repo.run("update", FLAG)[0] == 0
         assert len(repo.worktrees()) == 1
 
     def test_a_failed_removal_is_in_the_report(
@@ -300,7 +300,7 @@ class TestScratchTree:
             raise OSError("busy")
 
         monkeypatch.setattr(shutil, "rmtree", failing)
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         monkeypatch.setattr(shutil, "rmtree", real)
         for path in kept:
             real(str(path))
@@ -312,8 +312,8 @@ class TestScratchTree:
     ) -> None:
         _adopted(repo)
         monkeypatch.setattr(GitScratchTree, "open", _forbidden_open)
-        assert repo.run("--check", *BASE, FLAG)[0] == 0
-        assert repo.run("--update", FLAG)[0] == 0
+        assert repo.run("check", *BASE, FLAG)[0] == 0
+        assert repo.run("update", FLAG)[0] == 0
 
     def test_no_checkout_when_the_policy_is_unchanged(
         self, repo: LayersRepo, monkeypatch: pytest.MonkeyPatch
@@ -321,7 +321,7 @@ class TestScratchTree:
         _adopted(repo)
         repo.edit("kernel", "import app.service\nimport app.cli\n")
         monkeypatch.setattr(GitScratchTree, "open", _forbidden_open)
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         assert code == 1
         assert "app.kernel -> app.cli" in out
 
@@ -363,7 +363,7 @@ class TestPackageAtTheBase:
         _stash_package(repo, repo.root / "lib/app")
         repo.commit_as_origin_main()
         _restore_package(repo, repo.root / "lib/app")
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         assert code == 0, out
         assert json.loads(repo.baseline.read_text()) == {
             "app.kernel": ["app.service"],
@@ -381,7 +381,7 @@ class TestPackageAtTheBase:
         repo.commit_as_origin_main()
         (repo.root / "src/app/stray.py").unlink()
         _restore_package(repo, repo.root / "lib/app")
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         assert code == 0, out
         assert json.loads(repo.baseline.read_text()) == {
             "app.kernel": ["app.service"],
@@ -401,7 +401,7 @@ class TestPackageAtTheBase:
         _restore_package(repo, repo.root / "lib/app")
         (repo.root / "src/app/__init__.py").unlink()
         code, out = repo.run_on(
-            repo.root / "src/app", "--namespace", "app", "--update", FLAG
+            repo.root / "src/app", "update", "--namespace", "app", FLAG
         )
         assert code == 0, out
         assert json.loads(repo.baseline.read_text()) == {
@@ -423,7 +423,7 @@ class TestPackageAtTheBase:
         _restore_package(repo, repo.root / "lib/parent/app")
         (repo.root / "src/app/__init__.py").unlink()
         code, out = repo.run_on(
-            repo.root / "src/app", "--namespace", "app", "--update", FLAG
+            repo.root / "src/app", "update", "--namespace", "app", FLAG
         )
         assert code == 1, out
         assert json.loads(repo.baseline.read_text()) == {"app.kernel": ["app.service"]}
@@ -449,10 +449,10 @@ class TestPackageAtTheBase:
         repo.write("pyproject.toml", TIGHTER_POLICY)
         code, out = repo.run_on(
             repo.root / "src/one/app",
+            "update",
             str(repo.root / "src/two/app"),
             "--namespace",
             "app",
-            "--update",
             FLAG,
         )
         assert code == 0, out
@@ -473,7 +473,7 @@ class TestPackageAtTheBase:
         repo.commit_as_origin_main()
         (repo.root / "src/app").unlink()
         _restore_package(repo, outside)
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         assert code == 1
         assert "outside" in out
         assert len(out.strip().splitlines()) == 1

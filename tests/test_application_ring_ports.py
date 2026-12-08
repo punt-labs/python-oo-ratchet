@@ -27,7 +27,7 @@ class TestApplicationRingPorts:
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         monkeypatch.chdir(ROOT)
-        dispatch(["design", "src/oo_ratchet/", "--json"])
+        dispatch(["design", "list", "src/oo_ratchet/", "--json"])
         findings = json.loads(capsys.readouterr().out)["findings"]
         hits = [
             f"{f['path']}:{f['line']} {f['detail']}"

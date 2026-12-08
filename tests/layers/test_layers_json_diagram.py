@@ -30,7 +30,7 @@ def _report(repo: LayersRepo, config: str = FOUR) -> dict[str, Any]:
         (repo.root / f"src/app/{name}.py").unlink()
     for name, text in FILES.items():
         repo.write(f"src/app/{name}.py", text)
-    code, out = repo.run("--json")
+    code, out = repo.run("show", "--json")
     assert code == 0
     data: dict[str, Any] = json.loads(out)
     return data

@@ -1,8 +1,8 @@
 """docs/CONFIGURING.md stays true.
 
 Every `oo-ratchet` command in any of the guide's ```bash blocks names a real
-gate and only flags that gate's parser knows, and the guide covers the
-adoption path under "Adopting Clean Architecture with oo-ratchet".
+gate, one of its verbs and only flags that verb's help lists, and the guide
+covers the adoption path under "Adopting Clean Architecture with oo-ratchet".
 """
 
 from __future__ import annotations
@@ -10,10 +10,13 @@ from __future__ import annotations
 import re
 import shlex
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import pytest
-
+from oo_ratchet.__main__ import main
 from oo_ratchet.gates import GATES
+
+if TYPE_CHECKING:
+    import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADING = "## Adopting Clean Architecture with oo-ratchet"
@@ -41,10 +44,13 @@ def _known_flags(help_text: str) -> set[str]:
     return set(re.findall(r"(?<![\w-])--?[A-Za-z][\w-]*", help_text))
 
 
-def _help(gate: str, capsys: pytest.CaptureFixture[str]) -> str:
-    with pytest.raises(SystemExit):
-        GATES[gate](["--help"])
-    return capsys.readouterr().out
+def _help(words: list[str], capsys: pytest.CaptureFixture[str]) -> str:
+    """Return the help of ``oo-ratchet NOUN VERB``, failing on an unknown verb."""
+    capsys.readouterr()
+    code = main([*words[:2], "-h"])
+    captured = capsys.readouterr()
+    assert code == 0, f"not a command: {words[:2]}: {captured.err}"
+    return captured.out
 
 
 def test_guide_section_exists() -> None:
@@ -59,12 +65,11 @@ def test_guide_covers_the_adoption_path() -> None:
     commands = {" ".join(words) for words in _commands(_guide())}
     joined = "\n".join(sorted(commands))
     for needle in (
-        "layers src/shop/ --suggest",
-        "layers src/shop/ --update",
+        "layers suggest src/shop/",
+        "layers update src/shop/",
         "--allow-config-change",
-        "layers src/shop/ --check",
-        "design src/shop/ --base-ref",
-        "--enforce",
+        "layers check src/shop/",
+        "design check src/shop/ --base-ref",
         "--tripwire",
     ):
         assert needle in joined, needle
@@ -92,7 +97,7 @@ def test_every_guide_command_uses_real_gates_and_flags(
         if gate in PLACEHOLDER_FLAGS:
             continue
         assert gate in GATES, words
-        known = _known_flags(_help(gate, capsys))
-        for word in words[1:]:
+        known = _known_flags(_help(words, capsys))
+        for word in words[2:]:
             if word.startswith("-") and word not in PLACEHOLDER_FLAGS:
                 assert word in known, f"{gate}: unknown flag {word} in {words}"

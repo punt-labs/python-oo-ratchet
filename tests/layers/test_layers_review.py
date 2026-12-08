@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.__main__ import main
 from oo_ratchet.core.domain.layer_edges import Edge
-from oo_ratchet.layers.cli import main
 from oo_ratchet.layers.report import LayersReport
 from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.source_set import SourceSelection
@@ -62,7 +62,7 @@ class TestBaselineScope:
         self, repo: LayersRepo
     ) -> None:
         other = self._checkout(repo.root / "other")
-        code, _ = repo.run_on(other.root / "src" / "app", "--update")
+        code, _ = repo.run_on(other.root / "src" / "app", "update")
         assert code == 0
         assert (other.root / ".punt-labs/oo-ratchet/layers-baseline.json").exists()
         assert not repo.baseline.exists()
@@ -81,7 +81,7 @@ class TestBaselineScope:
         (pkg / "kernel.py").write_text("")
         (outside / "pyproject.toml").write_text(PYPROJECT)
         (repo.root / "linked").symlink_to(pkg)
-        code, out = repo.run_on(repo.root / "linked", "--update")
+        code, out = repo.run_on(repo.root / "linked", "update")
         assert code == 1
         assert "git repository" in out
         assert not repo.baseline.exists()
@@ -98,22 +98,22 @@ class TestBaselineScope:
             repo.write(f"src/app2/{name}.py", text)
         second = repo.root / "src" / "app2"
         repo.commit_as_origin_main()
-        assert repo.run("--update")[0] == 0
+        assert repo.run("update")[0] == 0
         repo.commit_as_origin_main()
-        assert repo.run_on(second, "--update")[0] == 0
+        assert repo.run_on(second, "update")[0] == 0
         repo.commit_as_origin_main()
-        assert repo.run("--check")[0] == 0
-        assert repo.run_on(second, "--check")[0] == 0
+        assert repo.run("check")[0] == 0
+        assert repo.run_on(second, "check")[0] == 0
 
     def test_deleted_baseline_fails_even_for_a_clean_package(
         self, repo: LayersRepo
     ) -> None:
         repo.edit("kernel", "")
         repo.commit_as_origin_main()
-        assert repo.run("--update")[0] == 0
+        assert repo.run("update")[0] == 0
         repo.commit_as_origin_main()
         repo.baseline.unlink()
-        code, out = repo.run("--check", "--base-ref", "HEAD")
+        code, out = repo.run("check", "--base-ref", "HEAD")
         assert code == 1
         assert "baseline" in out
 
@@ -128,14 +128,14 @@ class TestAtomicUpdate:
         audit = repo.root / ".punt-labs/oo-ratchet/layers-audit.jsonl"
         audit.unlink()
         audit.mkdir()
-        code, out = repo.run("--update")
+        code, out = repo.run("update")
         assert code == 1
         assert "FAIL" in out
         assert repo.baseline.read_text() == before
 
     def test_absent_baseline_stays_absent(self, repo: LayersRepo) -> None:
         (repo.root / ".punt-labs/oo-ratchet/layers-audit.jsonl").mkdir(parents=True)
-        code, _ = repo.run("--update")
+        code, _ = repo.run("update")
         assert code == 1
         assert not repo.baseline.exists()
 
@@ -165,10 +165,10 @@ class TestExternalConfig:
         box.commit("one")
         src = str(inner / "src" / "app")
         capsys.readouterr()
-        assert main([src, "--update"]) == 1
+        assert main(["layers", "update", src]) == 1
         assert "no [tool.oo-ratchet.layers] table" in capsys.readouterr().out
         assert not (inner / ".punt-labs/oo-ratchet/layers-baseline.json").exists()
-        assert main([src, "--check", "--base-ref", "HEAD"]) == 1
+        assert main(["layers", "check", src, "--base-ref", "HEAD"]) == 1
 
 
 class TestPolicyWidening:
@@ -188,20 +188,20 @@ class TestPolicyWidening:
 
     def test_widening_without_a_new_edge_fails(self, repo: LayersRepo) -> None:
         self._widened(repo)
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1
         assert "widened" in out
         assert "--allow-config-change" in out
 
     def test_allow_config_change_waives_the_failure(self, repo: LayersRepo) -> None:
         self._widened(repo)
-        assert repo.run("--check", "--allow-config-change")[0] == 0
+        assert repo.run("check", "--allow-config-change")[0] == 0
 
     def test_update_records_the_config_change_in_the_audit(
         self, repo: LayersRepo
     ) -> None:
         repo.adopt()
-        assert repo.run("--update", "--allow-config-change")[0] == 0
+        assert repo.run("update", "--allow-config-change")[0] == 0
         assert repo.audit[-1]["config_change"] is True
 
     def test_narrowing_is_not_widening(self, repo: LayersRepo) -> None:
@@ -216,13 +216,12 @@ class TestPolicyWidening:
         repo.adopt()
         repo.commit_as_origin_main()
         repo.write("pyproject.toml", PYPROJECT)
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert "widened" not in out
         assert code == 1
 
     def test_flag_needs_check_or_update(self, repo: LayersRepo) -> None:
-        with pytest.raises(SystemExit):
-            repo.run("--json", "--allow-config-change")
+        assert repo.run("show", "--json", "--allow-config-change")[0] == 2
 
 
 class TestDynamicImports:
@@ -306,5 +305,5 @@ class TestReportWording:
     def test_unassigned_modules_are_not_called_exempt(self, tmp_path: Path) -> None:
         pkg = _package(tmp_path, {"kernel.py": "", "stray.py": ""})
         text = "\n".join(LayersReport(LayerScan(SourceSelection(pkg))).render())
-        assert "Unassigned modules: 1 (each fails --check)" in text
+        assert "Unassigned modules: 1 (each fails layers check)" in text
         assert "exempt" not in text

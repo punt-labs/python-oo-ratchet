@@ -239,6 +239,19 @@ def test_a_failed_plugin_setup_fails_the_install_after_doctor_runs(
     )
 
 
+def test_a_failed_cli_only_install_fails_the_script_after_doctor_runs(
+    tmp_path: Path,
+) -> None:
+    run = _run(tmp_path, "--no-plugin", install_rc=1)
+    assert run.done.returncode == 1
+    assert "oo-ratchet install --no-plugin" in run.calls
+    assert "oo-ratchet doctor" in run.calls
+    assert "CLI installed and working" not in run.done.stdout
+    assert run.done.stderr.strip().splitlines()[-1] == (
+        "install.sh: failed: 'oo-ratchet install --no-plugin' failed (see above)"
+    )
+
+
 def test_a_failed_plugin_and_doctor_name_both_in_the_last_line(tmp_path: Path) -> None:
     run = _run(tmp_path, install_rc=1, doctor_rc=1)
     assert run.done.returncode == 1

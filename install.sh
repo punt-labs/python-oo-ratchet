@@ -124,9 +124,11 @@ elif ! command -v git >/dev/null 2>&1; then
   SKIP_REASON="'git' not found"
 fi
 
+# Either install command failing fails the run, after doctor has reported.
 PLUGIN_RC=0
+CLI_RC=0
 if [ "$SKIP_PLUGIN" = "1" ]; then
-  "$BINARY" install --no-plugin || warn "'$BINARY install --no-plugin' failed (see above)"
+  "$BINARY" install --no-plugin || CLI_RC=$?
 else
   info "Setting up Claude Code plugin..."
   "$BINARY" install || PLUGIN_RC=$?
@@ -143,6 +145,9 @@ printf '\n'
 # --- Done ---
 
 FAILED=""
+if [ "$CLI_RC" -ne 0 ]; then
+  FAILED="'$BINARY install --no-plugin' failed (see above)"
+fi
 if [ "$PLUGIN_RC" -ne 0 ]; then
   FAILED="the Claude Code plugin did not install (see above); retry with: $BINARY install"
 fi

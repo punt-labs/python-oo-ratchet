@@ -16,11 +16,14 @@
   `goal show` refuses.
 - `oo-ratchet install [--no-plugin]` registers the Claude Code plugin
   `oo-ratchet@punt-labs` at user scope; a failed `claude` command exits 1. It
-  reads `claude plugin list --json` and `claude plugin marketplace list
-  --json`: only the user-scope entry is the plugin, and a `punt-labs`
-  marketplace from another source exits 1 naming both sources. git never
+  reads and checks `claude plugin list --json` before it changes anything,
+  then `claude plugin marketplace list --json`: only the user-scope entry is
+  the plugin, and a `punt-labs` marketplace from another source exits 1
+  naming both sources. Output that is not UTF-8 is read with replacement
+  characters, so it ends in the same exit 1 and `{"error": ...}`. git never
   prompts under it (`GIT_TERMINAL_PROMPT=0`), and the HTTPS fallback, said on
-  stderr, follows the caller's own `GIT_CONFIG_COUNT` entries. It is skipped
+  stderr, follows the caller's own `GIT_CONFIG_COUNT` entries; a count that is
+  not ASCII decimal digits exits 1. It is skipped
   under `--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, or without `claude` or
   `git`. `oo-ratchet uninstall` removes the user-scope plugin. A failure
   under `--json` is also written to stderr.
@@ -29,15 +32,18 @@
   plugin itself when `claude` or `git` is missing and then says how to add it
   later. Its plugin step runs `oo-ratchet install`, and it no longer writes
   the HTTPS rewrite into the global git configuration. It exits 1, naming the
-  step on its last line, when the plugin it was asked to install or `doctor`
-  fails, and never prints "is ready!" after a failure.
+  step on its last line, when `oo-ratchet install` (with or without
+  `--no-plugin`) or `doctor` fails, and never prints a success line after a
+  failure.
 - `oo-ratchet version` prints `oo-ratchet <version>`, and `oo-ratchet version
   --json` prints `{"name": "oo-ratchet", "version": "<version>"}`, as the
   Punt Labs CLI standard asks (CLI-1). `version -h` prints its usage and
   exits 0. Any other argument exits 2; under `--json` it also prints one
   `{"error": ...}` object.
 - `make depot` builds the wheel and copies it to the workspace's `.depot/`
-  for testing it in another project, and `make build` now starts from an
+  (the directory holding the main checkout, from a linked worktree or a
+  `--separate-git-dir` checkout too, path spaces kept) for testing it in
+  another project, and `make build` now starts from an
   empty `dist/` and runs `twine check` on what it built.
 - The README's Quick Start leads with the pinned `curl … | sh` one-liner,
   with a manual install, a verify-before-running path and the development

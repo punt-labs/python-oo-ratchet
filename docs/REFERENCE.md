@@ -434,11 +434,13 @@ to 3 places. It measures shared data only:
   yields no class score.
 - A method's set holds X for every `self.X` anywhere in its body, nested
   functions, lambdas and comprehensions included.
-- A call `self.X(...)` is left out of the set when X is the name of a `def` in
-  the class body (plain, static, class or property): calling a method is
-  dispatch, not shared state. A call through anything else, such as a field
+- A call `self.X(...)` is a use of field X only when the class stores X:
+  X is assigned on `self` in some method, annotated or assigned in the class
+  body, or named in `__slots__`, and is not a `def` of the class. So a field
   holding an injected callable (`self._run(...)` after `__new__` stored
-  `self._run = run`), counts as a use of field X.
+  `self._run = run`) counts. Any other call, to a method defined on the class
+  (plain, static, class or property) or inherited from a base, is dispatch,
+  not shared state, and is left out.
 - Two methods are joined only by a field both use. A method calling another
   never joins them.
 
@@ -461,8 +463,8 @@ class:
 | Methods left out | static and class methods | static and class methods, properties, setters and deleters, `__init__`, `__new__`, `__post_init__` |
 | Too few methods | under 2: no score | under 3: 1 |
 | Body scanned | the whole body, nested functions and lambdas included | the body without nested functions, classes or lambdas |
-| `self.m()` where `m` is a method | not a field; joins nothing | joins the caller and `m`, when `m` is a counted method |
-| `self.f()` where `f` is a field | a use of field `f` | a use of field `f`; a property `p` called as `self.p()` is also a field |
+| `self.m()` where `m` is a method, here or inherited | not a field; joins nothing | joins the caller and `m`, when `m` is a counted method of this class |
+| `self.f()` where the class stores `f` | a use of field `f` | a use of field `f`; a property `p` called as `self.p()` is also a field |
 | Shared field | joins the pair | joins the pair |
 
 So the `helper` example above scores coupling LCOM 1.0 but LCOM4 1: both

@@ -133,30 +133,72 @@ def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
         for item in ast.iter_child_nodes(cls_node)
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
     ]
-    names = {item.name for item in defs}
+    stored = _stored_fields(cls_node, defs)
     return [
-        _method_self_attrs(item, names) for item in defs if not is_static_or_class(item)
+        _method_self_attrs(item, stored)
+        for item in defs
+        if not is_static_or_class(item)
     ]
 
 
+def _stored_fields(
+    cls_node: ast.ClassDef, defs: list[ast.FunctionDef | ast.AsyncFunctionDef]
+) -> set[str]:
+    """Return the attributes the class stores: data, never a method.
+
+    A name assigned on ``self`` in any method, annotated or assigned in the
+    class body, or listed in ``__slots__``; a name the class defines as a
+    method is not stored data, whatever else assigns it.
+    """
+    names = {
+        node.attr
+        for item in defs
+        for node in _self_attributes(item)
+        if isinstance(node.ctx, ast.Store)
+    }
+    for item in ast.iter_child_nodes(cls_node):
+        names |= _body_fields(item)
+    return names - {item.name for item in defs}
+
+
+def _body_fields(item: ast.AST) -> set[str]:
+    """Return the field names one class-body statement declares."""
+    if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+        return {item.target.id}
+    if not isinstance(item, ast.Assign):
+        return set()
+    targets = {t.id for t in item.targets if isinstance(t, ast.Name)}
+    return targets | _slot_names(item.value) if "__slots__" in targets else targets
+
+
+def _slot_names(value: ast.expr) -> set[str]:
+    """Return the names a ``__slots__`` value lists: one string or a sequence."""
+    elts = value.elts if isinstance(value, (ast.Tuple, ast.List, ast.Set)) else [value]
+    return {
+        e.value
+        for e in elts
+        if isinstance(e, ast.Constant) and isinstance(e.value, str)
+    }
+
+
 def _method_self_attrs(
-    method: ast.FunctionDef | ast.AsyncFunctionDef, class_methods: set[str]
+    method: ast.FunctionDef | ast.AsyncFunctionDef, stored: set[str]
 ) -> set[str]:
     """Return the ``self`` fields ``method`` reads, writes or calls through."""
     # LCOM measures DATA cohesion -- fields shared between methods. Count
     # every ``self.<name>`` field read/write, public or private (an
     # underscore-only filter under-reads frozen dataclass value objects
-    # whose fields are public by contract, PY-CC-6). A call ``self.X()``
-    # where X is a method defined on the class (any decorator) is method
-    # dispatch, not shared state, and is excluded. A call through anything
-    # else -- a field holding an injected callable -- is a use of field X.
+    # whose fields are public by contract, PY-CC-6). A call ``self.X()`` is
+    # method dispatch, not shared state -- whether X is defined here or
+    # inherited -- unless X is a field the class stores (an injected callable),
+    # which is a use of that field.
     call_targets = {
         node.func for node in ast.walk(method) if isinstance(node, ast.Call)
     }
     return {
         node.attr
         for node in _self_attributes(method)
-        if node not in call_targets or node.attr not in class_methods
+        if node not in call_targets or node.attr in stored
     }
 
 

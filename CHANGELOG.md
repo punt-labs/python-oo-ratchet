@@ -77,9 +77,10 @@
   where `_run` holds an injected callable, as a use of the field `_run`. It
   used to drop every `self.X(...)` call target, so a class whose `__new__`
   stores callables and whose methods call them scored LCOM 1.0 though every
-  method used the same fields. Only a call to a method defined on the class
-  (plain, static, class or property) is still left out as dispatch
-  (PL-1951). The change can only lower an adopter's LCOM values, never raise
+  method used the same fields. Only an attribute the class stores (assigned
+  on `self`, annotated or assigned in the class body, or in `__slots__`) counts
+  when called through; a call to a method, defined on the class or inherited,
+  is still left out as dispatch (PL-1951). The change can only lower an adopter's LCOM values, never raise
   them; this package's own per-file LCOM values did not move.
 
 ### Changed

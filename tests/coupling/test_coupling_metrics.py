@@ -175,10 +175,13 @@ def test_mixed_method_calls_and_stored_callable_calls() -> None:
     """
     metrics = _score(
         """
+        from collections.abc import Callable
+
         class Mixed:
             a: int = 1
             b: int = 2
             c: int = 3
+            _hook: Callable[[], None]
 
             def helper(self) -> None:
                 pass
@@ -198,6 +201,51 @@ def test_mixed_method_calls_and_stored_callable_calls() -> None:
         """
     )
     assert metrics["max_lcom"] == 0.833
+
+
+def test_calls_to_an_inherited_method_are_dispatch_not_shared_state() -> None:
+    """A method the class does not store is dispatch, defined here or inherited.
+
+    Two methods that both call ``self.helper()`` from a base class share no
+    field; only an attribute the class stores (assigned on ``self``, annotated
+    in the body, or in ``__slots__``) is data when called through.
+    """
+    metrics = _score(
+        """
+        class Base:
+            def helper(self) -> None:
+                pass
+
+        class Child(Base):
+            a: int = 1
+            b: int = 2
+
+            def reads_a(self) -> int:
+                self.helper()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.helper()
+                return self.b
+        """
+    )
+    assert metrics["max_lcom"] == 1.0
+
+
+def test_a_slot_field_called_through_is_shared_state() -> None:
+    metrics = _score(
+        """
+        class Slotted:
+            __slots__ = ("_run",)
+
+            def first(self) -> None:
+                self._run()
+
+            def second(self) -> None:
+                self._run()
+        """
+    )
+    assert metrics["max_lcom"] == 0.0
 
 
 def test_disjoint_methods_score_incohesive() -> None:

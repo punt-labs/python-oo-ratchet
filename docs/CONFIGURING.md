@@ -1024,7 +1024,7 @@ runs on every pull request.
 module's ring, `layers check` reports no unassigned module or empty ring, and
 the layers baseline only shrinks, ideally to empty.
 
-**The goal names every check, and only tightens.**
+**The goal names every check. Tightening is reviewed, not enforced.**
 
 ```toml
 [tool.oo-ratchet.goal.layers]
@@ -1093,5 +1093,8 @@ the pull request that makes it:
 | `stateless-values = "any"` | classes that store no private state are no longer scored for cohesion |
 | a raised goal `allow`, a removed goal table, `enforce` turned to `advise` | the goal moves toward the code; `goal show --base-ref` warns about each |
 | `--allow-no-improvement` on every pull request | the must-improve rule of `oo` is gone; only regressions fail |
+| `design diff` left in CI after adoption | added gate-capable findings no longer fail |
+| no `--require-base` | a run that finds neither a base nor a baseline in the tree passes as a first adoption, comparing nothing |
+`oo` is gone; only regressions fail |
 | `design diff` left in CI after adoption | added gate-capable findings no longer fail |
 | no `--require-base` | a run that finds neither a base nor a baseline in the tree passes as a first adoption, comparing nothing |

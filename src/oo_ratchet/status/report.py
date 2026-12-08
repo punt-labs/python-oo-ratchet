@@ -61,17 +61,17 @@ def _edges(text: str, label: str) -> int:
     return len(EdgeFormat.decode(text, label).edges)
 
 
-Entry = tuple[object, object]
+_Entry = tuple[object, object]
 """An audit entry's ``ts`` and ``verdict``, as the entry holds them."""
 
 
-def _decoded(text: str) -> Entry | None:
+def _decoded(text: str) -> _Entry | None:
     """Return the last entry of an audit the gate decodes (oo, coupling)."""
     records = AuditFormat.decode(text)
     return None if not records else (records[-1].ts, records[-1].verdict)
 
 
-def _listed(text: str) -> Entry | None:
+def _listed(text: str) -> _Entry | None:
     """Return the last entry of an audit only ``log`` reads (suppressions, layers).
 
     Those gates never decode their audit; ``log`` takes any JSON object per
@@ -102,14 +102,19 @@ class GateState:
     audit: StateFile
     unit: str
     count: Callable[[str, str], int]
-    last: Callable[[str], Entry | None]
+    last: Callable[[str], _Entry | None]
 
 
 GATE_STATES = (
     GateState("oo", OO_BASELINE, OO_AUDIT, "rows", _rows, _decoded),
     GateState("coupling", COUPLING_BASELINE, COUPLING_AUDIT, "rows", _rows, _decoded),
     GateState(
-        "suppressions", SUPPRESSION_BASELINE, SUPPRESSION_AUDIT, "total", _total, _listed
+        "suppressions",
+        SUPPRESSION_BASELINE,
+        SUPPRESSION_AUDIT,
+        "total",
+        _total,
+        _listed,
     ),
     GateState("layers", LAYERS_BASELINE, LAYERS_AUDIT, "edges", _edges, _listed),
 )
@@ -124,7 +129,7 @@ class _StateText:
     legacy: str | None
 
     def last_audit(
-        self, last: Callable[[str], Entry | None]
+        self, last: Callable[[str], _Entry | None]
     ) -> dict[str, str | None] | None:
         """Return the last audit entry's ``ts`` and action; None for an empty log.
 

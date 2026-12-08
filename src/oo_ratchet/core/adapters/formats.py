@@ -77,9 +77,22 @@ class AuditFormat:
         if not is_table(raw):
             raise StateError(f"malformed audit entry {line[:80]!r}: not an object")
         try:
-            return cls._record(raw)
+            return cls._compared(cls._record(raw))
         except StateError as exc:
             raise StateError(f"malformed audit entry {line[:80]!r}: {exc}") from exc
+
+    @staticmethod
+    def _compared(record: AuditRecord) -> AuditRecord:
+        """Return ``record`` once its identity is known to be computable.
+
+        A value nested too deeply for ``key()`` would otherwise crash the gate's
+        waiver lookup; it fails here as a malformed entry instead.
+        """
+        try:
+            record.key()
+        except RecursionError as exc:
+            raise StateError("nested too deeply to compare") from exc
+        return record
 
     @classmethod
     def _record(cls, raw: dict[str, object]) -> AuditRecord:

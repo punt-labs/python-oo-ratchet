@@ -630,3 +630,4 @@
 {"ts":"2026-12-08T15:15:17Z","commit":"f0a219b","source":null,"files_scored":300,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}
 {"ts":"2026-12-08T15:26:51Z","commit":"1f28f17","source":null,"files_scored":300,"files_improved":0,"files_regressed":1,"verdict":"fail","deltas":{},"removed":[]}
 {"ts":"2026-12-08T15:27:09Z","commit":"1f28f17","source":null,"files_scored":300,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/core/adapters/formats.py":{"avg_params":[1.42,1.43],"avg_complexity":[3.83,3.71],"module_size":[130.0,139.0]}},"removed":[]}
+{"ts":"2026-12-08T15:32:39Z","commit":"4cff231","source":null,"files_scored":300,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/core/adapters/formats.py":{"avg_params":[1.43,1.4],"avg_complexity":[3.71,3.6],"module_size":[139.0,146.0]}},"removed":[]}

@@ -129,6 +129,15 @@ def test_a_dropped_delta_value_keeps_the_line_distinct() -> None:
     assert AuditFormat.decode(rewritten)[0].deltas == base.deltas
 
 
+@pytest.mark.parametrize("key", ["deltas", "note"])
+def test_a_line_nested_too_deeply_to_compare_is_a_malformed_entry(key: str) -> None:
+    """A kept value too deep for the record's identity fails closed, by name."""
+    deep = "[" * 5000 + "]" * 5000
+    line = '{"verdict":"relaxed","' + key + '":{"a.py":' + deep + "}}\n"
+    with pytest.raises(StateError, match=r"malformed audit entry.*nested too deeply"):
+        AuditFormat.decode(line)
+
+
 def test_audit_format_reads_an_integer_too_large_for_a_float() -> None:
     big = "1" + "0" * 400
     (record,) = AuditFormat.decode(

@@ -10,6 +10,7 @@ from oo_ratchet.core.domain.scores import Measurement, Rows
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .auditedwrite import AuditedWrite
+from .bases import Bases
 from .operation import Operation
 
 Deltas = dict[str, dict[str, list[float]]]
@@ -96,7 +97,7 @@ class Update(Operation):
             if require_base:
                 return Verdict.refused(Failure("base-unresolvable"))
             if self._store.exists():
-                return Verdict.refused(Failure("base-stale"))
+                return Verdict.refused(Bases.stale(base_ref))
             plan = UpdatePlan(current, frozenset(current))
         else:
             plan = self._scoped(base, measured)

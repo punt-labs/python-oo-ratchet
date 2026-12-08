@@ -23,6 +23,7 @@ class CouplingView(GateCli):
             "cannot resolve merge-base (origin/main unfetched or stale) with an "
             "in-tree baseline present; fetch origin/main or pass --base-ref"
         ),
+        "base-ref-stale": GateCli.STALE_REF,
         "base-empty": (
             "base coupling baseline is empty (truncated write or bad merge) "
             "and --require-base is set"
@@ -64,11 +65,17 @@ class CouplingView(GateCli):
             "no coupling baseline at the base and --require-base is set"
         ),
     }
-    UPDATE_STALE: ClassVar[str] = (
-        "cannot resolve base (origin/main unfetched or stale) with a coupling "
-        "baseline present; fetch origin/main, pass --base-ref, or run "
-        "`coupling rebaseline` for an intentional whole-tree reset"
-    )
+    UPDATE_STALE: ClassVar[dict[str, str]] = {
+        "base-stale": (
+            "cannot resolve base (origin/main unfetched or stale) with a coupling "
+            "baseline present; fetch origin/main, pass --base-ref, or run "
+            "`coupling rebaseline` for an intentional whole-tree reset"
+        ),
+        "base-ref-stale": (
+            "cannot resolve --base-ref {0} with a coupling baseline present; "
+            "run `coupling rebaseline` for an intentional whole-tree reset"
+        ),
+    }
     BOOTSTRAPS: ClassVar[dict[str, str]] = {
         "first-adoption: no base and no in-tree baseline": (
             "No base and no in-tree baseline -- first-adoption bootstrap pass"
@@ -186,9 +193,8 @@ class CouplingView(GateCli):
 
     @classmethod
     def _fail(cls, failure: Failure, *, update: bool) -> str:
-        if update and failure.kind == "base-stale":
-            return f"FAIL: {cls.UPDATE_STALE}"
-        what = cls.FAILS.get(failure.kind, failure.kind)
+        stale = cls.UPDATE_STALE if update else {}
+        what = stale.get(failure.kind) or cls.FAILS.get(failure.kind, failure.kind)
         return "FAIL: " + what.format(*failure.subjects)
 
     @staticmethod

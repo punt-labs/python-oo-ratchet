@@ -160,6 +160,16 @@
     `design diff --base-ref REF`; `design --base-ref REF --enforce` →
     `design check --base-ref REF`.
 
+### Fixed
+
+- `check` on `oo`, `coupling`, `suppressions` and `layers`, and `update` on
+  `oo` and `coupling`, given a `--base-ref REF` that does not resolve, name
+  that ref: `FAIL: cannot resolve --base-ref REF with an in-tree baseline
+  present`. They used to blame an unfetched origin/main and advise passing
+  `--base-ref`, which the run had already done (PL-1945). Without
+  `--base-ref` the message is unchanged. The exit code stays 1 and nothing is
+  written.
+
 ## [0.10.0] - 2026-12-07
 
 ### Added

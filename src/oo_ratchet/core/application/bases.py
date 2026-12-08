@@ -29,13 +29,27 @@ class Bases:
         self._store = store
         return self
 
-    def unresolved(self, *, require_base: bool) -> Verdict:
-        """Judge a run whose base ref does not resolve."""
+    def unresolved(self, *, require_base: bool, base_ref: str | None) -> Verdict:
+        """Judge a run whose base ref does not resolve.
+
+        ``base_ref`` is the ref the run asked for, ``None`` for the merge base
+        of origin/main and HEAD.
+        """
         if require_base:
             return Verdict.refused(Failure("base-unresolvable"))
         if not self._store.exists():
             return Verdict.ok("first-adoption: no base and no in-tree baseline")
-        return Verdict.refused(Failure("base-stale"))
+        return Verdict.refused(self.stale(base_ref))
+
+    @staticmethod
+    def stale(base_ref: str | None) -> Failure:
+        """Return the failure of a base that does not resolve beside a baseline.
+
+        A ``base_ref`` the run named is named back; ``None`` blames origin/main.
+        """
+        if base_ref is None:
+            return Failure("base-stale")
+        return Failure("base-ref-stale", (base_ref,))
 
     def undocumented(self, *, tripwire: bool) -> Verdict:
         """Judge a run whose base commit carries no baseline."""

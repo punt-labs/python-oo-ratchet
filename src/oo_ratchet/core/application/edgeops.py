@@ -54,7 +54,7 @@ class EdgeCheck(EdgeOperation):
         base = history.resolve(base_ref)
         allow = allow_config_change
         if base is None:
-            first = bases.unresolved(require_base=require_base)
+            first = bases.unresolved(require_base=require_base, base_ref=base_ref)
             if not first.passed:
                 return EdgeVerdict(first)
             return self._review(scan, None, "", allow_config_change=allow)

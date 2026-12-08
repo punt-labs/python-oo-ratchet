@@ -76,13 +76,19 @@ def _subheadings(path: Path) -> list[str]:
 
     Lines inside a fenced code block are code, not headings.
     """
-    in_fence = False
+    fence: str | None = None
     headings: list[str] = []
     for line in _lines(path):
-        if line.lstrip().startswith("```"):
-            in_fence = not in_fence
-        elif not in_fence and (m := re.match(r" {0,3}#{2,6} (.+)", line)):
-            headings.append(m.group(1).strip())
+        if fence is None:
+            if m := re.match(r" {0,3}(`{3,}|~{3,})", line):
+                fence = m.group(1)
+            elif m := re.match(r" {0,3}#{2,6} (.+)", line):
+                headings.append(m.group(1).strip())
+        else:
+            # Only a close of the same marker, at least as long as the opener.
+            close = rf" {{0,3}}{re.escape(fence[0])}{{{len(fence)},}}\s*$"
+            if re.match(close, line):
+                fence = None
     return headings
 
 

@@ -88,6 +88,34 @@ def test_install_fails_with_exit_one_when_the_plugin_is_not_listed(
     assert "not listed" in captured.err
 
 
+def test_undecodable_claude_output_is_a_json_error_not_a_traceback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    log = _stubs(tmp_path, monkeypatch, "[]")
+    claude = tmp_path / "bin" / "claude"
+    claude.write_text(
+        "#!/bin/sh\n"
+        f'echo "claude $*" >> "{log}"\n'
+        "case \"$*\" in\n  \"plugin list --json\") printf '\\377\\376' ;;\n"
+        "  \"plugin marketplace list --json\") printf '[]' ;;\nesac\n"
+    )
+    assert main(["install", "--json"]) == 1
+    captured = capsys.readouterr()
+    assert "printed no JSON" in json.loads(captured.out)["error"]
+    assert "oo-ratchet install: error:" in captured.err
+
+
+def test_a_non_ascii_git_config_count_is_a_setup_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _stubs(tmp_path, monkeypatch, USER)
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "²")
+    assert main(["install", "--json"]) == 1
+    captured = capsys.readouterr()
+    assert "GIT_CONFIG_COUNT" in json.loads(captured.out)["error"]
+    assert "oo-ratchet install: error:" in captured.err
+
+
 def test_a_failed_uninstall_under_json_reports_on_both_streams(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

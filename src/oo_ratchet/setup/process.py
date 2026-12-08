@@ -8,7 +8,7 @@ import subprocess
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.adapters.gitprocess import run_text
+from oo_ratchet.core.adapters.gitprocess import run_bytes
 
 from .plugin import Ran
 
@@ -41,14 +41,24 @@ class SystemShell:
         return self._environ.get(name)
 
     def run(self, args: Sequence[str], env: Mapping[str, str], timeout: float) -> Ran:
-        """Run ``args`` with stdin from /dev/null; a timeout is exit 124, not raised."""
+        """Run ``args`` with stdin from /dev/null; a timeout is exit 124, not raised.
+
+        Output is UTF-8 with each undecodable byte replaced by U+FFFD, so a
+        program that prints garbage gives text a caller reports, never a raise.
+        """
         try:
-            done = run_text(
+            done = run_bytes(
                 list(args), cwd=None, timeout=timeout, env={**self._environ, **env}
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             return _unfinished(args[0], exc)
-        return Ran(done.returncode, done.stdout, done.stderr)
+        return Ran(done.returncode, _decoded(done.stdout), _decoded(done.stderr))
+
+
+def _decoded(raw: bytes) -> str:
+    """Return ``raw`` as UTF-8 text, line ends as text mode gives them."""
+    text = raw.decode("utf-8", errors="replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def _unfinished(program: str, exc: OSError | subprocess.TimeoutExpired) -> Ran:

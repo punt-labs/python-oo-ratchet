@@ -152,9 +152,9 @@ def test_a_fresh_machine_adds_the_marketplace_and_installs() -> None:
     assert ok
     claude = [line for line in shell.lines() if line.startswith("claude")]
     assert claude == [
+        LIST,
         MARKETS,
         "claude plugin marketplace add punt-labs/claude-plugins",
-        LIST,
         f"claude plugin uninstall {PLUGIN} --scope user",
         f"claude plugin install {PLUGIN} --scope user",
         LIST,
@@ -276,6 +276,21 @@ def test_a_plugin_listing_that_is_not_a_list_of_objects_fails_closed() -> None:
         assert problem in message
 
 
+def test_a_bad_plugin_listing_fails_before_the_marketplace_changes() -> None:
+    """The listing is read and checked first, so a failure changes nothing."""
+    for market in (EMPTY, MARKET):
+        for bad in (Ran(0, "not json", ""), Ran(1, "", "claude: listing broke")):
+            shell = FakeShell(answers={MARKETS: market, LIST: bad})
+            ok, _ = _install(shell)
+            assert not ok
+            changed = [
+                line
+                for line in shell.lines()
+                if line.startswith("claude") and line not in (LIST, MARKETS)
+            ]
+            assert changed == [], (market, bad)
+
+
 def test_a_failed_uninstall_of_the_old_plugin_fails_the_install() -> None:
     shell = FakeShell(
         answers={
@@ -347,11 +362,14 @@ def test_the_rewrite_follows_the_callers_git_config_entries() -> None:
 
 
 def test_a_malformed_git_config_count_fails() -> None:
-    shell = FakeShell(answers={LIST: LISTED}, settings={"GIT_CONFIG_COUNT": "two"})
-    ok, message = _install(shell)
-    assert not ok
-    assert "GIT_CONFIG_COUNT" in message
-    assert not any(line.startswith("claude") for line in shell.lines())
+    # "²" and "٣" are digits to str.isdigit(); int() refuses the first and reads
+    # the second as 3, but git takes ASCII decimal digits only.
+    for count in ("two", "²", "٣", "-1", " 1"):
+        shell = FakeShell(answers={LIST: LISTED}, settings={"GIT_CONFIG_COUNT": count})
+        ok, message = _install(shell)
+        assert not ok, count
+        assert "GIT_CONFIG_COUNT" in message
+        assert not any(line.startswith("claude") for line in shell.lines())
 
 
 def test_git_never_prompts_under_claude() -> None:
@@ -381,6 +399,17 @@ def test_a_timed_out_program_is_a_failed_run_not_an_exception(tmp_path: Path) ->
     ran = shell.run(["sleeper"], {}, 0.5)
     assert not ran.ok
     assert "timed out" in ran.text()
+
+
+def test_undecodable_output_is_replaced_not_raised(tmp_path: Path) -> None:
+    garbled = tmp_path / "garbled"
+    garbled.write_text("#!/bin/sh\nprintf 'ok \\377\\376'\nprintf 'bad \\377' >&2\n")
+    garbled.chmod(0o755)
+    shell = SystemShell({"PATH": f"{tmp_path}:{os.environ['PATH']}"})
+    ran = shell.run(["garbled"], {}, 10.0)
+    assert ran.ok
+    assert ran.out == "ok ��"
+    assert ran.err == "bad �"
 
 
 def test_text_shows_both_streams() -> None:

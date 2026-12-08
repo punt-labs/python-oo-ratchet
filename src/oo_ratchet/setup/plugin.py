@@ -240,7 +240,8 @@ class PluginInstall:
     def _rewrite(self) -> Mapping[str, str]:
         """Return the rewrite as the entry after the caller's own git entries."""
         count = self._shell.setting("GIT_CONFIG_COUNT") or "0"
-        if not count.isdigit():
+        # str.isdigit() passes "²" and "٣"; git and int() take ASCII digits only.
+        if not (count.isascii() and count.isdigit()):
             msg = f"GIT_CONFIG_COUNT is {count!r}, not a count; git refuses it"
             raise _StepError(msg)
         index = int(count)
@@ -263,9 +264,14 @@ class _PluginSteps:
         return self
 
     def run(self) -> None:
-        """Register the marketplace, reinstall the plugin, and verify it."""
+        """Read the plugins, register the marketplace, reinstall, and verify.
+
+        The plugin listing is read and checked before anything changes, so a
+        listing that fails or is malformed leaves the marketplace as it was.
+        """
+        installed = _installed(self._claude)
         self._register()
-        if _installed(self._claude):
+        if installed:
             self._claude.plugin("uninstall", _PLUGIN, "--scope", _SCOPE)
         self._claude.plugin("install", _PLUGIN, "--scope", _SCOPE)
         if not _installed(self._claude):

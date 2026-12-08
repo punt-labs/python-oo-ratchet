@@ -134,7 +134,9 @@ def test_a_line_nested_too_deeply_to_compare_is_a_malformed_entry(key: str) -> N
     """A kept value too deep for the record's identity fails closed, by name."""
     deep = "[" * 5000 + "]" * 5000
     line = '{"verdict":"relaxed","' + key + '":{"a.py":' + deep + "}}\n"
-    with pytest.raises(StateError, match=r"malformed audit entry.*nested too deeply"):
+    with pytest.raises(
+        StateError, match=r"malformed audit entry.*nested too deeply to compare"
+    ):
         AuditFormat.decode(line)
 
 
@@ -142,7 +144,9 @@ def test_a_line_past_the_parser_depth_limit_is_a_malformed_entry() -> None:
     """The JSON parser's own recursion limit fails closed, by name, too."""
     deep = "[" * 100000 + "]" * 100000
     line = '{"verdict":"relaxed","note":' + deep + "}\n"
-    with pytest.raises(StateError, match=r"malformed audit entry.*nested too deeply"):
+    with pytest.raises(
+        StateError, match=r"malformed audit entry.*nested too deeply to parse"
+    ):
         AuditFormat.decode(line)
 
 

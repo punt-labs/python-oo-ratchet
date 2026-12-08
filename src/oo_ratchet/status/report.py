@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING
 
 from oo_ratchet.core.adapters.edgeformats import EdgeFormat
 from oo_ratchet.core.adapters.gitrepo import GitRepo
@@ -114,19 +114,14 @@ class GateStatus:
         return f"last audit {day} {self.last_audit['action']}"
 
 
+@dataclass(frozen=True, slots=True)
 class StateReader:
-    """Read the state files under one repository root."""
+    """Read the state files under one repository ``root``."""
 
-    _root: Path
-
-    def __new__(cls, root: Path) -> Self:
-        """Bind the repository ``root`` whose state directory is read."""
-        self = super().__new__(cls)
-        self._root = root
-        return self
+    root: Path
 
     @classmethod
-    def of(cls, selection: SourceSelection) -> Self:
+    def of(cls, selection: SourceSelection) -> StateReader:
         """Return the reader of the repository holding ``selection``, else the cwd."""
         return cls(GitRepo.stateless(selection.anchor).project_root())
 
@@ -137,7 +132,7 @@ class StateReader:
         return GateStatus(state.name, state.unit, size, self._last_audit(state.audit))
 
     def _text(self, file: StateFile) -> str | None:
-        path = file.path(self._root)
+        path = file.path(self.root)
         if not path.exists():
             return None
         try:

@@ -23,9 +23,39 @@ what the gates do not measure. For setup, see
 
 Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
 [OPTIONS]`. The nouns are the gates `oo`, `coupling`, `suppressions`,
-`layers`, `design` and `goal`. Two commands take no verb: `doctor` checks the
-installation and `version` prints `oo-ratchet <version>` (with `--json`,
-`{"name": "oo-ratchet", "version": "<version>"}`).
+`layers`, `design` and `goal`. Five commands take no verb:
+
+- `status [SRC...] [--namespace NS]` reads, and never writes, each gate's state
+  under `.punt-labs/oo-ratchet/`: whether its baseline exists, its size (rows
+  for `oo` and `coupling`, the total for `suppressions`, edges for `layers`),
+  and the timestamp and action (`verdict`, or `update` when the entry names
+  none) of the last audit entry. Then the goal: how many
+  `[tool.oo-ratchet.goal.*]` checks are declared and how many are met, as
+  `goal show` measures them. A missing file is `none`. A baseline or audit
+  line that cannot be read or parsed, or an invalid goal, exits 2 with the
+  error. `--json` prints `{"gates": {"oo": {"baseline": N, "unit": "rows",
+  "last_audit": {"ts": ..., "action": ...}}, ...}, "goal": {"checks": N,
+  "met": M}}`; `baseline`, `last_audit` and `goal` are `null` when absent.
+- `install [--no-plugin]` registers the Claude Code plugin
+  `oo-ratchet@punt-labs` from the marketplace `punt-labs/claude-plugins`: it
+  adds the marketplace, or updates it when it is registered; uninstalls the
+  plugin when it is installed; installs it at user scope; and checks that
+  `claude plugin list` names it. Every `claude` command runs with stdin from
+  /dev/null. When SSH to GitHub does not authenticate, the `claude` commands
+  get the HTTPS rewrite through `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_0` and
+  `GIT_CONFIG_VALUE_0`; global git configuration is never written. The plugin
+  is skipped, with exit 0 and the reason, under `--no-plugin`, when
+  `OO_RATCHET_NO_PLUGIN` is exactly `1`, or when `claude` or `git` is not on
+  PATH. A `claude` command that fails exits 1 with its message.
+- `uninstall` removes the plugin when it is installed. A plugin that is not
+  installed, or no `claude` on PATH, is success. A failed removal exits 1. The
+  CLI itself is removed with `uv tool uninstall punt-oo-ratchet`.
+- `doctor` checks the installation.
+- `version` prints `oo-ratchet <version>` (with `--json`,
+  `{"name": "oo-ratchet", "version": "<version>"}`).
+
+`install` and `uninstall` print `{"ok": true, "plugin": ..., "message": ...}`
+under `--json`, or `{"error": ...}` when they fail.
 
 ### Global options
 
@@ -82,7 +112,7 @@ view whose scan was incomplete still prints its document and exits 2. Gate verdi
 | `SRC...` | Package directories or namespace portions to scan (default: the configured roots, see [Namespace Workspaces](#namespace-workspaces)) |
 | `--namespace NS` | Join the roots of this top-level namespace into one scan |
 
-`goal guide`, `doctor` and `version` take neither.
+`goal guide`, `install`, `uninstall`, `doctor` and `version` take neither.
 
 ### Base and write options
 

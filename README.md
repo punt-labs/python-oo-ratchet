@@ -190,6 +190,10 @@ It writes no file; it sends source only with `OPENAI_API_KEY` set. [Goal Advisor
 ### Claude Code plugin
 
 Install the CLI and the plugin with `curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh | sh`.
+To install only the CLI, without the Claude Code plugin, run
+`curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh | sh -s -- --no-plugin`
+or `curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh | OO_RATCHET_NO_PLUGIN=1 sh`.
+Add the plugin later with `oo-ratchet install`; remove it with `oo-ratchet uninstall`.
 The plugin adds eight slash commands, from `/oo-ratchet:setup` to the `/oo-ratchet:improve` loop (`oo-ratchet goal guide` prints
 its instructions); see the [plugin guide](https://github.com/punt-labs/python-oo-ratchet/blob/main/plugin/README.md).
 

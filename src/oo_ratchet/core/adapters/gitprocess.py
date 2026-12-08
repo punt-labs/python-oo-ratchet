@@ -24,10 +24,13 @@ def run_text(
     """Run ``command`` and return its output decoded as text.
 
     The command is a list, never a shell string, and its arguments come from the
-    repository and the caller's refs, so no shell parses them.
+    repository and the caller's refs, so no shell parses them. Its stdin is
+    /dev/null, so no command can wait on a prompt; ``oo-ratchet install`` runs
+    ``claude`` and ``ssh`` through it for that reason.
     """
     return subprocess.run(
         command,
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         timeout=timeout,
@@ -53,23 +56,5 @@ def run_bytes(
         capture_output=True,
         timeout=timeout,
         cwd=cwd,
-        env=env,
-    )
-
-
-def run_unattended(
-    command: list[str], *, timeout: float, env: Mapping[str, str]
-) -> subprocess.CompletedProcess[str]:
-    """Run ``command`` with no stdin, so it can never wait on a prompt.
-
-    ``oo-ratchet install`` runs ``claude`` and ``ssh`` through it; the command
-    is a fixed list, never a shell string.
-    """
-    return subprocess.run(
-        command,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
         env=env,
     )

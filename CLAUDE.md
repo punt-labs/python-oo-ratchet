@@ -168,8 +168,9 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
 ## Architecture
 
 - `__main__.py` holds the Typer command tree `app`, `oo-ratchet <noun> <verb>`:
-  one noun per gate (each gate's `cli.py` defines its `app`), plus `doctor` and
-  `version`. `main(argv)` runs it. Bare `oo-ratchet` prints help and exits 0;
+  one noun per gate (each gate's `cli.py` defines its `app`), plus `status`
+  (`status/`), `install` and `uninstall` (`setup/`, whose `plugin.py` runs
+  `claude` through the `Shell` port), `doctor` and `version`. `main(argv)` runs it. Bare `oo-ratchet` prints help and exits 0;
   `-h` answers at every path. A usage error prints `oo-ratchet: error: <message>`
   on stderr and exits 2 (under `--json`, stdout holds `{"error": ...}`); Ctrl-C
   exits 130. `cli_verbs.py` holds `Noun` (a noun without a verb is a usage
@@ -180,7 +181,7 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   (`logging_config.py`, via `punt-observe`) and records the usage event
   (`usage.py`). `commands.py`'s `COMMANDS` (the `GATES` of `gates.py`, which
   are `oo`, `coupling`, `suppressions`, `design`, `layers` and `goal`, plus
-  `doctor`) are the commands that record a usage event. Adding a gate means
+  `status`, `install`, `uninstall` and `doctor`) are the commands that record a usage event. Adding a gate means
   adding it to `GATES` and adding its noun to `__main__.py`.
 - `gate_command.py` and `gate_options.py` are the one run every gate verb but
   `design`'s makes: build the options from the verb's values, refuse paths

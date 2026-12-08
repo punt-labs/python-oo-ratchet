@@ -4,6 +4,17 @@
 
 ### Added
 
+- `oo-ratchet status [SRC]` prints each gate's baseline size and last audit
+  entry, and how many goal checks are met. It writes nothing; a corrupt state
+  file exits 2.
+- `oo-ratchet install [--no-plugin]` registers the Claude Code plugin
+  `oo-ratchet@punt-labs`; a failed `claude` command exits 1. It is skipped
+  under `--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, or without `claude` or
+  `git`. `oo-ratchet uninstall` removes the plugin.
+- `install.sh` takes `--no-plugin` (or `OO_RATCHET_NO_PLUGIN=1`) to install
+  only the CLI, `-h`, and refuses an unknown option with exit 2. Its plugin
+  step runs `oo-ratchet install`, and it no longer writes the HTTPS rewrite
+  into the global git configuration.
 - `oo-ratchet version` prints `oo-ratchet <version>`, and `oo-ratchet version
   --json` prints `{"name": "oo-ratchet", "version": "<version>"}`, as the
   Punt Labs CLI standard asks (CLI-1). `version -h` prints its usage and

@@ -569,7 +569,7 @@ requires-dist = [
     { name = "httpx2", specifier = ">=2.12,<3" },
     { name = "openai", specifier = ">=3.62,<4" },
     { name = "punt-observe", specifier = "==0.1.1" },
-    { name = "typer", specifier = ">=0.20,<1" },
+    { name = "typer", specifier = ">=0.28,<1" },
 ]
 
 [package.metadata.requires-dev]

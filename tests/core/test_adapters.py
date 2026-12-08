@@ -85,13 +85,79 @@ def test_audit_format_refuses_a_wrong_typed_field(line: str) -> None:
     "line",
     [
         '{"verdict":"relaxed","deltas":{"a.py":{"m":[1,"bad"]}}}',
-        '{"verdict":"relaxed","deltas":{"a.py":{"m":"1"}}}',
         '{"verdict":"relaxed","deltas":{"a.py":{"m":[true]}}}',
     ],
 )
 def test_audit_format_refuses_malformed_delta_values(line: str) -> None:
+    """A list with a non-number fails closed: repairing it could mask a waiver."""
     with pytest.raises(StateError, match="malformed audit entry"):
         AuditFormat.decode(line + "\n")
+
+
+@pytest.mark.parametrize("value", ["true", '"1"', "{}", "null", "3"])
+def test_audit_format_drops_a_delta_value_that_is_not_a_list(value: str) -> None:
+    """A hand-written marker such as ``{"new": true}`` waives nothing: dropped.
+
+    vox's audit log holds ``"reply_delivery.py": {"new": true}`` (PL-1961); the
+    well-formed metrics of the same line are kept.
+    """
+    line = (
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":[1.0,2.0]},'
+        '"b.py":{"new":' + value + ',"n":[3.0,4.0]}}}\n'
+    )
+    (record,) = AuditFormat.decode(line)
+    assert record.deltas == {"a.py": {"m": [1.0, 2.0]}, "b.py": {"n": [3.0, 4.0]}}
+
+
+def test_a_dropped_delta_value_keeps_the_line_distinct() -> None:
+    """Identity reads the line as written, so dropping a marker masks nothing.
+
+    A clean waiver with the same remaining deltas as a hand-written base line
+    is still new, and the hand-written line still round-trips unchanged.
+    """
+    marked = (
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":[1.0,2.0]},"b.py":{"new":true}}}\n'
+    )
+    clean = '{"verdict":"relaxed","deltas":{"a.py":{"m":[1.0,2.0]}}}\n'
+    (base,) = AuditFormat.decode(marked)
+    (head,) = AuditFormat.decode(clean)
+    assert base.deltas == {"a.py": {"m": [1.0, 2.0]}}
+    assert base.key() != head.key()
+    assert AuditRecord.waivers_since((head,), (base,)) != frozenset()
+    rewritten = AuditFormat.encode(base, "t")
+    assert '"b.py":{"new":true}' in rewritten
+    assert AuditFormat.decode(rewritten)[0].deltas == base.deltas
+
+
+@pytest.mark.parametrize("key", ["deltas", "note"])
+def test_a_line_nested_too_deeply_to_compare_is_a_malformed_entry(key: str) -> None:
+    """A kept value too deep for the record's identity fails closed, by name."""
+    deep = "[" * 5000 + "]" * 5000
+    line = '{"verdict":"relaxed","' + key + '":{"a.py":' + deep + "}}\n"
+    with pytest.raises(
+        StateError, match=r"malformed audit entry.*nested too deeply to compare"
+    ):
+        AuditFormat.decode(line)
+
+
+def test_a_line_past_the_parser_depth_limit_is_a_malformed_entry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The JSON parser's own recursion limit fails closed, by name, too.
+
+    The depth at which ``json.loads`` overflows depends on the runtime's stack
+    (100000 levels overflow on macOS and parse on CI's Linux runners), so the
+    parser is made to overflow here rather than relying on a fixed depth.
+    """
+
+    def overflow(_text: str) -> object:
+        raise RecursionError("maximum recursion depth exceeded")
+
+    monkeypatch.setattr("oo_ratchet.core.adapters.formats.json.loads", overflow)
+    with pytest.raises(
+        StateError, match=r"malformed audit entry.*nested too deeply to parse"
+    ):
+        AuditFormat.decode('{"verdict":"relaxed"}\n')
 
 
 def test_audit_format_reads_an_integer_too_large_for_a_float() -> None:

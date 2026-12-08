@@ -6,7 +6,7 @@ tags: [layers, architecture, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T22:36:00.915Z
+    at: 2026-12-08T23:44:05.107Z
 sources:
   - id: openwiki-source-b2fb5b7292706f1f79a76a0f
     resource: repo://docs/LAYERS.md
@@ -20,7 +20,9 @@ sources:
     resource: repo://src/oo_ratchet/core/domain/layer_violations.py
   - id: openwiki-source-3d666284d7cab09707a134de
     resource: repo://src/oo_ratchet/layers/cli.py
-generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
+  - id: openwiki-source-452d1b4e8e2632da03f85e6c
+    resource: repo://src/oo_ratchet/layers/suggest.py
+generated: { by: "claude-code", at: "2026-12-08T23:44:05.107Z" }
 ---
 
 # The layers gate
@@ -81,7 +83,7 @@ A module in the source that links to a file outside the repository is refused be
 
 ## `layers suggest`
 
-`layers suggest` prints a starter fixed-form table, three lists and a summary, and never applies them. A ring comes from intent someone wrote down: a module-level `__ring__ = "domain"` constant, an existing fixed-form table, or a package name such as `domain`, `model`, `application` or `adapters`. Evidence can only refuse intent: a module whose intent is `domain` but which reaches IO, or whose imports break the ring rules, is reported as a conflict instead of placed. The one ring taken from evidence is `entry`, for a module that imports `argparse` or `typer` or is a `[project.scripts]` target. It needs no git repository and writes no file. It exits 0, except that a malformed `[project.scripts]` or `[tool.oo-ratchet.suggest]` table is a one-line failure (exit 1); with `--json` it prints `{"command": "layers suggest", "exit": 0, "report": [...]}` holding the same text one line per string.
+`layers suggest` prints a starter fixed-form table, three lists and a summary, and never applies them. A ring comes from intent someone wrote down: a module-level `__ring__ = "domain"` constant, an existing fixed-form table, or a package name such as `domain`, `model`, `application` or `adapters`. Evidence can only refuse intent: a module whose intent is `domain` but which reaches IO, or whose imports break the ring rules, is reported as a conflict instead of placed. The one ring taken from evidence is `entry`, for a module that imports `argparse` or `typer` or is a `[project.scripts]` target. It needs no git repository and writes no file. It exits 0, except that it has no verdict, a one-line failure with exit 1 (`{"error": ...}` under `--json`), when a module does not parse, the source holds no module or is not a package, or `[project.scripts]` or `[tool.oo-ratchet.suggest]` is malformed. Otherwise, with `--json` it prints `{"command": "layers suggest", "exit": 0, "report": [...]}` holding the same text one line per string.
 
 ## JSON output
 

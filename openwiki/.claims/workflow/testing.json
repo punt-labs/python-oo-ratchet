@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e06fa11da4d3df39365983c17e5f2fc9a6eb0176d4db3195c053aa5da5287d31",
+  "pageVersion": "sha256:50809d7896118f2a9a1dca0130cdcce0604da5702b44380f08c81fac7b3d0f21",
   "claims": [
     {
       "id": "claim_0c6a79c45ae143ac8723dce0d0a58c96",
-      "statement": "make test runs the whole suite with pytest -m \"\" including the slow tier, and pytest is configured with addopts -ra -q, test paths tests and docs/architecture/tools, and slow and integration markers.",
+      "statement": "make test runs the whole suite with pytest -m \"\" including the slow tier, and pytest is configured with addopts -ra -q, the test path tests, and slow and integration markers.",
       "evidence": [
         {
           "resource": "repo://Makefile#L108-L109",
           "version": "repo-lines-v1:sha256:f57a844875876fce76939edc1832cb4557b81adb6e6ba463e35282288eec495e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2U0NTk0ZTdkOTk2OTQ5MDM0YzdkYTRjNjM3ZTdhZWI2OWYyZmEzNDU0OGZiMTFjYjdkNDg3MGU5ZmM0YzBjNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDVkNjQwOTljZTQ0YTA3OTk1NGEzMGE1ZDA3YjRlNWZmZmQyODA5N2VlNTA4MDRmNTZiOGIwNzMzMmE0NGJiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTcwZDcxODkxMmU2N2FlOGQ4ZmZiOWExZWYwMDNmMWI5OGM2YjVlZDllNmQzNDdlMjU3NDE0ZWFiNDViMDJmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGE5ODJlZjI1N2NmZWU2ODc0NzBhZmM2MzczYTA5MmJmOGVmYzQ0Y2MwZjk3YTg2Y2IyOGFjYzUzZGVlZmY3MiJ9"
         },
         {
-          "resource": "repo://pyproject.toml#L41-L47",
-          "version": "repo-lines-v1:sha256:0fc879cce49a287aebe4c73ab61d52515e70036edb3d1091a6eb7fb87ae02f00:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY3NmU2NDE0NjVhNjU1MWU5ZTljZmZkN2ZhYTFlNmE0MmY5YjcyNDgwOTgxM2M5MDNkN2VkY2I1MmYzMDA2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTA1MmZhNDljYzQ4Y2FiYzgzNTA3YTczNDBlZWE4Zjk4M2ZjZjBkOGFjN2E3NTJlZWUxNmI2YTcwZTg3YWYzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODY4ZDJiMjFjZGNhOGQxMTRiYzhmYjViYmNmNTY5YzVhYzRhNjQ3ZGM1ZjUxNDQyYzdkYTc4ZGI2NTc0YzEyOSJ9"
+          "resource": "repo://pyproject.toml#L46-L52",
+          "version": "repo-lines-v1:sha256:7242811d6e527cfb73a2479f3cffb96940e4dbaeca24087400d2a5aea08dc20d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY3NmU2NDE0NjVhNjU1MWU5ZTljZmZkN2ZhYTFlNmE0MmY5YjcyNDgwOTgxM2M5MDNkN2VkY2I1MmYzMDA2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTA1MmZhNDljYzQ4Y2FiYzgzNTA3YTczNDBlZWE4Zjk4M2ZjZjBkOGFjN2E3NTJlZWUxNmI2YTcwZTg3YWYzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODY4ZDJiMjFjZGNhOGQxMTRiYzhmYjViYmNmNTY5YzVhYzRhNjQ3ZGM1ZjUxNDQyYzdkYTc4ZGI2NTc0YzEyOSJ9"
         }
       ]
     },
@@ -58,11 +58,15 @@
     },
     {
       "id": "claim_e600551702de4720ade130ceb17cb32e",
-      "statement": "tests/test_docs_structure.py requires the README to be at most 220 lines with the required sections in order and requires every guide to have a table of contents and every relative link to resolve.",
+      "statement": "tests/test_docs_structure.py requires the README to be at most 220 lines with the required sections in order and Title Case sub-headings outside fenced code, requires every guide to have a table of contents and every relative link to resolve, and requires root DESIGN.md to index every ethos ADR by id and title.",
       "evidence": [
         {
-          "resource": "repo://tests/test_docs_structure.py#L64-L120",
-          "version": "repo-lines-v1:sha256:a6ba36bd2c6924b7e22e8c675457b97c30b5ab74356c5edda325e062affcacbf:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYjY2YTZjMjUzNzA3YzM0NGQ4MDZlNDBiOGZhYTdjZWQ5OTFlMjJjMTkxMjllZDIzNzM5ODI5OTk2YzM2MmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNDdkNzE0ZTAxZDZmOTVhNWZlNGY4NGIyNjY4MzQ5N2MzYmIxZTEyOTMzYzQ0NjRkNDJmNmE1YWUyOWU1YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NTVkNjYxYjRjZmIyOTdlNzlmNTgzNmM4YTQ3ZTM0ZGRhYzQ0YThmNjllMGQ3OGYyYjBkOTg5ZDgyNzY3MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZmQzMzliNjk5Y2Q3MTY4MmM3ZjhiYTI3YjMzZDFlMmUxYjJmYWZlZjMzZjFkYjVmNTgzZmNlZjZjMWM3NDMifQ"
+          "resource": "repo://tests/test_docs_structure.py#L192-L248",
+          "version": "repo-lines-v1:sha256:f18a34af9bbca014632bc6fb9e079cab703be38e74db61805aeb5867f19b8e5c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZDk4ZmRkMzdjM2QzYzcyMjgyN2U5NzRkNTViYzMwNDNiMjAwYzNkZmU4ZGE1NDFiNWZmMzg5ODFhYWZhOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MThmODNhNDcxYzViZTZjNzhiOGU5ZDVlMjY2MWYyNzBlZTI0N2Q3NzJjYjJkZDYwZjliN2M0ZDlhOTkxZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwMzMyMWIzMDdhYzIwODBjYzA4ZWIzOTljYTk0ODdjYzRjNzA2M2U4YzY2N2RlMzAzYjIwMGU2YTg2ZDhmNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://tests/test_docs_structure.py#L64-L135",
+          "version": "repo-lines-v1:sha256:2322eba2df4c465aee0acda898f2f816c96346c65c8acc88705eb5cf5bc8c450:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYjY2YTZjMjUzNzA3YzM0NGQ4MDZlNDBiOGZhYTdjZWQ5OTFlMjJjMTkxMjllZDIzNzM5ODI5OTk2YzM2MmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNDdkNzE0ZTAxZDZmOTVhNWZlNGY4NGIyNjY4MzQ5N2MzYmIxZTEyOTMzYzQ0NjRkNDJmNmE1YWUyOWU1YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NTVkNjYxYjRjZmIyOTdlNzlmNTgzNmM4YTQ3ZTM0ZGRhYzQ0YThmNjllMGQ3OGYyYjBkOTg5ZDgyNzY3MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZmQzMzliNjk5Y2Q3MTY4MmM3ZjhiYTI3YjMzZDFlMmUxYjJmYWZlZjMzZjFkYjVmNTgzZmNlZjZjMWM3NDMifQ"
         }
       ]
     },
@@ -154,7 +158,7 @@
       "evidence": [
         {
           "resource": "repo://tests/plugin/test_layout.py",
-          "version": "repo-file-v1:sha256:08744853b6f825625f68646645833304feadddcd09da6efc28b8e333b0e421dd"
+          "version": "repo-file-v1:sha256:952921d7c14737979bbfa396aae7c3c5b8b088082d942c926dd4c5a53246d7bd"
         },
         {
           "resource": "repo://tests/scripts/test_install.py",
@@ -223,6 +227,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T22:36:00.915Z"
+    "at": "2026-12-08T23:44:05.107Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:23369f41a1b5d485b89f66db3311460e6b5b8102fb66e8267a4c511e9268643a",
+  "pageVersion": "sha256:5d11e3deaabc90b5cb99f6660e949ddcf4efaab61412e0666d102567620a4926",
   "claims": [
     {
       "id": "claim_faf9caaf12e647e9b1e4870aa9930015",
@@ -89,10 +89,24 @@
           "version": "repo-lines-v1:sha256:80ae788fe59431082ce9ccf07e66ebe6fe99e0cd6afc075f32f74171a8ced87c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZWUwMzBiNDZjMDYxNDA1OTQ2Yzk5NDA4ZDFiZDRhYzU1NDY0ZGY0NDlkMzBlOTg2Mjg1NWJmMGQ0OTZmNGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4MThiNzgwMDM5YzI5YTE2ZjBhMWJmNDA0YTdlZGZiYjdhOGU2ZDA3NzQyZDk1ZjEwNzY5NmQ4ODI2Yjc1MGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4OGY4Y2RlNjIwMTE4ZDc3ZDljMzU0ODFiZmQ2MmQ4OWIwNDM0YzA5ODZjNjE3M2I1YzBhZGJjNTQ2NDlkN2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1YThmMWUyNGY1MDNmZWY1YWE3YTc1ZTg5ZTZjYmJkMTAxNzFiZDBlZjM3YzQ1YmY0NWM1ZDk4MDNhMjZiNDQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_936a227dea2d498eaea97533e948cd12",
+      "statement": "layers suggest has no verdict and exits 1 when a module does not parse, when the source holds no module or is not a package, or when its pyproject tables are malformed; otherwise it exits 0.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/layers/cli.py#L61-L67",
+          "version": "repo-lines-v1:sha256:edce0eccf297b3e8dacc86fb2451e1e410a24edb0ae6e34b36bcedabc2483dc0:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZlMmNkOTIzZTA3ZmJjZmE3OTU3MjI3YmNiMWEzNGZlYjc1NWIyNTc4ZjU3NGE0MTdkM2FlMjcwNjNhMjMzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2E0ZGY5MDgzNjkwZjY2ZTZiMzEwYmI1Zjc4OWEwNGEyODQ4YjNiMDgyMWQxNTkwODU3ZDg4NzkxNzdiZTdiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjE4NmQzOGRjYzExYjM0YjU4MDRmYjI2MDJkOTJiNWFmNjE0MjhkYzdiN2I1YjMyODI4MTU1MmFiZGU0YzA0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzllZmIwOTA5YjBjZTBkODRjMjQ2MzQwZWVkYTA1ZmVlM2M2MDY4Mzc3OGE2NzQzNWZmMGExNmU1NzI1OGEyMSJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/layers/suggest.py#L36-L66",
+          "version": "repo-lines-v1:sha256:6757576bc34a4f2fbccdf9922aead5af65421f162e1d55e8e2ce707541ed558f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhOWY2YWNjNjA0MGI4ODI1MTY3OGE1MmNiOGNiNGNkNTA4YzQzZGE0NTI3M2MzMzJkYmJiNjY0ZTAwODlhMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyNTQyNzQ3MWU3NTIyNjcxODQyYmUxZWJlZTlhMmUyODQ0NTBlZTViNGEyZGM0MjE2NzIxY2FmNzlmYjg2ODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2ZTYzYmUwN2Q3Zjc0NWQ1MmNlMjUzM2FkNTlkM2JhOWZkNmVkNjkzYzk1MThhMTFiZTc0ZTU3ZDEwYWJhNzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3OWQ1MmEwYjM1MTM1MmRkZDU2NTRjOGI4MTc2ZjgyZjVmMWY0ZDNlNTg1NDkyYjEwM2ZkZDA1ZTUwODk1MWYifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T22:36:00.915Z"
+    "at": "2026-12-08T23:44:05.107Z"
   }
 }

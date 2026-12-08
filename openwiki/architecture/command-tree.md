@@ -5,7 +5,7 @@ description: How `oo-ratchet <noun> <verb>` is assembled from Typer groups, how 
 tags: [cli, typer, exit-codes, json-output, telemetry]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T22:36:00.915Z
+    at: 2026-12-08T23:44:05.107Z
 sources:
   - id: openwiki-source-df48573e9435d2373cb62c49
     resource: repo://src/oo_ratchet/__main__.py
@@ -17,13 +17,17 @@ sources:
     resource: repo://src/oo_ratchet/cli_verbs.py
   - id: openwiki-source-65d43ffdd4e676acd85f3b76
     resource: repo://src/oo_ratchet/commands.py
+  - id: openwiki-source-1d4ae46cb9187d3963c05ee1
+    resource: repo://src/oo_ratchet/design/cli.py
+  - id: openwiki-source-dbb79dd4dabdaa01d8c9423b
+    resource: repo://src/oo_ratchet/goal/cli.py
   - id: openwiki-source-c9cb745f1769620b74e13af2
     resource: repo://src/oo_ratchet/usage.py
   - id: openwiki-source-b983fd7cceac29398b8264da
     resource: repo://tests/test_cli_contract.py
   - id: openwiki-source-a1bc0173b92087b4499ba20e
     resource: repo://tests/test_cli_verbs.py
-generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
+generated: { by: "claude-code", at: "2026-12-08T23:44:05.107Z" }
 ---
 
 # The noun-verb command tree
@@ -68,8 +72,10 @@ and returns the exit code.
   `--justify` and `--source` may not look like a flag (`--anything`, `-v`,
   `-hv`): an unquoted empty `$REASON` would otherwise swallow the next flag
   into the audit entry.
-- Every gate verb ends in `GateCommand.main` (`gate_command.py`), the run all
-  gates share: refuse a missing source or a path outside the repository
+- The verbs of `oo`, `coupling`, `suppressions`, `layers` and goal's `show`,
+  `summary` and `propose` end in `GateCommand.main` (`gate_command.py`), the
+  run those gates share; the `design` verbs run `DesignOutput` instead and
+  `goal guide` prints the packaged guide itself. `GateCommand.main` does: refuse a missing source or a path outside the repository
   (exit 2), choose the mode, run the gate, print its report. A gate whose
   state is unreadable has no verdict and exits 1. See the
   [architecture overview](overview.md) and [source selection](source-selection.md).
@@ -89,7 +95,8 @@ default from WARNING, `-q` only errors.
 `Output` (`cli_run.py`) writes one command's result:
 
 - Text mode: the report lines on stdout.
-- `--json`: exactly one JSON value on stdout. A native view prints as its
+- `--json`: exactly one JSON value on stdout for every run. Help is the one
+  exception: `-h` prints text even with `--json`. A native view prints as its
   own document; any other report becomes
   `{"command": "oo check", "exit": N, "report": [...]}`; a run that reached
   no verdict, a refused input or a usage error prints `{"error": "..."}`.
@@ -117,7 +124,9 @@ via `punt-observe`) at the level `Settings` chose, then records one usage
 event through `Usage` (`usage.py`). Every command in `COMMANDS` (the gates
 plus `status`, `install`, `uninstall`, `doctor`) emits one
 `oo-ratchet.cli.<noun>` event carrying only an outcome (`pass` for 0, `fail`
-for 1, `invalid` for 2, `error` otherwise) and its duration. Help and usage
+for 1, `invalid` for 2, `error` otherwise) and its duration. A crash inside
+a verb is recorded as `error` (`Usage.run` classifies the exception) even
+though `Invocation` then turns it into exit 2. Help and usage
 errors never reach a verb, so `Invocation.answered` records the event of the
 command the first non-flag word names. Capture is local and stops under
 `PUNT_TELEMETRY=off` or `OO_RATCHET_TELEMETRY=off`.

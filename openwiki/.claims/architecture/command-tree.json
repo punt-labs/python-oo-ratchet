@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:988310161c712af575121b6e2ab7f3bfb8a8cd054775243e9bfaa8827de274a0",
+  "pageVersion": "sha256:b2112ebe0cbf606a8907f50421c4f6f499006b7c7f85bf1b0572dc297c3b369b",
   "claims": [
     {
       "id": "claim_bb9668f639b24ab6b2439ac4c9b7c2f9",
@@ -76,11 +76,15 @@
     },
     {
       "id": "claim_c6e9c12b27454646a729e78a0e1ffd2b",
-      "statement": "Under --json stdout holds exactly one JSON value: a native view as its own document, otherwise {command, exit, report}, and {\"error\": ...} for a run with no verdict, refused input or a usage error.",
+      "statement": "Under --json stdout holds exactly one JSON value for every run: a native view as its own document, otherwise {command, exit, report}, and {\"error\": ...} for a run with no verdict, refused input or a usage error; help is the exception and is always text.",
       "evidence": [
         {
           "resource": "repo://src/oo_ratchet/__main__.py#L120-L128",
           "version": "repo-lines-v1:sha256:86d37267b6dc2280cab2c6dbe60e21d1184d3543052ba1118076f305bc2ab7bc:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTJmYTFkZWZjMTZiYTVlODkzZWQzOGMwNjFkYzExODQwZjFhYmQ0MWFjMGY2YzFkNGJjMmU3MDFhN2ZjOTkxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY0YzA3MzliZGUwZDIzODFiM2IwNGI0YTZlYmQwZjMxMzY5MWRhMmM3MjM1NDVlM2IzMjk0ODBlYTQwYzEzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmIzYTRlODA5YjBhNDMwMDMyMjMwNTdkN2IyZGMzNTEyMDc0MDIwYjRiNGUwODk0ZmQ0MWY0MzY2MTk0ZDNjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNlOTVlNDg5YWM0MjNkYjU5YjUxOTQ2MmIwN2RiNDc4M2U0ZDk5Yjg4ZmI0YTExZmI4OGRiNDA3YWIxMzRkMiJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/__main__.py#L29-L35",
+          "version": "repo-lines-v1:sha256:412d25ccdb860dd56f7d71a0003c6d7a99d1f20385f1503aae236a53c067e9de:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ1MTNiMWY5OTY5YWU2NGM3YTcyYjQwNjJmN2MyYWJmOGRlMWFhOTc1NzQ4YjEwMTI4ZjFiOGFiZTZhOTNhZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjQ5MjIyZTg4NThiZTIyY2U0NDg5MTc3ODliZGFlY2U5NjQ1OTNlNjBjZTFhN2JiM2JlMjU2Y2ZiZjEwYjhkMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWM5NTdhZTAwOWFkNTUxZDkzZmZhMmE0YzMwYjU3MjA4MTAzYTk1OGI3NmQzZDViZWQyYzI4NTM1OWE2OWRjNSJ9"
         },
         {
           "resource": "repo://src/oo_ratchet/cli_run.py#L68-L124",
@@ -104,19 +108,19 @@
     },
     {
       "id": "claim_cedaecd32f834a6fb2b04b1f3475cc5f",
-      "statement": "Every command in COMMANDS records one oo-ratchet.cli.<noun> usage event carrying only an outcome mapped from the exit code (0 pass, 1 fail, 2 invalid, else error) and a duration; help and usage errors record the event of the command their first non-flag word names.",
+      "statement": "Every command in COMMANDS records one oo-ratchet.cli.<noun> usage event carrying only an outcome mapped from the exit code (0 pass, 1 fail, 2 invalid, else error) and a duration; a crash inside a verb is recorded as error though Invocation then exits 2, and help and usage errors record the event of the command their first non-flag word names.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/cli_run.py#L148-L162",
-          "version": "repo-lines-v1:sha256:6a783302b4fff75eebd301977e5b6862065b93736cfeb329cf469db54c7364ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMGI0NTNmNWUwYzkyZDVmNmMyNTFhNWVhMTk2MGQ3MmYzYmQwNzk1NmFlODU3ZGEyMGUzMWE4OGM1NTk2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0Njg4YmRjNjJlY2RjNTQyMzQ1NmI3NWU4YmNhNWM5ZmQyMGZkYzBkOTQ0ZDViOTIyMWRmMGE1ZGFiZTQ2ZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmMDFhN2EyMjc4NzQxOWJhOWMyYTI5YTU3ZDg1YzkwMDJjNDg5ZjFlM2JkMzVlZTUzYmFjMzZjNjkwNGI4ZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlYjlmNzUzYWU3Njk4MjMyMTZiMzVhNjk4ZGU3ZDhkNGVhYzM3YzNkOTYzYWUyNzEyNjhiYjAyZThiODIwYzUifQ"
+          "resource": "repo://src/oo_ratchet/cli_run.py#L148-L212",
+          "version": "repo-lines-v1:sha256:0d96b2ef3f94a74c3430ac1532c8ea06265a359233543831e6ff8fa44e4b4862:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMGI0NTNmNWUwYzkyZDVmNmMyNTFhNWVhMTk2MGQ3MmYzYmQwNzk1NmFlODU3ZGEyMGUzMWE4OGM1NTk2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MzhhMTA0Y2FiYWM0NjZiNDcxZTk3MzgyOWNjODU2MTI2NjgzNDRlMDk5YjE2YWM3NWMxOGIzMjkxNjI2NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmMDFhN2EyMjc4NzQxOWJhOWMyYTI5YTU3ZDg1YzkwMDJjNDg5ZjFlM2JkMzVlZTUzYmFjMzZjNjkwNGI4ZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://src/oo_ratchet/commands.py",
           "version": "repo-file-v1:sha256:06edd698f45019afb21b94992ea3a4b8f592d5d83c542a050b97f22c84ae892f"
         },
         {
-          "resource": "repo://src/oo_ratchet/usage.py#L40-L60",
-          "version": "repo-lines-v1:sha256:3ee703a3302ae2baccf2ce4529dae29e37739d64c2c8707acb56c5a5e618190f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxMjc5MzU0OWY0MDZmMGE0Nzc0OWM3MmI4Njc2MzQwY2U5OTcxZTIwZjJhMmYyMzExZWEyMTBlYWVkYWVmMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4OTNkMjk4YzZlODFkMDUyYjcxN2E3ZWI5MDJkNmJmODNiZTljZDExNjJhNzM0MWQ0MDE0YmI0ZjA1OGQ3ZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjNjk2MTM0MmVmZGQ0NWYxYTQ2NDUwMGQ2ODI3M2RhZjc3ZjY1NDdkZTdhZmE4OGQ0MDg3ZDVkYjQxZGM5MDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjY2M0ZjU4ODI2ZmRlNDcwMWZiMjA3MmQ2YzYwY2RiYTFiMjQzNjIzY2Y1NTYzYjBmNTU1MDAzZmU5NWVhZDIifQ"
+          "resource": "repo://src/oo_ratchet/usage.py#L153-L190",
+          "version": "repo-lines-v1:sha256:eed5a0d104ee15ce6f49830f11c78e40e66ac816f3cdb22d29790f45318886d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNjY2NmMzZGFmMThmMjI5YzYwYjQwMGY0ZTY1MjE1ZDQ2MDdmZDVlZDYxYjNmOWZmMWJjODlhZmQ3YTIzNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmZDczNzVhZDMzM2ZjM2ZjYTRkYjVmNzg2OWIwZDk5NWVlZDIzYzU1MjY1MTBkNGU3YzIwOTE0MTY1MjY4ZDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5OTdkNTQ3NDBkOWIyN2FlM2NmOTQzYzJhNDQ0YzZiM2ZiNWUzZTkwNjg4OGQyM2M2YTI5YjM0MThlMGU5OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViODYxOGUxYWM1M2I4NWQwZjFiMDBhNDBkNGMxZjljNWU4NjJlMTBiZjk5MTZiZmU5MDJkOWU3YmM5OTJkM2QifQ"
         }
       ]
     },
@@ -129,10 +133,28 @@
           "version": "repo-lines-v1:sha256:0badd91a2e1cbcaf4bef70f9b9986facf59a48dd4e999d60a0814cc1f662a9f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4OTgzZDgxMzc1M2RhOWIxOWVlNmRhN2QxMTNiMThkZTJlZTQzMWNkZjY1ZTcyZjFjY2UwMGM5MjE4NjZkYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhYTY0MDdhMmU5OTcxMjI2NzEyMzZlMTdlM2ExZTc1YTE1NTExZGYwM2VhZjY5YjU1MzU2OTdhZTQ0ZDhmNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiYzJlNWNkZmYyYTBkZmY1MWZkNzIxOGQ3NTU3YTg4NDE1ODYzMjNhYTJkNWUzM2U3ZDExMmFlMDRjYTg2NDIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_067fa296403043d5b4e41e8f25263348",
+      "statement": "The verbs of oo, coupling, suppressions, layers and goal show, summary and propose run through GateCommand.main; the design verbs run DesignOutput and goal guide prints the packaged guide itself.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/cli_verbs.py#L117-L127",
+          "version": "repo-lines-v1:sha256:ea0cdbc4969015e98ffbb34260c67d517fd120db6fdab782aeb8f3340b335fd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZmJmNzRmOWE5MWQ4OGZjNjAxNWRiNTVhMzIxMWQ1NzcxMmQwOTFiYzBmNzI1NGM4MjMxNGE2YzU3MmY3MDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1ZTYxMmM5YzgzODY4YmJiNzM0MTFlOWM2ZjE3NzYyMDJjMjY2YjAzNGI5NTJjYTRjZjI4ZDU3NDNlZjI1YjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkZjhjMTkwMjdmYWYwZjM3NmJkMGQ1ZGRmYTFhZGEwZDM1MzYzODQ4NWY3NTg1ZTA4N2IzNTFkZTFmZDI0NTEifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/design/cli.py#L42-L62",
+          "version": "repo-lines-v1:sha256:871525dfb8e5464bfd8ce54f7040f20606b8cc960423157257c40d421c61b59a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMjA1OWZhOWE0OGQxYmVmNDdiYzdlYjdhMDkzYzUwMDY5ZjBlNTBhNjA4ZmQ3YmVkNjUxNGRjMThlNWE4ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkY2FmNjAwOTQzYWE0MzUzZmQ1ZmMyNDQ0YWU3OGU3ZWRmYjFmYmEzNWYxYWU3ZTBiNDkyODczNWMyNzI3OTcifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L98-L104",
+          "version": "repo-lines-v1:sha256:ad6d62d5a34fb1feef8e219a79569f4085b70b754e06fc10ab783ffad44436db:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmIxNjZlNTYzYzhmNWI2ZmY4Mjc0MGIyOTM3MjczMzk0ZWE3MWI0YmMzNGE3Y2UyNGJjNjEzMzgxNjI0ZDY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2VjYjQ3ZTUyZjE1MGQ4ZTllNWY1NmJmOWE2MjA1YjUzMTBhNTQwYTA0OWVhNDM3ZjUyMjc0NDAzYjJmNTdiNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjlmOGQ4NTM5YjViYzc2OGU1OGZiNDViNTdiYzA1MmU4MThmZWU2NDliYmU5NGUxNWRjMjI5MjYyN2RmNmNkOCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T22:36:00.915Z"
+    "at": "2026-12-08T23:44:05.107Z"
   }
 }

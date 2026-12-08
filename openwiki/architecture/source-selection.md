@@ -6,7 +6,7 @@ tags: [source-selection, namespaces, containment]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T22:36:00.915Z
+    at: 2026-12-08T23:44:05.107Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
@@ -18,15 +18,21 @@ sources:
     resource: repo://src/oo_ratchet/cli_verbs.py
   - id: openwiki-source-013f0294eda7d79c0eec0334
     resource: repo://src/oo_ratchet/core/adapters/containment.py
+  - id: openwiki-source-16cd18f6b78a2077ad8de53b
+    resource: repo://src/oo_ratchet/core/adapters/metricstate.py
+  - id: openwiki-source-b8f69a6ddebefb86afb9a257
+    resource: repo://src/oo_ratchet/core/adapters/oostate.py
   - id: openwiki-source-d38b1baae12d5afd28492e79
     resource: repo://src/oo_ratchet/gate_options.py
+  - id: openwiki-source-3d666284d7cab09707a134de
+    resource: repo://src/oo_ratchet/layers/cli.py
   - id: openwiki-source-3f9470006a7041777abe5440
     resource: repo://src/oo_ratchet/source_archive.py
   - id: openwiki-source-8ec7f6fc6130fcc6855ae8f4
     resource: repo://src/oo_ratchet/source_history.py
   - id: openwiki-source-ed90944db33cd89b7d6b4681
     resource: repo://src/oo_ratchet/sources.py
-generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
+generated: { by: "claude-code", at: "2026-12-08T23:44:05.107Z" }
 ---
 
 # Source selection and namespaces
@@ -59,7 +65,7 @@ With no `src`, no `--namespace` and no `roots` or `namespace` key, `Sources.sele
 
 ## Paths outside the repository
 
-The verbs that judge or write (`check`, `update`, `reconcile`, `rebaseline` with or without `--file`, `relax`, and `oo audit`) refuse, with exit 2 and nothing written, a source or a `--file` that leads outside the repository once symbolic links are followed, and anything in a repository nested inside it (another repository, a submodule, a linked worktree). `layers` takes the repository that holds its source; the other gates take the working directory's repository, or the working directory itself when it is in none. A path the file system will not answer for stops the run as an incomplete scan. The views (`show`, `log`, `layers suggest`) write nothing and accept any path.
+The verbs that judge or write (`check`, `update`, `reconcile`, `rebaseline` with or without `--file`, `relax`, and `oo audit`) refuse, with exit 2 and nothing written, a source or a `--file` that leads outside the repository once symbolic links are followed, and anything in a repository nested inside it (another repository, a submodule, a linked worktree). `layers` takes the repository that holds its source; the other gates take the working directory's repository, or the working directory itself when it is in none. A path the file system will not answer for stops the run as an incomplete scan. The views (`show`, `log`, `layers suggest`) write no baseline or audit entry and are not held to the repository; like every gate run, one still moves a legacy root state file into `.punt-labs/oo-ratchet/` (`OoState` and `MetricState` run `StateMigration` when built), and `layers show` needs its source inside a git repository.
 
 A source inside the repository must also be spelled as it is on disk. A file system that ignores letter case opens `src/PKG` for `src/pkg`, but the baseline keys it would produce match nothing git reports, so the same actions refuse it with exit 2; when the repository directory itself is respelled, the refusal says so.
 

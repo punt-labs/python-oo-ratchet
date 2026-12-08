@@ -6,10 +6,12 @@ tags: [quickstart, overview]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T22:36:00.915Z
+    at: 2026-12-08T23:44:05.107Z
 sources:
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
+  - id: openwiki-source-ca9eabc24825e6ff0edc2967
+    resource: repo://DESIGN.md
   - id: openwiki-source-03ffc32a0ca502ab67c54b25
     resource: repo://install.sh
   - id: openwiki-source-012f2c78e3b1446dfc35803f
@@ -42,7 +44,9 @@ sources:
     resource: repo://tests/oo/__init__.py
   - id: openwiki-source-305249d74f156062a5ddca47
     resource: repo://tests/plugin/__init__.py
-generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
+  - id: openwiki-source-b7ad93c75758b06920c50007
+    resource: repo://tests/test_docs_structure.py
+generated: { by: "claude-code", at: "2026-12-08T23:44:05.107Z" }
 ---
 
 # Quickstart
@@ -66,7 +70,7 @@ Every command is `oo-ratchet <noun> <verb> [SRC ...] [options]`, a Typer command
 
 Five commands are about the tool itself, not gates: `oo-ratchet status` prints each gate's baseline size, last audit entry and the goal, read-only; `install` and `uninstall` register or remove the Claude Code plugin through `claude plugin` (`install --no-plugin` for the CLI only); `doctor` checks the installation and exits 1 when a required check fails; `version` prints the version. `COMMANDS` (`src/oo_ratchet/commands.py`), the commands that record a usage event, is the gates plus `status`, `install`, `uninstall` and `doctor`. See [status, install, uninstall, doctor and version](operations/status-install-doctor.md).
 
-The Claude Code plugin in `plugin/` adds eight slash commands, `/oo-ratchet:setup`, `check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`; `install.sh` installs the CLI with `uv tool install`, then runs `oo-ratchet install` and `oo-ratchet doctor`; the README gives a one-line `curl` of it pinned to a release commit SHA. To adopt the tool in a repository, run `/oo-ratchet:setup [SRC]`: it drafts the four-ring `[tool.oo-ratchet.layers]` table from `oo-ratchet layers suggest`, writes the first `suppressions`, `oo` and `coupling` baselines into `.punt-labs/oo-ratchet/` and the `layers` baseline only when every module is assigned to a ring, adds the `[tool.oo-ratchet.goal.*]` tables and reports `oo-ratchet goal show`. `/oo-ratchet:status` then shows the distance to the goal and `/oo-ratchet:improve` works it down. See [The plugin and improve command](plugin/improve-command.md).
+The Claude Code plugin in `plugin/` adds the slash commands `/oo-ratchet:setup`, `check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`; `install.sh` installs the CLI with `uv tool install`, then runs `oo-ratchet install` and `oo-ratchet doctor`; the README gives a one-line `curl` of it pinned to a release commit SHA. To adopt the tool in a repository, run `/oo-ratchet:setup [SRC]`: it drafts the four-ring `[tool.oo-ratchet.layers]` table from `oo-ratchet layers suggest`, writes the first `suppressions`, `oo` and `coupling` baselines into `.punt-labs/oo-ratchet/` and the `layers` baseline only when every module is assigned to a ring, adds the `[tool.oo-ratchet.goal.*]` tables and reports `oo-ratchet goal show`. `/oo-ratchet:status` then shows the distance to the goal and `/oo-ratchet:improve` works it down. See [The plugin and improve command](plugin/improve-command.md).
 
 ## Make targets
 
@@ -110,7 +114,8 @@ After editing source, run `make update-branch` and commit the rewritten baseline
 - `src/oo_ratchet/<gate>/`: one subpackage per gate (`oo`, `coupling`, `suppression`, `design`, `layers`, `goal`), each with a `cli.py` declaring its noun; `status/`, `setup/` (install and uninstall) and `doctor/` for the tool commands.
 - `src/oo_ratchet/core/{domain,application,adapters}/`: the shared core built as rings.
 - `src/oo_ratchet/source_set.py`, `sources.py`, `source_history.py`, `source_archive.py`: how source is selected and reproduced at a base commit.
-- `docs/REFERENCE.md`, `docs/LAYERS.md`, `docs/DESIGN.md`, `docs/CONFIGURING.md`: the specifications and the user setup guide. `docs/WORKFLOW.md` is how work moves in this repository.
+- `docs/REFERENCE.md`, `docs/LAYERS.md`, `docs/DESIGN.md`, `docs/CONFIGURING.md`: the specifications and the user setup guide; its last section, "A Strong Configuration", shows the full set-up and each setting that weakens it. `docs/WORKFLOW.md` is how work moves in this repository.
+- `DESIGN.md` (root): the decision log, one `## DES-NNN: Title` entry per ethos ADR record in `.punt-labs/ethos/adrs/`, which holds the full decision.
 - `evals/design/`: seeded bad and good packages for the design scanner.
 - `tests/`: the test suite, in directories that mirror the source (`tests/oo/`, `tests/coupling/`, `tests/suppression/`, `tests/design/`, `tests/layers/`, `tests/goal/`, `tests/doctor/`, `tests/status/`, `tests/setup/`, `tests/plugin/`, `tests/scripts/`, and `tests/core_real/` for golden equivalence tests); root-module tests and shared helpers stay in `tests/`.
 - `plugin/`: the Claude Code plugin (eight commands and their `-dev` twins). `scripts/` holds the release and restore scripts, and `install.sh` installs the CLI and plugin. A release is made with `punt release`, never by hand, started with `make release VERSION=X.Y.Z`; see [State files, CI and release](workflow/state-files-and-release.md).

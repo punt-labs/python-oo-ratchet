@@ -412,6 +412,56 @@ def test_depot_is_beside_the_main_checkout_in_every_layout(tmp_path: Path) -> No
         commands = _depot_seen_from(checkout, env)
         assert f'mkdir -p "{holder}/.depot"' in commands, checkout
         assert f'cp dist/*.whl "{holder}/.depot/"' in commands, checkout
+    # A linked worktree of a separate-git-dir clone: git names only the
+    # metadata store, never the main checkout, so depot refuses.
+    _git(split, "commit", "-q", "--allow-empty", "-m", "base", env=env)
+    split_linked = root / "split-linked"
+    _git(split, "worktree", "add", "-q", str(split_linked), env=env)
+    run = subprocess.run(
+        [
+            program("make", env),
+            "--no-print-directory",
+            "-n",
+            "-f",
+            str(_ROOT / "Makefile"),
+            "-C",
+            str(split_linked),
+            "depot",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
+    )
+    assert run.returncode != 0
+    assert "not inside a git checkout whose main checkout git can name" in run.stderr
+
+
+def test_depot_outside_a_git_checkout_stops_before_writing(tmp_path: Path) -> None:
+    """No checkout (an unpacked sdist) has no workspace; never copy to ``/.depot``."""
+    env = {k: v for k, v in os.environ.items() if k not in _inherited()}
+    env["GIT_CEILING_DIRECTORIES"] = str(tmp_path.resolve())
+    bare = tmp_path / "unpacked"
+    bare.mkdir()
+    run = subprocess.run(
+        [
+            program("make", env),
+            "--no-print-directory",
+            "-n",
+            "-f",
+            str(_ROOT / "Makefile"),
+            "-C",
+            str(bare),
+            "depot",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
+    )
+    assert run.returncode != 0
+    assert "not inside a git checkout" in run.stderr
+    assert "/.depot" not in run.stdout
 
 
 def test_depot_takes_a_destination_with_a_space() -> None:

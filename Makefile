@@ -157,7 +157,16 @@ build: ## wheel + sdist from a clean dist/, then twine check
 # `git worktree list` names the git dir instead). In a linked worktree it is the
 # first entry of `git worktree list`. sed drops the last path component; no
 # make word function touches the path, so a space in it survives.
-DEPOT = $(shell { if [ "$$(git rev-parse --absolute-git-dir)" = "$$(git rev-parse --path-format=absolute --git-common-dir)" ]; then git rev-parse --show-toplevel; else git worktree list --porcelain | sed -n '1s/^worktree //p'; fi; } | sed 's,/[^/]*$$,,')/.depot
+# Outside a checkout, or in a linked worktree of a --separate-git-dir clone
+# (where git records no path to the main checkout, only its metadata store),
+# DEPOT comes out as /.depot and `make depot` stops before building.
+DEPOT = $(shell { common=$$(git rev-parse --path-format=absolute --git-common-dir) || exit 0; if [ "$$(git rev-parse --absolute-git-dir)" = "$$common" ]; then git rev-parse --show-toplevel; else main=$$(git worktree list --porcelain | sed -n '1s/^worktree //p'); [ "$$main" = "$$common" ] || printf '%s\n' "$$main"; fi; } 2>/dev/null | sed 's,/[^/]*$$,,')/.depot
+
+ifneq ($(filter depot,$(MAKECMDGOALS)),)
+ifeq ($(DEPOT),/.depot)
+$(error depot: not inside a git checkout whose main checkout git can name; pass DEPOT=DIR)
+endif
+endif
 
 depot: build ## build, then copy the wheel to the workspace's .depot/ for cross-project testing
 	mkdir -p "$(DEPOT)"

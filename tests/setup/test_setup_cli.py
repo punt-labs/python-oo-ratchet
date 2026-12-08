@@ -48,6 +48,8 @@ def test_install_no_plugin_prints_one_json_object_and_runs_nothing(
     assert report["ok"] is True
     assert report["plugin"] == "skipped"
     assert "CLI installed" in report["message"]
+    assert "Add it later with: oo-ratchet install" in report["message"]
+    assert "claude plugin" not in report["message"]
     assert log.read_text() == ""
 
 

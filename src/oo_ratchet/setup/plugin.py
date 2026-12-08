@@ -55,10 +55,7 @@ _SSH_PROBE = (
     "-T",
     "git@github.com",
 )
-_LATER = (
-    f"Add it later: claude plugin marketplace add {_MARKETPLACE_REPO} && "
-    f"claude plugin install {_PLUGIN} --scope user"
-)
+_LATER = "Add it later with: oo-ratchet install"
 _REMOVE_CLI = "Remove the CLI with: uv tool uninstall punt-oo-ratchet"
 
 

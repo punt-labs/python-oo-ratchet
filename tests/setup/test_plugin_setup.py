@@ -125,7 +125,7 @@ def test_no_plugin_flag_skips_every_plugin_command() -> None:
     ok, message = _install(shell, no_plugin=True)
     assert ok
     assert message.startswith("CLI installed; plugin skipped (--no-plugin)")
-    assert "claude plugin install oo-ratchet@punt-labs" in message
+    assert message.endswith("Add it later with: oo-ratchet install")
     assert shell.lines() == []
 
 

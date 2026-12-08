@@ -225,6 +225,8 @@ domain = [
   "oo_ratchet.design.*",
   "oo_ratchet.doctor",
   "oo_ratchet.doctor.*",
+  "oo_ratchet.status",
+  "oo_ratchet.setup",
   "oo_ratchet.layers",
   "oo_ratchet.layers.*",
   "oo_ratchet.suppression",

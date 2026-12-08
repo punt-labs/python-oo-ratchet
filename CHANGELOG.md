@@ -84,8 +84,17 @@
   or a `staticmethod`/`classmethod`/`property`/`cached_property`/
   `partialmethod` binding, is a method, not data. After upgrading, run
   `coupling update` to record the lower values; until then the committed
-  baseline keeps the old ones. The change can only lower an adopter's LCOM values, never raise
-  them; this package's own per-file LCOM values did not move.
+  baseline keeps the old ones. `coupling update` records a lower score only
+  for rows in its scope (a changed Python file, or a row whose committed
+  values changed), so a dependency-only upgrade leaves unchanged files at
+  their old values. To record lower scores for selected unchanged files, run
+  `oo-ratchet coupling rebaseline <source> --file <path> --reason "Adopt
+  stored-callable cohesion scoring"`; `--file` can be repeated. To refresh the
+  whole baseline, run `oo-ratchet coupling rebaseline <source> --reason TEXT`
+  without `--file`, using a source that covers the baseline. That is an audited
+  reset that can loosen limits for other metrics, so review the baseline diff
+  before committing. The change can only lower an adopter's LCOM values, never
+  raise them; this package's own per-file LCOM values did not move.
 
 ### Changed
 

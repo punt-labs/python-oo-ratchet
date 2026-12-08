@@ -151,9 +151,13 @@ build: ## wheel + sdist from a clean dist/, then twine check
 	uv build
 	uvx twine check dist/*
 
-# The workspace holds the main checkout; its .git is the common directory of
-# every worktree, so a worktree copies to the same .depot/ the checkout does.
-DEPOT = $(abspath $(dir $(shell git rev-parse --path-format=absolute --git-common-dir))../.depot)
+# The workspace is the directory holding the main checkout. Outside a linked
+# worktree (git dir equals common dir) the main checkout is the top level, also
+# when the git dir is elsewhere (`git clone --separate-git-dir`, where
+# `git worktree list` names the git dir instead). In a linked worktree it is the
+# first entry of `git worktree list`. sed drops the last path component; no
+# make word function touches the path, so a space in it survives.
+DEPOT = $(shell { if [ "$$(git rev-parse --absolute-git-dir)" = "$$(git rev-parse --path-format=absolute --git-common-dir)" ]; then git rev-parse --show-toplevel; else git worktree list --porcelain | sed -n '1s/^worktree //p'; fi; } | sed 's,/[^/]*$$,,')/.depot
 
 depot: build ## build, then copy the wheel to the workspace's .depot/ for cross-project testing
 	mkdir -p "$(DEPOT)"

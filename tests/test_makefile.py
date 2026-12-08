@@ -339,30 +339,72 @@ def test_build_starts_clean_and_checks_the_wheel_with_twine() -> None:
 def test_depot_builds_then_copies_the_wheel_to_the_workspace_depot() -> None:
     """PL-DI-6: the wheel lands in the workspace's ``.depot/``.
 
-    The workspace is the directory holding the main checkout, found through
-    git's common directory, so a worktree under ``.claude/worktrees`` copies to
-    the same place the main checkout does.
+    The workspace is the directory holding the main checkout, the first entry
+    of ``git worktree list``, so a worktree under ``.claude/worktrees`` copies
+    to the same place the main checkout does.
     """
     run = _dry("depot")
     assert run.returncode == 0, run.stderr
     commands = run.stdout.strip().splitlines()
-    common = subprocess.run(
-        [
-            program("git"),
-            "-C",
-            str(_ROOT),
-            "rev-parse",
-            "--path-format=absolute",
-            "--git-common-dir",
-        ],
+    listed = subprocess.run(
+        [program("git"), "-C", str(_ROOT), "worktree", "list", "--porcelain"],
         capture_output=True,
         text=True,
         check=True,
-    ).stdout.strip()
-    depot = Path(common).parent.parent / ".depot"
+    ).stdout.splitlines()[0]
+    depot = Path(listed.removeprefix("worktree ")).parent / ".depot"
     assert commands[:3] == ["rm -rf dist/", "uv build", "uvx twine check dist/*"]
     assert f'mkdir -p "{depot}"' in commands
     assert f'cp dist/*.whl "{depot}/"' in commands
+
+
+def _depot_seen_from(checkout: Path, env: dict[str, str]) -> list[str]:
+    """Return what ``make -n depot`` runs with this Makefile in ``checkout``."""
+    run = subprocess.run(
+        [
+            program("make", env),
+            "--no-print-directory",
+            "-n",
+            "-f",
+            str(_ROOT / "Makefile"),
+            "-C",
+            str(checkout),
+            "depot",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
+    )
+    assert run.returncode == 0, run.stderr
+    return run.stdout.strip().splitlines()
+
+
+def test_depot_is_beside_the_main_checkout_in_every_layout(tmp_path: Path) -> None:
+    """A main checkout, its linked worktree and a separate git dir.
+
+    With ``git clone --separate-git-dir`` git's common directory is the
+    metadata store, not the checkout, so the depot follows the checkout. Each
+    workspace name holds a space, so the path must stay one quoted word.
+    """
+    env = {k: v for k, v in os.environ.items() if k not in _inherited()}
+    root = tmp_path.resolve()
+    workspace = root / "work space"
+    workspace.mkdir()
+    main = workspace / "main"
+    _repository(main, "base", env=env)
+    linked = main / ".claude" / "worktrees" / "w"
+    _git(main, "worktree", "add", "-q", str(linked), env=env)
+    other = root / "other space"
+    other.mkdir()
+    meta = root / "meta"
+    meta.mkdir()
+    split = other / "split"
+    _git(root, "init", "-q", f"--separate-git-dir={meta / 'split.git'}", str(split), env=env)
+    for checkout, holder in ((main, workspace), (linked, workspace), (split, other)):
+        commands = _depot_seen_from(checkout, env)
+        assert f'mkdir -p "{holder}/.depot"' in commands, checkout
+        assert f'cp dist/*.whl "{holder}/.depot/"' in commands, checkout
 
 
 def test_depot_takes_a_destination_with_a_space() -> None:

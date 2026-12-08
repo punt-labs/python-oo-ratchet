@@ -138,6 +138,14 @@ def test_a_line_nested_too_deeply_to_compare_is_a_malformed_entry(key: str) -> N
         AuditFormat.decode(line)
 
 
+def test_a_line_past_the_parser_depth_limit_is_a_malformed_entry() -> None:
+    """The JSON parser's own recursion limit fails closed, by name, too."""
+    deep = "[" * 100000 + "]" * 100000
+    line = '{"verdict":"relaxed","note":' + deep + "}\n"
+    with pytest.raises(StateError, match=r"malformed audit entry.*nested too deeply"):
+        AuditFormat.decode(line)
+
+
 def test_audit_format_reads_an_integer_too_large_for_a_float() -> None:
     big = "1" + "0" * 400
     (record,) = AuditFormat.decode(

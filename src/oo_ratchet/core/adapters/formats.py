@@ -74,6 +74,10 @@ class AuditFormat:
             raw = json.loads(line)
         except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
             raise StateError(f"malformed audit entry {line[:80]!r}: {exc}") from exc
+        except RecursionError as exc:  # nested past the parser's own depth limit
+            raise StateError(
+                f"malformed audit entry {line[:80]!r}: nested too deeply to parse"
+            ) from exc
         if not is_table(raw):
             raise StateError(f"malformed audit entry {line[:80]!r}: not an object")
         try:

@@ -37,25 +37,50 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   "last_audit": {"ts": ..., "action": ...}}, ...}, "goal": {"checks": N,
   "met": M}}`; `baseline`, `last_audit` and `goal` are `null` when absent.
 - `install [--no-plugin]` registers the Claude Code plugin
-  `oo-ratchet@punt-labs` from the marketplace `punt-labs/claude-plugins`: it
-  adds the marketplace, or updates it when it is registered; uninstalls the
-  plugin when it is installed; installs it at user scope; and checks that
-  `claude plugin list` names it. Every `claude` command runs with stdin from
-  /dev/null. When SSH to GitHub does not authenticate, the `claude` commands
-  get the HTTPS rewrite through `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_0` and
-  `GIT_CONFIG_VALUE_0`; global git configuration is never written. The plugin
-  is skipped, with exit 0 and the reason, under `--no-plugin`, when
-  `OO_RATCHET_NO_PLUGIN` is exactly `1`, or when `claude` or `git` is not on
-  PATH. A `claude` command that fails exits 1 with its message.
-- `uninstall` removes the plugin when it is installed. A plugin that is not
-  installed, or no `claude` on PATH, is success. A failed removal exits 1. The
-  CLI itself is removed with `uv tool uninstall punt-oo-ratchet`.
+  `oo-ratchet@punt-labs` at user scope from the marketplace
+  `punt-labs/claude-plugins`. It reads `claude plugin marketplace list --json`:
+  with no marketplace named `punt-labs` it adds it; with one from
+  `punt-labs/claude-plugins` (as `owner/repo`, an `https://github.com/` URL or
+  a `git@github.com:` URL) it updates it; with one of that name from any other
+  source it exits 1, names both sources, and leaves it as it is. It reads
+  `claude plugin list --json`, where the plugin is the entry whose `id` is
+  `oo-ratchet@punt-labs` and whose `scope` is `user`, enabled or not; a
+  project-scope or local-scope entry, or `oo-ratchet@punt-labs-dev`, is not
+  it. It uninstalls that plugin when it is there, installs it with `--scope
+  user`, and checks that the list now has it. A listing that is not a JSON list
+  of objects exits 1. Every `claude` command runs with stdin from /dev/null and
+  `GIT_TERMINAL_PROMPT=0`, so git fails instead of asking for a password. When
+  SSH to GitHub does not authenticate within 15 seconds, it prints `SSH auth
+  to GitHub unavailable, using HTTPS fallback` on stderr and the `claude`
+  commands get the HTTPS rewrite as one more `GIT_CONFIG_KEY_<n>` /
+  `GIT_CONFIG_VALUE_<n>` entry after any the caller set, with
+  `GIT_CONFIG_COUNT` raised by one; a `GIT_CONFIG_COUNT` that is not a number
+  exits 1. Global git configuration is never written. The plugin is skipped,
+  with exit 0 and the reason, under `--no-plugin`, when `OO_RATCHET_NO_PLUGIN`
+  is exactly `1`, or when `claude` or `git` is not on PATH. A `claude` command
+  that fails exits 1 with its message (stderr, then stdout).
+- `uninstall` runs `claude plugin uninstall oo-ratchet@punt-labs --scope user`
+  when `claude plugin list --json` has the user-scope entry. No user-scope
+  entry, or no `claude` on PATH, is success; a project-scope entry is left as
+  it is. A listing that is not a JSON list of objects, or a failed removal,
+  exits 1. The CLI itself is removed with `uv tool uninstall punt-oo-ratchet`.
 - `doctor` checks the installation.
 - `version` prints `oo-ratchet <version>` (with `--json`,
   `{"name": "oo-ratchet", "version": "<version>"}`).
 
 `install` and `uninstall` print `{"ok": true, "plugin": ..., "message": ...}`
-under `--json`, or `{"error": ...}` when they fail.
+under `--json`. A failure prints `oo-ratchet install: error: <message>` (or
+`uninstall`) on stderr, and under `--json` also `{"error": ...}` on stdout.
+
+`install.sh` decides itself whether to skip the plugin: `--no-plugin`,
+`OO_RATCHET_NO_PLUGIN` exactly `1`, no `claude` or no `git` on PATH. It then
+runs `oo-ratchet install`, with `--no-plugin` when it skips, and always runs
+`oo-ratchet doctor`. A skipped plugin ends with `oo-ratchet CLI installed and
+working; plugin skipped (<reason>)` and how to add it later; an installed one
+ends with `punt-oo-ratchet is ready!`. It exits 1, with a last stderr line
+`install.sh: failed: ...` naming the step, when the plugin was not skipped and
+`oo-ratchet install` failed, or when `doctor` failed; it exits 0 otherwise. An
+unknown option exits 2.
 
 ### Global options
 
@@ -127,8 +152,8 @@ the work proves depends on the verb:
 | `goal propose` | The model's plan was printed. It changes no file and proves nothing about the plan |
 | `goal guide`, `version` | The text was printed |
 | `status` | Every state file that exists was read and parsed, and the goal was measured. A missing baseline is reported as `none` and is not a failure; it proves nothing about whether a check would pass |
-| `install` | The plugin is installed and `claude plugin list` names it, or the plugin was skipped and the output names the reason (`--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, no `claude` or no `git` on PATH) |
-| `uninstall` | `claude plugin uninstall` succeeded; or `claude plugin list` did not name the plugin; or there is no `claude` on PATH. The plugin list is not read again after the removal |
+| `install` | `claude plugin list --json` has `oo-ratchet@punt-labs` at `user` scope after the install, and the `punt-labs` marketplace comes from `punt-labs/claude-plugins`; or the plugin was skipped and the output names the reason (`--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, no `claude` or no `git` on PATH) |
+| `uninstall` | `claude plugin uninstall oo-ratchet@punt-labs --scope user` succeeded; or `claude plugin list --json` printed a JSON list with no user-scope `oo-ratchet@punt-labs` entry; or there is no `claude` on PATH. The list is not read again after the removal, and a project-scope entry is not touched |
 | `doctor` | No check reported `FAIL`. A check that reports `warn` does not change the exit code |
 
 ### Options every gate verb takes

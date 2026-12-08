@@ -8,13 +8,22 @@
   entry, and how many goal checks are met. It writes nothing; a corrupt state
   file exits 2.
 - `oo-ratchet install [--no-plugin]` registers the Claude Code plugin
-  `oo-ratchet@punt-labs`; a failed `claude` command exits 1. It is skipped
+  `oo-ratchet@punt-labs` at user scope; a failed `claude` command exits 1. It
+  reads `claude plugin list --json` and `claude plugin marketplace list
+  --json`: only the user-scope entry is the plugin, and a `punt-labs`
+  marketplace from another source exits 1 naming both sources. git never
+  prompts under it (`GIT_TERMINAL_PROMPT=0`), and the HTTPS fallback, said on
+  stderr, follows the caller's own `GIT_CONFIG_COUNT` entries. It is skipped
   under `--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, or without `claude` or
-  `git`. `oo-ratchet uninstall` removes the plugin.
+  `git`. `oo-ratchet uninstall` removes the user-scope plugin. A failure
+  under `--json` is also written to stderr.
 - `install.sh` takes `--no-plugin` (or `OO_RATCHET_NO_PLUGIN=1`) to install
-  only the CLI, `-h`, and refuses an unknown option with exit 2. Its plugin
-  step runs `oo-ratchet install`, and it no longer writes the HTTPS rewrite
-  into the global git configuration.
+  only the CLI, `-h`, and refuses an unknown option with exit 2. It skips the
+  plugin itself when `claude` or `git` is missing and then says how to add it
+  later. Its plugin step runs `oo-ratchet install`, and it no longer writes
+  the HTTPS rewrite into the global git configuration. It exits 1, naming the
+  step on its last line, when the plugin it was asked to install or `doctor`
+  fails, and never prints "is ready!" after a failure.
 - `oo-ratchet version` prints `oo-ratchet <version>`, and `oo-ratchet version
   --json` prints `{"name": "oo-ratchet", "version": "<version>"}`, as the
   Punt Labs CLI standard asks (CLI-1). `version -h` prints its usage and

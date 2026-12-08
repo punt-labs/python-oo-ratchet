@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-08
+
 ### Fixed
 
 - An audit log line whose `deltas` give a file a value that is not a list,

@@ -434,6 +434,32 @@ def test_any_wrapper_of_a_method_in_the_class_body_is_a_method() -> None:
         assert _score(source)["max_lcom"] == 0.667, wrapper
 
 
+def test_a_class_body_name_deleted_again_is_not_stored() -> None:
+    """``hook = print`` then ``del hook`` leaves ``self.hook()`` to the base."""
+    metrics = _score(
+        """
+        class Base:
+            def hook(self) -> None:
+                pass
+
+        class Child(Base):
+            a: int = 1
+            b: int = 2
+            hook = print
+            del hook
+
+            def reads_a(self) -> int:
+                self.hook()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.hook()
+                return self.b
+        """
+    )
+    assert metrics["max_lcom"] == 1.0
+
+
 def test_disjoint_methods_score_incohesive() -> None:
     """Two methods that touch no shared ``self`` attribute score LCOM 1.0."""
     metrics = _score(

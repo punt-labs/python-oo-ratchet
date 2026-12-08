@@ -152,10 +152,13 @@ def _stored_fields(
     """
     names = {name for item in defs for name in _own_stores(item)}
     methods = {item.name for item in defs}
-    for item in ast.iter_child_nodes(cls_node):
-        if not _binds_a_method(item, methods):
-            names |= _body_fields(item)
-    return names - methods
+    body: set[str] = set()
+    for item in cls_node.body:
+        if isinstance(item, ast.Delete):
+            body -= {t.id for t in item.targets if isinstance(t, ast.Name)}
+        elif not _binds_a_method(item, methods):
+            body |= _body_fields(item)
+    return (names | body) - methods
 
 
 _METHOD_WRAPPERS = frozenset(

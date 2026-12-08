@@ -11,5 +11,6 @@ okf_version: "0.2"
 - [architecture](architecture/)
 - [gates](gates/)
 - [goal](goal/)
+- [operations](operations/)
 - [plugin](plugin/)
 - [workflow](workflow/)

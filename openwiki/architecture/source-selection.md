@@ -6,10 +6,16 @@ tags: [source-selection, namespaces, containment]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T07:56:11.515Z
+    at: 2026-12-08T22:36:00.915Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
+  - id: openwiki-source-dd75b770c7ea143216b64d94
+    resource: repo://src/oo_ratchet/cli_options.py
+  - id: openwiki-source-271308f6d7956b7a14f45b3e
+    resource: repo://src/oo_ratchet/cli_run.py
+  - id: openwiki-source-fa036f0db296c978c472e073
+    resource: repo://src/oo_ratchet/cli_verbs.py
   - id: openwiki-source-013f0294eda7d79c0eec0334
     resource: repo://src/oo_ratchet/core/adapters/containment.py
   - id: openwiki-source-d38b1baae12d5afd28492e79
@@ -20,23 +26,23 @@ sources:
     resource: repo://src/oo_ratchet/source_history.py
   - id: openwiki-source-ed90944db33cd89b7d6b4681
     resource: repo://src/oo_ratchet/sources.py
-generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
+generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
 ---
 
 # Source selection and namespaces
 
 Every gate scans the same kind of input: a set of Python files. This page explains how the files are chosen, how several physical directories can be joined into one import namespace, and how the same selection is rebuilt at a base commit so a gate can compare the working tree with history.
 
-Related pages: [Architecture overview](overview.md).
+Related pages: [Architecture overview](overview.md), [The noun-verb command tree](command-tree.md).
 
 ## Two ways to name the source
 
-Every gate's command line begins with the shared arguments added in `gate_options.py`: `src` (zero or more paths) and `--namespace`. `GateOptions.namespace` hands both to `Sources.select`, which returns one of two things:
+Every verb that takes a source accepts the same operands: `SRC ...` (zero or more paths) and `--namespace NS`, declared once as `Opt.SOURCE_OPTIONS` in `cli_options.py` (see [The noun-verb command tree](command-tree.md)). When the verb runs, `Call.options` hands both to `GateOptions.select` (`gate_options.py`), which calls `Sources.select`. It returns one of two things:
 
 - **A legacy `Path`.** When exactly one root is given and `--namespace` is absent, the root is used as a plain package directory, as it always was. `SourceSelection.require_package` then requires an `__init__.py` in it and refuses a directory that is not a package, with a message telling the user to pass `src/<package>`.
 - **A `Sources` object.** When several roots are given, or a namespace is named, the roots are joined into one PEP 420 namespace. The command line wraps this in a `SourceSelection`.
 
-A parse failure (`ValueError` or `OSError`) becomes an argparse error, so a bad selection ends the command with a usage error rather than a traceback.
+A selection failure (`ValueError` or `OSError`) becomes a `typer.BadParameter`, which `Invocation` reports as an input error: one `oo-ratchet <noun> <verb>: error: ...` line on stderr (and `{"error": ...}` under `--json`) and exit 2, never a traceback.
 
 ## Configured roots and the namespace
 
@@ -53,11 +59,11 @@ With no `src`, no `--namespace` and no `roots` or `namespace` key, `Sources.sele
 
 ## Paths outside the repository
 
-A command that judges or writes refuses, with exit 2 and nothing written, a source or a named file that leads outside the repository once symbolic links are followed, and anything in a repository nested inside it. `layers` takes the repository that holds its source; the other gates take the working directory's repository, or the working directory itself when it is in none. A path the file system will not answer for stops the run as an incomplete scan.
+The verbs that judge or write (`check`, `update`, `reconcile`, `rebaseline` with or without `--file`, `relax`, and `oo audit`) refuse, with exit 2 and nothing written, a source or a `--file` that leads outside the repository once symbolic links are followed, and anything in a repository nested inside it (another repository, a submodule, a linked worktree). `layers` takes the repository that holds its source; the other gates take the working directory's repository, or the working directory itself when it is in none. A path the file system will not answer for stops the run as an incomplete scan. The views (`show`, `log`, `layers suggest`) write nothing and accept any path.
 
 A source inside the repository must also be spelled as it is on disk. A file system that ignores letter case opens `src/PKG` for `src/pkg`, but the baseline keys it would produce match nothing git reports, so the same actions refuse it with exit 2; when the repository directory itself is respelled, the refusal says so.
 
-A baseline row keyed outside the repository (an absolute or `../` key written by an earlier version) fails `oo --check` and `coupling --check` with exit 1, naming the rows. `--update --base-ref REF` or `--rebaseline --reason TEXT` on a source inside the repository drops such rows.
+A baseline row keyed outside the repository (an absolute or `../` key written by an earlier version) fails `oo check` and `coupling check` with exit 1, naming the rows. `update --base-ref REF` or `rebaseline --reason TEXT` on a source inside the repository drops such rows.
 
 The rules are in `docs/REFERENCE.md`, "Paths Outside the Repository"; the code is `core/adapters/containment.py`.
 

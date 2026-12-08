@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6cbc144645affb5708ace86dd70f5d25c2fb67ba99c659e0ba9a9a9982ad5472",
+  "pageVersion": "sha256:a7339c281d26dbfe5ebcd0d2c2b0b4e41a36c575809a99f9772c679239aafb9e",
   "claims": [
     {
       "id": "claim_e7b8475138ea4e678adea3d04006f5ec",
@@ -38,11 +38,15 @@
     },
     {
       "id": "claim_edf391dba7b941d9a19052d061641a3d",
-      "statement": "The oo command accepts exactly one of --check, --update, --reconcile, --rebaseline, --threshold, --audit-completeness, --relax, --rebaseline-files, --log or --json, and --allow-no-improvement waives only the must-improve requirement.",
+      "statement": "The oo noun has the verbs show, check, update, reconcile, audit, rebaseline, relax and log, and check's --allow-no-improvement waives only the must-improve requirement.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/oo/cli.py#L20-L71",
-          "version": "repo-lines-v1:sha256:9164a9ea4ef8dbfccbf0ff210c119863e04dbf8d31a67e4c467497e505402ac8:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZTg0ODZiOGExNjhlYWU5OTIxMjRkYjk3OWVkYzg5ODNhMDQ2MTc1ZGMwMmU1NGYxZmRjZWM2NjIwYzI0NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxYmMxZjVjM2U5NDMxZTc5MGUzNDI2NGI2MGEyMTVmMzU1OTljODQ0ZGQzYWZmMDQzMDgyNWFiZjVlOTQzZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmMWY2ZjlhZmFhMjcxOGFhMjBjYWZjNWY1YTNmMjU5NzE1MmYwMmQ1M2M4NGYzY2FmODRlZjA2YjdhOTJmOWQifQ"
+          "resource": "repo://src/oo_ratchet/cli_options.py#L135-L139",
+          "version": "repo-lines-v1:sha256:14856f356738be66e35c6766a8c048018e6331c5d6d4b22ee97b9907df95d378:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODUyOGUzYzRjY2ViYzY3NGQ1ZDYyZjYzODE3M2FmMDA5ZDYzMTk5MzkwNWViNWZlODZhNzA1YjllOTlkODVjOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWFlNGM4Y2I1MWMwMDA4ZjdlYjZmYjU0ODI5Yzg1YzMyMWYyODUxYjI5MjQwNGRhMTNlZmI4NGRmZmM4NjJkZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWYzMmRiMjgwNjA2YjRmMzY5MmE3ODU5NGYwNTA1YzEzNjdlZTEyOGQwMjY3ZTJiYTVhODA3YzZlOTBmNTE3NSJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/oo/cli.py#L25-L71",
+          "version": "repo-lines-v1:sha256:7075c084240c65cc957072f9121138c2509092f1a726d006a882fd13a6bdaa42:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMjY1MjM5NTEzOTk0YjJiYmIwNjZmNjhhNjI0ODk1ZTZhNzIzODBlMzZkM2M0NDZiMjA5OTRlYTgyNmY1ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0YTRhOTAwZmQ3OWY1MTdiMWJiMjg5MTk4NTIyODRiMGZiZjcwNGFmMzY5MTg3Y2FkMzMxNzdjYjg0YTM1NjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4MTRkNmMxMGVhYTQwOTViZGQ5YjllNGM2MzQwYjY2ODczYTMwZjY0NmExMzlmYzAwYTAwOTMyNDE3ZmM1NmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -58,11 +62,11 @@
     },
     {
       "id": "claim_2345856d276440199f012a07c6744ebb",
-      "statement": "OO --check compares touched files with the merge-base baseline, passes when every touched file already meets all targets with no regression, and --update, --relax, --rebaseline-files and --rebaseline have distinct write contracts, all refusing under GITHUB_ACTIONS without --allow-ci-write.",
+      "statement": "update, reconcile, relax, rebaseline --file and rebaseline have distinct write contracts (scoped non-regressing update, never-loosening sweep, justified waiver, bounded bless, audited reset), and all refuse under GITHUB_ACTIONS without --allow-ci-write.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L175-L232",
-          "version": "repo-lines-v1:sha256:c188a41e2cf1150f06ee8e70f7e8f83c5032d30155f4204f117b4409d01558c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MDYwYzA2ZWQ5YWY0ZWU2MTkwZTBhZmMyZWUwMGMxZTBlODlhYzZhZmNjMDk0MGRhMzQ1MjNjMTg5YTU1NTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3NTg0ZWVlYzc0YzM3MWM1ZjQ2YjI5MTQ2MjlhMTNhMGJmZGRkNGY2NjNhYWE5ZmE4NGNhMGMxNzRhYTZjYTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1M2FhMzNiZTJjNzMwYTRiN2E4ODUyMDY4OTdkMmFlMmZiYjMyMzM0ZTE3NzkxNjQ3M2FiMjJjMDJhNmJkYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmZWRlYzNmZGFjNGNjMDQ2NzIwZjc2OGE4YjFiYTA3ZjYyYTE1ZTk1OTdlODczNzNiZjg4ZjBjZGExYThjNjUifQ"
+          "resource": "repo://docs/REFERENCE.md#L508-L560",
+          "version": "repo-lines-v1:sha256:ce4c01d8450f5df319ef98a3e2137aecc1b265728f87148828ab5899382090c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjMDYyYjgxMTJiODNmMGY2ZWVmMjM1MzY4OGYzMTc1YmViNzQzYzA2NDRkMjlkNTQ0OWEzZmFiMjM0NDM4ZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkNjUyNzdhZmYzMmFkZGIyMDcxMTdkZmZjYTMzYTdlOWQ2NjBmY2I2ZDljMzY5OGE0YzVjMzZhMTBiNjJkODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiNTgzYTJjZmNiOGQ3MDExODZiOWRlOWU5NTc1MmJiMjE0MmMxYTI3MzBhZDY5ZWI4ZjUwOTAyN2VjYjJkZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZjljZDk1YzliNGI1NGZhOTRhYTNiOTg1ZDhiZjMxNmMyYmZhNDUxYTRjZmMxZTg3ZDMxYjI5NDU3ZGU3YmQifQ"
         }
       ]
     },
@@ -75,24 +79,42 @@
           "version": "repo-lines-v1:sha256:d1d20890b04fb05fc0cba58af1e58b8aff484483eabac95ebe27a5ed1a7c5f0c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3OGNiODllYjk2MDA2Y2I4NDZjOWNjMjA2MTgxMjlmM2JmNGFmZjI0NTcxNTQyNmNmMjFjNDZhNDM5NjU0YjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZTJiYTRjMDNmZDI3NzkyYjkyMjhmMTY0NzU0YzZjZDAyYTg0NjQ0NjM3MzgxYjJkMDkxOWEwYTVhNGE3NDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyY2EwNDg3NzA2NjQyYjBjOWM2NDRkMjkxZDc1YzdiNDU5NmIwNzEwZDJiNGNhMTI1ZjNmYjVlZGMzMmM2ZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L71-L155",
-          "version": "repo-lines-v1:sha256:24b01c2ce0a347c5b025fe45817c9b474cce44bb7a3478f4893f0211e3489fe0:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2M2RmNGY5Yzg4ODgzYjQ2MmMxNTcwNzVmNGEyMDhlMGU0OGU3NDZjNGEyMDEwZTdiOWFiNTcwMDMyNDJjNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0NTY3ZWNiYTdjODUzMTFmMDIwNmRhMTlmOGMyNjUxZTFjYjY3OTg2NDEyYjhlOWQ2ODhmYzY0ZmVkM2RlM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L36-L160",
+          "version": "repo-lines-v1:sha256:584f5ed43fe61242af30c8df92f8bf1da00bec46b47987029edd92b86c2f7326:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxMTk5NmZmZDI0YjI1NjIzMjc2ZDQ2MGM4MmZhNGQ0MTIzZjhjMDhkYTdhNzUyY2RhMGM1MzhiZTM0Y2Y2YTk2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzODE4Yjc4MDAzOWMyOWExNmYwYTFiZjQwNGE3ZWRmYmI3YThlNmQwNzc0MmQ5NWYxMDc2OTZkODgyNmI3NTBhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5YThiOWNjMGZiZmRlNmNmZTBkYjYxZTEwYzhhZmE5Mzc4ODQ5MWU2OWVlYmRkYTIyZDVmYzllMzg5MTgzZTM2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MiwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkNWE4ZjFlMjRmNTAzZmVmNWFhN2E3NWU4OWU2Y2JiZDEwMTcxYmQwZWYzN2M0NWJmNDVjNWQ5ODAzYTI2YjQ0In0"
         }
       ]
     },
     {
       "id": "claim_f670d45258e24b03a140ccff7d691244",
-      "statement": "oo --check fails on a baseline row keyed outside the repository, naming it, and --update --base-ref or --rebaseline drops such rows.",
+      "statement": "oo check fails on a baseline row keyed outside the repository, naming it, and update --base-ref REF or rebaseline --reason TEXT drops such rows.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L469-L475",
-          "version": "repo-lines-v1:sha256:3f4695e472da5e79d3088d66c1b74fdd17d5746879bd230d898df33cb0c738d2:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNjNjdjMGFhMTc2MmI0NTc1ZTQzY2M4MTZhNDRjOWQ0Zjc4MjA2NTM2MjdmODRkM2VlMzMyNmI3OTlhOWRhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmM4ZTMxYzlmOWQ0ZDBkNGE4YTJmNDJkMTcxNWVjYTZhZmMyYzM2YmRmYTdmM2Q5MDhkMDU2MmIyYzM2N2JlYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VlNDYxYjM3ZGMzZmUxMWFlZjMwNDQ0YzkzYWRjZjZkMDg2MTlmNmRiODA1M2U1MTg1YTRjMjA4NjI0Mzc4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2YxOTU4NWQ1Y2UzYWFmYjMwMTRkMTBmZTg1NWRhYjFhODk4ZTEzOTc3MWQ2MDBkMzk2ZjNjNGZlMjBiZWM0ZiJ9"
+          "resource": "repo://docs/REFERENCE.md#L824-L830",
+          "version": "repo-lines-v1:sha256:035199926107a5f827d7183f67b4141ca182b5539c3a818978e6144e9350d887:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDcyZTMzMDZmNDZiMzA0ZTA5ODU2ZTFhZmFkYjVlNTFhZDUyZjlkNmVjZmMxMDJmODIwNjcxN2I0ZWM3YjYzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWZiMjExNGYwOTY2OWU1ZTI4YzdmYjc3NzFkY2ZkMGQ0NGRmZTY1YTNkNGI3OGY5ZDhjYjliNjdhMzcwMjAxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTJmZWU3ODI5MzUxMTE4OWIxN2JhNzBhZjBjMzdmMmQ4ZThkMWQzNTZmNzA4NTZjZDJhNjgxNzQyMjk5NDNkMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3071fb87241c4f9b9e02fbfc65af5c86",
+      "statement": "When a base does not resolve, check and update fail closed naming what was passed: 'cannot resolve --base-ref REF with an in-tree baseline present', 'cannot resolve --base-ref REF and --require-base is set', or '--base-ref REF needs a git repository; PATH is not inside one'; Bases.shown quotes a blank ref and escapes non-printable characters.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/gatecli.py#L21-L35",
+          "version": "repo-lines-v1:sha256:7dc5c704d7f0722b1db7bc3b0effe3e0e1795fda1b1a1cc8b9f0fb59871abd19:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3YzJkNDRiZDI3MGJkYjdhYTQ1MjRkZDE5ZTc2NzFjMzllYWQ4M2Q5ZDc0NWFkNzVhMjg3YjNkNzYzOGNhNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyMjVjMDEyM2ZmNmNhOTgwYTQyYzViODdlMWM2MjQ0MjM2OGRlNGJhMmNkOTAxMzExZWU2NWMwODE3NmI2ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0YzQzM2UwM2QxNTkyNDhhZmZhYWNjZjMxNDAwMzE3OTc3MzFjZTMxZTc3YTM1YTBmNzk1M2UzMmY3N2MzYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjM2I3OGI0NTdhNmYyZGI4MzVmM2VkMDVjZWMxZWU1ZDVlNmJiYjQyNjgwMGVhZGJhOTk1MDhkNzEzMTFlNDQifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/gitrepo.py#L122-L130",
+          "version": "repo-lines-v1:sha256:13033bc8867653af04261e0943ab163d9479ce82afef0f6512b4fd56e05d8534:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFhYmNkMGNjNjkxM2Q0ZjUxZWIyMWU0ZjVhZmMyZTkwZjg2ZDM2YTQ1MGJiNDJjYjA1YzZmM2UwZDcwNmY4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJlZGUyOWNkMjFkZDg4MmZlODMyYThhM2ZiYWI1OTM2YzY5YjUzMTBmMDFlZTk3ZmEyYmM4NGM3MjBlZmVkNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODkzMmQ1YjczODQ5MmUxNTQ1YjhlMDZjYmVjMTcxZDMyN2JjNjdhZDk1NGIwZDVjNTMwOWYzYjNiMDAwZWJiNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjA5YzgwZDNmZWExZDdhNDI4ZGUyNzBiOTZiZWFkMTZlNWZjOGE2NDk1ODkzYzM5MzhmY2RhNWQ2ZmYwZjljYiJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/core/application/bases.py#L44-L73",
+          "version": "repo-lines-v1:sha256:f881b911465f3b26819ac8158d6680f14ddee33a5fbc156f83289b6f1c837c14:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMGI0NTNmNWUwYzkyZDVmNmMyNTFhNWVhMTk2MGQ3MmYzYmQwNzk1NmFlODU3ZGEyMGUzMWE4OGM1NTk2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhZTgxYjEzOThjZjljZWUyNzllMjhhMzA2MGRlMTI2MDFjZDNkOTdhYWQwZWRiYzAxNzZjZjc2Y2Y3MWRkYzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNGZlMTgzYmQxYjFhZWJiMWIwZjUyYjZmMTBhNDk3ZTU5MWE2OWI3YmQ3OGI4N2MzNmJkZjFkMjIwYzZmOTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzNTIwYWM2Nzc4OWNjZmU2YjA1ZDQyZmFkMTU0NGIzZmZjMzNiYTMxYTJhOTY5MDg1Y2E4ZDM2NTZiZDhiY2YifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T07:56:11.515Z"
+    "at": "2026-12-08T22:36:00.915Z"
   }
 }

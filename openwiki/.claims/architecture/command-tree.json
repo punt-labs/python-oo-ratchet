@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:988310161c712af575121b6e2ab7f3bfb8a8cd054775243e9bfaa8827de274a0",
+  "claims": [
+    {
+      "id": "claim_bb9668f639b24ab6b2439ac4c9b7c2f9",
+      "statement": "The command tree registers the six gate nouns (oo, coupling, suppressions, layers, design, goal) as Typer groups and status, install, uninstall, doctor and version as single commands; a bare `oo-ratchet` prints help and exits 0.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/__main__.py#L59-L104",
+          "version": "repo-lines-v1:sha256:cc50a05acacba41245214d05ff3ff33c2ede5616848c3db680728488b7eb563a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NWI1YzI0MWFmYWEzNWFlZTdmNzFmYjc3MmZiMWM2NGYyNGM4MTcxMmMxMDM0OTNkZmM0M2Y3NjEzOGY4ZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhYTY0MDdhMmU5OTcxMjI2NzEyMzZlMTdlM2ExZTc1YTE1NTExZGYwM2VhZjY5YjU1MzU2OTdhZTQ0ZDhmNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiYzJlNWNkZmYyYTBkZmY1MWZkNzIxOGQ3NTU3YTg4NDE1ODYzMjNhYTJkNWUzM2U3ZDExMmFlMDRjYTg2NDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1d34673dcc53496982efe6f485eeb19c",
+      "statement": "A noun given without a verb is a usage error (exit 2) naming the noun's verbs, so a gate whose verb is missing never runs and never passes.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/cli_verbs.py#L219-L227",
+          "version": "repo-lines-v1:sha256:5974f6db2927f8eeadaba7c72bc46f64a748579d364b98c3c0710ff1760f7b19:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWE5NDQ4NGZlNmRiYjkyY2ZjNzg5ZjM1MzUwNzc4NGI4MDlkMzJjOTQwOTE0YTMyOGFkM2ZiZWYxZWE1NmJiZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTQ0NDFhYjU2ZDMwYTdjNzQ3MDM1NGEzNWFkN2VlMmQyNGM5YWNkZmMwZjE0NDgyNzBlNzJjNmZiNGYwOWU3NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTU2NGEzZmE1NmY5Y2I5MjM3ZTBhN2M3Y2ZmMWRhZTljMzA1YzhiZGMxNTk2YWFhYzc4YmY3YTg3MDVjMjg4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWExMTc2MmJlOTcwMzk4MmZmZTAxYTU2MTE5MGM5YmRhNjM2ODk1YWMxODE2NTljNDExOTM5OGY4N2VlYjkxOCJ9"
+        },
+        {
+          "resource": "repo://tests/test_cli_contract.py#L61-L95",
+          "version": "repo-lines-v1:sha256:94a7e68ac4a6ecb3485414aa7a05adc72c2bb59b5c3547b1f5e5d35f7b67f312:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4ZjU1MWVhYjFmZjBmZWRmYWVlZWRhMTM2YjRiNjI5MDJmZmUyZjJkNjcwYjE3YzNiZGE5NDE0ZjFiNzdhYTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxZDk2M2VlMGQ1NzMwMDYyMGRkY2RiYjM0NmM0MzYwNjdhYzE1NDc5MDBkZjU2Y2I5OTFhOTA0Y2M0Y2E2MjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0OTk4YWVmYzZlOTlmYTAzMjM0ZmJjMmZkM2RhOWZkOTZiNWI1ODRiOTA1YmI4NDNkZWZhYjQ3NDgwYTg4MzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_585cb3f590364837ac6bea30063d6b33",
+      "statement": "A gate verb's name selects the GateOptions field it sets; show and relax set none, audit sets audit_completeness, an action naming no GateOptions field is refused when the verb is built, and only show prints the gate's own JSON view under --json.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/cli_verbs.py#L97-L179",
+          "version": "repo-lines-v1:sha256:3c64f3b247500823610e4817a124c6a4d06cc6c1e748e44e697129693f450a80:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZjM4YzRkMDQzMzdhNGEyNmIwNTkzMmM0MWZkOTM4YjU2YTUwYTE1NTgzNTlkZDE4NjU1MTY3Njk0NjY5NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2ZDE2NzdhZGU4ZjNlMzU4OWQ1YWQyNDNkOTk2Mzc3ZDc5ZjI2ZTMwMDc5YjQwMjE1ZmZmZTc5OTQ5MTYzNzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwNTA1ZThmNmVlMjI4MmRmNTFjMjQ5NTg5ZmIzNTRlNTFmMjQ2OTAyNTI2N2Y3MzUyNjRhYjljOWJjZWU0NWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhMGZjMjJjZjg3NjAxOTgxOWI4OTQ2MzE4MDlmMGZlZjYwZjcxNTc3OTNmMTAxNWJlNTUxYTU2MjNjNjAyZGEifQ"
+        },
+        {
+          "resource": "repo://tests/test_cli_verbs.py#L23-L33",
+          "version": "repo-lines-v1:sha256:452235dbe143a8506c4d2368757f341f8b20a73fe18e48f3e3df32f7e4b52215:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzMWVjZTU5OGYzNTZiNDllOWZjOWE3MmNiMWI3ZDE5YTNmZTZiNjkyNDg3NzlhODhlYzdhYTcyYTQ2NzMzODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhZGM2NmRhMjU3NjZkZmVhZWNmYTBhNWU0YzYyZGJkODBiMmM4NTBiOTlmMjE1OWMxYzRiNjcyMGRjMjRiZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4MTRkNmMxMGVhYTQwOTViZGQ5YjllNGM2MzQwYjY2ODczYTMwZjY0NmExMzlmYzAwYTAwOTMyNDE3ZmM1NmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1073b5e4e4894617b28aab502adf06f2",
+      "statement": "rebaseline with --file resets only the named files and without --file resets the whole tree; either form refuses a blank --reason as an input error.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/cli_verbs.py#L129-L150",
+          "version": "repo-lines-v1:sha256:6aa4030b2c2e988f5dc6a70c73d1f1ffdf2248ac5c8b1f845d881d8214d8a9e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxYWJjZDBjYzY5MTNkNGY1MWViMjFlNGY1YWZjMmU5MGY4NmQzNmE0NTBiYjQyY2IwNWM2ZjNlMGQ3MDZmOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MDdlZTcyZjQyZDc4ZDgwYWM5NjUxMzk0ODQ1NTFlZTgzZjQ2MzZiNzkzYTZmMTNmM2FkNTA1MTg0YzVhMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxZmQyNTFmNWUxODI1OGYxYjYyMzYzYjUwYjhiODlhZWI5MjdlNTMyZTM4YzRmMDk5NjM4ZWZlN2NlNjA5MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxOTk5YzQwZWFkOTA5NDNkNWJlYzNjYzUyY2ZhMDc0NmU4MzdkOWYzZGFiYjNlYTUwY2Y1NDlmOWJiNGI1NTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b3d2ff3e59084a9aa3ed43653f076b42",
+      "statement": "The text of --reason, --justify and --source is refused when it spells an option (starts with -- or is short flags such as -v), so an unquoted empty variable cannot swallow the next flag into the audit entry.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/cli_options.py#L30-L79",
+          "version": "repo-lines-v1:sha256:4077a543d5101018e2bbc139f974b438b6ab6ed8e97191323de3de999fc05042:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjYTA2M2NkYzg3OTAyYjU4NWI2NWM1OTA0YjI2YzQ3MTM2NTdjNTA1MDAzNzJlN2U1YjU4MmVjMTViYTVkY2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3YTIzYmM1YTUxOGUxZDBmNWFlOWY2NzQzMDU4NjYxZTMxZDFlZWUyNWEwZjlkMTM4MThiMDY4Mzc4Mzg1MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwZTkwYTEwYWZiMzVhZDI3ZDhkM2Y0OThlYjFjODIzN2U2ZmRiZWJlMzEyYzJhM2YxY2E3MjMzOWUxZjA3YTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4db0c4ee631d40a1a73f5c097719d2bb",
+      "statement": "The global flags --json, -v and -q are accepted before the noun or after the verb and merged by Settings.merged; -v and -q together are a usage error.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/__main__.py#L59-L71",
+          "version": "repo-lines-v1:sha256:cf57817e094da31d9390741e79f6d279ef11ecb2a6a09968e294e9b8eeb18ce2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NWI1YzI0MWFmYWEzNWFlZTdmNzFmYjc3MmZiMWM2NGYyNGM4MTcxMmMxMDM0OTNkZmM0M2Y3NjEzOGY4ZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3NzJjMDJkOTgyNzUzNTBiNDZlYjlmZWQ3OGNkYjYzYjQ5MDM5MjMzY2Y0YmQxMDk4YTExMmY4YmUyZTNiNGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjYmU0NDg4NmU0N2NkMjU1YjAyNGI5OWVkZTFiYmNmMmMyOTRiZGYxMGEwNWEzYzk2ODFmMjFlOTMzYzQ3NjcifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/cli_run.py#L30-L65",
+          "version": "repo-lines-v1:sha256:58e8819fd094d1ac4844cc9e2d8c83301f73f3ada02e5eaee0d7bc60d7b61958:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlM2ZiMWU1OGZiYzkwNDc5NGQ1MDczMTRmYTkxYzlmMmYxOThjODhkM2ZmMzk1ZTAwODI4OTAxYzM3ZGM5MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyZWY1ZWM2NmRjYTlhZmZmMjkzMzlkNDhhOGZmYWQzNDhlMjFmZDMzMDgzOWYxMmU0YTVlMzIzYTBkNDMxMjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyMDA5N2U0YWE1MDA2OGJhMTU3ZjlhMjczOWZhZDg2OTk1ZTFlMGNkY2NkYWRjNTg5N2MyMDM0Yzc0ZDNlZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlODFkZjMyOGI5NGYyNjQ0MWE5MGUzNjhlMDgwZmVlZTI0MjY1YjZmZjU3MWY4YWMxMGJlOTBkMWQ1ZTk3ODkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c6e9c12b27454646a729e78a0e1ffd2b",
+      "statement": "Under --json stdout holds exactly one JSON value: a native view as its own document, otherwise {command, exit, report}, and {\"error\": ...} for a run with no verdict, refused input or a usage error.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/__main__.py#L120-L128",
+          "version": "repo-lines-v1:sha256:86d37267b6dc2280cab2c6dbe60e21d1184d3543052ba1118076f305bc2ab7bc:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTJmYTFkZWZjMTZiYTVlODkzZWQzOGMwNjFkYzExODQwZjFhYmQ0MWFjMGY2YzFkNGJjMmU3MDFhN2ZjOTkxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY0YzA3MzliZGUwZDIzODFiM2IwNGI0YTZlYmQwZjMxMzY5MWRhMmM3MjM1NDVlM2IzMjk0ODBlYTQwYzEzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmIzYTRlODA5YjBhNDMwMDMyMjMwNTdkN2IyZGMzNTEyMDc0MDIwYjRiNGUwODk0ZmQ0MWY0MzY2MTk0ZDNjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNlOTVlNDg5YWM0MjNkYjU5YjUxOTQ2MmIwN2RiNDc4M2U0ZDk5Yjg4ZmI0YTExZmI4OGRiNDA3YWIxMzRkMiJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/cli_run.py#L68-L124",
+          "version": "repo-lines-v1:sha256:edf032f1290183b3878817dded6c0275fc8bf1460bc51cc4d2be286ed35b2551:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjZDdmMmU2MmM0ODhiYzVjZDU0YzM4ZWMwNjVmMDgwMDdkZmNhMWZkMjljZjE0MzgwMTIyMDliOGRjNTJjMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlYzhmYjUzN2RkYjJmOGQxNzQyYWQ2ZTZiMjQ3ODgyYjA0MTNiNDBjNGEyZTgxM2E1ZmNjYTExYjgwYzA1OWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3ODgwYjFkMmM3OTgxNjJjMWZmNThmMTE1ZTkyNjYwZWJhZDRjNmMwNjdiOGYzMTZiZDA4YjAxMDFmZTg1ZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhNTY5NDMwZjk1NDQ4YjE4NDFkZTg3ZmUzMTI5ODBkMjVlNDU2MTlhZDQ3NzMyZmM5YWI4NjcxZWNiYjM3Y2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc8cd2abb0324341a96569b778b8186e",
+      "statement": "An unexpected exception inside a verb or an incomplete scan exits 2 with one stderr error line and the traceback only in the log file; Ctrl-C exits 130.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/cli_run.py#L182-L212",
+          "version": "repo-lines-v1:sha256:0877fb490ee8dd05e8111b5779da19eda464249afe867210726710ad2d4645e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3NzQxNWQ4N2IwMzI2ZTY5OTgwMTdlNTMwNmQ3MTUzNWRlNTE5YjM3MDY1MTlkOTVkYmYyMTU5NDNkYjYyZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MzhhMTA0Y2FiYWM0NjZiNDcxZTk3MzgyOWNjODU2MTI2NjgzNDRlMDk5YjE2YWM3NWMxOGIzMjkxNjI2NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhMGE5NGNmMzJiNDNhYjgxMTQ2NDNhNWZiNDQ2NWU2MDEyZDg1YTBiYjZlNjM4MTcyNzFmMTRiMzM5ZDNlNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://tests/test_cli_contract.py#L470-L515",
+          "version": "repo-lines-v1:sha256:7fe4f65dad45c5174bdb6b4ca6806913ffb6e8fedb48d8aeae2b67a9f198d9a2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlNDA1N2RiZDU1ODYzMDBkZTQyYjdiYTllY2ZkMjJkN2Q4NGZiM2MzYjIxZWZmNWE5MmRmYWJmNmYzODY4YzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZjljYmJiYWVhOTlkM2FjNDY2M2U0NThlMDM2YThjMDc5NjY4NjM5NGNlOGM1ZTA1OWVhNjM2YzBiNTRkZDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlZjRhYzRiYjJiZTliOGFiZjM5MDEyM2NjMzYzOTE5ZDI1NjY4ODJiZDQ1ZTk1N2RkMTE0MDY1M2VjYmNhNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cedaecd32f834a6fb2b04b1f3475cc5f",
+      "statement": "Every command in COMMANDS records one oo-ratchet.cli.<noun> usage event carrying only an outcome mapped from the exit code (0 pass, 1 fail, 2 invalid, else error) and a duration; help and usage errors record the event of the command their first non-flag word names.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/cli_run.py#L148-L162",
+          "version": "repo-lines-v1:sha256:6a783302b4fff75eebd301977e5b6862065b93736cfeb329cf469db54c7364ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMGI0NTNmNWUwYzkyZDVmNmMyNTFhNWVhMTk2MGQ3MmYzYmQwNzk1NmFlODU3ZGEyMGUzMWE4OGM1NTk2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0Njg4YmRjNjJlY2RjNTQyMzQ1NmI3NWU4YmNhNWM5ZmQyMGZkYzBkOTQ0ZDViOTIyMWRmMGE1ZGFiZTQ2ZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmMDFhN2EyMjc4NzQxOWJhOWMyYTI5YTU3ZDg1YzkwMDJjNDg5ZjFlM2JkMzVlZTUzYmFjMzZjNjkwNGI4ZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlYjlmNzUzYWU3Njk4MjMyMTZiMzVhNjk4ZGU3ZDhkNGVhYzM3YzNkOTYzYWUyNzEyNjhiYjAyZThiODIwYzUifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/commands.py",
+          "version": "repo-file-v1:sha256:06edd698f45019afb21b94992ea3a4b8f592d5d83c542a050b97f22c84ae892f"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/usage.py#L40-L60",
+          "version": "repo-lines-v1:sha256:3ee703a3302ae2baccf2ce4529dae29e37739d64c2c8707acb56c5a5e618190f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxMjc5MzU0OWY0MDZmMGE0Nzc0OWM3MmI4Njc2MzQwY2U5OTcxZTIwZjJhMmYyMzExZWEyMTBlYWVkYWVmMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4OTNkMjk4YzZlODFkMDUyYjcxN2E3ZWI5MDJkNmJmODNiZTljZDExNjJhNzM0MWQ0MDE0YmI0ZjA1OGQ3ZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjNjk2MTM0MmVmZGQ0NWYxYTQ2NDUwMGQ2ODI3M2RhZjc3ZjY1NDdkZTdhZmE4OGQ0MDg3ZDVkYjQxZGM5MDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdjY2M0ZjU4ODI2ZmRlNDcwMWZiMjA3MmQ2YzYwY2RiYTFiMjQzNjIzY2Y1NTYzYjBmNTU1MDAzZmU5NWVhZDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_15cf1e54a0dd49b8bf97335043392af2",
+      "statement": "`oo-ratchet version` prints `oo-ratchet <version>`, and with --json prints {\"name\": \"oo-ratchet\", \"version\": ...}.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/__main__.py#L88-L104",
+          "version": "repo-lines-v1:sha256:0badd91a2e1cbcaf4bef70f9b9986facf59a48dd4e999d60a0814cc1f662a9f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4OTgzZDgxMzc1M2RhOWIxOWVlNmRhN2QxMTNiMThkZTJlZTQzMWNkZjY1ZTcyZjFjY2UwMGM5MjE4NjZkYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhYTY0MDdhMmU5OTcxMjI2NzEyMzZlMTdlM2ExZTc1YTE1NTExZGYwM2VhZjY5YjU1MzU2OTdhZTQ0ZDhmNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiYzJlNWNkZmYyYTBkZmY1MWZkNzIxOGQ3NTU3YTg4NDE1ODYzMjNhYTJkNWUzM2U3ZDExMmFlMDRjYTg2NDIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-08T22:36:00.915Z"
+  }
+}

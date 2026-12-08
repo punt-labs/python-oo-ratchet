@@ -6,7 +6,7 @@ tags: [design, advisory, evals]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T07:56:11.515Z
+    at: 2026-12-08T22:36:00.915Z
 sources:
   - id: openwiki-source-f07520170d3d4915ae762528
     resource: repo://docs/DESIGN.md
@@ -22,26 +22,34 @@ sources:
     resource: repo://src/oo_ratchet/design/shadow_keys.py
   - id: openwiki-source-d8752e1f21447caba2d81bd1
     resource: repo://tests/design/test_design_evals.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
 ---
 
 # The design check
 
-`oo-ratchet design <src>` is the advisory scanner. It reports object-oriented design smells that the metric gates cannot see, and with `--base-ref` it reports only what a change adds or removes. It has no baseline file.
+`oo-ratchet design <verb> [SRC ...]` is the advisory scanner. It reports object-oriented design smells that the metric gates cannot see, and against a base it reports only what a change adds or removes. It has no baseline file.
 
-Related pages: [The layers gate](layers.md), [Goal mode](../goal/goal-mode.md). The full rule reference is `docs/DESIGN.md` in the repository.
+Related pages: [The layers gate](layers.md), [Goal mode](../goal/goal-mode.md), [The noun-verb command tree](../architecture/command-tree.md). The full rule reference is `docs/DESIGN.md` in the repository.
+
+## Verbs
+
+`design/cli.py` declares the `design` noun. Its three verbs share `DesignVerb`, which hands the source, `--layers` and `--base-ref` to `DesignOutput`; unlike the other gates, design does not run through `GateCommand`.
+
+| Verb | Does | Options |
+| --- | --- | --- |
+| `list` | Prints every finding; exit 0. | `--layers FILE` |
+| `diff` | Prints the findings the change adds and removes since the merge base of `REF` and `HEAD`, and the per-file metric deltas; exit 0. | `--base-ref REF` (required), `--layers FILE` |
+| `check` | As `diff`, but exits 1 when the change adds a finding of a gate-capable rule. | `--base-ref REF` (required), `--layers FILE` |
+
+`--layers FILE` is a TOML layer table used instead of the one found in `pyproject.toml`. `--json` prints the report's JSON document.
 
 ## Exit codes
 
-- Findings exit 0.
-- Invalid paths, refs or layer configuration, and unreadable Python, exit 2, so an incomplete scan is never presented as an improvement. With `--base-ref`, a parse error also exits 2; without it, a module that does not parse is listed under `skipped (unparseable)` and the run exits 0.
-- With `--base-ref REF --enforce`, an added finding of a gate-capable rule exits 1 after the report is printed. `--enforce` without `--base-ref` exits 2.
+- `list` and `diff` exit 0 on findings.
+- Invalid paths, refs or layer configuration, and unreadable Python, exit 2, so an incomplete scan is never presented as an improvement. With a base, a parse error also exits 2; `list` lists a module that does not parse under `skipped (unparseable)` and exits 0.
+- `check` exits 1 when the change adds a finding of a gate-capable rule, after the report is printed, and names the blocking keys on stderr: `oo-ratchet design check: N added gate-capable finding(s): (rule, module, symbol), ...`.
 
-## Command line
-
-`DesignCli` (`design/cli.py`) defines the options: the shared `src` and `--namespace` arguments, `--json`, `--layers FILE` (a TOML layer configuration override), `--base-ref REF` and `--enforce`. Unlike the other gates it does not use `GateCommand`; it parses its own arguments and hands them to `DesignOutput`.
-
-`DesignRun` (`design/enforcement/output.py`) scans once, renders the text and JSON report, and, when enforcing, reads the added keys from the `tier0` and `tier1` lists of the JSON report and keeps those whose rule is in `Rules.GATE_CAPABLE`. If any remain it writes them to standard error and returns 1.
+`DesignRun` (`design/enforcement/output.py`) scans once and renders the text and JSON report. For `check` it reads the added keys from the `tier0` and `tier1` lists of the JSON report and keeps those whose rule is in `Rules.GATE_CAPABLE`; any that remain make the run return 1. Asked to enforce without a ref, it raises `design check needs --base-ref`.
 
 ## The rules
 
@@ -53,9 +61,9 @@ Layer rules need a `[tool.oo-ratchet.layers]` table, read from the nearest `pypr
 
 ## Gate-capable rules
 
-Only five rules can block under `--enforce`: `layer-import`, `unlayered-module`, `thick-entry`, `size-cap` and `stateless-single-method`. They are the rules measured right at least 90% of the time on four adopter repositories, per `docs/architecture/b4-design-precision.md`. Every other rule is advisory and cannot fail a build.
+Only five rules can make `design check` fail: `layer-import`, `unlayered-module`, `thick-entry`, `size-cap` and `stateless-single-method`. They are the rules measured right at least 90% of the time on four adopter repositories, per `docs/architecture/b4-design-precision.md`. Every other rule is advisory and cannot fail a build.
 
-## `--base-ref`: comparing with the merge base
+## `diff` and `check`: comparing with the merge base
 
 `--base-ref REF` scans the source at the git merge base of `REF` and `HEAD` in an isolated, detached temporary worktree that is removed afterwards, then scans the working tree, including uncommitted Python files. Without `--layers`, each tree discovers its own layer configuration; an explicit override applies to both scans. No baseline file or waiver is read.
 

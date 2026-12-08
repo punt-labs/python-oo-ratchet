@@ -1,32 +1,32 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cc5bb1c1dc49a560f40816eb9199dc6ba94c8003e922ae8e500fa19c4613ec4f",
+  "pageVersion": "sha256:5f49774f9e68a7268bafa64a3ec21883c736763711da640b9fabcf81de0be977",
   "claims": [
     {
       "id": "claim_e39571d316a04e46b2c9b494123a00fc",
-      "statement": "oo-ratchet goal has four verbs: show, summary, propose and guide, with exit 0 or 1 as an answer and exit 2 as no answer, and an exit-2 failure under --json also prints an error object.",
+      "statement": "oo-ratchet goal has four verbs: show, summary, propose and guide; exit 0 or 1 is an answer and exit 2 is no answer, and an exit-2 failure under --json also prints an error object.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/goal/cli.py#L120-L180",
-          "version": "repo-lines-v1:sha256:23417ef730352612819f3763affa557c14ae9a5ff317115f91e472367d90f5d8:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3MWZmOTRmMjAxZTBiNTEwYWI5NWVmYWU5ZGVlOGUzMTlkYTY3ZWE2MzMwZjQzYWRlNzY5ZjkzZDA1ODFkZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxYWJjZDBjYzY5MTNkNGY1MWViMjFlNGY1YWZjMmU5MGY4NmQzNmE0NTBiYjQyY2IwNWM2ZjNlMGQ3MDZmOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlN2FlN2IxM2ZiNTFhZjVmNDliNzk2OTBhZWIzNTFiNmZkNjEyYzFmZjc1OGE2ZDg2NTQ4NTFmOTVkMWUzNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2M2NmYmU2YjRiZmYyNmQwZTE1OGRmOGMzZjA2NzVkNjM1MWQ1NTQ1N2M2ZDZjMDJkNzkzM2I4YmE2OWJkZDgifQ"
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L158-L191",
+          "version": "repo-lines-v1:sha256:e34ef0daccfce9159a98d89cb5710f3653e44279cd82ae9e283e63242f395779:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmOGMwYjdiYmEzODIxM2MwYmRlY2QzYzM5NmUyYjhkZTQyZDA5OTAwODlhYjJmNWJjMGJiZTE5NTE3NWFiMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0YTRhOTAwZmQ3OWY1MTdiMWJiMjg5MTk4NTIyODRiMGZiZjcwNGFmMzY5MTg3Y2FkMzMxNzdjYjg0YTM1NjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxNDc1YTEwYmFlNDFkYmY3MGExNGNkMjUzZmFjNzY2ZjJkZDczYjFmNDg2MDYxM2Q4N2E1MzJkNWQ5MjcyN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/goal/cli.py#L34-L42",
-          "version": "repo-lines-v1:sha256:6c2328b004f009874c0936cafe25993ecf1e27bde4f6cbee471881db149b1c60:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmM1MjZkNmE2ZjE1MzhkMjU4Yjk5NzZlMTk1YTU5NjI1ZjQzYTM5NmE1NzFhNDJiZmE0NjJjNjg1YzcyODRiYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGVjZWQ3NzM1MThkODQ0MDcwNzc4ZDRlYjMyOGZlMWExMzIyYzM0MGM4MDNkOGEyZmYxYjc5OGFhNTkxOTc3NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTVjMWM0NjJlMmEzOWQ3NDc1OWY1ZTFiMTI2Zjc2ODNhMmI3MzAxMThlMThmNTEyMmIwOGNlZGVlYjY1MGUyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTdhYjNjYmE2ZDk4YTdiYzcwODNkNTA5OGJlYzI1YzVkZDhmNWMxN2E2MWM1ZjliMTc4N2UyMjI2NDUxYWIxMSJ9"
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L71-L95",
+          "version": "repo-lines-v1:sha256:f686b68e6bacaa441756db4940569100d02d7e683a416dcbbc32ea226f8fd493:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlNzc5ODViOGQyMjZmZjVlYjJiZTUwMmZlMTc5ZTIzNTE5YzMwZTY1ZTZjZTFhOWEyOTVkODU0M2NjNzgwNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1MmI5N2YzNDcxOTZlYjczZDNmOTI1ZjRiMjJjYzkwNjg1ZWNiNTFlNTEzMzMzNzY4OGFiNTBmM2VkYzIxNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1ZTExNTE5YTBhMTBlNjgyNmVlMGI5NTY1MmMyZTc3ZDM2MTk3YjhhYjI2ZmQ1ZDI3ODEwMTFmMjBlN2U0OGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzNDg0NDY1MWJkYjVjNGE1NGY0Yzk2ZjQ5YjUwMWE0NjM4ODdhMWUyN2U3NjQ1ZjY2MTc3NTA1M2Y1OWI3NzIifQ"
         }
       ]
     },
     {
       "id": "claim_c570fb78ad19405aaea1500dc8a60008",
-      "statement": "goal show takes --json, --next N, --all, --cause ID and --base-ref REF, and goal guide prints the packaged improve.md and takes no arguments.",
+      "statement": "goal show takes --next N, --all, --cause ID and --base-ref REF, and goal guide takes no source and prints the packaged improve.md, or {\"guide\": text} under --json.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/goal/cli.py#L132-L139",
-          "version": "repo-lines-v1:sha256:108809bc324708fdd31af7075afde8164c314301396bdc0eb965b4aeb830dc4d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmQ0ZjdhYmI1OTQ1MGE5MjJkZmNhNjJmYThiYTBiNzE5NzQ2ZGQ0ODQzMjhkZDI4NjBhYWQxMjlkODBmOTBmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWExNjgwOWMwNzVkYjMwOWUwOWJiYzlhYjdlZmVlNjllZmI1ZjQxOWJkNGQ4OTMwZDAzODA2NjAyZGQwMmZkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ3M2UxMzM2MTA2YTc3ZTg2MmQ2YTRmNGRjNWVkMGU3MTc4OWZlZTBkMTI5MWQwZmEzYzAzMjMxNWVmNmI3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmFmZDE2M2E0ZDY5YmQyNGEwOGY5NjA1M2M0OTUzMzEzMDI2NDgzN2Y0OTI4OGVjYTljMDY3MzAzOGY4NDQxMyJ9"
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L162-L168",
+          "version": "repo-lines-v1:sha256:bb7eb45020abcd072941f8cd95f044cf0aa7eb8ee0b266321dda7b04e533a7cd:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFjNTQ4OWJiOTY1NTNiMDBlMjRmNDI0NTIyODZhOWVlZmU1ZGVhNWEzNmU0MjcxZGYzMzI1OTdhNWE2NjE1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQzM2QwZWE5ZWNmMmYzOWM5YTUwNDA3Mzk1ZWU0MTE3MmZlNjgyYzljODg1YTM1MDhmNzViZGVlMTUxZWZmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRlNjFjYmRkYWIwNTRkYTBhNjU3NTY3ZGE0MjcwNzcyNDE5YTg3NDY0YjZmZGE2MTI0NWRjZDRmMjU1NzJmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzIzZmRhODVmNDcyMmJkYmNmNzY1NDZlN2NjOTg3YTFiNTI5MTU0MDljYWNmNmQxNmQ5ZWRmZWQ4OWJhZjc4ZCJ9"
         },
         {
-          "resource": "repo://src/oo_ratchet/goal/cli.py#L43-L54",
-          "version": "repo-lines-v1:sha256:61e0d95df97a310b3b5034d1a4fc57592fca1b71dd7b5d2e73e18726d54e1b81:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZTg0ODZiOGExNjhlYWU5OTIxMjRkYjk3OWVkYzg5ODNhMDQ2MTc1ZGMwMmU1NGYxZmRjZWM2NjIwYzI0NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlMmY1YmQ5YWQyYjU5NThmYzU5OGEyODMwMzUwZWNhYzRkNDkyZGViOTFhNTBlY2VmOGQ3ZmUyMGI1NDQxNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3ZTlkZDJjY2YyMTg1MTgwNWQ1YTg4ZTYzZDVmNDdmZmI2MmExMjhmNDE0YTk0ZGU0ZThiMTI5NjE4YzI5OWMifQ"
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L98-L134",
+          "version": "repo-lines-v1:sha256:07edc09cb8673243a1aadcd702bc17df8796153b1f8aea16d34b448a85c191f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiMTY2ZTU2M2M4ZjViNmZmODI3NDBiMjkzNzI3MzM5NGVhNzFiNGJjMzRhN2NlMjRiYzYxMzM4MTYyNGQ2OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4YjRlNmVhZGMyMzIxODY1OGUxYWZkYmFlM2ViYjAyOGFkMzI3Y2Y2NWU0MjNjY2Y4ODI2NzdiYjQwMjNjYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlY2I0N2U1MmYxNTBkOGU5ZTVmNTZiZjlhNjIwNWI1MzEwYTU0MGEwNDllYTQzN2Y1MjI3NDQwM2IyZjU3YjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlZGU1ZTQ2MjU2YTA4ZmVhOTkxYmMxZmM5OTEzYmQ4ZGIxNThmMTYwODc2NTA4NGVmNWU4ZDQ5OTMzYmQzZDQifQ"
         }
       ]
     },
@@ -35,7 +35,7 @@
       "statement": "goal summary measures the goal in scratch checkouts at --since SHA, or by default at the first-parent commit where the branch left origin/main, and after each later commit.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/goal/summaryrun.py#L33-L106",
+          "resource": "repo://src/oo_ratchet/goal/summaryrun.py#L18-L91",
           "version": "repo-lines-v1:sha256:633d3df464541eeb260a0764ae3a6ca44cf8e8707c96316c89d60ec2f4a1f7f3:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwZTQxZjY5ZDVkOTQ4ZmYwMGJiYTI5NDc4ZjQ1MDFhMzliMjU4NDBmNjVhMDk1YTRjNzAwY2IxZjAwOTQ1MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwNTgxMWRkYmRiMGE5NmY2YTUyZTgxNGRiNWMyMDJmNjdlMjdjMzExOWJkNjkxODI2Y2MwZTcyMGJlYjRmNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiODBkNzRjYzMyZmNkYjAyZmMxODY3NDk5MDA5NWE4Y2RmMTc4YTZkMTJkN2FiNmY3YjI0NWNkZGUzMDg4NTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5ZTljYWU2NDRjZWMyMjkxYTA5ZDE0NGI2ZTA4OWRhY2VjNmMxMzlhNzE0NjkxNmZkODUwMTgzZDY0OTA2MDQifQ"
         }
       ]
@@ -106,11 +106,11 @@
     },
     {
       "id": "claim_8b710531375b4711a27630d8a33c35d2",
-      "statement": "The improve guide tells an agent to keep a change only if the cause cleared or it is a trade, the first changed level went down, added lower-level gaps stay within the trade cap, no check within its allowance went over it and the repository checks pass; the only goal-table edit allowed is lowering an allow to the count reached, and baselines and audit files are written only by the gates' updates.",
+      "statement": "The improve guide tells an agent to keep a change only if the cause cleared or it is a trade, the first changed level went down, added lower-level gaps stay within the trade cap, no check within its allowance went over it and the repository checks pass; the only goal-table edit allowed is lowering an allow to the count reached, and baselines and audit files are written only by the gates' update verbs.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/goal/improve.md#L57-L88",
-          "version": "repo-lines-v1:sha256:459a01e4fc7c1c0ccf0875dd5c688461b4432525654236908c5c6a96912d965e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2Njk0NjQ3YTc5OGI3MWQ2YzlhODMyZGNiNGZmODA2MGViMWVkN2NlODNjZWFhYjRhYzYyN2NkYWIyNGU5NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyMzYxMWQ1OTdiYTlhMjBlNThmOWJkNGZlMmQzYjRmNDdiZmY1ZmZmY2U2MWUwYTQ5ZmYxYjlkMGVkNTdlYmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5NDZjYWQ5M2Y5YmExZGNjOTVhZmFhMzEyNGZmMmM3YTIxNDEyNjU0YmU1ZWVhM2I2NWUyZjMyOWM4YjAzMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwODc5NGZkZjdjYjA3NThmYzMzNDMwYzQ2YjQxM2VlYzcyMTg0YmIyZWI0ODhmZGJkY2E5Y2Y2NGQ4N2QxZWQifQ"
+          "resource": "repo://src/oo_ratchet/goal/improve.md#L39-L88",
+          "version": "repo-lines-v1:sha256:596a1f1f3e691208695de6623c44e1d0e1b85b3ccc09821224d6fc8b267e4a92:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjMjAxODEyOTcyNWE4YjY4ZWRhZmM2Njk4YTgxODQ4ZjAzMWE3ZmE1NzQzM2JiNzlmMmVkOWFkM2JkNGUwZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MjdiYWMyNzAyNjNiNmFjZDZjYTgxZGM1Y2UzMjJiMGI4ZWE3ODUzODZmMzZmZjEwZDVkOTdiYTUzZDk5YWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlZDkwNDcwYWVmZWRhNWFkZDY1MWNkMjEyYWMxN2I0ZjBmMzJhZWM3MThkZmE3OWY5ZTZiYzlmYWUwNjRhMTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwODc5NGZkZjdjYjA3NThmYzMzNDMwYzQ2YjQxM2VlYzcyMTg0YmIyZWI0ODhmZGJkY2E5Y2Y2NGQ4N2QxZWQifQ"
         }
       ]
     },
@@ -151,6 +151,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T07:56:11.515Z"
+    "at": "2026-12-08T22:36:00.915Z"
   }
 }

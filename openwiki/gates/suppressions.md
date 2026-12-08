@@ -6,7 +6,7 @@ tags: [suppressions, ratchet, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T07:56:11.515Z
+    at: 2026-12-08T22:36:00.915Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
@@ -24,14 +24,14 @@ sources:
     resource: repo://src/oo_ratchet/suppression/patterns.py
   - id: openwiki-source-9b024fc794d075fc27b8a2f3
     resource: repo://src/oo_ratchet/suppression/pyproject.py
-generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
+generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
 ---
 
 # The suppressions gate
 
-`oo-ratchet suppressions <src>` counts the comments and configuration entries that switch off a linter or type checker, and fails if the total rose compared with a fresh scan of the base tree. It is regression-only and has no fixed numeric cap: the allowed total is the live base-tree total plus any active audited waivers.
+`oo-ratchet suppressions <verb> [SRC ...]` counts the comments and configuration entries that switch off a linter or type checker, and fails if the total rose compared with a fresh scan of the base tree. It is regression-only and has no fixed numeric cap: the allowed total is the live base-tree total plus any active audited waivers.
 
-Related pages: [State files, CI and release](../workflow/state-files-and-release.md). The full specification is `docs/REFERENCE.md`.
+Related pages: [The noun-verb command tree](../architecture/command-tree.md), [State files, CI and release](../workflow/state-files-and-release.md). The full specification is `docs/REFERENCE.md`.
 
 ## What is counted
 
@@ -56,9 +56,20 @@ When a file cannot be tokenized (`tokenize.TokenError`, `SyntaxError` or `Indent
 
 `SuppressionCensus` (`suppression/census.py`) builds one `FileSuppressions` per named source text, in the order given, from texts that have already been read. The pyproject reader (`suppression/pyproject.py`) supplies the per-file-ignores count.
 
-## Command line
+## Verbs
 
-The `SPEC` in `suppression/cli.py` defines the actions `--check`, `--update`, `--rebaseline`, `--threshold`, `--json` and `--relax FILE`. Modifiers are `--justify`, `--reason`, `--source`, `--base-ref`, `--require-base`, `--allow-ci-write` and `--tripwire`. `SuppressionRun` scans the target with `Scanner`, anchoring the scan and the state files to the repository root so that running from a subdirectory reads the right `pyproject.toml` and baseline. A corrupt baseline or ledger, or a pyproject error, produces a `FAIL:` line and exit code 1; a Python file that cannot be read leaves the scan incomplete, which exits 2. Judging and writing actions refuse sources and named files outside the repository (see [Source selection](../architecture/source-selection.md)).
+`suppression/cli.py` declares the `suppressions` noun; each verb runs through `GateCommand` (see [The noun-verb command tree](../architecture/command-tree.md)).
+
+| Verb | Does | Options |
+| --- | --- | --- |
+| `show` | Prints the suppression counts; `--per-file` adds a per-file table, `--json` the gate's own JSON counts. Writes nothing; exit 0. | `--per-file` |
+| `check` | Compares the total with a scan of the base; exit 1 if it rose. | `--base-ref REF`, `--require-base`, `--tripwire` |
+| `update` | Records the counts in the baseline, never loosening it. | `--allow-ci-write` |
+| `rebaseline` | Resets the baseline to the current counts, audited; it may rise. | `--reason TEXT` (required), `--allow-ci-write`, `--source REF` |
+| `relax` | Waives one file's rise for this change, justified and audited. | `--file PATH`, `--justify TEXT`, `--base-ref`, `--allow-ci-write` |
+| `log` | Prints the audit history; scans nothing (`SuppressionLog`). | |
+
+`SuppressionRun` scans the target with `Scanner`, anchoring the scan and the state files to the repository root so that running from a subdirectory reads the right `pyproject.toml` and baseline. A corrupt baseline or ledger, or a pyproject error, raises `NoVerdictError`: a `FAIL:` line and exit 1. A Python file that cannot be read leaves the scan incomplete, which exits 2. Judging and writing verbs refuse sources and named files outside the repository (see [Source selection](../architecture/source-selection.md)).
 
 The gate itself is `TallyGate` (`core/adapters/tallygate.py`), shared with the tally operations in the core package. It runs with these three state files in `.punt-labs/oo-ratchet/`, not the repository root:
 
@@ -70,10 +81,10 @@ The gate itself is `TallyGate` (`core/adapters/tallygate.py`), shared with the t
 
 ## Check and write operations
 
-- `--check` compares the current total with a scan of the base tree. Adding a suppression fails the gate unless the same change removes another. With no action, the command prints a report or JSON counts and exits 0, and `--threshold` adds a per-file table.
-- `--update` refuses a static-total increase.
-- `--rebaseline --reason TEXT` is an audited reset to the current counts. It can raise the snapshot but does not waive a live base-tree increase.
-- `--relax FILE --justify TEXT` records a per-file ceiling in `.punt-labs/oo-ratchet/suppression-relax.json`. Only the current change can use it, and growth beyond the ceiling is not covered.
+- `suppressions check` compares the current total with a scan of the base tree. Adding a suppression fails the gate unless the same change removes another.
+- `suppressions update` refuses a static-total increase.
+- `suppressions rebaseline --reason TEXT` is an audited reset to the current counts. It can raise the snapshot but does not waive a live base-tree increase.
+- `suppressions relax --file FILE --justify TEXT` records a per-file ceiling in `.punt-labs/oo-ratchet/suppression-relax.json`. Only the current change can use it, and growth beyond the ceiling is not covered.
 - All writes refuse under `GITHUB_ACTIONS=true` unless `--allow-ci-write` is passed.
 - `--tripwire` is the post-merge mode for pushes to `main`: an absent base baseline is treated as the one-time adoption merge.
 

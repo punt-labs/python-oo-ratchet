@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e6d4d97bbbba98dc3a4430313ee16d564197200e362694ad44a152d7013102ba",
+  "pageVersion": "sha256:8273418bf0dcf06d13d228c83840fc3036064cdba5b0dc9fa52d7c80d2ef9c9e",
   "claims": [
     {
       "id": "claim_a367b683d0244729a012ef2fa17dc1dd",
@@ -24,11 +24,19 @@
     },
     {
       "id": "claim_37bee435d6bb440e94293d4595dd5214",
-      "statement": "LCOM is the fraction of instance-method pairs with disjoint self attribute sets, skips static and class methods and self.helper() call targets, needs at least two instance methods, and exempts Protocol, TypedDict and BaseModel classes and stateless value shapes.",
+      "statement": "LCOM is the fraction of instance-method pairs with disjoint self field sets, skips static and class methods, needs at least two instance methods, and exempts Protocol, TypedDict and BaseModel classes and stateless value shapes; a self.X() call counts only when X is a field the class stores.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/coupling/metrics.py#L109-L220",
-          "version": "repo-lines-v1:sha256:053f873b7af06ee4db24ae9491fc101ff0180c87b05484ec840ad4b2229486e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0NmI1NzBjZTIzMzY4OTBiYWVkYmYxZjFiYTg5ZjIzNzZmYjNkMWQxMDllMjA4NTRhNThmODhmZjJhNDBiMjY2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlNWJjNDcxMWVjY2EwNDUwYWZjODMyNzc5YTg4Njc2YTdjNjk2MGZhM2RhNWFmNDEwZWUwMmQxZTAxNTE1OTFhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4ZGI2MmFjMTIxNDA2ZjlhMTdmZGYzMDg4OGVjYTYyYzhhYzE1NGZhOWQ1ZjZjMzFkYzBjOTExNjU0ZGUwMjIyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://src/oo_ratchet/coupling/metrics.py#L109-L141",
+          "version": "repo-lines-v1:sha256:38b87510d7ff6f91c1a36f50572b4003897ac0638b3c3ee427f7d1641b34eb99:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2YjU3MGNlMjMzNjg5MGJhZWRiZjFmMWJhODlmMjM3NmZiM2QxZDEwOWUyMDg1NGE1OGY4OGZmMmE0MGIyNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZDI0NDU4MmI2ZmIwM2QyM2I4NDE1YWJlY2QzNDZiMGM5ZjQ2NmI2Zjc1MmIwNjgxODljZTdlOWEyZGMzNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkYjYyYWMxMjE0MDZmOWExN2ZkZjMwODg4ZWNhNjJjOGFjMTU0ZmE5ZDVmNmMzMWRjMGM5MTE2NTRkZTAyMjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllNWU1NTU0YTk4YWJlMDZkMWMyMzQ0Y2FhYjg3MGI1ZTczNGQ5NmFjZDczNWQ4NDkzMzgxZGQ2YmZkZTZiNjMifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/coupling/metrics.py#L298-L317",
+          "version": "repo-lines-v1:sha256:bb7428e22e985bf33dcb4024c0670c0eca281f5dd9b5fc83561599d9287ba1b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmOTNjOGRhYzhmYTk5MjQwYmU0ODExOTM4M2ZjNTc1MzI2ZTg0NmI0OWFkYWI5NWZjNjdlMmMzNDExM2MzMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2MzIwZmM3ZDFiOWI1NmRlYzZkZmRkODFhZWVkZWI3NWFhNTVmMjU5YmU2OGMwM2RmZGEzOWE5ZTk2MTJjODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiZGNiOGMyMTI0MDFkM2UwNWI0Y2E4ZDQ2MmE0MzZmZjcxN2MyZGQ1ZTZlYzljY2M3ZjNhODI3MmUyM2MxMjgifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/coupling/metrics.py#L343-L385",
+          "version": "repo-lines-v1:sha256:4b76b3378c5ba7788407d966f723cf8cf1cac193cfe781f18845c2319e84325e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzZmJlOGY5ZWQ5NWFjYzNhYTliMGM0NWE2M2E2OThkMzg3YTUyZWE1NGZhYThkODE1MGM3YjRmN2RiZDg3MTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyNWI0MTQ4NjllMmYzZmExZGY3YjY3NjBmNjBjYzA2OTYxOTRmOGJmZjZjNjUzYWI1NGFjOTZjZDhjZTE2YTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhmN2FkZTE0ZDUwOTRmMGZmNmQ4N2FkOWM0MjUzMmFiYTVmN2JhMTFmZTM0YjE4YjZlN2Y2YWYxNDkwZjRiNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlODc5NjIxMDQ2M2QyYTYwZDViMDM3MGYzOTVjZDFkNTg0N2Y0OGM3MWQ0MWE0ZWJjMmFjMDRlZmI4ZThjMDIifQ"
         }
       ]
     },
@@ -48,11 +56,15 @@
     },
     {
       "id": "claim_2a22f00fd365444fba49be0be901be9c",
-      "statement": "The coupling command accepts exactly one action among --check, --update, --rebaseline, --threshold, --relax, --rebaseline-files, --log and --json, and --tripwire treats an absent base baseline as the one-time adoption merge.",
+      "statement": "The coupling noun has the verbs show, check, update, rebaseline, relax and log; check takes --tripwire, which treats an absent base baseline as the one-time adoption merge, and rebaseline and relax take --base-ref naming the commit whose caps they use.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/coupling/cli.py#L28-L69",
-          "version": "repo-lines-v1:sha256:28d42e76eef1b2758af698068e09da1cbcab6068ed13116b8e4967ad5b282c67:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZTg0ODZiOGExNjhlYWU5OTIxMjRkYjk3OWVkYzg5ODNhMDQ2MTc1ZGMwMmU1NGYxZmRjZWM2NjIwYzI0NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4MmMxOWY3ZGM1YzI0MTIzZDMyZjlhYmQ4ZjhkMzYzNDdlMGFlOGMwN2FkMDlkZDI0Y2YzYTQ2NDUwYmNkMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyYWUwMTk0MTNjZTI2MGZiMzVjYzk3ZWNkMjM3ZDMwN2E0N2Y4MjYzZmVkNGNjM2MzZjhhNWEzZWJkYTU2MzcifQ"
+          "resource": "repo://src/oo_ratchet/cli_options.py#L129-L134",
+          "version": "repo-lines-v1:sha256:15a20322ebbb03a8298ab4ef66adafc8129745769581b095f2f9012f4e903a3d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWQyNTg4NTdmNjYyMDQwM2IyN2U1ZjM0MjdiYzliZWE0YzhmMWE0NTg2YjI5ZWQ1MWU5ZWE0ODVjNmNjYjEzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzBjMWYxODhmMTQyZWQ3YTgyNDY4MGIyMDcxNzJjNTUxOWJjNjE0YTQ4ZmRhN2NmMTY3ZWRiOGRkZjc5OTU2YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDI3NGZlZTQ3MmEzNDU0NjQwNzE0NmQ3N2ZiYzg1NWMxNGZkNTA5MDc0NGQ3ZDg1ZGFhMTEwNjg4ZGFlMDZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzBkYzQ2OTUyNTM1OTllNjNhMGU5ODI1Mzg0MTMzMjM2YjkxZjM5OTIxODA4YzU5NTY0OTNmY2UwNGM2NjMyNyJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/coupling/cli.py#L135-L181",
+          "version": "repo-lines-v1:sha256:0c29e0b7e20c07a8076144658e99a2db96fddad52b146a76fe68631f13dc385b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0OGFjZjNlNjliNjc1Y2ExNGRiODhlMjM3MDQyYTg2NjY1ZmZiYmY2MzIyMDRiNDNiNmVjN2UyNTI2YmE5MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0YTRhOTAwZmQ3OWY1MTdiMWJiMjg5MTk4NTIyODRiMGZiZjcwNGFmMzY5MTg3Y2FkMzMxNzdjYjg0YTM1NjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4NjExMmQxZTg0YzJmN2YxMTBiMDIyMzAzMjVkNTFmNTMzN2Y3ODE2ZGEzNjNjMjg4OGE0NzM1YTcyMGNiNWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -61,7 +73,7 @@
       "statement": "The coupling gate stores state in .punt-labs/oo-ratchet/coupling-baseline.json and coupling-audit.jsonl, opened through MetricGate.coupling() and the shared MetricGate.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/metricgate.py#L71-L80",
+          "resource": "repo://src/oo_ratchet/core/adapters/metricgate.py#L81-L90",
           "version": "repo-lines-v1:sha256:c2b085145c32f44ac65363e5059137119849ad39c146d29060808a94c4f754fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5N2YyM2QxZGMzYzJkNTg1N2ZkM2VjZGQwZDAyMzQxMzQxNjFmNjZlNThmZWY1OGQ1M2FhMGEzOTg2OTg0YjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4Y2JhOWE1MGI2NDgxZTQxMDA5N2ZkM2JlNWVmYTYxYzM3MGNkMjgxM2NiM2ZjNDM1ZWI3N2ZjYWY5NDk0NDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxYjkwOWJkZDE3YWQwZGNiZjA1YmMzMmI3MGJiZDMyNDUwY2VjYTc0YmE2ZGQ0MzZmMjAzZWMwYTJhNzJmODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5OGE0OWU4NzU4MDY3OWYyMjkwYzljZmY2NTBhNDI2ZTMxMDkxOTRlYzA3N2QxN2Y4NjdmOTQzODQyYzAzMTUifQ"
         },
         {
@@ -72,19 +84,19 @@
     },
     {
       "id": "claim_00ffc7594be2441094b7b580556598b3",
-      "statement": "A rebaseline-files request without paths or without a non-blank reason is rejected by the argument parser, and read, configuration or baseline errors produce a FAIL line and exit 1.",
+      "statement": "coupling rebaseline refuses a blank --reason as an input error (exit 2); an unreadable configuration, source file or baseline raises NoVerdictError, a FAIL line and exit 1; and show exits 2 when a module did not parse.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/coupling/cli.py#L85-L102",
-          "version": "repo-lines-v1:sha256:fc49ad9e4cf64c37e3bb325fdb57d210e1e657e0339395c8260982bfb059ff92:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNDcxNjdhZmY3OTUyNzdiY2UzZTI0ZmQwZTJmY2YwMTc3OGQyYzk2OWRiNGM4ZjEzMWZhMWQwZmYyYTNiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZDVkNDFmYWI1YmEyMDU2OTU2OTg0NDk1MDRmYzAwM2JmYzE4Zjk3ZDQwMGU5NjM5ZjMyNDk0OWQ5YjBhYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyZGYyZTQyNTAwNjg3N2Y0MWIxNDU5OWNlNzVhNzJjOTE2OTBkMjBmOGFmZTA4Mjg1N2FhYjkyZDE4MTc5YjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMTBhNzhjZTNkNjk3ZjhmYWQ2NWIzNWFkMzQ1MGQ3MDkzZmQ3MzllNDU3ZGRhYTdhYTBjZWVhNDI3OTlhMDkifQ"
+          "resource": "repo://src/oo_ratchet/cli_verbs.py#L129-L150",
+          "version": "repo-lines-v1:sha256:6aa4030b2c2e988f5dc6a70c73d1f1ffdf2248ac5c8b1f845d881d8214d8a9e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxYWJjZDBjYzY5MTNkNGY1MWViMjFlNGY1YWZjMmU5MGY4NmQzNmE0NTBiYjQyY2IwNWM2ZjNlMGQ3MDZmOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MDdlZTcyZjQyZDc4ZDgwYWM5NjUxMzk0ODQ1NTFlZTgzZjQ2MzZiNzkzYTZmMTNmM2FkNTA1MTg0YzVhMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxZmQyNTFmNWUxODI1OGYxYjYyMzYzYjUwYjhiODlhZWI5MjdlNTMyZTM4YzRmMDk5NjM4ZWZlN2NlNjA5MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxOTk5YzQwZWFkOTA5NDNkNWJlYzNjYzUyY2ZhMDc0NmU4MzdkOWYzZGFiYjNlYTUwY2Y1NDlmOWJiNGI1NTEifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/gate_options.py#L114-L124",
-          "version": "repo-lines-v1:sha256:81e08882f9e4b644208ce2cba7279049a7b181faa15918731b0901a94276b17d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwZmRkYzJlNWMwYjZmMWE3YTIyY2VmZjNjNjI2ZGZmZWRkYWNjYWM1YTYzMzQ5NzM3NGFiZDE0ZWFhNGI5NTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQyYzAyNzcyOWNiNzllMzA3OTAzMTc2OGY4MGVmNmEyZTAwMGNiN2ZiOWE3YmQ1ZjQ0OTVhMzIxOTNmMThlZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhOGI5Y2MwZmJmZGU2Y2ZlMGRiNjFlMTBjOGFmYTkzNzg4NDkxZTY5ZWViZGRhMjJkNWZjOWUzODkxODNlMzYifQ"
+          "resource": "repo://src/oo_ratchet/coupling/cli.py#L122-L132",
+          "version": "repo-lines-v1:sha256:1f56cb846dbeac857af1f83c827b46b90d7d584cb323212b961afd42df3d5297:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5NTBjOGMxMDE5MGEyOGEwYThiYTA0MmYzMjEzNTA5ZDk3M2UzN2I1ZWIzNjllMTU2NjY5MmUwOTI4OTFiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3M2ZiM2Q2MWM1NGNiYzcyZGJlZWQ0ZmVlOTQzYWFjMTYwOTExNWM4MmQyMDM2NzY2NTVmYjQyZGQ5NmEyNWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2MmRmNDhkNzFhM2QwMGUwODU1NTdjOTZhZmUzMGZlNGQ2ZWYyNzA3NmYxNWQ1YjU5OTNmMjc4YzIzMzkxNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmMzNlYjZkMzEyZDUyODJhM2E5OGQwYmQ0Njk1NzgwMWJhMjAxZjNhNWZkZmRlZmU1YmM2OGEyNWZlZGI2YzMifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/gate_options.py#L218-L227",
-          "version": "repo-lines-v1:sha256:b8dd75ebfbbe9a014a9fe30c11b106e2b3572f3e13491b20b4e49e7cb3d971c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwNjNlN2JlZWMwOTZmYjM2ODg3YmZmODVmZTFiZTQ3NDE4YzI1YjYxOTVhMTA1ZjljYjU2ODFhM2E0NTJjMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MWQ3MDA4OWQxYjIyYzM3N2Y5MDY5ZDFjMmZlMTNkMGY0MTgzYWY2NGU3ZDY2N2JkMjVhZDZkOGY4M2Y2NjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViYTcyMGQxYjdiMmM4MDNhNDI1NmE4NGQzNzU2ZWE5NjNmODNhZmYyZmNkODZjN2VlMDI5ZWQ3OWJkZDRjNGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyYWI5NGRmZDdhNzYzNzI1M2MyNjQ4OTY3YTE1NTkxMTFlZmQ1ZDlmMzFhZWYwMzBjNWI4NjhjNWQyZjMyOWQifQ"
+          "resource": "repo://src/oo_ratchet/coupling/cli.py#L38-L57",
+          "version": "repo-lines-v1:sha256:bb8a4ac28893431760bf7f857ad188e8ef190efc24329739904c172eb9477072:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNDcxNjdhZmY3OTUyNzdiY2UzZTI0ZmQwZTJmY2YwMTc3OGQyYzk2OWRiNGM4ZjEzMWZhMWQwZmYyYTNiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNGRmOTA4MzY5MGY2NmU2YjMxMGJiNWY3ODlhMDRhMjg0OGIzYjA4MjFkMTU5MDg1N2Q4ODc5MTc3YmU3YmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEyZGYyZTQyNTAwNjg3N2Y0MWIxNDU5OWNlNzVhNzJjOTE2OTBkMjBmOGFmZTA4Mjg1N2FhYjkyZDE4MTc5YjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMTBhNzhjZTNkNjk3ZjhmYWQ2NWIzNWFkMzQ1MGQ3MDkzZmQ3MzllNDU3ZGRhYTdhYTBjZWVhNDI3OTlhMDkifQ"
         }
       ]
     },
@@ -101,10 +113,20 @@
           "version": "repo-lines-v1:sha256:0b9f687e926314330c2be5ac96abde6e87be79bc59acff4850239c686bb38736:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxYWJjZDBjYzY5MTNkNGY1MWViMjFlNGY1YWZjMmU5MGY4NmQzNmE0NTBiYjQyY2IwNWM2ZjNlMGQ3MDZmOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzN2U1NzlmMDQ5NTZhY2MwMDliYTgzMzhhMTZjZWNlYmYwMjVmODI0ZDk2OGIxYmUwNTk5YTdkY2EzNzY3MTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4NGJiM2I0MTFkM2JjZTI1NWM4ZDQxOTYzYjY0ODE4MGI3MzZmZDcwZWE5OGY3OTc5YzFkZWE0MTZmNDkzZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIyY2ViM2IyODgyNDczZDFhNzM2MmQ5NWYyY2Q3ZTM2ZDQ2ZGMxNGI0NWY1ODU4ZDVkNDA4Mjk5ODdkYzJlZGIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_ae8996484de64b7d9faa0bb56924cbd6",
+      "statement": "A class's stored fields are the names assigned on self in any method or bound to data in the class body (read in order, __slots__ included), minus names bound to a method: a def, an alias of one, a base class's method, a known method wrapper or a call taking a method; functools.partial builds data. Stores in a nested class or in a nested function or lambda with its own self parameter are not counted.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/coupling/metrics.py#L144-L288",
+          "version": "repo-lines-v1:sha256:16293841c2e02c272bae8e685c2d142d1ee32b7abec8360f93908dce6f64f39e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYTQ0NjQ2NDVkNWM2NWQ2ZmM5NmRjMWZlZTUzYmI5NTYwMDU4MDYxNjZkYjg5OTNlNTEyNDhlYTUzYmUzZjY4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5YTgyZWJlOWVkNDA3YzNhNmJhNGIwMDM0MjkyYmFhNTJjMTFjZTVhZTI4NjEwNzQwMmRlNDc5MmVlZWNhY2ZjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2OTUzMzU5MGEwMjE0MWJjYjc3MjhjZjkyZTJiMmQ1ODk2YzJlNmY3MzM5ZTI0YTcxZTRiYTEzYzI3ODdhNGJkIn0"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T07:56:11.515Z"
+    "at": "2026-12-08T22:36:00.915Z"
   }
 }

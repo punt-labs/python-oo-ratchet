@@ -6,7 +6,7 @@ tags: [plugin, commands, release]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T19:42:58.955Z
+    at: 2026-12-08T22:36:00.915Z
 sources:
   - id: openwiki-source-03ffc32a0ca502ab67c54b25
     resource: repo://install.sh
@@ -26,20 +26,22 @@ sources:
     resource: repo://scripts/restore-dev-plugin.sh
   - id: openwiki-source-dbb79dd4dabdaa01d8c9423b
     resource: repo://src/oo_ratchet/goal/cli.py
+  - id: openwiki-source-ca58f260a892f18eb8a72af1
+    resource: repo://src/oo_ratchet/setup/plugin.py
   - id: openwiki-source-73fa7a20bfec3bb21e342f5f
     resource: repo://tests/plugin/test_layout.py
   - id: openwiki-source-9b175e8f59223bc83fb2c2fc
     resource: repo://tests/scripts/test_install.py
   - id: openwiki-source-97a56f5982ee237460abf935
     resource: repo://tests/scripts/test_release_plugin.py
-generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
+generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
 ---
 
 # The oo-ratchet plugin and improve command
 
 The repository ships a Claude Code plugin with eight slash commands: `/oo-ratchet:setup`, `check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`. Each wraps one verb of the `oo-ratchet` CLI and shows what it printed. Typing a command is the consent to run it. The loop command, `improve [--rounds N]`, does not hold the working instructions itself: it runs `oo-ratchet goal guide` and follows the text that command prints, so the instructions always match the installed version of the tool.
 
-Related pages: [Goal mode](../goal/goal-mode.md), [The goal advisor](../goal/advisor.md). The design note is `docs/architecture/oo-ratchet-plugin.md`.
+Related pages: [Goal mode](../goal/goal-mode.md), [The goal advisor](../goal/advisor.md), [status, install, uninstall, doctor and version](../operations/status-install-doctor.md). The design note is `docs/architecture/oo-ratchet-plugin.md`.
 
 ## Layout
 
@@ -67,16 +69,16 @@ The plugin README says the plugin needs the `oo-ratchet` command-line tool on th
 
 | Command | Runs | Writes files |
 | --- | --- | --- |
-| `setup` | `layers --suggest`, the first `--update` of each gate, the goal tables | `pyproject.toml`, `.punt-labs/oo-ratchet/` |
-| `check` | all five: `oo`, `coupling`, `suppressions` and `layers` with `--check --base-ref SHA --require-base`, then `design --base-ref SHA --enforce` | no |
+| `setup` | `layers suggest`, the first `update` of each gate (`suppressions`, `oo`, `coupling`, `layers`), then the goal tables checked with `goal show` | `pyproject.toml`, `.punt-labs/oo-ratchet/` |
+| `check` | `oo check`, `coupling check`, `suppressions check` and `layers check`, each `--base-ref SHA --require-base`, then `design check --base-ref SHA` | no |
 | `status` | `goal show` | no |
 | `summary` | `goal summary --since SHA` | no |
-| `update` | each gate's `--update` | `.punt-labs/oo-ratchet/` |
+| `update` | `suppressions update`, `oo update --base-ref SHA`, `coupling update --base-ref SHA`, `layers update` | `.punt-labs/oo-ratchet/` |
 | `goal` | `goal show`, then an edit of one goal table that never raises an allowance | `pyproject.toml` |
 | `advise` | `goal propose` | no |
-| `improve` | `goal guide`, then the loop it prints, which records each round's scores with each gate's `--update` | source, tests, baselines and audit logs, `pyproject.toml` allowances, one commit per round |
+| `improve` | `goal guide`, then the loop it prints, which records each round's scores with each gate's `update` verb | source, tests, baselines and audit logs, `pyproject.toml` allowances, one commit per round |
 
-`check` and `update` first run `git merge-base origin/main HEAD` and pass that SHA, as CI does. `check` also reads the branch with `git rev-parse --abbrev-ref HEAD`: on a `release/*` or `post-release/*` branch it adds `--allow-no-improvement` to the `oo` gate only, as CI does; on a detached `HEAD` it runs the `oo` gate without that flag, the stricter reading, and says that a release branch must be checked out by name to get the waiver. `setup` leaves a module the layer suggester lists under `# Unclassified:` unassigned, whatever its evidence says, and keeps the `layers` allowance at 0 while any module is unassigned, reporting setup as not complete. `check` runs `layers` even with no ring table, and reports that failure as CI would. It calls a gate unchecked only when the gate prints `first-adoption bootstrap pass`. No command carries `--relax`, `--rebaseline` or `--rebaseline-files`, so no command can loosen a gate.
+`check` and `update` first run `git merge-base origin/main HEAD` and pass that SHA, as CI does. `check` also reads the branch with `git rev-parse --abbrev-ref HEAD`: on a `release/*` or `post-release/*` branch it adds `--allow-no-improvement` to `oo check` only, as CI does; on a detached `HEAD` it runs `oo check` without that flag, the stricter reading, and says that a release branch must be checked out by name to get the waiver. `setup` leaves a module that `layers suggest` lists under `# Unclassified:` unassigned, whatever its evidence says, and keeps the `layers` allowance at 0 while any module is unassigned, reporting setup as not complete. `check` runs `layers check` even with no ring table, and reports that failure as CI would. It calls a gate unchecked only when the gate prints `first-adoption bootstrap pass`. No command pre-approves or asks for `relax` or `rebaseline`, so no command can loosen a gate.
 
 ## How every command finds the source and where it runs
 
@@ -98,18 +100,18 @@ The command never asks for a pull request, a push or a remote. Each round of the
 
 ## The tool allowlists
 
-Each command's `allowed-tools` is pinned exactly by `tests/plugin/test_layout.py` (`EXPECTED_TOOLS`). A command may run only the `oo-ratchet` verbs it needs: `goal show`, `goal summary`, `goal propose`, `goal` for `improve`, a gate's `--check`, a gate's `--update` (only `setup`, `update` and `improve`, the `WRITERS`), `layers --suggest` and `design --base-ref`. The `improve` command pre-approves `oo-ratchet goal`, the four gates' `--update`, and also `git rev-parse`, `git status`, `git diff`, `git log`, `git add`, `git commit`, `git restore --`, the exact commands `make check`, `make lint`, `make test` and `make type`, and the file tools. The tests enforce these rules:
+Each command's `allowed-tools` is pinned exactly by `tests/plugin/test_layout.py` (`EXPECTED_TOOLS`), as noun-verb prefixes such as `Bash(oo-ratchet oo check:*)`. A command may run only the `oo-ratchet` verbs it needs; only `setup`, `update` and `improve` (the `WRITERS`) may hold an `update` verb. The `improve` command pre-approves `oo-ratchet goal`, the four gates' `update` verbs (`oo`, `coupling`, `suppressions`, `layers`), `git rev-parse`, `git status`, `git diff`, `git log`, `git add`, `git commit`, `git restore --`, the exact commands `make check`, `make lint`, `make test` and `make type`, and the file tools. The tests enforce these rules:
 
-- A prefix that could carry `--relax`, `--rebaseline` or `--rebaseline-files` is rejected, because those flags rewrite the baseline and audit files.
+- No command pre-approves or mentions a loosening verb: an `oo-ratchet <noun> relax` or `rebaseline` anywhere in a command's tools or body fails, because those verbs rewrite the baseline and audit files. A bare noun prefix (`Bash(oo-ratchet oo:*)`) is rejected for the same reason: it would reach them.
 - `git restore` is granted only in the `--` form, because other forms (`--source`, `--staged`) can write old content over the goal tables or a baseline.
 - The make targets are exact matches, since trailing arguments could run other commands.
-- Arbitrary executors (`uv`, `bash`, `python`, `env`, `gh`, `curl` and others), push, remote, config and reset operations, and MCP tools are rejected.
+- Arbitrary executors (`uv`, `bash`, `python`, `env`, `gh`, `curl` and others), `git push`, `git remote`, `git config`, `git reset`, and MCP tools are rejected.
 
-A further test runs every `oo-ratchet` command quoted in each command body against the real `--help` output, so a misspelled verb or flag fails.
+A further test runs every `oo-ratchet` command quoted in each command body against the real `--help` output, so a misspelled noun, verb or flag fails.
 
-## doctor and install.sh
+## doctor, install and install.sh
 
-`oo-ratchet doctor [--json]` checks the installation (see the [architecture overview](../architecture/overview.md)). The README's plugin section gives a pinned one-line installer (`curl ... /908fe70/install.sh | sh`, a commit SHA rather than a branch). `install.sh` installs the pinned `punt-oo-ratchet` (its `VERSION` line, 0.9.3) with `uv`, registers the `punt-labs` marketplace, installs `oo-ratchet@punt-labs`, and runs `oo-ratchet doctor`; a failing `doctor` is reported but does not fail the install. It uses `StrictHostKeyChecking=yes` for its SSH probe, so an unknown host falls back to HTTPS instead of being added to `known_hosts`. `punt release` bumps its `VERSION` line, and `tests/scripts/test_install.py` runs the script against stub `uv`, `claude` and `ssh` commands in a scratch home.
+`oo-ratchet doctor [--json]` checks the installation; `oo-ratchet install` registers this plugin with `claude plugin` commands; see [status, install, uninstall, doctor and version](../operations/status-install-doctor.md). The README gives a pinned one-line installer (`curl ... /<sha>/install.sh | sh`, a release commit SHA rather than a branch). `install.sh` installs the pinned `punt-oo-ratchet` (its `VERSION` line) with `uv tool install`, then runs `oo-ratchet install` (or `oo-ratchet install --no-plugin` when the plugin is skipped) and `oo-ratchet doctor`, and exits 1 when either failed. The marketplace registration and the SSH probe live in `oo-ratchet install`, whose probe uses `StrictHostKeyChecking=yes`, so an unknown host falls back to HTTPS instead of being added to `known_hosts`. `punt release` bumps the `VERSION` line, and `tests/scripts/test_install.py` runs the script against stub programs in a scratch home.
 
 ## How the guide ships
 

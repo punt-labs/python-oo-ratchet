@@ -6,7 +6,7 @@ tags: [goal, ranking, improve]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T07:56:11.515Z
+    at: 2026-12-08T22:36:00.915Z
 sources:
   - id: openwiki-source-9658f49f53a0cacb18b5913e
     resource: repo://src/oo_ratchet/core/application/goalguard.py
@@ -26,7 +26,7 @@ sources:
     resource: repo://src/oo_ratchet/goal/summaryrun.py
   - id: openwiki-source-9cf4a4de924a947766541eee
     resource: repo://tests/goal/test_goal_self_target.py
-generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
+generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
 ---
 
 # Goal mode
@@ -37,14 +37,14 @@ Related pages: [The design check](../gates/design.md), [The goal advisor](adviso
 
 ## Verbs
 
-`_GoalCommand` (`goal/cli.py`) routes `oo-ratchet goal <verb>` to one of four verbs:
+The `goal` noun (`goal/cli.py`) has four verbs. `show`, `summary` and `propose` run through `GoalVerb`, which runs `GateCommand` with an empty gate name (goal always enforces) and prints each verb's own JSON view under `--json`; `guide` takes no source. See [The noun-verb command tree](../architecture/command-tree.md).
 
 | Verb | What it does |
 | --- | --- |
 | `show [SRC ...] [--namespace NS] [--json] [--next N \| --all \| --cause ID] [--base-ref REF]` | Measures every declared target and prints where the code stands and the next fixes in order (three by default). `--cause ID` prints status and advice for one cause; `--base-ref REF` adds the goalpost guard. |
 | `summary [SRC ...] [--since SHA] [--json]` | Reports how the code moved since a commit, measured from git history in scratch checkouts at the starting commit and after each later one. Without `--since` it starts where the branch left `origin/main`, following first parents; it exits 2 when no `origin/main` shares history with `HEAD`. |
 | `propose [SRC ...] [--cause ID] [--json] [--dry-run-prompt]` | The model advisor; see [The goal advisor](advisor.md). |
-| `guide` | Prints `improve.md`, the instructions the improve slash command follows. It takes no arguments. |
+| `guide [--json]` | Prints `improve.md`, the instructions the improve slash command follows; under `--json`, `{"guide": "<text>"}`. It takes no source. |
 
 The exit codes are meaningful to an agent that loops on them. Exit 0 or 1 is an answer; exit 2 is no answer (bad configuration, a file that does not parse, a missing directory, an unknown cause). `goal show` exits 1 only when an enforce-mode target is not met. A target in advise mode that is over its allowance prints `NOT MET` and still exits 0. Under `--json`, an exit-2 failure also prints one `{"error": ...}` object on standard output. An unexpected exception is logged and also exits 2.
 
@@ -88,10 +88,10 @@ An agent that cannot reach its target could edit the target. `goal show --base-r
 `goal guide` prints the packaged `improve.md` (`goal/improve.md`), the instructions an agent follows. In outline:
 
 - Check for a clean tree and record the starting commit with `git rev-parse HEAD`.
-- Each round first runs `oo-ratchet goal propose SOURCE_DIR`, the advisor, and takes the first step of its plan; typing the improve command is the consent to that call. If the advisor exits 2 (no key, switched off, or a setting refused) or exits 1 (no usable plan), the round runs `oo-ratchet goal show SOURCE_DIR --next 3` and takes the first fix instead. Either way it says in one line which of the two chose the cause. The plan's "Predicted impact on the score" is a guess and is never proved before the work. The round then makes only that change, records the new scores with each existing gate's `--update` (`oo` and `coupling` with `--base-ref START`), runs the repository's checks and measures again.
+- Each round first runs `oo-ratchet goal propose SOURCE_DIR`, the advisor, and takes the first step of its plan; typing the improve command is the consent to that call. If the advisor exits 2 (no key, switched off, or a setting refused) or exits 1 (no usable plan), the round runs `oo-ratchet goal show SOURCE_DIR --next 3` and takes the first fix instead. Either way it says in one line which of the two chose the cause. The plan's "Predicted impact on the score" is a guess and is never proved before the work. The round then makes only that change, records the new scores with each existing gate's `update` verb (`oo-ratchet oo update --base-ref START SOURCE_DIR`, the same for `coupling`, and `suppressions update` and `layers update` without a base; a baseline still at the repository root under its old name counts and is moved by its update), runs the repository's checks and measures again.
 - Keep the change only if the selected cause cleared (or it is a trade), the first level whose count changed went down, the gaps added at lower levels do not exceed the trade cap, no check that was within its allowance is now over it, and the repository's checks pass. Otherwise revert it with the baseline and audit files the update rewrote, and try another way; after three failed tries on one cause, stop and ask a person.
 - A kept round lowers each check's `allow` to the gap count reached, when the counts cover every source the repository's gates scan, and commits that with the change. An allowance is debt to pay down: a met target with gaps still has work.
-- The only edit to the goal tables is that lowering: never raise an `allow`, change a mode or remove a table. Never edit a baseline or audit file by hand or use `--relax`, `--rebaseline` or `--rebaseline-files`, never add a suppression comment to hide a finding, and never open a pull request during the session. The advisor only plans: a step that would break one of these rules is skipped and the next ranked fix is used.
+- The only edit to the goal tables is that lowering: never raise an `allow`, change a mode or remove a table. Never edit a baseline or audit file by hand or run a gate's `relax` or `rebaseline` verb, never add a suppression comment to hide a finding, and never open a pull request during the session. The advisor only plans: a step that would break one of these rules is skipped and the next ranked fix is used.
 - Exit 1 from `goal show` means an enforce target is not yet met and is not a failure; only exit 2 means no answer.
 - When it stops, it replies with why it stopped (no gaps left, rounds used up, or a person is needed; a met target with allowed gaps is not a reason to stop), a table of kept rounds with the counts by level after each (which `goal summary SOURCE_DIR --since START` prints from git), the reverted rounds and why, the net change, and each trade made.
 

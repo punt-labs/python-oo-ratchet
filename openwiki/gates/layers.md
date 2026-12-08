@@ -6,7 +6,7 @@ tags: [layers, architecture, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T07:56:11.515Z
+    at: 2026-12-08T22:36:00.915Z
 sources:
   - id: openwiki-source-b2fb5b7292706f1f79a76a0f
     resource: repo://docs/LAYERS.md
@@ -20,12 +20,12 @@ sources:
     resource: repo://src/oo_ratchet/core/domain/layer_violations.py
   - id: openwiki-source-3d666284d7cab09707a134de
     resource: repo://src/oo_ratchet/layers/cli.py
-generated: { by: "claude-code", at: "2026-12-05T12:19:49.415Z" }
+generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
 ---
 
 # The layers gate
 
-`oo-ratchet layers <src>` turns the design check's layer rules into a baseline of forbidden import edges that may only shrink. It is the one gate whose baseline holds relationships between modules, not scores of files. This repository runs it on itself with `make check-layers`.
+`oo-ratchet layers <verb> [SRC ...]` turns the design check's layer rules into a baseline of forbidden import edges that may only shrink. It is the one gate whose baseline holds relationships between modules, not scores of files. This repository runs it on itself with `make check-layers`.
 
 Related pages: [Architecture overview](../architecture/overview.md), [The design check](design.md). The full reference is `docs/LAYERS.md`.
 
@@ -50,17 +50,24 @@ The gate over-approximates: it must never pass a forbidden import, and a rare fa
 
 A relative import that climbs above the package root fails the check with "unresolvable relative import".
 
-## Command line
+## Verbs
 
-The `SPEC` in `layers/cli.py` defines four actions: `--check`, `--update`, `--json` and `--suggest`. Modifiers are `--base-ref`, `--require-base`, `--allow-ci-write`, `--source`, `--allow-config-change` and `--tripwire`. Two argument rules are declared: `--base-ref`, `--require-base` and `--tripwire` need `--check`, and `--allow-config-change` needs `--check` or `--update`.
+`layers/cli.py` declares the `layers` noun; each verb runs `LayersRun` through `GateCommand` (see [The noun-verb command tree](../architecture/command-tree.md)).
 
-`LayersRun` scans the package with `LayerScan` and routes the request. `--check` and `--update` go to `EdgeGate` (`core/adapters/edgegate.py`) and need the source to be inside a git repository; otherwise the run fails with a message. `--suggest` reads no git state. With no action, the command prints a report or, with `--json`, one JSON object.
+| Verb | Does | Options |
+| --- | --- | --- |
+| `show` | Prints every forbidden import and each module's ring; `--json` prints the gate's own JSON view. Writes nothing. | |
+| `check` | Exits 1 on a forbidden import that is not in the baseline. | `--base-ref REF`, `--require-base`, `--tripwire`, `--allow-config-change` |
+| `update` | Adopts the first baseline, then only shrinks it; never adds a forbidden import. | `--allow-ci-write`, `--source REF`, `--allow-config-change` |
+| `suggest` | Prints a starter ring table and the reason for each module; writes nothing and is never applied. | |
+
+`LayersRun` scans the package with `LayerScan`. `show`, `check` and `update` need the source inside a git repository; otherwise the run has no verdict (`FAIL: <src> is not inside a git repository`, exit 1). `check` and `update` go to `EdgeGate` (`core/adapters/edgegate.py`). `suggest` reads no git state. An unreadable layer table or module is also no verdict, exit 1.
 
 ## Check and update behaviour
 
-- `--check` fails on a violating edge that is not in `.punt-labs/oo-ratchet/layers-baseline.json` and on a baseline entry that no longer violates (a stale entry). It also fails when a non-root module matches no layer, or a layer matches no module, so a misspelled prefix cannot hide a package.
-- Against a base commit, `--check` fails if the baseline gained an edge, if an edge violates under the base commit's layer configuration and is not in the base baseline, if a layer's `imports` widened, or, in the fixed form, if a module moved to an outer ring or lost its layer.
-- `--update` adopts a first baseline and afterwards only shrinks it. It refuses a package the layers do not fully cover and appends an entry to `.punt-labs/oo-ratchet/layers-audit.jsonl`. Building the gate's state (`EdgeState`, `core/adapters/edgestate.py`) first moves any legacy root file (`.oo-layers-baseline.json`, `.oo-layers-audit.jsonl`) into that directory. It drops rows of packages whose directory no longer exists and records them as retired.
+- `layers check` fails on a violating edge that is not in `.punt-labs/oo-ratchet/layers-baseline.json` and on a baseline entry that no longer violates (a stale entry). It also fails when a non-root module matches no layer, or a layer matches no module, so a misspelled prefix cannot hide a package.
+- Against a base commit, `layers check` fails if the baseline gained an edge, if an edge violates under the base commit's layer configuration and is not in the base baseline, if a layer's `imports` widened, or, in the fixed form, if a module moved to an outer ring or lost its layer.
+- `layers update` adopts a first baseline and afterwards only shrinks it. It refuses a package the layers do not fully cover and appends an entry to `.punt-labs/oo-ratchet/layers-audit.jsonl`. Building the gate's state (`EdgeState`, `core/adapters/edgestate.py`) first moves any legacy root file (`.oo-layers-baseline.json`, `.oo-layers-audit.jsonl`) into that directory. It drops rows of packages whose directory no longer exists and records them as retired.
 - The baseline is replaced atomically, and the previous baseline is restored if the audit entry cannot be written. The baseline is shared by the repository's packages, and each run reads and rewrites only the scanned package's rows.
 - `--tripwire` is the post-merge mode for pushes to `main`: an absent base baseline is the one-time adoption merge and passes.
 
@@ -68,17 +75,17 @@ A module in the source that links to a file outside the repository is refused be
 
 ## Reviewed changes with `--allow-config-change`
 
-**Adopting domain purity edges.** An adopter whose domain modules already import IO adopts those edges once with `oo-ratchet layers src/pkg/ --update --allow-config-change --source <ref>`. With the flag, `--update` may add edges whose layer class is `io`, and `--check` does not count them as growth. CI runs the flag in that one pull request and in the post-merge push run, and the flag is removed from both afterwards.
+**Adopting domain purity edges.** An adopter whose domain modules already import IO adopts those edges once with `oo-ratchet layers update src/pkg/ --allow-config-change --source <ref>`. With the flag, `layers update` may add edges whose layer class is `io`, and `layers check` does not count them as growth. CI runs the flag in that one pull request and in the post-merge push run, and the flag is removed from both afterwards.
 
-**Tightening the policy.** On a repository that already has rows, the flag also lets `--update` and `--check` accept a row the base baseline lacked when the import exists in the code at the base commit, the base policy allowed it and the current policy condemns it. The base is scanned in a detached checkout under both policies, only when such a row is present and the policy differs. A new import added in the same change is not in the base code, so it still fails as `baseline grown`, as does every other new row apart from the IO edges above. The audit entry lists accepted rows under `added` and names the base commit under `base`. `--check` uses the base it is given and `--update` the merge base of `origin/main` and `HEAD`. When the base cannot be scanned, no row is accepted and the report says why.
+**Tightening the policy.** On a repository that already has rows, the flag also lets `layers update` and `layers check` accept a row the base baseline lacked when the import exists in the code at the base commit, the base policy allowed it and the current policy condemns it. The base is scanned in a detached checkout under both policies, only when such a row is present and the policy differs. A new import added in the same change is not in the base code, so it still fails as `baseline grown`, as does every other new row apart from the IO edges above. The audit entry lists accepted rows under `added` and names the base commit under `base`. `layers check` uses the base it is given and `layers update` the merge base of `origin/main` and `HEAD`. When the base cannot be scanned, no row is accepted and the report says why.
 
-## `--suggest`
+## `layers suggest`
 
-`--suggest` prints a starter fixed-form table, three lists and a summary, and never applies them. A ring comes from intent someone wrote down: a module-level `__ring__ = "domain"` constant, an existing fixed-form table, or a package name such as `domain`, `model`, `application` or `adapters`. Evidence can only refuse intent: a module whose intent is `domain` but which reaches IO, or whose imports break the ring rules, is reported as a conflict instead of placed. The one ring taken from evidence is `entry`, for a module that imports `argparse` or `typer` or is a `[project.scripts]` target. `--suggest` cannot combine with `--check`, `--update` or `--json`.
+`layers suggest` prints a starter fixed-form table, three lists and a summary, and never applies them. A ring comes from intent someone wrote down: a module-level `__ring__ = "domain"` constant, an existing fixed-form table, or a package name such as `domain`, `model`, `application` or `adapters`. Evidence can only refuse intent: a module whose intent is `domain` but which reaches IO, or whose imports break the ring rules, is reported as a conflict instead of placed. The one ring taken from evidence is `entry`, for a module that imports `argparse` or `typer` or is a `[project.scripts]` target. It needs no git repository and writes no file. It exits 0, except that a malformed `[project.scripts]` or `[tool.oo-ratchet.suggest]` table is a one-line failure (exit 1); with `--json` it prints `{"command": "layers suggest", "exit": 0, "report": [...]}` holding the same text one line per string.
 
 ## JSON output
 
-`--json` prints `modules`, `violations` (each with source, target, source layer and target layer) and `unassigned`, plus three keys for drawing a diagram: `module_rings`, `ring_edges` (counts per pair of rings) and `marked_violations` (each tagged `layer` or `io`).
+`layers show --json` prints `modules`, `violations` (each with source, target, source layer and target layer) and `unassigned`, plus three keys for drawing a diagram: `module_rings`, `ring_edges` (counts per pair of rings) and `marked_violations` (each tagged `layer` or `io`).
 
 ## Relation to the design check
 

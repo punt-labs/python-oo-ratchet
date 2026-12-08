@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:defaa401c20e9e42c31dc11dc023b65914c1169f29a29a32a4d4ae39f37a5c2d",
+  "pageVersion": "sha256:e27c7bcb479ca1c46984815e04c2cdb3186ff9fa64f8c86c6924b7fe2d73d69a",
   "claims": [
     {
       "id": "claim_1f4852273cc64767b1aa7e9abffa6e9f",
@@ -48,11 +48,23 @@
     },
     {
       "id": "claim_f2adc03ba3a34dd49262dd42354deb6d",
-      "statement": "The shared src and --namespace arguments are added once in gate_options.py and a failed selection becomes an argparse error.",
+      "statement": "Every sourced verb takes the shared SRC and --namespace operands; when the verb runs, Call.options passes them to GateOptions.select and turns a ValueError or OSError from the selection into a typer.BadParameter, reported as an input error with exit 2.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/gate_options.py#L234-L255",
-          "version": "repo-lines-v1:sha256:7f844b87eaed04d87e45183b3693dd0d31a0ecdd99ff5c00ee1c4354f4ba3c1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MWNjYWNjM2Q2ZDg4NDk0OWQ1MDJiZDAwYWIxZTQ0ZGRmZGUwMWQ5OWUyYTkyZGJkOGU3NGJiYTg5MGQ4NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjODg0YTg2NDAzZTIxY2JiMmJkODAwYTY4NTllZTFkYjFlZmM5Y2Y2NDAyMWQxZmUwMTI5YjU0ZjZkZjMwZTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkNmQwZTA4OGE3MmY5Mjg0YjIxMmNlZWZmZWI2YTkzYTk3MGI1YjJlOTgxNGEyMGFhZmVhZjNmYTgzNDRiMmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/cli_options.py#L81-L102",
+          "version": "repo-lines-v1:sha256:5dad77ccc9adae2e476d6ab1a434b19aba657bbeef5c304627d5a1aca4927fbc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyYmRmMmYzNTJkNmZjMWZkMTE3NWJiMjIzMTdmOTVhNjhiYjQ5ZDE1ZjFmMTlmMjA5YTAxYzBmYThmYzkzMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkOTAwN2E5MGUxZWZiYzYzNzE1M2MwMGU0NDc4NmIwYjE1ZjE0MjZkYjhhYTQ5NzE3YjU3N2U1NmY5MjhkN2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODdmOWY4Y2VjZTgwYWYyZDViNWRjZTZiYzY0YjhiZTFlMGY5M2QxODU0NDc5MTk3ZGU4NmYwZDYwOTVhZTAifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/cli_run.py#L202-L212",
+          "version": "repo-lines-v1:sha256:07dcffc0cbcbdd06dc41d728e7de81188c8171dc1f3d736572e89411cb8c6438:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczNTAyY2RmNmE2NjA3MDFiNzEzYjlmYzAyNDhmNzRmNmNmNzdkZmIyZTgzNDk1YWZmOGY2YjMwOGRjYzQ3ZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MzhhMTA0Y2FiYWM0NjZiNDcxZTk3MzgyOWNjODU2MTI2NjgzNDRlMDk5YjE2YWM3NWMxOGIzMjkxNjI2NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwNmMyM2I1MTgyYzQ5YjhlZDM0YzdjY2E1ZjEzNjgzYmJkM2MwZDZkNzUxMjZhNjQ3YmUxYTkwYjRhM2ZkZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/cli_verbs.py#L52-L64",
+          "version": "repo-lines-v1:sha256:4b69b124ed14c31fb6a69c9681075fc827ef6f2b1774fe3b430df97e9309a570:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlZmQ3MWZkMWMwYmU5ZmY1Y2EzYzBhZmZhYWRhMDk1ODAxZmZhMzk3M2EyZWU5OTRiZjM0YmYwZTcyMjFjY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwNzZjNjhhN2I3MGI4YmRjYzk4ZDVhODFkMWNjMzAxZDQ5MGJjOTM0OWFkODllMjc1OWE1ZjFmNzM1NmM2NjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4NzY0YzM0OTA1MzZmYWYwMTRlYmMyNTFkNzBlZjg0MmRhMjk0YmJlMDExYWJkMTBjYzNkNjExNGM1MDI1N2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwNjU3ODIyYTA2ZTg2ZTJhNmNhZGFmNTVkMzQxNTdjYjAyMjc5MjNiNGYxMThlNzQ4MGQ2MjU5NzA3NjNkNmEifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/gate_options.py#L96-L106",
+          "version": "repo-lines-v1:sha256:02bfc14cbfcd98fca0a58d33faf43f21abb8fa15644e91792c4450c6e714e2e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxYWJjZDBjYzY5MTNkNGY1MWViMjFlNGY1YWZjMmU5MGY4NmQzNmE0NTBiYjQyY2IwNWM2ZjNlMGQ3MDZmOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NTdkYzY4MjMwYjkzZWM2ZjFjZTIwOTc1YzlkNjNjZTI1M2Q0MTJkMjZjNmQ4YzM5MDJhNDM0OGYzNjgxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2YWU2OGZiYmJmNGRmMzkyMTZjM2M0YTQ3NmM0Mjg5MzExY2M0MzUyMjhmNWMxOWM0YjE4M2Q4MTg5OTU3NjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -68,11 +80,11 @@
     },
     {
       "id": "claim_5886e296e5314944996fba1a122f5ff1",
-      "statement": "Judging and writing actions refuse sources and named files outside the repository, including anything in a nested repository.",
+      "statement": "The judging and writing verbs (check, update, reconcile, rebaseline, relax, oo audit) refuse with exit 2 sources and named files outside the repository, including anything in a nested repository, submodule or linked worktree; the views accept any path.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L436-L455",
-          "version": "repo-lines-v1:sha256:a81ccbcdf975f6b17c2a996f9183658510ab32d9be7acd404bbdc25c946e3067:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NTg1MWI2ZjAyNjlmOGU4ODgyZTBjZjhlMjJjZWFjNjc4NDgwZTI2ZDhlMzdlYzNlOTA0ZTdhZjU1ZjQwZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyOTNmZTA0MjMxNjRhNWRkMmZjMTdkZGU5NjRlYjg0NmMzNDZkZGMxMTZlMmE5NmUzZGI2NTRhZWI0NmMwNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0NWE2YmI5NWM4OWUzNTUwNWZkNDc0NWY1YmVhNTg2YjI2MGM2NGQyMjAwOWRmZTUyM2QzMWRmN2U0YzA1NmEifQ"
+          "resource": "repo://docs/REFERENCE.md#L790-L822",
+          "version": "repo-lines-v1:sha256:dd367c5d14f6ba0fb42ddacf78d4a139c74c707b4c836204446b0e5b42a380d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0NTg1MWI2ZjAyNjlmOGU4ODgyZTBjZjhlMjJjZWFjNjc4NDgwZTI2ZDhlMzdlYzNlOTA0ZTdhZjU1ZjQwZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxMDE1OTk0MzMxODQxNjE1ODZkYjkzYTcyYWZiMGUxNDdhZjI0ODgwNmM5NmVkYjc1YTNiMjM4MGRlZWJiNWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExMjhkZjdkYTNmNTUzNzVhZTY3NjFhZmE1MmNkMzI2MGU1MDU0OTE0Yjk1YmIyZjk2Yjk5YTA2YWQyMTcwZjYifQ"
         },
         {
           "resource": "repo://src/oo_ratchet/core/adapters/containment.py#L36-L111",
@@ -85,7 +97,7 @@
       "statement": "A source inside the repository that is spelled in different letter case than on disk is refused with exit 2 by the judging and writing actions.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L456-L458",
+          "resource": "repo://docs/REFERENCE.md#L810-L812",
           "version": "repo-lines-v1:sha256:245a6bb95c89e35505fd4745f5bea586b260c64d22009dfe523d31df7e4c056a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDA4NDc2ZjVkNDVhY2MwODEwNWY0MWQwZWM0MzNkNzdmN2QxZWI5NzM1MzVhZTk3ZWIwZmI5ZTAwMmYwYjBjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDZmMDg5MzY2YjYwZTQzODJjOTM3MDkyZjJlN2Q2MGM4OTc3NmYzZTBmMTdiNjE3OTk3MjQ1N2M5ODIyNTZkOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGY4MDFhNGY5YzdlZjg0ZTFhY2JiYWFhNWQ0MGQxNzhmMmEwNzA2ZWFkMmE2ZjM2MmM3ZmQ5ZTcxOGJlN2Q2ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGZiZDY5YjcwOTg2ODRjZDU2NDZmOTQ3ZWM3ODFiMzk3MGE4Mzc1YWUxZDY2N2M0OGJjMTMzYzM2MzA2MTAyYyJ9"
         },
         {
@@ -96,17 +108,17 @@
     },
     {
       "id": "claim_d9562de2e75e462d95eaf9626e4b9e7f",
-      "statement": "A baseline row keyed outside the repository fails oo --check and coupling --check with exit 1, and --update --base-ref or --rebaseline drops it.",
+      "statement": "A baseline row keyed outside the repository fails oo check and coupling check with exit 1, and update --base-ref REF or rebaseline --reason TEXT on a source inside the repository drops it.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L469-L475",
-          "version": "repo-lines-v1:sha256:3f4695e472da5e79d3088d66c1b74fdd17d5746879bd230d898df33cb0c738d2:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNjNjdjMGFhMTc2MmI0NTc1ZTQzY2M4MTZhNDRjOWQ0Zjc4MjA2NTM2MjdmODRkM2VlMzMyNmI3OTlhOWRhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmM4ZTMxYzlmOWQ0ZDBkNGE4YTJmNDJkMTcxNWVjYTZhZmMyYzM2YmRmYTdmM2Q5MDhkMDU2MmIyYzM2N2JlYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VlNDYxYjM3ZGMzZmUxMWFlZjMwNDQ0YzkzYWRjZjZkMDg2MTlmNmRiODA1M2U1MTg1YTRjMjA4NjI0Mzc4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2YxOTU4NWQ1Y2UzYWFmYjMwMTRkMTBmZTg1NWRhYjFhODk4ZTEzOTc3MWQ2MDBkMzk2ZjNjNGZlMjBiZWM0ZiJ9"
+          "resource": "repo://docs/REFERENCE.md#L824-L830",
+          "version": "repo-lines-v1:sha256:035199926107a5f827d7183f67b4141ca182b5539c3a818978e6144e9350d887:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDcyZTMzMDZmNDZiMzA0ZTA5ODU2ZTFhZmFkYjVlNTFhZDUyZjlkNmVjZmMxMDJmODIwNjcxN2I0ZWM3YjYzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWZiMjExNGYwOTY2OWU1ZTI4YzdmYjc3NzFkY2ZkMGQ0NGRmZTY1YTNkNGI3OGY5ZDhjYjliNjdhMzcwMjAxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTJmZWU3ODI5MzUxMTE4OWIxN2JhNzBhZjBjMzdmMmQ4ZThkMWQzNTZmNzA4NTZjZDJhNjgxNzQyMjk5NDNkMSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T07:56:11.515Z"
+    "at": "2026-12-08T22:36:00.915Z"
   }
 }

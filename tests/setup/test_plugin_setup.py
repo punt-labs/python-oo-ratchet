@@ -612,3 +612,30 @@ def test_an_oversized_git_config_count_fails_closed() -> None:
     assert not ok
     assert "GIT_CONFIG_COUNT" in message
     assert not any(line.startswith("claude plugin install") for line in shell.lines())
+
+
+def test_a_count_git_cannot_hold_fails_closed_naming_it() -> None:
+    """git reads GIT_CONFIG_COUNT as a C int; a count past that is no count."""
+    for count in ("9" * 4300, "2147483647", "2147483648"):
+        shell = FakeShell(
+            found=("claude", "git"),
+            answers={LIST: LISTED},
+            settings={"GIT_CONFIG_COUNT": count},
+        )
+        ok, message = _install(shell)
+        assert not ok, count[:12]
+        assert "GIT_CONFIG_COUNT" in message, count[:12]
+        assert not any(
+            line.startswith("claude plugin install") for line in shell.lines()
+        )
+
+
+def test_the_largest_count_git_holds_still_appends_after_it() -> None:
+    shell = FakeShell(
+        found=("claude", "git"),
+        answers={LIST: LISTED},
+        settings={"GIT_CONFIG_COUNT": "2147483646"},
+    )
+    assert _install(shell)[0]
+    install = f"claude plugin install {PLUGIN} --scope user"
+    assert shell.env_of(install)["GIT_CONFIG_COUNT"] == "2147483647"

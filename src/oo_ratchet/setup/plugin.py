@@ -34,6 +34,8 @@ _MARKETPLACE_SOURCES = frozenset(
 _SWITCH = "OO_RATCHET_NO_PLUGIN"
 """The environment variable that skips the plugin when it is exactly ``1``."""
 
+_GIT_INT_MAX = 2**31 - 1
+"""git keeps GIT_CONFIG_COUNT in a C int."""
 _NO_PROMPT = {"GIT_TERMINAL_PROMPT": "0"}
 """git fails rather than asks for a password, even on /dev/tty."""
 _REWRITE_KEY = "url.https://github.com/.insteadOf"
@@ -257,13 +259,11 @@ class PluginInstall:
         if not (count.isascii() and count.isdigit()):
             msg = f"GIT_CONFIG_COUNT is {count!r}, not a count; git refuses it"
             raise _StepError(msg)
-        try:
-            index = int(count)
-        except ValueError as exc:  # past Python's int-string digit limit
-            msg = (
-                f"GIT_CONFIG_COUNT has {len(count)} digits, not a count; git refuses it"
-            )
-            raise _StepError(msg) from exc
+        # git reads the count as a C int; the rewrite needs one more entry.
+        if len(count) > len(str(_GIT_INT_MAX)) or int(count) >= _GIT_INT_MAX:
+            msg = f"GIT_CONFIG_COUNT has {len(count)} digits; git cannot add an entry"
+            raise _StepError(msg)
+        index = int(count)
         return {
             "GIT_CONFIG_COUNT": str(index + 1),
             f"GIT_CONFIG_KEY_{index}": _REWRITE_KEY,

@@ -50,7 +50,9 @@
   `--separate-git-dir` checkout too, path spaces kept) for testing it in
   another project. Outside a checkout, or in a linked worktree of a
   `--separate-git-dir` clone, where git cannot name the main checkout, it
-  stops before building and asks for `DEPOT=DIR`. `make build` now starts from an
+  stops before building and asks for `DEPOT=DIR`. A main checkout directly
+  under `/` (such as `/repo`) gets `/.depot`. It runs with git 2.30, which has
+  no `--path-format`. `make build` now starts from an
   empty `dist/` and runs `twine check` on what it built.
 - The README's Quick Start leads with the pinned `curl … | sh` one-liner,
   with a manual install, a verify-before-running path and the development

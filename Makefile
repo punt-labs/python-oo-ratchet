@@ -151,20 +151,25 @@ build: ## wheel + sdist from a clean dist/, then twine check
 	uv build
 	uvx twine check dist/*
 
-# The workspace is the directory holding the main checkout. Outside a linked
-# worktree (git dir equals common dir) the main checkout is the top level, also
-# when the git dir is elsewhere (`git clone --separate-git-dir`, where
-# `git worktree list` names the git dir instead). In a linked worktree it is the
-# first entry of `git worktree list`. sed drops the last path component; no
-# make word function touches the path, so a space in it survives.
+# The depot is .depot in the workspace, the directory holding the main
+# checkout. MAIN_CHECKOUT is that checkout. Outside a linked worktree (git dir
+# equals common dir) it is the top level, also when the git dir is elsewhere
+# (`git clone --separate-git-dir`, where `git worktree list` names the git dir
+# instead). In a linked worktree it is the first entry of `git worktree list`.
 # Outside a checkout, or in a linked worktree of a --separate-git-dir clone
 # (where git records no path to the main checkout, only its metadata store),
-# DEPOT comes out as /.depot and `make depot` stops before building.
-DEPOT = $(shell { common=$$(git rev-parse --path-format=absolute --git-common-dir) || exit 0; if [ "$$(git rev-parse --absolute-git-dir)" = "$$common" ]; then git rev-parse --show-toplevel; else main=$$(git worktree list --porcelain | sed -n '1s/^worktree //p'); [ "$$main" = "$$common" ] || printf '%s\n' "$$main"; fi; } 2>/dev/null | sed 's,/[^/]*$$,,')/.depot
-
+# it is empty and `make depot` stops before building unless DEPOT is given.
+# git 2.30 has no --path-format, so the shell makes the git dir and common dir
+# absolute and canonical itself (cd, then pwd -P; CDPATH cleared so cd prints
+# nothing). sed drops the last path component, so a checkout at /repo gives
+# /.depot. No make word function touches a path, so a space in it survives.
 ifneq ($(filter depot,$(MAKECMDGOALS)),)
-ifeq ($(DEPOT),/.depot)
+ifneq ($(origin DEPOT),command line)
+MAIN_CHECKOUT := $(shell { common=$$(CDPATH= cd -- "$$(git rev-parse --git-common-dir)" && pwd -P) || exit 0; gitdir=$$(CDPATH= cd -- "$$(git rev-parse --git-dir)" && pwd -P) || exit 0; if [ "$$gitdir" = "$$common" ]; then git rev-parse --show-toplevel; else main=$$(git worktree list --porcelain | sed -n '1s/^worktree //p'); [ -n "$$main" ] || exit 0; [ "$$(CDPATH= cd -- "$$main" && pwd -P)" = "$$common" ] || printf '%s\n' "$$main"; fi; } 2>/dev/null)
+ifeq ($(MAIN_CHECKOUT),)
 $(error depot: not inside a git checkout whose main checkout git can name; pass DEPOT=DIR)
+endif
+DEPOT := $(shell printf '%s\n' '$(subst ','\'',$(MAIN_CHECKOUT))' | sed 's,/[^/]*$$,,')/.depot
 endif
 endif
 

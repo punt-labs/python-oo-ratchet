@@ -138,6 +138,32 @@ def test_the_environment_switch_skips_only_when_exactly_one() -> None:
     assert f"claude plugin install {PLUGIN} --scope user" in other.lines()
 
 
+def test_a_switch_that_is_set_but_not_one_warns_and_installs(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    for value in ("true", "yes", "0", " 1"):
+        caplog.clear()
+        shell = FakeShell(
+            settings={"OO_RATCHET_NO_PLUGIN": value}, answers={LIST: LISTED}
+        )
+        with caplog.at_level(logging.WARNING):
+            ok, _ = _install(shell)
+        assert ok, value
+        assert f"claude plugin install {PLUGIN} --scope user" in shell.lines()
+        assert f"OO_RATCHET_NO_PLUGIN is {value!r}" in caplog.text, value
+        assert "only 1 skips the plugin" in caplog.text, value
+
+
+def test_an_unset_empty_or_one_switch_says_nothing(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    for settings in ({}, {"OO_RATCHET_NO_PLUGIN": ""}, {"OO_RATCHET_NO_PLUGIN": "1"}):
+        shell = FakeShell(settings=settings, answers={LIST: LISTED, "ssh": SSH_OK})
+        with caplog.at_level(logging.WARNING):
+            _install(shell)
+    assert "OO_RATCHET_NO_PLUGIN" not in caplog.text
+
+
 def test_a_missing_claude_or_git_skips_with_the_reason() -> None:
     no_claude = FakeShell(found=("git",))
     assert "plugin skipped (claude not found)" in _install(no_claude)[1]

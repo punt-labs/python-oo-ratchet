@@ -91,7 +91,10 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   decimal digits (`two`, `-1`, `²`) exits 1. Global git configuration is never written. The plugin is skipped,
   with exit 0 and the reason, under `--no-plugin`, when `OO_RATCHET_NO_PLUGIN`
   is exactly `1`, or when `claude` or `git` is not on PATH; the message ends
-  `Add it later with: oo-ratchet install`. A `claude` command
+  `Add it later with: oo-ratchet install`. Any other non-empty value of
+  `OO_RATCHET_NO_PLUGIN` (`true`, `yes`, `0`) installs the plugin and prints
+  `OO_RATCHET_NO_PLUGIN is '<value>'; only 1 skips the plugin, so it is
+  installed` on stderr. A `claude` command
   that fails exits 1 with its message (stderr, then stdout).
 - `uninstall` runs `claude plugin uninstall oo-ratchet@punt-labs --scope user`
   when `claude plugin list --json` has the user-scope entry. No user-scope

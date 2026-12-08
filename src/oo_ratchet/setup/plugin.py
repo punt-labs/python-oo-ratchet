@@ -215,10 +215,21 @@ class PluginInstall:
     def _skip_reason(self) -> str:
         if self._no_plugin:
             return "--no-plugin"
-        if self._shell.setting(_SWITCH) == "1":
+        if self._switch_on():
             return f"{_SWITCH}=1"
         missing = [p for p in ("claude", "git") if not self._shell.found(p)]
         return f"{missing[0]} not found" if missing else ""
+
+    def _switch_on(self) -> bool:
+        """Return whether the switch is exactly ``1``; warn on any other value."""
+        value = self._shell.setting(_SWITCH)
+        if value and value != "1":
+            _logger.warning(
+                "%s is %r; only 1 skips the plugin, so it is installed",
+                _SWITCH,
+                value,
+            )
+        return value == "1"
 
     def _git_env(self) -> Mapping[str, str]:
         """Return the HTTPS rewrite when SSH to GitHub does not authenticate."""

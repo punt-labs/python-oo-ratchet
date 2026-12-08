@@ -25,7 +25,9 @@
   stderr, follows the caller's own `GIT_CONFIG_COUNT` entries; a count that is
   not ASCII decimal digits exits 1. It is skipped
   under `--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, or without `claude` or
-  `git`. `oo-ratchet uninstall` removes the user-scope plugin. A failure
+  `git`; any other non-empty `OO_RATCHET_NO_PLUGIN` installs the plugin and
+  names the variable and its value in a warning on stderr, which `install.sh`
+  users see too. `oo-ratchet uninstall` removes the user-scope plugin. A failure
   under `--json` is also written to stderr.
 - `install.sh` takes `--no-plugin` (or `OO_RATCHET_NO_PLUGIN=1`) to install
   only the CLI, `-h`, and refuses an unknown option with exit 2. It skips the

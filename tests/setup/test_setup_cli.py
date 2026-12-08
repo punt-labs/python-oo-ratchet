@@ -63,6 +63,19 @@ def test_install_honours_the_environment_switch(
     assert log.read_text() == ""
 
 
+def test_install_warns_on_stderr_when_the_switch_is_not_exactly_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    log = _stubs(tmp_path, monkeypatch, USER)
+    monkeypatch.setenv("OO_RATCHET_NO_PLUGIN", "true")
+    assert main(["install", "--json"]) == 0
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)["plugin"] == "installed"
+    assert "OO_RATCHET_NO_PLUGIN is 'true'" in captured.err
+    assert "only 1 skips the plugin" in captured.err
+    assert "claude plugin install oo-ratchet@punt-labs" in log.read_text()
+
+
 def test_install_runs_claude_with_no_stdin_and_verifies(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

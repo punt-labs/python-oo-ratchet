@@ -145,3 +145,17 @@ def test_a_control_character_in_the_ref_is_shown_escaped_on_one_line(
     assert capsys.readouterr().out.splitlines() == [
         "FAIL: cannot resolve --base-ref bad\\nref\\r with an in-tree baseline present"
     ]
+
+
+@pytest.mark.parametrize("gate", GATES)
+def test_a_non_ascii_ref_is_shown_escaped_so_ascii_stdout_can_print_it(
+    gate: str, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A printable non-ASCII ref is escaped, not written raw to stdout."""
+    _adopt(repo, capsys)
+    assert main([gate, "check", "src/app", "--base-ref", "caf\u00e9"]) == 1
+    out = capsys.readouterr().out
+    assert out.isascii()
+    assert out.splitlines() == [
+        "FAIL: cannot resolve --base-ref caf\\xe9 with an in-tree baseline present"
+    ]

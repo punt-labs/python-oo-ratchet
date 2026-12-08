@@ -104,7 +104,7 @@ class Listing(FakeShell):
     def __new__(
         cls, lists: Sequence[Ran], answers: Mapping[str, Ran] | None = None
     ) -> Self:
-        """Answer the plugin listing from ``lists`` in order, the rest from ``answers``."""
+        """Answer the plugin listing from ``lists`` in order, the rest as scripted."""
         self = super().__new__(cls, answers=answers)
         self._lists = list(lists)
         return self

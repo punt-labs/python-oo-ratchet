@@ -170,7 +170,9 @@ def test_uninstall_of_the_last_punt_labs_plugin_removes_the_marketplace(
 ) -> None:
     log = _stubs(tmp_path, monkeypatch, USER)
     gone = tmp_path / "gone"
-    market = '[{"name": "punt-labs", "source": "github", "repo": "punt-labs/claude-plugins"}]'
+    market = json.dumps(
+        [{"name": "punt-labs", "source": "github", "repo": "punt-labs/claude-plugins"}]
+    )
     (tmp_path / "bin" / "claude").write_text(
         "#!/bin/sh\n"
         f'echo "claude $*" >> "{log}"\n'

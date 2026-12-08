@@ -109,6 +109,26 @@ def test_audit_format_drops_a_delta_value_that_is_not_a_list(value: str) -> None
     assert record.deltas == {"a.py": {"m": [1.0, 2.0]}, "b.py": {"n": [3.0, 4.0]}}
 
 
+def test_a_dropped_delta_value_keeps_the_line_distinct() -> None:
+    """Identity reads the line as written, so dropping a marker masks nothing.
+
+    A clean waiver with the same remaining deltas as a hand-written base line
+    is still new, and the hand-written line still round-trips unchanged.
+    """
+    marked = (
+        '{"verdict":"relaxed","deltas":{"a.py":{"m":[1.0,2.0]},"b.py":{"new":true}}}\n'
+    )
+    clean = '{"verdict":"relaxed","deltas":{"a.py":{"m":[1.0,2.0]}}}\n'
+    (base,) = AuditFormat.decode(marked)
+    (head,) = AuditFormat.decode(clean)
+    assert base.deltas == {"a.py": {"m": [1.0, 2.0]}}
+    assert base.key() != head.key()
+    assert AuditRecord.waivers_since((head,), (base,)) != frozenset()
+    rewritten = AuditFormat.encode(base, "t")
+    assert '"b.py":{"new":true}' in rewritten
+    assert AuditFormat.decode(rewritten)[0].deltas == base.deltas
+
+
 def test_audit_format_reads_an_integer_too_large_for_a_float() -> None:
     big = "1" + "0" * 400
     (record,) = AuditFormat.decode(

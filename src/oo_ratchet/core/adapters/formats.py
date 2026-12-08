@@ -84,9 +84,10 @@ class AuditFormat:
     @classmethod
     def _record(cls, raw: dict[str, object]) -> AuditRecord:
         verdict = raw.get("verdict")
+        deltas = cls._deltas(raw.get("deltas"))
         return AuditRecord(
             verdict=verdict if isinstance(verdict, str) else "",
-            deltas=cls._deltas(raw.get("deltas")),
+            deltas=deltas,
             files_scored=cls._count(raw, "files_scored"),
             files_improved=cls._count(raw, "files_improved"),
             files_regressed=cls._count(raw, "files_regressed"),
@@ -95,8 +96,23 @@ class AuditFormat:
             source=cls._text(raw, "source"),
             commit=cls._text(raw, "commit"),
             ts=cls._text(raw, "ts"),
-            extra={k: v for k, v in raw.items() if k not in cls.KNOWN},
+            extra=cls._extra(raw, deltas),
         )
+
+    @classmethod
+    def _extra(
+        cls, raw: dict[str, object], deltas: dict[str, dict[str, list[float]]]
+    ) -> dict[str, object]:
+        """Return the unknown keys, and the written ``deltas`` if any were dropped.
+
+        A record's identity and its re-encoded line then read the line as
+        written: a dropped marker can neither make a clean waiver look like
+        history nor vanish when the log is rewritten.
+        """
+        extra = {k: v for k, v in raw.items() if k not in cls.KNOWN}
+        if "deltas" in raw and raw["deltas"] != deltas:
+            extra["deltas"] = raw["deltas"]
+        return extra
 
     @staticmethod
     def _text(entry: dict[str, object], key: str) -> str | None:
@@ -140,13 +156,15 @@ class AuditFormat:
         """
         if not is_table(raw):
             return {}
-        deltas: dict[str, dict[str, list[float]]] = {}
-        for path, metrics in raw.items():
-            if is_table(metrics):
-                deltas[path] = {
-                    m: cls._numbers(v) for m, v in metrics.items() if is_list(v)
-                }
-        return deltas
+        kept = {path: cls._metrics(metrics) for path, metrics in raw.items()}
+        return {path: metrics for path, metrics in kept.items() if metrics}
+
+    @classmethod
+    def _metrics(cls, raw: object) -> dict[str, list[float]]:
+        """Return one path's ``{metric: [numbers]}``, without non-list values."""
+        if not is_table(raw):
+            return {}
+        return {m: cls._numbers(v) for m, v in raw.items() if is_list(v)}
 
     @classmethod
     def encode(cls, record: AuditRecord, ts: str) -> str:

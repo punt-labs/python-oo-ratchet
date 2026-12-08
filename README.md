@@ -39,7 +39,7 @@ through `uv run`, as the examples below do.
 </details>
 
 <details>
-<summary>Verify before running</summary>
+<summary>Verify before running: stop if the download fails, and compare the hash with one you trust</summary>
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh -o install.sh

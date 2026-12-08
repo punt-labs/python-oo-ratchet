@@ -151,11 +151,13 @@ build: ## wheel + sdist from a clean dist/, then twine check
 	uv build
 	uvx twine check dist/*
 
-DEPOT := $(abspath $(dir $(abspath $(lastword $(MAKEFILE_LIST))))../.depot)
+# The workspace holds the main checkout; its .git is the common directory of
+# every worktree, so a worktree copies to the same .depot/ the checkout does.
+DEPOT = $(abspath $(dir $(shell git rev-parse --path-format=absolute --git-common-dir))../.depot)
 
 depot: build ## build, then copy the wheel to the workspace's .depot/ for cross-project testing
-	mkdir -p $(DEPOT)
-	cp dist/*.whl $(DEPOT)/
+	mkdir -p "$(DEPOT)"
+	cp dist/*.whl "$(DEPOT)/"
 
 clean: ## remove build and tool caches
 	rm -rf dist .pytest_cache .mypy_cache .ruff_cache

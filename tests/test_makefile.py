@@ -337,14 +337,34 @@ def test_build_starts_clean_and_checks_the_wheel_with_twine() -> None:
 
 
 def test_depot_builds_then_copies_the_wheel_to_the_workspace_depot() -> None:
-    """PL-DI-6: the wheel lands in ``.depot/`` beside the repository."""
+    """PL-DI-6: the wheel lands in the workspace's ``.depot/``.
+
+    The workspace is the directory holding the main checkout, found through
+    git's common directory, so a worktree under ``.claude/worktrees`` copies to
+    the same place the main checkout does.
+    """
     run = _dry("depot")
     assert run.returncode == 0, run.stderr
     commands = run.stdout.strip().splitlines()
-    depot = f"{_ROOT.parent}/.depot"
+    common = subprocess.run(
+        [program("git"), "-C", str(_ROOT), "rev-parse", "--path-format=absolute",
+         "--git-common-dir"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    depot = Path(common).parent.parent / ".depot"
     assert commands[:3] == ["rm -rf dist/", "uv build", "uvx twine check dist/*"]
-    assert f"mkdir -p {depot}" in commands
-    assert f"cp dist/*.whl {depot}/" in commands
+    assert f'mkdir -p "{depot}"' in commands
+    assert f'cp dist/*.whl "{depot}/"' in commands
+
+
+def test_depot_takes_a_destination_with_a_space() -> None:
+    run = _dry("depot", "DEPOT=/tmp/a depot")
+    assert run.returncode == 0, run.stderr
+    commands = run.stdout.strip().splitlines()
+    assert 'mkdir -p "/tmp/a depot"' in commands
+    assert 'cp dist/*.whl "/tmp/a depot/"' in commands
 
 
 def test_build_and_depot_are_listed_by_help() -> None:

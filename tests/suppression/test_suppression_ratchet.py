@@ -612,7 +612,8 @@ class TestSuppressionFailClosed:
         gfx.commit("base")
         outcome = gfx.check(base_ref="0" * 40, require_base=False)
         assert outcome.exit_code == 1
-        assert any("origin/main" in line for line in outcome.lines)
+        named = f"cannot resolve --base-ref {'0' * 40}"
+        assert any(named in line for line in outcome.lines)
 
     def test_corrupt_baseline_raises_typed_error(self, gfx: GitFixture) -> None:
         # A corrupt in-tree baseline is parsed eagerly at construction and raises

@@ -350,10 +350,7 @@ def test_no_base(gate: Gate) -> None:
     gate.run("update", "pkg")
     assert gate.run(*check(bad)) == (
         1,
-        out(
-            "FAIL: cannot resolve merge-base (origin/main unfetched or stale) "
-            "with an in-tree baseline present; fetch origin/main or pass --base-ref"
-        ),
+        out(f"FAIL: cannot resolve --base-ref {bad} with an in-tree baseline present"),
     )
 
 

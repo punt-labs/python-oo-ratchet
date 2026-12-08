@@ -33,7 +33,7 @@
  },
  "test_check_base_does_not_resolve#1": {
   "code": 1,
-  "out": "FAIL: cannot resolve merge-base (origin/main unfetched or stale) with an in-tree baseline present; fetch origin/main or pass --base-ref\n",
+  "out": "FAIL: cannot resolve --base-ref nosuchref with an in-tree baseline present\n",
   "state": {
    ".punt-labs/oo-ratchet/oo-audit.jsonl": null,
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
@@ -433,7 +433,7 @@
  },
  "test_update_without_a_base#1": {
   "code": 1,
-  "out": "FAIL: cannot resolve base (origin/main unfetched or stale) with an in-tree baseline present; fetch origin/main, pass --base-ref, or run `oo reconcile` for an intentional whole-tree sweep\n",
+  "out": "FAIL: cannot resolve --base-ref nosuchref with an in-tree baseline present; run `oo reconcile` for an intentional whole-tree sweep\n",
   "state": {
    ".punt-labs/oo-ratchet/oo-audit.jsonl": null,
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"

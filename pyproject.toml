@@ -6,6 +6,11 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.13"
 authors = [{ name = "Punt Labs" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
 dependencies = [
     "anyio>=4.10,<5",
     "httpx2>=2.12,<3",
@@ -40,7 +45,7 @@ module-name = "oo_ratchet"
 
 [tool.pytest.ini_options]
 addopts = "-ra -q"
-testpaths = ["tests", "docs/architecture/tools"]
+testpaths = ["tests"]
 markers = [
     "slow: tests that drive real tmp git repos (run with -m slow)",
     "integration: opt-in tests that call a live service (need OO_RATCHET_LIVE=1)",

@@ -71,15 +71,6 @@
   Punt Labs CLI standard asks (CLI-1). `version -h` prints its usage and
   exits 0. Any other argument exits 2; under `--json` it also prints one
   `{"error": ...}` object.
-- `make depot` builds the wheel and copies it to the workspace's `.depot/`
-  (the directory holding the main checkout, from a linked worktree or a
-  `--separate-git-dir` checkout too, path spaces kept) for testing it in
-  another project. Outside a checkout, or in a linked worktree of a
-  `--separate-git-dir` clone, where git cannot name the main checkout, it
-  stops before building and asks for `DEPOT=DIR`. A main checkout directly
-  under `/` (such as `/repo`) gets `/.depot`. It runs with git 2.30, which has
-  no `--path-format`. `make build` now starts from an
-  empty `dist/` and runs `twine check` on what it built.
 - The README's Quick Start leads with the pinned `curl … | sh` one-liner,
   with a manual install, a verify-before-running path and the development
   dependency path below it. `docs/REFERENCE.md` states what exit 0 proves
@@ -111,6 +102,33 @@
   (repeat `--file`), an audited write; until then the committed baseline
   keeps the old, higher values, which the new scores still pass. The change can only lower an adopter's LCOM values, never raise
   them; this package's own per-file LCOM values did not move.
+- `check` on `oo`, `coupling`, `suppressions` and `layers`, and `update` on
+  `oo` and `coupling`, given a `--base-ref REF` that does not resolve, name
+  that ref: `FAIL: cannot resolve --base-ref REF with an in-tree baseline
+  present`. They used to blame an unfetched origin/main and advise passing
+  `--base-ref`, which the run had already done (PL-1945). Without
+  `--base-ref` the message is unchanged. The exit code stays 1 and nothing is
+  written. A ref holding a newline or another non-printable character is shown
+  escaped, so the failure stays one line.
+- The same verbs given `--require-base` and a `--base-ref REF` that does not
+  resolve name that ref too: `FAIL: cannot resolve --base-ref REF and
+  --require-base is set`, in the text report and in the `--json` report
+  lines. They used to print `FAIL: base ref unresolvable and --require-base is
+  set`, which names no ref; that text stays for `--require-base` without
+  `--base-ref` (PL-1958). The diagnostic log line names the new kind:
+  `Operation refused: base-ref-unresolvable` where it read
+  `base-unresolvable`. `coupling rebaseline` (with or without `--file`) and
+  `coupling relax` given a `--base-ref` that does not resolve show the ref
+  escaped on one line; the whole-tree rebaseline used to print the ref a
+  second time below the failure. An empty or blank ref is shown quoted
+  (`--base-ref ''`). The exit code stays 1 and nothing is written.
+- `oo`, `coupling` and `suppressions` given a `--base-ref` outside any git
+  repository fail with `FAIL: --base-ref REF needs a git repository; PATH is
+  not inside one`. With `--require-base` they used to blame the ref; without
+  it they passed as a first adoption, though no named commit can exist there.
+- `coupling update` refused for an unresolvable base advises `coupling
+  rebaseline --reason TEXT`; it used to advise `coupling rebaseline` alone,
+  which refuses without a reason once a baseline exists.
 
 ### Changed
 
@@ -198,36 +216,6 @@
     `design diff --base-ref REF`; `design --base-ref REF --enforce` →
     `design check --base-ref REF`.
 
-### Fixed
-
-- `check` on `oo`, `coupling`, `suppressions` and `layers`, and `update` on
-  `oo` and `coupling`, given a `--base-ref REF` that does not resolve, name
-  that ref: `FAIL: cannot resolve --base-ref REF with an in-tree baseline
-  present`. They used to blame an unfetched origin/main and advise passing
-  `--base-ref`, which the run had already done (PL-1945). Without
-  `--base-ref` the message is unchanged. The exit code stays 1 and nothing is
-  written. A ref holding a newline or another non-printable character is shown
-  escaped, so the failure stays one line.
-- The same verbs given `--require-base` and a `--base-ref REF` that does not
-  resolve name that ref too: `FAIL: cannot resolve --base-ref REF and
-  --require-base is set`, in the text report and in the `--json` report
-  lines. They used to print `FAIL: base ref unresolvable and --require-base is
-  set`, which names no ref; that text stays for `--require-base` without
-  `--base-ref` (PL-1958). The diagnostic log line names the new kind:
-  `Operation refused: base-ref-unresolvable` where it read
-  `base-unresolvable`. `coupling rebaseline` (with or without `--file`) and
-  `coupling relax` given a `--base-ref` that does not resolve show the ref
-  escaped on one line; the whole-tree rebaseline used to print the ref a
-  second time below the failure. An empty or blank ref is shown quoted
-  (`--base-ref ''`). The exit code stays 1 and nothing is written.
-- `oo`, `coupling` and `suppressions` given a `--base-ref` outside any git
-  repository fail with `FAIL: --base-ref REF needs a git repository; PATH is
-  not inside one`. With `--require-base` they used to blame the ref; without
-  it they passed as a first adoption, though no named commit can exist there.
-- `coupling update` refused for an unresolvable base advises `coupling
-  rebaseline --reason TEXT`; it used to advise `coupling rebaseline` alone,
-  which refuses without a reason once a baseline exists.
-
 ## [0.10.0] - 2026-12-07
 
 ### Added
@@ -267,13 +255,6 @@
   with a `StateError` naming the line. A non-list `removed` used to crash with
   a `TypeError`, and a string `removed` was read as single characters. The
   audit logs of vox, quarry, lux, z-spec and biff hold no such line.
-- `pyright --strict` now runs on the package source in `make type`, and it
-  passes.
-- Every public method of the package has a Google-style docstring, and
-  `make lint` enforces it: Ruff's `D` rules on `src`, `make check-docstrings`
-  (pydoclint, failing on stale or surplus argument entries and style
-  mismatches) and `make check-comments` (failing on a tracker reference in a
-  comment or docstring). The tracker references that were in comments are gone.
 
 ## [0.9.6] - 2026-12-06
 
@@ -639,7 +620,6 @@
   `oo-ratchet-dev` with a `-dev` twin of every command, `scripts/release-plugin.sh`
   and `scripts/restore-dev-plugin.sh` are punt-kit's, and `install.sh` installs the
   CLI, registers the plugin and runs `doctor`.
-- `make format` rewrites files with ruff.
 - The advisor's plan summary now ends with "Predicted impact on the score:", the
   model's guess at which problems the steps clear and how the tier counts should
   move. It is a prediction, not a measurement: nothing checks it, and the agent
@@ -1108,8 +1088,6 @@ at the time of writing: vox `punt-oo-ratchet==0.4.0`, quarry `==0.4.0`, z-spec
   still exit 0; adopter ratchet gates are unchanged.
 - Seeded library-loan design eval pairs with behavior equivalence, finding-key
   recall/precision and ordering checks, and strict future-rule xfails.
-- `make lint` and `make type` (hence `make check`) now also cover `evals/`.
-  Design rules and ratchet gates on `src/` are unchanged.
 
 ## [0.3.1] - 2026-11-19
 
@@ -1151,7 +1129,7 @@ at the time of writing: vox `punt-oo-ratchet==0.4.0`, quarry `==0.4.0`, z-spec
 
 ## [0.2.0] - 2026-11-18
 
-### Added (ported from lux)
+### Added
 
 - `[tool.oo-ratchet.coupling] stateless-values = "any"`: LCOM skips every class that writes no private `self._*` state, counting `object`/`super()`/`type(self)` `.__setattr__` writes as state.
 - `[tool.oo-ratchet.coupling.caps]`: per-file metric caps keyed by exact repository-relative path, used by `--check`, the per-file report and the bless gate.
@@ -1166,7 +1144,7 @@ at the time of writing: vox `punt-oo-ratchet==0.4.0`, quarry `==0.4.0`, z-spec
 
 ## [0.1.0] - 2026-11-18
 
-### Fixed (Qodo review of #1)
+### Fixed
 
 - `--tripwire` on all three gates, and it fails when main has no baseline.
 - Coupling: `from pkg import mod`, relative imports in `__init__.py`, nested-package efferent coupling; audit records removed paths.
@@ -1175,6 +1153,7 @@ at the time of writing: vox `punt-oo-ratchet==0.4.0`, quarry `==0.4.0`, z-spec
 - Suppressions: PEP 263 coding cookies, file-level directives (`# ruff: noqa`, leading `# type: ignore`, ...), `.` targets.
 - Non-object audit lines raise the gate's audit error; single-file OO targets record an error row.
 - `--rebaseline-files` resolves relative paths against the repo root.
+- The OO scorer reports unreadable or non-UTF-8 files as error rows instead of crashing (PL-778).
 
 ### Added
 
@@ -1183,7 +1162,3 @@ at the time of writing: vox `punt-oo-ratchet==0.4.0`, quarry `==0.4.0`, z-spec
 - Extraction provenance for new zero-class modules, coupling `--tripwire`, `tokenize`-based suppression scan (from quarry).
 - `--rebaseline-files` bounded bless with over-cap carry, vanished-row cleanup, removed rows in the audit log (from lux).
 - Order-independent (Tarjan) import-cycle detection; `BaseModel`, `@dataclass` and empty-`__slots__` classes exempt from LCOM (from lux).
-
-### Fixed
-
-- The OO scorer reports unreadable or non-UTF-8 files as error rows instead of crashing (PL-778).

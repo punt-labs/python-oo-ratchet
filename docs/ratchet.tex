@@ -31,7 +31,7 @@
 
 \section{Introduction}
 
-\texttt{oo-ratchet} runs four gates that compare a change with a base commit:
+\texttt{oo-ratchet} runs baseline gates that compare a change with a base commit:
 
 \begin{itemize}
 \item \textbf{oo}: a \emph{must-improve} ratchet on per-file
@@ -320,7 +320,7 @@ allComplete : MMAP \fun ZBOOL
 Every check resolves a comparison base, reads the baseline committed
 \emph{at that base commit}, and only then compares. The resolution and
 the fail-closed decisions that precede the comparison are identical across
-all four gates (\texttt{core/application/bases.py}). For suppressions the base
+every baseline gate (\texttt{core/application/bases.py}). For suppressions the base
 ``blob'' is the source tree at the base commit, which it rescans.
 
 \subsection{The git environment}
@@ -429,7 +429,7 @@ baseResolves = ztrue \land baseHasBlob = ztrue \land baseCorrupt = zfalse
 
 Every mutation (update, relax, reconcile, rebaseline) refuses to write
 under \texttt{GITHUB\_ACTIONS} unless \texttt{-{}-allow-ci-write} is
-passed. The guard is the same in all four gates.
+passed. The guard is the same in every baseline gate.
 
 \begin{schema}{CiGuard}
 githubActions : ZBOOL \\
@@ -669,7 +669,7 @@ The suppression ratchet compares one count: \texttt{noqa},
 \texttt{type: ignore}, \texttt{pylint: disable} and \texttt{pyright: ignore}
 comments, file-level directives, and ruff \texttt{per-file-ignores} rule codes.
 Both sides are scanned live: the base total is a fresh count of the base
-commit's source, never a stored file. A \texttt{-{}-relax} waiver records a
+commit's source, never a stored file. A \texttt{relax} waiver records a
 ceiling for one file, usable only by the change that records it;
 \texttt{waived} is the part of the rise those ceilings cover.
 
@@ -753,7 +753,7 @@ recorded \neq \emptyset \land allowConfigChange = zfalse \implies \\
 
 \section{The Never-Loosen Update}
 
-\texttt{-{}-update} records improvement and never loosens past the merge base.
+The \texttt{update} verb records improvement and never loosens past the merge base.
 The base ref scopes the touched files. A metric is refused only when it is
 worse than \emph{every} row it can be compared with: the merge-base row and the
 in-tree row, which may hold an audited relaxation or an earlier commit's gain.

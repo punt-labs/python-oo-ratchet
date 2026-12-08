@@ -1,19 +1,19 @@
 # oo-ratchet plugin for Claude Code
 
-Eight slash commands that run the `oo-ratchet` CLI for you. Typing a command is
+Slash commands that run the `oo-ratchet` CLI for you. Typing a command is
 the consent to run it. Each command wraps one verb of the CLI and shows what it
 printed.
 
 | Command | What it does | Writes files |
 |---------|--------------|--------------|
 | `/oo-ratchet:setup [SRC]` | A repository's first run: the layer table from `layers suggest`, the first baselines in `.punt-labs/oo-ratchet/`, and the goal tables | `pyproject.toml`, `.punt-labs/oo-ratchet/` |
-| `/oo-ratchet:check [SRC]` | Runs the gates exactly as CI runs them, against the commit where the branch left `main` | no |
-| `/oo-ratchet:status [SRC]` | `goal show`: how far the package is from its goal, and the next fixes | no |
+| `/oo-ratchet:check [SRC] [--base BRANCH]` | Runs the gates exactly as CI runs them, against the commit where the branch left `main` (or `BRANCH`) | no |
+| `/oo-ratchet:status [SRC] [--all \| --next N \| --cause ID]` | `goal show`: how far the package is from its goal, and the next fixes | no |
 | `/oo-ratchet:summary [SRC] [--since SHA]` | `goal summary`: what moved against the goal since a commit | no |
-| `/oo-ratchet:update [SRC]` | Refreshes the baselines after a change; it only tightens | `.punt-labs/oo-ratchet/` |
-| `/oo-ratchet:goal [CHECK allow N]` | Shows the goal targets, or tightens one in `pyproject.toml`; it never raises an allowance | `pyproject.toml` |
-| `/oo-ratchet:advise [SRC]` | `goal propose`: the advisor says what to do next and predicts the impact; it changes nothing | no |
-| `/oo-ratchet:improve [--rounds N]` | The loop: each round asks the advisor, makes one fix, checks it and commits it | source, tests, one commit per round |
+| `/oo-ratchet:update [SRC] [--base BRANCH]` | Refreshes the baselines after a change; it only tightens | `.punt-labs/oo-ratchet/` |
+| `/oo-ratchet:goal [SRC] [CHECK allow N \| CHECK mode enforce]` | Shows the goal targets, or tightens one in `pyproject.toml`; it never raises an allowance | `pyproject.toml` |
+| `/oo-ratchet:advise [SRC] [--cause ID] [--dry-run-prompt]` | `goal propose`: the advisor says what to do next and predicts the impact; it changes nothing | no |
+| `/oo-ratchet:improve [SRC] [--rounds N]` | The loop: each round asks the advisor, makes one fix, checks it and commits it | source, tests, one commit per round |
 
 `improve` runs `oo-ratchet goal guide` and follows what it prints, so the loop
 always matches the installed `oo-ratchet`. Each round it asks the advisor
@@ -21,13 +21,20 @@ always matches the installed `oo-ratchet`. Each round it asks the advisor
 first fix of the ranking (`goal show`) and says that instead. No command can
 loosen a gate: none runs a relax or a rebaseline.
 
-The plugin ships only the commands. It needs the `oo-ratchet` CLI on the PATH, at a
-release newer than 0.7.0 (one that has `oo-ratchet goal guide` and
-`oo-ratchet doctor`), and the advisor needs `OPENAI_API_KEY`. `oo-ratchet doctor`
-checks both:
+The plugin ships only the commands. It needs the `oo-ratchet` CLI on the PATH,
+at a release with the noun-verb commands (`oo-ratchet oo check`), and the
+advisor needs `OPENAI_API_KEY`. Install the CLI, register the plugin, then let
+`oo-ratchet doctor` check both:
 
 ```bash
 uv tool install punt-oo-ratchet
+```
+
+```bash
+oo-ratchet install
+```
+
+```bash
 oo-ratchet doctor
 ```
 

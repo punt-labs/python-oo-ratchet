@@ -3,7 +3,7 @@
 Status: the design record for PL-1791, ratified by Jim on 2026-11-28 with all
 remaining open decisions accepted as recommended (rulings R21 to R30). Goal mode
 is built; `docs/REFERENCE.md` and `docs/CONFIGURING.md` specify how it behaves
-today. This record implements the product brief, `docs/product-goal-mode.md`.
+today. This record implements the product brief, `docs/product-goal-mode.md` (removed since; read it at `de695e5`). Other files it cites that have since been removed, such as `docs/clean-architecture-plan.md`, are read at `aeffcbe`.
 Its citations are files and lines at commit `aeffcbe`, before the build.
 
 ## What this document covers and what was read

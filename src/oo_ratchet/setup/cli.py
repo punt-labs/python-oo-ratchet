@@ -30,30 +30,35 @@ NO_PLUGIN = option(
 )
 
 
-def _print(call: Call, outcome: Outcome) -> int:
-    """Print ``outcome`` and return 0, or 1 when it failed."""
+def _print(call: Call, command: str, outcome: Outcome) -> int:
+    """Print ``outcome`` and return 0, or 1 when it failed.
+
+    A failure goes to stderr in both modes; under ``--json`` the ``{"error": ...}``
+    object goes to stdout as well.
+    """
+    if not outcome.ok:
+        sys.stderr.write(f"oo-ratchet {command}: error: {outcome.message}\n")
     if call.output.json:
         sys.stdout.write(json.dumps(outcome.as_json()) + "\n")
     elif outcome.ok:
         sys.stdout.write(outcome.message + "\n")
-    else:
-        sys.stderr.write(f"oo-ratchet: error: {outcome.message}\n")
-    return 0 if outcome.ok else 1
+    return int(not outcome.ok)
 
 
 def _install(call: Call) -> int:
     no_plugin = bool(call.values.get("no_plugin"))
-    return _print(call, PluginInstall(SystemShell(), no_plugin=no_plugin).run())
+    outcome = PluginInstall(SystemShell(), no_plugin=no_plugin).run()
+    return _print(call, "install", outcome)
 
 
 def _uninstall(call: Call) -> int:
-    return _print(call, PluginUninstall(SystemShell()).run())
+    return _print(call, "uninstall", PluginUninstall(SystemShell()).run())
 
 
 INSTALL = Verb(
     "",
-    "Register the Claude Code plugin oo-ratchet@punt-labs. Skipped with "
-    "--no-plugin, OO_RATCHET_NO_PLUGIN=1, or without claude or git; exit 1 "
+    "Register the Claude Code plugin oo-ratchet@punt-labs at user scope. Skipped "
+    "with --no-plugin, OO_RATCHET_NO_PLUGIN=1, or without claude or git; exit 1 "
     "when a claude command fails.",
     (NO_PLUGIN,),
     _install,
@@ -61,8 +66,8 @@ INSTALL = Verb(
 )
 UNINSTALL = Verb(
     "",
-    "Remove the Claude Code plugin oo-ratchet@punt-labs when it is installed; "
-    "exit 1 when claude fails to remove it.",
+    "Remove the Claude Code plugin oo-ratchet@punt-labs when it is installed at "
+    "user scope; exit 1 when claude fails to list or remove it.",
     (),
     _uninstall,
     sourced=False,

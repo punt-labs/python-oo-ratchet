@@ -40,6 +40,8 @@ def _run(
     *args: str,
     uv_install_ok: bool = True,
     doctor_rc: int = 0,
+    install_rc: int = 0,
+    programs: tuple[str, ...] = ("claude", "git"),
     extra: dict[str, str] | None = None,
 ) -> Run:
     home = tmp_path / "home"
@@ -58,20 +60,30 @@ def _run(
         f'  "tool dir") echo "{tool_bin}" ;;\n'
         f"esac",
     )
-    _stub(
-        bin_dir / "claude",
-        f'echo "claude $*" >> "{log}"\n'
-        'case "$*" in\n'
-        '  "plugin list") echo "oo-ratchet@punt-labs" ;;\n'
-        "esac",
-    )
+    if "claude" in programs:
+        _stub(
+            bin_dir / "claude",
+            f'echo "claude $*" >> "{log}"\n'
+            'case "$*" in\n'
+            '  "plugin list") echo "oo-ratchet@punt-labs" ;;\n'
+            "esac",
+        )
+    if "git" in programs:
+        _stub(bin_dir / "git", f'echo "git $*" >> "{log}"')
     _stub(bin_dir / "ssh", f'echo "ssh $*" >> "{log}"\nexit 1')
     _stub(
         bin_dir / "python3",
         'case "$2" in\n  *major*) echo 3 ;;\n  *minor*) echo 13 ;;\nesac',
     )
-    _stub(tool_bin / "oo-ratchet", f'echo "oo-ratchet $*" >> "{log}"\nexit {doctor_rc}')
-    path = f"{bin_dir}:{tool_bin}:/usr/bin:/bin"
+    _stub(
+        tool_bin / "oo-ratchet",
+        f'echo "oo-ratchet $*" >> "{log}"\n'
+        f'case "$1" in\n  install) exit {install_rc} ;;\n'
+        f"  doctor) exit {doctor_rc} ;;\nesac",
+    )
+    # No system directory is on PATH, so a program is present only when stubbed:
+    # the script and the stubs use shell builtins alone.
+    path = f"{bin_dir}:{tool_bin}"
     environment = {
         "HOME": str(home),
         "PATH": path,
@@ -80,7 +92,7 @@ def _run(
         **(extra or {}),
     }
     done = subprocess.run(
-        [program("sh", environment), str(INSTALL), *args],
+        [program("sh"), str(INSTALL), *args],
         env=environment,
         capture_output=True,
         text=True,
@@ -139,16 +151,20 @@ def test_it_installs_the_pinned_cli_then_runs_install_then_doctor(
     assert positions == sorted(positions)
 
 
-def test_a_failed_doctor_is_reported_but_does_not_fail_the_install(
-    tmp_path: Path,
-) -> None:
+def test_a_failed_doctor_fails_the_install_and_says_so_last(tmp_path: Path) -> None:
     run = _run(tmp_path, doctor_rc=1)
-    assert run.done.returncode == 0
+    assert run.done.returncode == 1
     assert "doctor reported issues" in run.done.stdout
+    assert "is ready!" not in run.done.stdout
+    assert run.done.stderr.strip().splitlines()[-1] == (
+        "install.sh: failed: oo-ratchet doctor reported issues"
+    )
 
 
 def test_a_healthy_doctor_says_the_tool_is_ready(tmp_path: Path) -> None:
-    assert "is ready" in _run(tmp_path).done.stdout
+    run = _run(tmp_path)
+    assert run.done.returncode == 0, run.done.stderr
+    assert "is ready" in run.done.stdout
 
 
 def test_a_failed_cli_install_stops_the_script(tmp_path: Path) -> None:
@@ -161,20 +177,34 @@ def test_a_failed_cli_install_stops_the_script(tmp_path: Path) -> None:
 def test_the_script_runs_no_plugin_command_itself(tmp_path: Path) -> None:
     """`oo-ratchet install` owns the plugin steps, the SSH probe included."""
     calls = _run(tmp_path).calls
-    assert not any(c.startswith(("claude ", "ssh ")) for c in calls)
+    assert not any(c.startswith(("claude ", "ssh ", "git ")) for c in calls)
+
+
+def _skipped(run: Run) -> None:
+    """Assert the run installed the CLI only and said how to add the plugin."""
+    assert run.done.returncode == 0, run.done.stderr
+    assert "oo-ratchet install --no-plugin" in run.calls
+    assert "oo-ratchet doctor" in run.calls
+    assert "CLI installed and working; plugin skipped" in run.done.stdout
+    assert "oo-ratchet install" in run.done.stdout.split("plugin skipped", 1)[1]
+    assert "restart" not in run.done.stdout.lower()
+    assert "is ready!" not in run.done.stdout
 
 
 def test_no_plugin_flag_is_passed_to_the_install_command(tmp_path: Path) -> None:
-    run = _run(tmp_path, "--no-plugin")
-    assert run.done.returncode == 0, run.done.stderr
-    assert "oo-ratchet install --no-plugin" in run.calls
-    assert "installed and works" in run.done.stdout
-    assert "restart" not in run.done.stdout.lower()
+    _skipped(_run(tmp_path, "--no-plugin"))
+
+
+def test_a_missing_claude_skips_the_plugin_in_the_script(tmp_path: Path) -> None:
+    _skipped(_run(tmp_path, programs=("git",)))
+
+
+def test_a_missing_git_skips_the_plugin_in_the_script(tmp_path: Path) -> None:
+    _skipped(_run(tmp_path, programs=("claude",)))
 
 
 def test_the_environment_switch_is_exactly_one(tmp_path: Path) -> None:
-    one = _run(tmp_path / "one", extra={"OO_RATCHET_NO_PLUGIN": "1"})
-    assert "oo-ratchet install --no-plugin" in one.calls
+    _skipped(_run(tmp_path / "one", extra={"OO_RATCHET_NO_PLUGIN": "1"}))
     other = _run(tmp_path / "yes", extra={"OO_RATCHET_NO_PLUGIN": "yes"})
     assert "oo-ratchet install" in other.calls
     assert "oo-ratchet install --no-plugin" not in other.calls
@@ -196,13 +226,25 @@ def test_an_unknown_option_exits_two_before_any_work(tmp_path: Path) -> None:
     assert run.calls == []
 
 
-def test_a_failed_plugin_setup_is_reported_and_doctor_still_runs(
+def test_a_failed_plugin_setup_fails_the_install_after_doctor_runs(
     tmp_path: Path,
 ) -> None:
-    run = _run(tmp_path, doctor_rc=1)
-    assert run.done.returncode == 0
-    assert "plugin setup failed" in run.done.stdout
+    run = _run(tmp_path, install_rc=1)
+    assert run.done.returncode == 1
     assert "oo-ratchet doctor" in run.calls
+    assert "is ready!" not in run.done.stdout
+    assert run.done.stderr.strip().splitlines()[-1] == (
+        "install.sh: failed: the Claude Code plugin did not install (see above);"
+        " retry with: oo-ratchet install"
+    )
+
+
+def test_a_failed_plugin_and_doctor_name_both_in_the_last_line(tmp_path: Path) -> None:
+    run = _run(tmp_path, install_rc=1, doctor_rc=1)
+    assert run.done.returncode == 1
+    last = run.done.stderr.strip().splitlines()[-1]
+    assert "plugin did not install" in last
+    assert "doctor reported issues" in last
 
 
 def test_the_https_fallback_for_ssh_is_removed_when_the_script_ends(

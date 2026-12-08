@@ -15,8 +15,10 @@ from .plugin import Ran
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-TIMEOUT = 600.0
-"""Seconds one ``claude plugin`` command may take: a clone over a slow link."""
+_TIMED_OUT = 124
+"""The exit code of a program stopped at its timeout, as timeout(1) reports it."""
+_NOT_STARTED = 127
+"""The exit code of a program that could not start, as a shell reports it."""
 
 
 class SystemShell:
@@ -38,12 +40,19 @@ class SystemShell:
         """Return the environment variable ``name``."""
         return self._environ.get(name)
 
-    def run(self, args: Sequence[str], env: Mapping[str, str]) -> Ran:
-        """Run ``args`` with stdin from /dev/null; a start failure is exit 127."""
+    def run(self, args: Sequence[str], env: Mapping[str, str], timeout: float) -> Ran:
+        """Run ``args`` with stdin from /dev/null; a timeout is exit 124, not raised."""
         try:
             done = run_text(
-                list(args), cwd=None, timeout=TIMEOUT, env={**self._environ, **env}
+                list(args), cwd=None, timeout=timeout, env={**self._environ, **env}
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
-            return Ran(127, "", f"{args[0]}: {exc}")
+            return _unfinished(args[0], exc)
         return Ran(done.returncode, done.stdout, done.stderr)
+
+
+def _unfinished(program: str, exc: OSError | subprocess.TimeoutExpired) -> Ran:
+    """Return the run of a program that timed out (124) or never started (127)."""
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return Ran(_TIMED_OUT, "", f"{program}: timed out after {exc.timeout:g} s")
+    return Ran(_NOT_STARTED, "", f"{program}: {exc}")

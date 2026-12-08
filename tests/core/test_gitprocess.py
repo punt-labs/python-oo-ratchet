@@ -85,3 +85,24 @@ def test_the_callers_env_path_is_the_one_searched(
     )
 
     assert done.stdout == "given\n"
+
+
+def test_neither_runner_passes_the_callers_stdin_on(tmp_path: Path) -> None:
+    """A child reads /dev/null, not the stdin of the process that started it."""
+    _program(tmp_path / "bin" / "count", "x")
+    (tmp_path / "bin" / "count").write_text("#!/bin/sh\nwc -c | tr -d ' '\n")
+    count = str(tmp_path / "bin" / "count")
+    read_end, write_end = os.pipe()
+    os.write(write_end, b"waiting input")
+    os.close(write_end)
+    saved = os.dup(0)
+    os.dup2(read_end, 0)
+    try:
+        as_text = run_text([count], cwd=tmp_path, timeout=10)
+        as_bytes = run_bytes([count], cwd=tmp_path, timeout=10)
+    finally:
+        os.dup2(saved, 0)
+        os.close(saved)
+        os.close(read_end)
+    assert as_text.stdout == "0\n"
+    assert as_bytes.stdout == b"0\n"

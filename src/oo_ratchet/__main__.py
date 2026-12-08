@@ -8,6 +8,7 @@ from itertools import takewhile
 from typing import Annotated
 
 import typer
+from typer import rich_utils
 
 from oo_ratchet import __version__
 from oo_ratchet.cli_options import Opt
@@ -147,7 +148,13 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _run(args: list[str]) -> int:
-    """Run the command line ``args`` and return its exit code."""
+    """Run the command line ``args`` and return its exit code.
+
+    Typer forces a terminal, and so ANSI colour, whenever ``GITHUB_ACTIONS``
+    is set, even when stdout is a pipe. Help is always text, so Rich decides
+    from the stream itself; it still honours ``FORCE_COLOR``.
+    """
+    rich_utils.FORCE_TERMINAL = None
     started = Invocation.started()
     try:
         result = app(args, prog_name="oo-ratchet", standalone_mode=False)

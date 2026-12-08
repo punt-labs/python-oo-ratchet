@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import ClassVar, NoReturn
 
 import pytest
+from typer import rich_utils
 
 from oo_ratchet import __version__, cli_run
 from oo_ratchet.__main__ import main
@@ -106,6 +107,20 @@ def test_a_bare_invocation_prints_help_and_succeeds(
     done = capsys.readouterr()
     assert "Usage: oo-ratchet [OPTIONS] COMMAND [ARGS]..." in done.out
     assert done.err == ""
+
+
+@pytest.mark.parametrize("argv", [[], ["-h"], ["oo", "check", "-h"]])
+def test_help_is_plain_text_where_typer_would_force_a_terminal(
+    argv: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Typer forces colour under ``GITHUB_ACTIONS``; captured help stays text."""
+    monkeypatch.setattr(rich_utils, "FORCE_TERMINAL", True)
+    assert main(argv) == 0
+    out = capsys.readouterr().out
+    assert "Usage: oo-ratchet" in out
+    assert "\x1b[" not in out
 
 
 def test_help_lists_the_version_command(capsys: pytest.CaptureFixture[str]) -> None:

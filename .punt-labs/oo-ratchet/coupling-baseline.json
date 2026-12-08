@@ -1977,8 +1977,8 @@
     "efferent_coupling": 0.0,
     "public_names": 5.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.333,
-    "avg_lcom": 0.083
+    "max_lcom": 0.286,
+    "avg_lcom": 0.071
   },
   "src/oo_ratchet/setup/process.py": {
     "efferent_coupling": 2.0,

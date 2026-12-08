@@ -28,7 +28,12 @@
   stderr, follows the caller's own `GIT_CONFIG_COUNT` entries; a count that is
   not ASCII decimal digits exits 1. It is skipped
   under `--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, or without `claude` or
-  `git`. `oo-ratchet uninstall` removes the user-scope plugin. A failure
+  `git`; any other non-empty `OO_RATCHET_NO_PLUGIN` installs the plugin and
+  names the variable and its value in a warning on stderr, which `install.sh`
+  users see too. `oo-ratchet uninstall` removes the user-scope plugin, then
+  the `punt-labs` marketplace when no `@punt-labs` plugin is left in any
+  scope and it comes from `punt-labs/claude-plugins`; a failed listing or
+  removal exits 1. A failure
   under `--json` is also written to stderr.
 - `install.sh` takes `--no-plugin` (or `OO_RATCHET_NO_PLUGIN=1`) to install
   only the CLI, `-h`, and refuses an unknown option with exit 2. It skips the
@@ -48,7 +53,9 @@
   `--separate-git-dir` checkout too, path spaces kept) for testing it in
   another project. Outside a checkout, or in a linked worktree of a
   `--separate-git-dir` clone, where git cannot name the main checkout, it
-  stops before building and asks for `DEPOT=DIR`. `make build` now starts from an
+  stops before building and asks for `DEPOT=DIR`. A main checkout directly
+  under `/` (such as `/repo`) gets `/.depot`. It runs with git 2.30, which has
+  no `--path-format`. `make build` now starts from an
   empty `dist/` and runs `twine check` on what it built.
 - The README's Quick Start leads with the pinned `curl … | sh` one-liner,
   with a manual install, a verify-before-running path and the development

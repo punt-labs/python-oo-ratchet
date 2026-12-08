@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -380,15 +381,46 @@ def _depot_seen_from(checkout: Path, env: dict[str, str]) -> list[str]:
     return run.stdout.strip().splitlines()
 
 
-def test_depot_is_beside_the_main_checkout_in_every_layout(tmp_path: Path) -> None:
+_GIT_2_30 = """\
+import os
+import sys
+
+real = {real!r}
+args = sys.argv[1:]
+if "rev-parse" in args:
+    at = args.index("rev-parse") + 1
+    # git 2.30 has no --path-format: rev-parse echoes it to stdout as a word.
+    while at < len(args) and args[at].startswith("--path-format"):
+        print(args.pop(at), flush=True)
+os.execv(real, [real, *args])
+"""
+
+
+def _old_git(directory: Path, env: dict[str, str]) -> dict[str, str]:
+    """Return ``env`` with a ``git`` first on PATH that acts as git 2.30 does."""
+    directory.mkdir()
+    shim = directory / "git"
+    real = program("git", env)
+    shim.write_text(f"#!{sys.executable}\n" + _GIT_2_30.format(real=real))
+    shim.chmod(0o755)
+    return {**env, "PATH": f"{directory}{os.pathsep}{env.get('PATH', os.defpath)}"}
+
+
+@pytest.mark.parametrize("old_git", [False, True], ids=["git", "git-2.30"])
+def test_depot_is_beside_the_main_checkout_in_every_layout(
+    tmp_path: Path, *, old_git: bool
+) -> None:
     """A main checkout, its linked worktree and a separate git dir.
 
     With ``git clone --separate-git-dir`` git's common directory is the
     metadata store, not the checkout, so the depot follows the checkout. Each
-    workspace name holds a space, so the path must stay one quoted word.
+    workspace name holds a space, so the path must stay one quoted word. The
+    ``git-2.30`` case runs make under a git that does not know
+    ``--path-format``, the oldest git the Makefile supports.
     """
     env = {k: v for k, v in os.environ.items() if k not in _inherited()}
     root = tmp_path.resolve()
+    make_env = _old_git(root / "old-git", env) if old_git else env
     workspace = root / "work space"
     workspace.mkdir()
     main = workspace / "main"
@@ -409,7 +441,7 @@ def test_depot_is_beside_the_main_checkout_in_every_layout(tmp_path: Path) -> No
         env=env,
     )
     for checkout, holder in ((main, workspace), (linked, workspace), (split, other)):
-        commands = _depot_seen_from(checkout, env)
+        commands = _depot_seen_from(checkout, make_env)
         assert f'mkdir -p "{holder}/.depot"' in commands, checkout
         assert f'cp dist/*.whl "{holder}/.depot/"' in commands, checkout
     # A linked worktree of a separate-git-dir clone: git names only the
@@ -419,7 +451,7 @@ def test_depot_is_beside_the_main_checkout_in_every_layout(tmp_path: Path) -> No
     _git(split, "worktree", "add", "-q", str(split_linked), env=env)
     run = subprocess.run(
         [
-            program("make", env),
+            program("make", make_env),
             "--no-print-directory",
             "-n",
             "-f",
@@ -431,10 +463,41 @@ def test_depot_is_beside_the_main_checkout_in_every_layout(tmp_path: Path) -> No
         capture_output=True,
         text=True,
         check=False,
-        env=env,
+        env=make_env,
     )
     assert run.returncode != 0
     assert "not inside a git checkout whose main checkout git can name" in run.stderr
+    assert ".depot" not in run.stdout
+
+
+def test_a_main_checkout_at_the_root_puts_the_depot_at_slash_depot() -> None:
+    """A checkout at ``/repo`` has the workspace ``/``; that is not a failure.
+
+    No test can create ``/repo``, so the main checkout is given directly and
+    the parent computation is what runs.
+    """
+    cases = (
+        ("/repo", "/.depot"),
+        ("/a b/main", "/a b/.depot"),
+        ("/it's/m", "/it's/.depot"),
+    )
+    for main, depot in cases:
+        run = _dry("depot", f"MAIN_CHECKOUT={main}")
+        assert run.returncode == 0, run.stderr
+        commands = run.stdout.strip().splitlines()
+        assert f'mkdir -p "{depot}"' in commands, main
+        assert f'cp dist/*.whl "{depot}/"' in commands, main
+
+
+def test_an_unnamed_main_checkout_is_refused_unless_depot_is_given() -> None:
+    refused = _dry("depot", "MAIN_CHECKOUT=")
+    assert refused.returncode != 0
+    assert "not inside a git checkout whose main checkout git can name" in (
+        refused.stderr
+    )
+    given = _dry("depot", "MAIN_CHECKOUT=", "DEPOT=/tmp/given")
+    assert given.returncode == 0, given.stderr
+    assert 'mkdir -p "/tmp/given"' in given.stdout.splitlines()
 
 
 def test_depot_outside_a_git_checkout_stops_before_writing(tmp_path: Path) -> None:

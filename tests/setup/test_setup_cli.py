@@ -63,6 +63,19 @@ def test_install_honours_the_environment_switch(
     assert log.read_text() == ""
 
 
+def test_install_warns_on_stderr_when_the_switch_is_not_exactly_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    log = _stubs(tmp_path, monkeypatch, USER)
+    monkeypatch.setenv("OO_RATCHET_NO_PLUGIN", "true")
+    assert main(["install", "--json"]) == 0
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)["plugin"] == "installed"
+    assert "OO_RATCHET_NO_PLUGIN is 'true'" in captured.err
+    assert "only 1 skips the plugin" in captured.err
+    assert "claude plugin install oo-ratchet@punt-labs" in log.read_text()
+
+
 def test_install_runs_claude_with_no_stdin_and_verifies(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -150,3 +163,29 @@ def test_uninstall_of_an_absent_plugin_exits_zero(
     assert "not installed" in out
     assert "uv tool uninstall punt-oo-ratchet" in out
     assert "uninstall" not in log.read_text()
+
+
+def test_uninstall_of_the_last_punt_labs_plugin_removes_the_marketplace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    log = _stubs(tmp_path, monkeypatch, USER)
+    gone = tmp_path / "gone"
+    market = json.dumps(
+        [{"name": "punt-labs", "source": "github", "repo": "punt-labs/claude-plugins"}]
+    )
+    (tmp_path / "bin" / "claude").write_text(
+        "#!/bin/sh\n"
+        f'echo "claude $*" >> "{log}"\n'
+        'case "$*" in\n'
+        f'  "plugin uninstall oo-ratchet@punt-labs --scope user") : > "{gone}" ;;\n'
+        f'  "plugin list --json") if [ -e "{gone}" ]; then printf "[]";'
+        f" else printf '%s' '{USER}'; fi ;;\n"
+        f"  \"plugin marketplace list --json\") printf '%s' '{market}' ;;\n"
+        "esac\n"
+    )
+    assert main(["uninstall"]) == 0
+    out = capsys.readouterr().out
+    assert "marketplace punt-labs removed" in out
+    assert log.read_text().splitlines()[-1] == (
+        "claude plugin marketplace remove punt-labs"
+    )

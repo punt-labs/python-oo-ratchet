@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from tests.programs import program
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 INSTALL = ROOT / "install.sh"
+_USER_LISTING = '[{"id": "oo-ratchet@punt-labs", "scope": "user", "enabled": true}]'
 
 
 @dataclass(frozen=True)
@@ -43,7 +45,9 @@ def _run(
     install_rc: int = 0,
     programs: tuple[str, ...] = ("claude", "git"),
     extra: dict[str, str] | None = None,
+    real_install: bool = False,
 ) -> Run:
+    """Run the script; ``real_install`` makes ``oo-ratchet install`` the real CLI."""
     home = tmp_path / "home"
     bin_dir = tmp_path / "bin"
     tool_bin = tmp_path / "toolbin"
@@ -66,6 +70,8 @@ def _run(
             f'echo "claude $*" >> "{log}"\n'
             'case "$*" in\n'
             '  "plugin list") echo "oo-ratchet@punt-labs" ;;\n'
+            f"  \"plugin list --json\") printf '%s' '{_USER_LISTING}' ;;\n"
+            "  \"plugin marketplace list --json\") printf '[]' ;;\n"
             "esac",
         )
     if "git" in programs:
@@ -75,10 +81,15 @@ def _run(
         bin_dir / "python3",
         'case "$2" in\n  *major*) echo 3 ;;\n  *minor*) echo 13 ;;\nesac',
     )
+    install_step = (
+        f'exec "{sys.executable}" -m oo_ratchet "$@"'
+        if real_install
+        else f"exit {install_rc}"
+    )
     _stub(
         tool_bin / "oo-ratchet",
         f'echo "oo-ratchet $*" >> "{log}"\n'
-        f'case "$1" in\n  install) exit {install_rc} ;;\n'
+        f'case "$1" in\n  install) {install_step} ;;\n'
         f"  doctor) exit {doctor_rc} ;;\nesac",
     )
     # No system directory is on PATH, so a program is present only when stubbed:
@@ -208,6 +219,18 @@ def test_the_environment_switch_is_exactly_one(tmp_path: Path) -> None:
     other = _run(tmp_path / "yes", extra={"OO_RATCHET_NO_PLUGIN": "yes"})
     assert "oo-ratchet install" in other.calls
     assert "oo-ratchet install --no-plugin" not in other.calls
+
+
+def test_a_switch_that_is_not_one_is_named_in_the_installer_output(
+    tmp_path: Path,
+) -> None:
+    """The real ``oo-ratchet install`` runs, so its warning reaches the user."""
+    run = _run(tmp_path, extra={"OO_RATCHET_NO_PLUGIN": "yes"}, real_install=True)
+    assert run.done.returncode == 0, run.done.stderr
+    assert "oo-ratchet install" in run.calls
+    assert "claude plugin install oo-ratchet@punt-labs --scope user" in run.calls
+    assert "OO_RATCHET_NO_PLUGIN is 'yes'" in run.done.stderr
+    assert "only 1 skips the plugin" in run.done.stderr
 
 
 def test_help_prints_usage_and_installs_nothing(tmp_path: Path) -> None:

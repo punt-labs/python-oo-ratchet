@@ -1,18 +1,22 @@
 """Read each gate's baseline and audit log, and the goal; write nothing.
 
-A missing file is reported as absent. A file that exists but cannot be read or
-parsed raises ``StateError``: the status of a broken state file is never "none".
+Each file is decoded by the gate's own decoder, so status refuses what the gate
+refuses. Only a file that is not there is absent: one that exists but cannot be
+opened or parsed raises ``StateError``, so a broken state file is never "none".
+A file an older version kept in the repository root is read where it is and
+named in the report; status never moves it. The layout checks a gate run makes
+before it moves those files (``StateMigration.check``) apply here too.
 """
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from oo_ratchet.core.adapters.edgeformats import EdgeFormat
+from oo_ratchet.core.adapters.formats import AuditFormat, BaselineFormat
 from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.core.adapters.goalpost import GoalPost
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
 from oo_ratchet.core.adapters.statefiles import (
     COUPLING_AUDIT,
@@ -24,13 +28,15 @@ from oo_ratchet.core.adapters.statefiles import (
     SUPPRESSION_AUDIT,
     SUPPRESSION_BASELINE,
     StateFile,
+    StateMigration,
 )
+from oo_ratchet.core.adapters.tallyformats import TallyFormat
 from oo_ratchet.core.domain.errors import StateError
-from oo_ratchet.core.domain.parsed import is_table
 from oo_ratchet.goal.measured import standings_of
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from oo_ratchet.source_set import SourceSelection
 
@@ -38,26 +44,19 @@ _UNTAGGED = "update"
 """The action of an audit entry that names none: the suppressions log's entries."""
 
 
-def _rows(loaded: object, label: str) -> int:
-    """Return the row count of a per-file baseline: one row per file."""
-    if not is_table(loaded):
-        msg = f"{label} must map a file to its metrics"
-        raise StateError(msg)
-    return len(loaded)
+def _rows(text: str, label: str) -> int:
+    """Return the row count of a per-file baseline, as the oo gate decodes it."""
+    return len(BaselineFormat.decode(text, label))
 
 
-def _total(loaded: object, label: str) -> int:
-    """Return the suppressions baseline's total."""
-    total = loaded.get("total") if is_table(loaded) else None
-    if isinstance(total, bool) or not isinstance(total, int):
-        msg = f"{label} has no integer total"
-        raise StateError(msg)
-    return total
+def _total(text: str, label: str) -> int:
+    """Return the suppressions baseline's total, as the suppressions gate reads it."""
+    return TallyFormat.total(TallyFormat.decode(text, label))
 
 
-def _edges(loaded: object, label: str) -> int:
-    """Return the layers baseline's edge count."""
-    return len(EdgeFormat.decode(json.dumps(loaded), label).edges)
+def _edges(text: str, label: str) -> int:
+    """Return the layers baseline's edge count, as the layers gate decodes it."""
+    return len(EdgeFormat.decode(text, label).edges)
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,7 +67,7 @@ class GateState:
     baseline: StateFile
     audit: StateFile
     unit: str
-    count: Callable[[object, str], int]
+    count: Callable[[str, str], int]
 
 
 GATE_STATES = (
@@ -80,38 +79,78 @@ GATE_STATES = (
 
 
 @dataclass(frozen=True, slots=True)
+class _StateText:
+    """A state file's text, and its legacy root name when it was read there."""
+
+    text: str
+    label: str
+    legacy: str | None
+
+    def last_audit(self) -> dict[str, str] | None:
+        """Return the last audit entry's ``ts`` and action; None for an empty log."""
+        try:
+            records = AuditFormat.decode(self.text)
+        except StateError as exc:
+            msg = f"{self.label}: {exc}"
+            raise StateError(msg) from exc
+        if not records:
+            return None
+        last = records[-1]
+        if last.ts is None:
+            msg = f"the last entry of {self.label} has no ts"
+            raise StateError(msg)
+        return {"ts": last.ts, "action": last.verdict or _UNTAGGED}
+
+
+@dataclass(frozen=True, slots=True)
 class GateStatus:
-    """What one gate has recorded: its baseline size and its last audit entry."""
+    """What one gate has recorded: its baseline size and its last audit entry.
+
+    ``baseline_legacy`` and ``audit_legacy`` name a file read from its legacy
+    place in the repository root, ``None`` when it was read from the state
+    directory or is absent.
+    """
 
     name: str
     unit: str
     baseline: int | None
     last_audit: dict[str, str] | None
+    baseline_legacy: str | None = None
+    audit_legacy: str | None = None
 
     def as_json(self) -> dict[str, object]:
         """Return the gate's JSON entry."""
+        legacy = [f for f in (self.baseline_legacy, self.audit_legacy) if f]
         return {
             "baseline": self.baseline,
             "unit": self.unit,
             "last_audit": self.last_audit,
+            "legacy": legacy,
         }
 
     def line(self) -> str:
         """Return the gate's text line."""
         return f"{self.name:<13}{self._baseline_text():<20}{self._audit_text()}"
 
+    @staticmethod
+    def _legacy(name: str | None) -> str:
+        return "" if name is None else f" (legacy {name})"
+
     def _baseline_text(self) -> str:
         if self.baseline is None:
             return "baseline none"
         if self.unit == "total":
-            return f"baseline total {self.baseline}"
-        return f"baseline {self.baseline} {self.unit}"
+            text = f"baseline total {self.baseline}"
+        else:
+            text = f"baseline {self.baseline} {self.unit}"
+        return text + self._legacy(self.baseline_legacy)
 
     def _audit_text(self) -> str:
         if self.last_audit is None:
             return "last audit none"
         day = self.last_audit["ts"][:10]
-        return f"last audit {day} {self.last_audit['action']}"
+        text = f"last audit {day} {self.last_audit['action']}"
+        return text + self._legacy(self.audit_legacy)
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,53 +161,46 @@ class StateReader:
 
     @classmethod
     def of(cls, selection: SourceSelection) -> StateReader:
-        """Return the reader of the repository holding ``selection``, else the cwd."""
-        return cls(GitRepo.stateless(selection.anchor).project_root())
+        """Return the reader of the repository holding ``selection``, else the cwd.
+
+        Raises StateError for a layout a gate run refuses: a linked state
+        directory, or a file both in the root and in the state directory.
+        """
+        root = GitRepo.stateless(selection.anchor).project_root()
+        StateMigration(root).check()
+        return cls(root)
 
     def gate(self, state: GateState) -> GateStatus:
         """Return what ``state``'s gate has recorded; raises StateError if broken."""
-        loaded = self._json(state.baseline)
-        size = None if loaded is None else state.count(loaded, state.baseline.relative)
-        return GateStatus(state.name, state.unit, size, self._last_audit(state.audit))
+        baseline = self._read(state.baseline)
+        audit = self._read(state.audit)
+        return GateStatus(
+            state.name,
+            state.unit,
+            None if baseline is None else state.count(baseline.text, baseline.label),
+            None if audit is None else audit.last_audit(),
+            None if baseline is None else baseline.legacy,
+            None if audit is None else audit.legacy,
+        )
 
-    def _text(self, file: StateFile) -> str | None:
-        path = file.path(self.root)
-        if not path.exists():
-            return None
+    def _read(self, file: StateFile) -> _StateText | None:
+        """Return the file from the state directory, else from its legacy place."""
+        text = self._opened(file.path(self.root), file.relative)
+        if text is not None:
+            return _StateText(text, file.relative, None)
+        text = self._opened(file.legacy_path(self.root), file.legacy)
+        return None if text is None else _StateText(text, file.legacy, file.legacy)
+
+    @staticmethod
+    def _opened(path: Path, label: str) -> str | None:
+        """Return the text at ``path``; None only when the file is not there."""
         try:
             return path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as exc:
-            msg = f"cannot read {file.relative}: {exc}"
-            raise StateError(msg) from exc
-
-    def _json(self, file: StateFile) -> object | None:
-        text = self._text(file)
-        return None if text is None else _parsed(text, file.relative)
-
-    def _last_audit(self, file: StateFile) -> dict[str, str] | None:
-        text = self._text(file)
-        if text is None:
+        except FileNotFoundError:
             return None
-        entries = [_parsed(line, file.relative) for line in text.splitlines() if line]
-        return _entry(entries[-1], file.relative) if entries else None
-
-
-def _parsed(text: str, label: str) -> object:
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError as exc:
-        msg = f"unreadable {label}: {exc}"
-        raise StateError(msg) from exc
-
-
-def _entry(loaded: object, label: str) -> dict[str, str]:
-    """Return an audit entry's timestamp and action."""
-    entry = loaded if is_table(loaded) else {}
-    ts = entry.get("ts")
-    if not isinstance(ts, str):
-        msg = f"the last entry of {label} has no ts"
-        raise StateError(msg)
-    return {"ts": ts, "action": str(entry.get("verdict", _UNTAGGED))}
+        except (OSError, UnicodeDecodeError) as exc:
+            msg = f"cannot read {label}: {exc}"
+            raise StateError(msg) from exc
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,11 +212,15 @@ class GoalStatus:
 
     @classmethod
     def of(cls, selection: SourceSelection) -> GoalStatus:
-        """Measure the goal of ``selection`` as ``goal show`` does."""
+        """Measure the goal of ``selection`` as ``goal show`` does.
+
+        The goal is loaded through ``GoalPost``, which also validates the
+        advisor table, so a goal ``goal show`` refuses is refused here.
+        """
         settings = GoalSettings(selection.layer_settings(parse=False).path)
         if not settings.declared():
             return cls(None, 0)
-        standings = standings_of(settings.spec(), selection)
+        standings = standings_of(GoalPost(selection).spec(), selection)
         return cls(len(standings.each), sum(s.met for s in standings.each))
 
     def as_json(self) -> dict[str, int] | None:

@@ -73,6 +73,14 @@
   message used to name only the line. `install` and `uninstall` fail with
   exit 1 and the listing named on a `claude` listing or a `GIT_CONFIG_COUNT`
   too long for Python to read, instead of exiting 2.
+- The coupling gate's LCOM counts a call through a field, `self._run(...)`
+  where `_run` holds an injected callable, as a use of the field `_run`. It
+  used to drop every `self.X(...)` call target, so a class whose `__new__`
+  stores callables and whose methods call them scored LCOM 1.0 though every
+  method used the same fields. Only a call to a method defined on the class
+  (plain, static, class or property) is still left out as dispatch
+  (PL-1951). The change can only lower an adopter's LCOM values, never raise
+  them; this package's own per-file LCOM values did not move.
 
 ### Changed
 

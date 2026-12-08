@@ -128,37 +128,49 @@ def _class_lcom(cls_node: ast.ClassDef) -> float | None:
 
 def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
     """Return the ``self`` fields each instance method of the class uses."""
-    methods: list[set[str]] = []
-    for item in ast.iter_child_nodes(cls_node):
-        if not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        if is_static_or_class(item):
-            continue
-        methods.append(_method_self_attrs(item))
-    return methods
+    defs = [
+        item
+        for item in ast.iter_child_nodes(cls_node)
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+    ]
+    names = {item.name for item in defs}
+    return [
+        _method_self_attrs(item, names) for item in defs if not is_static_or_class(item)
+    ]
 
 
-def _method_self_attrs(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
-    """Return the ``self`` fields ``method`` reads or writes."""
+def _method_self_attrs(
+    method: ast.FunctionDef | ast.AsyncFunctionDef, class_methods: set[str]
+) -> set[str]:
+    """Return the ``self`` fields ``method`` reads, writes or calls through."""
     # LCOM measures DATA cohesion -- fields shared between methods. Count
     # every ``self.<name>`` field read/write, public or private (an
     # underscore-only filter under-reads frozen dataclass value objects
-    # whose fields are public by contract, PY-CC-6), but exclude
-    # ``self.helper()`` call targets: sharing a helper method is method
-    # dispatch, not shared state.
+    # whose fields are public by contract, PY-CC-6). A call ``self.X()``
+    # where X is a method defined on the class (any decorator) is method
+    # dispatch, not shared state, and is excluded. A call through anything
+    # else -- a field holding an injected callable -- is a use of field X.
     call_targets = {
-        node.func
-        for node in ast.walk(method)
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        node.func for node in ast.walk(method) if isinstance(node, ast.Call)
     }
     return {
         node.attr
+        for node in _self_attributes(method)
+        if node not in call_targets or node.attr not in class_methods
+    }
+
+
+def _self_attributes(
+    method: ast.FunctionDef | ast.AsyncFunctionDef,
+) -> list[ast.Attribute]:
+    """Return every ``self.<name>`` attribute node inside ``method``."""
+    return [
+        node
         for node in ast.walk(method)
         if isinstance(node, ast.Attribute)
         and isinstance(node.value, ast.Name)
         and node.value.id == "self"
-        and node not in call_targets
-    }
+    ]
 
 
 def _lcom_from(methods: list[set[str]]) -> float:

@@ -99,6 +99,107 @@ def test_shared_helper_calls_do_not_fake_cohesion() -> None:
     assert metrics["max_lcom"] == 1.0
 
 
+def test_calls_through_stored_callable_fields_count_as_shared_state() -> None:
+    """A call through a field holding an injected callable is a use of that field.
+
+    Regression for PL-1951: ``__new__`` stores ``self._run`` and
+    ``self._persist``, and ``run`` calls both. The call target is a field,
+    not a method of the class, so both methods share it and LCOM is 0, not 1.0.
+    """
+    metrics = _score(
+        """
+        from collections.abc import Callable
+
+        class Command:
+            _run: Callable[[str], int]
+            _persist: Callable[[int], None]
+
+            def __new__(
+                cls, run: Callable[[str], int], persist: Callable[[int], None]
+            ) -> "Command":
+                self = super().__new__(cls)
+                self._run = run
+                self._persist = persist
+                return self
+
+            def run(self, arg: str) -> None:
+                self._persist(self._run(arg))
+        """
+    )
+    assert metrics["max_lcom"] == 0.0
+
+
+def test_calls_to_static_class_and_property_methods_are_dispatch() -> None:
+    """A call to any method defined on the class, decorated or not, is dispatch."""
+    metrics = _score(
+        """
+        class Split:
+            a: int = 1
+            b: int = 2
+
+            @staticmethod
+            def tool() -> None:
+                pass
+
+            @classmethod
+            def make(cls) -> None:
+                pass
+
+            @property
+            def getter(self) -> object:
+                return print
+
+            def reads_a(self) -> int:
+                self.tool()
+                self.make()
+                self.getter()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.tool()
+                self.make()
+                self.getter()
+                return self.b
+        """
+    )
+    assert metrics["max_lcom"] == 1.0
+
+
+def test_mixed_method_calls_and_stored_callable_calls() -> None:
+    """Method calls stay dispatch while a shared stored callable joins the pair.
+
+    ``reads_a`` and ``reads_b`` share only the ``helper`` method (dispatch) and
+    the ``_hook`` field called through; ``other`` and ``helper`` touch neither.
+    Of the six pairs of the four instance methods, only (reads_a, reads_b) is
+    joined, by ``_hook``: LCOM 5/6.
+    """
+    metrics = _score(
+        """
+        class Mixed:
+            a: int = 1
+            b: int = 2
+            c: int = 3
+
+            def helper(self) -> None:
+                pass
+
+            def reads_a(self) -> int:
+                self.helper()
+                self._hook()
+                return self.a
+
+            def reads_b(self) -> int:
+                self.helper()
+                self._hook()
+                return self.b
+
+            def other(self) -> int:
+                return self.c
+        """
+    )
+    assert metrics["max_lcom"] == 0.833
+
+
 def test_disjoint_methods_score_incohesive() -> None:
     """Two methods that touch no shared ``self`` attribute score LCOM 1.0."""
     metrics = _score(

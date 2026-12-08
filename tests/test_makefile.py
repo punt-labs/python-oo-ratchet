@@ -323,3 +323,36 @@ def test_pr_wait_watches_one_pull_request() -> None:
     run = _dry("pr-wait", "PR=7")
     assert run.returncode == 0, run.stderr
     assert "tests/waits.py checks 7" in run.stdout
+
+
+def test_build_starts_clean_and_checks_the_wheel_with_twine() -> None:
+    """PL-DI-3: ``make build`` validates what it built before anyone ships it."""
+    run = _dry("build")
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.strip().splitlines() == [
+        "rm -rf dist/",
+        "uv build",
+        "uvx twine check dist/*",
+    ]
+
+
+def test_depot_builds_then_copies_the_wheel_to_the_workspace_depot() -> None:
+    """PL-DI-6: the wheel lands in ``.depot/`` beside the repository."""
+    run = _dry("depot")
+    assert run.returncode == 0, run.stderr
+    commands = run.stdout.strip().splitlines()
+    depot = f"{_ROOT.parent}/.depot"
+    assert commands[:3] == ["rm -rf dist/", "uv build", "uvx twine check dist/*"]
+    assert f"mkdir -p {depot}" in commands
+    assert f"cp dist/*.whl {depot}/" in commands
+
+
+def test_build_and_depot_are_listed_by_help() -> None:
+    run = subprocess.run(
+        [program("make"), "-C", str(_ROOT), "help"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    listed = {line.split()[0] for line in run.stdout.splitlines() if line[:2] == "  "}
+    assert {"build", "depot"} <= listed

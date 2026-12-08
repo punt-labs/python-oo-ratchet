@@ -1,4 +1,4 @@
-.PHONY: help format lint type test check build clean check-oo update-oo check-coupling update-coupling check-suppressions update-suppressions check-layers update-layers check-design check-goal
+.PHONY: help format lint type test check build depot clean check-oo update-oo check-coupling update-coupling check-suppressions update-suppressions check-layers update-layers check-design check-goal
 
 SRC := src/oo_ratchet/
 OO_BASE ?=
@@ -146,8 +146,16 @@ check-comments: ## no tracker reference (issue key, tracker URL, issue or PR num
 check-docstrings: ## pydoclint argument gate over src, with the standard's rules
 	uv run python tests/docstring_gate.py src
 
-build: ## wheel + sdist
+build: ## wheel + sdist from a clean dist/, then twine check
+	rm -rf dist/
 	uv build
+	uvx twine check dist/*
+
+DEPOT := $(abspath $(dir $(abspath $(lastword $(MAKEFILE_LIST))))../.depot)
+
+depot: build ## build, then copy the wheel to the workspace's .depot/ for cross-project testing
+	mkdir -p $(DEPOT)
+	cp dist/*.whl $(DEPOT)/
 
 clean: ## remove build and tool caches
 	rm -rf dist .pytest_cache .mypy_cache .ruff_cache

@@ -347,8 +347,14 @@ def test_depot_builds_then_copies_the_wheel_to_the_workspace_depot() -> None:
     assert run.returncode == 0, run.stderr
     commands = run.stdout.strip().splitlines()
     common = subprocess.run(
-        [program("git"), "-C", str(_ROOT), "rev-parse", "--path-format=absolute",
-         "--git-common-dir"],
+        [
+            program("git"),
+            "-C",
+            str(_ROOT),
+            "rev-parse",
+            "--path-format=absolute",
+            "--git-common-dir",
+        ],
         capture_output=True,
         text=True,
         check=True,

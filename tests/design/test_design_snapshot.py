@@ -35,6 +35,7 @@ def test_checkout_timeout_and_cleanup(repo: ShadowTree, mode: str) -> None:
     def checkout(
         args: list[str],
         *,
+        stdin: int | None,
         capture_output: bool,
         text: bool,
         timeout: float,
@@ -49,6 +50,7 @@ def test_checkout_timeout_and_cleanup(repo: ShadowTree, mode: str) -> None:
                 return subprocess.CompletedProcess(args, 1, "", "checkout failed")
         result = run(
             args,
+            stdin=stdin,
             capture_output=capture_output,
             text=text,
             timeout=timeout,

@@ -23,9 +23,123 @@ what the gates do not measure. For setup, see
 
 Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
 [OPTIONS]`. The nouns are the gates `oo`, `coupling`, `suppressions`,
-`layers`, `design` and `goal`. Two commands take no verb: `doctor` checks the
-installation and `version` prints `oo-ratchet <version>` (with `--json`,
-`{"name": "oo-ratchet", "version": "<version>"}`).
+`layers`, `design` and `goal`. Five commands take no verb:
+
+- `status [SRC...] [--namespace NS]` reads, and never writes, each gate's state
+  (like every command it writes the diagnostic log and, when enabled, a usage
+  event)
+  under `.punt-labs/oo-ratchet/` of the root that gate uses: for `oo`,
+  `coupling` and `suppressions` the repository holding the working directory
+  (the working directory itself outside a repository), for `layers` the
+  repository holding the source. From a parent checkout whose package sits in
+  a nested checkout, the first three are the parent's records and `layers` the
+  nested checkout's, as each gate's own verbs read them. Outside a repository
+  `layers` refuses to run, so status shows its baseline and audit as `none`.
+  For each gate it shows whether its baseline exists, its size (rows
+  for `oo` and `coupling`, the total for `suppressions`, edges for `layers`),
+  and the timestamp and action (`verdict`, or `update` when the entry names
+  none) of the last audit entry. Then the goal: how many
+  `[tool.oo-ratchet.goal.*]` checks are declared and how many are met, as
+  `goal show` measures them. Each baseline is decoded by its gate's own
+  decoder, so status refuses what the gate refuses and reads what the gate
+  reads: a suppressions total that is a float, or missing, reads as the gate
+  reads it. The oo and coupling audits are decoded as those gates decode them;
+  the suppressions and layers gates never decode their audits, so status reads
+  them as `suppressions log` does, any JSON object per line. The suppressions
+  gate's relax ledger (`suppression-relax.json`), when it is there, is decoded
+  as `suppressions check` loads it and nothing of it is shown but its legacy
+  name, when it was read from the repository root; a malformed one exits 2
+  naming the file, and an absent one is not an error. Blank audit lines
+  are skipped, an audit entry with no `verdict` (or a `null` one) shows
+  `update`, and one with no `ts` shows `?` (`null` under `--json`). Only a
+  path with no directory entry at all is `none`. A path that has one must be
+  a regular file or a symbolic link to one, checked before it is opened: a
+  dangling symbolic link, a FIFO, a directory or a device exits 2 naming the
+  file (`not a regular file`), and is never read as absent nor passed over for
+  the legacy path. A file an older version kept in the repository
+  root (`.oo-baseline.json` and the like) is read where it is when the state
+  directory has none, and the line names it: `baseline 12 rows (legacy
+  .oo-baseline.json)`; a legacy relax ledger is named at the end of the
+  suppressions line, `(legacy .suppression-relax.json)`. status never moves it; the next gate run does. A
+  source that does not exist exits 2 with `Not found: <path>`, and a source
+  that is a file exits 2 with `Not a package directory: <path>`, as `goal
+  show` refuses them. Exit 2, with the error, also follows a state file that
+  cannot be opened (a permission error included) or does not decode
+  (`null`, a non-object, a non-numeric metric, a malformed audit line, an
+  integer of more than 4300 digits, named with its file); a `.punt-labs` or `.punt-labs/oo-ratchet` that is a
+  symbolic link, or a state file both in the root and in the state
+  directory, which the gates refuse with the same message; and a goal `goal
+  show` refuses, a malformed `[tool.oo-ratchet.goal.llm]` table and an empty
+  `[tool.oo-ratchet.goal]` table included. Only a missing goal table is `none
+  declared`.
+  `--json` prints `{"gates": {"oo": {"baseline": N, "unit": "rows",
+  "last_audit": {"ts": ..., "action": ...}, "legacy": [...]}, ...}, "goal":
+  {"checks": N, "met": M}}`; `baseline`, `last_audit` and `goal` are `null`
+  when absent, and `legacy` lists the legacy root files read (baseline, audit
+  and, for `suppressions`, the relax ledger), `[]` when none.
+- `install [--no-plugin]` registers the Claude Code plugin
+  `oo-ratchet@punt-labs` at user scope from the marketplace
+  `punt-labs/claude-plugins`. It first reads `claude plugin list --json`, where
+  the plugin is the entry whose `id` is `oo-ratchet@punt-labs` and whose
+  `scope` is `user`, enabled or not; a project-scope or local-scope entry, or
+  `oo-ratchet@punt-labs-dev`, is not it. A listing that fails or is not a JSON
+  list of objects exits 1 before anything changes. It then reads
+  `claude plugin marketplace list --json`:
+  with no marketplace named `punt-labs` it adds it; with one from
+  `punt-labs/claude-plugins` (as `owner/repo`, an `https://github.com/` URL or
+  a `git@github.com:` URL) it updates it; with one of that name from any other
+  source it exits 1, names both sources, and leaves it as it is. It uninstalls
+  the plugin when the first listing had it, installs it with `--scope user`,
+  and checks that the list now has it. Output a `claude` command prints that
+  is not UTF-8 is read with each bad byte replaced, so a garbled listing exits
+  1 as one that is not JSON. Every `claude` command runs with stdin from /dev/null and
+  `GIT_TERMINAL_PROMPT=0`, so git fails instead of asking for a password. When
+  SSH to GitHub does not authenticate within 15 seconds, it prints `SSH auth
+  to GitHub unavailable, using HTTPS fallback` on stderr and the `claude`
+  commands get the HTTPS rewrite as one more `GIT_CONFIG_KEY_<n>` /
+  `GIT_CONFIG_VALUE_<n>` entry after any the caller set, with
+  `GIT_CONFIG_COUNT` raised by one; a `GIT_CONFIG_COUNT` that is not ASCII
+  decimal digits (`two`, `-1`, `²`) exits 1. Global git configuration is never written. The plugin is skipped,
+  with exit 0 and the reason, under `--no-plugin`, when `OO_RATCHET_NO_PLUGIN`
+  is exactly `1`, or when `claude` or `git` is not on PATH; the message ends
+  `Add it later with: oo-ratchet install`. Any other non-empty value of
+  `OO_RATCHET_NO_PLUGIN` (`true`, `yes`, `0`) installs the plugin and prints
+  `OO_RATCHET_NO_PLUGIN is '<value>'; only 1 skips the plugin, so it is
+  installed` on stderr. A `claude` command
+  that fails exits 1 with its message (stderr, then stdout).
+- `uninstall` runs `claude plugin uninstall oo-ratchet@punt-labs --scope user`
+  when `claude plugin list --json` has the user-scope entry. No user-scope
+  entry, or no `claude` on PATH, is success; a project-scope entry is left as
+  it is. Then, whether it removed the plugin or found none, it reads `claude
+  plugin list --json` again, every scope counted: while any entry's `id` ends
+  with `@punt-labs` the `punt-labs`
+  marketplace is kept. When none is left it reads `claude plugin marketplace
+  list --json` and runs `claude plugin marketplace remove punt-labs` when that
+  marketplace comes from `punt-labs/claude-plugins` (the same sources `install`
+  accepts); one of that name from any other source is left as it is. The
+  message says which happened. A listing that fails or is not a JSON list of
+  objects, a failed plugin removal or a failed marketplace removal exits 1;
+  a failure after the plugin was removed says so, and running `uninstall`
+  again finishes the marketplace step. The CLI itself is removed with
+  `uv tool uninstall punt-oo-ratchet`.
+- `doctor` checks the installation.
+- `version` prints `oo-ratchet <version>` (with `--json`,
+  `{"name": "oo-ratchet", "version": "<version>"}`).
+
+`install` and `uninstall` print `{"ok": true, "plugin": ..., "message": ...}`
+under `--json`. A failure prints `oo-ratchet install: error: <message>` (or
+`uninstall`) on stderr, and under `--json` also `{"error": ...}` on stdout.
+
+`install.sh` decides itself whether to skip the plugin: `--no-plugin`,
+`OO_RATCHET_NO_PLUGIN` exactly `1`, no `claude` or no `git` on PATH. It then
+runs `oo-ratchet install`, with `--no-plugin` when it skips, and always runs
+`oo-ratchet doctor`. A skipped plugin ends with `oo-ratchet CLI installed and
+working; plugin skipped (<reason>)` and how to add it later; an installed one
+ends with `punt-oo-ratchet is ready!`. It exits 1, with a last stderr line
+`install.sh: failed: ...` naming the step, when `oo-ratchet install` failed
+(with or without `--no-plugin`), or when `doctor` failed; `doctor` runs in
+every case. It exits 0 otherwise. An
+unknown option exits 2.
 
 ### Global options
 
@@ -75,6 +189,32 @@ that could not be read), `layers show`, `design list`, `design diff`, `design
 check`, every `goal` verb, `doctor` and `version`. Read their exit status, not a field: a
 view whose scan was incomplete still prints its document and exits 2. Gate verdict lines (`PASS`, `FAIL: ...`) go to stdout.
 
+### What exit 0 proves
+
+Every command finishes its work before it exits; none queues work for later.
+So exit 0 always means the work was performed, never only accepted. What
+the work proves depends on the verb:
+
+| Command | Exit 0 proves |
+|---------|---------------|
+| `oo check`, `coupling check`, `suppressions check` | Every selected source file was scanned and the gate's rule held against the base. Some cases pass with less. With no base and no baseline in the tree, the run is a first adoption and passes with nothing compared (`first-adoption bootstrap pass`); `--require-base` makes that case exit 1. A base that resolves but carries no baseline also passes with nothing compared, even under `--require-base`: as a first adoption when neither the base nor `origin/main` has one, and under `--tripwire` as the one adoption merge when the tree has the baseline. `--allow-no-improvement` waives the `oo` must-improve rule, so only the absence of regressions is proven; and in `advise` mode a measured failure exits 0, its report still printing `FAIL`. A base that does not resolve while a baseline is in the tree exits 1 |
+| `layers check` | Every module was scanned; no forbidden import exists outside the baseline; every baselined import still violates; every module matches a layer and every layer a module; and the layer policy did not widen against the base unless `--allow-config-change` was given ([LAYERS.md](LAYERS.md)). With no base, no move or policy widening is compared. `advise` mode is as above |
+| `oo update`, `oo reconcile`, `coupling update`, `suppressions update`, `layers update` | The baseline file was replaced and its audit line appended, both on disk. When the audit line cannot be written, the previous baseline is restored and the command exits 1; only if that restore also fails can the new baseline stay without its audit line, and the command still exits 1 |
+| `rebaseline`, `relax` (`oo`, `coupling`, `suppressions`; `layers` has neither) | The same, with the reason or justification recorded in the audit line. `suppressions relax` writes its per-file ceiling to `suppression-relax.json`, not to the baseline, and appends the audit line |
+| `oo audit` | Every scored file has a baseline row |
+| `oo show`, `coupling show` | The scores were printed, and every file meets every target (a file that misses one exits 1) |
+| `suppressions show`, `layers show`, `layers suggest`, every `log` | The view was printed from a complete scan or a readable file; a `log` with no audit file prints `No audit log found`. It proves nothing about whether a check would pass |
+| `design list`, `design diff` | The findings were printed. These are advisory: findings of any kind still exit 0 |
+| `design check` | The change adds no finding of a gate-capable rule. Findings that existed at the base do not count |
+| `goal show` | Every check in `enforce` mode is within its allowance. An `advise` check over its allowance prints `NOT MET` and still exits 0 |
+| `goal summary` | The movement was measured at every commit on the path, and the last commit meets every `enforce` target |
+| `goal propose` | The model's plan was printed; or there was nothing to propose and the output says so; or, under `--dry-run-prompt`, the request was printed and no model was called. It changes no file and proves nothing about the plan |
+| `goal guide`, `version` | The text was printed |
+| `status` | The source is a package directory; under each gate's own root (the working directory's repository for `oo`, `coupling` and `suppressions`, the source's repository for `layers`) the state layout is one the gates accept, and every state file that is there, in the state directory or at its legacy root path, was a regular file (or a link to one) and was opened and decoded by its gate's own decoder: each baseline, each audit, and the suppressions relax ledger; and the goal table, when present even empty, was validated and measured as `goal show` loads it. Only a path with no directory entry is reported as `none`, and only a missing goal table as `none declared`; that is not a failure, and it proves nothing about whether a check would pass |
+| `install` | `claude plugin list --json` has `oo-ratchet@punt-labs` at `user` scope after the install, and the `punt-labs` marketplace comes from `punt-labs/claude-plugins`; or the plugin was skipped and the output names the reason (`--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, no `claude` or no `git` on PATH) |
+| `uninstall` | `claude plugin uninstall oo-ratchet@punt-labs --scope user` succeeded and the list read again after it printed a JSON list; when that list held no `@punt-labs` plugin in any scope, `claude plugin marketplace list --json` also printed a JSON list, and `claude plugin marketplace remove punt-labs` succeeded when it ran (the marketplace from `punt-labs/claude-plugins`); while a `@punt-labs` plugin remains, the marketplace listing is not read; or `claude plugin list --json` printed a JSON list with no user-scope `oo-ratchet@punt-labs` entry, and the same marketplace step ran and succeeded; or there is no `claude` on PATH. A project-scope entry is not touched |
+| `doctor` | No check reported `FAIL`. A check that reports `warn` does not change the exit code |
+
 ### Options every gate verb takes
 
 | Option | Meaning |
@@ -82,7 +222,7 @@ view whose scan was incomplete still prints its document and exits 2. Gate verdi
 | `SRC...` | Package directories or namespace portions to scan (default: the configured roots, see [Namespace Workspaces](#namespace-workspaces)) |
 | `--namespace NS` | Join the roots of this top-level namespace into one scan |
 
-`goal guide`, `doctor` and `version` take neither.
+`goal guide`, `install`, `uninstall`, `doctor` and `version` take neither.
 
 ### Base and write options
 

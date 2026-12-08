@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.changes import Diff
-from oo_ratchet.core.domain.errors import GitError, IncompleteScanError
+from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
@@ -203,7 +203,11 @@ class GitRepo:
         if self._root is None:
             return None
         text = state.committed_at(self, ref)
-        return None if text is None else AuditFormat.decode(text)
+        try:
+            return None if text is None else AuditFormat.decode(text)
+        except StateError as exc:
+            msg = f"audit log at {ref}: {exc}"
+            raise StateError(msg) from exc
 
     def exists_at(self, ref: str, path: str) -> bool:
         """Return whether ``path`` is a blob or tree at ``ref``.

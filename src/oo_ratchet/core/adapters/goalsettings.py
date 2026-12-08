@@ -29,6 +29,16 @@ class GoalSettings:
             return False
         return bool(PyprojectConfig(self._path).table("tool", "oo-ratchet", "goal"))
 
+    def present(self) -> bool:
+        """Return whether the file names a goal table, even an empty one.
+
+        An empty table is present: ``spec`` refuses it, so a caller that
+        validates whatever is present refuses it too.
+        """
+        if self._path is None:
+            return False
+        return "goal" in PyprojectConfig(self._path).table("tool", "oo-ratchet")
+
     def spec(self) -> GoalSpec:
         """Return the validated goal; a missing table or file is an error."""
         if self._path is None:

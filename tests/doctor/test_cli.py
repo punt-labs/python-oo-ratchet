@@ -34,6 +34,14 @@ def test_every_gate_is_still_a_command_and_doctor_is_not_a_gate() -> None:
     assert "doctor" not in GATES
 
 
+def test_every_command_but_version_records_usage() -> None:
+    """A noun added to the app and not to ``COMMANDS`` would record no usage event.
+
+    ``version`` is the one command that never records usage.
+    """
+    assert _top_level_commands() - {"version"} == set(COMMANDS)
+
+
 def test_a_healthy_machine_reports_ok_and_exits_zero(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

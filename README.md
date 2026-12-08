@@ -14,13 +14,43 @@ JSON file, committed to the repository, that holds the scores of each file.
 The tool is the shared copy of gates that vox, quarry, lux and z-spec each
 used to keep in their own `tools/` directory.
 
-## Quick Start
-
-The tool needs Python 3.13 or newer.
+## Install
 
 ```bash
-uv add --dev punt-oo-ratchet
+curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh | sh
 ```
+
+The URL pins a commit, so the script cannot change after you read it. It gets
+`uv` and Python 3.13 when missing, installs the CLI and its Claude Code plugin,
+and runs `oo-ratchet doctor`. For the CLI alone, pipe it to `sh -s --
+--no-plugin` or `OO_RATCHET_NO_PLUGIN=1 sh`; `oo-ratchet install` adds the
+plugin later and `oo-ratchet uninstall` removes it.
+
+<details>
+<summary>Manual install (if you already have uv)</summary>
+
+```bash
+uv tool install punt-oo-ratchet && oo-ratchet doctor
+```
+
+For CI, pin it in one project with `uv add --dev punt-oo-ratchet` and call it
+through `uv run`, as the examples below do.
+
+</details>
+
+<details>
+<summary>Verify before running: stop if the download fails, and compare the hash with one you trust</summary>
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh -o install.sh
+shasum -a 256 install.sh
+cat install.sh
+sh install.sh
+```
+
+</details>
+
+## Quick Start
 
 Record today's scores for a package as the first baseline:
 
@@ -36,35 +66,6 @@ with `cannot resolve merge-base`. On a branch, check a change:
 ```bash
 uv run oo-ratchet oo check src/pkg/
 ```
-
-<details>
-<summary>Other ways to install</summary>
-
-With pip:
-
-```bash
-pip install punt-oo-ratchet
-```
-
-Without installing, with uvx:
-
-```bash
-uvx --from punt-oo-ratchet oo-ratchet --help
-```
-
-</details>
-
-<details>
-<summary>Verify the install</summary>
-
-```bash
-uv run oo-ratchet doctor
-```
-
-It checks Python, git, `uv`, Claude Code, whether the install is editable, this
-repository's configuration and the advisor key. It exits 1 on a required failure.
-
-</details>
 
 ## Features
 
@@ -189,8 +190,7 @@ It writes no file; it sends source only with `OPENAI_API_KEY` set. [Goal Advisor
 
 ### Claude Code plugin
 
-Install the CLI and the plugin with `curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh | sh`.
-The plugin adds eight slash commands, from `/oo-ratchet:setup` to the `/oo-ratchet:improve` loop (`oo-ratchet goal guide` prints
+The installer adds the plugin: eight slash commands, from `/oo-ratchet:setup` to the `/oo-ratchet:improve` loop (`oo-ratchet goal guide` prints
 its instructions); see the [plugin guide](https://github.com/punt-labs/python-oo-ratchet/blob/main/plugin/README.md).
 
 A ring is a named layer of the package: `entry`, `adapters`, `application` or

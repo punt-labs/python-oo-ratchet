@@ -1,7 +1,27 @@
 #!/bin/sh
 # Install oo-ratchet — quality ratchets for Python packages, and its Claude Code plugin.
 # Usage: curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/<SHA>/install.sh | sh
+#        ... | sh -s -- --no-plugin      (CLI only; also OO_RATCHET_NO_PLUGIN=1)
 set -eu
+
+usage() {
+  printf 'Usage: install.sh [--no-plugin] [-h|--help]\n'
+  printf '  --no-plugin  install only the oo-ratchet CLI, not the Claude Code plugin\n'
+  printf '  OO_RATCHET_NO_PLUGIN=1 does the same.\n'
+}
+
+NO_PLUGIN=0
+if [ "${OO_RATCHET_NO_PLUGIN:-}" = "1" ]; then
+  NO_PLUGIN=1
+fi
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --no-plugin) NO_PLUGIN=1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf 'install.sh: unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
 
 # --- Colors (disabled when not a terminal) ---
 if [ -t 1 ]; then
@@ -18,7 +38,6 @@ fail() { printf '  %b✗%b %s\n' "$YELLOW" "$NC" "$1"; exit 1; }
 PACKAGE="punt-oo-ratchet"
 VERSION="0.10.0"
 BINARY="oo-ratchet"
-PLUGIN="oo-ratchet@punt-labs"
 
 # --- Step 1: uv ---
 
@@ -90,58 +109,29 @@ ok "$BINARY $(command -v "$BINARY")"
 
 # --- Step 4: Claude Code plugin (optional) ---
 
-if command -v claude >/dev/null 2>&1; then
-  info "Setting up Claude Code plugin..."
+# One decision, made here: skip the plugin on --no-plugin, on
+# OO_RATCHET_NO_PLUGIN exactly 1, or when claude or git is not installed.
+SKIP_PLUGIN=0
+SKIP_REASON=""
+if [ "$NO_PLUGIN" = "1" ]; then
+  SKIP_PLUGIN=1
+  SKIP_REASON="CLI only was asked for"
+elif ! command -v claude >/dev/null 2>&1; then
+  SKIP_PLUGIN=1
+  SKIP_REASON="Claude Code ('claude') not found"
+elif ! command -v git >/dev/null 2>&1; then
+  SKIP_PLUGIN=1
+  SKIP_REASON="'git' not found"
+fi
 
-  if ! command -v git >/dev/null 2>&1; then
-    warn "'git' not found — skipping plugin install"
-    printf '  Install git (https://git-scm.com/downloads), then run: claude plugin install %s\n' "$PLUGIN"
-  else
-
-  NEED_HTTPS_REWRITE=0
-  cleanup_https_rewrite() {
-    if [ "$NEED_HTTPS_REWRITE" = "1" ]; then
-      git config --global --unset url."https://github.com/".insteadOf 2>/dev/null || true
-      NEED_HTTPS_REWRITE=0
-    fi
-  }
-  trap cleanup_https_rewrite EXIT INT TERM
-
-  # Strict: an installer must not add a host key to known_hosts on first sight.
-  # An unknown GitHub host fails the probe and takes the HTTPS fallback below.
-  if ! ssh -n -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=5 -T git@github.com 2>&1 | grep -q "successfully authenticated"; then
-    if ! git config --global --get url."https://github.com/".insteadOf >/dev/null 2>&1; then
-      warn "SSH auth to GitHub unavailable, using HTTPS fallback"
-      git config --global url."https://github.com/".insteadOf "git@github.com:"
-      NEED_HTTPS_REWRITE=1
-    fi
-  fi
-
-  if claude plugin marketplace list < /dev/null 2>/dev/null | grep -q "punt-labs"; then
-    ok "marketplace already registered"
-    claude plugin marketplace update "punt-labs" < /dev/null 2>/dev/null || true
-  else
-    claude plugin marketplace add "punt-labs/claude-plugins" < /dev/null || warn "Failed to register marketplace"
-    ok "marketplace registered"
-  fi
-
-  claude plugin uninstall "$PLUGIN" < /dev/null 2>/dev/null || true
-  if claude plugin install "$PLUGIN" --scope user < /dev/null 2>/dev/null; then
-    if claude plugin list < /dev/null 2>/dev/null | grep -q "$PLUGIN"; then
-      ok "Claude Code plugin installed"
-    else
-      warn "Plugin install reported success but plugin not found (install manually: claude plugin install $PLUGIN)"
-    fi
-  else
-    warn "Failed to install plugin (install manually: claude plugin install $PLUGIN)"
-  fi
-
-  cleanup_https_rewrite
-
-  fi
+# Either install command failing fails the run, after doctor has reported.
+PLUGIN_RC=0
+CLI_RC=0
+if [ "$SKIP_PLUGIN" = "1" ]; then
+  "$BINARY" install --no-plugin || CLI_RC=$?
 else
-  warn "Claude Code not found — skipping plugin install"
-  printf '  Install Claude Code, then run: claude plugin install %s\n' "$PLUGIN"
+  info "Setting up Claude Code plugin..."
+  "$BINARY" install || PLUGIN_RC=$?
 fi
 
 # --- Step 5: Verify ---
@@ -154,9 +144,27 @@ printf '\n'
 
 # --- Done ---
 
-if [ "$doctor_rc" -eq 0 ]; then
-  printf '%b%b%s is ready!%b\n\n' "$GREEN" "$BOLD" "$PACKAGE" "$NC"
-else
+FAILED=""
+if [ "$CLI_RC" -ne 0 ]; then
+  FAILED="'$BINARY install --no-plugin' failed (see above)"
+fi
+if [ "$PLUGIN_RC" -ne 0 ]; then
+  FAILED="the Claude Code plugin did not install (see above); retry with: $BINARY install"
+fi
+if [ "$doctor_rc" -ne 0 ]; then
   warn "$BINARY installed but doctor reported issues (see above)"
   printf '  Fix the issues above, then run: %s doctor\n\n' "$BINARY"
+  FAILED="${FAILED:+$FAILED; }$BINARY doctor reported issues"
+fi
+
+if [ -n "$FAILED" ]; then
+  printf 'install.sh: failed: %s\n' "$FAILED" >&2
+  exit 1
+fi
+
+if [ "$SKIP_PLUGIN" = "1" ]; then
+  printf '%b%b%s CLI installed and working; plugin skipped (%s).%b\n' "$GREEN" "$BOLD" "$BINARY" "$SKIP_REASON" "$NC"
+  printf '  Add the Claude Code plugin later with: %s install\n\n' "$BINARY"
+else
+  printf '%b%b%s is ready!%b\n\n' "$GREEN" "$BOLD" "$PACKAGE" "$NC"
 fi

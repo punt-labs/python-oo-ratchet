@@ -18,7 +18,7 @@ class TallyFormat:
         """Parse a baseline, failing closed on anything that is not an object."""
         try:
             raw = json.loads(text)
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
             raise StateError(
                 f"unreadable suppression baseline file {origin}: {exc}"
             ) from exc
@@ -61,7 +61,7 @@ class LedgerFormat:
         """Parse a ledger, failing closed on a malformed entry."""
         try:
             raw = json.loads(text)
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
             raise StateError(
                 f"unreadable suppression relax ledger {origin}: {exc}"
             ) from exc

@@ -4,11 +4,75 @@
 
 ### Added
 
+- `oo-ratchet status [SRC]` prints each gate's baseline size and last audit
+  entry, and how many goal checks are met. It writes nothing. It reads each
+  gate's files under the root that gate uses (the working directory's
+  repository for `oo`, `coupling` and `suppressions`, the source's for
+  `layers`). It decodes each state file, the suppressions relax ledger
+  included, with its gate's own decoder and reads a legacy root file in
+  place, naming it (a legacy relax ledger too). Only a path with no directory
+  entry is `none`. It exits 2 on a missing or file source; on a state path
+  that is a dangling link, a FIFO, a directory or a device, checked before any
+  open so a FIFO never blocks it; on a state file that is present but cannot
+  be opened or decoded; on a state layout the gates refuse (a linked state
+  directory, a file in two places); and on a goal `goal show` refuses, an
+  empty `[tool.oo-ratchet.goal]` table included.
+- `oo-ratchet install [--no-plugin]` registers the Claude Code plugin
+  `oo-ratchet@punt-labs` at user scope; a failed `claude` command exits 1. It
+  reads and checks `claude plugin list --json` before it changes anything,
+  then `claude plugin marketplace list --json`: only the user-scope entry is
+  the plugin, and a `punt-labs` marketplace from another source exits 1
+  naming both sources. Output that is not UTF-8 is read with replacement
+  characters, so it ends in the same exit 1 and `{"error": ...}`. git never
+  prompts under it (`GIT_TERMINAL_PROMPT=0`), and the HTTPS fallback, said on
+  stderr, follows the caller's own `GIT_CONFIG_COUNT` entries; a count that is
+  not ASCII decimal digits exits 1. It is skipped
+  under `--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, or without `claude` or
+  `git`; any other non-empty `OO_RATCHET_NO_PLUGIN` installs the plugin and
+  names the variable and its value in a warning on stderr, which `install.sh`
+  users see too. `oo-ratchet uninstall` removes the user-scope plugin, then
+  the `punt-labs` marketplace when no `@punt-labs` plugin is left in any
+  scope and it comes from `punt-labs/claude-plugins`; a failed listing or
+  removal exits 1. A failure
+  under `--json` is also written to stderr.
+- `install.sh` takes `--no-plugin` (or `OO_RATCHET_NO_PLUGIN=1`) to install
+  only the CLI, `-h`, and refuses an unknown option with exit 2. It skips the
+  plugin itself when `claude` or `git` is missing and then says how to add it
+  later. Its plugin step runs `oo-ratchet install`, and it no longer writes
+  the HTTPS rewrite into the global git configuration. It exits 1, naming the
+  step on its last line, when `oo-ratchet install` (with or without
+  `--no-plugin`) or `doctor` fails, and never prints a success line after a
+  failure.
 - `oo-ratchet version` prints `oo-ratchet <version>`, and `oo-ratchet version
   --json` prints `{"name": "oo-ratchet", "version": "<version>"}`, as the
   Punt Labs CLI standard asks (CLI-1). `version -h` prints its usage and
   exits 0. Any other argument exits 2; under `--json` it also prints one
   `{"error": ...}` object.
+- `make depot` builds the wheel and copies it to the workspace's `.depot/`
+  (the directory holding the main checkout, from a linked worktree or a
+  `--separate-git-dir` checkout too, path spaces kept) for testing it in
+  another project. Outside a checkout, or in a linked worktree of a
+  `--separate-git-dir` clone, where git cannot name the main checkout, it
+  stops before building and asks for `DEPOT=DIR`. A main checkout directly
+  under `/` (such as `/repo`) gets `/.depot`. It runs with git 2.30, which has
+  no `--path-format`. `make build` now starts from an
+  empty `dist/` and runs `twine check` on what it built.
+- The README's Quick Start leads with the pinned `curl … | sh` one-liner,
+  with a manual install, a verify-before-running path and the development
+  dependency path below it. `docs/REFERENCE.md` states what exit 0 proves
+  for every command.
+
+### Fixed
+
+- A baseline, audit log or relax ledger holding an integer of more than 4300
+  digits is refused as an unreadable state file, with the file named, by
+  every gate, its `log` verb and `status`, instead of crashing with a
+  `ValueError`: a gate `check` fails (exit 1) and `status` exits 2.
+- A malformed line in the oo or coupling audit log is reported with the
+  audit file's path (or, for the base commit's copy, the commit), where the
+  message used to name only the line. `install` and `uninstall` fail with
+  exit 1 and the listing named on a `claude` listing or a `GIT_CONFIG_COUNT`
+  too long for Python to read, instead of exiting 2.
 
 ### Changed
 

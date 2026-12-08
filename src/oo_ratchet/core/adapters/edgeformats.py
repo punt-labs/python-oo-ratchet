@@ -19,7 +19,7 @@ class EdgeFormat:
         """Parse baseline JSON read from ``label``, or raise ``StateError``."""
         try:
             loaded = json.loads(text)
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
             msg = f"unreadable layers baseline {label}: {exc}"
             raise StateError(msg) from exc
         modules = EdgeFormat._module_map(loaded)

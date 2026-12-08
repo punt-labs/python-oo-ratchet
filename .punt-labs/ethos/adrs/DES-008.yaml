@@ -25,7 +25,10 @@ decision: |
   - `design`: list (no base), diff `--base-ref REF`, check `--base-ref REF` (exit 1 on an added
     finding of a gate-capable rule).
   - `goal`: show, summary, propose, guide.
-  - Top level: `doctor`, `version`. `oo-ratchet` alone, or with only global flags, prints
+  - Top level: `status` (each gate's baseline and last audit entry, and the goal; read only),
+    `install` (`--no-plugin`; registers the Claude Code plugin), `uninstall`, `doctor`,
+    `version`. Jim approved adding `status`, `install` and `uninstall` on 2026-12-08.
+    `oo-ratchet` alone, or with only global flags, prints
     help and exits 0. Help is always text, `--json` or not.
 
   Exit codes: 0 pass, 1 a check failed, 2 a usage or input error, 130 an interrupt. A noun

@@ -12,15 +12,67 @@
 
 ### Changed
 
+- The CLI is a noun-verb command tree, `oo-ratchet <noun> <verb> [SRC ...]
+  [options]`, built with Typer. Each action that was a flag is now a verb:
+  - `oo`: `show` (`--per-file`), `check`, `update`, `reconcile`, `audit`,
+    `rebaseline` (`--reason` required; a repeatable `--file` resets only those
+    files), `relax` (`--file`, `--justify`), `log`.
+  - `coupling`: `show`, `check`, `update`, `rebaseline`, `relax`, `log`.
+  - `suppressions`: `show`, `check`, `update`, `rebaseline`, `relax`, `log`.
+  - `layers`: `show`, `check`, `update`, `suggest`.
+  - `design`: `list` (no base), `diff --base-ref REF`, and `check --base-ref
+    REF`, which exits 1 when the change adds a finding of a gate-capable rule.
+  - `goal`: `show`, `summary`, `propose`, `guide`. `doctor` and `version` stay
+    top-level commands.
+- `--json`, `-v`/`--verbose` and `-q`/`--quiet` are accepted before the noun or
+  after the verb, not between them. `-v` echoes diagnostic logging to stderr;
+  `-q` echoes only errors. Giving both is a usage error.
+- Under `--json` stdout holds exactly one JSON value. A run that reached a
+  verdict, passing or failing, prints its report (`command`, `exit`,
+  `report`); a run that reached no verdict (a usage error, a refused input,
+  unreadable state) prints `{"error": "<message>"}`.
+- A missing source directory is an input error: `oo-ratchet <noun> <verb>:
+  error: Not found: <src>` on stderr, exit 2. It used to print `Not found:
+  <src>` on stdout and exit 1.
+- A blank `--reason` on any `rebaseline` is refused before anything runs, with
+  exit 2 and one stderr line. The first baseline no longer accepts a blank
+  reason; `update` creates the first baseline.
+- A global flag given between the noun and the verb names where it goes:
+  `--json goes before the noun or after the verb.`
+- `goal` reports an unreadable source as `incomplete scan`, as every other gate
+  does, and an unexpected failure as one `oo-ratchet goal <verb>: error:
+  failed unexpectedly: ...` line; the traceback stays in the diagnostic log.
+- The usage event of a refused run (`Finished <gate> gate: invalid`) is logged
+  at INFO, so stderr holds only the error line unless `-v` is given.
+- `-h` and `--help` answer at every path: `oo-ratchet -h`, `oo-ratchet oo -h`
+  and `oo-ratchet oo check -h`.
+- A noun without a verb (`oo-ratchet oo`) exits 2 and names the noun's verbs.
+- A usage error prints `oo-ratchet: error: <message>` and `Run oo-ratchet -h,
+  or the command with -h, for its usage.` on stderr and exits 2. An input
+  refusal prints `oo-ratchet <noun> <verb>: error: <message>` and exits 2.
+  Ctrl-C exits 130.
 - A bare `oo-ratchet` prints the help to stdout and exits 0, as `--help` does.
   It used to exit 2.
-- An unknown first word is reported as `unknown command`, not `unknown gate`,
-  because `doctor` and `version` are commands too. It still exits 2.
+- An unknown first word is reported as `No such command '<word>'.`, not
+  `unknown gate`, because `doctor` and `version` are commands too. It still
+  exits 2.
 
 ### Removed
 
 - `oo-ratchet --version`. Use `oo-ratchet version`, the one spelling the CLI
-  standard allows. `--version` now exits 2 as an unknown command.
+  standard allows. `--version` now exits 2 as an unknown option.
+- The per-gate action flags, with no aliases; each old spelling is now a usage
+  error that exits 2:
+  - `--check` → `check`; `--update` → `update`; `--reconcile` → `reconcile`.
+  - `--audit-completeness` → `audit`; `--log` → `log`.
+  - `--rebaseline` → `rebaseline --reason TEXT`.
+  - `--rebaseline-files a,b` → `rebaseline --file a --file b --reason TEXT`.
+  - `--relax FILE` → `relax --file FILE --justify TEXT`.
+  - `--threshold` → `show --per-file`; a gate with no action flag → `show`.
+  - `layers --suggest` → `layers suggest`.
+  - `design` without a base → `design list`; `design --base-ref REF` →
+    `design diff --base-ref REF`; `design --base-ref REF --enforce` →
+    `design check --base-ref REF`.
 
 ## [0.10.0] - 2026-12-07
 
@@ -485,6 +537,30 @@
   command runs `oo-ratchet goal guide` and follows it, so the instructions track
   the installed version. Layout: `docs/architecture/oo-ratchet-plugin.md`.
 
+- `mode = "advise"` or `"enforce"` under `[tool.oo-ratchet.oo]`,
+  `[tool.oo-ratchet.coupling]`, `[tool.oo-ratchet.suppressions]` and
+  `[tool.oo-ratchet.layers]`. In advise mode `--check` prints its report and
+  exits 0 when the failure is measured (a regression, no improvement, a
+  suppression increase, a new or stale layer violation, a stale baseline
+  row). An unresolvable base, a corrupt baseline, a parse error and every
+  write still fail. A malformed or unreadable `pyproject.toml` makes
+  `oo --check` exit 2 naming the file; the other three gates report it with
+  their own message and exit 1. The stricter of the working tree's and the base commit's
+  mode binds, so a change cannot switch its own gate off. The default is
+  `enforce`, today's behavior, so no exit code moves until a repository sets
+  `advise`. Any other value, an unknown key in the `oo` or `suppressions`
+  table, or a `mode` directly under `[tool.oo-ratchet]` exits 2 before the
+  gate runs.
+  `design` is unchanged: it advises unless run with `--enforce`.
+- `telemetry = false` under `[tool.oo-ratchet]` turns usage capture off for a
+  project. Retention stays the machine-wide 90-day default; the store is shared
+  by every repository, so no project setting changes it. The environment switches `PUNT_TELEMETRY=off` and
+  `OO_RATCHET_TELEMETRY=off` still work, and any off switch wins.
+- The diagnostic log now records every refusal (`Operation refused: <kind>`),
+  unreadable state (`Gate state unreadable`) and unexpected exception (an
+  ERROR with its redacted traceback). Before, these left only
+  `Finished <gate> gate: fail` or `error`.
+
 ### Changed
 
 - BREAKING: the gates keep their baselines and audit logs in
@@ -523,31 +599,12 @@
   flag in their Makefiles, tools and CI; each changes `DESIGN_BASE` (or the
   flag) when it bumps to this version.
 
-### Added
-
-- `mode = "advise"` or `"enforce"` under `[tool.oo-ratchet.oo]`,
-  `[tool.oo-ratchet.coupling]`, `[tool.oo-ratchet.suppressions]` and
-  `[tool.oo-ratchet.layers]`. In advise mode `--check` prints its report and
-  exits 0 when the failure is measured (a regression, no improvement, a
-  suppression increase, a new or stale layer violation, a stale baseline
-  row). An unresolvable base, a corrupt baseline, a parse error and every
-  write still fail. A malformed or unreadable `pyproject.toml` makes
-  `oo --check` exit 2 naming the file; the other three gates report it with
-  their own message and exit 1. The stricter of the working tree's and the base commit's
-  mode binds, so a change cannot switch its own gate off. The default is
-  `enforce`, today's behavior, so no exit code moves until a repository sets
-  `advise`. Any other value, an unknown key in the `oo` or `suppressions`
-  table, or a `mode` directly under `[tool.oo-ratchet]` exits 2 before the
-  gate runs.
-  `design` is unchanged: it advises unless run with `--enforce`.
-- `telemetry = false` under `[tool.oo-ratchet]` turns usage capture off for a
-  project. Retention stays the machine-wide 90-day default; the store is shared
-  by every repository, so no project setting changes it. The environment switches `PUNT_TELEMETRY=off` and
-  `OO_RATCHET_TELEMETRY=off` still work, and any off switch wins.
-- The diagnostic log now records every refusal (`Operation refused: <kind>`),
-  unreadable state (`Gate state unreadable`) and unexpected exception (an
-  ERROR with its redacted traceback). Before, these left only
-  `Finished <gate> gate: fail` or `error`.
+- Documentation restructure. `README.md` is now a short overview that follows
+  the Punt Labs README standard. The detailed specification moved to
+  `docs/REFERENCE.md`, `docs/LAYERS.md` and `docs/DESIGN.md`. The setup
+  steps, the `[tool.oo-ratchet.*]` settings and the guide "Adopting Clean
+  Architecture with oo-ratchet" moved to `docs/CONFIGURING.md`. The
+  "Develop" section moved to `CONTRIBUTING.md`. No behavior changes.
 
 ### Fixed
 
@@ -625,15 +682,6 @@
   `core/domain/layer_table.py` (`LayerTable.read` and `nearest` read and
   searched the file system; they moved to the adapter `LayerTableFile`).
   The layers baseline did not change.
-
-### Changed
-
-- Documentation restructure. `README.md` is now a short overview that follows
-  the Punt Labs README standard. The detailed specification moved to
-  `docs/REFERENCE.md`, `docs/LAYERS.md` and `docs/DESIGN.md`. The setup
-  steps, the `[tool.oo-ratchet.*]` settings and the guide "Adopting Clean
-  Architecture with oo-ratchet" moved to `docs/CONFIGURING.md`. The
-  "Develop" section moved to `CONTRIBUTING.md`. No behavior changes.
 
 ## [0.7.0] - 2026-11-27
 

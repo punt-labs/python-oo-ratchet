@@ -25,7 +25,7 @@ uv add --dev punt-oo-ratchet
 Record today's scores for a package as the first baseline:
 
 ```bash
-uv run oo-ratchet oo src/pkg/ --update
+uv run oo-ratchet oo update src/pkg/
 ```
 
 Commit `.punt-labs/oo-ratchet/oo-baseline.json` and merge it to `main`. The check compares your
@@ -34,7 +34,7 @@ baseline on `origin/main` and a fetched `origin/main`. Without them it exits 1
 with `cannot resolve merge-base`. On a branch, check a change:
 
 ```bash
-uv run oo-ratchet oo src/pkg/ --check
+uv run oo-ratchet oo check src/pkg/
 ```
 
 <details>
@@ -68,12 +68,10 @@ repository's configuration and the advisor key. It exits 1 on a required failure
 
 ## Features
 
-- **OO metrics** --- scores each file on encapsulation, parameter counts,
-  complexity, module size and a few conventions, and fails when any score
-  gets worse on a touched file or when no score improves anywhere in the change
-  (a change that only adds files meeting the targets passes, and so does a
-  change whose touched files already meet every target, since there is
-  almost nothing left to improve)
+- **OO metrics** --- scores each file on encapsulation, parameter counts, complexity, module size and a few
+  conventions, and fails when any score gets worse on a touched file or when no score improves anywhere in the
+  change (a change that only adds files meeting the targets passes, and so does a change whose touched files
+  already meet every target, since there is almost nothing left to improve)
 - **Coupling and cohesion** --- counts imports between modules, import
   cycles and how little the methods of a class share their fields, and fails
   on any regression; a file's import count may rise up to its limit
@@ -95,7 +93,7 @@ A branch adds a class with an explicit `__init__` and one `noqa` comment. The
 are left out here:
 
 ```text
-$ oo-ratchet oo src/shop/ --check --base-ref origin/main --require-base
+$ oo-ratchet oo check src/shop/ --base-ref origin/main --require-base
 File                                     Metric                       Baseline    Current    Delta     Status
 ------------------------------------------------------------------------------------------------------------
 src/shop/application/checkout.py         encapsulation_ratio             1.000      0.000   -1.000  REGRESSED
@@ -103,13 +101,16 @@ src/shop/application/checkout.py         init_violations                 0.000  
 src/shop/application/checkout.py         public_attr_violations          0.000      1.000   +1.000  REGRESSED
 FAIL: baseline out of date -- run make update-oo: src/shop/application/checkout.py
 FAIL: regression detected
+  src/shop/application/checkout.py: encapsulation_ratio
+  src/shop/application/checkout.py: init_violations
+  src/shop/application/checkout.py: public_attr_violations
 FAIL: no metric improved on any touched file
 ```
 
 The `suppressions` gate fails on the same branch:
 
 ```text
-$ oo-ratchet suppressions src/shop/ --check --base-ref origin/main --require-base
+$ oo-ratchet suppressions check src/shop/ --base-ref origin/main --require-base
 Baseline total: 0
 Current total:  1
 
@@ -121,47 +122,46 @@ Files with new or increased, unwaived suppressions:
 
 ## Commands
 
-Run `oo-ratchet <gate> [<package-dir>] [flags]`. The package directory is the
-folder that holds `__init__.py`; without one, a gate uses the configured
+Run `oo-ratchet <gate> <verb> [<package-dir>] [options]`. The package directory
+is the folder that holds `__init__.py`; without one, a gate uses the configured
 `roots`, or finds the project's package under `src/`.
 
-| Gate | What it does | Main flags |
-|------|--------------|------------|
-| `oo` | Must-improve: no metric regresses on a touched file and at least one improves, unless every touched file already meets all eight targets | `--check`, `--update`, `--reconcile`, `--relax FILE --justify`, `--rebaseline-files --reason`, `--rebaseline --reason`, `--json` |
-| `coupling` | Regression-only: cycles and cohesion must not get worse, nor an import count past its limit | `--check`, `--update`, `--relax FILE --justify`, `--rebaseline-files --reason`, `--rebaseline --reason`, `--json` |
-| `suppressions` | Regression-only: the total of lint and type-ignore comments must not rise | `--check`, `--update`, `--rebaseline --reason`, `--relax FILE --justify` |
-| `layers` | A baseline of imports that break the layer rules; it shrinks, except through a reviewed `--allow-config-change` | `--check`, `--update`, `--suggest`, `--json`, `--allow-config-change` |
-| `design` | Advisory report of design smells; exits 1 only with `--enforce` | `--base-ref REF`, `--enforce`, `--layers FILE`, `--json` |
-| `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, and how it moved over a session | `show [--base-ref REF]`, `summary [--since SHA]`, `guide`, `--json` |
+| Gate | What it does | Verbs |
+|------|--------------|-------|
+| `oo` | Must-improve: no metric regresses on a touched file and at least one improves, unless every touched file already meets all eight targets | `show [--per-file]`, `check`, `update`, `reconcile`, `audit`, `relax --file F --justify T`, `rebaseline [--file F]... --reason T`, `log` |
+| `coupling` | Regression-only: cycles and cohesion must not get worse, nor an import count past its limit | `show [--per-file]`, `check`, `update`, `relax --file F --justify T`, `rebaseline [--file F]... --reason T`, `log` |
+| `suppressions` | Regression-only: the total of lint and type-ignore comments must not rise | `show [--per-file]`, `check`, `update`, `rebaseline --reason T`, `relax --file F --justify T`, `log` |
+| `layers` | A baseline of imports that break the layer rules; it shrinks, except through a reviewed `--allow-config-change` | `show`, `check`, `update`, `suggest` |
+| `design` | Advisory report of design smells; only `check` exits 1 | `list`, `diff --base-ref REF`, `check --base-ref REF`, each with `--layers FILE` |
+| `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, and how it moved over a session | `show [--base-ref REF]`, `summary [--since SHA]`, `propose`, `guide` |
 
-Flags that apply to most gates:
+`show` writes nothing; `check` compares the code with the baseline and exits 1
+on failure; `update` records the current scores and never loosens them. Options:
 
-- `--check` compares the code with the baseline and exits 1 on failure.
-- `--update` records the current scores and never loosens them.
 - `--base-ref REF --require-base` compares against a git commit and fails if
   it cannot be found. In a pull request, pass the merge-base commit.
-- `--tripwire` is for the run after a merge to `main`. The one adoption
-  merge, which adds the first baseline, passes.
+- `--tripwire` (on `check`) is for the run after a merge to `main`. The one
+  adoption merge, which adds the first baseline, passes.
 - `--namespace NAME` scans several directories as one package.
+- `--json`, `-v` and `-q` go before the gate or after the verb. Under `--json`
+  stdout holds one JSON value; a failure is `{"error": ...}`.
 
-A gate runs in `enforce` mode unless its table says otherwise. With
-`mode = "advise"` in `[tool.oo-ratchet.oo]`, `coupling`, `suppressions` or
-`layers`, `--check` exits 0 on a measured failure and still exits 1 when it
-could not decide (an unresolvable base, a corrupt baseline). The mode on the
-base commit binds, so a change cannot turn its own gate off. Any other value
-exits 2.
+Exit 0 passes, 1 fails a check, 2 is a usage or input error. A gate without a verb (`oo-ratchet oo`) exits 2 and names its verbs.
+
+A gate runs in `enforce` mode unless its table says otherwise. With `mode = "advise"` in `[tool.oo-ratchet.oo]`,
+`coupling`, `suppressions` or `layers`, `check` exits 0 on a measured failure and still exits 1 when it
+could not decide (an unresolvable base, a corrupt baseline). The mode on the base commit binds, so a
+change cannot turn its own gate off. Any other mode value exits 2.
 
 ### Goal: Summary and Guide
 
-`oo-ratchet goal summary [SRC] [--since SHA]` reports how the code moved since
-the commit `SHA` (default: where the branch left `main`). It checks out `SHA`,
-and each later commit on the path from `SHA` to `HEAD` (first parents only), in
-a throwaway directory, and measures every target declared in
-`[tool.oo-ratchet.goal]` there. It prints the gap count of each check, by level,
-after each commit; the cause each commit worked, when the counts show one; any
-trade (a commit that cleared a cause and added other gaps); and the net change
-from `SHA` to the last commit. It writes no file and leaves your work tree and
-the repository's refs unchanged. `--json` prints one JSON object instead.
+`oo-ratchet goal summary [SRC] [--since SHA]` reports how the code moved since the commit `SHA`
+(default: where the branch left `main`). It checks out `SHA`, and each later commit on the path from
+`SHA` to `HEAD` (first parents only), in a throwaway directory, and measures every target declared
+in `[tool.oo-ratchet.goal]` there. It prints the gap count of each check, by level, after each
+commit; the cause each commit worked, when the counts show one; any trade (a commit that cleared a
+cause and added other gaps); and the net change from `SHA` to the last commit. It writes no file
+and leaves your work tree and the repository's refs unchanged. `--json` prints one JSON object instead.
 
 | Exit | Meaning |
 |------|---------|
@@ -194,9 +194,9 @@ The plugin adds eight slash commands, from `/oo-ratchet:setup` to the `/oo-ratch
 its instructions); see the [plugin guide](https://github.com/punt-labs/python-oo-ratchet/blob/main/plugin/README.md).
 
 A ring is a named layer of the package: `entry`, `adapters`, `application` or
-`domain`. `design --base-ref REF` scans the code at the merge base and again at the
+`domain`. `design diff --base-ref REF` scans the code at the merge base and again at the
 working tree, then reports which findings were added or removed.
-`oo-ratchet <gate> --help` lists every flag.
+`oo-ratchet <gate> -h` lists a gate's verbs; `oo-ratchet <gate> <verb> -h` lists every option.
 
 ## Setup
 

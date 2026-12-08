@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.suppression.cli import main
+from oo_ratchet.__main__ import main
 from tests.conftest import GitSandbox
 from tests.state_files import write_state
 
@@ -56,6 +56,7 @@ class Gate:
     def __init__(self, box: GitSandbox, capsys: pytest.CaptureFixture[str]) -> None:
         self.box = box
         self.capsys = capsys
+        self.err = ""
 
     def source(self, text: str) -> None:
         self.box.write("pkg/a.py", text)
@@ -68,10 +69,16 @@ class Gate:
         text = self.state(".punt-labs/oo-ratchet/suppression-audit.jsonl") or ""
         return [json.loads(STAMP.sub(r'\1"T"', ln)) for ln in text.splitlines()]
 
-    def run(self, *argv: str) -> tuple[int, str]:
+    def run(self, verb: str, *argv: str) -> tuple[int, str]:
+        """Run ``suppressions VERB ARGV``; return its exit code and stdout.
+
+        Its stderr is kept in ``err``.
+        """
         self.capsys.readouterr()
-        code = main(list(argv))
-        return code, self.capsys.readouterr().out
+        code = main(["suppressions", verb, *argv])
+        captured = self.capsys.readouterr()
+        self.err = captured.err
+        return code, captured.out
 
 
 @pytest.fixture
@@ -84,7 +91,7 @@ def gate(
 
 
 def check(base: str, *flags: str) -> list[str]:
-    return ["pkg", "--check", "--base-ref", base, *flags]
+    return ["check", "pkg", "--base-ref", base, *flags]
 
 
 def test_regression_is_caught(gate: Gate) -> None:
@@ -123,7 +130,7 @@ def test_reduction_is_credited(gate: Gate) -> None:
 
 def test_base_is_rescanned_not_read_from_a_stale_baseline(gate: Gate) -> None:
     gate.source(CLEAN)
-    assert gate.run("pkg", "--update")[0] == 0
+    assert gate.run("update", "pkg")[0] == 0
     gate.box.commit("baseline at zero")
     gate.source(ONE)
     base = gate.box.commit("suppression lands, baseline not refreshed")
@@ -138,7 +145,7 @@ def test_relax_writes_a_ceiling_the_check_honours(gate: Gate) -> None:
     base = gate.box.commit("base")
     gate.source(TWO)
     code, text = gate.run(
-        "pkg", "--relax", "pkg/a.py", "--justify", "needed", "--base-ref", base
+        "relax", "pkg", "--file", "pkg/a.py", "--justify", "needed", "--base-ref", base
     )
     ledger = gate.box.root / ".punt-labs/oo-ratchet/suppression-relax.json"
     assert (code, text) == (
@@ -169,7 +176,9 @@ def test_ceiling_does_not_cover_a_larger_rise(gate: Gate) -> None:
     gate.source(ONE)
     base = gate.box.commit("base")
     gate.source(TWO)
-    gate.run("pkg", "--relax", "pkg/a.py", "--justify", "needed", "--base-ref", base)
+    gate.run(
+        "relax", "pkg", "--file", "pkg/a.py", "--justify", "needed", "--base-ref", base
+    )
     gate.source(THREE)
     code, text = gate.run(*check(base, "--require-base"))
     assert code == 1
@@ -184,7 +193,9 @@ def test_merged_ceiling_is_retired(gate: Gate) -> None:
     gate.source(ONE)
     pre = gate.box.commit("base")
     gate.source(THREE)
-    gate.run("pkg", "--relax", "pkg/a.py", "--justify", "needed", "--base-ref", pre)
+    gate.run(
+        "relax", "pkg", "--file", "pkg/a.py", "--justify", "needed", "--base-ref", pre
+    )
     gate.box.commit("merge the relaxed change")
     gate.source(CLEAN)
     cleanup = gate.box.commit("cleanup")
@@ -218,22 +229,24 @@ def test_relax_refusals(gate: Gate) -> None:
     gate.source(ONE)
     base = gate.box.commit("base")
     flags = ("--base-ref", base)
-    assert gate.run("pkg", "--relax", "pkg/a.py", "--justify", " ", *flags) == (
+    assert gate.run("relax", "pkg", "--file", "pkg/a.py", "--justify", " ", *flags) == (
         1,
-        out("FAIL: --relax requires a non-empty --justify"),
+        out("FAIL: relax requires a non-empty --justify"),
     )
-    assert gate.run("pkg", "--relax", "pkg/a.py", "--justify", "why", *flags) == (
+    assert gate.run(
+        "relax", "pkg", "--file", "pkg/a.py", "--justify", "why", *flags
+    ) == (
         1,
         out("FAIL: nothing to relax for pkg/a.py (no rise)"),
     )
     gate.source(TWO)
     bad = "0" * 40
     assert gate.run(
-        "pkg", "--relax", "pkg/a.py", "--justify", "w", "--base-ref", bad
+        "relax", "pkg", "--file", "pkg/a.py", "--justify", "w", "--base-ref", bad
     ) == (
         1,
         out(
-            f"FAIL: cannot resolve comparison base for --relax (base_ref='{bad}'); "
+            f"FAIL: cannot resolve comparison base for relax (base_ref='{bad}'); "
             "nothing was relaxed"
         ),
     )
@@ -246,7 +259,7 @@ def test_relax_fails_when_the_base_has_no_source_tree(gate: Gate) -> None:
     gate.source(ONE)
     gate.box.commit("add pkg")
     flags = ("--justify", "why", "--base-ref", base)
-    assert gate.run("pkg", "--relax", "pkg/a.py", *flags) == (
+    assert gate.run("relax", "pkg", "--file", "pkg/a.py", *flags) == (
         1,
         out(f"FAIL: pkg does not exist at base {base}; nothing was relaxed"),
     )
@@ -263,7 +276,7 @@ def test_adoption_without_a_base_source_tree(gate: Gate) -> None:
             "No source tree at base and no origin/main -- first-adoption bootstrap pass"
         ),
     )
-    gate.run("pkg", "--update")
+    gate.run("update", "pkg")
     gate.box.commit("adopt")
     assert gate.run(*check(base)) == (
         1,
@@ -334,7 +347,7 @@ def test_no_base(gate: Gate) -> None:
         0,
         out("No base and no in-tree baseline -- first-adoption bootstrap pass"),
     )
-    gate.run("pkg", "--update")
+    gate.run("update", "pkg")
     assert gate.run(*check(bad)) == (
         1,
         out(
@@ -347,7 +360,7 @@ def test_no_base(gate: Gate) -> None:
 def test_update_writes_the_baseline_and_audits_it(gate: Gate) -> None:
     gate.source(ONE)
     baseline = gate.box.root / ".punt-labs/oo-ratchet/suppression-baseline.json"
-    code, text = gate.run("pkg", "--update")
+    code, text = gate.run("update", "pkg")
     assert (code, text) == (
         0,
         out(
@@ -377,10 +390,10 @@ def test_update_writes_the_baseline_and_audits_it(gate: Gate) -> None:
 
 def test_update_refuses_growth_and_writes_a_reduction(gate: Gate) -> None:
     gate.source(ONE)
-    assert gate.run("pkg", "--update")[0] == 0  # first adoption bootstraps
+    assert gate.run("update", "pkg")[0] == 0  # first adoption bootstraps
     gate.source(TWO)
     before = gate.state(".punt-labs/oo-ratchet/suppression-baseline.json")
-    assert gate.run("pkg", "--update") == (
+    assert gate.run("update", "pkg") == (
         1,
         out(
             *head(1, 2),
@@ -390,15 +403,15 @@ def test_update_refuses_growth_and_writes_a_reduction(gate: Gate) -> None:
     )
     assert gate.state(".punt-labs/oo-ratchet/suppression-baseline.json") == before
     gate.source(CLEAN)
-    assert gate.run("pkg", "--update")[0] == 0
-    assert gate.run("pkg", "--update")[0] == 0  # an equal total rewrites
+    assert gate.run("update", "pkg")[0] == 0
+    assert gate.run("update", "pkg")[0] == 0  # an equal total rewrites
     assert len(gate.audit()) == 3
 
 
 def test_rebaseline_is_audited(gate: Gate) -> None:
     gate.source(ONE)
     baseline = gate.box.root / ".punt-labs/oo-ratchet/suppression-baseline.json"
-    assert gate.run("pkg", "--rebaseline", "--reason", "reset", "--source", "PL-1") == (
+    assert gate.run("rebaseline", "pkg", "--reason", "reset", "--source", "PL-1") == (
         0,
         out(
             f"\nBaseline rebaselined: {baseline} (reason: reset)",
@@ -406,11 +419,11 @@ def test_rebaseline_is_audited(gate: Gate) -> None:
         ),
     )
     gate.source(THREE)
-    assert gate.run("pkg", "--rebaseline") == (
-        2,
-        out("FAIL: --rebaseline needs a non-blank --reason once a baseline exists"),
-    )
-    assert gate.run("pkg", "--rebaseline", "--reason", "grow")[1].endswith(
+    assert gate.run("rebaseline", "pkg") == (2, "")
+    assert "Missing option '--reason'" in gate.err
+    assert gate.run("rebaseline", "pkg", "--reason", " ") == (2, "")
+    assert "rebaseline requires a non-blank --reason TEXT" in gate.err
+    assert gate.run("rebaseline", "pkg", "--reason", "grow")[1].endswith(
         "  total: 1 -> 3\n"
     )
     first, second = gate.audit()
@@ -430,10 +443,10 @@ def test_writes_are_blocked_in_ci(gate: Gate, monkeypatch: pytest.MonkeyPatch) -
         "FAIL: refusing to write suppression baseline under GITHUB_ACTIONS "
         "without --allow-ci-write"
     )
-    assert gate.run("pkg", "--update") == (1, refusal)
-    assert gate.run("pkg", "--rebaseline", "--reason", "r") == (1, refusal)
+    assert gate.run("update", "pkg") == (1, refusal)
+    assert gate.run("rebaseline", "pkg", "--reason", "r") == (1, refusal)
     assert gate.state(".punt-labs/oo-ratchet/suppression-baseline.json") is None
-    assert gate.run("pkg", "--update", "--allow-ci-write")[0] == 0
+    assert gate.run("update", "pkg", "--allow-ci-write")[0] == 0
 
 
 def test_corrupt_state_fails_closed(gate: Gate) -> None:
@@ -459,11 +472,15 @@ def test_corrupt_state_fails_closed(gate: Gate) -> None:
         out(f"FAIL: non-list suppression relax ledger {ledger}"),
     )
     ledger.write_text('[{"file": "a", "ceiling": true, "justify": "", "added_at": ""}]')
-    assert gate.run("pkg", "--json")[1] == out(
-        f"FAIL: non-integer ceiling for 'a' in {ledger}"
+    code, text = gate.run("show", "pkg", "--json")
+    assert (code, json.loads(text)) == (
+        1,
+        {"error": f"non-integer ceiling for 'a' in {ledger}"},
     )
     ledger.write_text('[{"file": "a", "ceiling": 0, "justify": "", "added_at": ""}]')
-    assert gate.run("pkg")[1] == out(f"FAIL: non-positive ceiling for 'a' in {ledger}")
+    assert gate.run("show", "pkg")[1] == out(
+        f"FAIL: non-positive ceiling for 'a' in {ledger}"
+    )
 
 
 def test_malformed_base_ledger_fails_closed(gate: Gate) -> None:
@@ -481,9 +498,9 @@ def test_malformed_base_ledger_fails_closed(gate: Gate) -> None:
 
 def test_views_and_missing_target(gate: Gate) -> None:
     gate.source(TWO)
-    code, text = gate.run("pkg")
+    code, text = gate.run("show", "pkg")
     assert (code, text.startswith("\nTotal suppressions: 2\n")) == (0, True)
-    code, text = gate.run("pkg", "--threshold")
+    code, text = gate.run("show", "pkg", "--per-file")
     assert (code, "  pkg/a.py  (total: 2)\n" in text) == (0, True)
-    assert json.loads(gate.run("pkg", "--json")[1])["total"] == 2
-    assert gate.run("nowhere", "--check") == (1, out("not found: nowhere"))
+    assert json.loads(gate.run("show", "pkg", "--json")[1])["total"] == 2
+    assert gate.run("check", "nowhere") == (2, "")

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.suppression.cli import main
+from oo_ratchet.__main__ import main
 from tests.conftest import GitSandbox
 
 pytestmark = pytest.mark.slow
@@ -20,7 +20,7 @@ def _setup(sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     sandbox.write("pkg/a.py", _TWO)
     monkeypatch.chdir(sandbox.root)
-    assert main(["pkg", "--update"]) == 0
+    assert main(["suppressions", "update", "pkg"]) == 0
     sandbox.write("pkg/a.py", _THREE)
     return sandbox.root
 
@@ -37,10 +37,18 @@ def test_update_refuses_raise_but_rebaseline_writes_and_audits(
     git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = _setup(git_sandbox, monkeypatch)
-    assert main(["pkg", "--update"]) == 1
+    assert main(["suppressions", "update", "pkg"]) == 1
     assert _baseline_total(root) == 2
     code = main(
-        ["pkg", "--rebaseline", "--reason", "package counter", "--source", "PL-1175"]
+        [
+            "suppressions",
+            "rebaseline",
+            "pkg",
+            "--reason",
+            "package counter",
+            "--source",
+            "PL-1175",
+        ]
     )
     assert code == 0
     assert _baseline_total(root) == 3
@@ -60,7 +68,7 @@ def test_rebaseline_requires_reason(
 ) -> None:
     root = _setup(git_sandbox, monkeypatch)
     for reason in ([], ["--reason", "  "]):
-        assert main(["pkg", "--rebaseline", *reason]) == 2
+        assert main(["suppressions", "rebaseline", "pkg", *reason]) == 2
     assert _baseline_total(root) == 2
 
 
@@ -69,5 +77,5 @@ def test_rebaseline_blocked_in_ci(
 ) -> None:
     root = _setup(git_sandbox, monkeypatch)
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
-    assert main(["pkg", "--rebaseline", "--reason", "r"]) == 1
+    assert main(["suppressions", "rebaseline", "pkg", "--reason", "r"]) == 1
     assert _baseline_total(root) == 2

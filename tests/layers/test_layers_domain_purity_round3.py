@@ -20,7 +20,7 @@ def _baseline(repo: LayersRepo) -> object:
 def _adopt(repo: LayersRepo, domain: str) -> object:
     _fixed(repo, "app", {**FILES, "domain": domain})
     repo.commit_as_origin_main()
-    assert _run(repo, "app", "--update")[0] == 0
+    assert _run(repo, "app", "update")[0] == 0
     return _baseline(repo)
 
 
@@ -59,30 +59,30 @@ class TestPostMergeMainRun:
         _adopt(repo, "X = 1\n")
         repo.commit()
         repo.write("src/app/domain.py", domain)
-        assert _run(repo, "app", "--update", FLAG)[0] == 0
+        assert _run(repo, "app", "update", FLAG)[0] == 0
         repo.commit()
 
     def test_main_run_fails_without_the_flag(self, repo: LayersRepo) -> None:
         self._merged(repo, "import subprocess\n")
-        code, out = _run(repo, "app", "--check", *MAIN)
+        code, out = _run(repo, "app", "check", *MAIN)
         assert code == 1
         assert "did not" in out
 
     def test_main_run_passes_with_the_flag(self, repo: LayersRepo) -> None:
         self._merged(repo, "import subprocess\n")
-        code, out = _run(repo, "app", "--check", *MAIN, FLAG)
+        code, out = _run(repo, "app", "check", *MAIN, FLAG)
         assert (code, "PASS" in out) == (0, True)
 
     def test_flag_still_fails_on_non_io_growth(self, repo: LayersRepo) -> None:
         self._merged(repo, "import subprocess\nimport app.cli2\n")
         repo.baseline.write_text(json.dumps({"app.domain": ["app.cli2", "subprocess"]}))
-        code, out = _run(repo, "app", "--check", *MAIN, FLAG)
+        code, out = _run(repo, "app", "check", *MAIN, FLAG)
         assert code == 1
         assert "app.domain -> app.cli2" in out
 
     def test_flag_still_fails_on_an_unbaselined_io_edge(self, repo: LayersRepo) -> None:
         self._merged(repo, "import subprocess\n")
         repo.write("src/app/domain.py", "import subprocess\nimport socket\n")
-        code, out = _run(repo, "app", "--check", *MAIN, FLAG)
+        code, out = _run(repo, "app", "check", *MAIN, FLAG)
         assert code == 1
         assert "app.domain -> socket" in out

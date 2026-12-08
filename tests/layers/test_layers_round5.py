@@ -30,8 +30,8 @@ class TestAdoptionMatching:
         base = repo.commit_as_origin_main()
         _package(repo, "src/utils", RELATIVE_BAD_KERNEL)
         new = repo.root / "src" / "utils"
-        assert repo.run_on(new, "--update")[0] == 0
-        assert repo.run_on(new, "--check", "--base-ref", base)[0] == 0
+        assert repo.run_on(new, "update")[0] == 0
+        assert repo.run_on(new, "check", "--base-ref", base)[0] == 0
 
     def test_a_symlink_to_an_existing_package_is_not_new(
         self, repo: LayersRepo
@@ -41,7 +41,7 @@ class TestAdoptionMatching:
         base = repo.commit_as_origin_main()
         (repo.root / "src" / "alias").symlink_to("app")
         alias = repo.root / "src" / "alias"
-        assert repo.run_on(alias, "--update")[0] == 0
-        code, out = repo.run_on(alias, "--check", "--base-ref", base)
+        assert repo.run_on(alias, "update")[0] == 0
+        code, out = repo.run_on(alias, "check", "--base-ref", base)
         assert code == 1
         assert "did not" in out

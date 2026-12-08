@@ -1,20 +1,14 @@
-"""Command-line entry point: parse arguments and dispatch to the gate."""
+"""``oo-ratchet coupling <verb>``: module coupling and cohesion, regression-only."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.cli_verbs import GateVerbs, Noun, Opt
 from oo_ratchet.core.adapters.metricgate import MetricGate
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
 from oo_ratchet.core.domain.errors import StateError
-from oo_ratchet.gate_command import (
-    Flag,
-    GateCommand,
-    GateOptions,
-    GateSpec,
-    Kind,
-    Report,
-)
+from oo_ratchet.gate_command import NoVerdictError, Report
 
 from .config import CouplingConfig, CouplingConfigError
 from .gateinput import GateInput
@@ -22,51 +16,10 @@ from .report import CouplingReport
 from .trees import score_path
 
 if TYPE_CHECKING:
+    from oo_ratchet.core.application.proposalports import ProposalSink
+    from oo_ratchet.gate_options import GateOptions
+
     from .scorer import CouplingScorer
-
-
-SPEC = GateSpec(
-    prog="oo-ratchet coupling",
-    name="coupling",
-    description="module coupling/cohesion scorer and regression ratchet",
-    # Exactly one action selects the operation; passing two is an argparse
-    # error, not a silent first-wins pick.
-    actions=(
-        Flag("--check", Kind.SWITCH, "ratchet check"),
-        Flag("--update", Kind.SWITCH, "scoped update"),
-        Flag(
-            "--rebaseline",
-            Kind.SWITCH,
-            "reset baseline over the whole tree, --reason required",
-        ),
-        Flag("--threshold", Kind.SWITCH, "per-file table"),
-        Flag("--relax", Kind.OPTIONAL, "relax one file's baseline", "FILE"),
-        Flag(
-            "--rebaseline-files",
-            Kind.PATHS,
-            "bounded scoped bless of named files, --reason required",
-            "PATH[,PATH...]",
-        ),
-        Flag("--log", Kind.SWITCH, "show audit history"),
-        Flag("--json", Kind.SWITCH, "emit JSON scores"),
-    ),
-    modifiers=(
-        Flag("--justify", Kind.TEXT, "justification for --relax"),
-        Flag(
-            "--reason", Kind.TEXT, "justification for --rebaseline-files / --rebaseline"
-        ),
-        Flag("--base-ref", Kind.OPTIONAL, "comparison base commit", "REF"),
-        Flag("--require-base", Kind.SWITCH, "fail if base unresolvable"),
-        Flag("--allow-ci-write", Kind.SWITCH, "permit writes under CI"),
-        Flag("--source", Kind.OPTIONAL, "audit source (PR/bead)", "REF"),
-        Flag(
-            "--tripwire",
-            Kind.SWITCH,
-            "post-merge push:[main] mode: an absent base baseline is the "
-            "one-time adoption merge and bootstrap-passes",
-        ),
-    ),
-)
 
 
 class CouplingRun:
@@ -75,17 +28,20 @@ class CouplingRun:
     _opts: GateOptions
     _gate: MetricGate
 
-    def __new__(cls, options: GateOptions) -> Self:
-        """Hold the parsed gate options and the coupling gate to run."""
+    def __new__(cls, options: GateOptions, _sink: ProposalSink | None = None) -> Self:
+        """Hold the gate options and the coupling gate to run."""
         self = super().__new__(cls)
         self._opts = options
         self._gate = MetricGate.coupling()
         return self
 
     def run(self) -> Report:
-        """Execute the requested operation and return its report."""
-        if not self._opts.present:
-            return [f"Not found: {self._opts.src}"], 1
+        """Execute the requested operation and return its report.
+
+        Raises:
+            NoVerdictError: the configuration, the baseline or a source file is
+                unreadable.
+        """
         try:
             # Score inside the try: a read/decode failure (OSError,
             # UnicodeDecodeError) or a corrupt in-tree baseline must surface as a
@@ -95,11 +51,10 @@ class CouplingRun:
             committed = CouplingConfig.at_base(self._gate.root, self._opts.base_ref)
             gate_input = GateInput(config, scorer, committed)
             self._gate.prepare(gate_input.policy, gate_input.measurement)
-            lines, code = self._dispatch(scorer)
+            return self._dispatch(scorer)
         except (StateError, CouplingConfigError, OSError, UnicodeDecodeError) as exc:
             OutcomeLog.unreadable(exc)
-            lines, code = [f"FAIL: {exc}"], 1
-        return lines, code
+            raise NoVerdictError(f"FAIL: {exc}") from exc
 
     def _dispatch(self, scorer: CouplingScorer) -> Report:
         opts = self._opts
@@ -172,6 +127,48 @@ class CouplingRun:
         return [*lines, *report.render_errors()], code
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Parse arguments and run the coupling ratchet CLI, returning an exit code."""
-    return GateCommand(SPEC, CouplingRun).main(argv)
+_VERBS = GateVerbs("coupling", CouplingRun)
+
+
+NOUN = Noun(
+    "coupling",
+    "Module coupling and cohesion scores and their regression-only ratchet.",
+    (
+        _VERBS.verb(
+            "show",
+            "Print the coupling scores against the targets; writes nothing.",
+            (Opt.PER_FILE,),
+        ),
+        _VERBS.verb(
+            "check",
+            "Compare touched files with the base: exit 1 if a metric regressed.",
+            (Opt.BASE_REF, Opt.REQUIRE_BASE, Opt.TRIPWIRE),
+        ),
+        _VERBS.verb(
+            "update",
+            "Record the touched files' scores in the baseline after a passing check.",
+            (Opt.BASE_REF, Opt.REQUIRE_BASE, Opt.ALLOW_CI_WRITE, Opt.SOURCE),
+        ),
+        _VERBS.verb(
+            "rebaseline",
+            "Reset the baseline, audited: the whole tree, or only each --file "
+            "(--base-ref and --require-base apply to --file).",
+            (
+                Opt.REASON,
+                Opt.FILES,
+                Opt.BASE_REF,
+                Opt.REQUIRE_BASE,
+                Opt.ALLOW_CI_WRITE,
+                Opt.SOURCE,
+            ),
+        ),
+        _VERBS.verb(
+            "relax",
+            "Record a justified waiver for one file's scores, audited.",
+            (Opt.FILE, Opt.JUSTIFY, Opt.ALLOW_CI_WRITE, Opt.SOURCE),
+        ),
+        _VERBS.verb("log", "Print the audit history.", ()),
+    ),
+)
+
+app = NOUN.app()

@@ -49,7 +49,8 @@ _BY_EXIT_CODE: dict[int | None, Outcome] = {
 _LEVELS: dict[Outcome, int] = {
     "pass": logging.INFO,
     "fail": logging.INFO,
-    "invalid": logging.WARNING,
+    # stderr already holds the one error line of an invalid run.
+    "invalid": logging.INFO,
     "error": logging.ERROR,
 }
 

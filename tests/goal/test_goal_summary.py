@@ -233,7 +233,7 @@ def test_guide_prints_improve_md_and_exits_0(
 
 def test_guide_takes_no_arguments(capsys: pytest.CaptureFixture[str]) -> None:
     assert dispatch(["goal", "guide", "extra"]) == 2
-    assert "takes no arguments" in capsys.readouterr().err
+    assert "unexpected extra argument" in capsys.readouterr().err
 
 
 def test_improve_md_ships_in_the_wheel_and_the_sdist(tmp_path: Path) -> None:

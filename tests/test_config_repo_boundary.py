@@ -123,7 +123,7 @@ def _run(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 
 def _design_rules(cwd: Path) -> set[str]:
-    result = _run(cwd, "design", "pkg", "--json")
+    result = _run(cwd, "design", "list", "pkg", "--json")
     assert result.returncode == 0, result.stderr
     return {f["rule"] for f in json.loads(result.stdout)["findings"]}
 
@@ -133,7 +133,7 @@ def test_design_ignores_the_enclosing_projects_layer_table(independent: Path) ->
 
 
 def test_layers_does_not_read_the_enclosing_pyproject(independent: Path) -> None:
-    result = _run(independent, "layers", "pkg", "--check")
+    result = _run(independent, "layers", "check", "pkg")
     output = result.stdout + result.stderr
     assert OUTER_RULE not in output, output
     assert str(independent.parent / "pyproject.toml") not in output, output
@@ -143,7 +143,7 @@ def test_a_namespace_run_from_the_project_does_not_claim_a_nested_repo(
     independent: Path,
 ) -> None:
     result = _run(
-        independent.parent, "layers", "inner/pkg", "--namespace", "pkg", "--check"
+        independent.parent, "layers", "check", "inner/pkg", "--namespace", "pkg"
     )
     output = result.stdout + result.stderr
     assert OUTER_RULE not in output, output
@@ -162,7 +162,7 @@ def test_design_applies_the_projects_layer_table_to_a_submodule(
 
 
 def test_layers_reads_the_projects_pyproject_for_a_submodule(submodule: Path) -> None:
-    result = _run(submodule, "layers", "pkg", "--check")
+    result = _run(submodule, "layers", "check", "pkg")
     assert result.returncode == 1
     assert OUTER_RULE in result.stdout + result.stderr, result.stdout + result.stderr
 
@@ -179,7 +179,7 @@ def test_source_selection_comes_from_the_projects_pyproject_for_a_submodule(
     submodule: Path,
 ) -> None:
     _project(submodule.parent, SELECTION)
-    result = _run(submodule, "suppressions")
+    result = _run(submodule, "suppressions", "show")
     assert result.returncode == 0, result.stderr
 
 
@@ -187,7 +187,7 @@ def test_source_selection_is_not_read_above_an_independent_repo(
     independent: Path,
 ) -> None:
     _project(independent.parent, SELECTION)
-    result = _run(independent, "suppressions")
+    result = _run(independent, "suppressions", "show")
     assert result.returncode == 2
     assert "required: src" in result.stderr, result.stderr
 
@@ -208,7 +208,7 @@ def _captured(cwd: Path, home: Path) -> int:
     env.pop("PUNT_TELEMETRY", None)
     env.pop("OO_RATCHET_TELEMETRY", None)
     result = subprocess.run(
-        [sys.executable, "-m", "oo_ratchet", "suppressions", "pkg"],
+        [sys.executable, "-m", "oo_ratchet", "suppressions", "show", "pkg"],
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -236,7 +236,7 @@ def test_telemetry_setting_is_not_read_above_an_independent_repo(
 
 def test_a_separate_git_dir_repository_does_not_inherit(separate: Path) -> None:
     assert "unlayered-module" not in _design_rules(separate)
-    result = _run(separate, "layers", "pkg", "--check")
+    result = _run(separate, "layers", "check", "pkg")
     assert OUTER_RULE not in result.stdout + result.stderr
 
 
@@ -306,10 +306,10 @@ def test_an_unclassifiable_git_entry_fails_closed(broken: Path) -> None:
     marker = str(broken / ".git")
     with pytest.raises(BoundaryError, match=re.escape(marker)):
         LayerTableFile.nearest(broken / "pkg")
-    design = _run(broken, "design", "pkg", "--json")
+    design = _run(broken, "design", "list", "pkg", "--json")
     assert design.returncode == 2, design.stdout + design.stderr
     assert marker in design.stderr
-    layers = _run(broken, "layers", "pkg", "--check")
+    layers = _run(broken, "layers", "check", "pkg")
     assert layers.returncode == 2, layers.stdout + layers.stderr
     assert marker in layers.stderr
 

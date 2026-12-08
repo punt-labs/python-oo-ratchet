@@ -435,4 +435,4 @@ class TestCanonicalIds:
 
 def test_generic_advice_has_a_placeholder_source_when_none_is_known() -> None:
     text = " ".join(fix_lines([gap("mystery-rule", "m", check="oo", tier=2)]))
-    assert "oo-ratchet oo <src>" in text
+    assert "oo-ratchet oo show <src>" in text

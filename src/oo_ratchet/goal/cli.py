@@ -1,4 +1,4 @@
-"""``oo-ratchet goal``: ``show`` the distance to the goal, ``summary``, ``guide``."""
+"""``oo-ratchet goal <verb>``: how far the package is from its goal, and what next."""
 
 from __future__ import annotations
 
@@ -6,52 +6,29 @@ import json
 import logging
 import sys
 from importlib import resources
-from itertools import takewhile
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Annotated, Self
 
+import typer
+
+from oo_ratchet.cli_verbs import Call, GateVerb, Noun, Verb, option
 from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
 from oo_ratchet.core.adapters.goalpost import GoalPost, GuardedReport
-from oo_ratchet.gate_command import (
-    Flag,
-    GateCommand,
-    GateOptions,
-    GateSpec,
-    Kind,
-    Report,
-)
+from oo_ratchet.core.domain.errors import IncompleteScanError
+from oo_ratchet.gate_command import Build, Report
 from oo_ratchet.source_set import SourceSelection
 
 from .failures import UNANSWERABLE, GoalInputError
 from .measured import require_directories, standings_of
-from .proposerun import PROPOSE_SPEC, GoalProposeRun
-from .summaryrun import SUMMARY_SPEC, GoalSummaryRun
+from .proposerun import GoalProposeRun
+from .summaryrun import GoalSummaryRun
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.proposalports import ProposalSink
+    from oo_ratchet.gate_options import GateOptions
+
+__all__ = ["GoalRun", "GoalVerb", "app"]
 
 logger = logging.getLogger(__name__)
-
-USAGE = (
-    "usage: oo-ratchet goal show [SRC ...] [--namespace NS] [--json] "
-    "[--next N | --all | --cause ID] [--base-ref REF]\n"
-    "       oo-ratchet goal summary [SRC ...] [--namespace NS] [--since SHA] [--json]\n"
-    "       oo-ratchet goal propose [SRC ...] [--namespace NS] [--json] [--cause ID] "
-    "[--dry-run-prompt]\n"
-    "       oo-ratchet goal guide"
-)
-VERBS = ("show", "summary", "propose", "guide")
-SPEC = GateSpec(
-    prog="oo-ratchet goal show",
-    description="how far the package is from the goal declared in pyproject.toml",
-    actions=(),
-    modifiers=(
-        Flag("--json", Kind.SWITCH, "emit one JSON object"),
-        Flag("--next", Kind.COUNT, "how many fixes to list (default 3)", "N"),
-        Flag("--all", Kind.SWITCH, "list every cause"),
-        Flag("--cause", Kind.OPTIONAL, "status and advice for one cause", "ID"),
-        Flag("--base-ref", Kind.OPTIONAL, "warn if the goal loosened since REF", "REF"),
-    ),
-)
 
 
 class GoalRun:
@@ -59,8 +36,8 @@ class GoalRun:
 
     _opts: GateOptions
 
-    def __new__(cls, options: GateOptions) -> Self:
-        """Bind the parsed options of one ``goal show`` run."""
+    def __new__(cls, options: GateOptions, _sink: ProposalSink | None = None) -> Self:
+        """Bind the options of one ``goal show`` run."""
         self = super().__new__(cls)
         self._opts = options
         return self
@@ -95,104 +72,138 @@ class GoalRun:
         return GuardedReport(guarded, as_json=o.json).apply(answer)
 
 
-class _GoalCommand:
-    """Route ``goal <verb> ...`` and turn every failure into an exit code.
+class GoalVerb:
+    """Run one goal verb; every failure is exit 2, with no answer.
 
     Exit 0 or 1 is an answer; exit 2 is no answer, so an agent that loops on
     exit 1 never mistakes a crash for "not met yet". Bad input prints the
-    tool's one-line message on stderr and logs nothing. An unexpected
-    exception logs its traceback at INFO (log file only) and one ERROR record
-    (echoed to stderr). Telemetry records both exit-2 paths as ``invalid``,
-    because ``Usage`` maps exit code 2 to that outcome, and ``Usage`` also
-    logs a WARNING line, "Finished goal gate: invalid", on stderr.
+    tool's one-line message on stderr. An unexpected exception logs its
+    traceback at INFO (log file only) and prints one error line on stderr.
+    Under ``--json`` both also print one ``{"error": ...}`` object.
     """
 
-    _args: list[str]
-    _sink: ProposalSink | None
+    _verb: GateVerb
 
-    def __new__(cls, argv: list[str] | None, sink: ProposalSink | None = None) -> Self:
+    def __new__(cls, build: Build) -> Self:
+        """Run the goal gate ``build`` makes; its JSON is its own view."""
         self = super().__new__(cls)
-        self._args = sys.argv[1:] if argv is None else argv
-        self._sink = sink
+        self._verb = GateVerb("", "", build, native=True)
         return self
 
-    def run(self) -> int:
-        """Run the verb the first argument names."""
-        if self._args[:1] in (["-h"], ["--help"]):
-            sys.stdout.write(USAGE + "\n")
-            raise SystemExit(0)
-        if self._args[:1] not in [[verb] for verb in VERBS]:
-            sys.stderr.write(f"oo-ratchet goal: expected a verb\n{USAGE}\n")
-            self._refuse_json(
-                self._args, "expected a verb: show, summary, propose or guide"
-            )
-            return 2
-        return self._parsed()
-
-    def _guide(self) -> int:
-        """Print the prompt the slash command follows; it takes no arguments."""
-        if self._args[1:]:
-            sys.stderr.write(f"oo-ratchet goal guide: takes no arguments\n{USAGE}\n")
-            return 2
-        guide = resources.files("oo_ratchet.goal").joinpath("improve.md")
-        sys.stdout.write(guide.read_text(encoding="utf-8"))
-        return 0
-
-    def _parsed(self) -> int:
-        if self._args[0] == "guide":
-            return self._guide()
+    def __call__(self, call: Call) -> int:
+        """Return the verb's exit code: 0 met, 1 not met, 2 no answer."""
         try:
-            return self._guarded()
-        except SystemExit as exc:
-            # argparse exits 2 on a bad command line; --help exits 0 and is left alone.
-            if exc.code not in (0, None):
-                self._refuse_json(self._args, "invalid arguments; see stderr")
-            raise
-
-    def _command(self) -> GateCommand:
-        if self._args[0] == "summary":
-            return GateCommand(SUMMARY_SPEC, GoalSummaryRun)
-        if self._args[0] == "propose":
-            return GateCommand(PROPOSE_SPEC, lambda o: GoalProposeRun(o, self._sink))
-        return GateCommand(SPEC, GoalRun)
-
-    def _guarded(self) -> int:
-        try:
-            return self._command().main(self._args[1:])
+            verb = self._verb
+            return verb(call)
         except GoalInputError as exc:
-            sys.stderr.write(f"oo-ratchet goal: {exc}\n")
-            self._refuse_json(self._args, str(exc))
-            return 2
+            return call.output.refused(str(exc))
+        except (typer.TyperException, IncompleteScanError):
+            # Usage errors and an incomplete scan get the shared handling
+            # every gate's verb gets.
+            raise
         except Exception as exc:
             # The traceback goes to the log file only (INFO is below the
-            # stderr echo level, WARNING); the ERROR record carries the message.
-            logger.info("goal show traceback", exc_info=True)
-            logger.error("goal show failed unexpectedly: %s", exc)
-            self._refuse_json(self._args, str(exc))
-            return 2
+            # stderr echo level, WARNING); stderr gets the one error line.
+            logger.info("goal failed unexpectedly: %s", exc, exc_info=True)
+            return self._crashed(call, exc)
 
     @staticmethod
-    def _refuse_json(args: list[str], message: str) -> None:
-        """Under --json, also say why there is no answer as one error object."""
-        if _GoalCommand._json_requested(args):
-            sys.stdout.write(json.dumps({"error": message}) + "\n")
-
-    @staticmethod
-    def _json_requested(args: list[str]) -> bool:
-        """Return whether a token asks for JSON: ``--json`` or an argparse prefix.
-
-        Matching tokens by hand never raises, unlike a second parser, which
-        exits on ``--json=bad`` and would hide a valid ``--json`` beside it.
-        ``--json=bad`` alone is not a request: it carries a value.
-        """
-        flags = takewhile(lambda arg: arg != "--", args)  # after "--" are paths
-        return any(len(a) >= 3 and "--json".startswith(a) for a in flags)
+    def _crashed(call: Call, exc: Exception) -> int:
+        """Report an unexpected exception as no answer; return exit 2."""
+        return call.output.refused(f"failed unexpectedly: {exc}")
 
 
-def main(argv: list[str] | None = None, sink: ProposalSink | None = None) -> int:
-    """Run ``goal <verb> ...`` and return its exit code.
+def guide(call: Call) -> int:
+    """Print the prompt the improve slash command follows."""
+    text = resources.files("oo_ratchet.goal").joinpath("improve.md")
+    body = text.read_text(encoding="utf-8")
+    sys.stdout.write(json.dumps({"guide": body}) + "\n" if call.output.json else body)
+    return 0
 
-    ``sink`` is told how a ``propose`` ended; the entry point supplies the
-    telemetry one.
-    """
-    return _GoalCommand(argv, sink).run()
+
+NEXT = option(
+    "next",
+    Annotated[
+        int | None,
+        typer.Option("--next", metavar="N", help="how many fixes to list (default 3)"),
+    ],
+)
+ALL = option(
+    "all",
+    Annotated[bool, typer.Option("--all", help="list every cause")],
+    default=False,
+)
+CAUSE = option(
+    "cause",
+    Annotated[
+        str | None,
+        typer.Option("--cause", metavar="ID", help="only this cause"),
+    ],
+)
+GOAL_BASE = option(
+    "base_ref",
+    Annotated[
+        str | None,
+        typer.Option(
+            "--base-ref", metavar="REF", help="warn if the goal loosened since REF"
+        ),
+    ],
+)
+SINCE = option(
+    "since",
+    Annotated[
+        str | None,
+        typer.Option(
+            "--since",
+            metavar="SHA",
+            help="the commit the session started at "
+            "(default: where the branch left main)",
+        ),
+    ],
+)
+DRY_RUN_PROMPT = option(
+    "dry_run_prompt",
+    Annotated[
+        bool,
+        typer.Option(
+            "--dry-run-prompt",
+            help="print the request that would be sent, and send nothing",
+        ),
+    ],
+    default=False,
+)
+
+NOUN = Noun(
+    "goal",
+    "How far the package is from the goal declared in pyproject.toml.",
+    (
+        Verb(
+            "show",
+            "Print each check's gaps against its allowance and the next fixes; "
+            "exit 1 when an enforced check is not met.",
+            (NEXT, ALL, CAUSE, GOAL_BASE),
+            GoalVerb(lambda o, _s: GoalRun(o)),
+        ),
+        Verb(
+            "summary",
+            "Print how the code moved since a commit, measured from git history.",
+            (SINCE,),
+            GoalVerb(lambda o, _s: GoalSummaryRun(o)),
+        ),
+        Verb(
+            "propose",
+            "Ask a model for a step-by-step plan to fix the next cause.",
+            (CAUSE, DRY_RUN_PROMPT),
+            GoalVerb(GoalProposeRun),
+        ),
+        Verb(
+            "guide",
+            "Print the instructions the improve command follows.",
+            (),
+            guide,
+            sourced=False,
+        ),
+    ),
+)
+
+app = NOUN.app()

@@ -9,7 +9,7 @@ the merge-base count delta driven end-to-end through a real git tree.
 
 from __future__ import annotations
 
-from oo_ratchet.suppression.cli import main as suppression_main
+from oo_ratchet.__main__ import main as suppression_main
 from oo_ratchet.suppression.patterns import FileSuppressions
 
 

@@ -36,7 +36,7 @@ class GateCli:
         ),
         "no-improvement": "no metric improved on any touched file",
         "refused": "REFUSED, nothing written for these",
-        "blank-justification": "--relax requires a non-empty --justify",
+        "blank-justification": "relax requires a non-empty --justify",
         "blank-reason": "a non-blank --reason is required",
         "not-scored": "not a scored file",
         "no-row": "no baseline entry to relax",
@@ -45,9 +45,9 @@ class GateCli:
     NARROWER: ClassVar[tuple[str, ...]] = (
         "  to reset every row, run it on a source that covers these files;",
         (
-            "  if this source is the whole gated tree, their rows stay and --check "
+            "  if this source is the whole gated tree, their rows stay and check "
             "ignores them: write the files you changed with "
-            "--rebaseline-files PATH --reason TEXT"
+            "rebaseline --file PATH --reason TEXT"
         ),
     )
     HEADER: ClassVar[str] = (

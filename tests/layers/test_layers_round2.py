@@ -149,10 +149,10 @@ class TestSecondPackageAdoption:
         repo.adopt()
         base = repo.commit_as_origin_main()
         second = self._second(repo)
-        code, _ = repo.run_on(second, "--update")
+        code, _ = repo.run_on(second, "update")
         assert code == 0
-        assert repo.run_on(second, "--check", "--base-ref", base)[0] == 0
-        assert repo.run("--check", "--base-ref", base)[0] == 0
+        assert repo.run_on(second, "check", "--base-ref", base)[0] == 0
+        assert repo.run("check", "--base-ref", base)[0] == 0
         rows = json.loads(repo.baseline.read_text())
         assert set(rows) == {"app.kernel", "app2.kernel"}
 
@@ -163,8 +163,8 @@ class TestSecondPackageAdoption:
         repo.adopt()
         base = repo.commit_as_origin_main()
         repo.edit("kernel", "import app.service\n")
-        assert repo.run("--update")[0] == 0
-        assert repo.run("--check", "--base-ref", base)[0] == 1
+        assert repo.run("update")[0] == 0
+        assert repo.run("check", "--base-ref", base)[0] == 1
 
 
 class TestRetiredRows:
@@ -176,7 +176,7 @@ class TestRetiredRows:
             ".punt-labs/oo-ratchet/layers-baseline.json",
             '{"gone.kernel": ["gone.service"]}',
         )
-        assert repo.run("--update")[0] == 0
+        assert repo.run("update")[0] == 0
         assert json.loads(repo.baseline.read_text()) == {}
         assert repo.audit[-1]["retired"] == ["gone.kernel -> gone.service"]
 
@@ -187,7 +187,7 @@ class TestRetiredRows:
             ".punt-labs/oo-ratchet/layers-baseline.json",
             '{"app2.kernel": ["app2.service"]}',
         )
-        assert repo.run("--update")[0] == 0
+        assert repo.run("update")[0] == 0
         assert "app2.kernel" in json.loads(repo.baseline.read_text())
 
 
@@ -205,7 +205,7 @@ class TestAtomicWrite:
             raise OSError("disk full")
 
         monkeypatch.setattr(os, "replace", refuse)
-        code, out = repo.run("--update")
+        code, out = repo.run("update")
         assert code == 1
         assert "FAIL" in out
         assert repo.baseline.read_text() == before

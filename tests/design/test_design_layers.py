@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.__main__ import main
 from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
-from oo_ratchet.design.cli import main
 from tests.design_runs import design_json
 
 LAYERS = {
@@ -200,8 +200,8 @@ def test_bad_config(
     (tmp_path / "pyproject.toml").write_text(content)
     with pytest.raises(LayerConfigError):
         design_json(root)
-    assert main([str(root)]) == 2
-    assert "oo-ratchet design:" in capsys.readouterr().err
+    assert main(["design", "list", str(root)]) == 2
+    assert "oo-ratchet design list: error:" in capsys.readouterr().err
 
 
 def test_override_and_advisory_exit(
@@ -211,13 +211,13 @@ def test_override_and_advisory_exit(
     override = tmp_path / "layers.toml"
     override.write_text(CONFIG)
     (tmp_path / "pyproject.toml").write_text("invalid toml")
-    assert main([str(root), "--layers", str(override), "--json"]) == 0
+    assert main(["design", "list", str(root), "--layers", str(override), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["counts"][Rules.DOMAIN_IO] == 1
     override.write_text("")
-    assert main([str(root), "--layers", str(override)]) == 2
+    assert main(["design", "list", str(root), "--layers", str(override)]) == 2
     assert "missing" in capsys.readouterr().err
     override.unlink()
-    assert main([str(root), "--layers", str(override)]) == 2
+    assert main(["design", "list", str(root), "--layers", str(override)]) == 2
     assert "cannot read" in capsys.readouterr().err
 
 

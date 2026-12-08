@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.proposalsession import ProposalRefusedError
-from oo_ratchet.gate_command import Flag, GateOptions, GateSpec, Kind, Report
+from oo_ratchet.gate_command import GateOptions, Report
 from oo_ratchet.source_set import SourceSelection
 
 from .failures import UNANSWERABLE, GoalInputError
@@ -15,20 +15,6 @@ if TYPE_CHECKING:
     from oo_ratchet.core.application.proposalports import ProposalSink
 
 REFUSALS: tuple[type[Exception], ...] = (*UNANSWERABLE, ProposalRefusedError)
-PROPOSE_SPEC = GateSpec(
-    prog="oo-ratchet goal propose",
-    description="ask a model for a step-by-step plan to fix the next cause",
-    actions=(),
-    modifiers=(
-        Flag("--json", Kind.SWITCH, "emit one JSON object"),
-        Flag("--cause", Kind.OPTIONAL, "plan this cause, not the first", "ID"),
-        Flag(
-            "--dry-run-prompt",
-            Kind.SWITCH,
-            "print the request that would be sent, and send nothing",
-        ),
-    ),
-)
 
 
 class GoalProposeRun:

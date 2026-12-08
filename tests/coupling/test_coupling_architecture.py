@@ -58,7 +58,7 @@ def _json(
     git_sandbox.commit("fixture")
     monkeypatch.chdir(git_sandbox.root)
     capsys.readouterr()
-    dispatch(["coupling", target, "--json"])
+    dispatch(["coupling", "show", target, "--json"])
     out: dict[str, object] = json.loads(capsys.readouterr().out)
     return out
 
@@ -92,7 +92,7 @@ class TestRings:
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         monkeypatch.chdir(ROOT)
-        dispatch(["layers", "src/oo_ratchet/", "--json"])
+        dispatch(["layers", "show", "src/oo_ratchet/", "--json"])
         report = json.loads(capsys.readouterr().out)
         found = [
             f"{v['source']} -> {v['target']}"
@@ -105,7 +105,7 @@ class TestRings:
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         monkeypatch.chdir(ROOT)
-        dispatch(["design", "src/oo_ratchet/", "--json"])
+        dispatch(["design", "list", "src/oo_ratchet/", "--json"])
         report = json.loads(capsys.readouterr().out)
         found = [
             f"{f['rule']} {f['path']}:{f['line']} {f['symbol']}"

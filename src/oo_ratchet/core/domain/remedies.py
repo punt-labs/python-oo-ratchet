@@ -29,6 +29,10 @@ ADVICE = {
 }
 
 
+_VIEWS = {"design": "list"}
+"""The verb that prints a check's findings, when it is not ``show``."""
+
+
 @dataclass(frozen=True, slots=True)
 class Remedies:
     """The reason a cause exists and the one fix the tool suggests for it."""
@@ -52,8 +56,9 @@ class Remedies:
 
     def _generic(self, check: str) -> str:
         """Return the fallback advice: a command that runs and reports this check."""
-        command = check.removesuffix("-advisory")
-        return f"Run `oo-ratchet {command} {self.source}` and fix what it reports."
+        noun = check.removesuffix("-advisory")
+        verb = _VIEWS.get(noun, "show")
+        return f"Run `oo-ratchet {noun} {verb} {self.source}` and fix what it reports."
 
     def _by_rule(self, cause: Cause) -> list[tuple[str, list[Gap]]]:
         rules: dict[str, list[Gap]] = {}

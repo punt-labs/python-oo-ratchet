@@ -1,53 +1,48 @@
-"""Render advisory design results and diagnose invalid scan requests."""
+"""Render design results and diagnose invalid scan requests."""
 
 from __future__ import annotations
 
-import argparse
 import logging
 import sys
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError
 from oo_ratchet.source_set import Source, SourceSelection
 
 from .enforcement.output import DesignRun
 
+if TYPE_CHECKING:
+    from oo_ratchet.cli_run import Output
+
 logger = logging.getLogger(__name__)
 
 
+@dataclass(frozen=True, slots=True)
 class DesignOutput:
-    """Validate a parsed request and render its report without gating findings."""
+    """One design request: validate it, render its report, and return its exit code.
 
-    _root: Source
-    _json: bool
-    _layers: Path | None
-    _base_ref: str | None
-    _enforce: bool
+    ``base_ref`` compares with the merge base of REF and HEAD; ``enforce``
+    makes an added finding of a gate-capable rule exit 1.
+    """
 
-    def __new__(cls, args: argparse.Namespace) -> Self:
-        """Read the source path and options from the parsed ``args``."""
-        self = super().__new__(cls)
-        self._root = args.src
-        self._json = bool(args.json)
-        self._layers = Path(args.layers) if args.layers else None
-        self._base_ref = args.base_ref
-        self._enforce = bool(args.enforce)
-        return self
+    root: Source
+    layers: Path | None
+    base_ref: str | None
+    enforce: bool
 
-    def run(self) -> int:
+    def run(self, output: Output) -> int:
         """Return 2 for invalid input, 1 for an enforced finding, else 0."""
-        if not SourceSelection.path(self._root).is_dir():
+        if not SourceSelection.path(self.root).is_dir():
             logger.warning("Design scan refused: source is not a directory")
-            sys.stderr.write(f"oo-ratchet design: {self._root} is not a directory\n")
-            return 2
+            return output.refused(f"{self.root} is not a directory")
         try:
             design = DesignRun(
-                self._root, self._layers, self._base_ref, enforce=self._enforce
+                self.root, self.layers, self.base_ref, enforce=self.enforce
             )
-            sys.stdout.write(design.render(as_json=self._json))
+            sys.stdout.write(design.render(as_json=output.json))
             return design.status()
         except (GitError, IncompleteScanError, OSError, ValueError) as exc:
             logger.warning("Design scan failed (%s)", type(exc).__name__)
-            sys.stderr.write(f"oo-ratchet design: {exc}\n")
-            return 2
+            return output.refused(str(exc))

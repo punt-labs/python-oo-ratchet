@@ -69,11 +69,11 @@ def test_a_named_source_still_wins_over_the_default(
 @pytest.mark.parametrize(
     "argv",
     (
-        ["oo", "--threshold"],
-        ["coupling", "--threshold"],
-        ["suppressions", "--threshold"],
-        ["design"],
-        ["layers", "--json"],
+        ["oo", "show", "--per-file"],
+        ["coupling", "show", "--per-file"],
+        ["suppressions", "show", "--per-file"],
+        ["design", "list"],
+        ["layers", "show", "--json"],
         ["goal", "show"],
     ),
 )
@@ -88,6 +88,7 @@ def test_every_gate_runs_from_the_project_root_without_a_source(
         text=True,
         check=False,
     )
+    assert "oo-ratchet: error:" not in run.stderr, run.stderr  # no usage error
     assert "required: src" not in run.stderr, run.stderr
 
 

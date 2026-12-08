@@ -69,10 +69,7 @@ class OoGate:
 
     def run(self) -> Report:
         """Execute the requested operation and return its report."""
-        req = self._req
-        if not req.present:
-            return [f"Not found: {req.src}"], 1
-        scorer = self._score(req.src, self._state.root)
+        scorer = self._score(self._req.src, self._state.root)
         return self._dispatch(scorer)
 
     def _dispatch(self, scorer: Scorer) -> Report:

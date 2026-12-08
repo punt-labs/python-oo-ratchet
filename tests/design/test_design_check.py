@@ -431,7 +431,7 @@ def test_cli_is_advisory_and_emits_json(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = _tree(tmp_path, {"w.py": _WRAPPER})
-    assert cli_main(["design", str(root), "--json"]) == 0
+    assert cli_main(["design", "list", str(root), "--json"]) == 0
     doc = json.loads(capsys.readouterr().out)
     assert doc["advisory"] is True
     assert doc["counts"][Rules.STATELESS_SINGLE] == 1
@@ -441,9 +441,9 @@ def test_cli_text_report_and_missing_source(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = _tree(tmp_path, {"w.py": _WRAPPER})
-    assert cli_main(["design", str(root)]) == 0
+    assert cli_main(["design", "list", str(root)]) == 0
     assert "Runner" in capsys.readouterr().out
-    assert cli_main(["design", str(tmp_path / "missing")]) == 2
+    assert cli_main(["design", "list", str(tmp_path / "missing")]) == 2
 
 
 def test_dispatcher_usage_and_unknown_command(

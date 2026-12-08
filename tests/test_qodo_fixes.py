@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.formats import AuditFormat
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import (
@@ -22,12 +23,9 @@ from oo_ratchet.core.adapters.statefiles import (
 from oo_ratchet.core.adapters.tallyrepo import TallyRepo
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.core.domain.tallies import Tally
-from oo_ratchet.coupling.cli import main as coupling_main
 from oo_ratchet.coupling.imports import ImportResolver
-from oo_ratchet.oo.cli import main as oo_main
 from oo_ratchet.oo.tree import Scorer
 from oo_ratchet.source_set import Source
-from oo_ratchet.suppression.cli import main as suppression_main
 from oo_ratchet.suppression.gateinput import Scanner
 from oo_ratchet.suppression.patterns import FileSuppressions
 
@@ -118,15 +116,15 @@ def test_file_level_suppressions_are_counted(
 @pytest.mark.parametrize(
     ("gate", "extra"),
     [
-        (oo_main, ["--allow-no-improvement"]),
-        (coupling_main, []),
-        (suppression_main, []),
+        ("oo", ["--allow-no-improvement"]),
+        ("coupling", []),
+        ("suppressions", []),
     ],
 )
 def test_tripwire_fails_when_main_has_no_baseline(
     git_sandbox: GitSandbox,
     monkeypatch: pytest.MonkeyPatch,
-    gate: object,
+    gate: str,
     extra: list[str],
 ) -> None:
     monkeypatch.chdir(git_sandbox.root)
@@ -135,9 +133,8 @@ def test_tripwire_fails_when_main_has_no_baseline(
     git_sandbox.write("src/pkg/__init__.py", "")
     git_sandbox.write("src/pkg/thing.py", _SRC)
     git_sandbox.commit("source without baselines")
-    assert callable(gate)
-    args = ["src/pkg", "--check", "--base-ref", pre, "--require-base", "--tripwire"]
-    assert gate([*args, *extra]) == 1
+    args = ["src/pkg", "--base-ref", pre, "--require-base", "--tripwire"]
+    assert main([gate, "check", *args, *extra]) == 1
 
 
 def test_diff_keeps_non_ascii_python_paths(git_sandbox: GitSandbox) -> None:
@@ -160,11 +157,11 @@ def test_coupling_update_audits_removed_paths(
     git_sandbox.write("src/pkg/__init__.py", "")
     git_sandbox.write("src/pkg/a.py", _SRC)
     git_sandbox.write("src/pkg/b.py", _SRC)
-    args = ["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]
-    assert coupling_main(args) == 0
+    args = ["rebaseline", "src/pkg", "--reason", "seed", "--allow-ci-write"]
+    assert main(["coupling", *args]) == 0
     base = git_sandbox.commit("base")
     (Path(git_sandbox.root) / "src/pkg/b.py").unlink()
-    coupling_main(["src/pkg", "--update", "--base-ref", base, "--allow-ci-write"])
+    main(["coupling", "update", "src/pkg", "--base-ref", base, "--allow-ci-write"])
     audit = Path(git_sandbox.root) / ".punt-labs/oo-ratchet/coupling-audit.jsonl"
     last = json.loads(audit.read_text().splitlines()[-1])
     assert last["removed"] == ["src/pkg/b.py"]
@@ -205,21 +202,28 @@ def test_scanner_counts_non_latin_cookie_files(tmp_path: Path) -> None:
 
 
 def test_unscorable_single_file_fails_instead_of_viewing_clean(
-    git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.chdir(git_sandbox.root)
     git_sandbox.write("src/pkg/thing.py", _SRC)
     assert (
-        oo_main(["src/pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"])
+        main(["oo", "rebaseline", "src/pkg", "--reason", "seed", "--allow-ci-write"])
         == 0
     )
     git_sandbox.write("src/pkg/thing.py", "def broken(:\n")
     target = "src/pkg/thing.py"
-    # The view reports the incomplete scan (exit 2); the action stops before
-    # writing, as for a directory source.
-    assert oo_main([target]) == 2
-    with pytest.raises(IncompleteScanError, match="could not be parsed"):
-        oo_main([target, "--rebaseline", "--reason", "seed", "--allow-ci-write"])
+    # The view reports the incomplete scan (exit 2); the action refuses the
+    # incomplete scan (exit 2) before writing, as for a directory source.
+    assert main(["oo", "show", target]) == 2
+    capsys.readouterr()
+    argv = ["oo", "rebaseline", target, "--reason", "seed", "--allow-ci-write"]
+    assert main(argv) == 2
+    assert (
+        "oo-ratchet oo rebaseline: error: incomplete scan: src/pkg/thing.py"
+        " could not be parsed" in capsys.readouterr().err
+    )
     assert (
         "src/pkg/thing.py"
         in (
@@ -243,7 +247,9 @@ def test_unscorable_single_file_still_shows_log_and_json(
 ) -> None:
     monkeypatch.chdir(git_sandbox.root)
     git_sandbox.write("src/pkg/thing.py", "def broken(:\n")
-    assert oo_main(["src/pkg/thing.py", "--log"]) == 0
+    assert main(["oo", "log", "src/pkg/thing.py"]) == 0
     capsys.readouterr()
-    assert oo_main(["src/pkg/thing.py", "--json"]) == 2  # unparsed: incomplete
+    assert (
+        main(["oo", "show", "src/pkg/thing.py", "--json"]) == 2
+    )  # unparsed: incomplete
     assert '"error"' in capsys.readouterr().out

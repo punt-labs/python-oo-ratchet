@@ -98,7 +98,7 @@ class TestGitFailsClosed:
             return real(root, args)
 
         monkeypatch.setattr(nullisting, "nul_listing", flaky)
-        code, out = repo.run("--update")
+        code, out = repo.run("update")
         assert code == 1
         assert "FAIL" in out
         assert json.loads(repo.baseline.read_text()) == {
@@ -114,7 +114,7 @@ class TestGitFailsClosed:
         )
         repo.commit()
         (repo.root / "src" / "other" / "__init__.py").unlink()
-        assert repo.run("--update")[0] == 0
+        assert repo.run("update")[0] == 0
         assert json.loads(repo.baseline.read_text()) == {}
 
 
@@ -135,7 +135,7 @@ class TestAtomicFiles:
             raise OSError("disk full")
 
         monkeypatch.setattr(os, "write", half)
-        code, _ = repo.run("--update")
+        code, _ = repo.run("update")
         assert code == 1
         assert audit.read_bytes() == before
 
@@ -147,7 +147,7 @@ class TestAtomicFiles:
         repo.adopt()
         repo.baseline.chmod(0o664)
         repo.edit("kernel", "")
-        assert repo.run("--update")[0] == 0
+        assert repo.run("update")[0] == 0
         assert repo.baseline.stat().st_mode & 0o777 == 0o664
 
 
@@ -160,6 +160,6 @@ def test_a_moved_package_keeps_its_base_rows(repo: LayersRepo) -> None:
     rows = {"app.kernel": ["app.service"], "app.service": ["app.cli"]}
     repo.write(".punt-labs/oo-ratchet/layers-baseline.json", json.dumps(rows))
     repo.write("lib/app/service.py", "import app.kernel\nimport app.cli\n")
-    code, out = repo.run_on(repo.root / "lib" / "app", "--check", "--base-ref", base)
+    code, out = repo.run_on(repo.root / "lib" / "app", "check", "--base-ref", base)
     assert code == 1
     assert "did not" in out

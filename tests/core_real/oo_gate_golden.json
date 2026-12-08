@@ -337,7 +337,7 @@
  },
  "test_relax_refusals#0": {
   "code": 1,
-  "out": "FAIL: --relax requires a non-empty --justify\n",
+  "out": "FAIL: relax requires a non-empty --justify\n",
   "state": {
    ".punt-labs/oo-ratchet/oo-audit.jsonl": null,
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
@@ -361,7 +361,7 @@
  },
  "test_relax_refusals#3": {
   "code": 1,
-  "out": "FAIL: sub/new.py has no baseline entry to relax; use --update or --reconcile to add a new file\n",
+  "out": "FAIL: sub/new.py has no baseline entry to relax; run `oo update` or `oo reconcile` to add a new file\n",
   "state": {
    ".punt-labs/oo-ratchet/oo-audit.jsonl": null,
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
@@ -376,8 +376,8 @@
   }
  },
  "test_target_missing_and_unscorable#0": {
-  "code": 1,
-  "out": "Not found: nope\n",
+  "code": 2,
+  "out": "",
   "state": {
    ".punt-labs/oo-ratchet/oo-audit.jsonl": null,
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"
@@ -433,7 +433,7 @@
  },
  "test_update_without_a_base#1": {
   "code": 1,
-  "out": "FAIL: cannot resolve base (origin/main unfetched or stale) with an in-tree baseline present; fetch origin/main, pass --base-ref, or use --reconcile for an intentional whole-tree sweep\n",
+  "out": "FAIL: cannot resolve base (origin/main unfetched or stale) with an in-tree baseline present; fetch origin/main, pass --base-ref, or run `oo reconcile` for an intentional whole-tree sweep\n",
   "state": {
    ".punt-labs/oo-ratchet/oo-audit.jsonl": null,
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"avg_complexity\": 1.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n"

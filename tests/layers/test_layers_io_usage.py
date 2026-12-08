@@ -61,7 +61,7 @@ MEMORY = [
 def _baseline(repo: LayersRepo, source: str) -> dict[str, object]:
     _fixed(repo, "pkg", {"cli": "", "cli2": "", "domain": source, "domain2": ""})
     repo.commit_as_origin_main()
-    assert _run(repo, "pkg", "--update")[0] == 0
+    assert _run(repo, "pkg", "update")[0] == 0
     return cast("dict[str, object]", json.loads(repo.baseline.read_text()))
 
 

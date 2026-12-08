@@ -5,7 +5,7 @@ repositories, and what that decides.
 
 ## Method
 
-- Scanned read-only with `oo-ratchet design <package> --json` at the checkouts
+- Scanned read-only with `oo-ratchet design list <package> --json` at the checkouts
   under `~/Coding/punt-labs/`: `vox/src/punt_vox` (632 files), `quarry/src/quarry`,
   `lux/src/punt_lux`, `z-spec/src/punt_zspec`. Each repository's own
   `[tool.oo-ratchet.layers]` table was used (found from the nearest
@@ -63,9 +63,9 @@ Cells are true/sampled. Finding counts per repository (vox, quarry, lux, z-spec)
 
 ## What it decides
 
-"Gate" means: `oo-ratchet design --base-ref REF --enforce` exits 1 when the
+"Gate" means: `oo-ratchet design check --base-ref REF` exits 1 when the
 comparison against the merge base adds a finding of a gate-capable rule. It is
-off by default; without `--enforce` the `--base-ref` check (which compares findings at the merge base with the working tree) exits 0 as before. The
+off by default: `oo-ratchet design diff --base-ref REF`, which compares findings at the merge base with the working tree, exits 0. The
 gate-capable list is `Rules.GATE_CAPABLE` in `src/oo_ratchet/core/domain/findings.py`:
 
 - `layer-import`, `unlayered-module`, `thick-entry`, `size-cap`: 100%, every
@@ -77,7 +77,7 @@ gate-capable list is `Rules.GATE_CAPABLE` in `src/oo_ratchet/core/domain/finding
 to call it measured, so it stays advisory. Every other rule is under 70% and
 stays advisory; `docs/DESIGN.md` states each number.
 
-`domain-io` is 36% and is nevertheless in Tier 0 of the `--base-ref` verdict
+`domain-io` is 36% and is nevertheless in Tier 0 of the `design diff` verdict
 (`would-fail: tier0`). Those tier labels are unchanged here; the 36% is the
 measured reason to move it, and it is not gate-capable.
 
@@ -116,7 +116,7 @@ order.
 
 vox: #0 ProseCurrency T (classmethod namespace); #3 CallCli T; #7 MicCaptureCheck
 T (called `MicCaptureCheck().run()`); #10 CallWorkerChecks T; #14 HookRedaction T;
-#18 AudioContext F (class-level cache); #21 PlaylistMusic T; #25 WorkerBootstrap T.
+\#18 AudioContext F (class-level cache); #21 PlaylistMusic T; #25 WorkerBootstrap T.
 quarry: #0 Backfill, #1 CaptureSnapshot, #3 StartupSweep, #4 StepReport, #6
 RedirectLocation, #7 ProfanityInflector, #9 TranscriptRecords, #10 UrlSafetyCheck
 all T. lux: #0 BeadsDetail, #1 CallbackMenu, #2 FieldGate, #3
@@ -126,7 +126,7 @@ OperationFailure, #8 AppletRecords all T.
 ### stateless-function-bag
 
 vox: #0 CodeCurrency, #4 InlineCode, #9 WorkerCli, #13 KeyAdmission, #18 LogText,
-#22 SpokenAnswer, #27 WorkerDiscard, #31 TmuxProbe all T. quarry: #0
+\#22 SpokenAnswer, #27 WorkerDiscard, #31 TmuxProbe all T. quarry: #0
 ReadAdmission T; #3 CaptureNaming T; #6 CheckRunner T; #9 FinalizeLedgers F
 (shared per-database ledgers); #13 WebIngest T; #16 MissionMemoryComposer T; #19
 RedactedFailure T; #22 SessionStartTemplates T. lux: #0 BeadsPayloadBuilder T; #4
@@ -146,7 +146,7 @@ HubStoreFactory T; #8 NamedSession F.
 ### middle-man
 
 vox: #0 ClientRecordGateway F and #1 ClientProgramGateway F (adapters of a port);
-#2 VoxMarker T. quarry: #0 EnabledMarker T.
+\#2 VoxMarker T. quarry: #0 EnabledMarker T.
 
 ### misplaced-function
 
@@ -156,16 +156,16 @@ render_schema_box T (reads six fields of `ZBlock`).
 ### tag-switch
 
 vox: #0 SessionContext.ingest T; #1 StateInvariants._verify_mode_shape T. quarry:
-#0 TranscriptStore._captured T; #1 AbortRecord._term_of F, #2 GpuStatus.outcome F,
-#3 GpuStatus.symbol F, #5 StopTimeoutVerdict.message F (enum to value tables); #4
+\#0 TranscriptStore._captured T; #1 AbortRecord._term_of F, #2 GpuStatus.outcome F,
+\#3 GpuStatus.symbol F, #5 StopTimeoutVerdict.message F (enum to value tables); #4
 _Glob._token F (character scanner). z-spec: parse_spec T (block-kind chain).
 
 ### envied-data
 
 vox: #0 Ctx F; #1 DedupHit T; #2 MeasuredFile F; #3 WorkerProgress T; #4
 WorkerLaunch F; #5 WorkerInput F. quarry: #0 BackfillRuntime F; #3 FlushBatch T;
-#6 CheckEntry F; #10 LoadedTranscript T; #13 CheckResult F; #16 SyncResult T. lux:
-#0 FrameRemoveRequest F; #1 DrainedBatch T; #2 Settlement T; #4
+\#6 CheckEntry F; #10 LoadedTranscript T; #13 CheckResult F; #16 SyncResult T. lux:
+\#0 FrameRemoveRequest F; #1 DrainedBatch T; #2 Settlement T; #4
 OperationsConcerns F; #5 HubPorts F; #6 SceneOperationsDeps F. z-spec: #0
 ProbOptions F; #1 AnimateOptions F; #2 ZBlock T.
 
@@ -179,26 +179,26 @@ DeltaSubmission.submit F; #9 RegistrationLifecycle.run_purge F; #14
 HookAgent._trace_transcript_outcome F; #18 PageChunker._chunk F; #23
 WebIngest.ingest_url F; #28 RowJudge._judge T. lux: #0 FrameRemoveCommand.execute
 F; #1 BatchTransaction._attempt F; #3 SuspectBook.settle T; #4
-Operations.__new__ F, #6 MenuOperations.__new__ F, #7 SceneOperations.__new__ F
+`Operations.__new__` F, #6 `MenuOperations.__new__` F, #7 `SceneOperations.__new__` F
 (unpack a deps bundle); #9 StreamPublisher.attach F. z-spec: render_schema_box T.
 
 ### data-clump
 
 vox: #0 WorkerCli.start T; #2 AudioRequest F; #5 ProgramSummary F; #7
 AlbumListRow F (wire records that mirror one another); #10 WorkerActor.steer T;
-#12 WorkerRegistry.start T; #15 WorkerSteering._deliver T. quarry: #0
+\#12 WorkerRegistry.start T; #15 WorkerSteering._deliver T. quarry: #0
 CaptureIngestRequest F; #9 IngestRequest F; #19 SearchHit F; #29 ChunkLabels F (the
 extracted group itself); #38 ingest_document T; #48 Chunk F; #58 SearchResult F.
 lux: #0 HubDisplay, #1 SubtreeInstaller, #2 SubtreeRemover (the same four
 collaborators), #3 CanonicalFrameOwner.for_store, #4 ClientDetailsPort.for_store,
-#5 Operations.for_store, #6 FrameOwnerFacts.for_store (the same four parameters)
+\#5 Operations.for_store, #6 FrameOwnerFacts.for_store (the same four parameters)
 all T.
 
 ### primitive-params
 
 vox: #0 CodeCurrency.spell, #4 CheckResult.of, #8 SpeechText.for_synthesis, #12
 KeyAdmission.replaces, #16 MusicProvider.generate_track, #20 VibeNudge.advance,
-#24 HookContextStore.inputs_since all F (two or three unrelated primitives).
+\#24 HookContextStore.inputs_since all F (two or three unrelated primitives).
 quarry: #0 format_frontmatter F; #4 TaskOutcome.unreachable F; #9
 SessionContextBlock.render F; #13 FetchRefusedError.policy F; #18
 ReadCaptureFilter.should_capture T (file_path, cwd, content_bytes); #22
@@ -213,9 +213,9 @@ vox: #0 VoxClientSync T; #5 OutputFormatter F; #10 LiveScene F (data); #15
 ProviderCredentials F (value); #20 HubOutageLog T; #25 AtomicFile F (utility); #30
 ElevenLabsProvider T; #35 ConfigStore T. quarry: #0 ClientConfig F; #15 Settings
 F; #31 Progress F; #46 RecallTelemetry T; #62 ShadowRepo T; #77 FileDiscovery T;
-#93 SyncRegistry T; #108 Database T. lux: #0 LeafCertificate F; #7
+\#93 SyncRegistry T; #108 Database T. lux: #0 LeafCertificate F; #7
 SnapshotTransfer, #15 ClientLifecycle, #23 ClientSession, #31 HubDisplay, #39 Hub,
-#47 HubMenuRegistry, #55 HubDisplay all T. z-spec: #0 AtomicFile T, #1
+\#47 HubMenuRegistry, #55 HubDisplay all T. z-spec: #0 AtomicFile T, #1
 ClaudeMdImport T, #2 SettingsRules F, #3 RepoEnablement T, #4 LuxDisplay T, #5
 CommandResult F.
 
@@ -224,7 +224,7 @@ CommandResult F.
 vox: #0 CatalogGateway F (no fields); #8 ElevenLabsProvider F; #16 SessionConfig F
 (one stray method); #24 LifecycleReport F (value object); #32 FetchDigest F; #40
 OutputHealth T (probe and budget are separate); #48 ProgramStore F (no fields);
-#56 CallHandlers F. quarry: #0 HttpxTransport F; #6 FsEventSource F, #12 Claim F
+\#56 CallHandlers F. quarry: #0 HttpxTransport F; #6 FsEventSource F, #12 Claim F
 (no fields); #18 ThreadStep F; #24 TableChanges F; #30 PlainFlushTarget F, #36
 FollowSymlinks F (no fields); #42 CollectionIngestor T (flush target and runner in
 one class). lux: #0 BeadsPayloadBuilder F; #7 CrossHostPump F (no fields); #15

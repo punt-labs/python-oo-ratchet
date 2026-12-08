@@ -15,6 +15,7 @@ from oo_ratchet.core.application.tallyops import (
 from oo_ratchet.core.application.tallyports import TallyPorts
 from oo_ratchet.core.domain.tallyverdicts import TallyVerdict
 
+from .auditview import AuditView
 from .gatecli import GateCli
 from .tallycli import TallyCli
 from .tallyrepo import TallyRepo
@@ -75,6 +76,11 @@ class _TallySession:
     def target(self) -> Source:
         """Return the source selection the gate counts."""
         return self._target
+
+    @property
+    def audit_path(self) -> Path:
+        """Return the path of the gate's audit log."""
+        return self._files.audit.path(self._root)
 
     def ports(self) -> TallyPorts:
         """Return the gate's ports, reading the recorded state on first use."""
@@ -153,6 +159,14 @@ class TallyGate:
             advise=advise,
         )
 
+    def log(self) -> Report:
+        """Return the audit history.
+
+        Raises:
+            StateError: the audit log is unreadable or holds a corrupt entry.
+        """
+        return _TallyAuditView(self._session.audit_path, "suppression").lines(), 0
+
     def update(self, tally: Tally, *, allow_ci_write: bool) -> Report:
         """Record ``tally`` as the baseline, never loosening it."""
         blocked = self._blocked(allow_ci_write=allow_ci_write)
@@ -211,3 +225,21 @@ class TallyGate:
             *self._views.advice(result.failures, advise=advise),
         ]
         return lines, self._views.exit_code(result, advise=advise)
+
+
+class _TallyAuditView(AuditView):
+    """Render a total-count gate's audit log: the total and the verdict.
+
+    An entry without a verdict is a plain baseline update.
+    """
+
+    HEAD = f"\n{'Timestamp':<22} {'Total':>7} {'Verdict':>16}  Reason"
+
+    @staticmethod
+    def _row(entry: dict[str, object]) -> str:
+        total = entry.get("total", entry.get("after", "-"))
+        reason = entry.get("reason") or ""
+        return (
+            f"{entry.get('ts', '?')!s:<22} {total!s:>7} "
+            f"{entry.get('verdict', 'update')!s:>16}  {reason!s}"
+        ).rstrip()

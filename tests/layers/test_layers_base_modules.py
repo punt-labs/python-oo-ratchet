@@ -60,7 +60,7 @@ class TestCommittedTree:
         repo.write(".gitattributes", "src/app/thing.py export-ignore\n")
         _adopted(repo, TABLE)
         repo.write("pyproject.toml", PROMOTED)
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1
         assert "app.thing" in out
 
@@ -74,7 +74,7 @@ class TestCommittedTree:
         repo.commit_as_origin_main()
         for name, text in MODULES.items():
             repo.write(f"src/app/{name}.py", text)
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert "no modules to check" not in out
         assert code == 0, out
 
@@ -85,10 +85,10 @@ class TestWhereThePackageLives:
     def test_root_package_move_is_detected(self, repo: LayersRepo) -> None:
         _package(repo, ANY, where=".")
         repo.commit_as_origin_main()
-        assert repo.run_on(repo.root, "--update")[0] == 0
+        assert repo.run_on(repo.root, "update")[0] == 0
         repo.commit_as_origin_main()
         repo.write("pyproject.toml", ANY_PROMOTED)
-        code, out = repo.run_on(repo.root, "--check")
+        code, out = repo.run_on(repo.root, "check")
         assert code == 1, out
         assert ".thing" in out
 
@@ -100,7 +100,7 @@ class TestWhereThePackageLives:
                 f"lib/app/{name}.py", "" if name == "__init__" else MODULES[name]
             )
         repo.write("pyproject.toml", PROMOTED)
-        code, out = repo.run_on(repo.root / "lib" / "app", "--check")
+        code, out = repo.run_on(repo.root / "lib" / "app", "check")
         assert code == 1, out
         assert "app.thing" in out
 
@@ -114,7 +114,7 @@ class TestWhereThePackageLives:
             repo.write(
                 f"lib/app/{name}.py", "" if name == "__init__" else MODULES[name]
             )
-        code, out = repo.run_on(repo.root / "lib" / "app", "--check")
+        code, out = repo.run_on(repo.root / "lib" / "app", "check")
         assert code == 1
         assert "more than one" in out
 
@@ -129,7 +129,7 @@ class TestPlainPackageEdges:
             pytest.skip("filesystem rejects non-UTF-8 names")
         _adopted(repo, TABLE)
         repo.write("pyproject.toml", PROMOTED)
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1
         assert "app.thing" in out
 
@@ -144,7 +144,7 @@ class TestPlainPackageEdges:
                 f"lib/app/{name}.py", "" if name == "__init__" else MODULES[name]
             )
         repo.write("pyproject.toml", PROMOTED)
-        code, out = repo.run_on(repo.root / "lib" / "app", "--check")
+        code, out = repo.run_on(repo.root / "lib" / "app", "check")
         assert "more than one" not in out
         assert code == 1
         assert "app.thing" in out
@@ -156,7 +156,7 @@ class TestPlainPackageEdges:
         repo.commit_as_origin_main()
         repo.write("src/app/__init__.py", "")
         repo.write("pyproject.toml", PROMOTED)
-        code, out = repo.run("--check")
+        code, out = repo.run("check")
         assert code == 1, out
         assert "app.thing" in out
 
@@ -174,10 +174,10 @@ class TestNamespaceMode:
             ),
         )
         src = repo.root / "src" / "app"
-        refused = repo.run_on(src, "--namespace", "app", "--check")
+        refused = repo.run_on(src, "check", "--namespace", "app")
         assert refused[0] == 1
         assert "app.fresh" in refused[1]
         waived = repo.run_on(
-            src, "--namespace", "app", "--check", "--allow-config-change"
+            src, "check", "--namespace", "app", "--allow-config-change"
         )
         assert waived[0] == 0, waived[1]

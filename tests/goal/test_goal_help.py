@@ -1,32 +1,37 @@
-"""``goal --help`` and ``goal summary --help`` exit 0 through SystemExit."""
+"""``goal -h`` lists the verbs; each verb's ``-h`` lists its flags; all exit 0."""
 
 from __future__ import annotations
 
 import pytest
 
-from oo_ratchet.gates import GATES
+from oo_ratchet.__main__ import main
 
-FLAGS = ("--namespace", "--json", "--next", "--all", "--cause", "--since")
+VERBS = ("show", "summary", "propose", "guide")
+FLAGS = {
+    "show": ("--namespace", "--json", "--next", "--all", "--cause", "--base-ref"),
+    "summary": ("--namespace", "--json", "--since"),
+    "propose": ("--namespace", "--json", "--dry-run-prompt"),
+    "guide": ("--json",),
+}
 
 
 @pytest.mark.parametrize("flag", ["--help", "-h"])
-def test_goal_help_exits_0_through_system_exit_and_lists_every_flag(
+def test_goal_help_exits_0_and_lists_every_verb(
     flag: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with pytest.raises(SystemExit) as raised:
-        GATES["goal"]([flag])
+    assert main(["goal", flag]) == 0
     out = capsys.readouterr().out
-    assert raised.value.code == 0
-    for name in (*FLAGS, "show", "summary", "guide"):
-        assert name in out
+    for verb in VERBS:
+        assert verb in out
 
 
-def test_goal_summary_help_exits_0_and_names_since_and_json(
-    capsys: pytest.CaptureFixture[str],
+@pytest.mark.parametrize("verb", VERBS)
+@pytest.mark.parametrize("flag", ["--help", "-h"])
+def test_each_goal_verb_help_exits_0_and_lists_its_flags(
+    verb: str, flag: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with pytest.raises(SystemExit) as raised:
-        GATES["goal"](["summary", "--help"])
+    assert main(["goal", verb, flag]) == 0
     out = capsys.readouterr().out
-    assert raised.value.code == 0
-    assert "--since" in out
-    assert "--json" in out
+    assert f"oo-ratchet goal {verb}" in out
+    for name in FLAGS[verb]:
+        assert name in out, f"goal {verb} -h does not list {name}"

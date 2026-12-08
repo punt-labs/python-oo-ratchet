@@ -72,8 +72,8 @@ def test_unresolvable_base_is_a_warning_naming_the_reason(
         private_home,
         repo.root,
         "oo",
+        "check",
         "pkg",
-        "--check",
         "--base-ref",
         "deadbeef",
         "--require-base",
@@ -91,7 +91,7 @@ def test_corrupt_baseline_is_a_warning_without_its_content(
     repo.write(".punt-labs/oo-ratchet/oo-baseline.json", "{SECRET-CONTENT")
 
     result = _run(
-        private_home, repo.root, "oo", "pkg", "--check", monkeypatch=monkeypatch
+        private_home, repo.root, "oo", "check", "pkg", monkeypatch=monkeypatch
     )
 
     assert result.returncode == 1
@@ -106,7 +106,7 @@ def test_regression_refusal_is_an_info_line_with_a_subject_count(
 ) -> None:
     for gate in ("suppressions", "coupling"):
         update = _run(
-            private_home, repo.root, gate, "pkg", "--update", monkeypatch=monkeypatch
+            private_home, repo.root, gate, "update", "pkg", monkeypatch=monkeypatch
         )
         assert update.returncode == 0, update.stdout
     base = repo.commit("baselines")
@@ -116,8 +116,8 @@ def test_regression_refusal_is_an_info_line_with_a_subject_count(
         private_home,
         repo.root,
         "suppressions",
+        "check",
         "pkg",
-        "--check",
         "--base-ref",
         base,
         monkeypatch=monkeypatch,
@@ -156,8 +156,8 @@ def test_unexpected_failure_logs_an_error_with_the_traceback(
         private_home,
         repo.root,
         "oo",
+        "update",
         "pkg",
-        "--update",
         monkeypatch=monkeypatch,
         PYTHONPATH=path,
     )
@@ -178,7 +178,7 @@ def test_an_unwritable_state_file_is_a_controlled_failure(
 
     try:
         result = _run(
-            private_home, repo.root, "oo", "pkg", "--update", monkeypatch=monkeypatch
+            private_home, repo.root, "oo", "update", "pkg", monkeypatch=monkeypatch
         )
     finally:
         repo.root.chmod(0o755)
@@ -196,16 +196,17 @@ def test_a_blessed_baseline_logs_what_was_written_not_why(
         private_home,
         repo.root,
         "oo",
+        "update",
         "pkg",
-        "--update",
         monkeypatch=monkeypatch,
     )
     bless = _run(
         private_home,
         repo.root,
         "oo",
+        "rebaseline",
         "pkg",
-        "--rebaseline-files",
+        "--file",
         "pkg/m.py",
         "--reason",
         "SECRET-REASON",
@@ -226,8 +227,8 @@ def test_a_ci_blocked_oo_write_logs_one_warning_naming_the_kind(
         private_home,
         repo.root,
         "oo",
+        "update",
         "pkg",
-        "--update",
         monkeypatch=monkeypatch,
         GITHUB_ACTIONS="true",
     )
@@ -249,10 +250,10 @@ def test_an_enforced_design_finding_logs_one_info_line_with_the_count(
         private_home,
         repo.root,
         "design",
+        "check",
         "pkg",
         "--base-ref",
         base,
-        "--enforce",
         monkeypatch=monkeypatch,
     )
 
@@ -269,6 +270,7 @@ def test_a_design_scan_error_logs_one_warning_without_the_message(
         private_home,
         repo.root,
         "design",
+        "diff",
         "pkg",
         "--base-ref",
         "SECRET-REF",

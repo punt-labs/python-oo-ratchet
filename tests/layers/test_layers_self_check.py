@@ -24,7 +24,7 @@ class TestOwnLayers:
         monkeypatch.chdir(ROOT)
         # HEAD as the base keeps the test independent of whether origin/main
         # is fetched: it compares the committed baseline with the source.
-        code = dispatch(["layers", "src/oo_ratchet/", "--check", "--base-ref", "HEAD"])
+        code = dispatch(["layers", "check", "src/oo_ratchet/", "--base-ref", "HEAD"])
         out = capsys.readouterr().out
         assert (code, "PASS" in out) == (0, True), out
 
@@ -53,7 +53,7 @@ class TestNoCatchAllRing:
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         monkeypatch.chdir(ROOT)
-        dispatch(["design", "src/oo_ratchet/", "--json"])
+        dispatch(["design", "list", "src/oo_ratchet/", "--json"])
         counts = json.loads(capsys.readouterr().out)["counts"]
         assert counts["unlayered-module"] == 0, counts
 
@@ -109,7 +109,7 @@ class TestArgparseModulesAreEntry:
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         monkeypatch.chdir(ROOT)
-        dispatch(["layers", "src/oo_ratchet/", "--suggest"])
+        dispatch(["layers", "suggest", "src/oo_ratchet/"])
         conflicts = [
             line
             for line in capsys.readouterr().out.splitlines()

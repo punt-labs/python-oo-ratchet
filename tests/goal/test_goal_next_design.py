@@ -82,7 +82,7 @@ def test_every_command_in_the_advice_names_the_source_and_runs(
     for command in commands:
         argv = shlex.split(command)[1:]
         assert "<src>" not in argv
-        assert argv[1].endswith("src/app")
+        assert argv[2].endswith("src/app")
         assert dispatch(argv) in (0, 1)
 
 

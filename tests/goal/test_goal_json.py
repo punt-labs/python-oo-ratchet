@@ -122,12 +122,10 @@ class TestArgumentErrorsAreOneJsonObject:
     ) -> None:
         goal.target(ENFORCE)
         capsys.readouterr()
-        with pytest.raises(SystemExit) as stop:
-            dispatch(["goal", "show", "--json", "--bogus"])
-        assert stop.value.code == 2
+        assert dispatch(["goal", "show", "--json", "--bogus"]) == 2
         captured = capsys.readouterr()
-        assert _error_of(captured.out)
-        assert "unrecognized arguments" in captured.err
+        assert "No such option: --bogus" in _error_of(captured.out)
+        assert "No such option: --bogus" in captured.err
 
     def test_two_roots_without_namespace_prints_error_object(
         self,
@@ -138,33 +136,24 @@ class TestArgumentErrorsAreOneJsonObject:
         goal.target(ENFORCE)
         capsys.readouterr()
         src = str(repo.root / "src" / "app")
-        with pytest.raises(SystemExit) as stop:
-            dispatch(["goal", "show", src, src, "--json"])
-        assert stop.value.code == 2
+        assert dispatch(["goal", "show", src, src, "--json"]) == 2
         assert _error_of(capsys.readouterr().out)
 
-    def test_abbreviated_json_flag_is_honored_for_errors(
-        self, goal: GoalRunner, repo: LayersRepo
-    ) -> None:
-        goal.target(ENFORCE)
-        code, out, _ = goal.show("--js", src=repo.root / "nowhere")
-        assert code == 2
-        assert "Not found" in _error_of(out)
-
-    def test_abbreviated_json_flag_prints_the_json_report(
+    def test_an_abbreviated_json_flag_is_an_unknown_option(
         self, goal: GoalRunner
     ) -> None:
+        """Only ``--json`` asks for JSON: no prefix of it is a spelling of it."""
         goal.target(ENFORCE)
-        assert goal.show("--js")[1] == UNMET_GOLDEN
+        code, out, err = goal.show("--js")
+        assert (code, out) == (2, "")
+        assert "No such option: --js" in err
 
     @pytest.mark.usefixtures("goal")
     def test_help_under_json_exits_0_with_no_error_object(
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
         capsys.readouterr()
-        with pytest.raises(SystemExit) as stop:
-            dispatch(["goal", "show", "--json", "--help"])
-        assert stop.value.code == 0
+        assert dispatch(["goal", "show", "--json", "--help"]) == 0
         assert '"error"' not in capsys.readouterr().out
 
 
@@ -182,9 +171,9 @@ class TestUnexpectedExceptionUnderJson:
         )
         code, out, err = goal.show("--json")
         assert code == 2
-        assert json.loads(out) == {"error": "injected failure"}
-        assert "ERROR" in err
-        assert "injected failure" in err
+        assert json.loads(out) == {"error": "failed unexpectedly: injected failure"}
+        line = "oo-ratchet goal show: error: failed unexpectedly: injected failure"
+        assert line in err
 
 
 class TestCountIsNotExcess:
@@ -224,9 +213,7 @@ class TestNamespaceAndVerbErrors:
     ) -> None:
         goal.target(ENFORCE)
         capsys.readouterr()
-        with pytest.raises(SystemExit) as stop:
-            dispatch(["goal", "show", "--json", "--namespace"])
-        assert stop.value.code == 2
+        assert dispatch(["goal", "show", "--json", "--namespace"]) == 2
         assert _error_of(capsys.readouterr().out)
 
     def test_namespace_matching_nothing_prints_error_object(
@@ -234,9 +221,7 @@ class TestNamespaceAndVerbErrors:
     ) -> None:
         goal.target(ENFORCE)
         capsys.readouterr()
-        with pytest.raises(SystemExit) as stop:
-            dispatch(["goal", "show", "--json", "--namespace", "nosuchns"])
-        assert stop.value.code == 2
+        assert dispatch(["goal", "show", "--json", "--namespace", "nosuchns"]) == 2
         assert _error_of(capsys.readouterr().out)
 
     def test_unknown_verb_under_json_prints_error_object(
@@ -245,15 +230,15 @@ class TestNamespaceAndVerbErrors:
         capsys.readouterr()
         assert dispatch(["goal", "bogus", "--json"]) == 2
         captured = capsys.readouterr()
-        assert "expected a verb" in _error_of(captured.out)
-        assert "expected a verb" in captured.err
+        assert "No such command 'bogus'" in _error_of(captured.out)
+        assert "No such command 'bogus'" in captured.err
 
     def test_missing_verb_under_json_prints_error_object(
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
         capsys.readouterr()
-        assert dispatch(["goal", "--json"]) == 2
-        assert "expected a verb" in _error_of(capsys.readouterr().out)
+        assert dispatch(["--json", "goal"]) == 2
+        assert "goal needs a command" in _error_of(capsys.readouterr().out)
 
     def test_unknown_verb_without_json_prints_no_stdout(
         self, capsys: pytest.CaptureFixture[str]
@@ -270,9 +255,7 @@ class TestJsonSwitchWithAValue:
         goal.target(ENFORCE)
         capsys.readouterr()
         src = str(repo.root / "src" / "app")
-        with pytest.raises(SystemExit) as stop:
-            dispatch(["goal", "show", src, "--json", "--json=bad"])
-        assert stop.value.code == 2
+        assert dispatch(["goal", "show", src, "--json", "--json=bad"]) == 2
         captured = capsys.readouterr()
         assert _error_of(captured.out)
         assert "--json" in captured.err
@@ -282,9 +265,7 @@ class TestJsonSwitchWithAValue:
     ) -> None:
         goal.target(ENFORCE)
         capsys.readouterr()
-        with pytest.raises(SystemExit) as stop:
-            dispatch(["goal", "show", "--json=bad"])
-        assert stop.value.code == 2
+        assert dispatch(["goal", "show", "--json=bad"]) == 2
         captured = capsys.readouterr()
         assert captured.out == ""
         assert "--json" in captured.err

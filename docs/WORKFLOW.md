@@ -147,12 +147,12 @@ function local_review(diff):
 function demo(unit):
     write down the expected output first
     run the changed gate through the oo-ratchet CLI:
-        - on this repo: uv run oo-ratchet <gate> src/oo_ratchet/ ...
+        - on this repo: uv run oo-ratchet <gate> <verb> src/oo_ratchet/ ...
         - for a change an adopter would see, from the adopter's root:
-          uvx --from <this checkout> oo-ratchet <gate> <its src> --check
-          (design takes --base-ref origin/main and goal takes `show`; neither
-          takes --check)
-    include one input the gate must refuse (a regression, a bad flag, a
+          uvx --from <this checkout> oo-ratchet <gate> check <its src>
+          (design's `check` requires `--base-ref origin/main`; goal has no
+          `check` and takes `show`)
+    include one input the gate must refuse (a regression, a bad option, a
         missing base) and confirm it fails with a clear message
     paste the commands and output into the PR as "demo confirmed: <sha>"
     a demo that does not match expectation is a finding, fixed in this PR

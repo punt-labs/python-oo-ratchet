@@ -1,9 +1,16 @@
 """The coupling gate on the shared core behaves as the gate it replaced did.
 
 Every scenario in ``coupling_scenarios`` is played against a real git
-repository through the gate's CLI entry point. The transcript (exit codes,
-report lines, baseline text, audit lines) must equal the one in
-``golden_coupling_gate.json``.
+repository through ``oo-ratchet coupling <verb>``. The transcript (exit codes,
+report lines, usage and input error lines, baseline text, audit lines) must
+equal the one in ``golden_coupling_gate.json``.
+
+When the command line moved to ``oo-ratchet <noun> <verb>``, every recorded
+step kept its exit code and its state files. What changed: each step's argv
+names its verb; a usage error returns 2 instead of raising ``SystemExit(2)``;
+its message, and an incomplete scan's, is the ``err`` line on stderr; a
+``--json`` state error is one ``{"error": ...}`` object; and the advice in a
+report names the verbs (``coupling rebaseline``) instead of the old flags.
 
 The golden file was recorded by playing the same scenarios through the
 coupling CLI as it was before it moved onto the core. During the move both
@@ -26,7 +33,7 @@ from typing import Any
 
 import pytest
 
-from oo_ratchet.coupling.cli import main
+from oo_ratchet.__main__ import main
 from tests.core_real.coupling_play import Play
 from tests.core_real.coupling_scenarios import SCENARIOS
 

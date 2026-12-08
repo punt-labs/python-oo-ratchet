@@ -44,17 +44,17 @@ class CouplingView(GateCli):
         ),
         "outside-row": (
             "baseline holds rows for files outside the repository; drop them "
-            "with --update --base-ref REF"
+            "with `coupling update --base-ref REF`"
         ),
-        "blank-justification": "--relax requires a non-empty --justify",
+        "blank-justification": "relax requires a non-empty --justify",
         "parse-error": "recorded file(s) fail to parse; nothing written",
         "blank-reason": (
-            "--rebaseline needs a non-blank --reason once a baseline exists"
+            "rebaseline needs a non-blank --reason once a baseline exists"
         ),
         "not-scored": "not a scored file: {0}",
         "no-row": (
             "{0} has no baseline entry to relax; "
-            "use --update or --rebaseline to add a new file"
+            "run `coupling update` or `coupling rebaseline` to add a new file"
         ),
         "nothing-to-relax": (
             "nothing to relax for {0} (no metric is worse than its baseline)"
@@ -66,8 +66,8 @@ class CouplingView(GateCli):
     }
     UPDATE_STALE: ClassVar[str] = (
         "cannot resolve base (origin/main unfetched or stale) with a coupling "
-        "baseline present; fetch origin/main, pass --base-ref, or use "
-        "--rebaseline for an intentional whole-tree reset"
+        "baseline present; fetch origin/main, pass --base-ref, or run "
+        "`coupling rebaseline` for an intentional whole-tree reset"
     )
     BOOTSTRAPS: ClassVar[dict[str, str]] = {
         "first-adoption: no base and no in-tree baseline": (
@@ -97,7 +97,7 @@ class CouplingView(GateCli):
 
     @classmethod
     def check(cls, verdict: Verdict) -> list[str]:
-        """Return the lines of a ``--check`` run."""
+        """Return the lines of a ``check`` run."""
         review = verdict.review
         if review is None:
             return cls._plain(verdict)
@@ -113,7 +113,7 @@ class CouplingView(GateCli):
         return lines
 
     def update(self, verdict: Verdict) -> list[str]:
-        """Return the lines of an ``--update`` run."""
+        """Return the lines of an ``update`` run."""
         if self._early(verdict):
             return [self._fail(f, update=True) for f in verdict.failures]
         lines = [
@@ -128,7 +128,7 @@ class CouplingView(GateCli):
         return lines
 
     def relax(self, verdict: Verdict, file: str, justify: str) -> list[str]:
-        """Return the lines of a ``--relax`` run."""
+        """Return the lines of a ``relax`` run."""
         if not verdict.passed:
             return [self._fail(f, update=False) for f in verdict.failures]
         return [
@@ -137,7 +137,7 @@ class CouplingView(GateCli):
         ]
 
     def rebaseline(self, verdict: Verdict) -> list[str]:
-        """Return the lines of a ``--rebaseline`` run."""
+        """Return the lines of a ``rebaseline`` run."""
         if not verdict.passed:
             return [
                 line
@@ -151,7 +151,7 @@ class CouplingView(GateCli):
 
     @classmethod
     def bless(cls, verdict: Verdict, reason: str) -> list[str]:
-        """Return the lines of a ``--rebaseline-files`` run."""
+        """Return the lines of a ``rebaseline --file`` run."""
         if cls._early(verdict):
             return [cls._fail(f, update=False) for f in verdict.failures]
         accepted = verdict.written
@@ -167,7 +167,7 @@ class CouplingView(GateCli):
 
     @staticmethod
     def log(audit: Path) -> list[str]:
-        """Return the lines of a ``--log`` run: the audit history at ``audit``."""
+        """Return the lines of a ``log`` run: the audit history at ``audit``."""
         return AuditView(audit, "coupling").lines()
 
     @classmethod

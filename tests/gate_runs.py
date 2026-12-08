@@ -104,7 +104,7 @@ class Ratchet:
         allow_no_improvement: bool = False,
         tripwire: bool = False,
     ) -> Outcome:
-        """Run ``--check``."""
+        """Run ``check``."""
         request = Request(
             scorer.target,
             check=True,
@@ -143,7 +143,7 @@ class Writer:
         allow_ci_write: bool,
         source: str | None,
     ) -> Outcome:
-        """Run ``--update``."""
+        """Run ``update``."""
         request = Request(
             scorer.target,
             update=True,
@@ -175,7 +175,7 @@ class Writer:
         allow_ci_write: bool,
         source: str | None,
     ) -> Outcome:
-        """Run ``--relax``."""
+        """Run ``relax``."""
         request = Request(
             scorer.target,
             relax=file,
@@ -194,7 +194,7 @@ class Writer:
         allow_ci_write: bool,
         source: str | None,
     ) -> Outcome:
-        """Run ``--rebaseline-files``."""
+        """Run ``rebaseline --file``."""
         request = Request(
             scorer.target,
             rebaseline_files=tuple(paths),
@@ -207,7 +207,7 @@ class Writer:
     def rebaseline(
         self, scorer: Scored, *, reason: str, allow_ci_write: bool, source: str | None
     ) -> Outcome:
-        """Run ``--rebaseline``."""
+        """Run ``rebaseline``."""
         request = replace(
             Request(scorer.target),
             rebaseline=True,

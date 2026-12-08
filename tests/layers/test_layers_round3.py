@@ -113,9 +113,7 @@ class TestAdoptionComesFromTheBase:
         repo.write("lib/app/service.py", BAD_SERVICE)
         rows = {"app.kernel": ["app.service"], "app.service": ["app.cli"]}
         repo.write(".punt-labs/oo-ratchet/layers-baseline.json", json.dumps(rows))
-        code, out = repo.run_on(
-            repo.root / "lib" / "app", "--check", "--base-ref", base
-        )
+        code, out = repo.run_on(repo.root / "lib" / "app", "check", "--base-ref", base)
         assert code == 1
         assert "did not" in out
 
@@ -126,26 +124,26 @@ class TestAdoptionComesFromTheBase:
         repo.adopt()
         base = repo.commit_as_origin_main()
         repo.edit("kernel", "import app.service\n")
-        assert repo.run("--update")[0] == 0
-        assert repo.run("--check", "--base-ref", base)[0] == 1
+        assert repo.run("update")[0] == 0
+        assert repo.run("check", "--base-ref", base)[0] == 1
 
     def test_a_truly_new_package_is_adopted(self, repo: LayersRepo) -> None:
         repo.adopt()
         base = repo.commit_as_origin_main()
         second = self._second(repo)
-        assert repo.run_on(second, "--update")[0] == 0
-        assert repo.run_on(second, "--check", "--base-ref", base)[0] == 0
+        assert repo.run_on(second, "update")[0] == 0
+        assert repo.run_on(second, "check", "--base-ref", base)[0] == 0
 
     def test_widening_in_an_adoption_change_still_fails(self, repo: LayersRepo) -> None:
         repo.adopt()
         base = repo.commit_as_origin_main()
         second = self._second(repo)
         repo.write("pyproject.toml", WIDER)
-        assert repo.run_on(second, "--update")[0] == 0
-        code, out = repo.run_on(second, "--check", "--base-ref", base)
+        assert repo.run_on(second, "update")[0] == 0
+        code, out = repo.run_on(second, "check", "--base-ref", base)
         assert code == 1
         assert "widened" in out
         waived = repo.run_on(
-            second, "--check", "--base-ref", base, "--allow-config-change"
+            second, "check", "--base-ref", base, "--allow-config-change"
         )
         assert waived[0] == 0

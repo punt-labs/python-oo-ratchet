@@ -26,8 +26,8 @@ def _fixed(repo: LayersRepo, pkg: str, files: dict[str, str]) -> None:
         repo.write(f"src/{pkg}/{name}.py", text)
 
 
-def _run(repo: LayersRepo, pkg: str, *args: str) -> tuple[int, str]:
-    return repo.run_on(repo.root / "src" / pkg, *args)
+def _run(repo: LayersRepo, pkg: str, verb: str, *args: str) -> tuple[int, str]:
+    return repo.run_on(repo.root / "src" / pkg, verb, *args)
 
 
 @pytest.mark.parametrize("pkg", ["rich", "mcp", "json"])
@@ -48,7 +48,7 @@ class TestPackageNamedLikeIo:
             },
         )
         repo.commit_as_origin_main()
-        assert _run(repo, pkg, "--update")[0] == 0
+        assert _run(repo, pkg, "update")[0] == 0
         assert json.loads(repo.baseline.read_text()) == {}
 
     def test_flag_does_not_waive_an_entry_edge(
@@ -64,7 +64,7 @@ class TestPackageNamedLikeIo:
         repo.baseline.write_text(json.dumps({f"{pkg}.domain": [f"{pkg}.cli2"]}))
         repo.commit_as_origin_main()
         repo.write(f"src/{pkg}/domain.py", f"import {pkg}.cli2\nimport {pkg}.cli\n")
-        code, out = _run(repo, pkg, "--update", FLAG)
+        code, out = _run(repo, pkg, "update", FLAG)
         assert code == 1
         assert f"{pkg}.domain -> {pkg}.cli" in out
 
@@ -89,7 +89,7 @@ class TestDeclaredLayerNamedIo:
         repo.baseline.write_text(json.dumps({"app.core": ["app.other"]}))
         repo.commit_as_origin_main()
         repo.write("src/app/core.py", "import app.other\nimport app.io\n")
-        code, out = repo.run("--update", FLAG)
+        code, out = repo.run("update", FLAG)
         assert code == 1
         assert "app.core -> app.io" in out
 
@@ -109,9 +109,9 @@ class TestRespelledOpen:
     def test_spelling_is_an_edge(self, repo: LayersRepo, body: str) -> None:
         _fixed(repo, "app", {"cli": "", "cli2": "", "domain": "X = 1\n", "domain2": ""})
         repo.commit_as_origin_main()
-        assert _run(repo, "app", "--update")[0] == 0
+        assert _run(repo, "app", "update")[0] == 0
         repo.write("src/app/domain.py", body)
-        code, out = _run(repo, "app", "--check")
+        code, out = _run(repo, "app", "check")
         assert code == 1
         assert "app.domain -> builtins.open" in out
 
@@ -126,7 +126,7 @@ class TestTypeOnlyDynamicImport:
         )
         _fixed(repo, "app", {"cli": "", "cli2": "", "domain": body, "domain2": ""})
         repo.commit_as_origin_main()
-        assert _run(repo, "app", "--update")[0] == 0
+        assert _run(repo, "app", "update")[0] == 0
         assert json.loads(repo.baseline.read_text()) == {}
 
 
@@ -139,9 +139,9 @@ class TestGuidance:
     def test_check_names_the_way_out_for_an_io_edge(self, repo: LayersRepo) -> None:
         _fixed(repo, "app", self._files("X = 1\n"))
         repo.commit_as_origin_main()
-        assert _run(repo, "app", "--update")[0] == 0
+        assert _run(repo, "app", "update")[0] == 0
         repo.write("src/app/domain.py", "import subprocess\n")
-        code, out = _run(repo, "app", "--check")
+        code, out = _run(repo, "app", "check")
         assert code == 1
         assert GUIDE in out
         assert "--allow-config-change" in out
@@ -153,13 +153,13 @@ class TestGuidance:
         repo.baseline.write_text(json.dumps({"app.domain": ["app.cli2"]}))
         repo.commit_as_origin_main()
         repo.write("src/app/domain.py", "import app.cli2\nimport subprocess\n")
-        code, out = _run(repo, "app", "--update")
+        code, out = _run(repo, "app", "update")
         assert code == 1
         assert GUIDE in out
 
     def test_non_io_edge_has_no_guidance(self, repo: LayersRepo) -> None:
         _fixed(repo, "app", self._files("import app.cli2\n"))
-        code, out = _run(repo, "app", "--check")
+        code, out = _run(repo, "app", "check")
         assert code == 1
         assert "app.domain -> app.cli2" in out
         assert GUIDE not in out

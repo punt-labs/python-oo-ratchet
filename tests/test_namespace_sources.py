@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.__main__ import main
-from oo_ratchet.coupling.cli import SPEC as COUPLING
 from oo_ratchet.coupling.config import CouplingConfig
 from oo_ratchet.coupling.tree import CouplingTree
 from oo_ratchet.coupling.trees import TreeScan, score_path
@@ -137,9 +136,22 @@ def test_invalid_namespace_is_rejected(tmp_path: Path, namespace: str) -> None:
         SourceSelection.from_roots((tmp_path,), namespace)
 
 
-@pytest.mark.parametrize("gate", ["oo", "coupling", "suppressions", "design", "layers"])
+@pytest.mark.parametrize(
+    ("gate", "verb"),
+    [
+        ("oo", "show"),
+        ("coupling", "show"),
+        ("suppressions", "show"),
+        ("design", "list"),
+        ("layers", "show"),
+    ],
+)
 def test_bad_configured_root_fails_before_any_write(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gate: str
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    gate: str,
+    verb: str,
 ) -> None:
     monkeypatch.chdir(tmp_path)
     write(
@@ -147,10 +159,10 @@ def test_bad_configured_root_fails_before_any_write(
         "pyproject.toml",
         '[tool.oo-ratchet]\nnamespace="app"\nroots=["missing/*/app"]\n',
     )
-    with pytest.raises(SystemExit) as error:
-        main([gate, "--json"])
-    assert error.value.code == 2
+    assert main([gate, verb, "--json"]) == 2
+    assert set(json.loads(capsys.readouterr().out)) == {"error"}
     assert not list(tmp_path.glob(".*baseline*"))
+    assert not list(tmp_path.glob(".punt-labs/oo-ratchet/*"))
 
 
 def test_config_globs_and_explicit_roots_give_identical_reports(
@@ -166,10 +178,10 @@ def test_config_globs_and_explicit_roots_give_identical_reports(
         "pyproject.toml",
         '[tool.oo-ratchet]\nnamespace="app"\nroots=["packages/*/src/app"]\n' + CONFIG,
     )
-    assert main(["coupling", "--json"]) in (0, 1)
+    assert main(["coupling", "show", "--json"]) in (0, 1)
     configured = capsys.readouterr().out
     assert main(
-        ["coupling", "--namespace", "app", *map(str, source.roots), "--json"]
+        ["coupling", "show", "--namespace", "app", *map(str, source.roots), "--json"]
     ) in (0, 1)
     assert capsys.readouterr().out == configured
 
@@ -202,9 +214,7 @@ def test_bad_config_table_is_a_cli_error(
 ) -> None:
     monkeypatch.chdir(tmp_path)
     write(tmp_path, "pyproject.toml", "tool = 1\n")
-    with pytest.raises(SystemExit) as error:
-        main(["coupling", "--namespace", "app", "missing/app"])
-    assert error.value.code == 2
+    assert main(["coupling", "show", "--namespace", "app", "missing/app"]) == 2
 
 
 def test_absent_historical_root_does_not_select_unrelated_namespace(
@@ -222,11 +232,9 @@ def test_resolved_namespace_is_passed_through_unchanged(
     trees: tuple[Path, SourceSelection],
 ) -> None:
     _, source = trees
-    options = GateOptions.parse(
-        COUPLING, ["--namespace", "app", *map(str, source.roots)]
-    )
-    assert isinstance(options.src, SourceSelection)
-    assert SourceSelection(options.src) is options.src
+    selected = GateOptions.select(list(map(str, source.roots)), "app")
+    assert isinstance(selected, SourceSelection)
+    assert SourceSelection(selected) is selected
 
 
 def test_resolved_legacy_file_preserves_single_file_metrics(tmp_path: Path) -> None:

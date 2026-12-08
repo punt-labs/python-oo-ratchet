@@ -1,57 +1,49 @@
-"""Command-line entry point: parse arguments and dispatch to the ratchet."""
+"""``oo-ratchet suppressions <verb>``: the lint and type suppression count ratchet."""
 
 from __future__ import annotations
 
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.cli_verbs import GateVerbs, Noun, Opt
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
 from oo_ratchet.core.adapters.tallygate import TallyGate
 from oo_ratchet.core.domain.errors import StateError
-from oo_ratchet.core.domain.tallies import Tally
-from oo_ratchet.gate_command import (
-    Flag,
-    GateCommand,
-    GateOptions,
-    GateSpec,
-    Kind,
-    Report,
-)
+from oo_ratchet.gate_command import NoVerdictError, Report
 
 from .gateinput import Scanner
 from .pyproject import PyprojectError
-from .report import SuppressionReport
 
-SPEC = GateSpec(
-    prog="oo-ratchet suppressions",
-    name="suppressions",
-    description="count lint/type suppressions and enforce a ratchet",
-    actions=(
-        Flag("--check", Kind.SWITCH, "ratchet check"),
-        Flag("--update", Kind.SWITCH, "update baseline"),
-        Flag(
-            "--rebaseline",
-            Kind.SWITCH,
-            "audited reset to current counts (may raise), --reason required",
-        ),
-        Flag("--threshold", Kind.SWITCH, "per-file table"),
-        Flag("--json", Kind.SWITCH, "emit JSON counts"),
-        Flag("--relax", Kind.OPTIONAL, "waive one file's rise", "FILE"),
-    ),
-    modifiers=(
-        Flag("--justify", Kind.TEXT, "justification for --relax"),
-        Flag("--reason", Kind.TEXT, "reason for --rebaseline"),
-        Flag("--source", Kind.OPTIONAL, "PR/issue recorded in the audit entry", "REF"),
-        Flag("--base-ref", Kind.OPTIONAL, "comparison base commit", "REF"),
-        Flag("--require-base", Kind.SWITCH, "fail if base unresolvable"),
-        Flag("--allow-ci-write", Kind.SWITCH, "permit writes under CI"),
-        Flag(
-            "--tripwire",
-            Kind.SWITCH,
-            "post-merge push:[main] mode: an absent base baseline is the "
-            "one-time adoption merge and bootstrap-passes",
-        ),
-    ),
-)
+if TYPE_CHECKING:
+    from oo_ratchet.core.application.proposalports import ProposalSink
+    from oo_ratchet.core.domain.tallies import Tally
+    from oo_ratchet.gate_options import GateOptions
+
+    from .report import SuppressionReport
+
+__all__ = ["SuppressionLog", "SuppressionRun", "app"]
+
+
+def _tally_gate(options: GateOptions) -> TallyGate:
+    """Return the suppression ratchet over the selected source."""
+    return TallyGate.suppressions(
+        options.src, lambda target, root: Scanner(target, root).report.tally
+    )
+
+
+class SuppressionLog:
+    """Print the suppression ratchet's audit history; scans nothing."""
+
+    _gate: TallyGate
+
+    def __new__(cls, options: GateOptions, _sink: ProposalSink | None = None) -> Self:
+        """Read the audit history of the ratchet over the selected source."""
+        self = super().__new__(cls)
+        self._gate = _tally_gate(options)
+        return self
+
+    def run(self) -> Report:
+        """Return the audit history as a table."""
+        return self._gate.log()
 
 
 class SuppressionRun:
@@ -60,13 +52,11 @@ class SuppressionRun:
     _opts: GateOptions
     _gate: TallyGate
 
-    def __new__(cls, options: GateOptions) -> Self:
-        """Hold the parsed gate options and the suppression gate to run."""
+    def __new__(cls, options: GateOptions, _sink: ProposalSink | None = None) -> Self:
+        """Hold the gate options and the suppression gate to run."""
         self = super().__new__(cls)
         self._opts = options
-        self._gate = TallyGate.suppressions(
-            options.src, lambda target, root: Scanner(target, root).report.tally
-        )
+        self._gate = _tally_gate(options)
         return self
 
     @property
@@ -76,22 +66,24 @@ class SuppressionRun:
         return any((opts.update, opts.rebaseline, opts.relax is not None))
 
     def run(self) -> Report:
-        """Execute the requested operation and return its report."""
-        if not self._opts.present:
-            return [f"not found: {self._opts.src}"], 1
+        """Execute the requested operation and return its report.
+
+        Raises:
+            NoVerdictError: the baseline, the ledger or ``pyproject.toml`` is
+                unreadable.
+        """
         try:
             # Anchor the scan's project root and the state files to the repo
             # root, not cwd, so running from a subdirectory still reads the
             # right pyproject.toml and baseline. A corrupt baseline or ledger
             # is a clean FAIL; an unreadable .py file raises
-            # IncompleteScanError, which the dispatcher turns into exit 2.
+            # IncompleteScanError, which the entry point turns into exit 2.
             report = Scanner(self._opts.src, self._gate.root).report
             self._gate.prepare()
-            lines, code = self._dispatch(report)
+            return self._dispatch(report)
         except (StateError, PyprojectError) as exc:
             OutcomeLog.unreadable(exc)
-            lines, code = [f"FAIL: {exc}"], 1
-        return lines, code
+            raise NoVerdictError(f"FAIL: {exc}") from exc
 
     def _dispatch(self, report: SuppressionReport) -> Report:
         opts = self._opts
@@ -138,6 +130,45 @@ class SuppressionRun:
         )
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Parse arguments and run the suppression ratchet CLI, returning a code."""
-    return GateCommand(SPEC, SuppressionRun).main(argv)
+def _build(
+    options: GateOptions, _sink: ProposalSink
+) -> SuppressionLog | SuppressionRun:
+    """Return the audit-history view for ``log``, else the gate run."""
+    return SuppressionLog(options) if options.log else SuppressionRun(options)
+
+
+_VERBS = GateVerbs("suppressions", _build)
+
+
+NOUN = Noun(
+    "suppressions",
+    "The count of lint and type suppressions and its regression-only ratchet.",
+    (
+        _VERBS.verb(
+            "show", "Print the suppression counts; writes nothing.", (Opt.PER_FILE,)
+        ),
+        _VERBS.verb(
+            "check",
+            "Compare the total with a scan of the base: exit 1 if it rose.",
+            (Opt.BASE_REF, Opt.REQUIRE_BASE, Opt.TRIPWIRE),
+        ),
+        _VERBS.verb(
+            "update",
+            "Record the counts in the baseline, never loosening it.",
+            (Opt.ALLOW_CI_WRITE,),
+        ),
+        _VERBS.verb(
+            "rebaseline",
+            "Reset the baseline to the current counts, audited; it may rise.",
+            (Opt.REASON, Opt.ALLOW_CI_WRITE, Opt.SOURCE),
+        ),
+        _VERBS.verb(
+            "relax",
+            "Waive one file's rise for this change, justified and audited.",
+            (Opt.FILE, Opt.JUSTIFY, Opt.BASE_REF, Opt.ALLOW_CI_WRITE),
+        ),
+        _VERBS.verb("log", "Print the audit history.", ()),
+    ),
+)
+
+app = NOUN.app()

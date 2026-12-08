@@ -44,7 +44,7 @@ def test_a_merge_base_git_cannot_compute_exits_2(
     # a first adoption.
     _corrupt_origin_main(git_sandbox)
     monkeypatch.chdir(git_sandbox.root)
-    code, out = run(capsys, gate, "pkg", "--check")
+    code, out = run(capsys, gate, "check", "pkg")
     assert code == 2, out
     assert "incomplete scan: git cannot compute the merge base of origin/main" in out
 
@@ -56,7 +56,7 @@ def test_a_base_ref_naming_a_missing_commit_exits_2(
 ) -> None:
     _corrupt_origin_main(git_sandbox)
     monkeypatch.chdir(git_sandbox.root)
-    code, out = run(capsys, "oo", "pkg", "--check", "--base-ref", "origin/main")
+    code, out = run(capsys, "oo", "check", "pkg", "--base-ref", "origin/main")
     assert code == 2, out
     assert "incomplete scan: git cannot read the commit origin/main" in out
 
@@ -68,7 +68,7 @@ def test_a_ref_that_does_not_exist_is_still_unresolved(
 ) -> None:
     monkeypatch.chdir(commit(git_sandbox, {"pkg/__init__.py": CLEAN}))
     code, out = run(
-        capsys, "oo", "pkg", "--check", "--base-ref", "nosuch", "--require-base"
+        capsys, "oo", "check", "pkg", "--base-ref", "nosuch", "--require-base"
     )
     assert code == 1, out
     assert "unresolvable" in out
@@ -82,7 +82,7 @@ def test_a_missing_git_binary_exits_2(
 ) -> None:
     monkeypatch.chdir(commit(git_sandbox, {"pkg/__init__.py": CLEAN}))
     monkeypatch.setenv("PATH", str(tmp_path_factory.mktemp("no-git")))
-    code, out = run(capsys, "oo", "pkg", "--check")
+    code, out = run(capsys, "oo", "check", "pkg")
     assert code == 2, out
     assert "incomplete scan: git did not run" in out
 
@@ -107,7 +107,7 @@ def test_a_single_file_source_finds_its_repository(
     # git now runs in pkg/, so the summary's own check answers, not an OSError.
     assert "Errno 20" not in out
     assert code == 2, out
-    assert "oo-ratchet goal: pkg/a.py is not a directory at HEAD" in out
+    assert "oo-ratchet goal summary: error: pkg/a.py is not a directory at HEAD" in out
 
 
 def test_git_is_read_in_the_c_locale(
@@ -136,7 +136,7 @@ def test_git_is_read_in_the_c_locale(
         monkeypatch.setenv(name, "de_DE.UTF-8")
     monkeypatch.setenv("LANGUAGE", "de")
     monkeypatch.setattr(subprocess, "run", spy)
-    code, out = run(capsys, "coupling", "pkg", "--threshold")
+    code, out = run(capsys, "coupling", "show", "pkg", "--per-file")
     assert code == 0, out
     assert seen, "git was never run"
     assert all(e.get("LC_ALL") == "C" and e.get("LANGUAGE") == "C" for e in seen)
@@ -198,7 +198,7 @@ def test_a_first_adoption_check_passes_under_a_translated_git(
     """No committed baseline is a first adoption in every language."""
     monkeypatch.chdir(commit(git_sandbox, {"pkg/__init__.py": CLEAN}))
     _german(monkeypatch)
-    code, out = run(capsys, "oo", "pkg", "--check", "--base-ref", "HEAD")
+    code, out = run(capsys, "oo", "check", "pkg", "--base-ref", "HEAD")
     assert code == 0, out
     assert "existiert nicht" not in out
 
@@ -212,7 +212,7 @@ def test_a_check_reads_every_git_answer_in_the_c_locale(
     monkeypatch.chdir(commit(git_sandbox, {"pkg/__init__.py": CLEAN}))
     _german(monkeypatch)
     seen = _spy(monkeypatch)
-    code, out = run(capsys, "oo", "pkg", "--check", "--base-ref", "HEAD")
+    code, out = run(capsys, "oo", "check", "pkg", "--base-ref", "HEAD")
     assert code == 0, out
     gits = [(argv, env) for argv, env in seen if argv and _is_git(argv)]
     assert any("show" in argv for argv, _ in gits), gits

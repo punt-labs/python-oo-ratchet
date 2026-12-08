@@ -10,17 +10,13 @@ repository's own files).
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
-from oo_ratchet.coupling.cli import main as coupling_main
-from oo_ratchet.layers.cli import main as layers_main
-from oo_ratchet.oo.cli import main as oo_main
-from oo_ratchet.suppression.cli import main as suppression_main
+from oo_ratchet.__main__ import main
 from tests.layers_repo import PYPROJECT
 
 if TYPE_CHECKING:
@@ -37,18 +33,20 @@ MODULE = (
 
 @dataclass(frozen=True)
 class Gate:
-    """One gate, the files its first ``--update`` writes and where they were."""
+    """One gate, the files its first ``update`` writes and where they were."""
 
     name: str
-    main: Callable[[list[str]], int]
     src: str
     written: tuple[tuple[str, str], ...]  # (legacy root name, new name)
+
+    def run(self, verb: str, *args: str) -> int:
+        """Run ``oo-ratchet <gate> <verb> <src> <args>``; return its exit code."""
+        return main([self.name, verb, self.src, *args])
 
 
 GATES = (
     Gate(
         "oo",
-        oo_main,
         "src/pkg",
         (
             (".oo-baseline.json", "oo-baseline.json"),
@@ -57,7 +55,6 @@ GATES = (
     ),
     Gate(
         "coupling",
-        coupling_main,
         "src/pkg",
         (
             (".oo-coupling-baseline.json", "coupling-baseline.json"),
@@ -66,13 +63,11 @@ GATES = (
     ),
     Gate(
         "suppressions",
-        suppression_main,
         "src/pkg",
         ((".suppression-baseline.json", "suppression-baseline.json"),),
     ),
     Gate(
         "layers",
-        layers_main,
         "src/app",
         (
             (".oo-layers-baseline.json", "layers-baseline.json"),
@@ -103,7 +98,7 @@ def gate(
 
 
 def _adopt(gate: Gate) -> None:
-    assert gate.main([gate.src, "--update"]) == 0
+    assert gate.run("update") == 0
 
 
 def _legacy_layout(root: Path, gate: Gate) -> dict[str, str]:
@@ -133,8 +128,8 @@ def test_update_writes_the_state_directory_and_leaves_the_root_clean(
     assert _root_state(root) == []
 
 
-def _check_against(gate: Gate, base: str) -> list[str]:
-    return [gate.src, "--check", "--base-ref", base, "--require-base"]
+def _check_against(gate: Gate, base: str) -> int:
+    return gate.run("check", "--base-ref", base, "--require-base")
 
 
 def test_legacy_root_files_move_on_the_next_run(
@@ -144,7 +139,7 @@ def test_legacy_root_files_move_on_the_next_run(
     root = git_sandbox.root
     legacy = _legacy_layout(root, gate)
     base = git_sandbox.commit("legacy layout")
-    assert gate.main(_check_against(gate, base)) == 0
+    assert _check_against(gate, base) == 0
     for old, new in gate.written:
         assert not (root / old).exists(), old
         assert (root / STATE / new).read_text() == legacy[old], new
@@ -160,7 +155,7 @@ def test_both_places_holding_a_file_is_an_error_and_nothing_moves(
     before = (root / STATE / new).read_text()
     base = git_sandbox.commit("both places")
     capsys.readouterr()
-    assert gate.main(_check_against(gate, base)) == 1
+    assert _check_against(gate, base) == 1
     out = capsys.readouterr().out
     assert old in out
     assert f"{STATE}/{new}" in out
@@ -175,9 +170,9 @@ def test_a_base_commit_holding_the_legacy_files_is_still_the_base(
     root = git_sandbox.root
     _legacy_layout(root, gate)
     base = git_sandbox.commit("legacy layout")
-    assert gate.main(_check_against(gate, base)) == 0  # moves the files
+    assert _check_against(gate, base) == 0  # moves the files
     git_sandbox.commit("state directory")
-    assert gate.main(_check_against(gate, base)) == 0
+    assert _check_against(gate, base) == 0
 
 
 def test_one_gate_run_moves_the_legacy_files_of_every_gate(
@@ -188,7 +183,7 @@ def test_one_gate_run_moves_the_legacy_files_of_every_gate(
         _adopt(other)
         _legacy_layout(root, other)
     base = git_sandbox.commit("every gate's legacy files")
-    assert gate.main(_check_against(gate, base)) == 0
+    assert _check_against(gate, base) == 0
     assert _root_state(root) == []
     for other in GATES:
         for _, new in other.written:
@@ -204,6 +199,6 @@ def test_a_symlinked_state_directory_is_refused_and_nothing_leaves_the_repo(
     outside = tmp_path_factory.mktemp("outside")
     (git_sandbox.root / ".punt-labs").symlink_to(outside, target_is_directory=True)
     capsys.readouterr()
-    assert gate.main([gate.src, "--update"]) == 1
+    assert gate.run("update") == 1
     assert "symbolic link" in capsys.readouterr().out
     assert list(outside.iterdir()) == []

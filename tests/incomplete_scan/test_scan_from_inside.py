@@ -30,9 +30,9 @@ def test_cycle_count_does_not_depend_on_cwd(
 ) -> None:
     root = commit(git_sandbox, CYCLE)
     monkeypatch.chdir(root)
-    _, outside = run(capsys, "coupling", "pkg", "--json")
+    _, outside = run(capsys, "coupling", "show", "pkg", "--json")
     monkeypatch.chdir(root / "pkg")
-    _, inside = run(capsys, "coupling", ".", "--json")
+    _, inside = run(capsys, "coupling", "show", ".", "--json")
     from_parent = json.loads(outside)
     from_inside = json.loads(inside)
     assert from_parent["aggregate"]["circular_imports"] == 1
@@ -47,6 +47,6 @@ def test_check_fails_on_the_cycle_from_inside(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.chdir(commit(git_sandbox, CYCLE) / "pkg")
-    code, out = run(capsys, "coupling", spelling)
+    code, out = run(capsys, "coupling", "show", spelling)
     assert code == 1, out
     assert "circular_imports                 1.00 == 0        FAIL *" in out

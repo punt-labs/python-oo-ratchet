@@ -65,7 +65,7 @@ class Rules(StrEnum):
     SIZE_CAP = "size-cap"
 
     # Rules measured right at least 90% of the time on vox, quarry, lux and
-    # z-spec (docs/architecture/b4-design-precision.md). ``--enforce`` blocks on
+    # z-spec (docs/architecture/b4-design-precision.md). ``design check`` blocks on
     # an added key of these rules and no others.
     GATE_CAPABLE = nonmember(
         frozenset(

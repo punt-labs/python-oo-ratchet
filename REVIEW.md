@@ -16,8 +16,8 @@ this repository can ship, because every adopter trusts the verdict.
 - Fail-open paths: an unreadable baseline, a git error, a parse error or an
   unresolvable base that ends in a pass instead of a failure or exit 2.
 - A baseline or audit write that can lose rows, corrupt the file, or loosen a
-  recorded metric outside the audited operations (`--relax`,
-  `--rebaseline-files`, `--rebaseline`).
+  recorded metric outside the audited verbs (`relax`, `rebaseline --file`,
+  `rebaseline`).
 - A change to the baseline or audit file formats that adopter repos would
   read differently.
 - A metric computed differently from what `docs/REFERENCE.md` documents.

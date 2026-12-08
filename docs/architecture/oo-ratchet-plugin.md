@@ -40,19 +40,18 @@ advisor's, is `advise` and `improve`, and it also needs the key variable.
 
 | Command | Runs | Pre-approved `oo-ratchet` prefixes | Writes |
 |---------|------|------------------------------------|--------|
-| `setup` | `layers --suggest`, the first `--update` of each gate, the goal tables | `layers --suggest`, each gate's `--update`, `goal show` | `pyproject.toml`, the state directory |
-| `check` | each gate's `--check --base-ref SHA --require-base`, then `design --base-ref SHA --enforce` | each gate's `--check`, `design --base-ref` | nothing |
+| `setup` | `layers suggest`, the first `update` of each gate, the goal tables | `layers suggest`, each gate's `update`, `goal show` | `pyproject.toml`, the state directory |
+| `check` | each gate's `check --base-ref SHA --require-base`, then `design check --base-ref SHA` | each gate's `check`, `design check` | nothing |
 | `status` | `goal show` | `goal show` | nothing |
 | `summary` | `goal summary [--since SHA]` | `goal summary` | nothing |
-| `update` | each gate's `--update` | each gate's `--update` | the state directory |
+| `update` | each gate's `update` | each gate's `update` | the state directory |
 | `goal` | `goal show`, then an edit of one goal table | `goal show` | `pyproject.toml` |
 | `advise` | `goal propose` | `goal propose` | nothing |
-| `improve` | `goal guide`, then the loop it prints | `goal`, each gate's `--update` | source, tests, baselines, commits |
+| `improve` | `goal guide`, then the loop it prints | `goal`, each gate's `update` | source, tests, baselines, commits |
 
 `tests/plugin/test_layout.py` pins each command's `allowed-tools` exactly, and
-refuses any prefix that could carry `--relax`, `--rebaseline` or
-`--rebaseline-files`: no command can loosen a gate. Only `setup`, `update` and
-`improve` may carry `--update`. Every `oo-ratchet` command a body names must exist, with
+refuses any prefix that could reach `relax` or `rebaseline`: no command can
+loosen a gate. Only `setup`, `update` and `improve` may carry a gate's `update`. Every `oo-ratchet` command a body names must exist, with
 flags the verb has.
 
 `oo-ratchet doctor` checks the install, and `install.sh` (punt-kit's hybrid
@@ -74,9 +73,9 @@ would break a rule is skipped.
 
 `allowed-tools` limits which commands run without a prompt. It grants:
 
-- `oo-ratchet goal` and its arguments (`show`, `summary`, `guide`), and each
-  gate's `--update`, which records an improvement and refuses anything worse.
-  `--rebaseline`, `--rebaseline-files` and `--relax` are not pre-approved.
+- `oo-ratchet goal` and its verbs (`show`, `summary`, `propose`, `guide`), and each
+  gate's `update`, which records an improvement and refuses anything worse.
+  `rebaseline` and `relax` are not pre-approved.
 - The git subcommands `rev-parse`, `status`, `diff`, `log`, `add` and `commit`,
   and `git restore --` followed by paths. `git restore --source=REV` is not
   granted: it is one route by which old content could be written over the goal

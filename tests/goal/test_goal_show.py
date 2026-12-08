@@ -149,19 +149,17 @@ class TestArgumentParsing:
     def test_help_prints_usage_and_exits_0(
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        with pytest.raises(SystemExit) as stop:
-            dispatch(["goal", "show", "--help"])
-        assert stop.value.code == 0
-        assert "usage: oo-ratchet goal show" in capsys.readouterr().out
+        assert dispatch(["goal", "show", "--help"]) == 0
+        assert "Usage: oo-ratchet goal show" in capsys.readouterr().out
 
-    def test_invalid_argument_is_explained_by_argparse(
+    def test_invalid_argument_is_a_usage_error(
         self, goal: GoalRunner, capsys: pytest.CaptureFixture[str]
     ) -> None:
         goal.target(ADVISE)
-        with pytest.raises(SystemExit) as stop:
-            dispatch(["goal", "show", "--bogus-flag"])
-        assert stop.value.code == 2
-        assert "unrecognized arguments: --bogus-flag" in capsys.readouterr().err
+        assert dispatch(["goal", "show", "--bogus-flag"]) == 2
+        captured = capsys.readouterr()
+        assert "No such option: --bogus-flag" in captured.err
+        assert captured.out == ""
 
 
 class TestBadInput:
@@ -221,12 +219,20 @@ class TestBadInput:
         assert code == 2
         assert "oo-ratchet.layers" in err
 
-    @pytest.mark.parametrize("argv", [["goal"], ["goal", "frobnicate", "src"]])
+    @pytest.mark.parametrize(
+        ("argv", "says"),
+        [
+            (["goal"], "goal needs a command: show, summary, propose, guide"),
+            (["goal", "frobnicate", "src"], "No such command 'frobnicate'"),
+        ],
+    )
     def test_missing_or_unknown_verb_exits_2(
-        self, argv: list[str], capsys: pytest.CaptureFixture[str]
+        self, argv: list[str], says: str, capsys: pytest.CaptureFixture[str]
     ) -> None:
         assert dispatch(argv) == 2
-        assert "goal show" in capsys.readouterr().err
+        captured = capsys.readouterr()
+        assert says in captured.err
+        assert captured.out == ""
 
 
 class _Records(logging.Handler):
@@ -254,7 +260,7 @@ def records() -> Iterator[list[logging.LogRecord]]:
 
 
 class TestLogging:
-    def test_unexpected_exception_is_an_error_record_with_traceback_in_the_log(
+    def test_unexpected_exception_logs_its_traceback_and_prints_one_error_line(
         self,
         goal: GoalRunner,
         monkeypatch: pytest.MonkeyPatch,
@@ -268,12 +274,14 @@ class TestLogging:
         monkeypatch.setattr(
             "oo_ratchet.core.application.goalcheck.GoalCheck.standing", boom
         )
-        code, _, _ = goal.show()
+        code, _, err = goal.show()
         assert code == 2
-        errors = [r for r in records if r.levelno == logging.ERROR]
-        assert any("injected failure" in r.getMessage() for r in errors)
-        assert all(r.exc_info is None for r in errors)
-        assert any(r.exc_info is not None for r in records)
+        line = "oo-ratchet goal show: error: failed unexpectedly: injected failure"
+        assert line in err
+        logged = [r for r in records if "injected failure" in r.getMessage()]
+        assert [r.levelno for r in logged] == [logging.INFO]
+        assert logged[0].exc_info is not None
+        assert "Traceback" not in err
 
     def test_bad_input_logs_no_traceback(
         self, goal: GoalRunner, records: list[logging.LogRecord]

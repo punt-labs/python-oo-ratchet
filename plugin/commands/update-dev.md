@@ -1,7 +1,7 @@
 ---
 description: "[dev] Refresh the ratchet baselines after a change; only tightens"
 argument-hint: "[SRC] [--base BRANCH]"
-allowed-tools: Bash(oo-ratchet oo --update:*), Bash(oo-ratchet coupling --update:*), Bash(oo-ratchet suppressions --update:*), Bash(oo-ratchet layers --update:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Read
+allowed-tools: Bash(oo-ratchet oo update:*), Bash(oo-ratchet coupling update:*), Bash(oo-ratchet suppressions update:*), Bash(oo-ratchet layers update:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Read
 ---
 <!-- markdownlint-disable MD041 -->
 
@@ -55,10 +55,10 @@ file.
 Run these from the working directory above, in this order, with that SHA in
 place of `SHA`:
 
-1. `oo-ratchet suppressions --update SRC`
-2. `oo-ratchet oo --update --base-ref SHA SRC`
-3. `oo-ratchet coupling --update --base-ref SHA SRC`
-4. `oo-ratchet layers --update SRC`
+1. `oo-ratchet suppressions update SRC`
+2. `oo-ratchet oo update --base-ref SHA SRC`
+3. `oo-ratchet coupling update --base-ref SHA SRC`
+4. `oo-ratchet layers update SRC`
 
 Skip `layers` if `PYPROJECT` has no `[tool.oo-ratchet.layers]` table, and say
 that you skipped it. Report one line per gate: what it wrote, or its refusal

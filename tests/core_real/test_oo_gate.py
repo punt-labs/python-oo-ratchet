@@ -20,8 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.core.domain.errors import IncompleteScanError
-from oo_ratchet.oo.cli import main
+from oo_ratchet.__main__ import main
 from tests.oo.test_oo_ratchet import (
     BROKEN,
     GOOD,
@@ -127,7 +126,7 @@ def both(
 def check(
     base: str, *flags: str, require: bool = True, target: str = "sub"
 ) -> list[str]:
-    argv = [target, "--check", "--base-ref", base, *flags]
+    argv = ["oo", "check", target, "--base-ref", base, *flags]
     return [*argv, "--require-base"] if require else argv
 
 
@@ -224,11 +223,21 @@ def test_check_relax_waives(fx: GitFixture, capsys: pytest.CaptureFixture[str]) 
     both(
         fx,
         capsys,
-        ["sub", "--relax", "sub/w.py", "--justify", "debt", "--source", "t"],
+        [
+            "oo",
+            "relax",
+            "sub",
+            "--file",
+            "sub/w.py",
+            "--justify",
+            "debt",
+            "--source",
+            "t",
+        ],
         code=0,
         has="Relaxed sub/w.py (reason: debt)",
     )
-    assert main(["sub", "--relax", "sub/w.py", "--justify", "debt"]) == 0
+    assert main(["oo", "relax", "sub", "--file", "sub/w.py", "--justify", "debt"]) == 0
     fx.commit("relax")
     both(fx, capsys, check(base), code=0, has="RELAXED")
 
@@ -268,12 +277,24 @@ def test_check_rename_carries_the_base_row(
     both(fx, capsys, check(base), code=1, has="regression detected")
 
 
-def test_check_parse_error_in_touched_file(fx: GitFixture) -> None:
+def incomplete(capsys: pytest.CaptureFixture[str], argv: list[str], file: str) -> None:
+    """``argv`` stops on an incomplete scan: exit 2, the file named on stderr."""
+    capsys.readouterr()
+    assert main(argv) == 2
+    captured = capsys.readouterr()
+    verb = " ".join(argv[:2])
+    message = f"oo-ratchet {verb}: error: incomplete scan: {file} could not be parsed"
+    assert message in captured.err
+    assert captured.out == ""
+
+
+def test_check_parse_error_in_touched_file(
+    fx: GitFixture, capsys: pytest.CaptureFixture[str]
+) -> None:
     base = start(fx, GOOD)
     fx.write("sub/w.py", BROKEN)
     fx.commit("break it")
-    with pytest.raises(IncompleteScanError, match=r"sub/w\.py could not be parsed"):
-        main(check(base))
+    incomplete(capsys, check(base), "sub/w.py")
 
 
 def test_check_no_python_touched(
@@ -320,7 +341,7 @@ def test_check_first_adoption_passes(
     both(
         fx,
         capsys,
-        ["sub", "--check"],
+        ["oo", "check", "sub"],
         code=0,
         has="No base and no in-tree baseline -- first-adoption bootstrap pass",
     )
@@ -450,19 +471,22 @@ def test_target_missing_and_unscorable(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
     base = start(fx, GOOD)
-    both(fx, capsys, check(base, target="nope"), code=1, has="Not found: nope")
+    # A missing source is an input error: exit 2, nothing on stdout, no state.
+    both(fx, capsys, check(base, target="nope"), code=2)
+    assert main(check(base, target="nope")) == 2
+    err = capsys.readouterr().err
+    assert "oo-ratchet oo check: error: Not found: nope" in err
     fx.write("sub/bad.py", BROKEN)
-    # A single unparseable file is an incomplete scan (exit 2 at the
-    # dispatcher), as a directory holding it is.
-    with pytest.raises(IncompleteScanError, match=r"sub/bad\.py could not be parsed"):
-        main(check(base, target="sub/bad.py"))
+    # A single unparseable file is an incomplete scan (exit 2 at the CLI),
+    # as a directory holding it is.
+    incomplete(capsys, check(base, target="sub/bad.py"), "sub/bad.py")
 
 
 # --- update, reconcile ------------------------------------------------------
 
 
 def update(base: str, *flags: str) -> list[str]:
-    return ["sub", "--update", "--base-ref", base, "--require-base", *flags]
+    return ["oo", "update", "sub", "--base-ref", base, "--require-base", *flags]
 
 
 def test_update_refuses_a_regression(
@@ -519,13 +543,14 @@ def test_update_refuses_a_worsened_rename(
     both(fx, capsys, update(base), code=1, has="REFUSED")
 
 
-def test_update_stops_on_an_unparseable_file(fx: GitFixture) -> None:
+def test_update_stops_on_an_unparseable_file(
+    fx: GitFixture, capsys: pytest.CaptureFixture[str]
+) -> None:
     base = start(fx, GOOD)
     fx.write("sub/w.py", BROKEN)
     fx.commit("break it")
     before = (fx.root / STATE[0]).read_text()
-    with pytest.raises(IncompleteScanError, match=r"sub/w\.py could not be parsed"):
-        main(update(base))
+    incomplete(capsys, update(base), "sub/w.py")
     assert (fx.root / STATE[0]).read_text() == before
 
 
@@ -536,16 +561,16 @@ def test_update_without_a_base(
     both(
         fx,
         capsys,
-        ["sub", "--update", "--base-ref", "nosuchref", "--require-base"],
+        ["oo", "update", "sub", "--base-ref", "nosuchref", "--require-base"],
         code=1,
         has="base ref unresolvable and --require-base is set",
     )
     both(
         fx,
         capsys,
-        ["sub", "--update", "--base-ref", "nosuchref"],
+        ["oo", "update", "sub", "--base-ref", "nosuchref"],
         code=1,
-        has="or use --reconcile for an intentional whole-tree sweep",
+        has="or run `oo reconcile` for an intentional whole-tree sweep",
     )
 
 
@@ -554,7 +579,7 @@ def test_update_first_adoption_bootstraps(
 ) -> None:
     fx.write("sub/w.py", GOOD)
     fx.commit("no baseline")
-    both(fx, capsys, ["sub", "--update"], code=0, has="Baseline updated")
+    both(fx, capsys, ["oo", "update", "sub"], code=0, has="Baseline updated")
 
 
 def test_writes_are_refused_under_ci(
@@ -566,13 +591,18 @@ def test_writes_are_refused_under_ci(
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     refusal = "refusing to write baseline under GITHUB_ACTIONS"
     both(fx, capsys, update(base), code=1, has=refusal)
-    both(fx, capsys, ["sub", "--rebaseline", "--reason", "r"], code=1, has=refusal)
-    both(fx, capsys, ["sub", "--reconcile"], code=1, has=refusal)
-    both(fx, capsys, ["sub", "--relax", "sub/w.py", "--justify", "x"], code=1)
+    both(fx, capsys, ["oo", "rebaseline", "sub", "--reason", "r"], code=1, has=refusal)
+    both(fx, capsys, ["oo", "reconcile", "sub"], code=1, has=refusal)
     both(
         fx,
         capsys,
-        ["sub", "--rebaseline-files", "sub/w.py", "--reason", "x"],
+        ["oo", "relax", "sub", "--file", "sub/w.py", "--justify", "x"],
+        code=1,
+    )
+    both(
+        fx,
+        capsys,
+        ["oo", "rebaseline", "sub", "--file", "sub/w.py", "--reason", "x"],
         code=1,
         has=refusal,
     )
@@ -586,9 +616,9 @@ def test_reconcile_prunes_and_refuses(
     fx.set_origin_main(start(fx, GOOD))
     (fx.root / "sub/gone.py").unlink()
     fx.write("sub/w.py", WORSE)
-    both(fx, capsys, ["sub", "--reconcile"], code=1, has="REFUSED (1 files):")
+    both(fx, capsys, ["oo", "reconcile", "sub"], code=1, has="REFUSED (1 files):")
     fx.write("sub/w.py", GOOD)
-    both(fx, capsys, ["sub", "--reconcile"], code=0, has="files removed:  1")
+    both(fx, capsys, ["oo", "reconcile", "sub"], code=0, has="files removed:  1")
 
 
 def test_reconcile_with_a_base_and_a_rename(
@@ -599,7 +629,7 @@ def test_reconcile_with_a_base_and_a_rename(
     fx.move("sub/w.py", "sub/w2.py")
     fx.write("sub/w2.py", GOOD)
     fx.commit("rename and improve")
-    both(fx, capsys, ["sub", "--reconcile"], code=0, has="files improved: 1")
+    both(fx, capsys, ["oo", "reconcile", "sub"], code=0, has="files improved: 1")
 
 
 def test_reconcile_without_a_base(
@@ -609,7 +639,7 @@ def test_reconcile_without_a_base(
     both(
         fx,
         capsys,
-        ["sub", "--reconcile"],
+        ["oo", "reconcile", "sub"],
         code=1,
         has="cannot resolve base for reconcile",
     )
@@ -620,7 +650,7 @@ def test_reconcile_first_adoption(
 ) -> None:
     fx.write("sub/w.py", GOOD)
     fx.commit("nothing yet")
-    both(fx, capsys, ["sub", "--reconcile"], code=0, has="Baseline updated")
+    both(fx, capsys, ["oo", "reconcile", "sub"], code=0, has="Baseline updated")
 
 
 # --- relax, bless, rebaseline -----------------------------------------------
@@ -631,21 +661,23 @@ def test_relax_refusals(fx: GitFixture, capsys: pytest.CaptureFixture[str]) -> N
     both(
         fx,
         capsys,
-        ["sub", "--relax", "sub/w.py"],
+        ["oo", "relax", "sub", "--file", "sub/w.py", "--justify", " "],
         code=1,
-        has="--relax requires a non-empty --justify",
+        has="relax requires a non-empty --justify",
     )
+    assert main(["oo", "relax", "sub", "--file", "sub/w.py"]) == 2
+    assert "Missing option '--justify'" in capsys.readouterr().err
     both(
         fx,
         capsys,
-        ["sub", "--relax", "sub/nope.py", "--justify", "x"],
+        ["oo", "relax", "sub", "--file", "sub/nope.py", "--justify", "x"],
         code=1,
         has="not a scored file: sub/nope.py",
     )
     both(
         fx,
         capsys,
-        ["sub", "--relax", "sub/w.py", "--justify", "x"],
+        ["oo", "relax", "sub", "--file", "sub/w.py", "--justify", "x"],
         code=1,
         has="nothing to relax for sub/w.py",
     )
@@ -653,7 +685,7 @@ def test_relax_refusals(fx: GitFixture, capsys: pytest.CaptureFixture[str]) -> N
     both(
         fx,
         capsys,
-        ["sub", "--relax", "sub/new.py", "--justify", "x"],
+        ["oo", "relax", "sub", "--file", "sub/new.py", "--justify", "x"],
         code=1,
         has="has no baseline entry to relax",
     )
@@ -667,14 +699,25 @@ def test_relax_writes_the_loosened_row(
     both(
         fx,
         capsys,
-        ["sub", "--relax", "sub/w.py", "--justify", "debt", "--source", "PR-2"],
+        [
+            "oo",
+            "relax",
+            "sub",
+            "--file",
+            "sub/w.py",
+            "--justify",
+            "debt",
+            "--source",
+            "PR-2",
+        ],
         code=0,
         has="  baseline: <root>/.punt-labs/oo-ratchet/oo-baseline.json",
     )
 
 
 def bless(*paths: str, reason: str = "needed") -> list[str]:
-    return ["sub", "--rebaseline-files", ",".join(paths), "--reason", reason]
+    files = [arg for path in paths for arg in ("--file", path)]
+    return ["oo", "rebaseline", "sub", *files, "--reason", reason]
 
 
 def test_bless_accepts_and_audits(
@@ -717,14 +760,11 @@ def test_bless_guards_run_before_scoring(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
     start(fx, GOOD)
-    with pytest.raises(SystemExit) as stop:
-        main(["nope", "--rebaseline-files", "sub/w.py", "--reason", " "])
-    assert stop.value.code == 2
-    assert "--rebaseline-files requires a non-blank --reason" in capsys.readouterr().err
-    with pytest.raises(SystemExit) as empty:
-        main(["nope", "--rebaseline-files", ",", "--reason", "x"])
-    assert empty.value.code == 2
-    assert "--rebaseline-files requires at least one path" in capsys.readouterr().err
+    blank_reason = ["oo", "rebaseline", "nope", "--file", "sub/w.py", "--reason", " "]
+    assert main(blank_reason) == 2
+    assert "rebaseline --file requires a non-blank --reason" in capsys.readouterr().err
+    assert main(["oo", "rebaseline", "nope", "--file", "", "--reason", "x"]) == 2
+    assert "a blank path names no file" in capsys.readouterr().err
 
 
 def test_rebaseline_resets_the_baseline(
@@ -737,7 +777,7 @@ def test_rebaseline_resets_the_baseline(
     both(
         fx,
         capsys,
-        ["sub", "--rebaseline", "--reason", "r", "--source", "PR-3"],
+        ["oo", "rebaseline", "sub", "--reason", "r", "--source", "PR-3"],
         code=0,
         has="files scored: 1",
     )
@@ -748,23 +788,29 @@ def test_rebaseline_resets_the_baseline(
 
 def test_views(fx: GitFixture, capsys: pytest.CaptureFixture[str]) -> None:
     start(fx, GOOD)
-    both(fx, capsys, ["sub", "--json"], code=0, has='"per_file"')
-    both(fx, capsys, ["sub"], code=0, has="Metric")
-    both(fx, capsys, ["sub", "--threshold"], code=0, has="Per-file breakdown")
-    both(fx, capsys, ["sub", "--audit-completeness"], code=0, has="baseline complete")
-    both(fx, capsys, ["sub", "--log"], code=0, has="No audit log found")
-    both(fx, capsys, ["sub", "--rebaseline", "--reason", "r"], code=0)
+    both(fx, capsys, ["oo", "show", "sub", "--json"], code=0, has='"per_file"')
+    both(fx, capsys, ["oo", "show", "sub"], code=0, has="Metric")
+    both(
+        fx,
+        capsys,
+        ["oo", "show", "sub", "--per-file"],
+        code=0,
+        has="Per-file breakdown",
+    )
+    both(fx, capsys, ["oo", "audit", "sub"], code=0, has="baseline complete")
+    both(fx, capsys, ["oo", "log", "sub"], code=0, has="No audit log found")
+    both(fx, capsys, ["oo", "rebaseline", "sub", "--reason", "r"], code=0)
     fx.write("sub/w.py", WORSE)
     fx.write("sub/extra.py", GOOD)
     both(
         fx,
         capsys,
-        ["sub", "--audit-completeness"],
+        ["oo", "audit", "sub"],
         code=1,
         has="files missing from baseline",
     )
     fx.write("sub/w.py", BROKEN)
-    both(fx, capsys, ["sub", "--json"], code=2, has="error")
+    both(fx, capsys, ["oo", "show", "sub", "--json"], code=2, has="error")
 
 
 def test_log_lists_the_history(
@@ -773,8 +819,8 @@ def test_log_lists_the_history(
     start(fx, GOOD)
     fx.write("sub/w.py", WORSE)
     capsys.readouterr()
-    assert main(["sub", "--rebaseline", "--reason", "r"]) == 0
-    both(fx, capsys, ["sub", "--log"], code=0, has="rebaseline")
+    assert main(["oo", "rebaseline", "sub", "--reason", "r"]) == 0
+    both(fx, capsys, ["oo", "log", "sub"], code=0, has="rebaseline")
 
 
 def test_check_audit_entries_with_odd_deltas_waive_nothing(

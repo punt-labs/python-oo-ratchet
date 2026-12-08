@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import pytest
 
-from oo_ratchet.coupling.cli import main as coupling_main
-from oo_ratchet.oo.cli import main as oo_main
+from oo_ratchet.__main__ import main
 
 if TYPE_CHECKING:
     from tests.conftest import GitSandbox
@@ -26,10 +24,10 @@ WORSE = (
 
 
 @pytest.mark.parametrize(
-    ("run", "baseline"),
+    ("gate", "baseline"),
     [
-        (coupling_main, ".punt-labs/oo-ratchet/coupling-baseline.json"),
-        (oo_main, ".punt-labs/oo-ratchet/oo-baseline.json"),
+        ("coupling", ".punt-labs/oo-ratchet/coupling-baseline.json"),
+        ("oo", ".punt-labs/oo-ratchet/oo-baseline.json"),
     ],
 )
 @pytest.mark.parametrize("scenario", ["post_merge", "branch", "untracked"])
@@ -37,14 +35,16 @@ def test_update_backfills_missing_rows(
     git_sandbox: GitSandbox,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    run: Callable[[list[str]], int],
+    gate: str,
     baseline: str,
     scenario: str,
 ) -> None:
     monkeypatch.chdir(git_sandbox.root)
     for name in ("a", "b", "untouched"):
         git_sandbox.write(f"pkg/{name}.py", SOURCE)
-    assert run(["pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]) == 0
+    assert (
+        main([gate, "rebaseline", "pkg", "--reason", "seed", "--allow-ci-write"]) == 0
+    )
     path = git_sandbox.root / baseline
     entries = json.loads(path.read_text())
     del entries["pkg/b.py"]
@@ -65,7 +65,7 @@ def test_update_backfills_missing_rows(
     else:
         assert git_sandbox.run_git("diff", "--name-only", base) == ""
     capsys.readouterr()
-    assert run(["pkg", "--update", "--allow-ci-write"]) == 0
+    assert main([gate, "update", "pkg", "--allow-ci-write"]) == 0
     result = json.loads(path.read_text())
     assert "pkg/b.py" in result
     if scenario == "branch":
@@ -81,7 +81,7 @@ def test_update_backfills_missing_rows(
     assert "pkg/b.py" not in audit["deltas"]
     # The branch adds pkg/new.py. Coupling counts a new row as improved;
     # OO counts only files whose metrics beat a prior row (PL-1685).
-    expected_improved = 1 if scenario == "branch" and run is coupling_main else 0
+    expected_improved = 1 if scenario == "branch" and gate == "coupling" else 0
     assert audit["files_improved"] == expected_improved
     assert f"files improved: {expected_improved}" in output
     if scenario == "branch":
@@ -89,19 +89,22 @@ def test_update_backfills_missing_rows(
         assert all(old == 0.0 for old, _ in audit["deltas"]["pkg/new.py"].values())
 
 
-@pytest.mark.parametrize("run", [coupling_main, oo_main])
+@pytest.mark.parametrize("gate", ["coupling", "oo"])
 @pytest.mark.parametrize("scenario", ["bootstrap", "failure", "rename"])
 def test_update_backfill_reporting_exclusions(
     git_sandbox: GitSandbox,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    run: Callable[[list[str]], int],
+    gate: str,
     scenario: str,
 ) -> None:
     monkeypatch.chdir(git_sandbox.root)
     git_sandbox.write("pkg/a.py", SOURCE)
     if scenario != "bootstrap":
-        assert run(["pkg", "--rebaseline", "--reason", "seed", "--allow-ci-write"]) == 0
+        assert (
+            main([gate, "rebaseline", "pkg", "--reason", "seed", "--allow-ci-write"])
+            == 0
+        )
     git_sandbox.write("pkg/b.py", SOURCE)
     base = git_sandbox.commit("base")
     if scenario != "bootstrap":
@@ -111,7 +114,7 @@ def test_update_backfill_reporting_exclusions(
     elif scenario == "rename":
         git_sandbox.run_git("mv", "pkg/a.py", "pkg/renamed.py")
     capsys.readouterr()
-    assert run(["pkg", "--update", "--allow-ci-write"]) == (
+    assert main([gate, "update", "pkg", "--allow-ci-write"]) == (
         1 if scenario == "failure" else 0
     )
     output = capsys.readouterr().out
@@ -122,7 +125,7 @@ def test_update_backfill_reporting_exclusions(
         assert "backfilled:" not in output
     baseline = (
         ".punt-labs/oo-ratchet/coupling-baseline.json"
-        if run is coupling_main
+        if gate == "coupling"
         else ".punt-labs/oo-ratchet/oo-baseline.json"
     )
     audit_path = git_sandbox.root / baseline.replace("baseline.json", "audit.jsonl")

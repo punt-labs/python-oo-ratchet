@@ -111,31 +111,31 @@ test: ## full suite, including the real-git slow tier
 check: lint type test check-oo check-coupling check-suppressions check-layers check-design check-goal ## all gates
 
 check-oo: ## OO must-improve ratchet (dogfooded on this package)
-	uv run oo-ratchet oo $(SRC) --check $(OO_BASE)
+	uv run oo-ratchet oo check $(SRC) $(OO_BASE)
 
 update-oo: ## rewrite the OO baseline (OO_BASE)
-	uv run oo-ratchet oo $(SRC) --update $(OO_BASE)
+	uv run oo-ratchet oo update $(SRC) $(OO_BASE)
 
 check-coupling: ## coupling/cohesion regression gate
-	uv run oo-ratchet coupling $(SRC) --check $(COUPLING_BASE)
+	uv run oo-ratchet coupling check $(SRC) $(COUPLING_BASE)
 
 update-coupling: ## rewrite the coupling baseline (COUPLING_BASE)
-	uv run oo-ratchet coupling $(SRC) --update $(COUPLING_BASE)
+	uv run oo-ratchet coupling update $(SRC) $(COUPLING_BASE)
 
 check-suppressions: ## suppression-count regression gate
-	uv run oo-ratchet suppressions $(SRC) --check $(SUPPRESSION_BASE)
+	uv run oo-ratchet suppressions check $(SRC) $(SUPPRESSION_BASE)
 
 update-suppressions: ## rewrite the suppression baseline
-	uv run oo-ratchet suppressions $(SRC) --update
+	uv run oo-ratchet suppressions update $(SRC)
 
 check-layers: ## layer-import ratchet (the four-ring table in pyproject.toml)
-	uv run oo-ratchet layers $(SRC) --check $(LAYERS_BASE)
+	uv run oo-ratchet layers check $(SRC) $(LAYERS_BASE)
 
 update-layers: ## drop retired layer edges from the baseline (extra flags: LAYERS_UPDATE)
-	uv run oo-ratchet layers $(SRC) --update $(LAYERS_UPDATE)
+	uv run oo-ratchet layers update $(SRC) $(LAYERS_UPDATE)
 
 check-design: ## design gate: no added layer-import/unlayered/thick-entry/size-cap/stateless finding (DESIGN_BASE)
-	uv run oo-ratchet design $(SRC) $(DESIGN_BASE) --enforce
+	uv run oo-ratchet design check $(SRC) $(DESIGN_BASE)
 
 check-goal: ## goal target in pyproject.toml: every check within its allowance (enforce targets exit 1); GOAL_BASE="--base-ref REF" warns when the target loosened
 	uv run oo-ratchet goal show $(SRC) $(GOAL_BASE)

@@ -24,6 +24,11 @@ _METRIC = ("oo", "coupling")
 _EVERY = (*_METRIC, "suppressions")
 
 
+def _update_base(gate: str) -> tuple[str, ...]:
+    """Return ``update``'s base flags; ``suppressions update`` takes no base."""
+    return () if gate == "suppressions" else ("--base-ref", "HEAD")
+
+
 class Ran(NamedTuple):
     """One command's exit code and output."""
 
@@ -78,18 +83,15 @@ class Workspace:
     def run(self, *argv: str) -> Ran:
         """Run one ``oo-ratchet`` command."""
         self._capsys.readouterr()
-        try:
-            code = main(list(argv))
-        except SystemExit as exc:
-            code = int(str(exc.code))
+        code = main(list(argv))
         captured = self._capsys.readouterr()
         return Ran(code, captured.out, captured.err)
 
     def seed(self) -> None:
         """Write and commit every gate's first baseline for ``src/pkg``."""
         for gate in _METRIC:
-            assert self.run(gate, "src/pkg", "--rebaseline", "--reason", "s").code == 0
-        assert self.run("suppressions", "src/pkg", "--update").code == 0
+            assert self.run(gate, "rebaseline", "src/pkg", "--reason", "s").code == 0
+        assert self.run("suppressions", "update", "src/pkg").code == 0
         self._repo.commit("seed")
 
     def state(self) -> dict[str, str]:
@@ -118,11 +120,11 @@ def space(
 
 
 _SOURCE_ACTIONS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    *((g, ("--check", "--base-ref", "HEAD")) for g in _EVERY),
-    *((g, ("--update",)) for g in _EVERY),
-    *((g, ("--rebaseline", "--reason", "r")) for g in _EVERY),
-    ("oo", ("--reconcile",)),
-    ("oo", ("--audit-completeness",)),
+    *((g, ("check", "--base-ref", "HEAD")) for g in _EVERY),
+    *((g, ("update",)) for g in _EVERY),
+    *((g, ("rebaseline", "--reason", "r")) for g in _EVERY),
+    ("oo", ("reconcile",)),
+    ("oo", ("audit",)),
 )
 
 
@@ -137,23 +139,23 @@ class TestOutsideSource:
         if seeded:
             space.seed()
         source = str(space.outside)
-        space.refused((gate, source, *action), source)
+        space.refused((gate, action[0], source, *action[1:]), source)
 
     @pytest.mark.parametrize("gate", _METRIC)
     def test_bless_of_an_outside_file_refuses(
         self, space: Workspace, gate: str
     ) -> None:
         space.seed()
-        argv = (gate, str(space.outside), "--rebaseline-files", space.stranger)
+        argv = (gate, "rebaseline", str(space.outside), "--file", space.stranger)
         space.refused((*argv, "--reason", "repro"), str(space.outside))
 
     @pytest.mark.parametrize("gate", _EVERY)
     def test_dot_dot_source_refuses(self, space: Workspace, gate: str) -> None:
-        space.refused((gate, "../elsewhere/pkg", "--update"), "../elsewhere/pkg")
+        space.refused((gate, "update", "../elsewhere/pkg"), "../elsewhere/pkg")
 
     @pytest.mark.parametrize("gate", _EVERY)
     def test_single_outside_file_refuses(self, space: Workspace, gate: str) -> None:
-        argv = (gate, space.stranger, "--update", "--base-ref", "HEAD")
+        argv = (gate, "update", space.stranger, *_update_base(gate))
         space.refused(argv, space.stranger)
 
     def test_namespace_portion_outside_refuses(self, space: Workspace) -> None:
@@ -161,7 +163,7 @@ class TestOutsideSource:
         other = space.outside.parent / "ns"
         other.mkdir()
         (other / "b.py").write_text(_MODULE)
-        argv = ("oo", "--namespace", "ns", "src/ns", str(other), "--update")
+        argv = ("oo", "update", "--namespace", "ns", "src/ns", str(other))
         space.refused(argv, str(other))
 
 
@@ -174,14 +176,14 @@ class TestOutsideNamedFile:
     ) -> None:
         space.seed()
         space.repo.write("src/pkg/own.py", _MODULE + "\nX = 1\n")
-        named = f"src/pkg/own.py,{space.stranger}"
-        argv = (gate, "src/pkg", "--rebaseline-files", named, "--reason", "r")
+        named = ("--file", "src/pkg/own.py", "--file", space.stranger)
+        argv = (gate, "rebaseline", "src/pkg", *named, "--reason", "r")
         space.refused(argv, space.stranger)
 
     @pytest.mark.parametrize("gate", _EVERY)
     def test_relax_refuses(self, space: Workspace, gate: str) -> None:
         space.seed()
-        argv = (gate, "src/pkg", "--relax", "../elsewhere/pkg/stranger.py")
+        argv = (gate, "relax", "src/pkg", "--file", "../elsewhere/pkg/stranger.py")
         space.refused((*argv, "--justify", "r"), "../elsewhere/pkg/stranger.py")
 
 
@@ -191,7 +193,7 @@ class TestSymlinks:
     @pytest.mark.parametrize("gate", _EVERY)
     def test_linked_source_directory_refuses(self, space: Workspace, gate: str) -> None:
         (space.repo.root / "src/link").symlink_to(space.outside)
-        space.refused((gate, "src/link", "--update"), "src/link")
+        space.refused((gate, "update", "src/link"), "src/link")
 
     @pytest.mark.parametrize("gate", _EVERY)
     def test_linked_module_in_the_package_refuses(
@@ -199,12 +201,12 @@ class TestSymlinks:
     ) -> None:
         space.seed()
         (space.repo.root / "src/pkg/linked.py").symlink_to(space.stranger)
-        argv = (gate, "src/pkg", "--rebaseline", "--reason", "r")
+        argv = (gate, "rebaseline", "src/pkg", "--reason", "r")
         space.refused(argv, "src/pkg/linked.py")
 
     @pytest.mark.parametrize(
         "action",
-        [("--check",), ("--update",), ("--update", "--allow-config-change")],
+        [("check",), ("update",), ("update", "--allow-config-change")],
     )
     def test_layers_refuses_a_linked_module(
         self, space: Workspace, action: tuple[str, ...]
@@ -215,7 +217,9 @@ class TestSymlinks:
             'application = []\ndomain = ["pkg", "pkg.own", "pkg.linked"]\n',
         )
         (space.repo.root / "src/pkg/linked.py").symlink_to(space.stranger)
-        space.refused(("layers", "src/pkg", *action), "src/pkg/linked.py")
+        space.refused(
+            ("layers", action[0], "src/pkg", *action[1:]), "src/pkg/linked.py"
+        )
 
 
 class TestLegitimateUses:
@@ -227,8 +231,9 @@ class TestLegitimateUses:
     ) -> None:
         space.seed()
         monkeypatch.chdir(space.repo.root / "src")
-        assert space.run(gate, "pkg", "--check", "--base-ref", "HEAD").code == 0
-        assert space.run(gate, "../src/pkg", "--update", "--base-ref", "HEAD").code == 0
+        assert space.run(gate, "check", "pkg", "--base-ref", "HEAD").code == 0
+        update = (gate, "update", "../src/pkg", *_update_base(gate))
+        assert space.run(*update).code == 0
 
     @pytest.mark.parametrize("gate", _METRIC)
     def test_bless_from_a_subdirectory(
@@ -236,7 +241,7 @@ class TestLegitimateUses:
     ) -> None:
         space.seed()
         monkeypatch.chdir(space.repo.root / "src")
-        argv = (gate, "pkg", "--rebaseline-files", "pkg/own.py", "--reason", "r")
+        argv = (gate, "rebaseline", "pkg", "--file", "pkg/own.py", "--reason", "r")
         ran = space.run(*argv)
         assert ran.code == 0, ran
         assert "src/pkg/own.py" in ran.out
@@ -249,20 +254,20 @@ class TestLegitimateUses:
         tree = space.repo.root.parent / "tree"
         space.repo.run_git("worktree", "add", "-q", str(tree))
         monkeypatch.chdir(tree)
-        ran = space.run(gate, str(tree / "src/pkg"), "--update", "--base-ref", "HEAD")
+        ran = space.run(gate, "update", str(tree / "src/pkg"), *_update_base(gate))
         assert ran.code == 0, ran
         space.refused(
-            (gate, str(space.repo.root / "src/pkg"), "--update"), str(space.repo.root)
+            (gate, "update", str(space.repo.root / "src/pkg")), str(space.repo.root)
         )
 
     @pytest.mark.parametrize("gate", _EVERY)
     def test_link_that_stays_inside(self, space: Workspace, gate: str) -> None:
         (space.repo.root / "src/pkg/alias.py").symlink_to("own.py")
-        assert space.run(gate, "src/pkg", "--update").code == 0
+        assert space.run(gate, "update", "src/pkg").code == 0
 
     @pytest.mark.parametrize("gate", _EVERY)
     def test_views_of_an_outside_source(self, space: Workspace, gate: str) -> None:
-        ran = space.run(gate, str(space.outside), "--json")
+        ran = space.run(gate, "show", str(space.outside), "--json")
         assert "outside the repository" not in ran.err, ran
         assert space.state() == {}
 
@@ -272,7 +277,7 @@ class TestRepair:
 
     @pytest.mark.parametrize(
         "action",
-        [("--update", "--base-ref", "HEAD"), ("--rebaseline", "--reason", "r")],
+        [("update", "--base-ref", "HEAD"), ("rebaseline", "--reason", "r")],
     )
     @pytest.mark.parametrize("key", ["{absolute}", "../elsewhere/pkg/stranger.py"])
     @pytest.mark.parametrize("gate", _METRIC)
@@ -284,7 +289,7 @@ class TestRepair:
         row = f'{{\n  "{key.format(absolute=space.stranger)}": {{}},'
         baseline.write_text(baseline.read_text().replace("{", row, 1))
         space.repo.commit("polluted")
-        ran = space.run(gate, "src/pkg", *action)
+        ran = space.run(gate, action[0], "src/pkg", *action[1:])
         assert ran.code == 0, ran
         assert "stranger" not in baseline.read_text()
 
@@ -299,12 +304,12 @@ class TestRepair:
         row = f'{{\n  "{named}": {{}},'
         baseline.write_text(baseline.read_text().replace("{", row, 1))
         space.repo.commit("polluted")
-        check = (gate, "src/pkg", "--check", "--base-ref", "HEAD")
+        check = (gate, "check", "src/pkg", "--base-ref", "HEAD")
         ran = space.run(*check)
         assert ran.code == 1, ran
         assert named in ran.out, ran
-        assert "--update --base-ref" in ran.out, ran
-        assert space.run(gate, "src/pkg", "--update", "--base-ref", "HEAD").code == 0
+        assert f"`{gate} update --base-ref REF`" in ran.out, ran
+        assert space.run(gate, "update", "src/pkg", "--base-ref", "HEAD").code == 0
         assert space.run(*check).code == 0
 
     @pytest.mark.parametrize("gate", _METRIC)
@@ -316,7 +321,7 @@ class TestRepair:
         row = '{\n  "src/pkg/linked.py": {},'
         baseline.write_text(baseline.read_text().replace("{", row, 1))
         space.repo.commit("polluted")
-        ran = space.run(gate, "src/pkg", "--update", "--base-ref", "HEAD")
+        ran = space.run(gate, "update", "src/pkg", "--base-ref", "HEAD")
         assert ran.code == 0, ran
         assert "linked" not in baseline.read_text()
 
@@ -329,13 +334,11 @@ class TestLetterCase:
         typed = space.repo.root.parent / "a" / "src" / "pkg"
         if not typed.exists():
             pytest.skip("the file system tells letter cases apart")
-        ran = space.run(gate, str(typed), "--update")
+        ran = space.run(gate, "update", str(typed))
         assert ran.code == 2, ran
         assert "spelled differently" in ran.err, ran
 
-    @pytest.mark.parametrize(
-        "action", [("--check", "--base-ref", "HEAD"), ("--update",)]
-    )
+    @pytest.mark.parametrize("action", [("check", "--base-ref", "HEAD"), ("update",)])
     @pytest.mark.parametrize("gate", _METRIC)
     def test_a_respelled_directory_below_the_root_is_refused(
         self, space: Workspace, gate: str, action: tuple[str, ...]
@@ -345,7 +348,7 @@ class TestLetterCase:
             pytest.skip("the file system tells letter cases apart")
         space.seed()
         before = space.state()
-        ran = space.run(gate, "src/PKG", *action)
+        ran = space.run(gate, action[0], "src/PKG", *action[1:])
         assert ran.code == 2, ran
         assert "spelled differently" in ran.err, ran
         assert space.state() == before
@@ -362,12 +365,12 @@ class TestLetterCase:
         space.repo.write("src/pkg/own.py", _MODULE + "\n\nimport os\n\nx = os.sep\n")
         space.seed()
         space.repo.write("src/pkg/own.py", _MODULE)  # an improvement to record
-        ran = space.run(gate, typed, "--update", "--base-ref", "HEAD")
+        ran = space.run(gate, "update", typed, "--base-ref", "HEAD")
         assert ran.code == 0, ran
         baseline = space.repo.root / _STATE / f"{gate}-baseline.json"
         assert "src/pkg/own.py" in baseline.read_text(), ran
         assert "alias" not in baseline.read_text().lower()
-        ran = space.run(gate, typed, "--check", "--base-ref", "HEAD")
+        ran = space.run(gate, "check", typed, "--base-ref", "HEAD")
         assert ran.code == 0, ran
         assert "src/pkg/own.py" in ran.out, ran
 
@@ -383,7 +386,7 @@ class TestLetterCase:
             return str(one).casefold() == str(other).casefold()
 
         monkeypatch.setattr(Path, "samefile", same)
-        ran = space.run("oo", str(typed), "--update")
+        ran = space.run("oo", "update", str(typed))
         assert ran.code == 2, ran
         assert "spelled differently" in ran.err, ran
 
@@ -450,9 +453,7 @@ class Nested:
 class TestNestedRepository:
     """A repository inside the repository is not part of it."""
 
-    @pytest.mark.parametrize(
-        "action", [("--update",), ("--rebaseline", "--reason", "r")]
-    )
+    @pytest.mark.parametrize("action", [("update",), ("rebaseline", "--reason", "r")])
     @pytest.mark.parametrize("gate", _EVERY)
     @pytest.mark.parametrize("layout", _LAYOUTS)
     def test_source_inside_it_refuses(
@@ -460,7 +461,7 @@ class TestNestedRepository:
     ) -> None:
         nested = Nested(space, layout)
         source = Path(nested.module).parent.as_posix()
-        space.refused((gate, source, *action), source)
+        space.refused((gate, action[0], source, *action[1:]), source)
 
     @pytest.mark.parametrize("gate", _EVERY)
     @pytest.mark.parametrize("layout", _LAYOUTS)
@@ -468,7 +469,7 @@ class TestNestedRepository:
         self, space: Workspace, layout: str, gate: str
     ) -> None:
         nested = Nested(space, layout)
-        space.refused((gate, "src/pkg", "--update"), nested.module)
+        space.refused((gate, "update", "src/pkg"), nested.module)
 
     @pytest.mark.parametrize("gate", _EVERY)
     @pytest.mark.parametrize("layout", _LAYOUTS)
@@ -478,7 +479,7 @@ class TestNestedRepository:
         nested = Nested(space, layout)
         (space.repo.root / "other").mkdir()
         space.repo.write("other/__init__.py", _INIT)
-        argv = (gate, "other", "--relax", nested.module, "--justify", "r")
+        argv = (gate, "relax", "other", "--file", nested.module, "--justify", "r")
         space.refused(argv, nested.module)
 
     @pytest.mark.parametrize("gate", _EVERY)
@@ -494,10 +495,10 @@ class TestNestedRepository:
         before = space.state()
         monkeypatch.chdir(nested.root)
         source = "src/pkg" if layout == "worktree" else "."
-        ran = space.run(gate, source, "--rebaseline", "--reason", "r")
+        ran = space.run(gate, "rebaseline", source, "--reason", "r")
         assert ran.code == 0, ran
         nested.commit()
-        ran = space.run(gate, source, "--check", "--base-ref", "HEAD")
+        ran = space.run(gate, "check", source, "--base-ref", "HEAD")
         assert ran.code == 0, ran
         monkeypatch.chdir(space.repo.root)
         assert space.state() == before
@@ -506,19 +507,19 @@ class TestNestedRepository:
     def test_the_refusal_says_it_is_nested(self, space: Workspace, gate: str) -> None:
         nested = Nested(space, "repository")
         source = Path(nested.module).parent.as_posix()
-        assert _NOTE in space.run(gate, source, "--update").err
+        assert _NOTE in space.run(gate, "update", source).err
 
     @pytest.mark.parametrize("gate", _EVERY)
     def test_a_plain_outside_refusal_does_not(
         self, space: Workspace, gate: str
     ) -> None:
-        ran = space.run(gate, str(space.outside), "--update")
+        ran = space.run(gate, "update", str(space.outside))
         assert ran.code == 2, ran
         assert _NOTE not in ran.err, ran
 
     def test_an_empty_git_directory_is_no_repository(self, space: Workspace) -> None:
         (space.repo.root / "src/pkg/.git").mkdir()
-        assert space.run("oo", "src/pkg", "--update").code == 0
+        assert space.run("oo", "update", "src/pkg").code == 0
 
 
 @pytest.fixture
@@ -548,22 +549,24 @@ class TestUnanswerablePaths:
         (space.repo.root / "src/links").mkdir()
         (space.repo.root / "src/links/x.py").symlink_to(locked)
         monkeypatch.chdir(space.repo.root / "src")
-        self._stops(space, (gate, "pkg", "--relax", "links/x.py", "--justify", "r"))
+        relax = ("relax", "pkg", "--file", "links/x.py", "--justify", "r")
+        self._stops(space, (gate, *relax))
         if gate in _METRIC:
-            named = "pkg/own.py,links/x.py"
-            argv = (gate, "pkg", "--rebaseline-files", named, "--reason", "r")
+            named = ("--file", "pkg/own.py", "--file", "links/x.py")
+            argv = (gate, "rebaseline", "pkg", *named, "--reason", "r")
             self._stops(space, argv)
 
     @pytest.mark.parametrize("gate", _EVERY)
     def test_named_file_that_is_a_link_loop(self, space: Workspace, gate: str) -> None:
         space.seed()
         (space.repo.root / "loop").symlink_to("loop")
-        self._stops(space, (gate, "src/pkg", "--relax", "loop", "--justify", "r"))
+        relax = ("relax", "src/pkg", "--file", "loop", "--justify", "r")
+        self._stops(space, (gate, *relax))
 
     @pytest.mark.parametrize("gate", (*_EVERY, "layers"))
     def test_source_that_is_a_link_loop(self, space: Workspace, gate: str) -> None:
         (space.repo.root / "src/loop").symlink_to("loop")
-        self._stops(space, (gate, "src/loop", "--update"))
+        self._stops(space, (gate, "update", "src/loop"))
 
     @staticmethod
     def _stops(space: Workspace, argv: tuple[str, ...]) -> None:
@@ -583,8 +586,8 @@ class TestAbsentName:
     ) -> None:
         space.seed()
         monkeypatch.chdir(space.repo.root / "src")
-        named = "pkg/own.py,../elsewhere/pkg/gone.py"
-        argv = (gate, "pkg", "--rebaseline-files", named, "--reason", "r")
+        named = ("--file", "pkg/own.py", "--file", "../elsewhere/pkg/gone.py")
+        argv = (gate, "rebaseline", "pkg", *named, "--reason", "r")
         space.refused(argv, "../elsewhere/pkg/gone.py")
 
 
@@ -602,13 +605,13 @@ class TestNoRepository:
 
     @pytest.mark.parametrize("gate", _EVERY)
     def test_source_in_a_checkout_below(self, bare: Workspace, gate: str) -> None:
-        ran = bare.run(gate, "A/src/pkg", "--update")
+        ran = bare.run(gate, "update", "A/src/pkg")
         assert ran.code == 0, ran
 
     @pytest.mark.parametrize("gate", _METRIC)
     def test_named_file_in_a_checkout_below(self, bare: Workspace, gate: str) -> None:
         named = "A/src/pkg/own.py"
-        argv = (gate, "A/src/pkg", "--rebaseline-files", named, "--reason", "r")
+        argv = (gate, "rebaseline", "A/src/pkg", "--file", named, "--reason", "r")
         ran = bare.run(*argv)
         assert ran.code == 0, ran
 
@@ -619,7 +622,7 @@ class TestNoRepository:
         inner = bare.outside.parent / "w"
         inner.mkdir()
         monkeypatch.chdir(inner)
-        ran = bare.run(gate, "../pkg", "--update")
+        ran = bare.run(gate, "update", "../pkg")
         assert ran.code == 2, ran
         assert "outside the repository" in ran.err, ran
         assert _NOTE not in ran.err, ran

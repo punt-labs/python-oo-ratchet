@@ -18,7 +18,6 @@ from oo_ratchet.core.adapters.statefiles import (
 from oo_ratchet.core.adapters.tallyrepo import TallyRepo
 from oo_ratchet.core.adapters.treeviews import WorkingTree
 from oo_ratchet.core.domain.tallies import Tally
-from oo_ratchet.coupling.cli import SPEC as COUPLING
 from oo_ratchet.gate_options import GateOptions
 from oo_ratchet.source_history import SourceHistory
 from oo_ratchet.source_set import Source, SourceSelection
@@ -76,17 +75,17 @@ def test_update_check_and_require_base_follow_physical_renames(
     workspace: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str
 ) -> None:
     repo = workspace
-    assert main([gate, "src/app", "--update"]) == 0
+    assert main([gate, "update", "src/app"]) == 0
     capsys.readouterr()
     base = repo.commit("baseline")
     roots = move(repo)
     code = main(
         [
             gate,
+            "check",
             "--namespace",
             "app",
             *roots,
-            "--check",
             "--base-ref",
             base,
             "--require-base",
@@ -104,10 +103,10 @@ def test_update_check_and_require_base_follow_physical_renames(
         main(
             [
                 gate,
+                "check",
                 "--namespace",
                 "app",
                 *roots,
-                "--check",
                 "--base-ref",
                 "missing-ref",
                 "--require-base",
@@ -116,7 +115,7 @@ def test_update_check_and_require_base_follow_physical_renames(
         == 1
     )
     assert "--require-base" in capsys.readouterr().out
-    assert main([gate, "--namespace", "app", *roots, "--update"]) == 0
+    assert main([gate, "update", "--namespace", "app", *roots]) == 0
 
 
 def test_shadow_joins_roots_and_pairs_renamed_metrics(
@@ -126,7 +125,18 @@ def test_shadow_joins_roots_and_pairs_renamed_metrics(
     base = repo.commit("source")
     roots = move(repo)
     assert (
-        main(["design", "--namespace", "app", *roots, "--base-ref", base, "--json"])
+        main(
+            [
+                "design",
+                "diff",
+                "--namespace",
+                "app",
+                *roots,
+                "--base-ref",
+                base,
+                "--json",
+            ]
+        )
         == 0
     )
     payload = json.loads(capsys.readouterr().out)
@@ -145,7 +155,7 @@ def test_namespace_coupling_cap_matches_physical_key(
         CONFIG + "\n[tool.oo-ratchet.coupling.caps]\n"
         f'"{path}" = {{ efferent_coupling = 0 }}\n',
     )
-    assert main(["coupling", "--namespace", "app", *roots, "--json"]) == 1
+    assert main(["coupling", "show", "--namespace", "app", *roots, "--json"]) == 1
     payload = json.loads(capsys.readouterr().out)
     assert payload["grades"]["efferent_coupling"] == "FAIL"
 
@@ -159,19 +169,21 @@ def test_namespace_waiver_uses_repo_relative_file_key(
     workspace: GitSandbox, capsys: pytest.CaptureFixture[str]
 ) -> None:
     repo = workspace
-    assert main(["suppressions", "src/app", "--update"]) == 0
+    assert main(["suppressions", "update", "src/app"]) == 0
     capsys.readouterr()
     base = repo.commit("baseline")
     roots = move(repo)
     path = "packages/a/src/app/a/core.py"
     file = repo.root / path
     file.write_text(file.read_text() + "value = 1  # noqa: F841\n")
-    args = ["suppressions", "--namespace", "app", *roots]
+    args = ["--namespace", "app", *roots]
     assert (
         main(
             [
+                "suppressions",
+                "relax",
                 *args,
-                "--relax",
+                "--file",
                 path,
                 "--justify",
                 "namespace fixture",
@@ -182,7 +194,10 @@ def test_namespace_waiver_uses_repo_relative_file_key(
         == 0
     )
     capsys.readouterr()
-    assert main([*args, "--check", "--base-ref", base, "--require-base"]) == 0
+    assert (
+        main(["suppressions", "check", *args, "--base-ref", base, "--require-base"])
+        == 0
+    )
     assert "waived" in capsys.readouterr().out
 
 
@@ -190,7 +205,7 @@ def test_configured_layers_catch_new_cross_root_violation(
     workspace: GitSandbox, capsys: pytest.CaptureFixture[str]
 ) -> None:
     repo = workspace
-    assert main(["layers", "src/app", "--update"]) == 0
+    assert main(["layers", "update", "src/app"]) == 0
     capsys.readouterr()
     base = repo.commit("baseline")
     roots = move(repo)
@@ -200,10 +215,10 @@ def test_configured_layers_catch_new_cross_root_violation(
         main(
             [
                 "layers",
+                "check",
                 "--namespace",
                 "app",
                 *roots,
-                "--check",
                 "--base-ref",
                 base,
                 "--require-base",
@@ -221,14 +236,14 @@ def test_updating_another_package_keeps_namespace_baseline(
     roots = move_after_commit(repo)
     (Path(roots[0]) / "__init__.py").unlink()
     repo.write("packages/a/src/app/a/core.py", HEADER + "import app.b.core\n")
-    assert main(["layers", "--namespace", "app", *roots, "--update"]) == 0
+    assert main(["layers", "update", "--namespace", "app", *roots]) == 0
     baseline = repo.root / ".punt-labs/oo-ratchet/layers-baseline.json"
     before = json.loads(baseline.read_text())
     assert before["app.a.core"] == ["app.b.core"]
     repo.write("src/other/__init__.py", HEADER)
     repo.write("src/other/a/core.py", HEADER)
     repo.write("src/other/b/core.py", HEADER)
-    assert main(["layers", "src/other", "--update"]) == 0
+    assert main(["layers", "update", "src/other"]) == 0
     assert json.loads(baseline.read_text()) == before, capsys.readouterr().out
 
 
@@ -238,7 +253,7 @@ def test_moved_namespace_still_checks_base_layer_prefixes(
     repo = workspace
     (repo.root / "src/app/__init__.py").unlink()
     repo.write("src/app/b/core.py", HEADER)
-    assert main(["layers", "--namespace", "app", "src/app", "--update"]) == 0
+    assert main(["layers", "update", "--namespace", "app", "src/app"]) == 0
     base = repo.commit("namespace baseline")
     destination = repo.root / "packages/member/src"
     destination.mkdir(parents=True)
@@ -251,10 +266,10 @@ def test_moved_namespace_still_checks_base_layer_prefixes(
     code = main(
         [
             "layers",
+            "check",
             "--namespace",
             "app",
             str(destination / "app"),
-            "--check",
             "--base-ref",
             base,
             "--require-base",
@@ -279,7 +294,7 @@ def test_deleted_configured_portion_stays_in_base_suppressions(
     repo.write(deleted, HEADER + "value = 1  # noqa: F841\n")
     base = repo.commit("two configured portions")
     repo.run_git("rm", "-r", "packages/deleted")
-    before = rescan(repo.root, base, GateOptions.parse(COUPLING, []).src)
+    before = rescan(repo.root, base, GateOptions.select(None, None))
     assert before is not None
     assert before.total == 1
     assert deleted in before.by_file
@@ -301,6 +316,7 @@ def test_shadow_preserves_nested_project_layer_configuration(
         main(
             [
                 "design",
+                "diff",
                 "--namespace",
                 "app",
                 "src/app",
@@ -324,28 +340,39 @@ def test_renames_do_not_move_literal_ignore_pattern_counts(
         CONFIG + "\n[tool.ruff.lint.per-file-ignores]\n"
         '"src/app/a/core.py" = ["F401"]\n',
     )
-    assert main(["suppressions", "src/app", "--update"]) == 0
+    assert main(["suppressions", "update", "src/app"]) == 0
     base = repo.commit("literal per-file ignore")
     roots = move(repo)
     path = "packages/a/src/app/a/core.py"
     file = repo.root / path
     file.write_text(file.read_text() + "value = 1  # noqa: F841\n")
-    args = ["suppressions", "--namespace", "app", *roots]
+    args = ["--namespace", "app", *roots]
     code = main(
-        [*args, "--relax", path, "--justify", "new suppression", "--base-ref", base]
+        [
+            "suppressions",
+            "relax",
+            *args,
+            "--file",
+            path,
+            "--justify",
+            "new suppression",
+            "--base-ref",
+            base,
+        ]
     )
     assert code == 0, capsys.readouterr().out
-    assert main([*args, "--check", "--base-ref", base, "--require-base"]) == 0
+    assert (
+        main(["suppressions", "check", *args, "--base-ref", base, "--require-base"])
+        == 0
+    )
 
 
 def test_equivalent_source_root_spellings_are_deduplicated(
     workspace: GitSandbox,
 ) -> None:
-    options = GateOptions.parse(
-        COUPLING, ["--namespace", "app", "src/app", "src/../src/app"]
-    )
-    assert isinstance(options.src, SourceSelection)
-    assert options.src.roots == ((workspace.root / "src/app").resolve(),)
+    source = GateOptions.select(["src/app", "src/../src/app"], "app")
+    assert isinstance(source, SourceSelection)
+    assert source.roots == ((workspace.root / "src/app").resolve(),)
 
 
 def test_namespace_history_does_not_export_unselected_symlinks(
@@ -359,7 +386,7 @@ def test_namespace_history_does_not_export_unselected_symlinks(
     before = rescan(
         repo.root,
         base,
-        GateOptions.parse(COUPLING, ["--namespace", "app", "src/app"]).src,
+        GateOptions.select(["src/app"], "app"),
     )
     assert before is not None
     assert before.total == legacy.total
@@ -374,7 +401,7 @@ def test_export_ignore_is_already_honored_by_legacy_history(
     base = repo.commit("archive exclusion")
     for source in (
         Path("src/app"),
-        GateOptions.parse(COUPLING, ["--namespace", "app", "src/app"]).src,
+        GateOptions.select(["src/app"], "app"),
     ):
         before = rescan(repo.root, base, source)
         assert before is not None
@@ -386,9 +413,7 @@ def test_namespace_history_returns_none_for_an_absent_portion(
 ) -> None:
     base = workspace.commit("original portions")
     workspace.write("packages/new/src/app/new.py", HEADER)
-    source = GateOptions.parse(
-        COUPLING, ["--namespace", "app", "packages/new/src/app"]
-    ).src
+    source = GateOptions.select(["packages/new/src/app"], "app")
     assert rescan(workspace.root, base, source) is None
 
 
@@ -403,7 +428,7 @@ def test_namespace_history_surfaces_directory_listing_failure(
         return None if args[0] == "ls-tree" else original(repo, args)
 
     monkeypatch.setattr(GitRepo, "run", fail_listing)
-    source = GateOptions.parse(COUPLING, ["--namespace", "app", "src/app"]).src
+    source = GateOptions.select(["src/app"], "app")
     with pytest.raises(OSError, match="git ls-tree"):
         rescan(workspace.root, base, source)
 
@@ -421,7 +446,7 @@ def test_nested_namespace_history_keeps_repository_ruff_ignores(
     repo.write("nested/src/app/core.py", HEADER)
     base = repo.commit("nested namespace with root Ruff configuration")
     monkeypatch.chdir(repo.root / "nested")
-    source = GateOptions.parse(COUPLING, ["--namespace", "app", "src/app"]).src
+    source = GateOptions.select(["src/app"], "app")
     current = Scanner(source, repo.root).report
     before = rescan(repo.root, base, source)
     assert before is not None
@@ -440,7 +465,7 @@ def test_historical_root_globs_ignore_deleted_namesakes(
     repo.write("portions/other/__init__.py", HEADER)
     base = repo.commit("unrelated glob match")
     repo.run_git("rm", "-r", "portions/other")
-    before = rescan(repo.root, base, GateOptions.parse(COUPLING, []).src)
+    before = rescan(repo.root, base, GateOptions.select(None, None))
     assert before is not None
     assert before.total == 0
 
@@ -457,7 +482,7 @@ def test_historical_root_globs_keep_resolved_symlink_portions(
     (repo.root / "members").mkdir()
     (repo.root / "members/app").symlink_to("../actual/app", target_is_directory=True)
     base = repo.commit("symlink-selected namespace")
-    before = rescan(repo.root, base, GateOptions.parse(COUPLING, []).src)
+    before = rescan(repo.root, base, GateOptions.select(None, None))
     assert before is not None
     assert before.total == 1
 
@@ -497,7 +522,7 @@ def test_namespace_history_does_not_confuse_config_probe_failure_with_absence(
         return None if args[0] == "cat-file" else original(git, args)
 
     monkeypatch.setattr(GitRepo, "run", fail_probe)
-    source = GateOptions.parse(COUPLING, ["--namespace", "app", "src/app"]).src
+    source = GateOptions.select(["src/app"], "app")
     before = rescan(repo.root, base, source)
     assert before is not None
     assert before.total == 1
@@ -508,7 +533,7 @@ def test_namespace_history_accepts_missing_configuration(
 ) -> None:
     (workspace.root / "pyproject.toml").unlink()
     base = workspace.commit("namespace without configuration")
-    source = GateOptions.parse(COUPLING, ["--namespace", "app", "src/app"]).src
+    source = GateOptions.select(["src/app"], "app")
     before = rescan(workspace.root, base, source)
     assert before is not None
     assert before.total == 0

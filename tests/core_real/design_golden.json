@@ -1,7 +1,7 @@
 {
  "bad-layers": {
   "code": 2,
-  "err": "oo-ratchet design: cannot read <ROOT>/missing.toml: [Errno 2] No such file or directory: '<ROOT>/missing.toml'\n",
+  "err": "oo-ratchet design diff: error: cannot read <ROOT>/missing.toml: [Errno 2] No such file or directory: '<ROOT>/missing.toml'\n",
   "out": ""
  },
  "divergent-ref": {
@@ -16,7 +16,7 @@
  },
  "encoding-error": {
   "code": 2,
-  "err": "oo-ratchet design: cannot read <ROOT>/pkg/model.py: not UTF-8 (invalid start byte)\n",
+  "err": "oo-ratchet design diff: error: cannot read <ROOT>/pkg/model.py: not UTF-8 (invalid start byte)\n",
   "out": ""
  },
  "improvement": {
@@ -26,7 +26,7 @@
  },
  "missing-ref": {
   "code": 2,
-  "err": "oo-ratchet design: --base-ref has no resolvable merge base with HEAD\n",
+  "err": "oo-ratchet design diff: error: --base-ref has no resolvable merge base with HEAD\n",
   "out": ""
  },
  "no-shadow-report": {
@@ -46,7 +46,7 @@
  },
  "syntax-error": {
   "code": 2,
-  "err": "oo-ratchet design: unreadable or unparseable Python: pkg/model.py\n",
+  "err": "oo-ratchet design diff: error: unreadable or unparseable Python: pkg/model.py\n",
   "out": ""
  },
  "tier0-domain-io": {
@@ -91,7 +91,7 @@
  },
  "unrelated-history": {
   "code": 2,
-  "err": "oo-ratchet design: --base-ref has no resolvable merge base with HEAD\n",
+  "err": "oo-ratchet design diff: error: --base-ref has no resolvable merge base with HEAD\n",
   "out": ""
  }
 }

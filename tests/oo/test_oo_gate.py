@@ -13,12 +13,12 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from oo_ratchet.__main__ import main as oo_main
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
 from oo_ratchet.core.domain.changes import Diff
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.metrics import Metric
-from oo_ratchet.oo.cli import main as oo_main
 from oo_ratchet.oo.metrics import ModuleMetrics
 from oo_ratchet.oo.thresholds import OO_METRICS
 from oo_ratchet.oo.tree import Scorer
@@ -254,8 +254,8 @@ def _seat(argv: list[str]) -> int:
 
 
 def _check(base: str) -> int:
-    """Run --check against a resolved base ref, fail-closed."""
-    argv = ["src", "--check", "--base-ref", base, "--require-base"]
+    """Run oo check against a resolved base ref, fail-closed."""
+    argv = ["oo", "check", "src", "--base-ref", base, "--require-base"]
     return oo_main(argv)
 
 
@@ -268,12 +268,12 @@ def _check_against_base(
     """Seat base=base_src, move to head_src, and run --check against the base."""
     monkeypatch.chdir(sandbox.root)
     sandbox.write("src/mod.py", base_src)
-    assert _seat(["src", "--rebaseline", "--reason", "seed"]) == 0
+    assert _seat(["oo", "rebaseline", "src", "--reason", "seed"]) == 0
     base = sandbox.commit("base")
     sandbox.write("src/mod.py", head_src)
     # Reseat the in-tree lock to the head scores; the comparison floor stays the
     # base-commit blob, so a laundered in-tree edit cannot lower it.
-    assert _seat(["src", "--rebaseline", "--reason", "seed"]) == 0
+    assert _seat(["oo", "rebaseline", "src", "--reason", "seed"]) == 0
     return _check(base)
 
 
@@ -343,10 +343,10 @@ class TestMergeBaseCheck:
     ) -> None:
         monkeypatch.chdir(git_sandbox.root)
         git_sandbox.write("src/mod.py", _BASE_SOURCE)
-        assert _seat(["src", "--rebaseline", "--reason", "seed"]) == 0
+        assert _seat(["oo", "rebaseline", "src", "--reason", "seed"]) == 0
         git_sandbox.commit("base")
         code = oo_main(
-            ["src", "--check", "--base-ref", "nonexistent", "--require-base"]
+            ["oo", "check", "src", "--base-ref", "nonexistent", "--require-base"]
         )
         assert code == 1
         assert "unresolvable" in capsys.readouterr().out
@@ -364,7 +364,7 @@ class TestAuditCompleteness:
         monkeypatch.chdir(git_sandbox.root)
         git_sandbox.write("src/mod.py", _WIDGET_SOURCE)
         git_sandbox.write(".punt-labs/oo-ratchet/oo-baseline.json", "{}\n")
-        code = oo_main(["src", "--audit-completeness"])
+        code = oo_main(["oo", "audit", "src"])
         assert code == 1
         assert "missing from baseline" in capsys.readouterr().out
 
@@ -375,8 +375,8 @@ class TestAuditCompleteness:
     ) -> None:
         monkeypatch.chdir(git_sandbox.root)
         git_sandbox.write("src/mod.py", _WIDGET_SOURCE)
-        assert _seat(["src", "--rebaseline", "--reason", "seed"]) == 0
-        assert oo_main(["src", "--audit-completeness"]) == 0
+        assert _seat(["oo", "rebaseline", "src", "--reason", "seed"]) == 0
+        assert oo_main(["oo", "audit", "src"]) == 0
 
 
 class TestFailClosedOnCorruptBlob:
@@ -418,7 +418,7 @@ class TestFailClosedOnCorruptBlob:
     ) -> None:
         monkeypatch.chdir(git_sandbox.root)
         sha = self._commit_baseline(git_sandbox, '{"src/mod.py": "not-a-dict"}\n')
-        code = oo_main(["src", "--check", "--base-ref", sha, "--require-base"])
+        code = oo_main(["oo", "check", "src", "--base-ref", sha, "--require-base"])
         assert code == 1
         assert "FAIL" in capsys.readouterr().out
 
@@ -439,7 +439,7 @@ class TestScorerRepoRelativeKeys:
     ) -> None:
         monkeypatch.chdir(git_sandbox.root)
         git_sandbox.write("src/mod.py", _WIDGET_SOURCE)
-        assert _seat(["src", "--rebaseline", "--reason", "seed"]) == 0
+        assert _seat(["oo", "rebaseline", "src", "--reason", "seed"]) == 0
         base = git_sandbox.commit("base")
         git_sandbox.write("README.md", "# docs only\n")
         ratchet = Ratchet(git_sandbox.root)

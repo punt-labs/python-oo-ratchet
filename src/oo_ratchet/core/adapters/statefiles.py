@@ -118,12 +118,14 @@ class StateMigration:
         """Return the state files still at their legacy root path; move nothing."""
         return [f for f in self._files if Presence(f.legacy_path(self._root)).is_file()]
 
-    def run(self) -> None:
-        """Refuse a linked state directory; move each legacy file; refuse a clash."""
+    def check(self) -> list[StateFile]:
+        """Refuse a linked state directory or a clash; return the legacy files.
+
+        Moves nothing: ``status`` reads the layout through this check, so it
+        refuses exactly what a gate run would refuse.
+        """
         self._refuse_links()
         pending = self.legacy_files()
-        if not pending:
-            return
         for file in pending:
             if Presence(file.path(self._root)).exists():
                 msg = (
@@ -131,8 +133,12 @@ class StateMigration:
                     "keep one and remove the other"
                 )
                 raise StateError(msg)
-        for file in pending:
-            self._move(file)
+        return pending
+
+    def run(self) -> None:
+        """Refuse a linked state directory; move each legacy file; refuse a clash."""
+        for file in self.check():
+            self._move(self._root, file)
 
     def _refuse_links(self) -> None:
         for part in (self._root / ".punt-labs", self._root / STATE_DIR):
@@ -143,10 +149,11 @@ class StateMigration:
                 )
                 raise StateError(msg)
 
-    def _move(self, file: StateFile) -> None:
+    @staticmethod
+    def _move(root: Path, file: StateFile) -> None:
         try:
-            target = file.prepare(self._root)
-            file.legacy_path(self._root).replace(target)
+            target = file.prepare(root)
+            file.legacy_path(root).replace(target)
         except OSError as exc:
             msg = f"cannot move {file.legacy} to {file.relative}: {exc}"
             raise StateError(msg) from exc

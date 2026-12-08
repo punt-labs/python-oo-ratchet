@@ -96,6 +96,7 @@ def test_json_is_one_object_with_every_gate_and_the_goal(
         "baseline": 2,
         "unit": "rows",
         "last_audit": {"ts": "2026-12-08T02:00:00Z", "action": "rebaseline-files"},
+        "legacy": [],
     }
     assert report["gates"]["coupling"]["last_audit"] is None
     assert report["gates"]["suppressions"]["baseline"] == 3
@@ -103,6 +104,7 @@ def test_json_is_one_object_with_every_gate_and_the_goal(
         "baseline": 2,
         "unit": "edges",
         "last_audit": None,
+        "legacy": [],
     }
     assert report["goal"] == {"checks": 2, "met": 2}
 
@@ -150,12 +152,23 @@ def test_a_corrupt_audit_line_fails_closed(
     assert "oo-audit.jsonl" in capsys.readouterr().err
 
 
-def test_a_suppression_baseline_without_a_total_fails_closed(
+def test_a_suppression_baseline_without_a_total_reads_as_zero_like_the_gate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.chdir(tmp_path)
     package = _project(tmp_path)
     _state(tmp_path, "suppression-baseline.json", json.dumps({"by_file": {}}))
+    assert main(["status", str(package)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[2].startswith("suppressions baseline total 0 ")
+
+
+def test_a_non_object_suppression_baseline_fails_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "suppression-baseline.json", "[1, 2]")
     assert main(["status", str(package)]) == 2
     assert "suppression-baseline.json" in capsys.readouterr().err
 
@@ -169,3 +182,167 @@ def test_an_invalid_goal_fails_closed(
         handle.write('\n[tool.oo-ratchet.goal.oo]\nmode = "sometimes"\n')
     assert main(["status", str(package)]) == 2
     assert "error" in capsys.readouterr().err
+
+
+def _refused(
+    package: Path, capsys: pytest.CaptureFixture[str], *args: str
+) -> tuple[int, str]:
+    """Run status on ``package`` and return its exit code and stderr."""
+    code = main(["status", str(package), *args])
+    return code, capsys.readouterr().err
+
+
+def test_a_missing_source_is_refused_as_goal_show_refuses_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    _project(tmp_path)
+    _full_state(tmp_path)
+    missing = tmp_path / "nope"
+    code, err = _refused(missing, capsys)
+    assert code == 2
+    assert f"Not found: {missing}" in err
+
+
+def test_a_file_source_is_refused_as_not_a_package_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    code, err = _refused(package / "__init__.py", capsys)
+    assert code == 2
+    assert "Not a package directory" in err
+    assert "cannot be inspected" not in err
+
+
+def test_a_null_baseline_is_broken_not_absent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "oo-baseline.json", "null")
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert "oo-baseline.json" in err
+
+
+def test_an_unreadable_state_directory_fails_closed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _full_state(tmp_path)
+    folder = tmp_path / ".punt-labs" / "oo-ratchet"
+    folder.chmod(0)
+    try:
+        code, err = _refused(package, capsys)
+    finally:
+        folder.chmod(0o755)
+    assert code == 2
+    assert "oo-baseline.json" in err
+
+
+def test_a_baseline_the_oo_gate_rejects_is_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "coupling-baseline.json", json.dumps({"a.py": "garbage"}))
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert "coupling-baseline.json" in err
+
+
+def test_a_float_suppression_total_reads_as_the_gate_reads_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "suppression-baseline.json", json.dumps({"total": 3.0}))
+    assert main(["status", str(package)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[2].startswith("suppressions baseline total 3 ")
+
+
+def test_an_audit_log_reads_as_the_gate_reads_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    entries = '{"ts": "2026-12-01T00:00:00Z", "verdict": "pass"}\n   \n'
+    last = '{"ts": "2026-12-03T00:00:00Z", "verdict": null}\n  \n'
+    _state(tmp_path, "oo-audit.jsonl", entries + last)
+    assert main(["status", str(package)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].endswith("last audit 2026-12-03 update")
+
+
+def test_a_partial_last_audit_line_names_the_file_and_the_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "layers-audit.jsonl", '{"ts": "2026-12-01T00:00:00Z", "verd')
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert "layers-audit.jsonl" in err
+    assert '"verd' in err
+
+
+def test_a_legacy_root_baseline_is_read_in_place_and_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    legacy = tmp_path / ".oo-baseline.json"
+    legacy.write_text(json.dumps({"src/pkg/core.py": {}, "src/pkg/__init__.py": {}}))
+    assert main(["status", str(package)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    expected = "oo           baseline 2 rows (legacy .oo-baseline.json) last audit none"
+    assert lines[0] == expected
+    assert main(["status", str(package), "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["gates"]["oo"]["legacy"] == [".oo-baseline.json"]
+    assert report["gates"]["coupling"]["legacy"] == []
+    assert legacy.is_file()
+    assert not (tmp_path / ".punt-labs").exists()
+
+
+def test_a_linked_state_directory_is_refused_as_the_gates_refuse_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (tmp_path / ".punt-labs").mkdir()
+    (tmp_path / ".punt-labs" / "oo-ratchet").symlink_to(elsewhere)
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert ".punt-labs/oo-ratchet is a symbolic link" in err
+
+
+def test_a_malformed_advisor_table_fails_closed_as_goal_show_does(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    with (tmp_path / "pyproject.toml").open("a") as handle:
+        handle.write("\n[tool.oo-ratchet.goal.llm]\nbogus = 1\n")
+    assert main(["goal", "show", str(package)]) == 2
+    capsys.readouterr()
+    code, _err = _refused(package, capsys)
+    assert code == 2
+
+
+def test_a_state_file_in_two_places_is_refused_as_the_gates_refuse_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "oo-baseline.json", "{}")
+    (tmp_path / ".oo-baseline.json").write_text("{}")
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert "state file in two places: .oo-baseline.json" in err
+    assert (tmp_path / ".oo-baseline.json").is_file()

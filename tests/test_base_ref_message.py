@@ -220,3 +220,59 @@ def test_scoped_rebaseline_shows_a_control_character_escaped_on_one_line(
         "FAIL: cannot resolve --base-ref bad\\nref\\r"
     ]
     assert _state() == before
+
+
+@pytest.mark.parametrize(
+    "verb",
+    [
+        ["rebaseline", "src/app", "--reason", "x"],
+        ["relax", "src/app", "--file", "src/app/kernel.py", "--justify", "x"],
+    ],
+    ids=["whole-tree-rebaseline", "relax"],
+)
+def test_unscoped_writes_show_a_control_character_escaped_on_one_line(
+    verb: list[str], repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Whole-tree ``coupling rebaseline`` and ``coupling relax`` escape it too."""
+    _adopt(repo, capsys)
+    before = _state()
+    assert main(["coupling", *verb, "--base-ref", "bad\nref\r"]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "FAIL: cannot resolve --base-ref bad\\nref\\r"
+    ]
+    assert _state() == before
+
+
+@pytest.mark.parametrize("gate", ["oo", "coupling", "suppressions"])
+def test_an_empty_ref_is_shown_quoted(
+    gate: str, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An empty --base-ref is named as ``''``, not as a blank."""
+    _adopt(repo, capsys)
+    assert main([gate, "check", "src/app", "--base-ref", "", "--require-base"]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "FAIL: cannot resolve --base-ref '' and --require-base is set"
+    ]
+
+
+@pytest.mark.parametrize("require", [["--require-base"], []], ids=["require", "plain"])
+@pytest.mark.parametrize("gate", ["oo", "coupling", "suppressions"])
+def test_a_named_ref_outside_a_repository_blames_the_repository(
+    gate: str,
+    require: list[str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Outside any repository a named ref cannot exist: say so, never pass."""
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "__init__.py").write_text("")
+    # The scratch root may be a repository of its own: git stops above here.
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    monkeypatch.chdir(tmp_path)
+    assert main([gate, "check", "pkg", "--base-ref", "main", *require]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert len(out) == 1, out
+    assert out[0].startswith("FAIL: --base-ref main needs a git repository; "), out
+    assert out[0].endswith("is not inside one"), out
+    assert not (tmp_path / STATE).exists()

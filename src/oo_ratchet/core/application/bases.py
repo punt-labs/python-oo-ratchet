@@ -66,7 +66,12 @@ class Bases:
 
     @staticmethod
     def shown(base_ref: str) -> str:
-        """Return ``base_ref`` with its non-printable characters escaped."""
+        """Return ``base_ref`` with its non-printable characters escaped.
+
+        An empty or blank ref is quoted, so the message never names a blank.
+        """
+        if not base_ref.strip():
+            return repr(base_ref)
         return "".join(c if c.isprintable() else repr(c)[1:-1] for c in base_ref)
 
     def undocumented(self, *, tripwire: bool) -> Verdict:

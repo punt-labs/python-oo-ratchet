@@ -344,10 +344,10 @@
   },
   "src/oo_ratchet/core/adapters/gitrepo.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.37,
+    "avg_params": 1.39,
     "max_complexity": 6.0,
-    "avg_complexity": 2.81,
-    "module_size": 218.0,
+    "avg_complexity": 2.79,
+    "module_size": 230.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -826,8 +826,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 1.33,
     "max_complexity": 6.0,
-    "avg_complexity": 2.83,
-    "module_size": 45.0,
+    "avg_complexity": 3.0,
+    "module_size": 47.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

@@ -59,7 +59,7 @@ class GateCli:
         ),
     )
     INLINE: ClassVar[frozenset[str]] = frozenset(
-        {"base-ref-stale", "base-ref-unresolvable"}
+        {"base-ref-stale", "base-ref-unresolvable", "bless-bad-ref"}
     )
     """The kinds whose message names its subjects itself, so none follow it."""
     HEADER: ClassVar[str] = (

@@ -181,8 +181,8 @@ JSON value. A run that reached no verdict (a usage error, a refused input,
 unreadable state) prints `{"error": "<message>"}`. A run that reached a
 verdict, passing or failing, prints its report: an object with `command`,
 `exit` and `report` (the report lines). A fail-closed verdict, such as
-`FAIL: base ref unresolvable and --require-base is set`, is a failing verdict
-and prints as a report with `exit` 1. Some commands print their own JSON
+`FAIL: cannot resolve --base-ref REF and --require-base is set`, is a
+failing verdict and prints as a report with `exit` 1. Some commands print their own JSON
 document instead of a report object, and it has no `exit` field: `show` of
 `oo`, `coupling` and `suppressions` (the scores, and an error row for each file
 that could not be read), `layers show`, `design list`, `design diff`, `design

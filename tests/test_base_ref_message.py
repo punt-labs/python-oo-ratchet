@@ -145,3 +145,78 @@ def test_a_control_character_in_the_ref_is_shown_escaped_on_one_line(
     assert capsys.readouterr().out.splitlines() == [
         "FAIL: cannot resolve --base-ref bad\\nref\\r with an in-tree baseline present"
     ]
+
+
+REQUIRED = "FAIL: cannot resolve --base-ref nosuchref and --require-base is set"
+REQUIRED_DEFAULT = "FAIL: base ref unresolvable and --require-base is set"
+REQUIRED_VERBS = (
+    *((gate, "check") for gate in GATES),
+    ("oo", "update"),
+    ("coupling", "update"),
+)
+
+
+@pytest.mark.parametrize(("gate", "verb"), REQUIRED_VERBS)
+def test_require_base_names_the_base_ref_that_does_not_resolve(
+    gate: str, verb: str, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _adopt(repo, capsys)
+    before = _state()
+    args = [gate, verb, "src/app", "--base-ref", "nosuchref", "--require-base"]
+    assert main(args) == 1
+    assert capsys.readouterr().out.splitlines() == [REQUIRED]
+    assert _state() == before
+
+
+@pytest.mark.parametrize(("gate", "verb"), REQUIRED_VERBS)
+def test_require_base_json_names_the_base_ref_that_does_not_resolve(
+    gate: str, verb: str, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _adopt(repo, capsys)
+    args = [gate, verb, "src/app", "--base-ref", "nosuchref", "--require-base"]
+    assert main([*args, "--json"]) == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["exit"] == 1
+    assert payload["report"] == [REQUIRED]
+
+
+@pytest.mark.parametrize(("gate", "verb"), REQUIRED_VERBS)
+def test_require_base_without_base_ref_keeps_its_message(
+    gate: str,
+    verb: str,
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """With no --base-ref there is no ref to name; the message stays as it was."""
+    _adopt(repo, capsys)
+    git_sandbox.run_git("update-ref", "-d", "refs/remotes/origin/main")
+    assert main([gate, verb, "src/app", "--require-base"]) == 1
+    assert capsys.readouterr().out.splitlines() == [REQUIRED_DEFAULT]
+
+
+@pytest.mark.parametrize("gate", GATES)
+def test_require_base_shows_a_control_character_escaped_on_one_line(
+    gate: str, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _adopt(repo, capsys)
+    args = [gate, "check", "src/app", "--base-ref", "bad\nref\r", "--require-base"]
+    assert main(args) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "FAIL: cannot resolve --base-ref bad\\nref\\r and --require-base is set"
+    ]
+
+
+def test_scoped_rebaseline_shows_a_control_character_escaped_on_one_line(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``coupling rebaseline --file`` names a bad --base-ref on one line too."""
+    _adopt(repo, capsys)
+    before = _state()
+    args = ["coupling", "rebaseline", "src/app", "--file", "src/app/kernel.py"]
+    args += ["--reason", "x", "--base-ref", "bad\nref\r", "--require-base"]
+    assert main(args) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "FAIL: cannot resolve --base-ref bad\\nref\\r"
+    ]
+    assert _state() == before

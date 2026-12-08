@@ -185,6 +185,15 @@
   `--base-ref` the message is unchanged. The exit code stays 1 and nothing is
   written. A ref holding a newline or another non-printable character is shown
   escaped, so the failure stays one line.
+- The same verbs given `--require-base` and a `--base-ref REF` that does not
+  resolve name that ref too: `FAIL: cannot resolve --base-ref REF and
+  --require-base is set`, in the text report and in the `--json` report
+  lines. They used to print `FAIL: base ref unresolvable and --require-base is
+  set`, which names no ref; that text stays for `--require-base` without
+  `--base-ref` (PL-1958). `coupling rebaseline --file` given a `--base-ref`
+  that does not resolve shows the ref escaped as well, so a newline in it no
+  longer splits the failure line. The exit code stays 1 and nothing is
+  written.
 - `coupling update` refused for an unresolvable base advises `coupling
   rebaseline --reason TEXT`; it used to advise `coupling rebaseline` alone,
   which refuses without a reason once a baseline exists.

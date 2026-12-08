@@ -761,7 +761,7 @@
    ],
    "code": 1,
    "out": [
-    "FAIL: base ref unresolvable and --require-base is set"
+    "FAIL: cannot resolve --base-ref nope and --require-base is set"
    ],
    "err": [],
    "state": {
@@ -2639,7 +2639,7 @@
    ],
    "code": 1,
    "out": [
-    "FAIL: base ref unresolvable and --require-base is set"
+    "FAIL: cannot resolve --base-ref nope and --require-base is set"
    ],
    "err": [],
    "state": {

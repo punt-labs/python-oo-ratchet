@@ -36,13 +36,24 @@ class Bases:
         of origin/main and HEAD.
         """
         if require_base:
-            return Verdict.refused(Failure("base-unresolvable"))
+            return Verdict.refused(self.required(base_ref))
         if not self._store.exists():
             return Verdict.ok("first-adoption: no base and no in-tree baseline")
         return Verdict.refused(self.stale(base_ref))
 
-    @staticmethod
-    def stale(base_ref: str | None) -> Failure:
+    @classmethod
+    def required(cls, base_ref: str | None) -> Failure:
+        """Return the failure of a base ``--require-base`` needs and cannot resolve.
+
+        A ``base_ref`` the run named is named back, escaped as ``stale``
+        escapes it; ``None`` (the merge base of origin/main) names no ref.
+        """
+        if base_ref is None:
+            return Failure("base-unresolvable")
+        return Failure("base-ref-unresolvable", (cls.shown(base_ref),))
+
+    @classmethod
+    def stale(cls, base_ref: str | None) -> Failure:
         """Return the failure of a base that does not resolve beside a baseline.
 
         A ``base_ref`` the run named is named back, its non-printable
@@ -51,8 +62,12 @@ class Bases:
         """
         if base_ref is None:
             return Failure("base-stale")
-        shown = "".join(c if c.isprintable() else repr(c)[1:-1] for c in base_ref)
-        return Failure("base-ref-stale", (shown,))
+        return Failure("base-ref-stale", (cls.shown(base_ref),))
+
+    @staticmethod
+    def shown(base_ref: str) -> str:
+        """Return ``base_ref`` with its non-printable characters escaped."""
+        return "".join(c if c.isprintable() else repr(c)[1:-1] for c in base_ref)
 
     def undocumented(self, *, tripwire: bool) -> Verdict:
         """Judge a run whose base commit carries no baseline."""

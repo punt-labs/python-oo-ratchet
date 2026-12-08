@@ -800,7 +800,9 @@ repository that holds the package, one baseline shared by every package in it.
 The gates fail closed. A failure is never a silent pass:
 
 - `layers check --base-ref REF --require-base` with an unresolvable `REF`
-  prints `FAIL: base ref unresolvable and --require-base is set` and exits 1.
+  prints `FAIL: cannot resolve --base-ref REF and --require-base is set` and
+  exits 1. With `--require-base` and no `--base-ref`, an unresolvable merge
+  base prints `FAIL: base ref unresolvable and --require-base is set`.
 - `check` on a branch whose merge base cannot be found, with a baseline in
   the tree, prints `FAIL: cannot resolve merge-base (origin/main unfetched or
   stale) with an in-tree baseline present; fetch origin/main or pass

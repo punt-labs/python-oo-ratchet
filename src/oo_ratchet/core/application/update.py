@@ -95,7 +95,7 @@ class Update(Operation):
         base = self._history.resolve(base_ref)
         if base is None:
             if require_base:
-                return Verdict.refused(Failure("base-unresolvable"))
+                return Verdict.refused(Bases.required(base_ref))
             if self._store.exists():
                 return Verdict.refused(Bases.stale(base_ref))
             plan = UpdatePlan(current, frozenset(current))

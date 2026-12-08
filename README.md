@@ -21,8 +21,10 @@ curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978
 ```
 
 The URL pins a commit, so the script cannot change after you read it. It gets
-`uv` and Python 3.13 when they are missing, installs the CLI and its Claude
-Code plugin, and ends by running `oo-ratchet doctor`.
+`uv` and Python 3.13 when missing, installs the CLI and its Claude Code plugin,
+and runs `oo-ratchet doctor`. For the CLI alone, pipe it to `sh -s --
+--no-plugin` or `OO_RATCHET_NO_PLUGIN=1 sh`; `oo-ratchet install` adds the
+plugin later and `oo-ratchet uninstall` removes it.
 
 <details>
 <summary>Manual install (if you already have uv)</summary>
@@ -30,6 +32,9 @@ Code plugin, and ends by running `oo-ratchet doctor`.
 ```bash
 uv tool install punt-oo-ratchet && oo-ratchet doctor
 ```
+
+For CI, pin it in one project with `uv add --dev punt-oo-ratchet` and call it
+through `uv run`, as the examples below do.
 
 </details>
 
@@ -42,18 +47,6 @@ shasum -a 256 install.sh
 cat install.sh
 sh install.sh
 ```
-
-</details>
-
-<details>
-<summary>As a development dependency of one project (for CI)</summary>
-
-```bash
-uv add --dev punt-oo-ratchet
-```
-
-Call it through `uv run`, as the examples below do. `pip install
-punt-oo-ratchet` works too.
 
 </details>
 
@@ -197,8 +190,7 @@ It writes no file; it sends source only with `OPENAI_API_KEY` set. [Goal Advisor
 
 ### Claude Code plugin
 
-Install the CLI and the plugin with `curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh | sh`. For the CLI alone, without the Claude Code plugin, run `curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh | sh -s -- --no-plugin` or `curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/6fb5978/install.sh | OO_RATCHET_NO_PLUGIN=1 sh`; add the plugin later with `oo-ratchet install`, remove it with `oo-ratchet uninstall`.
-The plugin adds eight slash commands, from `/oo-ratchet:setup` to the `/oo-ratchet:improve` loop (`oo-ratchet goal guide` prints
+The installer adds the plugin: eight slash commands, from `/oo-ratchet:setup` to the `/oo-ratchet:improve` loop (`oo-ratchet goal guide` prints
 its instructions); see the [plugin guide](https://github.com/punt-labs/python-oo-ratchet/blob/main/plugin/README.md).
 
 A ring is a named layer of the package: `entry`, `adapters`, `application` or

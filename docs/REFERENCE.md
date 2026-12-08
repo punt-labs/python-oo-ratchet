@@ -126,6 +126,9 @@ the work proves depends on the verb:
 | `goal summary` | The movement was measured at every commit on the path, and the last commit meets every `enforce` target |
 | `goal propose` | The model's plan was printed. It changes no file and proves nothing about the plan |
 | `goal guide`, `version` | The text was printed |
+| `status` | Every state file that exists was read and parsed, and the goal was measured. A missing baseline is reported as `none` and is not a failure; it proves nothing about whether a check would pass |
+| `install` | The plugin is installed and `claude plugin list` names it, or the plugin was skipped and the output names the reason (`--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, no `claude` or no `git` on PATH) |
+| `uninstall` | `claude plugin uninstall` succeeded; or `claude plugin list` did not name the plugin; or there is no `claude` on PATH. The plugin list is not read again after the removal |
 | `doctor` | No check reported `FAIL`. A check that reports `warn` does not change the exit code |
 
 ### Options every gate verb takes

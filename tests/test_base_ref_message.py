@@ -41,6 +41,20 @@ UPDATES = {
 }
 
 
+DEFAULT_UPDATES = {
+    "oo": (
+        "FAIL: cannot resolve base (origin/main unfetched or stale) with "
+        "an in-tree baseline present; fetch origin/main, pass --base-ref, "
+        "or run `oo reconcile` for an intentional whole-tree sweep"
+    ),
+    "coupling": (
+        "FAIL: cannot resolve base (origin/main unfetched or stale) with a coupling "
+        "baseline present; fetch origin/main, pass --base-ref, or run "
+        "`coupling rebaseline` for an intentional whole-tree reset"
+    ),
+}
+
+
 def _adopt(repo: LayersRepo, capsys: pytest.CaptureFixture[str]) -> None:
     """Commit the package as origin/main and write every gate's baseline."""
     repo.write("src/app/kernel.py", "")
@@ -102,3 +116,19 @@ def test_check_without_base_ref_still_blames_origin_main(
     git_sandbox.run_git("update-ref", "-d", "refs/remotes/origin/main")
     assert main([gate, "check", "src/app"]) == 1
     assert capsys.readouterr().out.splitlines() == [DEFAULT]
+
+
+@pytest.mark.parametrize("gate", sorted(DEFAULT_UPDATES))
+def test_update_without_base_ref_still_blames_origin_main(
+    gate: str,
+    repo: LayersRepo,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The default-base update message is the one main printed, word for word."""
+    _adopt(repo, capsys)
+    git_sandbox.run_git("update-ref", "-d", "refs/remotes/origin/main")
+    before = _state()
+    assert main([gate, "update", "src/app"]) == 1
+    assert capsys.readouterr().out.splitlines() == [DEFAULT_UPDATES[gate]]
+    assert _state() == before

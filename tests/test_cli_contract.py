@@ -291,14 +291,40 @@ def test_a_whole_tree_rebaseline_fails_closed_on_a_base_it_cannot_resolve(
     assert not Path(".punt-labs/oo-ratchet/coupling-baseline.json").exists()
 
 
+def test_relax_fails_closed_on_a_base_it_cannot_resolve(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A named ref that is not there gives no caps to compare with: nothing moves."""
+    repo.commit()
+    assert main(["coupling", "update", "src/app"]) == 0
+    repo.edit("kernel", "import app.service\n\n\ndef a(): ...\n\n\ndef b(): ...\n")
+    before = Path(".punt-labs/oo-ratchet/coupling-baseline.json").read_text()
+    capsys.readouterr()
+    argv = ["coupling", "relax", "src/app", "--file", "src/app/kernel.py"]
+    assert main([*argv, "--justify", "why", "--base-ref", "nosuchref"]) == 1
+    assert "FAIL: cannot resolve --base-ref nosuchref" in capsys.readouterr().out
+    after = Path(".punt-labs/oo-ratchet/coupling-baseline.json").read_text()
+    assert after == before
+
+
 @pytest.mark.parametrize(
     "argv",
     [
         ["oo", "rebaseline", "src/app", "--reason", "--json"],
         ["coupling", "rebaseline", "src/app", "--reason", "-q"],
         ["oo", "relax", "src/app", "--file", "src/app/kernel.py", "--justify", "-v"],
+        ["oo", "rebaseline", "src/app", "--reason", "--allow-ci-write"],
+        ["coupling", "rebaseline", "src/app", "--reason", "--source", "PL-1"],
+        ["coupling", "relax", "src/app", "--file", "a.py", "--justify", "--base-ref"],
     ],
-    ids=["reason-json", "reason-quiet", "justify-verbose"],
+    ids=[
+        "reason-json",
+        "reason-quiet",
+        "justify-verbose",
+        "reason-allow-ci-write",
+        "reason-source",
+        "justify-base-ref",
+    ],
 )
 def test_a_reason_that_is_a_global_flag_is_refused_before_anything_is_written(
     argv: list[str], repo: LayersRepo, capsys: pytest.CaptureFixture[str]

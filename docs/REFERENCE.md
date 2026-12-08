@@ -357,6 +357,12 @@ bootstrap the whole scored tree. Reconcile also needs a resolvable default base
 when a baseline exists, to preserve rename provenance. `--source` is optional
 audit metadata (for example a PR/bead reference), not authorization;
 `--justify` belongs to `relax` and `--reason` to `rebaseline`, both the bounded bless (`--file`) and the reset.
+Either refuses an option as its text, before anything is written (exit 2,
+`<value> is an option, not a reason; quote the text`): any word that starts
+with `--`, or `-v`, `-q` or `-h`. An unquoted, empty `$REASON` would otherwise
+make the next flag the audited reason and drop it from the run.
+`coupling relax --base-ref REF` writes nothing and exits 1
+(`FAIL: cannot resolve --base-ref REF`) when `REF` does not resolve.
 
 `oo check` requires touched-file baseline values to equal current scores.
 It compares those scores against the baseline committed at the merge base,

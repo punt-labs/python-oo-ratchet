@@ -97,8 +97,9 @@ class CouplingRun:
             return gate.relax(
                 opts.relax,
                 justify=opts.justify,
-                allow_ci_write=opts.allow_ci_write,
-                source=opts.source,
+                request=MetricGate.ResetRequest(
+                    opts.justify, opts.allow_ci_write, opts.source, opts.base_ref
+                ),
             )
         if opts.rebaseline_files is not None:
             return gate.bless(

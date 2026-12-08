@@ -30,9 +30,11 @@ def _text(value: str) -> str:
     """Return ``value``, a ``--reason`` or ``--justify``, refusing a flag.
 
     An unquoted, empty ``$REASON`` lets the next flag become the text; the
-    audit would record ``--json`` as the reason and the run would lose it.
+    audit would record ``--allow-ci-write`` or ``--json`` as the reason and the
+    run would lose the flag. Every long option starts with ``--``; the short
+    ones are the global and help flags.
     """
-    if value in Opt.GLOBAL_FLAGS | Opt.HELP_FLAGS:
+    if Opt.is_flag(value):
         msg = f"{value} is an option, not a reason; quote the text"
         raise typer.BadParameter(msg)
     return value
@@ -56,6 +58,11 @@ class Opt:
         ("--json", "-v", "--verbose", "-q", "--quiet")
     )
     """The flags every command takes before the noun or after the verb."""
+
+    @classmethod
+    def is_flag(cls, value: str) -> bool:
+        """Return whether ``value`` spells an option: a ``--`` word or a short flag."""
+        return value.startswith("--") or value in cls.GLOBAL_FLAGS | cls.HELP_FLAGS
 
     SRC = option(
         "src",

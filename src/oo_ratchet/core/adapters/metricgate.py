@@ -133,12 +133,23 @@ class MetricGate:
         return self._view.update(verdict), self._code(verdict)
 
     def relax(
-        self, file: str, *, justify: str, allow_ci_write: bool, source: str | None
+        self, file: str, *, justify: str, request: MetricGate.ResetRequest
     ) -> Report:
-        """Record ``file``'s scores even where looser, with a justification."""
-        verdict = GateCli.write_blocked(allow_ci_write=allow_ci_write)
+        """Record ``file``'s scores even where looser, with a justification.
+
+        ``request`` carries the write guard, the source and the base whose
+        caps the waiver is judged on; a ``base_ref`` that does not resolve
+        writes nothing.
+        """
+        verdict = GateCli.write_blocked(allow_ci_write=request.allow_ci_write)
         if verdict is None:
-            verdict = Relax(*self._bound()).run(file, justify=justify, source=source)
+            policy, ports = self._bound()
+            verdict = BlessBase.refusal(
+                ports.history, request.base_ref, require_base=False
+            )
+            if verdict is None:
+                waiver = Relax(policy, ports)
+                verdict = waiver.run(file, justify=justify, source=request.source)
         return self._view.relax(verdict, file, justify), self._code(verdict)
 
     def rebaseline(self, request: MetricGate.ResetRequest) -> Report:

@@ -45,27 +45,36 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   the suppressions and layers gates never decode their audits, so status reads
   them as `suppressions log` does, any JSON object per line. The suppressions
   gate's relax ledger (`suppression-relax.json`), when it is there, is decoded
-  as `suppressions check` loads it and nothing of it is shown; a malformed one
-  exits 2 naming the file, and an absent one is not an error. Blank audit lines
+  as `suppressions check` loads it and nothing of it is shown but its legacy
+  name, when it was read from the repository root; a malformed one exits 2
+  naming the file, and an absent one is not an error. Blank audit lines
   are skipped, an audit entry with no `verdict` (or a `null` one) shows
-  `update`, and one with no `ts` shows `?` (`null` under `--json`). A file that is not there is `none`; any other
-  file is read or refused. A file an older version kept in the repository
+  `update`, and one with no `ts` shows `?` (`null` under `--json`). Only a
+  path with no directory entry at all is `none`. A path that has one must be
+  a regular file or a symbolic link to one, checked before it is opened: a
+  dangling symbolic link, a FIFO, a directory or a device exits 2 naming the
+  file (`not a regular file`), and is never read as absent nor passed over for
+  the legacy path. A file an older version kept in the repository
   root (`.oo-baseline.json` and the like) is read where it is when the state
   directory has none, and the line names it: `baseline 12 rows (legacy
-  .oo-baseline.json)`. status never moves it; the next gate run does. A
+  .oo-baseline.json)`; a legacy relax ledger is named at the end of the
+  suppressions line, `(legacy .suppression-relax.json)`. status never moves it; the next gate run does. A
   source that does not exist exits 2 with `Not found: <path>`, and a source
   that is a file exits 2 with `Not a package directory: <path>`, as `goal
   show` refuses them. Exit 2, with the error, also follows a state file that
   cannot be opened (a permission error included) or does not decode
-  (`null`, a non-object, a non-numeric metric, a malformed audit line, named
-  with its file); a `.punt-labs` or `.punt-labs/oo-ratchet` that is a
+  (`null`, a non-object, a non-numeric metric, a malformed audit line, an
+  integer of more than 4300 digits, named with its file); a `.punt-labs` or `.punt-labs/oo-ratchet` that is a
   symbolic link, or a state file both in the root and in the state
   directory, which the gates refuse with the same message; and a goal `goal
-  show` refuses, a malformed `[tool.oo-ratchet.goal.llm]` table included.
+  show` refuses, a malformed `[tool.oo-ratchet.goal.llm]` table and an empty
+  `[tool.oo-ratchet.goal]` table included. Only a missing goal table is `none
+  declared`.
   `--json` prints `{"gates": {"oo": {"baseline": N, "unit": "rows",
   "last_audit": {"ts": ..., "action": ...}, "legacy": [...]}, ...}, "goal":
   {"checks": N, "met": M}}`; `baseline`, `last_audit` and `goal` are `null`
-  when absent, and `legacy` lists the legacy root files read, `[]` when none.
+  when absent, and `legacy` lists the legacy root files read (baseline, audit
+  and, for `suppressions`, the relax ledger), `[]` when none.
 - `install [--no-plugin]` registers the Claude Code plugin
   `oo-ratchet@punt-labs` at user scope from the marketplace
   `punt-labs/claude-plugins`. It first reads `claude plugin list --json`, where
@@ -186,7 +195,7 @@ the work proves depends on the verb:
 | `goal summary` | The movement was measured at every commit on the path, and the last commit meets every `enforce` target |
 | `goal propose` | The model's plan was printed; or there was nothing to propose and the output says so; or, under `--dry-run-prompt`, the request was printed and no model was called. It changes no file and proves nothing about the plan |
 | `goal guide`, `version` | The text was printed |
-| `status` | The source is a package directory; under each gate's own root (the working directory's repository for `oo`, `coupling` and `suppressions`, the source's repository for `layers`) the state layout is one the gates accept, and every state file that is there, in the state directory or at its legacy root path, was opened and decoded by its gate's own decoder: each baseline, each audit, and the suppressions relax ledger; and the goal was measured as `goal show` loads it. Only a file that is not there is reported as `none`; that is not a failure, and it proves nothing about whether a check would pass |
+| `status` | The source is a package directory; under each gate's own root (the working directory's repository for `oo`, `coupling` and `suppressions`, the source's repository for `layers`) the state layout is one the gates accept, and every state file that is there, in the state directory or at its legacy root path, was a regular file (or a link to one) and was opened and decoded by its gate's own decoder: each baseline, each audit, and the suppressions relax ledger; and the goal table, when present even empty, was validated and measured as `goal show` loads it. Only a path with no directory entry is reported as `none`, and only a missing goal table as `none declared`; that is not a failure, and it proves nothing about whether a check would pass |
 | `install` | `claude plugin list --json` has `oo-ratchet@punt-labs` at `user` scope after the install, and the `punt-labs` marketplace comes from `punt-labs/claude-plugins`; or the plugin was skipped and the output names the reason (`--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, no `claude` or no `git` on PATH) |
 | `uninstall` | `claude plugin uninstall oo-ratchet@punt-labs --scope user` succeeded; or `claude plugin list --json` printed a JSON list with no user-scope `oo-ratchet@punt-labs` entry; or there is no `claude` on PATH. The list is not read again after the removal, and a project-scope entry is not touched |
 | `doctor` | No check reported `FAIL`. A check that reports `warn` does not change the exit code |

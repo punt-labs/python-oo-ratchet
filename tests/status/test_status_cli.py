@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import signal
 import subprocess
 from typing import TYPE_CHECKING
 
@@ -501,3 +503,205 @@ def test_a_valid_suppression_ledger_changes_nothing_shown(
     assert main(["status", str(package)]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines[2] == "suppressions baseline total 3    last audit 2026-12-02 update"
+
+
+def test_an_empty_goal_table_is_refused_as_goal_show_refuses_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path, goal=False)
+    with (tmp_path / "pyproject.toml").open("a") as handle:
+        handle.write("\n[tool.oo-ratchet.goal]\n")
+    assert main(["goal", "show", str(package)]) == 2
+    shown = capsys.readouterr().err
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert "no [tool.oo-ratchet.goal] table" in shown
+    assert "no [tool.oo-ratchet.goal] table" in err
+
+
+def test_an_oo_ratchet_table_without_a_goal_is_no_goal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path, goal=False)
+    with (tmp_path / "pyproject.toml").open("a") as handle:
+        handle.write('\n[tool.oo-ratchet.layers]\nentry = ["pkg", "pkg.core"]\n')
+    assert main(["status", str(package)]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "goal         none declared"
+
+
+class _HungError(Exception):
+    """Status did not return in time: it blocked on a state file."""
+
+
+def _alarm(_signum: int, _frame: object) -> None:
+    raise _HungError
+
+
+def _within_ten_seconds(package: Path, capsys: pytest.CaptureFixture[str]) -> str:
+    """Run status on ``package``; assert it exits 2 promptly and return stderr."""
+    previous = signal.signal(signal.SIGALRM, _alarm)
+    signal.alarm(10)
+    try:
+        code, err = _refused(package, capsys)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+    assert code == 2
+    return err
+
+
+def test_a_fifo_at_a_baseline_path_is_refused_without_blocking(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    folder = tmp_path / ".punt-labs" / "oo-ratchet"
+    folder.mkdir(parents=True)
+    os.mkfifo(folder / "oo-baseline.json")
+    err = _within_ten_seconds(package, capsys)
+    assert "oo-baseline.json" in err
+    assert "not a regular file" in err
+
+
+def test_a_fifo_at_a_legacy_path_is_refused_without_blocking(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    os.mkfifo(tmp_path / ".suppression-relax.json")
+    err = _within_ten_seconds(package, capsys)
+    assert ".suppression-relax.json" in err
+
+
+def test_a_directory_at_a_baseline_path_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    (tmp_path / ".punt-labs" / "oo-ratchet" / "coupling-baseline.json").mkdir(
+        parents=True
+    )
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert "coupling-baseline.json" in err
+    assert "not a regular file" in err
+
+
+def test_a_dangling_symlink_at_a_baseline_path_is_refused_not_absent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    folder = tmp_path / ".punt-labs" / "oo-ratchet"
+    folder.mkdir(parents=True)
+    (folder / "oo-baseline.json").symlink_to(tmp_path / "gone.json")
+    code, err = _refused(package, capsys)
+    assert code == 2
+    assert "oo-baseline.json" in err
+
+
+def test_a_linked_regular_state_file_is_still_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    target = tmp_path / "kept.json"
+    target.write_text(json.dumps({"total": 4}))
+    folder = tmp_path / ".punt-labs" / "oo-ratchet"
+    folder.mkdir(parents=True)
+    (folder / "suppression-baseline.json").symlink_to(target)
+    assert main(["status", str(package)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[2].startswith("suppressions baseline total 4 ")
+
+
+HUGE = "1" * 5000
+"""An integer past Python's int-string digit limit, which ``json.loads`` refuses."""
+
+
+def _refused_as_json(package: Path, capsys: pytest.CaptureFixture[str]) -> str:
+    """Run ``status --json``; assert exit 2 and one error object; return the error."""
+    code = main(["status", str(package), "--json"])
+    out = capsys.readouterr().out
+    assert code == 2
+    document = json.loads(out)
+    assert list(document) == ["error"]
+    error: str = document["error"]
+    return error
+
+
+def test_a_huge_integer_in_a_baseline_is_refused_not_a_crash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "oo-baseline.json", '{"a.py": {"module_size": ' + HUGE + "}}")
+    assert (
+        "unreadable baseline .punt-labs/oo-ratchet/oo-baseline.json"
+        in _refused_as_json(package, capsys)
+    )
+
+
+def test_a_huge_integer_in_each_baseline_format_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "suppression-baseline.json", '{"total": ' + HUGE + "}")
+    error = _refused_as_json(package, capsys)
+    assert "unreadable suppression baseline file" in error
+    assert ".punt-labs/oo-ratchet/suppression-baseline.json" in error
+    (tmp_path / ".punt-labs" / "oo-ratchet" / "suppression-baseline.json").unlink()
+    _state(tmp_path, "layers-baseline.json", '{"a": [' + HUGE + "]}")
+    assert "unreadable layers baseline" in _refused_as_json(package, capsys)
+
+
+def test_a_huge_integer_in_an_audit_is_refused_not_a_crash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    _state(tmp_path, "oo-audit.jsonl", '{"files_scored": ' + HUGE + "}\n")
+    error = _refused_as_json(package, capsys)
+    assert "oo-audit.jsonl" in error
+    assert "malformed audit entry" in error
+    (tmp_path / ".punt-labs" / "oo-ratchet" / "oo-audit.jsonl").unlink()
+    _state(tmp_path, "suppression-audit.jsonl", '{"total": ' + HUGE + "}\n")
+    error = _refused_as_json(package, capsys)
+    assert "suppression-audit.jsonl" in error
+    assert "malformed audit entry" in error
+
+
+def test_a_huge_integer_in_the_relax_ledger_is_refused_not_a_crash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    entry = (
+        '[{"file": "a.py", "ceiling": ' + HUGE + ', "justify": "j", "added_at": "t"}]'
+    )
+    _state(tmp_path, "suppression-relax.json", entry)
+    error = _refused_as_json(package, capsys)
+    assert "unreadable suppression relax ledger" in error
+    assert ".punt-labs/oo-ratchet/suppression-relax.json" in error
+
+
+def test_a_legacy_relax_ledger_is_named_in_text_and_json(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    package = _project(tmp_path)
+    entry = {"file": "a.py", "ceiling": 2, "justify": "j", "added_at": "t"}
+    (tmp_path / ".suppression-relax.json").write_text(json.dumps([entry]))
+    assert main(["status", str(package)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[2] == (
+        "suppressions baseline none       last audit none"
+        " (legacy .suppression-relax.json)"
+    )
+    assert main(["status", str(package), "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["gates"]["suppressions"]["legacy"] == [".suppression-relax.json"]
+    assert report["gates"]["oo"]["legacy"] == []

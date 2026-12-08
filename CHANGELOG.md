@@ -10,10 +10,13 @@
   repository for `oo`, `coupling` and `suppressions`, the source's for
   `layers`). It decodes each state file, the suppressions relax ledger
   included, with its gate's own decoder and reads a legacy root file in
-  place, naming it. It exits 2 on a missing or file source, on a state file
-  that is present but cannot be opened or decoded, on a state layout the gates
-  refuse (a linked state directory, a file in two places), and on a goal
-  `goal show` refuses.
+  place, naming it (a legacy relax ledger too). Only a path with no directory
+  entry is `none`. It exits 2 on a missing or file source; on a state path
+  that is a dangling link, a FIFO, a directory or a device, checked before any
+  open so a FIFO never blocks it; on a state file that is present but cannot
+  be opened or decoded; on a state layout the gates refuse (a linked state
+  directory, a file in two places); and on a goal `goal show` refuses, an
+  empty `[tool.oo-ratchet.goal]` table included.
 - `oo-ratchet install [--no-plugin]` registers the Claude Code plugin
   `oo-ratchet@punt-labs` at user scope; a failed `claude` command exits 1. It
   reads and checks `claude plugin list --json` before it changes anything,
@@ -51,6 +54,13 @@
   with a manual install, a verify-before-running path and the development
   dependency path below it. `docs/REFERENCE.md` states what exit 0 proves
   for every command.
+
+### Fixed
+
+- A baseline, audit log or relax ledger holding an integer of more than 4300
+  digits is refused as an unreadable state file, with the file named, by
+  every gate, its `log` verb and `status`, instead of crashing with a
+  `ValueError`: a gate `check` fails (exit 1) and `status` exits 2.
 
 ### Changed
 

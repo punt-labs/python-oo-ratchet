@@ -49,7 +49,7 @@ class AuditView:
     def _entry(self, raw: str) -> dict[str, object]:
         try:
             entry = json.loads(raw)
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
             msg = f"corrupt {self._label} audit log {self._path}: {exc}"
             raise StateError(msg) from exc
         if not is_table(entry):

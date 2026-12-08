@@ -23,7 +23,7 @@ class BaselineFormat:
         """
         try:
             loaded = json.loads(text)
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
             raise StateError(f"unreadable baseline {origin}: {exc}") from exc
         if not is_table(loaded):
             raise StateError(f"non-dict baseline {origin}")
@@ -72,7 +72,7 @@ class AuditFormat:
     def _line(cls, line: str) -> AuditRecord:
         try:
             raw = json.loads(line)
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
             raise StateError(f"malformed audit entry {line[:80]!r}: {exc}") from exc
         if not is_table(raw):
             raise StateError(f"malformed audit entry {line[:80]!r}: not an object")

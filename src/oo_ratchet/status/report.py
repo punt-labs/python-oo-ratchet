@@ -15,6 +15,7 @@ before it moves those files (``StateMigration.check``) apply here too.
 from __future__ import annotations
 
 import json
+import stat
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -98,7 +99,7 @@ def _object(raw: str) -> dict[str, object]:
     """Return one audit line as ``log`` reads it: a JSON object, else StateError."""
     try:
         entry: object = json.loads(raw)
-    except json.JSONDecodeError as exc:
+    except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
         msg = f"malformed audit entry {raw!r}: {exc}"
         raise StateError(msg) from exc
     if not is_table(entry):
@@ -202,7 +203,8 @@ class GateStatus:
 
     ``baseline_legacy`` and ``audit_legacy`` name a file read from its legacy
     place in the repository root, ``None`` when it was read from the state
-    directory or is absent.
+    directory or is absent; ``checked_legacy`` names each of the gate's other
+    state files (the suppressions relax ledger) read from its legacy place.
     """
 
     name: str
@@ -211,10 +213,12 @@ class GateStatus:
     last_audit: dict[str, str | None] | None
     baseline_legacy: str | None = None
     audit_legacy: str | None = None
+    checked_legacy: tuple[str, ...] = ()
 
     def as_json(self) -> dict[str, object]:
         """Return the gate's JSON entry."""
-        legacy = [f for f in (self.baseline_legacy, self.audit_legacy) if f]
+        named = (self.baseline_legacy, self.audit_legacy, *self.checked_legacy)
+        legacy = [f for f in named if f]
         return {
             "baseline": self.baseline,
             "unit": self.unit,
@@ -224,7 +228,9 @@ class GateStatus:
 
     def line(self) -> str:
         """Return the gate's text line."""
-        return f"{self.name:<13}{self._baseline_text():<19} {self._audit_text()}"
+        others = "".join(self._legacy(name) for name in self.checked_legacy)
+        text = f"{self.name:<13}{self._baseline_text():<19} {self._audit_text()}"
+        return text + others
 
     @staticmethod
     def _legacy(name: str | None) -> str:
@@ -265,7 +271,7 @@ class StateReader:
 
     def gate(self, state: GateState) -> GateStatus:
         """Return what ``state``'s gate has recorded; raises StateError if broken."""
-        self._check(state.checked)
+        checked_legacy = self._check(state.checked)
         baseline = self._read(state.baseline)
         audit = self._read(state.audit)
         return GateStatus(
@@ -275,14 +281,21 @@ class StateReader:
             None if audit is None else audit.last_audit(state.last),
             None if baseline is None else baseline.legacy,
             None if audit is None else audit.legacy,
+            checked_legacy,
         )
 
-    def _check(self, checked: tuple[_Checked, ...]) -> None:
-        """Decode each file that is there; raises StateError on a broken one."""
+    def _check(self, checked: tuple[_Checked, ...]) -> tuple[str, ...]:
+        """Decode each file that is there; return those read from a legacy place.
+
+        Raises StateError on a broken one.
+        """
+        legacy: list[str] = []
         for file, decode in checked:
             other = self._read(file)
             if other is not None:
                 decode(other.text, other.label)
+                legacy.extend([other.legacy] if other.legacy else [])
+        return tuple(legacy)
 
     def _read(self, file: StateFile) -> _StateText | None:
         """Return the file from the state directory, else from its legacy place."""
@@ -294,11 +307,29 @@ class StateReader:
 
     @staticmethod
     def _opened(path: Path, label: str) -> str | None:
-        """Return the text at ``path``; None only when the file is not there."""
+        """Return the text at ``path``; None only when nothing is there at all.
+
+        A path with a directory entry must lead to a regular file, checked
+        before any open: a dangling link, a FIFO (which would block the open),
+        a directory or a device raises StateError naming the file.
+        """
         try:
-            return path.read_text(encoding="utf-8")
+            path.lstat()
         except FileNotFoundError:
             return None
+        except OSError as exc:
+            msg = f"cannot read {label}: {exc}"
+            raise StateError(msg) from exc
+        return StateReader._regular_text(path, label)
+
+    @staticmethod
+    def _regular_text(path: Path, label: str) -> str:
+        """Return the text of the regular file ``path`` leads to, else StateError."""
+        try:
+            if not stat.S_ISREG(path.stat().st_mode):
+                msg = f"cannot read {label}: not a regular file"
+                raise StateError(msg)
+            return path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
             msg = f"cannot read {label}: {exc}"
             raise StateError(msg) from exc
@@ -316,10 +347,12 @@ class GoalStatus:
         """Measure the goal of ``selection`` as ``goal show`` does.
 
         The goal is loaded through ``GoalPost``, which also validates the
-        advisor table, so a goal ``goal show`` refuses is refused here.
+        advisor table, so a goal ``goal show`` refuses is refused here. Only a
+        missing ``[tool.oo-ratchet.goal]`` table is no goal; an empty one is
+        sent through the same validation and refused.
         """
         settings = GoalSettings(selection.layer_settings(parse=False).path)
-        if not settings.declared():
+        if not settings.present():
             return cls(None, 0)
         standings = standings_of(GoalPost(selection).spec(), selection)
         return cls(len(standings.each), sum(s.met for s in standings.each))

@@ -820,9 +820,11 @@ links that stay inside it, and runs from inside a submodule, a nested
 repository or a linked worktree (each judged as its own repository) work as
 usual. The views (`show`, `show --per-file`,
 `log`, `layers suggest`, each with or without `--json`) write no baseline or
-audit entry and are not held to the repository; like every gate run, one still
-moves a legacy root state file into `.punt-labs/oo-ratchet/`. `layers show`
-needs its source inside a git repository.
+audit entry and are not held to the repository. A gate run (`check`, `update`,
+and the other verbs that open state) still moves a legacy root state file into
+`.punt-labs/oo-ratchet/`; `layers show` and `layers suggest` do not open state,
+so they leave such a file in place. `layers show` needs its source inside a git
+repository.
 
 A baseline that holds a row for an outside file (an absolute or `../` key,
 written by an earlier version) fails `oo check` and `coupling check` with

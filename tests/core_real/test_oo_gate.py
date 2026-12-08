@@ -330,7 +330,15 @@ def test_check_base_does_not_resolve(
         code=1,
         has="base ref unresolvable and --require-base is set",
     )
-    both(fx, capsys, check("nosuchref", require=False), code=1, has="fetch origin/main")
+    both(
+        fx,
+        capsys,
+        check("nosuchref", require=False),
+        code=1,
+        has=(
+            "FAIL: cannot resolve --base-ref nosuchref with an in-tree baseline present"
+        ),
+    )
 
 
 def test_check_first_adoption_passes(
@@ -570,7 +578,10 @@ def test_update_without_a_base(
         capsys,
         ["oo", "update", "sub", "--base-ref", "nosuchref"],
         code=1,
-        has="or run `oo reconcile` for an intentional whole-tree sweep",
+        has=(
+            "FAIL: cannot resolve --base-ref nosuchref with an in-tree baseline "
+            "present; run `oo reconcile` for an intentional whole-tree sweep"
+        ),
     )
 
 

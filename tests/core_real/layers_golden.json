@@ -18,7 +18,7 @@
     "nope"
    ],
    "code": 1,
-   "out": "FAIL: cannot resolve merge-base (origin/main unfetched or stale) with an in-tree baseline present; fetch origin/main or pass --base-ref\n",
+   "out": "FAIL: cannot resolve --base-ref nope with an in-tree baseline present\n",
    "state": {
     ".punt-labs/oo-ratchet/layers-audit.jsonl": "{\"ts\":\"T\",\"commit\":null,\"source\":null,\"modules_scanned\":4,\"violations\":1,\"verdict\":\"adopt\",\"added\":[\"app.kernel -> app.service\"],\"removed\":[]}\n",
     ".punt-labs/oo-ratchet/layers-baseline.json": "{\n  \"app.kernel\": [\n    \"app.service\"\n  ]\n}\n"

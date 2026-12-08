@@ -453,7 +453,8 @@ class TestScopedUpdate:
             source=None,
         )
         assert outcome.exit_code == 1
-        assert any("cannot resolve base" in line for line in outcome.lines)
+        named = f"cannot resolve --base-ref {'0' * 40}"
+        assert any(named in line for line in outcome.lines)
         assert fx.rows() == before  # no whole-tree sweep
 
     def test_update_bootstrap_no_baseline_whole_tree(self, fx: GitFixture) -> None:
@@ -729,7 +730,8 @@ class TestFailClosed:
         fx.write("pkg/a.py", HIGH)  # a regression the soft path would have caught
         outcome = fx.ratchet().check(base_ref="0" * 40, require_base=False)
         assert outcome.exit_code == 1
-        assert any("origin/main" in line for line in outcome.lines)
+        named = f"cannot resolve --base-ref {'0' * 40}"
+        assert any(named in line for line in outcome.lines)
 
     def test_unresolvable_base_no_baseline_is_pass(self, fx: GitFixture) -> None:
         fx.write("pkg/a.py", LOW)  # no baseline committed

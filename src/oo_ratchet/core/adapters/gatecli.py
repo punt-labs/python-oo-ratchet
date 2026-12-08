@@ -18,12 +18,16 @@ class GateCli:
     ``fix`` is the command a person runs to refresh the baseline.
     """
 
+    STALE_REF: ClassVar[str] = (
+        "cannot resolve --base-ref {0} with an in-tree baseline present"
+    )
     MESSAGES: ClassVar[dict[str, str]] = {
         "base-unresolvable": "base ref unresolvable and --require-base is set",
         "base-stale": (
             "cannot resolve merge-base (origin/main unfetched or stale) with an "
             "in-tree baseline present; fetch origin/main or pass --base-ref"
         ),
+        "base-ref-stale": STALE_REF,
         "base-empty": "base baseline is empty (truncated write or bad merge)",
         "tripwire-no-baseline": "--tripwire with no baseline on main",
         "tip-unresolvable": "base has no baseline and origin/main is unresolvable",
@@ -50,6 +54,8 @@ class GateCli:
             "rebaseline --file PATH --reason TEXT"
         ),
     )
+    INLINE: ClassVar[frozenset[str]] = frozenset({"base-ref-stale"})
+    """The kinds whose message names its subjects itself, so none follow it."""
     HEADER: ClassVar[str] = (
         f"\n{'File':<40} {'Metric':<26} {'Baseline':>10} "
         f"{'Current':>10} {'Delta':>8} {'Status':>10}"
@@ -97,6 +103,8 @@ class GateCli:
         """
         if failure.kind == "partial-source":
             return cls.partial_source(failure)
+        if failure.kind in cls.INLINE:
+            return [head]
         return [head, *(f"  {path}" for path in failure.subjects)]
 
     @staticmethod
@@ -131,8 +139,17 @@ class GateCli:
         return None
 
     @classmethod
+    def phrase(cls, what: str, failure: Failure) -> str:
+        """Return ``what`` with the subjects of an ``INLINE`` failure put in."""
+        if failure.kind in cls.INLINE:
+            return what.format(*failure.subjects)
+        return what
+
+    @classmethod
     def _fail_line(cls, failure: Failure, fix: str) -> str:
         what = cls.MESSAGES.get(failure.kind, failure.kind)
+        if failure.kind in cls.INLINE:
+            return f"FAIL: {cls.phrase(what, failure)}"
         text = f"FAIL: {what}"
         if failure.kind in ("missing-row", "stale-row"):
             text += f" -- run {fix}"

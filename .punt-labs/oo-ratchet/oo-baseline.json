@@ -167,7 +167,7 @@
     "avg_params": 1.36,
     "max_complexity": 7.0,
     "avg_complexity": 3.55,
-    "module_size": 170.0,
+    "module_size": 177.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -207,7 +207,7 @@
     "avg_params": 1.67,
     "max_complexity": 6.0,
     "avg_complexity": 2.67,
-    "module_size": 100.0,
+    "module_size": 102.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -314,10 +314,10 @@
   },
   "src/oo_ratchet/core/adapters/gatecli.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.5,
+    "avg_params": 1.55,
     "max_complexity": 9.0,
-    "avg_complexity": 2.6,
-    "module_size": 110.0,
+    "avg_complexity": 2.73,
+    "module_size": 125.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -506,8 +506,8 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 1.53,
     "max_complexity": 8.0,
-    "avg_complexity": 3.4,
-    "module_size": 219.0,
+    "avg_complexity": 3.33,
+    "module_size": 223.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -727,7 +727,7 @@
     "avg_params": 1.62,
     "max_complexity": 6.0,
     "avg_complexity": 2.75,
-    "module_size": 136.0,
+    "module_size": 138.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -824,10 +824,10 @@
   },
   "src/oo_ratchet/core/application/bases.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.33,
+    "avg_params": 1.5,
     "max_complexity": 6.0,
-    "avg_complexity": 3.33,
-    "module_size": 32.0,
+    "avg_complexity": 3.5,
+    "module_size": 38.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1127,7 +1127,7 @@
     "avg_params": 2.43,
     "max_complexity": 5.0,
     "avg_complexity": 2.86,
-    "module_size": 100.0,
+    "module_size": 102.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1147,7 +1147,7 @@
     "avg_params": 2.27,
     "max_complexity": 7.0,
     "avg_complexity": 3.6,
-    "module_size": 178.0,
+    "module_size": 179.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

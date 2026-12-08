@@ -471,7 +471,8 @@ class TestScopedUpdate:
             source=None,
         )
         assert outcome.exit_code == 1
-        assert any("cannot resolve base" in line for line in outcome.lines)
+        named = f"cannot resolve --base-ref {'0' * 40}"
+        assert any(named in line for line in outcome.lines)
         assert Stored(fx.root).entries == before  # no whole-tree sweep
 
     def test_update_require_base_unresolvable_fails(self, fx: GitFixture) -> None:
@@ -1074,7 +1075,8 @@ class TestBootstrap:
         fx.commit("base")
         outcome = fx.ratchet().check(fx.scorer(), base_ref="0" * 40, require_base=False)
         assert outcome.exit_code == 1
-        assert any("origin/main" in line for line in outcome.lines)
+        named = f"cannot resolve --base-ref {'0' * 40}"
+        assert any(named in line for line in outcome.lines)
 
     def test_unresolvable_base_no_baseline_is_bootstrap_pass(
         self, fx: GitFixture

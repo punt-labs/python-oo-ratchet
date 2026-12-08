@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import ClassVar, Self
 
+from oo_ratchet.core.adapters.gatecli import GateCli
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
 from oo_ratchet.core.domain.tallies import TallyRecord
 from oo_ratchet.core.domain.tallyverdicts import TallyVerdict
@@ -24,6 +25,7 @@ class TallyCli:
             "cannot resolve merge-base (origin/main unfetched or stale) with an "
             "in-tree baseline present; fetch origin/main or pass --base-ref"
         ),
+        "base-ref-stale": GateCli.STALE_REF,
         "tripwire-no-baseline": (
             "--tripwire with no baseline on main; only the adoption commit "
             "that adds the baseline may bootstrap"

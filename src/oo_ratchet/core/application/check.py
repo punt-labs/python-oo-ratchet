@@ -48,7 +48,7 @@ class Check(Operation):
         bases = Bases(self._history, self._store)
         base = self._history.resolve(base_ref)
         if base is None:
-            return bases.unresolved(require_base=require_base)
+            return bases.unresolved(require_base=require_base, base_ref=base_ref)
         base_rows = self._history.baseline_at(base)
         if base_rows is None:
             return bases.undocumented(tripwire=tripwire)

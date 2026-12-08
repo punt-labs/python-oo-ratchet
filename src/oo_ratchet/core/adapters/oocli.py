@@ -35,6 +35,7 @@ class OoCli:
             "cannot resolve merge-base (origin/main unfetched or stale) with an "
             "in-tree baseline present; fetch origin/main or pass --base-ref"
         ),
+        "base-ref-stale": GateCli.STALE_REF,
         "tripwire-no-baseline": (
             "--tripwire with no baseline on main; only the adoption commit "
             "that adds the baseline may bootstrap"
@@ -62,6 +63,10 @@ class OoCli:
             "cannot resolve base (origin/main unfetched or stale) with "
             "an in-tree baseline present; fetch origin/main, pass --base-ref, "
             "or run `oo reconcile` for an intentional whole-tree sweep"
+        ),
+        "base-ref-stale": (
+            f"{GateCli.STALE_REF}; run `oo reconcile` for an intentional "
+            "whole-tree sweep"
         ),
         "reconcile-no-base": (
             "cannot resolve base for reconcile (origin/main unfetched or stale) "
@@ -218,8 +223,7 @@ class OoCli:
             return [cls._fix("touched file(s) not in baseline", subjects)]
         if failure.kind == "stale-row":
             return [cls._fix("baseline out of date", subjects)]
-        head = cls._failure(Failure(failure.kind), cls.CHECK)
-        return [head, *(f"  {s}" for s in subjects)]
+        return GateCli.refusal(failure, cls._failure(failure, cls.CHECK))
 
     @classmethod
     def _fix(cls, what: str, subjects: tuple[str, ...]) -> str:
@@ -243,7 +247,7 @@ class OoCli:
     @classmethod
     def _failure(cls, failure: Failure, messages: dict[str, str]) -> str:
         what = messages.get(failure.kind) or cls.COMMON.get(failure.kind)
-        return f"FAIL: {what or failure.kind}"
+        return f"FAIL: {GateCli.phrase(what or failure.kind, failure)}"
 
     @staticmethod
     def _row(row: MetricRow) -> str:

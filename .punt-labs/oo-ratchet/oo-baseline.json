@@ -337,7 +337,7 @@
     "avg_params": 4.0,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 36.0,
+    "module_size": 37.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2820,30 +2820,30 @@
   },
   "src/oo_ratchet/setup/cli.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.33,
+    "avg_params": 1.67,
     "max_complexity": 4.0,
     "avg_complexity": 2.0,
-    "module_size": 51.0,
+    "module_size": 52.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/setup/plugin.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.67,
+    "avg_params": 0.68,
     "max_complexity": 6.0,
-    "avg_complexity": 2.11,
-    "module_size": 160.0,
+    "avg_complexity": 2.44,
+    "module_size": 237.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/setup/process.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.25,
+    "avg_params": 1.6,
     "max_complexity": 2.0,
-    "avg_complexity": 1.25,
-    "module_size": 30.0,
+    "avg_complexity": 1.4,
+    "module_size": 36.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

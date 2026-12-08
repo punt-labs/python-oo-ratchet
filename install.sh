@@ -109,15 +109,27 @@ ok "$BINARY $(command -v "$BINARY")"
 
 # --- Step 4: Claude Code plugin (optional) ---
 
-PLUGIN_RC=0
+# One decision, made here: skip the plugin on --no-plugin, on
+# OO_RATCHET_NO_PLUGIN exactly 1, or when claude or git is not installed.
+SKIP_PLUGIN=0
+SKIP_REASON=""
 if [ "$NO_PLUGIN" = "1" ]; then
-  "$BINARY" install --no-plugin || PLUGIN_RC=$?
+  SKIP_PLUGIN=1
+  SKIP_REASON="CLI only was asked for"
+elif ! command -v claude >/dev/null 2>&1; then
+  SKIP_PLUGIN=1
+  SKIP_REASON="Claude Code ('claude') not found"
+elif ! command -v git >/dev/null 2>&1; then
+  SKIP_PLUGIN=1
+  SKIP_REASON="'git' not found"
+fi
+
+PLUGIN_RC=0
+if [ "$SKIP_PLUGIN" = "1" ]; then
+  "$BINARY" install --no-plugin || warn "'$BINARY install --no-plugin' failed (see above)"
 else
   info "Setting up Claude Code plugin..."
   "$BINARY" install || PLUGIN_RC=$?
-fi
-if [ "$PLUGIN_RC" -ne 0 ]; then
-  warn "plugin setup failed (see above); the CLI works. Retry with: $BINARY install"
 fi
 
 # --- Step 5: Verify ---
@@ -130,11 +142,24 @@ printf '\n'
 
 # --- Done ---
 
-if [ "$doctor_rc" -eq 0 ] && [ "$NO_PLUGIN" = "1" ]; then
-  printf '%b%b%s is installed and works (CLI only).%b\n\n' "$GREEN" "$BOLD" "$BINARY" "$NC"
-elif [ "$doctor_rc" -eq 0 ]; then
-  printf '%b%b%s is ready!%b\n\n' "$GREEN" "$BOLD" "$PACKAGE" "$NC"
-else
+FAILED=""
+if [ "$PLUGIN_RC" -ne 0 ]; then
+  FAILED="the Claude Code plugin did not install (see above); retry with: $BINARY install"
+fi
+if [ "$doctor_rc" -ne 0 ]; then
   warn "$BINARY installed but doctor reported issues (see above)"
   printf '  Fix the issues above, then run: %s doctor\n\n' "$BINARY"
+  FAILED="${FAILED:+$FAILED; }$BINARY doctor reported issues"
+fi
+
+if [ -n "$FAILED" ]; then
+  printf 'install.sh: failed: %s\n' "$FAILED" >&2
+  exit 1
+fi
+
+if [ "$SKIP_PLUGIN" = "1" ]; then
+  printf '%b%b%s CLI installed and working; plugin skipped (%s).%b\n' "$GREEN" "$BOLD" "$BINARY" "$SKIP_REASON" "$NC"
+  printf '  Add the Claude Code plugin later with: %s install\n\n' "$BINARY"
+else
+  printf '%b%b%s is ready!%b\n\n' "$GREEN" "$BOLD" "$PACKAGE" "$NC"
 fi

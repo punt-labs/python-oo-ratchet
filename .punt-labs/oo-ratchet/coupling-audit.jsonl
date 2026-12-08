@@ -591,3 +591,5 @@
 {"ts":"2026-12-08T09:09:57Z","commit":"baa7dbc","source":null,"files_scored":300,"files_improved":1,"files_regressed":2,"verdict":"fail","reason":null,"deltas":{"src/oo_ratchet/status/cli.py":{"efferent_coupling":[5.0,6.0]}}}
 {"ts":"2026-12-08T09:12:47Z","commit":"baa7dbc","source":null,"files_scored":300,"files_improved":1,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/status/report.py":{"efferent_coupling":[7.0,9.0]}}}
 {"ts":"2026-12-08T09:31:43Z","commit":"2997da8","source":null,"files_scored":300,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-08T09:25:36Z","commit":"baa7dbc","source":null,"files_scored":300,"files_improved":0,"files_regressed":2,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-12-08T09:26:57Z","commit":"baa7dbc","source":null,"files_scored":300,"files_improved":2,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/setup/plugin.py":{"public_names":[13.0,5.0],"max_lcom":[0.667,0.333],"avg_lcom":[0.222,0.083]},"src/oo_ratchet/setup/process.py":{"public_names":[2.0,1.0]}}}

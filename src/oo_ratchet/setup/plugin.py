@@ -2,31 +2,48 @@
 
 Every program runs through the ``Shell`` port, so a test scripts ``claude`` and
 ``ssh``. A ``claude`` command that fails is a failure, reported with its own
-message; it is never read as a reason to skip the plugin.
+message; it is never read as a reason to skip the plugin. The plugin is the
+user-scope install of ``oo-ratchet@punt-labs``, read from ``claude plugin list
+--json``; a project-scope or local-scope entry is not it.
 """
 
 from __future__ import annotations
 
+import json
+import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol, Self
+from typing import TYPE_CHECKING, Protocol, Self, cast
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-PLUGIN = "oo-ratchet@punt-labs"
-MARKETPLACE = "punt-labs"
-MARKETPLACE_REPO = "punt-labs/claude-plugins"
-SWITCH = "OO_RATCHET_NO_PLUGIN"
+_logger = logging.getLogger(__name__)
+
+_PLUGIN = "oo-ratchet@punt-labs"
+_SCOPE = "user"
+_MARKETPLACE = "punt-labs"
+_MARKETPLACE_REPO = "punt-labs/claude-plugins"
+_MARKETPLACE_SOURCES = frozenset(
+    {
+        _MARKETPLACE_REPO,
+        f"https://github.com/{_MARKETPLACE_REPO}",
+        f"git@github.com:{_MARKETPLACE_REPO}",
+    }
+)
+"""The sources, ``.git`` removed, that name the punt-labs catalog."""
+_SWITCH = "OO_RATCHET_NO_PLUGIN"
 """The environment variable that skips the plugin when it is exactly ``1``."""
 
-HTTPS_REWRITE = {
-    "GIT_CONFIG_COUNT": "1",
-    "GIT_CONFIG_KEY_0": "url.https://github.com/.insteadOf",
-    "GIT_CONFIG_VALUE_0": "git@github.com:",
-}
-"""git reads this from the environment of the one process: no global config."""
+_NO_PROMPT = {"GIT_TERMINAL_PROMPT": "0"}
+"""git fails rather than asks for a password, even on /dev/tty."""
+_REWRITE_KEY = "url.https://github.com/.insteadOf"
+_REWRITE_VALUE = "git@github.com:"
 
-SSH_PROBE = (
+_COMMAND_TIMEOUT = 600.0
+"""Seconds one ``claude plugin`` command may take: a clone over a slow link."""
+_SSH_TIMEOUT = 15.0
+"""Seconds the SSH probe may take; a probe that runs out means no SSH."""
+_SSH_PROBE = (
     "ssh",
     "-n",
     "-o",
@@ -38,11 +55,11 @@ SSH_PROBE = (
     "-T",
     "git@github.com",
 )
-LATER = (
-    f"Add it later: claude plugin marketplace add {MARKETPLACE_REPO} && "
-    f"claude plugin install {PLUGIN} --scope user"
+_LATER = (
+    f"Add it later: claude plugin marketplace add {_MARKETPLACE_REPO} && "
+    f"claude plugin install {_PLUGIN} --scope user"
 )
-REMOVE_CLI = "Remove the CLI with: uv tool uninstall punt-oo-ratchet"
+_REMOVE_CLI = "Remove the CLI with: uv tool uninstall punt-oo-ratchet"
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,8 +76,9 @@ class Ran:
         return self.code == 0
 
     def text(self) -> str:
-        """Return what the program printed, stderr first."""
-        return (self.err.strip() or self.out.strip()) or f"exit {self.code}"
+        """Return what the program printed, stderr then stdout."""
+        printed = [part for part in (self.err.strip(), self.out.strip()) if part]
+        return "\n".join(printed) or f"exit {self.code}"
 
 
 class Shell(Protocol):
@@ -74,8 +92,8 @@ class Shell(Protocol):
         """Return the environment variable ``name``, ``None`` when unset."""
         ...
 
-    def run(self, args: Sequence[str], env: Mapping[str, str]) -> Ran:
-        """Run ``args`` with no stdin, ``env`` added to the environment."""
+    def run(self, args: Sequence[str], env: Mapping[str, str], timeout: float) -> Ran:
+        """Run ``args`` with no stdin and ``env`` added; give up after ``timeout``."""
         ...
 
 
@@ -98,6 +116,15 @@ class _StepError(Exception):
     """A ``claude`` command failed; the message names it and its output."""
 
 
+def _source(entry: Mapping[str, object]) -> str:
+    """Return where a marketplace entry comes from: its repo, url or path."""
+    for key in ("repo", "url", "path"):
+        value = entry.get(key)
+        if isinstance(value, str) and value:
+            return value
+    return f"an unnamed {entry.get('source', 'unknown')} source"
+
+
 class _Claude:
     """Run ``claude plugin`` commands with one environment, failing loudly."""
 
@@ -105,24 +132,51 @@ class _Claude:
     _env: Mapping[str, str]
 
     def __new__(cls, shell: Shell, env: Mapping[str, str]) -> Self:
-        """Run through ``shell`` with ``env`` added."""
+        """Run through ``shell`` with ``env`` and no git prompt added."""
         self = super().__new__(cls)
         self._shell = shell
-        self._env = env
+        self._env = {**env, **_NO_PROMPT}
         return self
 
     def plugin(self, *args: str) -> str:
         """Run ``claude plugin ARGS`` and return stdout; raise when it fails."""
         command = ("claude", "plugin", *args)
-        ran = self._shell.run(command, self._env)
+        ran = self._shell.run(command, self._env, _COMMAND_TIMEOUT)
         if not ran.ok:
             msg = f"{' '.join(command)} failed: {ran.text()}"
             raise _StepError(msg)
         return ran.out
 
-    def installed(self) -> bool:
-        """Return whether ``claude plugin list`` names the plugin."""
-        return PLUGIN in self.plugin("list")
+
+def _installed(claude: _Claude) -> bool:
+    """Return whether the plugin is installed at user scope, enabled or not."""
+    return any(
+        entry.get("id") == _PLUGIN and entry.get("scope") == _SCOPE
+        for entry in _entries(claude, "list", "--json")
+    )
+
+
+def _marketplace(claude: _Claude) -> str | None:
+    """Return the source of the marketplace named punt-labs; None when absent."""
+    for entry in _entries(claude, "marketplace", "list", "--json"):
+        if entry.get("name") == _MARKETPLACE:
+            return _source(entry)
+    return None
+
+
+def _entries(claude: _Claude, *args: str) -> list[dict[str, object]]:
+    """Return the JSON list ``claude plugin ARGS`` prints; raise when it is not."""
+    out = claude.plugin(*args)
+    try:
+        data: object = json.loads(out)
+    except json.JSONDecodeError as exc:
+        msg = f"claude plugin {' '.join(args)} printed no JSON ({exc}): {out!r}"
+        raise _StepError(msg) from exc
+    rows = cast("list[object]", data) if isinstance(data, list) else [None]
+    if not all(isinstance(row, dict) for row in rows):
+        msg = f"claude plugin {' '.join(args)} printed JSON that is not a list"
+        raise _StepError(msg)
+    return [cast("dict[str, object]", row) for row in rows]
 
 
 class PluginInstall:
@@ -143,50 +197,96 @@ class PluginInstall:
         reason = self._skip_reason()
         if reason:
             return Outcome(ok=True, plugin="skipped", message=self.skipped(reason))
-        claude = _Claude(self._shell, self._git_env())
         try:
-            self._install(claude)
+            _PluginSteps(_Claude(self._shell, self._git_env())).run()
         except _StepError as exc:
             return Outcome(ok=False, plugin="failed", message=str(exc))
         return Outcome(
             ok=True,
             plugin="installed",
-            message=f"Claude Code plugin {PLUGIN} installed",
+            message=f"Claude Code plugin {_PLUGIN} installed at user scope",
         )
 
     @staticmethod
     def skipped(reason: str) -> str:
         """Return the message of a skipped plugin: the CLI works without it."""
-        return f"CLI installed; plugin skipped ({reason}). {LATER}"
+        return f"CLI installed; plugin skipped ({reason}). {_LATER}"
 
     def _skip_reason(self) -> str:
         if self._no_plugin:
             return "--no-plugin"
-        if self._shell.setting(SWITCH) == "1":
-            return f"{SWITCH}=1"
+        if self._shell.setting(_SWITCH) == "1":
+            return f"{_SWITCH}=1"
         missing = [p for p in ("claude", "git") if not self._shell.found(p)]
         return f"{missing[0]} not found" if missing else ""
 
     def _git_env(self) -> Mapping[str, str]:
         """Return the HTTPS rewrite when SSH to GitHub does not authenticate."""
-        if self._shell.found("ssh"):
-            ran = self._shell.run(SSH_PROBE, {})
-            if "successfully authenticated" in ran.out + ran.err:
-                return {}
-        return HTTPS_REWRITE
+        if self._ssh_works():
+            return {}
+        rewrite = self._rewrite()
+        _logger.warning("SSH auth to GitHub unavailable, using HTTPS fallback")
+        return rewrite
 
-    @staticmethod
-    def _install(claude: _Claude) -> None:
-        if MARKETPLACE in claude.plugin("marketplace", "list"):
-            claude.plugin("marketplace", "update", MARKETPLACE)
-        else:
-            claude.plugin("marketplace", "add", MARKETPLACE_REPO)
-        if claude.installed():
-            claude.plugin("uninstall", PLUGIN)
-        claude.plugin("install", PLUGIN, "--scope", "user")
-        if not claude.installed():
-            msg = f"{PLUGIN} installed but not listed by claude plugin list"
+    def _ssh_works(self) -> bool:
+        if not self._shell.found("ssh"):
+            return False
+        ran = self._shell.run(_SSH_PROBE, _NO_PROMPT, _SSH_TIMEOUT)
+        return "successfully authenticated" in ran.out + ran.err
+
+    def _rewrite(self) -> Mapping[str, str]:
+        """Return the rewrite as the entry after the caller's own git entries."""
+        count = self._shell.setting("GIT_CONFIG_COUNT") or "0"
+        if not count.isdigit():
+            msg = f"GIT_CONFIG_COUNT is {count!r}, not a count; git refuses it"
             raise _StepError(msg)
+        index = int(count)
+        return {
+            "GIT_CONFIG_COUNT": str(index + 1),
+            f"GIT_CONFIG_KEY_{index}": _REWRITE_KEY,
+            f"GIT_CONFIG_VALUE_{index}": _REWRITE_VALUE,
+        }
+
+
+class _PluginSteps:
+    """The ``claude plugin`` commands of one install, in order."""
+
+    _claude: _Claude
+
+    def __new__(cls, claude: _Claude) -> Self:
+        """Run the steps through ``claude``."""
+        self = super().__new__(cls)
+        self._claude = claude
+        return self
+
+    def run(self) -> None:
+        """Register the marketplace, reinstall the plugin, and verify it."""
+        self._register()
+        if _installed(self._claude):
+            self._claude.plugin("uninstall", _PLUGIN, "--scope", _SCOPE)
+        self._claude.plugin("install", _PLUGIN, "--scope", _SCOPE)
+        if not _installed(self._claude):
+            msg = (
+                f"{_PLUGIN} installed but not listed at {_SCOPE} scope by "
+                "claude plugin list --json"
+            )
+            raise _StepError(msg)
+
+    def _register(self) -> None:
+        """Add or update the marketplace; refuse one of that name from elsewhere."""
+        source = _marketplace(self._claude)
+        if source is None:
+            self._claude.plugin("marketplace", "add", _MARKETPLACE_REPO)
+            return
+        if source.removesuffix(".git") not in _MARKETPLACE_SOURCES:
+            msg = (
+                f"a marketplace named {_MARKETPLACE} is registered from {source}, "
+                f"not {_MARKETPLACE_REPO}; it is left as it is. Remove it with "
+                f"claude plugin marketplace remove {_MARKETPLACE}, then run "
+                "oo-ratchet install again"
+            )
+            raise _StepError(msg)
+        self._claude.plugin("marketplace", "update", _MARKETPLACE)
 
 
 class PluginUninstall:
@@ -206,7 +306,7 @@ class PluginUninstall:
             return Outcome(
                 ok=True,
                 plugin="absent",
-                message=f"claude not found; no plugin. {REMOVE_CLI}",
+                message=f"claude not found; no plugin. {_REMOVE_CLI}",
             )
         claude = _Claude(self._shell, {})
         try:
@@ -217,15 +317,17 @@ class PluginUninstall:
             return Outcome(
                 ok=True,
                 plugin="absent",
-                message=f"{PLUGIN} not installed. {REMOVE_CLI}",
+                message=f"{_PLUGIN} not installed at {_SCOPE} scope. {_REMOVE_CLI}",
             )
         return Outcome(
-            ok=True, plugin="uninstalled", message=f"{PLUGIN} uninstalled. {REMOVE_CLI}"
+            ok=True,
+            plugin="uninstalled",
+            message=f"{_PLUGIN} uninstalled. {_REMOVE_CLI}",
         )
 
     @staticmethod
     def _remove(claude: _Claude) -> bool:
-        if not claude.installed():
+        if not _installed(claude):
             return False
-        claude.plugin("uninstall", PLUGIN)
+        claude.plugin("uninstall", _PLUGIN, "--scope", _SCOPE)
         return True

@@ -5,7 +5,7 @@ description: How `oo-ratchet <noun> <verb>` is assembled from Typer groups, how 
 tags: [cli, typer, exit-codes, json-output, telemetry]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T23:44:05.107Z
+    at: 2026-12-09T00:02:52.850Z
 sources:
   - id: openwiki-source-df48573e9435d2373cb62c49
     resource: repo://src/oo_ratchet/__main__.py
@@ -27,7 +27,7 @@ sources:
     resource: repo://tests/test_cli_contract.py
   - id: openwiki-source-a1bc0173b92087b4499ba20e
     resource: repo://tests/test_cli_verbs.py
-generated: { by: "claude-code", at: "2026-12-08T23:44:05.107Z" }
+generated: { by: "claude-code", at: "2026-12-09T00:02:52.850Z" }
 ---
 
 # The noun-verb command tree
@@ -95,8 +95,10 @@ default from WARNING, `-q` only errors.
 `Output` (`cli_run.py`) writes one command's result:
 
 - Text mode: the report lines on stdout.
-- `--json`: exactly one JSON value on stdout for every run. Help is the one
-  exception: `-h` prints text even with `--json`. A native view prints as its
+- `--json`: exactly one JSON value on stdout for every run. Help and the root
+  completion options are the exceptions: `-h` prints text and
+  `--install-completion` / `--show-completion` print a shell script, even
+  with `--json`. A native view prints as its
   own document; any other report becomes
   `{"command": "oo check", "exit": N, "report": [...]}`; a run that reached
   no verdict, a refused input or a usage error prints `{"error": "..."}`.

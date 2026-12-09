@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b2112ebe0cbf606a8907f50421c4f6f499006b7c7f85bf1b0572dc297c3b369b",
+  "pageVersion": "sha256:99afdd65e4fb146e2ea754964c9fca31a31cdfe83317aee3af0c2b985a5a1439",
   "claims": [
     {
       "id": "claim_bb9668f639b24ab6b2439ac4c9b7c2f9",
@@ -76,7 +76,7 @@
     },
     {
       "id": "claim_c6e9c12b27454646a729e78a0e1ffd2b",
-      "statement": "Under --json stdout holds exactly one JSON value for every run: a native view as its own document, otherwise {command, exit, report}, and {\"error\": ...} for a run with no verdict, refused input or a usage error; help is the exception and is always text.",
+      "statement": "Under --json stdout holds exactly one JSON value for every command run: a native view as its own document, otherwise {command, exit, report}, and {\"error\": ...} for a run with no verdict, refused input or a usage error; help is always text and the root completion options print a shell script.",
       "evidence": [
         {
           "resource": "repo://src/oo_ratchet/__main__.py#L120-L128",
@@ -155,6 +155,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T23:44:05.107Z"
+    "at": "2026-12-09T00:02:52.850Z"
   }
 }

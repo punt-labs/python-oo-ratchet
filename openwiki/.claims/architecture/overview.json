@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e3e718181cd14f7a2a91106f0487113594b13eba990c8a33ecbe59bcb4b630cd",
+  "pageVersion": "sha256:b7e140c01bc6478273c7d1145e6d3b27127b051aea6957100c27bd499dd94aa4",
   "claims": [
     {
       "id": "claim_367377d9e0d44e1fa870d89adf8fa59a",
@@ -47,11 +47,11 @@
       "statement": "The package declares a fixed four-ring layer table (entry, adapters, application, domain) in pyproject.toml; only the layers goal target is enforced, and every goal allowance is 0.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L128-L235",
+          "resource": "repo://pyproject.toml#L133-L240",
           "version": "repo-lines-v1:sha256:d6fd2321b5405ac21c9d9988878427bac57d58dc62dc33f5bac945d44300a9b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzNjM0Nzc3Y2Y3YWE1M2MzZTFiMWRjNmZjNjllYmQ0NDYwYTIyMDVhZTg2YjVmMWM3OWUxOGNhY2QwNzY2OGI2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJjMjYzYzczZjUzNmUwZmUwYTM4YzlmOWEzMGYzMDBjNTljNmUwZjZmNzU2NzkyZWZjZGI1YmFkNzcxOGE0Mzk0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjNzVlY2EzMjVjY2Y4YzhmZjdlNmJiYTdiMDIyOWYwMTU2NzBiYWEwZGU1OTQwYzNmOTMyZTkxNTFjYTNkZWQ5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI5NDYxNjQxMjU1YjZhYzg3ZjNlM2ZlMGQ5ZmRiZmE5MzRmMmM5NzI4N2I2NTZlZGQ2NGZkZTU4MjUyNjU0MGMxIn0"
         },
         {
-          "resource": "repo://pyproject.toml#L242-L264",
+          "resource": "repo://pyproject.toml#L247-L269",
           "version": "repo-lines-v1:sha256:102fa45e3356e3c4a11894a9d52d344e694e634417012f27d81b5de8d10da364:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NTc2NTQ4ZDY4YzU1OWM2NTBkODk5MmMzZWExNTEyZjMwMWE0ZGI3Mjk5OTRkZWZlZWM4NDg0NjU1ODhjZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3NTdlYjc1ZjJmOGU1YjJkOTZmZmQ3MGE2NGIxNzkxNTg1MmY0YmU5MGY0YWUwZTFlOTdkM2IzNTY1MDQ4ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1ZmQ5YzRmYjgyNjZiODU1ZDZmMmI4Y2Q4YmMzNTRmYjc4MDZhMzRlMTcyOGUwZTBkNzE5NjEwOGJiMTBiMGYifQ"
         }
       ]
@@ -103,12 +103,12 @@
       "statement": "The goal's suppressions accept table names per-file ignore pairs the package keeps on purpose (S101 and S603 in tests, S603 in core/adapters/gitprocess.py), and those pairs are not counted as goal gaps.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L111-L113",
+          "resource": "repo://pyproject.toml#L116-L118",
           "version": "repo-lines-v1:sha256:95eb9c9c29293349ffe490cd6593d7bac0cf23f33e840e4c4ad0ab6159889777:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM3N2U5MDUyNDMzNDY4ZDJlZGVjMzkzNzI0YWM2YzE0ZGIxZjBjYTMyMjliMzk4ZDBjMTcxMjIwNmU5NGEyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRkZjNiZjgzMzNhOTc2NDUxZTZkMThjNDc5YTM3MTY5Yjk0NzliNGIwNTJkMDYyMDZmM2M5OTc4NjgwM2MwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDNkMTcxZGU3NTQzMWEwMjFhMGQ5NGZhNzZmYWJmMGQ3MTM5Yzg5OGMxYTBiNDRiNDNjYTYwOTAzZmExYjg0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDI5N2FhNzI2Y2NiM2E0YzIwN2JkYzA1MmUzMmViMWNiZWFkY2ViZjcyNTJiNzQwMGNhNjg0NzVlMjdjMTVmZCJ9"
         },
         {
-          "resource": "repo://pyproject.toml#L265-L267",
-          "version": "repo-lines-v1:sha256:45fd9c4fb8266b855d6f2b8cd8bc354fb7806a34e1728e0e0d7196108bb10b0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUxZGUyZmQwOTFjOGFkNTIxZTEzZWVjMzdkMDNiMzdjZjhmNDRiYTZkNmIwMmNmMzVlMTM0N2EwNjNkNjA4MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRkZjNiZjgzMzNhOTc2NDUxZTZkMThjNDc5YTM3MTY5Yjk0NzliNGIwNTJkMDYyMDZmM2M5OTc4NjgwM2MwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWYxMGM3NjU2YmNjZDE2MjRlZTg0MmU4MzAyMTJiZjEzYjAzNGVhMmI3ZTE2NTg0NzEyODg5ZDQxNGY2NWU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://pyproject.toml#L266-L272",
+          "version": "repo-lines-v1:sha256:2c684392f0c47177c6951653727bd816b1ae6aa66b29bca942f67b519cd57e3e:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RhOTNlOTZjZTQxMWFiZTRiMjE4ZWI3MjcyMWZjOTRkYzBiODU2MDA0NTMxYzJiNzY1MGYwM2FkMWQzYzhhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRkZjNiZjgzMzNhOTc2NDUxZTZkMThjNDc5YTM3MTY5Yjk0NzliNGIwNTJkMDYyMDZmM2M5OTc4NjgwM2MwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWYxMGM3NjU2YmNjZDE2MjRlZTg0MmU4MzAyMTJiZjEzYjAzNGVhMmI3ZTE2NTg0NzEyODg5ZDQxNGY2NWU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
           "resource": "repo://src/oo_ratchet/goal/suppressed.py",
@@ -147,6 +147,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T22:36:00.915Z"
+    "at": "2026-12-09T00:02:52.850Z"
   }
 }

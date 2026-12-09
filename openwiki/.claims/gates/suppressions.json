@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:68ae7070ede9d5408bbf173331cbee905d3488ca8854e5b1029b6c1674f29486",
+  "pageVersion": "sha256:98233910cd23b3204022ea5b5dac4d253645bc3bd1ffee7535143a015cc06a99",
   "claims": [
     {
       "id": "claim_6ff88bd9dbac45548bda9e4a7977b9a1",
@@ -79,7 +79,7 @@
       "statement": "Suppressions has no fixed numeric cap: the allowed total is the live base-tree total plus active audited waivers.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L496-L506",
+          "resource": "repo://docs/REFERENCE.md#L498-L508",
           "version": "repo-lines-v1:sha256:0247910a8a12194c131f5eb3618142b6225795467643f8db278e86f02169485c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2ZmNkNDk0ZWMwYzE2MmNjZjgzNjRkMmRiYmZjNDViMGIxMTU0MzEwYTViNmMwZDk0MmRlOGVhNTI4NWUzMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMDA1ZjRhOWU5ZjllNDJjNTRmMDFlODFiZDBmYzY3Zjk1ZTU0MmVjMDIxMDg5Zjc3MmFiMzkxMTk2ZWQzMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlZmRhNTAyZmQwMDQwODM2YjA4NDE5NWY1MDA5NTA0NTlhMmRiM2JhZmFjMmMxNjI2MjBlYTdlY2JlM2NhNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2JhNzdhNzc2YTQwMDVlOTc2NTRhZTZhMGIwMGI3M2YyZDYxOGNlOTFmZmM2NTIxMzM2ZWI4NTgyMTU2ODcifQ"
         }
       ]
@@ -89,7 +89,7 @@
       "statement": "The suppressions goal target in pyproject.toml allows 0 gaps in advise mode, and its accept table lists the per-file ignore pairs that do not count as gaps.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L261-L267",
+          "resource": "repo://pyproject.toml#L266-L272",
           "version": "repo-lines-v1:sha256:2c684392f0c47177c6951653727bd816b1ae6aa66b29bca942f67b519cd57e3e:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RhOTNlOTZjZTQxMWFiZTRiMjE4ZWI3MjcyMWZjOTRkYzBiODU2MDA0NTMxYzJiNzY1MGYwM2FkMWQzYzhhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRkZjNiZjgzMzNhOTc2NDUxZTZkMThjNDc5YTM3MTY5Yjk0NzliNGIwNTJkMDYyMDZmM2M5OTc4NjgwM2MwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWYxMGM3NjU2YmNjZDE2MjRlZTg0MmU4MzAyMTJiZjEzYjAzNGVhMmI3ZTE2NTg0NzEyODg5ZDQxNGY2NWU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
@@ -107,6 +107,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T22:36:00.915Z"
+    "at": "2026-12-09T00:02:52.850Z"
   }
 }

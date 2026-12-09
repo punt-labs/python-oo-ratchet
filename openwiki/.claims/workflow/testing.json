@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:50809d7896118f2a9a1dca0130cdcce0604da5702b44380f08c81fac7b3d0f21",
+  "pageVersion": "sha256:3b575ab307d27f9afd06e2b8ea13a02fc2e7e80c49f803d572bee344ce06b045",
   "claims": [
     {
       "id": "claim_0c6a79c45ae143ac8723dce0d0a58c96",
@@ -58,15 +58,15 @@
     },
     {
       "id": "claim_e600551702de4720ade130ceb17cb32e",
-      "statement": "tests/test_docs_structure.py requires the README to be at most 220 lines with the required sections in order and Title Case sub-headings outside fenced code, requires every guide to have a table of contents and every relative link to resolve, and requires root DESIGN.md to index every ethos ADR by id and title.",
+      "statement": "tests/test_docs_structure.py requires the README to be at most 220 lines with the required sections in order and Title Case sub-headings outside fenced code (a fence closes only on its own marker, at least as long as the opener), requires every guide to have a table of contents and every relative link to resolve, and requires root DESIGN.md to index every ethos ADR by id and title.",
       "evidence": [
         {
-          "resource": "repo://tests/test_docs_structure.py#L192-L248",
+          "resource": "repo://tests/test_docs_structure.py#L198-L254",
           "version": "repo-lines-v1:sha256:f18a34af9bbca014632bc6fb9e079cab703be38e74db61805aeb5867f19b8e5c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZDk4ZmRkMzdjM2QzYzcyMjgyN2U5NzRkNTViYzMwNDNiMjAwYzNkZmU4ZGE1NDFiNWZmMzg5ODFhYWZhOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MThmODNhNDcxYzViZTZjNzhiOGU5ZDVlMjY2MWYyNzBlZTI0N2Q3NzJjYjJkZDYwZjliN2M0ZDlhOTkxZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwMzMyMWIzMDdhYzIwODBjYzA4ZWIzOTljYTk0ODdjYzRjNzA2M2U4YzY2N2RlMzAzYjIwMGU2YTg2ZDhmNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://tests/test_docs_structure.py#L64-L135",
-          "version": "repo-lines-v1:sha256:2322eba2df4c465aee0acda898f2f816c96346c65c8acc88705eb5cf5bc8c450:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYjY2YTZjMjUzNzA3YzM0NGQ4MDZlNDBiOGZhYTdjZWQ5OTFlMjJjMTkxMjllZDIzNzM5ODI5OTk2YzM2MmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNDdkNzE0ZTAxZDZmOTVhNWZlNGY4NGIyNjY4MzQ5N2MzYmIxZTEyOTMzYzQ0NjRkNDJmNmE1YWUyOWU1YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NTVkNjYxYjRjZmIyOTdlNzlmNTgzNmM4YTQ3ZTM0ZGRhYzQ0YThmNjllMGQ3OGYyYjBkOTg5ZDgyNzY3MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZmQzMzliNjk5Y2Q3MTY4MmM3ZjhiYTI3YjMzZDFlMmUxYjJmYWZlZjMzZjFkYjVmNTgzZmNlZjZjMWM3NDMifQ"
+          "resource": "repo://tests/test_docs_structure.py#L64-L141",
+          "version": "repo-lines-v1:sha256:ae8bf08d339c3d8145faf106dcfb7941c9edba352ae140c3111d400be7574cff:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYjY2YTZjMjUzNzA3YzM0NGQ4MDZlNDBiOGZhYTdjZWQ5OTFlMjJjMTkxMjllZDIzNzM5ODI5OTk2YzM2MmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNDdkNzE0ZTAxZDZmOTVhNWZlNGY4NGIyNjY4MzQ5N2MzYmIxZTEyOTMzYzQ0NjRkNDJmNmE1YWUyOWU1YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NTVkNjYxYjRjZmIyOTdlNzlmNTgzNmM4YTQ3ZTM0ZGRhYzQ0YThmNjllMGQ3OGYyYjBkOTg5ZDgyNzY3MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZmQzMzliNjk5Y2Q3MTY4MmM3ZjhiYTI3YjMzZDFlMmUxYjJmYWZlZjMzZjFkYjVmNTgzZmNlZjZjMWM3NDMifQ"
         }
       ]
     },
@@ -227,6 +227,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T23:44:05.107Z"
+    "at": "2026-12-09T00:02:52.850Z"
   }
 }

@@ -6,7 +6,7 @@ tags: [testing, fixtures, ratchet]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T23:44:05.107Z
+    at: 2026-12-09T00:02:52.850Z
 sources:
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
@@ -60,7 +60,7 @@ sources:
     resource: repo://tests/test_readme_guide.py
   - id: openwiki-source-a10574d46567571139916b8b
     resource: repo://tests/test_state_dir.py
-generated: { by: "claude-code", at: "2026-12-08T23:44:05.107Z" }
+generated: { by: "claude-code", at: "2026-12-09T00:02:52.850Z" }
 ---
 
 # Testing and self-ratcheting
@@ -116,7 +116,7 @@ An autouse fixture, `private_home`, points `HOME` at a scratch directory made ou
 
 ## Documentation tests
 
-`tests/test_docs_structure.py` keeps the README and the guides in shape: the README is at most 220 lines, has the required sections in order (Quick Start, Features, What It Looks Like, Commands, Setup, Documentation, License), uses Title Case for every H2-and-below heading outside fenced code, has no development section, follows the badge standard, and links the docs. Each guide under `docs/` must have a table of contents, README links to repository files must be absolute, and relative links must resolve. The root `DESIGN.md` must index every ethos ADR in `.punt-labs/ethos/adrs/` as a `## DES-NNN: Title` heading, one per record and none to spare; a record that is not `*.yaml`, or that uses a YAML form the test does not read, fails with a message naming it. `tests/test_readme_guide.py` keeps `docs/CONFIGURING.md` true: every `oo-ratchet` command in its bash blocks must name a real gate, one of its verbs, and only flags that verb's help lists, and the guide must cover the adoption path. `tests/plugin/test_layout.py` checks the plugin files; see [The plugin and improve command](../plugin/improve-command.md).
+`tests/test_docs_structure.py` keeps the README and the guides in shape: the README is at most 220 lines, has the required sections in order (Quick Start, Features, What It Looks Like, Commands, Setup, Documentation, License), uses Title Case for every H2-and-below heading outside fenced code (a fence closes only on the same marker, backticks or tildes, at least as long as its opener), has no development section, follows the badge standard, and links the docs. Each guide under `docs/` must have a table of contents, README links to repository files must be absolute, and relative links must resolve. The root `DESIGN.md` must index every ethos ADR in `.punt-labs/ethos/adrs/` as a `## DES-NNN: Title` heading, one per record and none to spare; a record that is not `*.yaml`, or that uses a YAML form the test does not read, fails with a message naming it. `tests/test_readme_guide.py` keeps `docs/CONFIGURING.md` true: every `oo-ratchet` command in its bash blocks must name a real gate, one of its verbs, and only flags that verb's help lists, and the guide must cover the adoption path. `tests/plugin/test_layout.py` checks the plugin files; see [The plugin and improve command](../plugin/improve-command.md).
 
 ## Plugin, script and doctor tests
 

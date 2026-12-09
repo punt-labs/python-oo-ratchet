@@ -5,7 +5,7 @@ description: "How an oo-ratchet noun-verb command reaches a gate, the shared Gat
 tags: [architecture, cli, layers]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T22:36:00.915Z
+    at: 2026-12-09T00:02:52.850Z
 sources:
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml

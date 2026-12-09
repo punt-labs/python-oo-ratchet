@@ -69,7 +69,7 @@ sh install.sh
 
 ## Features
 
-- **OO metrics** --- scores encapsulation, parameters, complexity and module size; a touched file may not get worse, and the change must improve one
+- **OO metrics** --- scores encapsulation, parameters, complexity and module size; a touched file may not get worse, and one must improve unless all are at target
 - **Coupling and cohesion** --- counts imports between modules, import
   cycles and how little the methods of a class share their fields, and fails
   on any regression; a file's import count may rise up to its limit

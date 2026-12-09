@@ -851,7 +851,7 @@ at the time of writing: vox `punt-oo-ratchet==0.4.0`, quarry `==0.4.0`, z-spec
   main without `--allow-no-improvement`, so those commits would turn their main
   CI red; vox, z-spec and lux's service source set pass the flag there.
   Baselines load unchanged
-  (`docs/architecture/b7-adopter-dry-runs.md`). `coupling --update` drops the
+  ([`docs/architecture/b7-adopter-dry-runs.md` at `de695e5`](https://github.com/punt-labs/python-oo-ratchet/blob/de695e5e020e2acd43bad032cfa43b0c51b33101/docs/architecture/b7-adopter-dry-runs.md)). `coupling --update` drops the
   rows of deleted files.
 - **New commands and flags.** `layers --suggest` (new in this release, so it
   has no 0.6.0 behavior to change: the ring-guessing form was never released,

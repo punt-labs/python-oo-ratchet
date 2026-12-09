@@ -933,9 +933,12 @@ gate without an improvement by adding `--allow-no-improvement`:
 ```
 
 Add the `check-goal` lines once the repository declares its goal tables
-([Goal Targets](#goal-targets)); without one `goal show` exits 2. `check-goal`
-exits 1 only when an `enforce` goal target is not met, and with `--base-ref`
-it warns when a change loosened the goal.
+([Goal Targets](#goal-targets)); without one `goal show` exits 2. `goal show`
+exits 1 only when an `enforce` goal target is not met and 2 on bad input;
+`make check-goal` fails on either but reports make's own status, so a script
+that needs the exact code runs `oo-ratchet goal show` itself. With
+`--base-ref` it warns when a change loosened the goal, and the warning does
+not fail the step: a reviewer reads it.
 
 `DESIGN_VERB=diff` runs `design diff` instead of `design check`, so the design
 step only reports. Use it in the adoption change and its `main` run, as step 5
@@ -1093,8 +1096,5 @@ the pull request that makes it:
 | `stateless-values = "any"` | classes that store no private state are no longer scored for cohesion |
 | a raised goal `allow`, a removed goal table, `enforce` turned to `advise` | the goal moves toward the code; `goal show --base-ref` warns about each |
 | `--allow-no-improvement` on every pull request | the must-improve rule of `oo` is gone; only regressions fail |
-| `design diff` left in CI after adoption | added gate-capable findings no longer fail |
-| no `--require-base` | a run that finds neither a base nor a baseline in the tree passes as a first adoption, comparing nothing |
-`oo` is gone; only regressions fail |
 | `design diff` left in CI after adoption | added gate-capable findings no longer fail |
 | no `--require-base` | a run that finds neither a base nor a baseline in the tree passes as a first adoption, comparing nothing |

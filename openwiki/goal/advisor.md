@@ -6,7 +6,7 @@ tags: [goal, advisor, llm]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T07:56:11.515Z
+    at: 2026-12-08T22:36:00.915Z
 sources:
   - id: openwiki-source-ca6cb4b1a14fd7969dfae3ec
     resource: repo://CHANGELOG.md
@@ -34,13 +34,15 @@ sources:
     resource: repo://src/oo_ratchet/core/domain/llmspec.py
   - id: openwiki-source-2745663d14b318ab6e1a881b
     resource: repo://src/oo_ratchet/core/domain/planlimits.py
+  - id: openwiki-source-dbb79dd4dabdaa01d8c9423b
+    resource: repo://src/oo_ratchet/goal/cli.py
   - id: openwiki-source-e84fac68affcf3f0f4209dbb
     resource: repo://src/oo_ratchet/goal/flows.py
   - id: openwiki-source-71e7ef8de225540a04ed08d4
     resource: repo://src/oo_ratchet/goal/proposerun.py
   - id: openwiki-source-e9ec71ef6555bba8611ce62f
     resource: repo://src/oo_ratchet/goal/suppressed.py
-generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
+generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
 ---
 
 # The goal advisor
@@ -56,7 +58,7 @@ Related pages: [Goal mode](goal-mode.md). The user-facing description is in `doc
 - **No `--cause`: `NextFlow`.** The whole-goal flow. It asks the model for the next step, or at most three, from every finding, then plans those steps.
 - **`--cause ID`: `ProposeFlow`.** The one-cause flow. A single request plans that cause.
 
-The command is `goal propose SRC [--cause ID] [--json] [--dry-run-prompt]`, declared as `PROPOSE_SPEC` in `goal/proposerun.py`. `GoalProposeRun` turns every refusal into a `GoalInputError`, which exits 2 before any network use.
+The command is `oo-ratchet goal propose [SRC ...] [--cause ID] [--dry-run-prompt] [--json]`. The `propose` verb and its `--cause` and `--dry-run-prompt` options are declared in `goal/cli.py`; the verb runs `GoalProposeRun` (`goal/proposerun.py`) through `GoalVerb`. `GoalProposeRun` turns every refusal into a `GoalInputError`, which `GoalVerb` reports as one stderr line (and `{"error": ...}` under `--json`) with exit 2, before any network use. See [The noun-verb command tree](../architecture/command-tree.md).
 
 ### Whole-goal flow: two requests
 

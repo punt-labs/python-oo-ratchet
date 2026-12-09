@@ -1,42 +1,44 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2f604e99da7b6a0bd10db37fa5c6fe25612f6a628cd72baac9ab1917b4fd6e5a",
+  "pageVersion": "sha256:b7e140c01bc6478273c7d1145e6d3b27127b051aea6957100c27bd499dd94aa4",
   "claims": [
     {
-      "id": "claim_a3e286fe379545aba873902ed755e2d1",
-      "statement": "GATES in src/oo_ratchet/gates.py maps six names (oo, coupling, suppressions, design, layers, goal) to six gate main functions.",
-      "evidence": [
-        {
-          "resource": "repo://src/oo_ratchet/gates.py#L14-L21",
-          "version": "repo-lines-v1:sha256:4430368812d3b2836d60cb2593d3189f8915d09e386322a18af2ab4593279e5b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFhNjBkZGNkMWQyNmJkOGY2YjhjZTI0OGMxNzY3ZDU2NzNiZWUyYTc5YzFjZWE1Nzc5NThkNDM1ZGRhODE5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTRiM2VlOGRkYTkyNmFhMmNlMGQyMjM0NjA5ZjY2MGIxZGUwNGFlZDcxMGU2OTk5ODI1MTljNDVlYzNiYmQ2MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
-        }
-      ]
-    },
-    {
       "id": "claim_367377d9e0d44e1fa870d89adf8fa59a",
-      "statement": "The oo, coupling, suppressions, layers and goal cli modules build a GateCommand; the design cli module does not.",
+      "statement": "The verbs of oo, coupling, suppressions, layers and goal run through GateCommand (goal with an empty gate name, so it always enforces); the design verbs run through DesignOutput instead.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/gate_command.py#L43-L59",
-          "version": "repo-lines-v1:sha256:fe681027b3dfbb7986ce66fdd27583cf239138013a4dcd4eee8e17261690dbd4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzODc2MTJlNjQ0N2ZmZWY3NmNkNWRmZjVmMWJiN2MxYmIxZjEzZWIwNjJiZWY2ZGE4ZjVmMTZhNmMzODU5ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYWIwOTBiY2QxNjIwZmE2MmVhZWUxNTdhNzRmY2E2MzVhYTI5ZTEyY2JmZmQ2MThiNTc5MmQ4N2JjMDNhM2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlMTAyYTE5YmE2NTQwZmFhMjNhMTQ4NTZkYmM0MTMyZTQ5MjFkYjA4OWM1NjA5NThjZGQ2ZDlkYTAwZjkyODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlOTVhMGY5NzAxYzg5MzRlZTZkOTljOTYyN2Y3YTVjNzM5OGUxOGRhMGFhOWFjNjU0NThkMzc4ZjVkZTEzYjMifQ"
+          "resource": "repo://src/oo_ratchet/cli_verbs.py#L117-L127",
+          "version": "repo-lines-v1:sha256:ea0cdbc4969015e98ffbb34260c67d517fd120db6fdab782aeb8f3340b335fd1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZmJmNzRmOWE5MWQ4OGZjNjAxNWRiNTVhMzIxMWQ1NzcxMmQwOTFiYzBmNzI1NGM4MjMxNGE2YzU3MmY3MDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1ZTYxMmM5YzgzODY4YmJiNzM0MTFlOWM2ZjE3NzYyMDJjMjY2YjAzNGI5NTJjYTRjZjI4ZDU3NDNlZjI1YjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkZjhjMTkwMjdmYWYwZjM3NmJkMGQ1ZGRmYTFhZGEwZDM1MzYzODQ4NWY3NTg1ZTA4N2IzNTFkZTFmZDI0NTEifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/goal/cli.py",
-          "version": "repo-file-v1:sha256:5ce05833ee64e349244e53ff722a31e820be630ba11c5a6433e570b2fc462bc1"
+          "resource": "repo://src/oo_ratchet/design/cli.py#L42-L62",
+          "version": "repo-lines-v1:sha256:871525dfb8e5464bfd8ce54f7040f20606b8cc960423157257c40d421c61b59a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMjA1OWZhOWE0OGQxYmVmNDdiYzdlYjdhMDkzYzUwMDY5ZjBlNTBhNjA4ZmQ3YmVkNjUxNGRjMThlNWE4ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkY2FmNjAwOTQzYWE0MzUzZmQ1ZmMyNDQ0YWU3OGU3ZWRmYjFmYmEzNWYxYWU3ZTBiNDkyODczNWMyNzI3OTcifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/oo/cli.py",
-          "version": "repo-file-v1:sha256:998203c8ef6b720b5dd43228e72d3101ded88b454a2360b605b340cc08b52db1"
+          "resource": "repo://src/oo_ratchet/gate_command.py#L61-L69",
+          "version": "repo-lines-v1:sha256:b9bf00e5a3e5cab907f1e9e6cab7c5f2f0872860ea6ac1abdf16f3c10e212d7b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc0YjQ1ZTg1MmU3MDcyYzMyYTk1OGYwNDMwNDY5MWU0NzZkYWFlMDgzMjMzMmZmYzgwZGU2ZWFjNDZiYjZlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTJhYjA5MGJjZDE2MjBmYTYyZWFlZTE1N2E3NGZjYTYzNWFhMjllMTJjYmZmZDYxOGI1NzkyZDg3YmMwM2EzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmVkYmI3YzdkYWUyNTI5MTFjOGMzZjQ1ZWMzNDE0MjE2N2QzZDY0MTRkZmM5YmE4YzAxZTgzNzQ4Yzk0NDA2NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTFlZTY0NjI2NjhmOTE5NTE5OWUxMjk4MWM3MmVlZTQxZjQwYzBhOTYxMjY4ZmMxOTljYTI1YzljNzY2ZTA0YiJ9"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L80-L90",
+          "version": "repo-lines-v1:sha256:478a7380928c364d336f2a7da254bcdf91c8746eb0a7d5d4b80fc1301d49ed52:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNTBmZGIwYTU3MjM1NDlmMThhODIyYWVhODNlN2I4MDQxNTk4NzYwMmUyMzk3N2ZmNDE5M2ZhMDVhNzM1ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1OTNmYjg3NDFjOGFmM2M0N2VhZGEyMzVjOWZiM2NkNTM2ZjlmNzJiMzY1NGI5NTdjYTAyYTYzNWNhNjNlOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxYTQ4NDc2ZDE5MGM2ZGE5MzRlMDUzZjRlNmYzY2VjYTFkOWZiYTM0YjRiODJlOWEyODVlMDVhOGNmODA3ZmEifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/layers/cli.py#L96-L125",
+          "version": "repo-lines-v1:sha256:227b3748b67b88fa0b6f8dde0cf86b2092c90f95941c71a60168a75ea2e0b3a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmOGMwYjdiYmEzODIxM2MwYmRlY2QzYzM5NmUyYjhkZTQyZDA5OTAwODlhYjJmNWJjMGJiZTE5NTE3NWFiMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MzNkMGVhOWVjZjJmMzljOWE1MDQwNzM5NWVlNDExNzJmZTY4MmM5Yzg4NWEzNTA4Zjc1YmRlZTE1MWVmZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzZGYyYWNmMDZlOGMzZjAzYzcxMzVjNmU4YWM1YTljYTU0MzJhYmUwNmE3NGFjYTBmZGQ5YTUzYTAwOGY5ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiODBkNzRjYzMyZmNkYjAyZmMxODY3NDk5MDA5NWE4Y2RmMTc4YTZkMTJkN2FiNmY3YjI0NWNkZGUzMDg4NTYifQ"
         }
       ]
     },
     {
       "id": "claim_d1db4feee85e472884e355679b245dfc",
-      "statement": "A StateError raised while a gate runs becomes a FAIL line and exit code 1; a ModeError or BoundaryError raised before the run exits 2.",
+      "statement": "In GateCommand a StateError raised while a gate runs becomes a NoVerdictError reported as a FAIL line (or an error object under --json) with exit 1; a ModeError, BoundaryError or missing source raised before the run exits 2.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/gate_command.py#L61-L92",
-          "version": "repo-lines-v1:sha256:78da10f3cfb1d8fd61bf87ca7bd03e963ce2276b49cb9d705270bda2e1a6ac71:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNTYxNDk4OTJjMTM4ZGRkZDcxMDc0YmI2ZDg3M2UxY2MwNzIyYzdmZGM5NzU2NmQ2OWQ1OWRlODdmZjIxMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MmNkYTA4ZTNhYTYyYzVjZjA2Nzc0OGNiNzk0ZjM0NzY5MTViZDRiMmUwMzBjZTg5OWQ2NDJiYjE2ZTU4NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4Y2M2OGQ2NjQ2OTExYjA1YzBjNTIyODEzYmM0NzU0YjNhNDE2MGQ3OTA4MWUxMjZhYjhlZTA0ZjE0MDhhN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/cli_run.py#L102-L119",
+          "version": "repo-lines-v1:sha256:ee5a362dd6c25e49dd8ce48373a68b14a420728047957e2ad5b476bb4ec5121d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjYmNjZWY0NmY3ZWU2OWU5MjU2MGFjNGU3OWRlNzlkOWVjN2U5N2Y5OTkwODUxYWIzMzMwMjFjZjkzMTNiMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0Njg4YmRjNjJlY2RjNTQyMzQ1NmI3NWU4YmNhNWM5ZmQyMGZkYzBkOTQ0ZDViOTIyMWRmMGE1ZGFiZTQ2ZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzZGFmYTQxZDNlMTE4NjIxMjk1ZjUwYmYxMTBjOTk4NGRlZThkNzJjNjIzZDlhYTg1NjFmZWI1ZmVmOTYzOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkZDhjNDc3ZDIwZWRmYWVmODdjMmI4MzM3ZWFjN2M5OWFmZjEwNTMyY2U1MWI3YWQ1M2RhNTNmYzE1NjI1YmYifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/gate_command.py#L71-L113",
+          "version": "repo-lines-v1:sha256:132eca44267251a89f4fbc00e39354ac98532675f4cebda2709c5eb61b3e1f1c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmNWQ2N2VjY2YyODU5OWFmYjk3MDYxNmFlZTFlYjAzMzhiNDFkN2QxMWI0Y2YyM2E1YmRkY2U2OGQ4OGExMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNGRmOTA4MzY5MGY2NmU2YjMxMGJiNWY3ODlhMDRhMjg0OGIzYjA4MjFkMTU5MDg1N2Q4ODc5MTc3YmU3YmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4Y2M2OGQ2NjQ2OTExYjA1YzBjNTIyODEzYmM0NzU0YjNhNDE2MGQ3OTA4MWUxMjZhYjhlZTA0ZjE0MDhhN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -45,44 +47,26 @@
       "statement": "The package declares a fixed four-ring layer table (entry, adapters, application, domain) in pyproject.toml; only the layers goal target is enforced, and every goal allowance is 0.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L127-L228",
-          "version": "repo-lines-v1:sha256:8e31b23bca84087675f95ddb1a4f565eeb10e4122934802a369c8608b154b061:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzNjM0Nzc3Y2Y3YWE1M2MzZTFiMWRjNmZjNjllYmQ0NDYwYTIyMDVhZTg2YjVmMWM3OWUxOGNhY2QwNzY2OGI2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmOTQxNmUwOWY3OGJhMzE2YzAzMjU2ODIxM2I4NTVlZTc1NmU0MTU2NWQ5MThmMDk1MTljODFmZDYyMGY0MDYwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjNzVlY2EzMjVjY2Y4YzhmZjdlNmJiYTdiMDIyOWYwMTU2NzBiYWEwZGU1OTQwYzNmOTMyZTkxNTFjYTNkZWQ5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkZWQ2ZTI5M2VkZGE0ZTJhNmVmYTA2ZjMxOTQ0Y2I1YzA4OTRkYmI4MTk3MjIyZDE3ODJmZjZiMWZiMWEyMzU4In0"
+          "resource": "repo://pyproject.toml#L133-L240",
+          "version": "repo-lines-v1:sha256:d6fd2321b5405ac21c9d9988878427bac57d58dc62dc33f5bac945d44300a9b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzNjM0Nzc3Y2Y3YWE1M2MzZTFiMWRjNmZjNjllYmQ0NDYwYTIyMDVhZTg2YjVmMWM3OWUxOGNhY2QwNzY2OGI2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJjMjYzYzczZjUzNmUwZmUwYTM4YzlmOWEzMGYzMDBjNTljNmUwZjZmNzU2NzkyZWZjZGI1YmFkNzcxOGE0Mzk0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjNzVlY2EzMjVjY2Y4YzhmZjdlNmJiYTdiMDIyOWYwMTU2NzBiYWEwZGU1OTQwYzNmOTMyZTkxNTFjYTNkZWQ5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI5NDYxNjQxMjU1YjZhYzg3ZjNlM2ZlMGQ5ZmRiZmE5MzRmMmM5NzI4N2I2NTZlZGQ2NGZkZTU4MjUyNjU0MGMxIn0"
         },
         {
-          "resource": "repo://pyproject.toml#L234-L259",
-          "version": "repo-lines-v1:sha256:92847a2268860d4e69e54ceb11597e82eb072c93cfac41ca1b5101043e2de271:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NTc2NTQ4ZDY4YzU1OWM2NTBkODk5MmMzZWExNTEyZjMwMWE0ZGI3Mjk5OTRkZWZlZWM4NDg0NjU1ODhjZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0ZGYzYmY4MzMzYTk3NjQ1MWU2ZDE4YzQ3OWEzNzE2OWI5NDc5YjRiMDUyZDA2MjA2ZjNjOTk3ODY4MDNjMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3NTdlYjc1ZjJmOGU1YjJkOTZmZmQ3MGE2NGIxNzkxNTg1MmY0YmU5MGY0YWUwZTFlOTdkM2IzNTY1MDQ4ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        }
-      ]
-    },
-    {
-      "id": "claim_b16732f95d544e2ab33ca19883ccc25a",
-      "statement": "The dispatcher answers help and version itself and looks any other first argument up in COMMANDS in src/oo_ratchet/commands.py, which is GATES plus the doctor command; doctor is not a ratchet gate and is the oo_ratchet.doctor.cli main, and version is not a COMMANDS entry.",
-      "evidence": [
-        {
-          "resource": "repo://src/oo_ratchet/__main__.py#L62-L95",
-          "version": "repo-lines-v1:sha256:6a78466d8bf531d3ba81625c02f32becbae017bf57e584fc3310bc2ab1d39ffb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0YmIxZjAzN2FhMmE1ZjNlZmUxYmI4ODBlNmFkMjZlY2I4NTU1OGVjYzE3ZTVjOTU3YzIzYWFhYzhmYTk5OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhYWYwMzM3MTU2MDc3M2YyYjllMzY0Yzk0MjI0NDkyYzQ3YzU1OWJiZTZkOTUxMzI2MGJlNjQ4ZmIwM2U4N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNTIxNzA0N2ZlM2EwMjJjNDk3M2M3Yzc5NTc5ODk5OGJkZmNjYWUwOTkwNDdhYTdkZTEwMmZlMTRlMGFjNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxN2E4NTA3NWFlMGJjNjExMjJkYWUwMDY2YmE1MDc5ZTQzNDRjMDVhMGM2ZGU4NmU1MjU2Y2VkOGQyZmI5YzIifQ"
-        },
-        {
-          "resource": "repo://src/oo_ratchet/commands.py",
-          "version": "repo-file-v1:sha256:cfa45894ecf51933e891c975bc07e230b4e8c6f2449cba9122eee3ca75cc93e2"
+          "resource": "repo://pyproject.toml#L247-L269",
+          "version": "repo-lines-v1:sha256:102fa45e3356e3c4a11894a9d52d344e694e634417012f27d81b5de8d10da364:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NTc2NTQ4ZDY4YzU1OWM2NTBkODk5MmMzZWExNTEyZjMwMWE0ZGI3Mjk5OTRkZWZlZWM4NDg0NjU1ODhjZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3NTdlYjc1ZjJmOGU1YjJkOTZmZmQ3MGE2NGIxNzkxNTg1MmY0YmU5MGY0YWUwZTFlOTdkM2IzNTY1MDQ4ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1ZmQ5YzRmYjgyNjZiODU1ZDZmMmI4Y2Q4YmMzNTRmYjc4MDZhMzRlMTcyOGUwZTBkNzE5NjEwOGJiMTBiMGYifQ"
         }
       ]
     },
     {
       "id": "claim_18ce9a8626164c5d8ed292f3b03332bb",
-      "statement": "doctor's Probes check Python, the installed package, whether the install is editable (an install line reading editable install of a checkout or not editable, from the package's direct_url.json), git, uv, Claude Code, the repository's pyproject and goal tables, legacy state files and the advisor key, and a Diagnosis exits 1 only when a required check fails.",
+      "statement": "doctor's Probes check Python, the installed package, whether the install is editable (from the package's direct_url.json), git, uv, Claude Code, the repository's pyproject and goal tables, legacy state files and the advisor key, and doctor exits 1 only when a required check fails.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/doctor/cli.py",
-          "version": "repo-file-v1:sha256:afb37e03efd810177e06dbcc81f944e7b0cb255a5b723f3772ef5edf754d319d"
+          "resource": "repo://src/oo_ratchet/doctor/cli.py#L24-L35",
+          "version": "repo-lines-v1:sha256:cea2651494929a06aa95d285385ac468bb44562e835abe7ba09898769e0f0b43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNjA1NjVlYWJhNGMyZGE0Mzc0ZGRmOTg1MTg0M2JmY2JlNzUwMTNlNjU5OGVjNzEyYWQzM2JhMmE5ZjM2NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZDI0NjI5OTNiYmQ3YTRhNThiYzQzZjQ3ZTE5MDk1MjZkMzg2YTNlNWNiNTBiYTMxYTYyOTFhZTM4YmZlNzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/doctor/probes.py#L46-L62",
-          "version": "repo-lines-v1:sha256:880a52f3684247e13d408b011b3af0f98d67b133be3e2a8438a150f5bfba307c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NjEwMjgyMmVkYmE3NzBmOTBmMTg1ZWMxZTQ3MDg2M2UyNGY2NDJhYzdiMjFhOTllZWJjNmIxNTk2MGM2NjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3ZjYzZWRiY2I5NjYxYTY0Njg2NmM0MTM5ZjY0NmNiYWU0YzM1OWQwNzMyZjc5ZTJjNjA1ZTY0MTRkNDg2MDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMDdjNGVjMWJlMzRlNTk5YjQ3Y2MzYzE2ZmQ1Mzk5NmIxNGNjMjRhYjNhODQ2ODNkZWJjMjEzNzA0ODVlMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4N2MxMTdjYzk1ODE2Y2ViMzYzNDU1MTdmMDI4NjcyMTQ5MDkyMjdjOGMxMDcwN2QwNGU3MDY2ZjEwYjc5NWIifQ"
-        },
-        {
-          "resource": "repo://src/oo_ratchet/doctor/probes.py#L75-L112",
-          "version": "repo-lines-v1:sha256:bb60af64c8f09d72049021b3104f0db3db910bca0765abc7fb1d7296ef2cbaee:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMGI0NTNmNWUwYzkyZDVmNmMyNTFhNWVhMTk2MGQ3MmYzYmQwNzk1NmFlODU3ZGEyMGUzMWE4OGM1NTk2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2YjEzNzAzMjI2MzIwZDYzYWQ0ZjExNzczMGUwYzBkMzJiMWFlNjEwNzU0Y2JhYzFiNGM3YzM1MGNhZTY3NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwZGJjNjIyYjg1Yzc1MGFhMWQ4MzdkNzkxMTk0ZjZhMzFmMjk0MGViY2M4ZmUyNDMyZjNhOThjOTEzMjRjZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxNDA2ZTkyOTkyMzg1MTE3YmMwNjQzMzNlMzk2ZDc4NWI3MGQ0YTJlZWRhMzdlNTkyNmE2ZmY4M2RjMGVkYTcifQ"
+          "resource": "repo://src/oo_ratchet/doctor/probes.py#L44-L185",
+          "version": "repo-lines-v1:sha256:4a289d59308d5c8dbf7d453cd0e46425995e0443a329133674aa7ad1d812f96c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3MDAwMzEzNDI2ZjEwOTJjNTVkNTEwYjI5NDJkY2QyMjUyOGY0ZjI2NWMwYmYxYjE0NDYzODM0YTIyZGE0OGIxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmNDNiODYxMjc3NzEzMjAzNDRjNmIyMGRhZDA3ZDI0OGYzMTgxZmFkMzExNjBhNzczOWI2Nzk2YWJjNzk0YjgwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwZDg0YzA4ZTQwNzgyZGVmMmYzYWEwODdkNTFhYWRlZGRhMjQ4ZjgxZGFiYmY5OTdkOWRjNDAwZmQ4ZGU5MjJkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
           "resource": "repo://src/oo_ratchet/doctor/results.py",
@@ -109,8 +93,8 @@
           "version": "repo-lines-v1:sha256:a1731e07bd95b3047f245fd5bc65baaae29fe566737aa2a65658de0c99af3828:eyJzZWxlY3RlZExpbmVDb3VudCI6MTY0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzOGE3ZGQyNWZlNWU4YzM0MjNkMDY0ZTdhMzkwN2Y2MDIyN2VkNTg2OGE3M2ZmZGJmMDNiZjQ2NmVhOWEwOTliIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyYTJmMjJhNzgzM2U1YzdmNWYwNjcwNTQzN2RmMDgzYzE4NWE5MzVmNDExNTI4ODFmNzAxNjg3NWIyNTU3YzAxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwNThiNWMwYjE4MzQxMWQ2NGEwMTkxMGM3ZDNjNDAwNmFjZjU3ZDhmMGY5Yzg2ZjZmNjQ3NDNhNjc4Y2VkZjdkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
-          "resource": "repo://src/oo_ratchet/gate_command.py#L75-L83",
-          "version": "repo-lines-v1:sha256:e15e41fa2b1b8c10af661701910ed32dbef632ae90701492a8b757a40cf14fe4:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBmMDIwZDJjNTJhMGViYmM3NGEzZDgyMjJlYmE4Y2ZmMDkxYjVlYWJlNTMwZDRkYmE3MWYzNzc2MDc3MTgyNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkwOWE1M2E2MThkMDI4ZTFkMzAwMGMwYTdhYmNlZWNiZTVmYjM3ZjRlNTExZWZlNDY2NDNmYWQ2ZTY2ODcyZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNkYWZhNDFkM2UxMTg2MjEyOTVmNTBiZjExMGM5OTg0ZGVlOGQ3MmM2MjNkOWFhODU2MWZlYjVmZWY5NjM4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDM4NjUxZTI0NTk0ODc0MzZiMjFjYTlmMTk4MGJlMzYzYjExNmU0NjBiZDIyNGU2NWYxZjk1MGNjNDI1ZjZkNCJ9"
+          "resource": "repo://src/oo_ratchet/gate_command.py#L85-L100",
+          "version": "repo-lines-v1:sha256:7314d3ee06fbe61e488cd9897d58e38eed55efc99e80e03e0710ad05e171dcfb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwZjAyMGQyYzUyYTBlYmJjNzRhM2Q4MjIyZWJhOGNmZjA5MWI1ZWFiZTUzMGQ0ZGJhNzFmMzc3NjA3NzE4MjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiYTQ0ZjQ5OWExNDdlNzBiNGEwNTdlY2Y5NmNiOGZkMWI5YzdjNmMwMTEwYTkzNDNlNGQyMDYzNzFjM2E1MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlZmFhYTBhZmFhZmYxZWIzOTVjYTkwNWM5ZjQxNjJkYTE4NWNiZjJlNjJmNjZiODY5NjQ0MGZlZGQyZGUwZWUifQ"
         }
       ]
     },
@@ -119,12 +103,12 @@
       "statement": "The goal's suppressions accept table names per-file ignore pairs the package keeps on purpose (S101 and S603 in tests, S603 in core/adapters/gitprocess.py), and those pairs are not counted as goal gaps.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L110-L112",
+          "resource": "repo://pyproject.toml#L116-L118",
           "version": "repo-lines-v1:sha256:95eb9c9c29293349ffe490cd6593d7bac0cf23f33e840e4c4ad0ab6159889777:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTM3N2U5MDUyNDMzNDY4ZDJlZGVjMzkzNzI0YWM2YzE0ZGIxZjBjYTMyMjliMzk4ZDBjMTcxMjIwNmU5NGEyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRkZjNiZjgzMzNhOTc2NDUxZTZkMThjNDc5YTM3MTY5Yjk0NzliNGIwNTJkMDYyMDZmM2M5OTc4NjgwM2MwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDNkMTcxZGU3NTQzMWEwMjFhMGQ5NGZhNzZmYWJmMGQ3MTM5Yzg5OGMxYTBiNDRiNDNjYTYwOTAzZmExYjg0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDI5N2FhNzI2Y2NiM2E0YzIwN2JkYzA1MmUzMmViMWNiZWFkY2ViZjcyNTJiNzQwMGNhNjg0NzVlMjdjMTVmZCJ9"
         },
         {
-          "resource": "repo://pyproject.toml#L257-L259",
-          "version": "repo-lines-v1:sha256:45fd9c4fb8266b855d6f2b8cd8bc354fb7806a34e1728e0e0d7196108bb10b0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUxZGUyZmQwOTFjOGFkNTIxZTEzZWVjMzdkMDNiMzdjZjhmNDRiYTZkNmIwMmNmMzVlMTM0N2EwNjNkNjA4MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRkZjNiZjgzMzNhOTc2NDUxZTZkMThjNDc5YTM3MTY5Yjk0NzliNGIwNTJkMDYyMDZmM2M5OTc4NjgwM2MwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWYxMGM3NjU2YmNjZDE2MjRlZTg0MmU4MzAyMTJiZjEzYjAzNGVhMmI3ZTE2NTg0NzEyODg5ZDQxNGY2NWU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+          "resource": "repo://pyproject.toml#L266-L272",
+          "version": "repo-lines-v1:sha256:2c684392f0c47177c6951653727bd816b1ae6aa66b29bca942f67b519cd57e3e:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RhOTNlOTZjZTQxMWFiZTRiMjE4ZWI3MjcyMWZjOTRkYzBiODU2MDA0NTMxYzJiNzY1MGYwM2FkMWQzYzhhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRkZjNiZjgzMzNhOTc2NDUxZTZkMThjNDc5YTM3MTY5Yjk0NzliNGIwNTJkMDYyMDZmM2M5OTc4NjgwM2MwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWYxMGM3NjU2YmNjZDE2MjRlZTg0MmU4MzAyMTJiZjEzYjAzNGVhMmI3ZTE2NTg0NzEyODg5ZDQxNGY2NWU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         },
         {
           "resource": "repo://src/oo_ratchet/goal/suppressed.py",
@@ -133,40 +117,36 @@
       ]
     },
     {
-      "id": "claim_d94cc58f7de84590bb88c394470f9a63",
-      "statement": "The Dispatcher answers help (no argument, -h, --help; exit 0), the version command and an unknown first word (exit 2) before it configures the diagnostic log or starts a usage event; only a recognized command reaches the point in _dispatch that opens the log and wraps the gate in a usage event.",
+      "id": "claim_d8799c87ab474a53b0c5101be7ff6ef7",
+      "statement": "GATES names six gate nouns (oo, coupling, suppressions, design, layers, goal); COMMANDS, the commands that record a usage event, is GATES plus status, install, uninstall and doctor, and version is not among them.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/__main__.py#L62-L107",
-          "version": "repo-lines-v1:sha256:664b536d51cb85993bc0284b036353fa13b31b49bda6d2cab104bee2ccff84f1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0YmIxZjAzN2FhMmE1ZjNlZmUxYmI4ODBlNmFkMjZlY2I4NTU1OGVjYzE3ZTVjOTU3YzIzYWFhYzhmYTk5OGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1OTBlMzk4MjdhMTBmYzdkNjY0Mzc5NjhmNDU5ZjVkNTg0MmFjYWE1ZDc5MTM4NTE3YWYxMzE1YmU2ZmM3Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNTIxNzA0N2ZlM2EwMjJjNDk3M2M3Yzc5NTc5ODk5OGJkZmNjYWUwOTkwNDdhYTdkZTEwMmZlMTRlMGFjNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmNWY4NmJiMTg1Nzg5NTMwZWVkNTRkNWRkMDIyNjAyZWQ3NTRlMmZiMjc2NjBlZTRkNjBiMTdjNjFhZDBkZDMifQ"
+          "resource": "repo://src/oo_ratchet/__main__.py#L74-L104",
+          "version": "repo-lines-v1:sha256:47e1877a6970c1620b9f4e503541ff61165f091fa1982431d3bacce1eb254c6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjZjA1YjJhYmQ5MGM4ZmJmN2UxYjYxNzJhNzZkOTc5ZGRlNzI0NDcwYThlMjIzNmRkYWY2ZDI4MmJmMjQ2MjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhYTY0MDdhMmU5OTcxMjI2NzEyMzZlMTdlM2ExZTc1YTE1NTExZGYwM2VhZjY5YjU1MzU2OTdhZTQ0ZDhmNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxMDg2YTEyMTZmYTI0ZTIyYzAwZGRmNTliZGViNTJjYjFmMzU3ODM1Y2Q5MThkNGMwMjJjMjUzODQ4MmJkNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiYzJlNWNkZmYyYTBkZmY1MWZkNzIxOGQ3NTU3YTg4NDE1ODYzMjNhYTJkNWUzM2U3ZDExMmFlMDRjYTg2NDIifQ"
         },
         {
-          "resource": "repo://tests/test_dispatcher.py",
-          "version": "repo-file-v1:sha256:850b09d65e21f077b19b0d31ad5ec0bdad6a4baf29b8964b3e4a768e2ebfc603"
+          "resource": "repo://src/oo_ratchet/commands.py",
+          "version": "repo-file-v1:sha256:06edd698f45019afb21b94992ea3a4b8f592d5d83c542a050b97f22c84ae892f"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/gates.py",
+          "version": "repo-file-v1:sha256:ca1d3eeede5a3866dd162abdd871af7b0d0dbd8896cc72dee55044cf3060ca3e"
         }
       ]
     },
     {
-      "id": "claim_ba0f0d95c199426a97c89947554dc10d",
-      "statement": "oo-ratchet version prints 'oo-ratchet <version>', version --json prints one object with name and version, version -h/--help prints help describing the output and the --json object with exit 0, and any other argument exits 2, also printing one {\"error\": ...} object when --json is present; --version is not accepted and is reported as an unknown command with exit 2.",
+      "id": "claim_214ecf2da8ce47d288af1601353c0074",
+      "statement": "When a gate's project sets mode = \"advise\", GateCommand still reports a measured failure from check but exits 0 and appends a held-back line.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/__main__.py#L21-L38",
-          "version": "repo-lines-v1:sha256:6f7be26d12493b98ec4cdff02124dc4777e9476aaa21eb5d813004e1286f1e9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlYjk5NmIyNjQzODA3ZWNiZjUyMGYwNjQ3M2Q5MDBjY2M1YWExMmFjY2I1MmJmNDczMGZhNTY5OTBkMzBhYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1YzFjNDYyZTJhMzlkNzQ3NTlmNWUxYjEyNmY3NjgzYTJiNzMwMTE4ZTE4ZjUxMjJiMDhjZWRlZWI2NTBlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlOTQwZTZhNDYwOTAxZTJkZWNhYWYxYzBmZGViMjUwMDc5ZDU1ZjQyOTNkYWQ0N2M1NmFmZDgyNTFhNDdhMDYifQ"
-        },
-        {
-          "resource": "repo://src/oo_ratchet/__main__.py#L74-L95",
-          "version": "repo-lines-v1:sha256:b9dbaff3392a718e1f40e5b5817a72f518c8f2b7a720a4be9ef367821c02c2d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxODI1MGZmMWExMTY5MDhiNzJjZjQ1Y2E1YzAwNGVlZTYwYmZkNjUwZTE1ZjkxMDE4N2NjODU0NjY0ZTZlNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhYWYwMzM3MTU2MDc3M2YyYjllMzY0Yzk0MjI0NDkyYzQ3YzU1OWJiZTZkOTUxMzI2MGJlNjQ4ZmIwM2U4N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxYjJmMGMwNGI3ODdjNzI1NTJhODZjMjczOTBmNjc4NDEwNWE2Y2Q4OGQ5OTU5MzU4ZjNkNmI3ZTQyOWIyZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxN2E4NTA3NWFlMGJjNjExMjJkYWUwMDY2YmE1MDc5ZTQzNDRjMDVhMGM2ZGU4NmU1MjU2Y2VkOGQyZmI5YzIifQ"
-        },
-        {
-          "resource": "repo://tests/test_dispatcher.py",
-          "version": "repo-file-v1:sha256:850b09d65e21f077b19b0d31ad5ec0bdad6a4baf29b8964b3e4a768e2ebfc603"
+          "resource": "repo://src/oo_ratchet/gate_command.py#L50-L83",
+          "version": "repo-lines-v1:sha256:a0fdd99803d40730f1821968e93d45f5d3f7992710ef719490307ce5b619f530:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzODc2MTJlNjQ0N2ZmZWY3NmNkNWRmZjVmMWJiN2MxYmIxZjEzZWIwNjJiZWY2ZGE4ZjVmMTZhNmMzODU5ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzNjUyZjgxMDU1YTMzYzU5Y2Q3MzJjZDQzY2EwZmIzZjczODcxMTE4ZTk4NWQ3OTcxMzNjNGVmYWIyOGRiZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0YzFmN2I0MWExYzRiNDgwMWU5MzFjZDdhY2U3M2EyODFkZmQ1NzhmNGQ5ODUyODQxNjU1Nzc0YWMxNjIyNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkYzQxMjJhZmJiZjc3NjU2NGI2ZTdiNzc3YmMzZGUxZDM2M2MzMjAwNzlkYWU0NmU2OTk4YTU5YWIyNmRhNzMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T20:01:01.217Z"
+    "at": "2026-12-09T00:02:52.850Z"
   }
 }

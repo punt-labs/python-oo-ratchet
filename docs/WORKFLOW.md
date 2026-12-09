@@ -198,6 +198,82 @@ production command on `main`, because the twin test requires a twin to be its
 production command plus the dev rule. The release recap names the adopter repos
 that pin `punt-oo-ratchet` and the version each pins.
 
+## The workflow standard
+
+This file instantiates punt-kit's
+[workflow standard](https://github.com/punt-labs/punt-kit/blob/main/standards/workflow.md),
+which holds the frame these loops share. What is specific to this repository:
+
+### Verification
+
+The merge gate's verification is `make check-branch`: lint, types, the full
+test suite and every gate against the merge base, as CI runs a pull request.
+On a loaded machine `make check-gates` and the tests the change touches stand
+in, and CI runs the suite. A change an adopter would see is also demonstrated
+through the CLI (`demo` in the PR loop above).
+
+### Worker and evaluator
+
+| Task type | Worker | Evaluator |
+|-----------|--------|-----------|
+| Gate rules and scoring (`oo/`, `coupling/`, `suppression/`, `layers/`, `goal/`, `core/domain/`) | `rmh` | `gvr` |
+| Gate runs, git and state files (`core/application/`, `core/adapters/`, `gate_*.py`) | `rmh` | `gvr` |
+| Source selection (`sources.py`, `source_*.py`) | `rmh` | `gvr` |
+| Tool commands (`status/`, `setup/`, `doctor/`) | `mdm` | `rmh` |
+| Command tree and CLI output (`__main__.py`, `cli_*.py`, `*/cli.py`) | `mdm` | `rmh` |
+| Design scanner rules and evals (`design/`, `evals/design/`) | `gvr` | `rmh` |
+| Plugin commands and `install.sh` | `mdm` | `rop` |
+| Documentation (`README.md`, `docs/`) | `mdm` | `rop` |
+
+### Formal classes
+
+The formal model is `docs/ratchet.tex`, a Z specification. A change to one of
+these classes is checked against it, and the model updated, before the code
+changes:
+
+- The fail-closed base resolution shared by the baseline gates, in its git
+  environment: an unresolvable base, a base without a baseline, a corrupt
+  base baseline, and the `--require-base` and `--tripwire` cases of an empty
+  or absent baseline (first adoption).
+- The CI-write guard: a write under `GITHUB_ACTIONS` without
+  `--allow-ci-write` is refused.
+- The metric ordering, ceiling metrics included, and each gate's verdict:
+  `oo` must-improve, `coupling` regression-only, `suppressions` count,
+  `layers` edges that only shrink except through a reviewed policy change.
+- The audited waiver and the never-loosen update.
+- Incomplete scans and paths outside the repository.
+
+### Standing worker contract
+
+Every implementation mission carries this contract verbatim:
+
+> **Goal.** Good design, stated as responsibilities: which unit (type,
+> module, or package) owns what, who depends on what. The language
+> standard (`standards/<lang>.md`) says what good design means in that
+> language. The ratchet numbers are *signals* of that design, never
+> targets. A change that moves a number without improving responsibilities
+> — a grab-bag unit, a bundle of collaborators handed out for callers to
+> reach through, a second facade forwarding to the first — is rejected even
+> when the gate goes green.
+>
+> **Forbidden.** Writing the ratchet baseline or audit files by any means
+> other than the repo's update targets (`make update-branch`,
+> `make update-suppressions`, `make update-layers`). Blessing a
+> baseline (`oo-ratchet <gate> rebaseline`, `oo-ratchet <gate> relax`) at
+> all; it is the leader's act alone. Restoring any file from git
+> (`git show REV:path > path`, `checkout --`, `restore`, `reset`, `stash`),
+> `rm`, `clean`, or switching branches. Pushing, or touching a PR. Piping a
+> gate through `head`, `tail`, or `grep`.
+>
+> **On any ratchet regression: stop.** Do not extract a class to move the
+> number, do not bless, do not commit. Report the design and the numbers to
+> the leader, who decides.
+>
+> **Evidence, not claims.** Run `make check-branch` with output saved to a file
+> under `.tmp/`; cite the file and its final summary line. Commit only after
+> that file shows exit 0. The evaluator and the leader re-run it; a report
+> that disagrees with their run rejects the work.
+
 ## Invariants
 
 1. Linear is the single funnel; every piece of work is an issue first.

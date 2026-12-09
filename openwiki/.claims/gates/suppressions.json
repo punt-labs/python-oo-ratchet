@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:accfffb2107dafbedf9327bf981ea2a30e93b1af113603b34c50c81399184d4d",
+  "pageVersion": "sha256:98233910cd23b3204022ea5b5dac4d253645bc3bd1ffee7535143a015cc06a99",
   "claims": [
     {
       "id": "claim_6ff88bd9dbac45548bda9e4a7977b9a1",
@@ -38,29 +38,29 @@
     },
     {
       "id": "claim_bdc8f141500e40efb2c2cd5f03be14c4",
-      "statement": "The suppressions command keeps state in .punt-labs/oo-ratchet/suppression-baseline.json, suppression-audit.jsonl and suppression-relax.json and offers --check, --update, --rebaseline, --threshold, --json and --relax.",
+      "statement": "The suppressions gate keeps state in .punt-labs/oo-ratchet/suppression-baseline.json, suppression-audit.jsonl and suppression-relax.json, and its noun offers show, check, update, rebaseline, relax and log, where log reads the audit history without scanning.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L75-L79",
-          "version": "repo-lines-v1:sha256:53ce3213e01d28e72722b1b9adeb65eaa4b0ff510be641ed054a4d0684ff5b26:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTEyMmNmN2VjYmRlMTAwZjUyNzA5ZTc4YzA3ZTI1Y2Q0N2EzMzIxMjBiZTczNTg0MTFhNmU3NGMzYzRhMTY2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODUwOTkyNTBjMDg4MGFkYTc0NjE4MWFiNDQxZGY5NDFkZWVkZjU0MTFjY2Q1YzM5YzhiMGQwMDdkMjE4NzUzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmMzMDcxYjdiZDQwZDgwZmM0OGViMDVkMDQ0ZjFiZTdlZjA5N2MzNjkzNDljZjRjNTVkOWM0N2IzOGZkODQ1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjNiMTRjYjE2NTAxMzEwZmVjMjYzY2E0NTcxMTQ3MjJhZjM2NDQzM2YxYzkyYjgwZWE2Y2ZlZDM2ZjNjZTg1OSJ9"
+          "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L74-L78",
+          "version": "repo-lines-v1:sha256:996c7fb335a468d7ad0fe64a1fc2399f1c439dd8790a83ae6c947a0de24cb769:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdkNTM3ODg5ZjkyYzExOTBmMjk5YzBlOTViOGU0MTkyMzcxODEwYjJhMTVjYjkzYTA0MGE4MjQ1OTc4NjdmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWUwNzk2Y2IxODE1ZTRmNmNmOGU5MzMwMGFlZWQ3ZDNjYjM0ZDRiZjU3MzdmMjkxNGFiNTA5NzlkNGE5ZDI4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzg5YWM3ODY2ZjgyM2JmZWZmNzgyYzY0YzcwOGRiNTAzYWI4ZjY1OTcyN2Y5MWZkZWRkOTQ0YTYyYmZmNmUwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2RhYWIxMTc5MjI4ZGJlMmRlOTA4YmIxNTdkNWMzNjdlNGRlYjY3OTNkNGRiZDhiNzk5MmY0ZGQ2NmJlYTI4OCJ9"
         },
         {
           "resource": "repo://src/oo_ratchet/core/adapters/tallystate.py",
           "version": "repo-file-v1:sha256:13a8d52cfd8c00d71ea73f84457686bc3cd9648bdc285138d8c95ef8ec165a58"
         },
         {
-          "resource": "repo://src/oo_ratchet/suppression/cli.py",
-          "version": "repo-file-v1:sha256:8072a6987deabd0559630ac09dac0694326d0d9f6e4912bdfdbf88c2aa1c805b"
+          "resource": "repo://src/oo_ratchet/suppression/cli.py#L33-L174",
+          "version": "repo-lines-v1:sha256:933aee276d776c7f3f12f876ae53a3a7d151f74b8ca95a957c38e8d48a507f03:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0ZTk5ZTM5NjBjMDg4MWMxYTFmNzEwMjdjZTQwOWZkNzVlMDMxMWIwZmQ5YTQwMzgxMTJhZGYyNDkxNTAzYmI0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0NGE0YTkwMGZkNzlmNTE3YjFiYjI4OTE5ODUyMjg0YjBmYmY3MDRhZjM2OTE4N2NhZDMzMTc3Y2I4NGEzNTYyIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4Y2M0YTdkMWNjNzk2YWJhM2U0NjcyMzMyN2Y1MTdlOWY4MTE5ODJkMjUwZjA3MDI5ODZlNGI1NzY0YWQ5NTg5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
     {
       "id": "claim_1ad1df1d405d48e6948d4248e1361831",
-      "statement": "SuppressionRun anchors the scan and state files to the repository root and turns state and pyproject errors into a FAIL line with exit code 1, while an unreadable Python file leaves an incomplete scan that exits 2.",
+      "statement": "SuppressionRun anchors the scan and state files to the repository root and turns state and pyproject errors into a NoVerdictError (a FAIL line, exit 1), while an unreadable Python file leaves an incomplete scan that exits 2.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/suppression/cli.py#L78-L94",
-          "version": "repo-lines-v1:sha256:eacffe749f8ea087b6843b1009bbb5a1b84d21b415540d558dc7c5021f5e4d5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNDcxNjdhZmY3OTUyNzdiY2UzZTI0ZmQwZTJmY2YwMTc3OGQyYzk2OWRiNGM4ZjEzMWZhMWQwZmYyYTNiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZDVkNDFmYWI1YmEyMDU2OTU2OTg0NDk1MDRmYzAwM2JmYzE4Zjk3ZDQwMGU5NjM5ZjMyNDk0OWQ5YjBhYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmYThmZGI2OTBlYWMzYTVmMDAzMTc1NmVmZjJlMjYxODQwY2YyNjQ5YjMzMGU0Yzc5MWE2NWUyMTljMjM0YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YmI3MzBhYWMwMDU1M2YwY2FlZmJiZGVlM2NhYWQzMWI2Yzc5NmRlYjQzZjJiYzUxOTQzYzU1NzJkMGY5MWMifQ"
+          "resource": "repo://src/oo_ratchet/suppression/cli.py#L68-L86",
+          "version": "repo-lines-v1:sha256:0c583c58d7714f561b0d6bd4610e1f6b8bb572fc9037d42a3a39c7a58fe7a66f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNDcxNjdhZmY3OTUyNzdiY2UzZTI0ZmQwZTJmY2YwMTc3OGQyYzk2OWRiNGM4ZjEzMWZhMWQwZmYyYTNiMjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNGRmOTA4MzY5MGY2NmU2YjMxMGJiNWY3ODlhMDRhMjg0OGIzYjA4MjFkMTU5MDg1N2Q4ODc5MTc3YmU3YmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmYThmZGI2OTBlYWMzYTVmMDAzMTc1NmVmZjJlMjYxODQwY2YyNjQ5YjMzMGU0Yzc5MWE2NWUyMTljMjM0YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2YmI3MzBhYWMwMDU1M2YwY2FlZmJiZGVlM2NhYWQzMWI2Yzc5NmRlYjQzZjJiYzUxOTQzYzU1NzJkMGY5MWMifQ"
         }
       ]
     },
@@ -79,7 +79,7 @@
       "statement": "Suppressions has no fixed numeric cap: the allowed total is the live base-tree total plus active audited waivers.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L151-L161",
+          "resource": "repo://docs/REFERENCE.md#L498-L508",
           "version": "repo-lines-v1:sha256:0247910a8a12194c131f5eb3618142b6225795467643f8db278e86f02169485c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2ZmNkNDk0ZWMwYzE2MmNjZjgzNjRkMmRiYmZjNDViMGIxMTU0MzEwYTViNmMwZDk0MmRlOGVhNTI4NWUzMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViMDA1ZjRhOWU5ZjllNDJjNTRmMDFlODFiZDBmYzY3Zjk1ZTU0MmVjMDIxMDg5Zjc3MmFiMzkxMTk2ZWQzMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlZmRhNTAyZmQwMDQwODM2YjA4NDE5NWY1MDA5NTA0NTlhMmRiM2JhZmFjMmMxNjI2MjBlYTdlY2JlM2NhNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2JhNzdhNzc2YTQwMDVlOTc2NTRhZTZhMGIwMGI3M2YyZDYxOGNlOTFmZmM2NTIxMzM2ZWI4NTgyMTU2ODcifQ"
         }
       ]
@@ -89,7 +89,7 @@
       "statement": "The suppressions goal target in pyproject.toml allows 0 gaps in advise mode, and its accept table lists the per-file ignore pairs that do not count as gaps.",
       "evidence": [
         {
-          "resource": "repo://pyproject.toml#L253-L259",
+          "resource": "repo://pyproject.toml#L266-L272",
           "version": "repo-lines-v1:sha256:2c684392f0c47177c6951653727bd816b1ae6aa66b29bca942f67b519cd57e3e:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RhOTNlOTZjZTQxMWFiZTRiMjE4ZWI3MjcyMWZjOTRkYzBiODU2MDA0NTMxYzJiNzY1MGYwM2FkMWQzYzhhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRkZjNiZjgzMzNhOTc2NDUxZTZkMThjNDc5YTM3MTY5Yjk0NzliNGIwNTJkMDYyMDZmM2M5OTc4NjgwM2MwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWYxMGM3NjU2YmNjZDE2MjRlZTg0MmU4MzAyMTJiZjEzYjAzNGVhMmI3ZTE2NTg0NzEyODg5ZDQxNGY2NWU4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
@@ -107,6 +107,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T07:56:11.515Z"
+    "at": "2026-12-09T00:02:52.850Z"
   }
 }

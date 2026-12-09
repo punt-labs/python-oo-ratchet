@@ -1,8 +1,9 @@
 # Configuring a Repo
 
 How to set up a Python repository to use `oo-ratchet`. The steps run in
-order: install the tool, adopt the three baseline gates, set options in
+order: install the tool, adopt the baseline gates, set options in
 `pyproject.toml`, add layer rules, and wire everything into `make` and CI.
+[A Strong Configuration](#a-strong-configuration) shows where the steps end up.
 
 Every command here was run on a small scratch package, `shop`. Paths, hashes
 and the merge-base SHA differ in your repo.
@@ -18,6 +19,7 @@ and the merge-base SHA differ in your repo.
 - [CI Workflow](#ci-workflow)
 - [Where State Files Live](#where-state-files-live)
 - [Changing a Baseline Later](#changing-a-baseline-later)
+- [A Strong Configuration](#a-strong-configuration)
 
 ## Install
 
@@ -138,9 +140,9 @@ ignored: a typo such as `bogus = 1` under the coupling table prints
 
 ### Mode Setting
 
-Each of the four baseline gates (`oo`, `coupling`, `suppressions`, `layers`)
+Each baseline gate (`oo`, `coupling`, `suppressions`, `layers`)
 takes a `mode` in its own table, `advise` or `enforce`. With none, the mode is
-`enforce`, which is how the gates have always worked.
+`enforce`.
 
 ```toml
 [tool.oo-ratchet.suppressions]
@@ -173,8 +175,7 @@ policy:
   `GIT_CONFIG_*` settings (such as `safe.directory`) kept.
 - A submodule, the one case git places in a superproject, is no root. It
   belongs to the project above it and reads that project's `pyproject.toml`
-  when it has none of its own. This reverses the PL-1712 rule that a config
-  above a `.git` file is not adopted.
+  when it has none of its own.
 - A `.git` entry that cannot be classified fails the run with an error naming
   it (exit 2). That covers a `.git` file whose gitdir is missing, unreadable,
   empty or not a directory, a `.git` symlink to a missing target, a `.git`
@@ -285,6 +286,44 @@ roots = ["packages/*/src/punt_lux"]
 
 The details are in
 [Namespace Workspaces](REFERENCE.md#namespace-workspaces).
+
+### Goal Targets
+
+The goal is where the code should end up. `goal show` measures it; the gates
+do not read it. Declare one table per check you want measured:
+
+```toml
+[tool.oo-ratchet.goal]
+mode = "advise"          # default mode of the tables below; trade-cap = 5 by default
+
+[tool.oo-ratchet.goal.layers]
+mode = "enforce"
+allow = 0
+
+[tool.oo-ratchet.goal.oo]
+allow = 0
+```
+
+- The checks are `layers`, `design`, `design-advisory`, `oo`, `coupling` and
+  `suppressions`. At least one table is required, and an unknown key or check
+  exits 2.
+- `allow` is how many gaps (problems the check counts) the target allows; the
+  default is 0. A check is met when its gaps are at or under `allow`.
+- `mode` is `advise` (the default) or `enforce`. `goal show` exits 1 only when
+  an `enforce` target is not met; an `advise` target over its allowance prints
+  `NOT MET` and exits 0.
+- `design` counts the gate-capable rules by default and `design-advisory` the
+  rest. Each takes an optional `rules` list to narrow its set. `design` may
+  enforce only gate-capable rules, and `design-advisory` refuses
+  `mode = "enforce"`. With a `layers` table, the layer rules are counted
+  there, not under `design`.
+- `suppressions` takes the `accept` table below.
+- `[tool.oo-ratchet.goal]` itself takes only `mode`, `trade-cap` (how many
+  lower-level gaps a fix may add while clearing a higher one, default 5) and
+  `llm` (the advisor, below).
+
+An allowance only tightens. `goal show --base-ref REF` warns when a change
+raised one (see [Goal Guard](#goal-guard-goal-show---base-ref-ref)).
 
 ### Accepting a Per-File Ignore
 
@@ -668,7 +707,7 @@ whole baseline is the first one and a purity edge passes without the option. If
 comparison runs.
 
 To draw the rings, `layers show --json` prints `module_rings`, `ring_edges`
-and `marked_violations` along with the older keys:
+and `marked_violations` along with `modules`, `violations` and `unassigned`:
 
 ```bash
 uv run oo-ratchet layers show src/shop/ --json
@@ -736,18 +775,10 @@ Only the rules measured right at least 90% of the time on vox, quarry, lux and
 z-spec gate. The method and the raw labels are in
 [`docs/architecture/b4-design-precision.md`](architecture/b4-design-precision.md).
 
-| Gate-capable rule | Precision | Findings read |
-|-------------------|-----------|---------------|
-| `layer-import` | 100% | 608 of 608 |
-| `unlayered-module` | 100% | 168 of 168 |
-| `thick-entry` | 100% | 58 of 58 |
-| `size-cap` | 100% | 82 of 82 |
-| `stateless-single-method` | 96% | 24 of 51 |
-
-The first four state a fact about the code, so their precision is relative to
-your layer table and the stated ceilings. Every other rule stays advisory
-(`stateless-function-bag` and `concrete-cross-package-import` 67%,
-`data-clump` 57%, `middle-man` 50%, down to `primitive-params` 10%). The
+The gate-capable rules are `layer-import`, `unlayered-module`, `thick-entry`,
+`size-cap` and `stateless-single-method`. The first four state a fact about the
+code, so their precision is relative to your layer table and the stated
+ceilings. Every other rule stays advisory. The
 design gate matches findings by rule, module and symbol, so it is looser than
 the `layers` gate on imports. The two gates are meant to run together.
 
@@ -835,6 +866,7 @@ SUPPRESSION_BASE ?=
 LAYERS_BASE ?=
 DESIGN_BASE ?= --base-ref origin/main
 DESIGN_VERB ?= check
+GOAL_BASE ?=
 
 check-oo:
 	uv run oo-ratchet oo check $(SRC) $(OO_BASE)
@@ -848,6 +880,8 @@ check-layers:
 	uv run oo-ratchet layers check $(SRC) $(LAYERS_BASE)
 check-design:
 	uv run oo-ratchet design $(DESIGN_VERB) $(SRC) $(DESIGN_BASE)
+check-goal:
+	uv run oo-ratchet goal show $(SRC) $(GOAL_BASE)
 ```
 
 Locally, `make check-oo` compares your working tree with the merge base of
@@ -886,6 +920,7 @@ gate without an improvement by adding `--allow-no-improvement`:
           make check-suppressions SUPPRESSION_BASE="--base-ref ${BASE} --require-base"
           make check-layers LAYERS_BASE="--base-ref ${BASE} --require-base"
           make check-design DESIGN_BASE="--base-ref ${BASE}" DESIGN_VERB=diff
+          make check-goal GOAL_BASE="--base-ref ${BASE}"
       - name: Ratchets (main)
         if: github.event_name == 'push'
         run: |
@@ -894,7 +929,16 @@ gate without an improvement by adding `--allow-no-improvement`:
           make check-suppressions SUPPRESSION_BASE="--base-ref HEAD~1 --require-base --tripwire"
           make check-layers LAYERS_BASE="--base-ref HEAD~1 --require-base --tripwire"
           make check-design DESIGN_BASE="--base-ref HEAD~1" DESIGN_VERB=diff
+          make check-goal GOAL_BASE="--base-ref HEAD~1"
 ```
+
+Add the `check-goal` lines once the repository declares its goal tables
+([Goal Targets](#goal-targets)); without one `goal show` exits 2. `goal show`
+exits 1 only when an `enforce` goal target is not met and 2 on bad input;
+`make check-goal` fails on either but reports make's own status, so a script
+that needs the exact code runs `oo-ratchet goal show` itself. With
+`--base-ref` it warns when a change loosened the goal, and the warning does
+not fail the step: a reviewer reads it.
 
 `DESIGN_VERB=diff` runs `design diff` instead of `design check`, so the design
 step only reports. Use it in the adoption change and its `main` run, as step 5
@@ -966,3 +1010,91 @@ write some files only, use `rebaseline --file PATH --reason TEXT`. Writes
 refuse under `GITHUB_ACTIONS=true` without
 `--allow-ci-write`. The rules for each are in
 [Updating and Making Exceptions](REFERENCE.md#updating-and-making-exceptions).
+
+## A Strong Configuration
+
+A strong configuration lets no change make the code worse unnoticed, and
+records every exception. It is where the steps above end. This repository
+runs this configuration on itself (`pyproject.toml`, `Makefile` and
+`.github/workflows/ci.yml`).
+
+**Every gate is on and enforcing.** All four baselines (`oo`, `coupling`,
+`suppressions`, `layers`) are committed in `.punt-labs/oo-ratchet/`, and no
+gate table sets `mode = "advise"`; `enforce` is the default. `design check`
+runs on every pull request.
+
+**The ring table covers every module.** The fixed four-ring form names each
+module's ring, `layers check` reports no unassigned module or empty ring, and
+the layers baseline only shrinks, ideally to empty.
+
+**The goal names every check. Tightening is reviewed, not enforced.**
+
+```toml
+[tool.oo-ratchet.goal.layers]
+mode = "enforce"
+allow = 0
+
+[tool.oo-ratchet.goal.design]
+mode = "advise"
+allow = 0          # set to today's gap count from goal show, then lower it
+
+[tool.oo-ratchet.goal.design-advisory]
+allow = 0
+
+[tool.oo-ratchet.goal.oo]
+mode = "advise"
+allow = 0
+
+[tool.oo-ratchet.goal.coupling]
+mode = "advise"
+allow = 0
+
+[tool.oo-ratchet.goal.suppressions]
+mode = "advise"
+allow = 0
+
+[tool.oo-ratchet.goal.suppressions.accept]
+"tests/*" = ["S101"]   # only ignores you keep on purpose
+```
+
+Start each `allow` at the gap count `goal show` reports, and lower it in the
+same change that removes gaps. `layers` is enforced at 0 once the layers
+baseline is empty.
+
+**Defaults are kept.** No `[tool.oo-ratchet.coupling.caps]` row, or one only
+for a named wiring file with its reason in the pull request; the default
+`stateless-values = "dataclass"`; the default `trade-cap`.
+
+**CI compares against the right base and fails closed.**
+
+- The checkout has full history (`fetch-depth: 0`).
+- On a pull request every baseline gate gets the merge-base SHA and
+  `--require-base`, `design check` and `goal show` get `--base-ref` with the
+  same SHA.
+- On `main` each baseline gate compares with `HEAD~1` with
+  `--require-base --tripwire`; `design check` and `goal show` get
+  `--base-ref HEAD~1`.
+- `--allow-no-improvement` is passed only on `main` and on `release/*` and
+  `post-release/*` branches.
+- CI never passes `--allow-ci-write`: baselines change in reviewed commits,
+  not in CI.
+
+See [CI Workflow](#ci-workflow) for the steps.
+
+**Exceptions are rare and audited.** `relax` and `rebaseline` each write an
+audit row with its reason, and the `--source` reference when one is given
+(`suppressions relax` takes none); the audit logs read as a short list of
+deliberate decisions.
+
+These settings weaken the configuration; each one is a decision to record in
+the pull request that makes it:
+
+| Setting | What it gives up |
+|---------|------------------|
+| `mode = "advise"` on a gate | a measured regression no longer fails `check` |
+| a `caps` row | that file's limit rises; for `efferent_coupling` its imports may grow to the cap |
+| `stateless-values = "any"` | classes that store no private state are no longer scored for cohesion |
+| a raised goal `allow`, a removed goal table, `enforce` turned to `advise` | the goal moves toward the code; `goal show --base-ref` warns about each |
+| `--allow-no-improvement` on every pull request | the must-improve rule of `oo` is gone; only regressions fail |
+| `design diff` left in CI after adoption | added gate-capable findings no longer fail |
+| no `--require-base` | a run that finds neither a base nor a baseline in the tree passes as a first adoption, comparing nothing |

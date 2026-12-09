@@ -46,7 +46,7 @@ No table means no layer findings; an empty table marks every module unlayered.
   imported module per import statement, keyed by that module; `TYPE_CHECKING`
   imports are exempt. Even `os.path.join` or `PurePath` usage triggers the rule.
   The one exception is `io`, which the module's usage decides. The in-memory
-  members, an exact list of 14 names, are `StringIO`, `BytesIO`, `TextIOWrapper`,
+  members, an exact list (`IoUsage.MEMORY` in `core/domain/io_usage.py`), are `StringIO`, `BytesIO`, `TextIOWrapper`,
   `BufferedReader`, `BufferedWriter`, `BufferedRandom`, `BufferedRWPair`,
   `IncrementalNewlineDecoder`, `UnsupportedOperation`, `BlockingIOError`,
   `DEFAULT_BUFFER_SIZE`, `SEEK_SET`, `SEEK_CUR` and `SEEK_END`. An `import io`
@@ -241,8 +241,7 @@ Additional advisory shape checks run with the same syntactic project-class index
   is keyed on `<module>`. These caps apply regardless of layer.
 
 All design findings remain advisory and exit 0, except under `design check`
-(below). These ceilings are design signals, not new adopter ratchet
-gates or changes to existing OO/coupling thresholds.
+(below). These ceilings are design signals; the OO and coupling targets are separate.
 
 ## Base-ref Design Ratchet
 
@@ -300,8 +299,7 @@ scan as an improvement.
 `skipped (unparseable)` (the `skipped` array in `--json`) and the run still
 exits 0. A module or directory the scan cannot read (no read permission, not
 UTF-8) exits **2** with `cannot read <path>: <reason>`: the findings of such a
-scan would describe only part of the package. Existing adopter gates, thresholds and release behavior
-are unchanged.
+scan would describe only part of the package.
 
 `design check --base-ref REF` is the opt-in gate. It exits **1**, after printing
 the report, when the comparison adds a finding of a **gate-capable** rule, and
@@ -320,33 +318,19 @@ Gate-capable rules are the ones measured right at least 90% of the time on vox,
 quarry, lux and z-spec ([`architecture/b4-design-precision.md`](architecture/b4-design-precision.md) holds the
 method, the raw labels and the table):
 
-| Rule | Precision | Measured on |
-|------|-----------|-------------|
-| `layer-import` | 100% | all 608 findings |
-| `unlayered-module` | 100% | all 168 findings |
-| `thick-entry` | 100% | all 58 findings |
-| `size-cap` | 100% | all 82 findings |
-| `stateless-single-method` | 96% | 24 of 51 findings |
-
-The first four state a fact about the code, rechecked by an independent count.
-Their precision is relative to the declared layer table and the stated ceilings.
-
-The other rules stay advisory, with the measured precision (true findings over
-findings read): `misplaced-function` 2 of 2 (too few findings to rely on),
-`stateless-function-bag` 67%, `concrete-cross-package-import` 67%, `data-clump`
-57%, `middle-man` 50%, `tag-switch` 44%, `feature-envy` 41%, `envied-data` 38%,
-`domain-io` 36%, `getter-heavy` 29%, `split-cohesion` 13%, `primitive-params`
-10%.
+`layer-import`, `unlayered-module`, `thick-entry`, `size-cap` and
+`stateless-single-method` (`Rules.GATE_CAPABLE` in `core/domain/findings.py`).
+The first four state a fact about the code, rechecked by an independent count;
+their precision is relative to the declared layer table and the stated ceilings.
+The other rules stay advisory; their measured precision is in the same record.
 
 ## Design Evals
 
-**Design evals.** `evals/design/` seeds fourteen library-loan bad/good pairs (including `protocol-envy`: a
+**Design evals.** `evals/design/` seeds library-loan bad/good pairs, one directory per case (including `protocol-envy`: a
 concrete-class parameter is reported, a Protocol-typed one is not) with
 shared behavior checks and stable `(rule, path, symbol)` keys in `expected.toml`.
 `tests/design/test_design_evals.py` checks recall, precision and ordering for every seeded
-rule. Known false positives remain strict xfails, never fixture workarounds
-(none are open now: the ring-scoped rules above cleared the `decoys` codec and
-`layer-leak` entry-wiring cases).
+rule. Known false positives remain strict xfails, never fixture workarounds.
 `make check` lints and type-checks the fixtures and runs the harness, but the
 self-ratchets still scan only `src/oo_ratchet/`. The `layers.toml` of the
 decoys, domain-ring, layer-leak and ring-precision pairs is consumed by the

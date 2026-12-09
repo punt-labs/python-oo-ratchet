@@ -71,8 +71,29 @@ def test_required_sections_in_order() -> None:
     assert positions == sorted(positions)
 
 
+def _subheadings(path: Path) -> list[str]:
+    """Return every H2-and-below heading's text: the standard's Title Case scope.
+
+    Lines inside a fenced code block are code, not headings.
+    """
+    fence: str | None = None
+    headings: list[str] = []
+    for line in _lines(path):
+        if fence is None:
+            if m := re.match(r" {0,3}(`{3,}|~{3,})", line):
+                fence = m.group(1)
+            elif m := re.match(r" {0,3}#{2,6} (.+)", line):
+                headings.append(m.group(1).strip())
+        else:
+            # Only a close of the same marker, at least as long as the opener.
+            close = rf" {{0,3}}{re.escape(fence[0])}{{{len(fence)},}}\s*$"
+            if re.match(close, line):
+                fence = None
+    return headings
+
+
 def test_headings_are_title_case() -> None:
-    for heading in _h2(README):
+    for heading in _subheadings(README):
         for i, word in enumerate(heading.split()):
             if i and word.lower() in SMALL_WORDS:
                 continue
@@ -183,3 +204,51 @@ def test_relative_links_resolve(path: Path) -> None:
             continue
         for target in LINK.findall(line):
             _check_link(path, target)
+
+
+ADRS = ROOT / ".punt-labs" / "ethos" / "adrs"
+DECISION_LOG = ROOT / "DESIGN.md"
+_ADR_FIELD = re.compile(r"^(id|title):\s*(.+)$", re.MULTILINE)
+
+
+def _scalar(raw: str) -> str:
+    """Return a one-line YAML scalar as the ethos ADR files write it.
+
+    Raises:
+        AssertionError: the value uses a YAML form this reader does not decode
+            (a block scalar, an escape in double quotes, a trailing comment).
+    """
+    if raw[:1] in {">", "|"} or ("\\" in raw and raw.startswith('"')):
+        msg = f"ADR value {raw!r} uses a YAML form this test does not read"
+        raise AssertionError(msg)
+    if raw.startswith("'") and raw.endswith("'"):
+        return raw[1:-1].replace("''", "'")
+    if raw.startswith('"') and raw.endswith('"'):
+        return raw[1:-1]
+    if " #" in raw:
+        msg = f"ADR value {raw!r} carries a comment this test does not read"
+        raise AssertionError(msg)
+    return raw
+
+
+def _adr_headings() -> list[str]:
+    """Return ``## ID: Title`` for every ethos ADR record, sorted."""
+    records = sorted(path for path in ADRS.iterdir() if path.is_file())
+    stray = [path.name for path in records if path.suffix != ".yaml"]
+    assert not stray, f"ADR records must end in .yaml: {stray}"
+    headings = []
+    for record in records:
+        found = _ADR_FIELD.findall(record.read_text())
+        fields = {k: _scalar(v.strip()) for k, v in found}
+        headings.append(f"## {fields['id']}: {fields['title']}")
+    return sorted(headings)
+
+
+def test_the_decision_log_indexes_every_adr_by_id_and_title() -> None:
+    """Root DESIGN.md is the lookup index of the ethos ADRs, kept in step with them."""
+    logged = sorted(
+        line
+        for line in DECISION_LOG.read_text().splitlines()
+        if re.match(r"## DES-\d+: ", line)
+    )
+    assert logged == _adr_headings()

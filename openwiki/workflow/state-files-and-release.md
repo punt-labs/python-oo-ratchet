@@ -6,7 +6,7 @@ tags: [state, ci, release]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T19:42:58.955Z
+    at: 2026-12-08T22:36:00.915Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -24,15 +24,19 @@ sources:
     resource: repo://scripts/release-plugin.sh
   - id: openwiki-source-1075601fba7013359b12d81e
     resource: repo://scripts/restore-dev-plugin.sh
+  - id: openwiki-source-42b5bde09dd42702637ce495
+    resource: repo://src/oo_ratchet/core/adapters/formats.py
   - id: openwiki-source-7e3c7fed6d8378410b7cbb4e
     resource: repo://src/oo_ratchet/core/adapters/statefiles.py
+  - id: openwiki-source-e0f6e76b8f26d92d519d84ed
+    resource: repo://tests/core/test_adapters.py
   - id: openwiki-source-a32d2a174e00775e0152707b
     resource: repo://tests/core/test_statefiles.py
   - id: openwiki-source-97a56f5982ee237460abf935
     resource: repo://tests/scripts/test_release_plugin.py
   - id: openwiki-source-a10574d46567571139916b8b
     resource: repo://tests/test_state_dir.py
-generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
+generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
 ---
 
 # State files, CI and release
@@ -64,9 +68,15 @@ Each gate's state class (`OoState`, `MetricState`, `TallyState`, `EdgeState`) ru
 
 `StateMigration.legacy_files()` lists the legacy root files that still exist and moves nothing; `oo-ratchet doctor` uses it to warn about them. `tests/test_state_dir.py` drives these rules through the real gates in real git repositories.
 
-The OO and coupling baselines are JSON objects keyed by repository-relative POSIX file path. Each row holds exactly that gate's tracked metrics as numbers, with no version, timestamp, cap or justification field. The suppressions baseline holds `total`, `by_category`, `by_file` and `updated_at`, and unlike the other two it is not the comparison source for `--check`: the current tree and the base tree are both scanned with the current counter. The layers baseline holds forbidden import edges and may only shrink.
+The OO and coupling baselines are JSON objects keyed by repository-relative POSIX file path. Each row holds exactly that gate's tracked metrics as numbers, with no version, timestamp, cap or justification field. The suppressions baseline holds `total`, `by_category`, `by_file` and `updated_at`, and unlike the other two it is not the comparison source for `check`: the current tree and the base tree are both scanned with the current counter. The layers baseline holds forbidden import edges and may only shrink.
 
-The audit files are append-only JSON Lines. Each write appends one object with fields such as `ts`, `commit`, `source`, `files_scored`, `files_improved`, `files_regressed`, `verdict`, `reason`, `deltas`, `removed`, `improved`, `within_limit` and `backfilled`. The `verdict` is one of `pass`, `fail`, `relaxed`, `rebaseline-files` or `rebaseline`.
+The audit files are append-only JSON Lines. Each write appends one object with fields such as `ts`, `commit`, `source`, `files_scored`, `files_improved`, `files_regressed`, `verdict`, `reason`, `deltas`, `removed`, `improved`, `within_limit` and `backfilled`. The `verdict` is one of `pass`, `fail`, `relaxed`, `rebaseline-files` (written by `rebaseline --file`) or `rebaseline`.
+
+### Reading an audit log
+
+`AuditFormat` (`core/adapters/formats.py`) decodes each OO and coupling audit line into an `AuditRecord`; waivers are found by comparing the records of the base commit's log with the working tree's (`AuditRecord.waivers_since`, keyed by `AuditRecord.key()`). Decoding fails closed, naming the line (`malformed audit entry '<line>': <why>`), on a line that is not a JSON object, a wrongly typed known field, a delta list holding a non-number, or a value nested too deeply to parse or to compare. Repairing such a list could turn a malformed line into a copy of a later waiver and mask it.
+
+One shape is tolerated: a `deltas` value that is not a table or a list, such as a hand-written marker `"reply_delivery.py": {"new": true}` in an adopter's log. It waives nothing and is dropped from the record's deltas; the well-formed metrics of the same line are kept. The written `deltas` are kept in the record's extra fields, so the record's identity and its re-encoded line still read the line as written: a dropped marker can neither make a clean waiver look like history nor vanish when the log is rewritten.
 
 ### Compatibility contract
 
@@ -76,15 +86,15 @@ The baseline and audit file names and formats are a compatibility contract with 
 
 A gate only moves forward unless someone loosens it through an audited operation, each of which appends to the gate's audit log:
 
-- `--relax FILE --justify TEXT` records a waiver for one file (for the suppressions gate, a per-file ceiling in `.punt-labs/oo-ratchet/suppression-relax.json` that only the current change can use).
-- `--rebaseline-files PATHS --reason TEXT` is a bounded bless of named files.
-- `--rebaseline` resets a baseline to the current snapshot.
+- `relax --file FILE --justify TEXT` records a waiver for one file (for the suppressions gate, a per-file ceiling in `.punt-labs/oo-ratchet/suppression-relax.json` that only the current change can use).
+- `rebaseline --file PATH [--file PATH ...] --reason TEXT` is a bounded bless of named files.
+- `rebaseline --reason TEXT` resets a baseline to the current snapshot.
 
-Writes refuse under `GITHUB_ACTIONS=true` unless `--allow-ci-write` is passed. `--source` records a pull request or issue reference in the audit entry and is not authorization. After editing source, a contributor runs `make update-oo` and `make update-coupling` (with the same `--base-ref` flags used by the check) and commits the rewritten baseline and audit files with the source change. The layers baseline is updated with `make update-layers`, which only drops retired edges unless extra flags are passed.
+Writes refuse under `GITHUB_ACTIONS=true` unless `--allow-ci-write` is passed. `--source` records a pull request or issue reference in the audit entry and is not authorization. After editing source, a contributor runs `make update-branch`, which runs `update-oo` and `update-coupling` against the merge base with `--require-base`, niced, and commits the rewritten baseline and audit files with the source change. The layers baseline is updated with `make update-layers`, which only drops retired edges unless extra flags are passed.
 
 ## `make` targets
 
-`Makefile` wraps every command. `make format` runs `ruff format` over `src`, `tests` and `evals` and rewrites files; `make lint` checks without rewriting. `make check` runs `lint`, `type`, `test` and then the gate targets `check-oo`, `check-coupling`, `check-suppressions`, `check-layers`, `check-design` and `check-goal`. The gate targets run over `src/oo_ratchet/` only, not `tests/` or `evals/`. Their base comparison is set through variables: `OO_BASE`, `COUPLING_BASE`, `SUPPRESSION_BASE`, `LAYERS_BASE`, `DESIGN_BASE` (default `--base-ref origin/main`) and `GOAL_BASE`. `check-design` runs `design ... --enforce`, and `check-goal` runs `goal show`. `test` runs `pytest -m ""`, which includes the slow real-git tier, and `type` runs mypy once per design-eval variant, then mypy on `src tests` and pyright on `tests evals`.
+`Makefile` wraps every command. `make format` runs `ruff format` over `src`, `tests` and `evals` and rewrites files; `make lint` checks without rewriting. `make check` runs `lint`, `type`, `test` and then the gate targets `check-oo`, `check-coupling`, `check-suppressions`, `check-layers`, `check-design` and `check-goal`. The gate targets run over `src/oo_ratchet/` only, not `tests/` or `evals/`. Their base comparison is set through variables: `OO_BASE`, `COUPLING_BASE`, `SUPPRESSION_BASE`, `LAYERS_BASE`, `DESIGN_BASE` (default `--base-ref origin/main`) and `GOAL_BASE`. `check-design` runs `oo-ratchet design check` and `check-goal` runs `oo-ratchet goal show`. `make check-branch` runs `make check` as CI runs a pull request, against the merge base, niced and with a temporary folder outside the repository; `make check-gates` does the same without the test suite. `test` runs `pytest -m ""`, which includes the slow real-git tier, and `type` runs mypy once per design-eval variant, then mypy on `src tests` and pyright on `tests evals`.
 
 Without `--base-ref`, `check-oo` and `check-coupling` compare the working tree with the merge base of `origin/main` and `HEAD`, so on a clean `main` they see no touched files and pass trivially.
 

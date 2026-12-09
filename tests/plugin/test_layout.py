@@ -800,8 +800,8 @@ def test_improve_tells_an_old_cli_to_upgrade() -> None:
     _, body = _split_command(IMPROVE)
     assert "`goal` is not a known command" in body
     assert "`uv tool upgrade punt-oo-ratchet`" in body
-    readme = (PLUGIN / "README.md").read_text(encoding="utf-8")
-    assert "newer than 0.7.0" in readme
+    readme = " ".join((PLUGIN / "README.md").read_text(encoding="utf-8").split())
+    assert "at a release with the noun-verb commands (`oo-ratchet oo check`)" in readme
 
 
 @pytest.mark.parametrize("doc", ["CLAUDE.md", "docs/WORKFLOW.md"])

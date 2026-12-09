@@ -6,10 +6,12 @@ tags: [quickstart, overview]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T20:01:01.217Z
+    at: 2026-12-08T23:44:05.107Z
 sources:
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
+  - id: openwiki-source-ca9eabc24825e6ff0edc2967
+    resource: repo://DESIGN.md
   - id: openwiki-source-03ffc32a0ca502ab67c54b25
     resource: repo://install.sh
   - id: openwiki-source-012f2c78e3b1446dfc35803f
@@ -22,8 +24,8 @@ sources:
     resource: repo://pyproject.toml
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
-  - id: openwiki-source-c8e5902f87e0ea565d7f3acc
-    resource: repo://scripts/release-plugin.sh
+  - id: openwiki-source-df48573e9435d2373cb62c49
+    resource: repo://src/oo_ratchet/__main__.py
   - id: openwiki-source-65d43ffdd4e676acd85f3b76
     resource: repo://src/oo_ratchet/commands.py
   - id: openwiki-source-7e3c7fed6d8378410b7cbb4e
@@ -42,7 +44,9 @@ sources:
     resource: repo://tests/oo/__init__.py
   - id: openwiki-source-305249d74f156062a5ddca47
     resource: repo://tests/plugin/__init__.py
-generated: { by: "claude-code", at: "2026-12-07T07:56:11.515Z" }
+  - id: openwiki-source-b7ad93c75758b06920c50007
+    resource: repo://tests/test_docs_structure.py
+generated: { by: "claude-code", at: "2026-12-08T23:44:05.107Z" }
 ---
 
 # Quickstart
@@ -53,7 +57,7 @@ This repository also runs its own gates on itself. Source is `src/oo_ratchet/`, 
 
 ## The command
 
-`oo-ratchet <gate> <src> [flags]` dispatches on the first argument. The gate names are `oo`, `coupling`, `suppressions`, `design`, `layers` and `goal`. The entry point is `oo_ratchet.__main__:main`, and the name-to-function table is `COMMANDS` in `src/oo_ratchet/commands.py`: the `GATES` of `src/oo_ratchet/gates.py` plus `doctor`. See [Architecture overview](architecture/overview.md) and [Source selection](architecture/source-selection.md).
+Every command is `oo-ratchet <noun> <verb> [SRC ...] [options]`, a Typer command tree whose entry point is `oo_ratchet.__main__:main`. The nouns are the gates named in `GATES` (`src/oo_ratchet/gates.py`): `oo`, `coupling`, `suppressions`, `design`, `layers` and `goal`. A gate's verbs include `show` (a view that writes nothing), `check` (the ratchet), `update` (record improvements) and the audited loosening verbs `rebaseline` and `relax`. `--json`, `-v` and `-q` go before the noun or after the verb. Exit 0 passes, 1 fails a check, 2 is a usage or input error. See [The noun-verb command tree](architecture/command-tree.md), [Architecture overview](architecture/overview.md) and [Source selection](architecture/source-selection.md).
 
 | Gate | What it does | Page |
 | --- | --- | --- |
@@ -61,12 +65,12 @@ This repository also runs its own gates on itself. Source is `src/oo_ratchet/`, 
 | `coupling` | Regression-only: efferent coupling, public names, import cycles and LCOM per file. | [The coupling gate](gates/coupling.md) |
 | `suppressions` | Regression-only: the total of `noqa`, `type: ignore`, `pylint: disable`, `pyright: ignore`, file-level directives and Ruff per-file-ignores. | [The suppressions gate](gates/suppressions.md) |
 | `layers` | A baseline of forbidden import edges that may only shrink, over a four-ring table in `pyproject.toml`. | [The layers gate](gates/layers.md) |
-| `design` | Advisory design smells; with `--base-ref REF --enforce` an added finding of a gate-capable rule exits 1. | [The design check](gates/design.md) |
+| `design` | Advisory design smells: `list` every finding, `diff --base-ref REF` what a change added and removed, and `check --base-ref REF`, which exits 1 on an added finding of a gate-capable rule. | [The design check](gates/design.md) |
 | `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, with `show`, `summary`, `propose` and `guide`. | [Goal mode](goal/goal-mode.md), [The goal advisor](goal/advisor.md) |
 
-`oo-ratchet doctor [--json]` is not a gate: it checks the installation (Python, the package, whether the install is editable, git, `uv`, Claude Code, the repository's configuration and the advisor key) and exits 1 when a required check fails.
+Five commands are about the tool itself, not gates: `oo-ratchet status` prints each gate's baseline size, last audit entry and the goal, read-only; `install` and `uninstall` register or remove the Claude Code plugin through `claude plugin` (`install --no-plugin` for the CLI only); `doctor` checks the installation and exits 1 when a required check fails; `version` prints the version. `COMMANDS` (`src/oo_ratchet/commands.py`), the commands that record a usage event, is the gates plus `status`, `install`, `uninstall` and `doctor`. See [status, install, uninstall, doctor and version](operations/status-install-doctor.md).
 
-The Claude Code plugin in `plugin/` adds eight slash commands, `/oo-ratchet:setup`, `check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`; `install.sh` installs the CLI and the plugin; the README gives a one-line `curl` of it pinned to a commit SHA. To adopt the tool in a repository, run `/oo-ratchet:setup [SRC]`: it drafts the four-ring `[tool.oo-ratchet.layers]` table from `oo-ratchet layers --suggest`, writes the first `suppressions`, `oo` and `coupling` baselines into `.punt-labs/oo-ratchet/` and the `layers` baseline only when every module is assigned to a ring, adds the `[tool.oo-ratchet.goal.*]` tables and reports `oo-ratchet goal show`. `/oo-ratchet:status` then shows the distance to the goal and `/oo-ratchet:improve` works it down. See [The plugin and improve command](plugin/improve-command.md).
+The Claude Code plugin in `plugin/` adds the slash commands `/oo-ratchet:setup`, `check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`; `install.sh` installs the CLI with `uv tool install`, then runs `oo-ratchet install` and `oo-ratchet doctor`; the README gives a one-line `curl` of it pinned to a release commit SHA. To adopt the tool in a repository, run `/oo-ratchet:setup [SRC]`: it drafts the four-ring `[tool.oo-ratchet.layers]` table from `oo-ratchet layers suggest`, writes the first `suppressions`, `oo` and `coupling` baselines into `.punt-labs/oo-ratchet/` and the `layers` baseline only when every module is assigned to a ring, adds the `[tool.oo-ratchet.goal.*]` tables and reports `oo-ratchet goal show`. `/oo-ratchet:status` then shows the distance to the goal and `/oo-ratchet:improve` works it down. See [The plugin and improve command](plugin/improve-command.md).
 
 ## Make targets
 
@@ -82,7 +86,7 @@ make type             # mypy --strict on src+tests, pyright on tests+evals,
 make test             # full suite: pytest -m "" (includes real-git `slow` tests)
 ```
 
-The Makefile also defines `check-oo`, `update-oo`, `check-coupling`, `update-coupling`, `check-suppressions`, `update-suppressions`, `check-layers`, `update-layers`, `check-design`, `check-goal`, `build` and `clean`. To check a branch as CI does, get the merge base with `git merge-base origin/main HEAD` and pass it:
+The Makefile also defines `check-oo`, `update-oo`, `check-coupling`, `update-coupling`, `check-suppressions`, `update-suppressions`, `check-layers`, `update-layers`, `check-design`, `check-goal`, `build` and `clean`. For a branch, the workflow targets do the merge-base work: `make check-branch` runs every gate as CI runs a pull request, niced; `make check-gates` does the same without the test suite; `make update-branch` rewrites the OO and coupling baselines against the merge base; `make review` runs `qodo review`; `make pr-wait PR=N` waits for a pull request's checks. By hand, get the merge base with `git merge-base origin/main HEAD` and pass it:
 
 ```text
 make check-oo OO_BASE="--base-ref <sha> --require-base"
@@ -92,7 +96,7 @@ make check-layers LAYERS_BASE="--base-ref <sha> --require-base"
 make check-design DESIGN_BASE="--base-ref <sha>"
 ```
 
-After editing source, run `make update-oo` and `make update-coupling` with the same base and commit the rewritten baseline and audit files with the change. `make check-goal` takes `GOAL_BASE="--base-ref <sha>"`. See [Testing and self-ratcheting](workflow/testing.md) and [State files, CI and release](workflow/state-files-and-release.md).
+After editing source, run `make update-branch` and commit the rewritten baseline and audit files with the change. `make check-goal` takes `GOAL_BASE="--base-ref <sha>"`. See [Testing and self-ratcheting](workflow/testing.md) and [State files, CI and release](workflow/state-files-and-release.md).
 
 ## Rules a contributor meets first
 
@@ -106,17 +110,20 @@ After editing source, run `make update-oo` and `make update-coupling` with the s
 ## Where things live
 
 - `.punt-labs/oo-ratchet/`: the committed baselines and audit logs of the `oo`, `coupling`, `suppressions` and `layers` gates, never the project root. A gate run moves legacy root files (`.oo-baseline.json` and the rest) here by itself.
-- `src/oo_ratchet/<gate>/`: one subpackage per gate (`oo`, `coupling`, `suppression`, `design`, `layers`, `goal`), and `src/oo_ratchet/doctor/` for `doctor`.
+- `src/oo_ratchet/__main__.py`, `cli_verbs.py`, `cli_options.py`, `cli_run.py`: the command tree, shared options, global flags, output and usage event.
+- `src/oo_ratchet/<gate>/`: one subpackage per gate (`oo`, `coupling`, `suppression`, `design`, `layers`, `goal`), each with a `cli.py` declaring its noun; `status/`, `setup/` (install and uninstall) and `doctor/` for the tool commands.
 - `src/oo_ratchet/core/{domain,application,adapters}/`: the shared core built as rings.
 - `src/oo_ratchet/source_set.py`, `sources.py`, `source_history.py`, `source_archive.py`: how source is selected and reproduced at a base commit.
-- `docs/REFERENCE.md`, `docs/LAYERS.md`, `docs/DESIGN.md`, `docs/CONFIGURING.md`: the specifications and the user setup guide. `docs/WORKFLOW.md` is how work moves in this repository.
+- `docs/REFERENCE.md`, `docs/LAYERS.md`, `docs/DESIGN.md`, `docs/CONFIGURING.md`: the specifications and the user setup guide; its last section, "A Strong Configuration", shows the full set-up and each setting that weakens it. `docs/WORKFLOW.md` is how work moves in this repository.
+- `DESIGN.md` (root): the decision log, one `## DES-NNN: Title` entry per ethos ADR record in `.punt-labs/ethos/adrs/`, which holds the full decision.
 - `evals/design/`: seeded bad and good packages for the design scanner.
-- `tests/`: the test suite, in directories that mirror the source (`tests/oo/`, `tests/coupling/`, `tests/suppression/`, `tests/design/`, `tests/layers/`, `tests/goal/`, `tests/doctor/`, `tests/plugin/`, `tests/scripts/`, and `tests/core_real/` for golden equivalence tests); root-module tests and shared helpers stay in `tests/`.
+- `tests/`: the test suite, in directories that mirror the source (`tests/oo/`, `tests/coupling/`, `tests/suppression/`, `tests/design/`, `tests/layers/`, `tests/goal/`, `tests/doctor/`, `tests/status/`, `tests/setup/`, `tests/plugin/`, `tests/scripts/`, and `tests/core_real/` for golden equivalence tests); root-module tests and shared helpers stay in `tests/`.
 - `plugin/`: the Claude Code plugin (eight commands and their `-dev` twins). `scripts/` holds the release and restore scripts, and `install.sh` installs the CLI and plugin. A release is made with `punt release`, never by hand, started with `make release VERSION=X.Y.Z`; see [State files, CI and release](workflow/state-files-and-release.md).
 
 ## Wiki pages
 
 - [Architecture overview](architecture/overview.md)
+- [The noun-verb command tree](architecture/command-tree.md)
 - [Source selection and namespaces](architecture/source-selection.md)
 - [The oo gate](gates/oo.md)
 - [The coupling gate](gates/coupling.md)
@@ -126,5 +133,6 @@ After editing source, run `make update-oo` and `make update-coupling` with the s
 - [Goal mode](goal/goal-mode.md)
 - [The goal advisor](goal/advisor.md)
 - [The plugin and improve command](plugin/improve-command.md)
+- [status, install, uninstall, doctor and version](operations/status-install-doctor.md)
 - [State files, CI and release](workflow/state-files-and-release.md)
 - [Testing and self-ratcheting](workflow/testing.md)

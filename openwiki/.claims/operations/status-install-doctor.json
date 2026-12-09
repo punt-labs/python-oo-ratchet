@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ddc493561ee58278732faf6237adf743ea064ff978317182284ffa1746262c8b",
+  "claims": [
+    {
+      "id": "claim_47474b7046954701a3bd7dc78f982e54",
+      "statement": "oo-ratchet status reads each gate's baseline and last audit entry under the root that gate uses, with the gate's own decoder, writes nothing and never moves a file; an absent file reads as none, but a file that exists and cannot be opened or parsed exits 2.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/status/cli.py#L20-L59",
+          "version": "repo-lines-v1:sha256:668f3fd48f777dd4cc525c00047dd972a0402d1c00c9e2ae56f020c4ba50ae98:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3M2UyMDlkYWM1ZDI0ZGNjN2JhNWRkNDhmMTY3OTRmZGU0MWY5Y2I2MjkwOWE4M2U3Mzk2MmQyNDdhNjliZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwMjZiNDc1ODAyNDJjZTQ4ZGU5ZGY0MjJhNDFhNTYyMTdhOThkMWViMjBkNjAzOTkyZDY4MTVhZTZkYjA2NGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4NWRjZmE2ODg1ZGJiMzUwMDJmZGZjY2VlMmVlYThhZGNmYjVlM2NiY2I1ZjU3YzZhM2RmZjg2YTk5NjhmMWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/status/report.py#L1-L13",
+          "version": "repo-lines-v1:sha256:d124fc8013a9b05c88db93f9fee2438f79ab5406320c6d74cb80e00b8300774f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1OWQyNmJhMDY4OWY1MDUwZTY3ZDA0MjM2YTQ0YTFiNTIxNzA5MmIwZjlkZDQ0ZDE3ZjBmODE5YTNhMmFlMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1YjZlODcwNmI0MzA0N2YyYTZkYjY3ZjEzMjYzODU5NTYwNGU2N2YzNjk2Njg3NmNlMDE1OGYwMDUzZTZiZDEifQ"
+        },
+        {
+          "resource": "repo://tests/status/test_status_cli.py",
+          "version": "repo-file-v1:sha256:8a507a8c72655d08d42e3504e58dc72e51b75e2b53773337d40b8970c755bc1c"
+        }
+      ]
+    },
+    {
+      "id": "claim_e8988cad87bd4ffeb67d374244cce045",
+      "statement": "install skips the plugin, and succeeds, on --no-plugin, on OO_RATCHET_NO_PLUGIN exactly 1 (any other value warns and installs), or when claude or git is not on PATH; otherwise it registers or updates the punt-labs marketplace, reinstalls oo-ratchet@punt-labs at user scope and verifies it, and any failed claude plugin command fails the install with exit 1.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/setup/cli.py#L33-L66",
+          "version": "repo-lines-v1:sha256:93eb8d52f2ccbaa8842b9b4d2488c86358ca216f9e883d7519b10c40871344bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjA5MzRjOGFhZTdmZGQyODQyMzFjMTI3ZDExYTgxM2E3ZjhjN2NmYjljM2MzODZlZDI5M2JlMjYwZmJkM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyNzk4OGU5ODQ4M2M1NTUyYzExMWQzY2NlNTEwOWQwNjk2ODFjNGVhMzIxNmM1YTFhNDM1Y2EyMWZhZGMyMzAifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/setup/plugin.py#L189-L318",
+          "version": "repo-lines-v1:sha256:9add85296db496b75bdc3a631a0ed37ae30d21f6c184d194cd1f1022e7fe0339:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5N2QzZTYwMDMyMmRjZjQxNjQ0MmZmNzEyOWIwZjk5ZmRlODM1ZDBkMGJkYzVjZjYxYzEwOWZhYmNkYWI1MGI0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0ZGRjNzMwYWJhOGI5Y2M5MTljNDY5MjliOTFjNDk0NjVjYjIwZmVmOTZlM2E3OGNmOGM2MjBiOTRiMGRjZjI1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIwY2U1NTNmZTU5OWZlZjcyNmQ0Mjk1NWZhYTYyOTYxNzJlNDNjMDk1ZmRmMzgyODBiZmYyYmZkODAyOGM3OWEwIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_2df518946e0448a5bae46f4b1fbc8150",
+      "statement": "When SSH to GitHub does not authenticate, install passes claude an HTTPS rewrite as one more GIT_CONFIG entry after the caller's own, and fails when GIT_CONFIG_COUNT is not an ASCII count git could extend.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/setup/plugin.py#L241-L272",
+          "version": "repo-lines-v1:sha256:0c5182620bb7582fea15374056dd444f938ffe33d5904b92ee9237772dd19155:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzYTcyNzM5OWJmYzI0ZWRlMmQ4N2Y4ZjNjZTc2NDMxMWRmOTUzNTA0NzkxZmE2MThiNDViNmI3ZjE3YmNlNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhNDAxN2M3YjcwYjE5NmM4ODY5NzJlNjM3YzI1ZTVhNTI2YzBiNTBhYjIwZjAzZTI1NTNlMDBmYjU5YmNmZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkODU2OTFhYTg5MjNkMmYzYjcxOTk1Njc2MjQ2MWUxOTBjNWZiMjNhNDkxN2YxZDhhMTEyODFkOTNlYTUwNzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_da7948422a2543ceafe771a89f85ca78",
+      "statement": "uninstall removes the user-scope plugin when present (absence is success) and then removes the punt-labs marketplace only when no punt-labs plugin of any scope remains, leaving a punt-labs marketplace from another source as it is.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/setup/plugin.py#L320-L395",
+          "version": "repo-lines-v1:sha256:f00b94f08a4963b39720c3ae03ea31d3d83f1198aa4707d24d4ccfdb47a70d65:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4YTM4MWI4ZTNjMzVkYTY2YjllYjU1YmZkYTBhOTE5OThiMDIwMjVhMGI0YzIxNTYzMjBmMzQ2ZTVlNGQzNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmODhiNzM0ZGJjNjk4N2FjYjVjOWYxYmE0NDNhODhiMjA1MTBmZWFhZGM0NzdjMmZjNzIzMWM3OWVhMzMxOTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmNjcxZDliNjRhNWExNGZkOTNjZmQxNTIxN2E3MTcyYmRiZDIyNTMwNjg3YzZiOTY4YjExNmMzNGNhODNhMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_586b21eda448401d9f783e5aeb5791ff",
+      "statement": "install.sh installs the pinned punt-oo-ratchet version with uv tool install, runs `oo-ratchet install --no-plugin` when the plugin is skipped and `oo-ratchet install` otherwise, always runs `oo-ratchet doctor`, and exits 1 when the install step or doctor failed.",
+      "evidence": [
+        {
+          "resource": "repo://install.sh#L94-L170",
+          "version": "repo-lines-v1:sha256:bc9ab11bfd8c2283489ebfa0547bf4185ca7427cae1af29f07eaa1163448a38a:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmNDFjYThhNzZjYTNjMmJjNWRiZThkNTBkOWM3ZmFjMzI0Y2VhNmYwNWQwNjRiMjE4MTEwYjEyNThiODIxYzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5ZDlmYzM5Y2RhN2UyODBjM2UyZmNmNzk2MzBjODdhNDZmYTYzYThhZjQ2NzFhYTBhZDFkODE4ZTNmMWI5ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://tests/scripts/test_install.py",
+          "version": "repo-file-v1:sha256:9725f0439b57f4c16f273f221daf5d268d5a82fc4c2917c4324f15429e314e96"
+        }
+      ]
+    },
+    {
+      "id": "claim_52e46dbc4d3f466288ede42fa58dd12f",
+      "statement": "doctor prints one line per probe and exits 1 only when a required check fails.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/doctor/cli.py#L24-L35",
+          "version": "repo-lines-v1:sha256:cea2651494929a06aa95d285385ac468bb44562e835abe7ba09898769e0f0b43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNjA1NjVlYWJhNGMyZGE0Mzc0ZGRmOTg1MTg0M2JmY2JlNzUwMTNlNjU5OGVjNzEyYWQzM2JhMmE5ZjM2NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZDI0NjI5OTNiYmQ3YTRhNThiYzQzZjQ3ZTE5MDk1MjZkMzg2YTNlNWNiNTBiYTMxYTYyOTFhZTM4YmZlNzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/doctor/probes.py#L44-L122",
+          "version": "repo-lines-v1:sha256:08fb19ce97024137d293002205f64f4822b62162e3798282442f25c34f7db161:eyJzZWxlY3RlZExpbmVDb3VudCI6NzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMDAzMTM0MjZmMTA5MmM1NWQ1MTBiMjk0MmRjZDIyNTI4ZjRmMjY1YzBiZjFiMTQ0NjM4MzRhMjJkYTQ4YjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYmJiM2M3MDdjMDIzODJmM2YxM2MwYzY5NmM0ODkzZTEwZjZhMzM3MzdhZDYxOGU3YzM0ZDQ2ZDAwMmIwZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkODRjMDhlNDA3ODJkZWYyZjNhYTA4N2Q1MWFhZGVkZGEyNDhmODFkYWJiZjk5N2Q5ZGM0MDBmZDhkZTkyMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5OGUwNTczODI0ZDQ4YTQ5NzM1NGQ5OTJlYzQwZTczNjM4OGZhNzk3YjU3MTgxYWQzZjYxNDI4Y2VkZDU1MzcifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-08T22:36:00.915Z"
+  }
+}

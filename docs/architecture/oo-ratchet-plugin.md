@@ -1,7 +1,7 @@
 # The oo-ratchet Claude Code plugin
 
 `plugin/` holds a Claude Code plugin named `oo-ratchet` in releases and
-`oo-ratchet-dev` in the working tree. It ships eight slash commands, `setup`,
+`oo-ratchet-dev` in the working tree. It ships the slash commands `setup`,
 `check`, `status`, `summary`, `update`, `goal`, `advise` and `improve`
 (`/oo-ratchet:improve` in a release, `/oo-ratchet-dev:improve-dev` in the tree),
 and nothing else. Goal mode's design
@@ -13,7 +13,7 @@ layout and why.
 ```text
 plugin/
 ├── .claude-plugin/plugin.json   manifest
-├── commands/<name>.md           one file per slash command, eight in all
+├── commands/<name>.md           one file per slash command
 ├── commands/<name>-dev.md       each one's dev twin, removed from the tagged commit
 ├── README.md                    plugin-user readme
 └── LICENSE                      copy of the repository LICENSE

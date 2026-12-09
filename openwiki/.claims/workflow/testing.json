@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a8b8354489fa4c6627ee1a1273c1c27e1a92ff5932516e0b808aa3232fa98993",
+  "pageVersion": "sha256:3b575ab307d27f9afd06e2b8ea13a02fc2e7e80c49f803d572bee344ce06b045",
   "claims": [
     {
       "id": "claim_0c6a79c45ae143ac8723dce0d0a58c96",
-      "statement": "make test runs the whole suite with pytest -m \"\" including the slow tier, and pytest is configured with addopts -ra -q, test paths tests and docs/architecture/tools, and slow and integration markers.",
+      "statement": "make test runs the whole suite with pytest -m \"\" including the slow tier, and pytest is configured with addopts -ra -q, the test path tests, and slow and integration markers.",
       "evidence": [
         {
-          "resource": "repo://Makefile",
-          "version": "repo-file-v1:sha256:4e9c93647c1099296a9e9868afd24d6ec73701ec4e1cada6e7cc68e7e34fd1d5"
+          "resource": "repo://Makefile#L108-L109",
+          "version": "repo-lines-v1:sha256:f57a844875876fce76939edc1832cb4557b81adb6e6ba463e35282288eec495e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2U0NTk0ZTdkOTk2OTQ5MDM0YzdkYTRjNjM3ZTdhZWI2OWYyZmEzNDU0OGZiMTFjYjdkNDg3MGU5ZmM0YzBjNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDVkNjQwOTljZTQ0YTA3OTk1NGEzMGE1ZDA3YjRlNWZmZmQyODA5N2VlNTA4MDRmNTZiOGIwNzMzMmE0NGJiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTcwZDcxODkxMmU2N2FlOGQ4ZmZiOWExZWYwMDNmMWI5OGM2YjVlZDllNmQzNDdlMjU3NDE0ZWFiNDViMDJmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGE5ODJlZjI1N2NmZWU2ODc0NzBhZmM2MzczYTA5MmJmOGVmYzQ0Y2MwZjk3YTg2Y2IyOGFjYzUzZGVlZmY3MiJ9"
         },
         {
-          "resource": "repo://pyproject.toml",
-          "version": "repo-file-v1:sha256:17592458c91d2fe4757438e902a082339e31f0048708721c6f043993bf8ec968"
+          "resource": "repo://pyproject.toml#L46-L52",
+          "version": "repo-lines-v1:sha256:7242811d6e527cfb73a2479f3cffb96940e4dbaeca24087400d2a5aea08dc20d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY3NmU2NDE0NjVhNjU1MWU5ZTljZmZkN2ZhYTFlNmE0MmY5YjcyNDgwOTgxM2M5MDNkN2VkY2I1MmYzMDA2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTA1MmZhNDljYzQ4Y2FiYzgzNTA3YTczNDBlZWE4Zjk4M2ZjZjBkOGFjN2E3NTJlZWUxNmI2YTcwZTg3YWYzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODY4ZDJiMjFjZGNhOGQxMTRiYzhmYjViYmNmNTY5YzVhYzRhNjQ3ZGM1ZjUxNDQyYzdkYTc4ZGI2NTc0YzEyOSJ9"
         }
       ]
     },
@@ -48,21 +48,25 @@
     },
     {
       "id": "claim_067c8d01292f42068b5861e2e92bca39",
-      "statement": "The layers equivalence test runs the layers gate step by step against real git repositories and compares each step's exit code, output and state files, with timestamps and hashes masked, with layers_golden.json.",
+      "statement": "The layers equivalence test runs oo-ratchet layers <verb> step by step through main against real git repositories and compares each step's exit code, output and state files, with timestamps and hashes masked, with layers_golden.json.",
       "evidence": [
         {
-          "resource": "repo://tests/core_real/test_layers_equivalence.py#L1-L63",
-          "version": "repo-lines-v1:sha256:b18c282990aa30ad72186d40fd6ae47d0ff414fba874e06089d3c64824dc19fb:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmYTljZWM1NzE5OWRhMDdjZWIxMmNkY2ZlZmI1MjA4YzA1M2FjZDcxMzkwYWY0YTg1ZTVmNGUwZjRlMzkyYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMTY5NGE1YWMzMWFmOGZjYWY4MjhmZDUxMDlhYzA2YzkzNTA0NjM1N2M4YmQ5ZWMyNThiNDUyZDI2NDUzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4ZjQwODI3MzdmZGJkZjAyYWViYzg2MDU0YzVmNzViOGNmMzAxNjExNTNkZDRjNDg0NzkzNmQ3MTEzZGZkNjgifQ"
+          "resource": "repo://tests/core_real/test_layers_equivalence.py#L1-L40",
+          "version": "repo-lines-v1:sha256:3924310460754a39a0f756b37a9e707413d9e8433a156ba00fd97d9af99518ea:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmYTljZWM1NzE5OWRhMDdjZWIxMmNkY2ZlZmI1MjA4YzA1M2FjZDcxMzkwYWY0YTg1ZTVmNGUwZjRlMzkyYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5ZDRjZjdjYmFmYWE2MzJiNDA2NGE1YWQ3Y2NkZTY3YTFiNTg0Mzg5MDdhZDJjMmYwMGZkMDYxZmFiYTBlYmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyOGUyOWRlNTM1MDA2NjFiNWQyYWQ0NGVmZTEwZmFlZjZlMGJlYzQ0NGYxYWIwOTEzN2EzOTRkNTEyZmU3MDAifQ"
         }
       ]
     },
     {
       "id": "claim_e600551702de4720ade130ceb17cb32e",
-      "statement": "tests/test_docs_structure.py requires the README to be at most 220 lines with the required sections in order and requires every guide to have a table of contents and every relative link to resolve.",
+      "statement": "tests/test_docs_structure.py requires the README to be at most 220 lines with the required sections in order and Title Case sub-headings outside fenced code (a fence closes only on its own marker, at least as long as the opener), requires every guide to have a table of contents and every relative link to resolve, and requires root DESIGN.md to index every ethos ADR by id and title.",
       "evidence": [
         {
-          "resource": "repo://tests/test_docs_structure.py#L64-L120",
-          "version": "repo-lines-v1:sha256:a6ba36bd2c6924b7e22e8c675457b97c30b5ab74356c5edda325e062affcacbf:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYjY2YTZjMjUzNzA3YzM0NGQ4MDZlNDBiOGZhYTdjZWQ5OTFlMjJjMTkxMjllZDIzNzM5ODI5OTk2YzM2MmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNDdkNzE0ZTAxZDZmOTVhNWZlNGY4NGIyNjY4MzQ5N2MzYmIxZTEyOTMzYzQ0NjRkNDJmNmE1YWUyOWU1YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NTVkNjYxYjRjZmIyOTdlNzlmNTgzNmM4YTQ3ZTM0ZGRhYzQ0YThmNjllMGQ3OGYyYjBkOTg5ZDgyNzY3MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZmQzMzliNjk5Y2Q3MTY4MmM3ZjhiYTI3YjMzZDFlMmUxYjJmYWZlZjMzZjFkYjVmNTgzZmNlZjZjMWM3NDMifQ"
+          "resource": "repo://tests/test_docs_structure.py#L198-L254",
+          "version": "repo-lines-v1:sha256:f18a34af9bbca014632bc6fb9e079cab703be38e74db61805aeb5867f19b8e5c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZDk4ZmRkMzdjM2QzYzcyMjgyN2U5NzRkNTViYzMwNDNiMjAwYzNkZmU4ZGE1NDFiNWZmMzg5ODFhYWZhOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MThmODNhNDcxYzViZTZjNzhiOGU5ZDVlMjY2MWYyNzBlZTI0N2Q3NzJjYjJkZDYwZjliN2M0ZDlhOTkxZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwMzMyMWIzMDdhYzIwODBjYzA4ZWIzOTljYTk0ODdjYzRjNzA2M2U4YzY2N2RlMzAzYjIwMGU2YTg2ZDhmNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://tests/test_docs_structure.py#L64-L141",
+          "version": "repo-lines-v1:sha256:ae8bf08d339c3d8145faf106dcfb7941c9edba352ae140c3111d400be7574cff:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYjY2YTZjMjUzNzA3YzM0NGQ4MDZlNDBiOGZhYTdjZWQ5OTFlMjJjMTkxMjllZDIzNzM5ODI5OTk2YzM2MmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNDdkNzE0ZTAxZDZmOTVhNWZlNGY4NGIyNjY4MzQ5N2MzYmIxZTEyOTMzYzQ0NjRkNDJmNmE1YWUyOWU1YTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NTVkNjYxYjRjZmIyOTdlNzlmNTgzNmM4YTQ3ZTM0ZGRhYzQ0YThmNjllMGQ3OGYyYjBkOTg5ZDgyNzY3MjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhZmQzMzliNjk5Y2Q3MTY4MmM3ZjhiYTI3YjMzZDFlMmUxYjJmYWZlZjMzZjFkYjVmNTgzZmNlZjZjMWM3NDMifQ"
         }
       ]
     },
@@ -78,11 +82,11 @@
     },
     {
       "id": "claim_bdc9f0da106a4558aa7ce16f124c735a",
-      "statement": "tests/test_readme_guide.py checks that every oo-ratchet command in the configuring guide names a real gate with flags its parser knows.",
+      "statement": "tests/test_readme_guide.py checks that every oo-ratchet command in the configuring guide's bash blocks names a real gate, one of its verbs and only flags that verb's help lists.",
       "evidence": [
         {
           "resource": "repo://tests/test_readme_guide.py#L1-L6",
-          "version": "repo-lines-v1:sha256:7b031c8dd8560dcaedf0840d9ce38f7e2a1a5324aa6bc060d6bb3b1d5780294d:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjgzMjY4ZWNmYTY4Yjc3ZjcwYzhiNDlhZDY2MWUyOGVjYzczNDJjNWQxYjE1ZTdmM2E1MDRiODRmZTI2YzBmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwM2VjZGQ0YTRkMTBmMTljNzNmZDQyZmQxMjQzN2ZkMzM1NGE4MjY4MTYwNWRhNTI1NWE5N2EzOTA2OGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSJ9"
+          "version": "repo-lines-v1:sha256:5d720159d0112a15fbee16cf72edb071cea49565f163bb8d78696b15ff174347:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjgzMjY4ZWNmYTY4Yjc3ZjcwYzhiNDlhZDY2MWUyOGVjYzczNDJjNWQxYjE1ZTdmM2E1MDRiODRmZTI2YzBmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwM2VjZGQ0YTRkMTBmMTljNzNmZDQyZmQxMjQzN2ZkMzM1NGE4MjY4MTYwNWRhNTI1NWE5N2EzOTA2OGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSJ9"
         }
       ]
     },
@@ -96,7 +100,7 @@
         },
         {
           "resource": "repo://tests/test_state_dir.py",
-          "version": "repo-file-v1:sha256:69769342399a9091578d1885602993e51309ea0f1fe9fae5678918e906a79395"
+          "version": "repo-file-v1:sha256:4f306663e538d6ce208b6f5f314f221b2c6c249c0a5d23a0c2a001f608745d67"
         }
       ]
     },
@@ -143,22 +147,22 @@
       "statement": "make format runs ruff format over src, tests and evals and rewrites files; make lint checks without rewriting and also runs the docstring and comment gates.",
       "evidence": [
         {
-          "resource": "repo://Makefile",
-          "version": "repo-file-v1:sha256:4e9c93647c1099296a9e9868afd24d6ec73701ec4e1cada6e7cc68e7e34fd1d5"
+          "resource": "repo://Makefile#L93-L100",
+          "version": "repo-lines-v1:sha256:cbc1bdd66744fdb679dd6ff6e0f36e4d471fedcbe7684536d2fcfde2e01c8c0f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTNkMWU5N2UzOTcyNWQyOTIzYWY5OWU3M2EzZDU5NTI0NWM4NzQ1Mzg4ODc1ZjQxZWY1ZjAxMzFmODQ0YjVkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyOWYzMDgwN2JlMjZkZjczY2JiNGIyNjdhYTg0NmRlODlmMzFhMTA0ODk2OWQ0Mjk0ZjBmZjU3Y2E0NWExMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGRiMGI1MGMyNGFhOWQ2N2QxOWQzMjc1ZmE2OTcwNDAyNmE1YzFkZjFhMjU3YzZhOGI3MTZiMDBhNzkxYWE1YSJ9"
         }
       ]
     },
     {
       "id": "claim_d45a99492eda44b8b4e3089a0a99cbec",
-      "statement": "tests/plugin/test_layout.py pins each command's allowed-tools, that only setup, update and improve may carry --update, that no prefix could carry --relax or --rebaseline, that each -dev twin is its command with follow-ups renamed into the dev namespace plus the rule that runs oo-ratchet doctor and reads its install line (skipped on the twin-less release commit), and that the improve guide asks the advisor before the ranking; tests/scripts/test_release_plugin.py and test_install.py run the release scripts and install.sh against a throwaway repository and stub commands.",
+      "statement": "tests/plugin/test_layout.py pins each command's allowed-tools, that only setup, update and improve may hold an update verb, that no command pre-approves or mentions relax or rebaseline, that each -dev twin is its command with follow-ups renamed into the dev namespace plus the doctor rule, and that the improve guide asks the advisor before the ranking; tests/scripts/test_release_plugin.py and test_install.py run the release scripts and install.sh against a throwaway repository and stub commands.",
       "evidence": [
         {
           "resource": "repo://tests/plugin/test_layout.py",
-          "version": "repo-file-v1:sha256:2ae99148ced2fd2104f92df9714dd4945e294c364a4676536a543f00f3d354a0"
+          "version": "repo-file-v1:sha256:952921d7c14737979bbfa396aae7c3c5b8b088082d942c926dd4c5a53246d7bd"
         },
         {
           "resource": "repo://tests/scripts/test_install.py",
-          "version": "repo-file-v1:sha256:a409a80f5387b21ad210b251bc8ccfb7a79cc398d67d4497e7ae985275d20946"
+          "version": "repo-file-v1:sha256:9725f0439b57f4c16f273f221daf5d268d5a82fc4c2917c4324f15429e314e96"
         },
         {
           "resource": "repo://tests/scripts/test_release_plugin.py",
@@ -171,7 +175,7 @@
       "statement": "tests/plugin/test_layout.py checks that the release sections of CLAUDE.md and docs/WORKFLOW.md name every version file, say a release runs through punt release, and say never by hand.",
       "evidence": [
         {
-          "resource": "repo://tests/plugin/test_layout.py#L811-L822",
+          "resource": "repo://tests/plugin/test_layout.py#L812-L823",
           "version": "repo-lines-v1:sha256:b1be9cb63815cf9d9e56d0d14a746bdd6574febcd23b8a9c6dc85e665dd2022a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxZDRmMmM4NmZkMjQwZmM4MWM1YjMxNjg1YjlmZDdmYzA4MGNmZGRmODY5MTY5Njk4OWFhNzQ2ODU3ZWJlZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlN2QxMzA4ZDNjYmE3NzdlZmIyOTBiYmY5ZThkMjcxNjdlZmFmZDRlMjc4NjA1ZmYxYjkxYzRjYTBlOWY0NjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0MjgwYjNmMmU5NGVlZDFmNjgxMjM0YWMxOGVhMTA0M2QxMTYyMzE0ODg2ZDkzMDU1NmUxNTZkZDNjM2Y2ZTYifQ"
         }
       ]
@@ -205,14 +209,24 @@
       "statement": "The OO gate's GitFixture disables git auto-maintenance and auto gc in its repositories so copying the sandbox is not racy.",
       "evidence": [
         {
-          "resource": "repo://tests/oo/test_oo_ratchet.py",
-          "version": "repo-file-v1:sha256:7b0e7e3fa87514ff52d166aa98fadb600c6fbdd65c97b4ab540dc50f375f25b5"
+          "resource": "repo://tests/oo/test_oo_ratchet.py#L100-L110",
+          "version": "repo-lines-v1:sha256:7408d3c5d095c86c303549c26a4ffb6d16c3890e8906b47b2437dad8c950182b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhNTYyMWJkYjZlM2JiZTc0YzM5ODU0NTY5Zjc4NWUzOTgyOTIxNTBlY2Q1OGFlNGExODhiMWFkMDg2ZjdlNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzZjBhM2YzZGU3OGUzNjFmZDk4NzFiYjU5MzhiNjdhODk2MTM5MzVjYTZkYzkxYzk2ZWUyNzMxMGQzNWM4NWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2ZjUxYzgzNmUxNmM4ZTg4MDQ1MmFjNDU2YmFhNzhkZWJiZmMwZGU3YTUyMWFlOTM2MWI2Y2RiNTI3ZjZkNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5ODkxNzM4NDRmNGY4ZDVjYjA3ZDJkZDhiODFmOGVjZDYxMDU0MDc2OGRmNTRjZjJhMTQwNTZjOWYzYmM0NTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_92bef2a2f88d444ca7d415e52b11f2e1",
+      "statement": "tests/test_dependency_floor.py requires typer's declared floor to be at least 0.28.0, the first release with typer.TyperException, which main catches for usage errors.",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_dependency_floor.py",
+          "version": "repo-file-v1:sha256:d5166a6562b4fdb3554bb702173223ea2d01b453cda7b5ef39eda7bf28ff0a3c"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T19:42:58.955Z"
+    "at": "2026-12-09T00:02:52.850Z"
   }
 }

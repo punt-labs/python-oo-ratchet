@@ -23,7 +23,7 @@ what the gates do not measure. For setup, see
 
 Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
 [OPTIONS]`. The nouns are the gates `oo`, `coupling`, `suppressions`,
-`layers`, `design` and `goal`. Five commands take no verb:
+`layers`, `design` and `goal`. These commands take no verb:
 
 - `status [SRC...] [--namespace NS]` reads, and never writes, each gate's state
   (like every command it writes the diagnostic log and, when enabled, a usage
@@ -149,6 +149,8 @@ unknown option exits 2.
 | `-v`, `--verbose` | Echo diagnostic logging to stderr |
 | `-q`, `--quiet` | Echo only errors to stderr |
 | `--json` | Print exactly one JSON value on stdout |
+| `--install-completion` | Install shell completion for the current shell (before the noun only) |
+| `--show-completion` | Print the completion script for the current shell, to copy or customize (before the noun only) |
 
 The global options go before the noun (`oo-ratchet --json oo show`) or after
 the verb (`oo-ratchet oo show --json`), never between the noun and the verb.
@@ -339,7 +341,7 @@ directly (`stateless-single-method`, `stateless-function-bag`), along with
 responsibility problems such as `envied-data` and `feature-envy`. Those
 findings measure design better than module size or shape does. Their precision
 on adopter repositories is measured (see [Base-ref Design Ratchet](DESIGN.md#base-ref-design-ratchet)): only
-`stateless-single-method` is gate-capable; `stateless-function-bag` is 67%.
+`stateless-single-method` is gate-capable; `stateless-function-bag` stays advisory.
 Three rules are scoped by evidence so they do not report what the architecture
 allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an
 `abc.ABC` class declaring an abstract-method decorator, defined in the project,
@@ -368,7 +370,7 @@ destructuring or reflective assignments. The `__init__` exemption recognizes
 `@dataclass`, `@dataclass(...)` and bare `@module.dataclass`, but not the called
 qualified form `@module.dataclass(...)`.
 
-Since 0.3.0, [`CodeLines`](../src/oo_ratchet/oo/code_lines.py) excludes blank lines,
+[`CodeLines`](../src/oo_ratchet/oo/code_lines.py) excludes blank lines,
 comment-only lines, and module/class/function/async-function docstrings.
 Trailing comments do not remove the code line. Non-docstring strings count,
 including nonblank lines spanned by multiline strings; a docstring sharing a
@@ -591,7 +593,7 @@ in-tree baseline; an exercised waiver also satisfies must-improve. Historical
 entries already at the base do not waive later regressions. A full reset is
 therefore not a substitute for relax when a change needs a waiver.
 
-Since 0.3.1, both OO and coupling scoped `update` also **backfill missing rows**
+Both OO and coupling scoped `update` also **backfill missing rows**
 for parse-clean scored files outside the diff, including untracked files in
 the scored tree. Existing untouched rows are not refreshed. Rename targets
 use the normal carry path, not backfill. Backfills appear as `backfilled` audit
@@ -817,8 +819,13 @@ incomplete scan, exit 2. `..` spellings, a subdirectory of the repository,
 links that stay inside it, and runs from inside a submodule, a nested
 repository or a linked worktree (each judged as its own repository) work as
 usual. The views (`show`, `show --per-file`,
-`log`, `layers suggest`, each with or without `--json`) write nothing and accept
-any path.
+`log`, `layers suggest`, each with or without `--json`) write no baseline or
+audit entry and are not held to the repository. Every `oo`, `coupling` and
+`suppressions` verb, views included, and `layers check` and `layers update`
+open the gate's state, which moves a legacy root state file into
+`.punt-labs/oo-ratchet/`; `layers show` and `layers suggest` do not open
+state, so they leave such a file in place. `layers show` needs its source inside a git
+repository.
 
 A baseline that holds a row for an outside file (an absolute or `../` key,
 written by an earlier version) fails `oo check` and `coupling check` with
@@ -998,7 +1005,7 @@ then merged:
 - **quarry**: `coupling check --tripwire`, `tokenize`-based suppression scan, and an
   extraction waiver for the two class-shape ratios, since removed with those
   ratios.
-- **lux**: the bounded bless (`rebaseline --file`) with over-cap carry (`bless.py`),
+- **lux**: the bounded bless (`rebaseline --file`) with over-cap carry (here `core/application/blessbase.py`),
   vanished-row cleanup on `update`, removed rows recorded in the audit log;
   in 0.2.0 the broad stateless-value LCOM exemption, exact-path coupling caps
   (as `[tool.oo-ratchet.coupling]` config) and the coupling bounded bless.

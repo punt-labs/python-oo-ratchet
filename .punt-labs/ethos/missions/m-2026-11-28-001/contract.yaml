@@ -1,0 +1,35 @@
+mission_id: m-2026-11-28-001
+status: closed
+type: design
+created_at: "2026-11-28T19:02:54Z"
+updated_at: "2026-11-28T22:01:36Z"
+closed_at: "2026-11-28T22:01:36Z"
+repo: python-oo-ratchet
+leader: claude
+worker: sprint-implementer
+evaluator:
+    handle: sprint-architect
+    pinned_at: "2026-11-28T19:02:54Z"
+    hash: d76b8efbf8073cff016e1c85d25cc3f9e5fd2a2ba828750a0675d27d6991bbbe
+inputs: {}
+write_set:
+    - docs/architecture/goal-mode-design.md
+success_criteria:
+    - 'GOAL (Linear PL-1791): produce the technical DESIGN for oo-ratchet "goal mode": a mode in which an agent pursues a declared target state instead of only being guarded by a ratchet. Output is ONE design document, docs/architecture/goal-mode-design.md. NO code, no tests, no changes outside that file. The product requirements are the product brief docs/product-goal-mode.md on branch goal-mode-design (PR 77, unmerged): read it first and design to it; do not renegotiate the product.'
+    - 'Cover, each as a section with the decision, the rejected alternatives and why, and the reason for the choice: (1) the target and how a repository declares it in [tool.oo-ratchet] (unknown keys are errors, like every other key); (2) the distance function over the existing gates and finding keys (rule, module, symbol), including tiers and the advise/enforce rule: EVERY check, existing or new, runs as advise (report, never fail) or enforce (fail), and goal mode follows it; (3) the command surface and exit codes (0 met, 1 not met, 2 bad input as in design), text and --json, and the pursue slash command or skill that flips an agent into goal-pursuit mode; (4) grouping findings into causes and ranking the next step, deterministic and testable without a model; (5) the next-step planner as a Protocol in the application ring with a model-free default planner and an LLM-backed adapter behind it.'
+    - 'The LLM adapter: provider OpenAI first (Jim''s ruling), with a provider-neutral Protocol so others can follow. Study (read, do not copy) cryptd internal/inference/client.go (an OpenAI-compatible chat client in Go) and look for provider abstractions in langlearn-anki and langlearn (Jim thinks DSPy may be used there: CONFIRM by searching their pyproject/uv.lock and source; if DSPy is not there say so plainly and say what you found instead). Decide whether to build on DSPy, the OpenAI SDK or plain HTTP, with the tradeoffs (dependency weight, determinism, testability, offline operation). The model proposes a patch for one finding group; the deterministic tool verifies it (apply to a scratch tree; accept only if the distance fell, no ratchet regressed and the repo checks pass) and fails closed. Opt-in per repo; no source leaves the machine unless enabled; every call logged under the Punt Labs logging and telemetry standards (punt-kit standards, TEL-1..10, LOG-1..16); API key from an environment variable the config names, never logged.'
+    - 'Consult classical goal-driven agent theory and say which parts you adopted and which you rejected: goal-based agents, means-ends analysis (GPS), STRIPS-style operators, BDI (beliefs, desires, intentions, with the intention kept until done or failed), and heuristic search. Map each to a concrete class or function of this tool in the four-ring architecture (entry, adapters, application, domain; see docs/LAYERS.md and src/oo_ratchet/core), with ring placement for every new module, and show that the design passes this repo''s own gates (no new layer violations, OO targets, no explicit __init__ on non-dataclass classes).'
+    - 'Include: a build order whose first step is the smallest change a user would notice, with its test; a test plan (golden outputs for ranking, a fake planner, the verification loop); failure modes and what fails closed; and a numbered list of DECISIONS FOR JIM, each with your recommendation first, file:line evidence where the code constrains the choice, and what it would cost to reverse. Do not add artifacts the procedure did not request. Write for a reader who has not seen this conversation: define product terms in plain words. Say which design docs and code you actually read.'
+budget:
+    rounds: 2
+    reflection_after_each: true
+current_round: 2
+round_decisions:
+    version: 1
+    entries:
+        - id: 07a12015dfa482a884d62af923a27b40
+          round: 1
+          created_at: "2026-11-28T20:31:17Z"
+          author: claude
+          recommendation: continue
+context: 'Worktree: create a branch off origin/main in this repo (python-oo-ratchet); the product brief is on branch goal-mode-design (PR 77), read it with git show origin/goal-mode-design:docs/product-goal-mode.md. State of the repo (main aeffcbe, 2026-11-28): this repo just became the exemplar of its own Clean Architecture; the design check reports 0 findings and the layers baseline is empty; read CLAUDE.md, docs/WORKFLOW.md, docs/LAYERS.md, docs/DESIGN.md and docs/clean-architecture-plan.md before designing. Existing machinery to build on, not replace: findings keyed by (rule, module, symbol) with Tier 0/1/2 and gate-capable rules (src/oo_ratchet/design, core/domain/findings.py), the layers baseline and --suggest, the oo/coupling/suppressions gates, GatePolicy, OutcomeLog and TelemetrySettings (src/oo_ratchet/core), and the audit trail. Product rulings from Jim (2026-11-28): the tool should be something an agent PURSUES, not only ratchet-style enforcement; every check can advise or enforce; if needed an LLM agent may be layered in through a proper API; OpenAI first; technical design goes through this design mission and Jim ratifies it before any code. Constraints: ignore unrelated chat; the leader reviews the design end to end and escalates every substantive issue to Jim as a numbered decision with a recommendation.'

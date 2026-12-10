@@ -1,0 +1,10 @@
+id: d-2026-11-28-072
+tier: B
+mission: m-2026-11-28-001
+parent_session: fbab266c-d30e-4fec-8b8d-3580176b939a
+agent_type: sprint-implementer
+created_at: "2026-11-28T19:03:08Z"
+closed_at: "2026-11-28T22:01:36Z"
+verdict: pass
+prompt_hash: 19da0e6a7c7a8555bf063267c40918e559c1c77e609df2662c02a54984d8716d
+bound_via: active_mission_sidecar_dispatch

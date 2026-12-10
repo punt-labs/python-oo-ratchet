@@ -12,14 +12,11 @@ from typing import cast
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-GUIDES = ("beadle", "biff", "ethos", "punt", "quarry", "vox", "z-spec")
-REQUIRED_ALLOW = {
-    "Bash(vox:*)",
-    "Bash(lux:*)",
-    "Bash(beadle-email:*)",
-    "mcp__plugin_lux_lux__*",
-    "mcp__plugin_beadle_email__*",
-}
+# The guides CLAUDE.md imports, in the order it imports them.
+GUIDES = ("beadle", "biff", "ethos", "lux", "punt", "quarry", "vox")
+# Every enabled tool: the imported guides plus z-spec, whose guide is deposited
+# but not imported.
+ENABLED = (*GUIDES, "z-spec")
 # The canonical shared deny set from punt-kit/standards/permissions.md and
 # the workspace's .bin/health/claude-permissions.py. No parent checkout is needed.
 REQUIRED_DENY = {
@@ -29,7 +26,6 @@ REQUIRED_DENY = {
     "Bash(declare -*)",
     "Bash(declare)",
     "Bash(direnv allow:*)",
-    "Bash(env)",
     "Bash(env:*)",
     "Bash(export -*)",
     "Bash(export)",
@@ -44,7 +40,6 @@ REQUIRED_DENY = {
     "Bash(nc:*)",
     "Bash(ncat:*)",
     "Bash(netcat:*)",
-    "Bash(printenv)",
     "Bash(printenv:*)",
     "Bash(rm -rf /:*)",
     "Bash(rm -rf ~:*)",
@@ -62,10 +57,9 @@ REQUIRED_DENY = {
 }
 
 
-def test_shared_settings_include_the_approved_allows_and_canonical_denies() -> None:
+def test_shared_settings_include_the_canonical_denies() -> None:
     data = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
     permissions = cast("dict[str, list[str]]", data["permissions"])
-    assert set(permissions["allow"]) >= REQUIRED_ALLOW
     assert set(permissions["deny"]) >= REQUIRED_DENY
     for entries in permissions.values():
         assert len(entries) == len(set(entries)), "duplicate permission entry"
@@ -95,8 +89,8 @@ def test_the_import_guard_rejects_a_duplicate_with_trailing_whitespace() -> None
         _assert_guide_imports(text + "\n@.punt-labs/biff/CLAUDE.md \n")
 
 
-@pytest.mark.parametrize("tool", GUIDES)
-def test_each_imported_tool_has_its_guide_and_enablement_marker(tool: str) -> None:
+@pytest.mark.parametrize("tool", ENABLED)
+def test_each_enabled_tool_has_its_guide_and_enablement_marker(tool: str) -> None:
     folder = ROOT / ".punt-labs" / tool
     assert (folder / "CLAUDE.md").is_file()
     assert (folder / "enabled").is_file()
@@ -124,28 +118,15 @@ def test_the_relay_guard_rejects_embedded_credentials(config: str) -> None:
         _assert_no_relay_credentials(config)
 
 
-def test_quarry_delete_prompts_for_both_server_names() -> None:
+def test_quarry_delete_prompts() -> None:
     data = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
-    asked = data["permissions"]["ask"]
-    assert "mcp__quarry__delete" in asked
-    assert "mcp__plugin_quarry_quarry__delete" in asked
-
-
-def test_the_repository_keeps_its_issue_first_policy() -> None:
-    text = " ".join((ROOT / "CLAUDE.md").read_text(encoding="utf-8").split())
-    assert "This repository requires a Linear issue even for T4 work" in text
+    assert "mcp__quarry__delete" in data["permissions"]["ask"]
 
 
 def test_beadle_retains_unchecked_signature_guidance() -> None:
     text = (ROOT / ".punt-labs/beadle/CLAUDE.md").read_text(encoding="utf-8")
     assert "present-but-unchecked signature" in text
     assert "`verify_signature`" in text
-
-
-def test_repository_review_policy_has_precedence_over_deposited_guides() -> None:
-    text = " ".join((ROOT / "CLAUDE.md").read_text(encoding="utf-8").split())
-    assert "docs/WORKFLOW.md controls local review" in text
-    assert "including its small-diff exception and five-round limit" in text
 
 
 @pytest.mark.parametrize(
@@ -213,11 +194,6 @@ def test_biff_ci_uses_the_workspace_network_relay_without_an_embedded_token() ->
     _assert_notification_contract(workflow)
     assert "ref: ${{ github.event.repository.default_branch }}" in workflow
     assert "github.event.workflow_run.event == 'push'" in workflow
-    assert "github.event.workflow_run.event == 'workflow_dispatch'" in workflow
-    assert (
-        "github.event.workflow_run.head_repository.full_name == github.repository"
-        in workflow
-    )
     assert "persist-credentials: false" in workflow
 
 

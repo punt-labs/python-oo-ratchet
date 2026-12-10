@@ -11,6 +11,8 @@ from typing import cast
 
 import pytest
 
+from tests.programs import program
+
 ROOT = Path(__file__).resolve().parent.parent
 # The guides CLAUDE.md imports, in the order it imports them.
 GUIDES = ("beadle", "biff", "ethos", "lux", "punt", "quarry", "vox")
@@ -136,10 +138,10 @@ def test_shared_settings_and_generated_agents_remain_trackable(
     path: str, tmp_path: Path
 ) -> None:
     shutil.copyfile(ROOT / ".gitignore", tmp_path / ".gitignore")
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run([program("git"), "init", "-q", str(tmp_path)], check=True)
     result = subprocess.run(
         [
-            "git",
+            program("git"),
             "-C",
             str(tmp_path),
             "check-ignore",
@@ -231,9 +233,9 @@ def test_local_configuration_and_runtime_paths_are_ignored(
     source = ROOT / ".punt-labs/biff/.gitignore"
     if source.is_file():
         shutil.copyfile(source, biff / ".gitignore")
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run([program("git"), "init", "-q", str(tmp_path)], check=True)
     result = subprocess.run(
-        ["git", "-C", str(tmp_path), "check-ignore", "--no-index", path],
+        [program("git"), "-C", str(tmp_path), "check-ignore", "--no-index", path],
         capture_output=True,
         text=True,
         check=False,

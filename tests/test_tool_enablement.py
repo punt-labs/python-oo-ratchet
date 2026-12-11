@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -22,8 +23,13 @@ GUIDES = ("beadle", "biff", "ethos", "lux", "punt", "quarry", "vox", "z-spec")
 NOTIFY = ROOT / ".github/workflows/biff-notify.yml"
 RELAY_URL = "tls://biff-relay.punt-labs.com:4222"
 RELAY_KEY_REF = "${{ secrets.BIFF_RELAY_TOKEN }}"
-TOKEN_LINE = f"          BIFF_RELAY_TOKEN: {RELAY_KEY_REF}\n"
 PUSH_ONLY = "github.event.workflow_run.event == 'push'"
+NOTIFY_IF = f"github.event.workflow_run.conclusion == 'failure' && {PUSH_ONLY}"
+# The send command's leading words, the release pin included.
+SEND = (
+    *("uvx", "--from", "punt-biff==1.26.0", "biff"),
+    *("--user", "github-actions", "wall"),
+)
 # The canonical shared deny set from punt-kit/standards/permissions.md and
 # the workspace's .bin/health/claude-permissions.py. No parent checkout is needed.
 REQUIRED_DENY = {
@@ -178,51 +184,66 @@ def test_beadle_retains_unchecked_signature_guidance() -> None:
     assert "`verify_signature`" in text
 
 
-def _load_workflow(text: str) -> dict[Any, Any]:
+Workflow = dict[Any, Any]
+
+
+def _load_workflow(text: str) -> Workflow:
     data = yaml.safe_load(text)
     assert isinstance(data, dict)
     return data
 
 
+def _trigger(workflow: Workflow) -> dict[str, Any]:
+    # PyYAML reads a bare `on` key as the boolean True (YAML 1.1); a quoted
+    # 'on' stays a string. GitHub Actions reads both as the trigger.
+    on = workflow.get("on", workflow.get(True))
+    assert isinstance(on, dict), "the workflow has no `on` trigger"
+    return cast("dict[str, Any]", on["workflow_run"])
+
+
+def _command(step: dict[str, Any]) -> list[str]:
+    """Split a step's ``run`` as the shell does, dropping comments."""
+    return shlex.split(str(step.get("run", "")), comments=True)
+
+
 def _notify_job_and_step(
-    workflow: dict[Any, Any],
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Return the one job and step that run ``biff ... wall``."""
+    workflow: Workflow,
+) -> tuple[dict[str, Any], int]:
+    """Return the one job that runs the pinned ``biff wall``, and the step's index."""
     found = [
-        (job, step)
+        (job, index)
         for job in cast("dict[str, dict[str, Any]]", workflow["jobs"]).values()
-        for step in cast("list[dict[str, Any]]", job["steps"])
-        if "wall" in str(step.get("run", "")).split()
+        for index, step in enumerate(cast("list[dict[str, Any]]", job["steps"]))
+        if _command(step)[: len(SEND)] == list(SEND)
     ]
-    assert len(found) == 1, "expected exactly one biff wall step"
+    assert len(found) == 1, "expected exactly one pinned biff wall step"
     return found[0]
 
 
 def _assert_notification_contract(text: str) -> None:
     workflow = _load_workflow(text)
-    # PyYAML reads the bare key `on` as the boolean True (YAML 1.1).
-    trigger = cast("dict[str, Any]", workflow[True])["workflow_run"]
+    trigger = _trigger(workflow)
     assert set(cast("list[str]", trigger["workflows"])) == {"CI", "Release"}
-    job, step = _notify_job_and_step(workflow)
+    job, send_at = _notify_job_and_step(workflow)
+    steps = cast("list[dict[str, Any]]", job["steps"])
+    # The whole condition, so no `||` branch can admit a non-push run.
+    assert " ".join(str(job["if"]).split()) == NOTIFY_IF
     # The token reaches only the step that sends the notification.
-    assert cast("dict[str, str]", step["env"])["BIFF_RELAY_TOKEN"] == RELAY_KEY_REF
+    holders = [i for i, s in enumerate(steps) if "BIFF_RELAY_TOKEN" in s.get("env", {})]
+    assert holders == [send_at]
+    assert steps[send_at]["env"]["BIFF_RELAY_TOKEN"] == RELAY_KEY_REF
     assert "BIFF_RELAY_TOKEN" not in job.get("env", {})
     assert "BIFF_RELAY_TOKEN" not in workflow.get("env", {})
-    assert str(step["run"]).split()[:4] == [
-        "uvx",
-        "--from",
-        "punt-biff==1.26.0",
-        "biff",
-    ]
-    conditions = {part.strip() for part in str(job["if"]).split("&&")}
-    assert PUSH_ONLY in conditions
+    # One checkout of this repository's default branch, before the send.
     checkouts = [
-        s
-        for s in cast("list[dict[str, Any]]", job["steps"])
+        i
+        for i, s in enumerate(steps)
         if str(s.get("uses", "")).startswith("actions/checkout@")
     ]
     assert len(checkouts) == 1
-    settings = cast("dict[str, Any]", checkouts[0]["with"])
+    assert checkouts[0] < send_at
+    settings = cast("dict[str, Any]", steps[checkouts[0]]["with"])
+    assert "repository" not in settings
     assert settings["ref"] == "${{ github.event.repository.default_branch }}"
     assert settings["persist-credentials"] is False
 
@@ -231,37 +252,115 @@ def test_biff_notifies_from_one_step_with_a_scoped_token_and_pinned_release() ->
     _assert_notification_contract(NOTIFY.read_text("utf-8"))
 
 
-def _removed_token(text: str) -> str:
-    return text.replace(TOKEN_LINE, "")
+def test_the_workflow_guard_accepts_a_quoted_on_key() -> None:
+    workflow = _load_workflow(NOTIFY.read_text("utf-8"))
+    quoted = {("on" if key is True else key): value for key, value in workflow.items()}
+    text = yaml.safe_dump(quoted, sort_keys=False)
+    assert "'on':" in text
+    _assert_notification_contract(text)
 
 
-def _commented_token(text: str) -> str:
-    return text.replace(TOKEN_LINE, "          # " + TOKEN_LINE.lstrip())
+# Each weakener edits the parsed live workflow and returns it as YAML text, so
+# reformatting the workflow file needs no change here. Where the weakness is a
+# setting left only in a comment, the comment carries the removed setting.
 
 
-def _moved_token(text: str) -> str:
-    return _removed_token(text).replace(
-        "    timeout-minutes: 10\n",
-        "    timeout-minutes: 10\n    env:\n      " + TOKEN_LINE.lstrip(),
+def _dump(workflow: Workflow, comment: str = "") -> str:
+    text = yaml.safe_dump(workflow, sort_keys=False)
+    return f"# {comment}\n{text}" if comment else text
+
+
+def _job(workflow: Workflow) -> dict[str, Any]:
+    return cast("dict[str, Any]", workflow["jobs"]["notify"])
+
+
+def _steps(workflow: Workflow) -> list[dict[str, Any]]:
+    return cast("list[dict[str, Any]]", _job(workflow)["steps"])
+
+
+def _send(workflow: Workflow) -> dict[str, Any]:
+    return next(s for s in _steps(workflow) if "run" in s)
+
+
+def _checkout(workflow: Workflow) -> dict[str, Any]:
+    return next(
+        s
+        for s in _steps(workflow)
+        if str(s.get("uses", "")).startswith("actions/checkout@")
     )
 
 
-def _no_coverage(text: str) -> str:
-    return text.replace('workflows: ["CI", "Release"]', "workflows: []")
+def _removed_token(workflow: Workflow) -> str:
+    del _send(workflow)["env"]["BIFF_RELAY_TOKEN"]
+    return _dump(workflow)
 
 
-def _commented_pin(text: str) -> str:
-    pin = "uvx --from punt-biff==1.26.0 biff"
-    return f"# {pin}\n" + text.replace(pin, "uvx --from punt-biff biff")
+def _commented_token(workflow: Workflow) -> str:
+    del _send(workflow)["env"]["BIFF_RELAY_TOKEN"]
+    return _dump(workflow, f"BIFF_RELAY_TOKEN: {RELAY_KEY_REF}")
 
 
-def _credentials_kept(text: str) -> str:
-    setting = "persist-credentials: false"
-    return f"# {setting}\n" + text.replace(setting, "persist-credentials: true")
+def _moved_token(workflow: Workflow) -> str:
+    del _send(workflow)["env"]["BIFF_RELAY_TOKEN"]
+    _job(workflow)["env"] = {"BIFF_RELAY_TOKEN": RELAY_KEY_REF}
+    return _dump(workflow)
 
 
-def _commented_push_filter(text: str) -> str:
-    return f"# {PUSH_ONLY}\n" + text.replace(f"\n      && {PUSH_ONLY}", "")
+def _copied_token(workflow: Workflow) -> str:
+    _checkout(workflow)["env"] = {"BIFF_RELAY_TOKEN": RELAY_KEY_REF}
+    return _dump(workflow)
+
+
+def _no_coverage(workflow: Workflow) -> str:
+    _trigger(workflow)["workflows"] = []
+    return _dump(workflow)
+
+
+def _commented_pin(workflow: Workflow) -> str:
+    send = _send(workflow)
+    send["run"] = str(send["run"]).replace("punt-biff==1.26.0", "punt-biff")
+    return _dump(workflow, "uvx --from punt-biff==1.26.0 biff")
+
+
+def _credentials_kept(workflow: Workflow) -> str:
+    _checkout(workflow)["with"]["persist-credentials"] = True
+    return _dump(workflow, "persist-credentials: false")
+
+
+def _commented_push_filter(workflow: Workflow) -> str:
+    _job(workflow)["if"] = "github.event.workflow_run.conclusion == 'failure'"
+    return _dump(workflow, PUSH_ONLY)
+
+
+def _widened_push_filter(workflow: Workflow) -> str:
+    job = _job(workflow)
+    job["if"] = f"github.event.workflow_run.event == 'pull_request' || {job['if']}"
+    return _dump(workflow)
+
+
+def _checkout_after_send(workflow: Workflow) -> str:
+    steps = _steps(workflow)
+    checkout = _checkout(workflow)
+    steps.remove(checkout)
+    steps.append(checkout)
+    return _dump(workflow)
+
+
+def _checkout_of_another_repository(workflow: Workflow) -> str:
+    _checkout(workflow)["with"]["repository"] = "someone/else"
+    return _dump(workflow)
+
+
+def _wall_only_in_a_comment(workflow: Workflow) -> str:
+    send = _send(workflow)
+    send["run"] = str(send["run"]).replace(" wall ", " who ", 1) + " # wall"
+    return _dump(workflow)
+
+
+def _wall_as_an_argument(workflow: Workflow) -> str:
+    send = _send(workflow)
+    send["run"] = str(send["run"]).replace(" wall ", " write wall ", 1)
+    return _dump(workflow)
 
 
 @pytest.mark.parametrize(
@@ -270,18 +369,24 @@ def _commented_push_filter(text: str) -> str:
         _removed_token,
         _commented_token,
         _moved_token,
+        _copied_token,
         _no_coverage,
         _commented_pin,
         _credentials_kept,
         _commented_push_filter,
+        _widened_push_filter,
+        _checkout_after_send,
+        _checkout_of_another_repository,
+        _wall_only_in_a_comment,
+        _wall_as_an_argument,
     ],
 )
 def test_the_workflow_guard_rejects_a_weakened_notify_step(
-    weaken: Callable[[str], str],
+    weaken: Callable[[Workflow], str],
 ) -> None:
-    text = NOTIFY.read_text("utf-8")
-    weakened = weaken(text)
-    assert weakened != text
+    live = _load_workflow(NOTIFY.read_text("utf-8"))
+    weakened = weaken(_load_workflow(NOTIFY.read_text("utf-8")))
+    assert _load_workflow(weakened) != live
     with pytest.raises((AssertionError, KeyError)):
         _assert_notification_contract(weakened)
 

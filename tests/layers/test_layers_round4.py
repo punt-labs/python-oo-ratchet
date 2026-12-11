@@ -141,14 +141,23 @@ class TestAtomicFiles:
 
     def test_new_baseline_gets_the_default_mode(self, repo: LayersRepo) -> None:
         repo.adopt()
-        assert repo.baseline.stat().st_mode & 0o777 == 0o644
+        assert repo.baseline.stat().st_mode & 0o777 == _default_mode()
 
     def test_existing_baseline_mode_is_kept(self, repo: LayersRepo) -> None:
+        # A mode the default never is, so a rewrite with the default shows.
+        kept = 0o600 if _default_mode() != 0o600 else 0o640
         repo.adopt()
-        repo.baseline.chmod(0o664)
+        repo.baseline.chmod(kept)
         repo.edit("kernel", "")
         assert repo.run("update")[0] == 0
-        assert repo.baseline.stat().st_mode & 0o777 == 0o664
+        assert repo.baseline.stat().st_mode & 0o777 == kept
+
+
+def _default_mode() -> int:
+    """Return the mode a new file gets: 0666 under this process's umask."""
+    umask = os.umask(0)
+    os.umask(umask)
+    return 0o666 & ~umask
 
 
 def test_a_moved_package_keeps_its_base_rows(repo: LayersRepo) -> None:

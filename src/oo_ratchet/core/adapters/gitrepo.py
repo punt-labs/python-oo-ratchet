@@ -14,10 +14,16 @@ from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.application.bases import Bases
 from oo_ratchet.core.domain.changes import Diff
-from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
+from oo_ratchet.core.domain.errors import (
+    BoundaryError,
+    GitError,
+    IncompleteScanError,
+    StateError,
+)
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
+from .checkoutroot import CheckoutRoot
 from .formats import AuditFormat, BaselineFormat
 from .gitprocess import run_bytes, run_text
 
@@ -91,7 +97,9 @@ class GitRepo:
         if "not a git repository (or any" in result.stderr:
             return None
         detail = cls._detail(result.returncode, result.stderr)
-        msg = f"git refused the repository at {start}: {detail}"
+        unplaced = _unplaced(where)
+        cause = detail if unplaced is None else f"{unplaced} (git: {detail})"
+        msg = f"git refused the repository at {start}: {cause}"
         raise IncompleteScanError(msg)
 
     @classmethod
@@ -346,6 +354,23 @@ def _c_locale() -> dict[str, str]:
     so they must stay untranslated whatever the user's locale.
     """
     return {**os.environ, "LC_ALL": "C", "LANGUAGE": "C"}
+
+
+def _unplaced(where: Path) -> str | None:
+    """Return why the nearest ``.git`` entry at or above ``where`` is unclassifiable.
+
+    ``None`` when the search reaches a checkout root or the top first. Git's own
+    refusal names the gitdir it could not use; this names the ``.git`` entry
+    that points there, as the policy search does (``CheckoutRoot``).
+    """
+    here = where.absolute()  # a relative source would name a bare `.git`
+    for directory in (here, *here.parents):
+        try:
+            if CheckoutRoot.ends_search(directory):
+                return None
+        except BoundaryError as exc:
+            return str(exc)
+    return None
 
 
 def _mode(start: Path) -> int | None:

@@ -306,12 +306,15 @@ def test_an_unclassifiable_git_entry_fails_closed(broken: Path) -> None:
     marker = str(broken / ".git")
     with pytest.raises(BoundaryError, match=re.escape(marker)):
         LayerTableFile.nearest(broken / "pkg")
+    # The run's own error line names the entry. The telemetry warning before it
+    # names it too, but shortens a path under the home directory to `~`, so a
+    # match anywhere in stderr would pass or fail by where the test runs.
     design = _run(broken, "design", "list", "pkg", "--json")
     assert design.returncode == 2, design.stdout + design.stderr
-    assert marker in design.stderr
+    assert marker in design.stderr.splitlines()[-1], design.stderr
     layers = _run(broken, "layers", "check", "pkg")
     assert layers.returncode == 2, layers.stdout + layers.stderr
-    assert marker in layers.stderr
+    assert marker in layers.stderr.splitlines()[-1], layers.stderr
 
 
 def test_telemetry_names_the_unclassifiable_entry_in_its_log(

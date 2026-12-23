@@ -15,6 +15,7 @@ from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.shape import ClassShape
 
+from .class_uses import ClassUses
 from .data_inventory import DataInventory
 from .middle_man import MiddleMan
 
@@ -26,18 +27,24 @@ class SubScaleRules:
 
     _inventory: DataInventory
     _declared: frozenset[str]
+    _uses: ClassUses
 
     def __new__(
-        cls, inventory: DataInventory, interfaces: tuple[frozenset[str], ...]
+        cls,
+        inventory: DataInventory,
+        interfaces: tuple[frozenset[str], ...],
+        uses: ClassUses,
     ) -> Self:
         """Bind the ``inventory`` whose classes ``findings`` checks.
 
         ``interfaces`` holds the method names of each abstract class in the
-        tree; a class whose one method is among them is not hollow.
+        tree; a class whose one method is among them is not hollow unless
+        ``uses`` shows it is only ever built and called on the spot.
         """
         self = super().__new__(cls)
         self._inventory = inventory
         self._declared = frozenset[str]().union(*interfaces)
+        self._uses = uses
         return self
 
     def findings(self) -> list[Finding]:
@@ -45,23 +52,29 @@ class SubScaleRules:
         findings: list[Finding] = []
         for owner in self._inventory.declarations():
             found = (
-                (Rules.HOLLOW_CLASS, HollowClass(owner, self._declared).detail()),
+                (Rules.HOLLOW_CLASS, self._hollow(owner).detail()),
                 (Rules.PRIVATE_BUNDLE, PrivateBundle(owner).detail()),
             )
             findings.extend(owner.finding(rule, why) for rule, why in found if why)
         return findings
 
+    def _hollow(self, owner: Declaration) -> HollowClass:
+        return HollowClass(owner, self._declared, self._uses)
+
 
 class HollowClass:
-    """A class whose one method hands its work to a field or to module functions.
+    """A class that is one function: its one method, or a call it hands on.
 
     The class has a constructor at most and exactly one other method, a public
-    instance method. It is hollow when that method takes no argument and only
-    forwards one call to a field (the object is a stored call), or when it
-    calls at least ``HELPERS`` functions of its own module. Value and
-    type declarations, interfaces and subclasses are never hollow, and neither
-    is a class whose method an abstract class of the tree declares: it
-    implements that interface.
+    instance method. It is hollow in three cases. Every use of it in the tree
+    builds it and calls the method once, so no object outlives the call: a
+    function written as a class (a class without a constructor is left to
+    ``stateless-single-method``). Or the method takes no argument and only forwards one
+    call to a field (the object is a stored call). Or the method calls at
+    least ``HELPERS`` functions of its own module. Value and type
+    declarations, interfaces and subclasses are never hollow. A class whose
+    method an abstract class of the tree declares implements that interface,
+    and is hollow only in the first case, where nothing can hold it as one.
     """
 
     HELPERS: ClassVar[int] = 2
@@ -71,21 +84,31 @@ class HollowClass:
 
     _owner: Declaration
     _declared: frozenset[str]
+    _uses: ClassUses
 
-    def __new__(cls, owner: Declaration, declared: frozenset[str]) -> Self:
+    def __new__(
+        cls, owner: Declaration, declared: frozenset[str], uses: ClassUses
+    ) -> Self:
         """Bind the class declaration ``owner``.
 
-        ``declared`` holds the method names the tree's abstract classes declare.
+        ``declared`` holds the method names the tree's abstract classes
+        declare; ``uses`` counts how the tree uses each class name.
         """
         self = super().__new__(cls)
         self._owner = owner
         self._declared = declared
+        self._uses = uses
         return self
 
     def detail(self) -> str:
         """Return why the class is hollow, or "" when it is not."""
         method = self._only_method()
-        if method is None or method.name in self._declared:
+        if method is None:
+            return ""
+        name = self._owner.node.name
+        if self._has_builder() and self._uses.only_on_the_spot(name):
+            return f"every use is {name}(...).{method.name}(...): a function"
+        if method.name in self._declared:
             return ""
         field = MiddleMan.collaborator(method)
         if field and self._takes_nothing(method):
@@ -112,6 +135,11 @@ class HollowClass:
         only = methods[0]
         special = only.name.startswith("_") or is_property(only)
         return None if special or is_static_or_class(only) else only
+
+    def _has_builder(self) -> bool:
+        """Return whether the class defines a constructor, so it holds state."""
+        body = getattr(self._owner.node, "body", [])
+        return any(getattr(n, "name", "") in self._BUILDERS for n in body)
 
     @staticmethod
     def _takes_nothing(method: Method) -> bool:

@@ -291,7 +291,7 @@ is specified in [LAYERS.md](LAYERS.md).
 |------|---------|------|
 | `list` | `--layers FILE` | Print every finding; exit 0 |
 | `diff` | `--base-ref REF` (required), `--layers FILE` | Print the findings the change adds and removes since the merge base of REF and `HEAD`, and the per-file metric deltas; exit 0 |
-| `check` | `--base-ref REF` (required), `--layers FILE` | As `diff`, but exit 1 when the change adds a finding of a gate-capable rule (`layer-import`, `size-cap`, `thick-entry`, `unlayered-module`, `stateless-single-method`) |
+| `check` | `--base-ref REF` (required), `--layers FILE` | As `diff`, but exit 1 when the change adds a finding of a gate-capable rule (`layer-import`, `size-cap`, `thick-entry`, `unlayered-module`, `stateless-single-method`, `hollow-class`, `private-bundle`) |
 
 `--layers FILE` names a TOML layer table to use instead of the configured one.
 The rules are specified in [DESIGN.md](DESIGN.md).

@@ -4,14 +4,18 @@
 
 ### Added
 
-- `design` reports two new advisory rules for classes that do not carry their
-  weight. `hollow-class`: a class whose one method takes no argument and only
-  forwards one call to a field, or hands its work to at least two functions of
-  its own module. `private-bundle`: a private fields-only class of at most
-  three fields that one class of the same module keeps as a field. Neither is
-  gate-capable, so `design check` never fails on them; a repository whose
-  goal allows a fixed number of `design-advisory` findings may see `goal show`
-  print NOT MET (exit 0) until the classes are folded (PL-2444).
+- `design` reports two new rules for classes that do not carry their weight,
+  and `design check` exits 1 on a change that adds either. `hollow-class`: a
+  class with a constructor and one other method that is one function. It
+  reports when every use of the class in the scanned tree builds it and calls
+  the method once (`Name(...).method(...)`, or a local built and called once),
+  when the method takes no argument and only forwards one call to a field, or
+  when the method hands its work to at least two functions of its own module.
+  `private-bundle`: a private fields-only class of at most three fields that
+  one class of the same module keeps as a field. Both count toward the
+  `design` goal, so a repository that has such classes sees `goal show` print
+  NOT MET for `design` until they are folded or its allowance is set
+  (PL-2446).
 
 ### Changed
 

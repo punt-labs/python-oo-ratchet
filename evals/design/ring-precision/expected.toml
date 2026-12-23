@@ -1,3 +1,4 @@
+# hollow-class: the fixture builds the class and calls its one method once.
 # Keys are relative to the variant's loans/ package, never line numbers.
 # Both variants import a concrete class inward (application -> domain; good
 # also adapters -> domain and entry -> adapters): none of those are reported.
@@ -6,9 +7,11 @@ findings = [
   {rule = "concrete-cross-package-import", path = "domain/policy.py", symbol = "FeeStore"},
   {rule = "layer-import", path = "domain/policy.py", symbol = "FeeStore"},
   {rule = "domain-io", path = "domain/report.py", symbol = "io"},
+  {rule = "hollow-class", path = "application/quoting.py", symbol = "Quoting"},
 ]
 
 [good]
 findings = [
-
+  {rule = "hollow-class", path = "adapters/store.py", symbol = "FeeStore"},
+  {rule = "hollow-class", path = "application/quoting.py", symbol = "Quoting"},
 ]

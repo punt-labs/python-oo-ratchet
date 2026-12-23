@@ -758,5 +758,78 @@ def test_private_bundle_kept_in_a_container_is_a_record(tmp_path: Path) -> None:
     assert not symbols(scan(tmp_path, source), "private-bundle")
 
 
-def test_sub_scale_rules_never_fail_the_design_check() -> None:
-    assert not {Rules.HOLLOW_CLASS, Rules.PRIVATE_BUNDLE} & Rules.GATE_CAPABLE
+ONE_CALL = (
+    "class Price:\n def __init__(self, items):\n  self._items = items\n"
+    " def total(self, tax): return sum(self._items) + tax\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("tail", "expected"),
+    [
+        ("def bill(items): return Price(items).total(2)\n", {"Price"}),
+        ("def bill(items):\n p = Price(items)\n return p.total(2)\n", {"Price"}),
+        (
+            "def bill(items):\n p = Price(items)\n return p.total(2) + p.total(3)\n",
+            set(),
+        ),
+        ("def bill(items):\n p = Price(items)\n p.total(2)\n return p\n", set()),
+        ("def bill(items): return Price(items)\n", set()),
+        (
+            (
+                "def bill(items): return Price(items).total(2)\n\n"
+                "def keep(price: Price): return price\n"
+            ),
+            set(),
+        ),
+        ("", set()),
+    ],
+)
+def test_hollow_class_is_only_built_and_called_on_the_spot(
+    tmp_path: Path, tail: str, expected: set[str]
+) -> None:
+    rows = scan(tmp_path, ONE_CALL + tail)
+    assert symbols(rows, "hollow-class") == expected
+    if expected:
+        assert [r["detail"] for r in rows if r["rule"] == "hollow-class"] == [
+            "every use is Price(...).total(...): a function"
+        ]
+
+
+def test_hollow_class_with_a_second_method_is_not_one_function(tmp_path: Path) -> None:
+    source = ONE_CALL + (
+        " def count(self): return len(self._items)\n"
+        "def bill(items): return Price(items).total(2)\n"
+    )
+    assert not symbols(scan(tmp_path, source), "hollow-class")
+
+
+def test_hollow_class_used_on_the_spot_is_no_interface(tmp_path: Path) -> None:
+    head = (
+        "from typing import Protocol\n"
+        "class Sum(Protocol):\n def total(self, tax): ...\n"
+    )
+    source = head + ONE_CALL + "def bill(items): return Price(items).total(2)\n"
+    assert symbols(scan(tmp_path, source), "hollow-class") == {"Price"}
+
+
+@pytest.mark.parametrize(
+    ("other", "expected"),
+    [
+        ("from pkg.model import Price\nCOST = Price([1]).total(2)\n", {"Price"}),
+        ("from pkg.model import Price\nKEPT = Price([1])\n", set()),
+    ],
+)
+def test_hollow_class_reads_its_uses_across_modules(
+    tmp_path: Path, other: str, expected: set[str]
+) -> None:
+    root = tmp_path / "pkg"
+    root.mkdir()
+    (root / "model.py").write_text(ONE_CALL)
+    (root / "bill.py").write_text(other)
+    rows = json.loads(design_json(root))["findings"]
+    assert symbols(rows, "hollow-class") == expected
+
+
+def test_sub_scale_rules_fail_the_design_check() -> None:
+    assert {Rules.HOLLOW_CLASS, Rules.PRIVATE_BUNDLE} <= Rules.GATE_CAPABLE

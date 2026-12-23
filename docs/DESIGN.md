@@ -236,18 +236,28 @@ Additional advisory shape checks run with the same syntactic project-class index
   side-by-side rules for predicting both numbers.
 - `hollow-class` (D9): a class with at most a constructor (`__init__`,
   `__new__`, `__post_init__`) and exactly one other method, a public instance
-  method, that does none of the work itself. Two shapes report. A stored call:
+  method, that is one function. Three shapes report. A function written as a
+  class: the class has a constructor, and every use of its name in the scanned
+  tree builds it and calls the method once, either `Name(...).method(...)` or
+  `x = Name(...)` where the only later mention of `x` in that function is one
+  `x.method(...)`. No object outlives the call, so the detail reads
+  `every use is Name(...).method(...): a function`. Any other mention of the
+  name anywhere in the tree (an instance kept in a field or a module variable,
+  one returned, passed or called twice, an annotation, a base class) means the
+  class is not this shape. Names are matched bare, so two classes of one name
+  share their uses. A stored call:
   the method takes no argument and its body is one call on a `self.<field>`
   collaborator, as in `return self._gauge.measure(self._target)`; the detail
   names the field. A class beside its own work: the method calls at least two
   functions defined at the top level of the class's module; the detail lists
   them. A property, a private method, a static or class method, or a second
   public method means the class is not reported. Neither is a value or type
-  declaration, a `Protocol`/ABC, a class with a base, or a class whose method
-  name an abstract class anywhere in the tree declares (it implements that
-  interface; the match is by name, as for the stateless rules, so a method
-  that only shares a port's method name is skipped too). The rule applies in
-  every ring. It does not report a stateless class holding one static method
+  declaration, a `Protocol`/ABC or a class with a base. A class whose method
+  name an abstract class anywhere in the tree declares implements that
+  interface (the match is by name, as for the stateless rules, so a method
+  that only shares a port's method name is skipped too) and is reported only
+  as the first shape, where nothing holds it as that interface. The rule
+  applies in every ring. It does not report a stateless class holding one static method
   in the `adapters` or `entry` ring: that is `stateless-single-method`, which
   those rings exempt.
 - `private-bundle` (D10): a top-level class with a private name (`_Name`), no
@@ -345,8 +355,9 @@ method, the raw labels and the table):
 
 `layer-import`, `unlayered-module`, `thick-entry`, `size-cap` and
 `stateless-single-method` (`Rules.GATE_CAPABLE` in `core/domain/findings.py`).
-`hollow-class` and `private-bundle` are advisory: they have not been measured
-on the adopter repositories, so `design check` never fails on them.
+`hollow-class` and `private-bundle` are gate-capable too, and are not in that
+measurement: each states a fact about the code (how the tree uses the class,
+or what the class holds), so `design check` exits 1 on a change that adds one.
 The first four state a fact about the code, rechecked by an independent count;
 their precision is relative to the declared layer table and the stated ceilings.
 The other rules stay advisory; their measured precision is in the same record.

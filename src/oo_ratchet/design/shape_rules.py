@@ -11,6 +11,7 @@ from oo_ratchet.core.domain.modules import ModuleIndex
 from oo_ratchet.core.domain.project_types import ProjectTypes
 
 from .class_shape_rules import ClassShapeRules
+from .class_uses import ClassUses
 from .data_inventory import DataInventory
 from .signature_rules import SignatureRules
 from .size_rules import SizeRules
@@ -42,7 +43,8 @@ class ShapeRules:
         )
         self._signatures = SignatureRules(inventory, layers)
         self._classes = ClassShapeRules(inventory, types)
-        self._sub_scale = SubScaleRules(inventory, index.interface_methods())
+        uses = ClassUses(m.tree for m in index.modules())
+        self._sub_scale = SubScaleRules(inventory, index.interface_methods(), uses)
         self._sizes = SizeRules(index, inventory)
         return self
 

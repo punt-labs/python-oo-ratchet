@@ -81,6 +81,11 @@ EACH ROUND
 
 RULES
 - Work from the large structure to the details.
+- Prefer the fix that leaves less code: delete, inline or merge before you add
+  a class, a Protocol or a module.
+- Do not clear a gap by adding a class with no state of its own, or a class
+  that only carries another class's fields. Put the code in the class that
+  owns the data, or write a module function.
 - The only edit to the [tool.oo-ratchet.goal] tables is step 5's lowering of
   an allow to the count reached. Never raise an allow, and never change a mode
   or remove a table.

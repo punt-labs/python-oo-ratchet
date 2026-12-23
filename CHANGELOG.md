@@ -14,6 +14,16 @@
   comparison base grants. A scoped `coupling rebaseline --file` records such a
   move under `within_limit` in the audit line. The baseline and audit file
   formats are unchanged.
+- The fixed advice of `goal show` names the fix that leaves less code first.
+  A forbidden import: pass in what the importer needs or move the code, and
+  add a Protocol only when it must call out. An IO edge: do the IO in an
+  adapter and pass the result in. A module over a size limit: delete what
+  nothing uses, then split. A thick entry function: move the branching into
+  an existing class or a module function, where it said "into a class".
+- The guide `goal guide` prints has two new rules: prefer deleting, inlining
+  or merging before adding a class, a Protocol or a module; and do not clear
+  a gap with a class that has no state of its own or only carries another
+  class's fields (PL-2448).
 
 ## [0.11.1] - 2026-12-08
 

@@ -2,7 +2,7 @@
 #
 # tree     the commit whose source tree the design scan reads
 # path     the module, relative to src/oo_ratchet
-# symbol   the class
+# symbol   the class; a nested class is Outer.Inner
 # label    sub-scale: the scan must report a finding on the class
 #          sound:     the scan must report none
 #          disputed:  recorded, not asserted; a reviewer has not ruled
@@ -68,7 +68,7 @@ why = "b173106: 'TallyGate keeps its repository session in a private class, clea
 [[case]]
 tree = "b173106"
 path = "core/adapters/metricgate.py"
-symbol = "BlessRequest"
+symbol = "MetricGate.BlessRequest"
 label = "disputed"
 shape = "nested parameter bundle built in one place"
 why = "b3fd045 added it to bring a seven-parameter signature under the cap. Its one builder is coupling/cli.py."

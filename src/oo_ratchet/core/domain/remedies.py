@@ -10,11 +10,14 @@ from .gaps import Gap
 
 ADVICE = {
     "layer-edge": (
-        "Move what the importers use behind a Protocol in the application ring and "
-        "implement it in an adapter."
+        "Pass in what the importer needs, or move the importing code to the ring "
+        "that owns it. Only when it must call out, put a Protocol in the "
+        "application ring and implement it in an adapter."
     ),
     "io-edge": (
-        "Move the IO behind a port in the application layer, implemented in an adapter."
+        "Do the IO in an adapter and pass the result in. Only when the code must "
+        "do IO midway, put a port in the application layer and implement it in "
+        "an adapter."
     ),
     "unassigned-module": (
         "Add the module to a layer in [tool.oo-ratchet.layers], or move it under "
@@ -24,8 +27,11 @@ ADVICE = {
     "unmatched-layer": (
         "Fix the layer's prefixes so it claims a module, or remove the layer."
     ),
-    "size-cap": "Split it by what it does.",
-    "thick-entry": "Move the branching into a class.",
+    "size-cap": "Delete what nothing uses, then split what is left by what it does.",
+    "thick-entry": (
+        "Move the branching into the code that owns the data it tests: an "
+        "existing class or a module function."
+    ),
 }
 
 

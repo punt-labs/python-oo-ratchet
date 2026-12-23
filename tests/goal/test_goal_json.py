@@ -19,8 +19,9 @@ from tests.goal.test_goal_show import (
 from tests.layers_repo import PYPROJECT, LayersRepo
 
 ADVICE = (
-    "Move what the importers use behind a Protocol in the application ring "
-    "and implement it in an adapter."
+    "Pass in what the importer needs, or move the importing code to the ring "
+    "that owns it. Only when it must call out, put a Protocol in the "
+    "application ring and implement it in an adapter."
 )
 UNMET_GOLDEN = (
     '{"causes": [{"check": "layers", "gaps": [{"module": "app.kernel", '

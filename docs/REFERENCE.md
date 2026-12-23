@@ -422,15 +422,14 @@ nothing. A rise across the limit regresses, and over the limit any rise
 regresses and any fall improves. `public_names` and `circular_imports` are
 compared value by value.
 
-A cap loosens a comparison only as far as the comparison base's
-`pyproject.toml` already grants it (else the default limit). A change that
+For all three ceiling metrics, a cap loosens a comparison only as far as the
+comparison base's `pyproject.toml` already grants it (else the default limit). A change that
 raises a file's cap and uses the room records the rise with
 `coupling rebaseline --file PATH --reason TEXT`; once the cap is on the base, rises
 under it pass by themselves. A cap tighter than the default that is on the base
 still binds a change that deletes it, and follows its file through a rename. If
 the base's coupling settings cannot be parsed, no import count and no cohesion
-score may rise. The same holds for a cap on `max_lcom` or `avg_lcom`. A cap
-must be a finite number. A metric missing from a baseline row is judged by the
+score may rise. A cap must be a finite number. A metric missing from a baseline row is judged by the
 same limit.
 
 [`LCOM`](../src/oo_ratchet/coupling/metrics.py) is the fraction of instance-method

@@ -563,14 +563,17 @@ of 19 allowed, which is fine.
 
 Fix these next, in this order:
 1. Three domain modules import oo_ratchet.source_set, an adapters module.
-   Move what they use behind a Protocol in the application ring and
-   implement it in an adapter. Clears 3 gaps in 3 modules.
+   Pass in what the importer needs, or move the importing code to the ring
+   that owns it. Only when it must call out, put a Protocol in the
+   application ring and implement it in an adapter. Clears 3 gaps in 3
+   modules.
    (cause: layers:edge:domain:oo_ratchet.source_set)
-2. oo_ratchet/layers/scan.py is over a size limit. Split it by what it
-   does. Clears 1 gap.
+2. oo_ratchet/layers/scan.py is over a size limit. Delete what nothing
+   uses, then split what is left by what it does. Clears 1 gap.
    (cause: design:size-cap:oo_ratchet.layers.scan)
 3. oo_ratchet/gate_options.py has an entry function that is too complex.
-   Move the branching into a class. Clears 1 gap.
+   Move the branching into the code that owns the data it tests: an
+   existing class or a module function. Clears 1 gap.
    (cause: design:thick-entry:oo_ratchet.gate_options)
 2 more causes are not shown; run with --all to list them.
 
@@ -739,6 +742,11 @@ EACH ROUND
 
 RULES
 - Work from the large structure to the details.
+- Prefer the fix that leaves less code: delete, inline or merge before you add
+  a class, a Protocol or a module.
+- Do not clear a gap by adding a class with no state of its own, or a class
+  that only carries another class's fields. Put the code in the class that
+  owns the data, or write a module function.
 - The only edit to the [tool.oo-ratchet.goal] tables is step 5's lowering of
   an allow to the count reached. Never raise an allow, and never change a mode
   or remove a table.

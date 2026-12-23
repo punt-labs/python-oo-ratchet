@@ -1,0 +1,130 @@
+# Real classes from this repository's history, each judged by a person.
+#
+# tree     the commit whose source tree the design scan reads
+# path     the module, relative to src/oo_ratchet
+# symbol   the class
+# label    sub-scale: the scan must report a finding on the class
+#          sound:     the scan must report none
+#          disputed:  recorded, not asserted; a reviewer has not ruled
+# shape    what the class is, in a few words
+# why      the evidence: what the introducing commit said, or what the code does
+
+[[case]]
+tree = "b173106"
+path = "layers/scan.py"
+symbol = "_Settings"
+label = "sub-scale"
+shape = "two-field bundle used by one class in the same module"
+why = "b173106: 'A private _Settings(config, path) replaces the separate _config and _config_path fields ... avg_lcom and max_lcom 0.537 -> 0.471.' The two fields were merged to move the cohesion score."
+
+[[case]]
+tree = "b173106"
+path = "coupling/metrics.py"
+symbol = "ModuleCouplingMetrics"
+label = "sub-scale"
+shape = "one public method beside 26 module functions that do the work"
+why = "b173106: 'interface-width and LCOM analysis become module functions ... avg_lcom and max_lcom 0.694 -> 0.000.' The class keeps a constructor and compute()."
+
+[[case]]
+tree = "b173106"
+path = "design/class_rules.py"
+symbol = "ClassRules"
+label = "sub-scale"
+shape = "one public method beside the module functions that do the work"
+why = "b173106: 'class shape checks become module functions ... avg_lcom and max_lcom 0.833 -> 0.000.'"
+
+[[case]]
+tree = "4f6c826"
+path = "core/application/goalcheck.py"
+symbol = "GoalCheck"
+label = "sub-scale"
+shape = "two fields and one method that forwards one call"
+why = "standing() is 'return self._gauge.measure(self._target)'. Built in one place."
+
+[[case]]
+tree = "4f6c826"
+path = "design/gateinput.py"
+symbol = "DesignInput"
+label = "sub-scale"
+shape = "no state, one static method, one caller"
+why = "A function in a class. The design scan reports nothing for it today."
+
+[[case]]
+tree = "b173106"
+path = "coupling/imports.py"
+symbol = "_Matcher"
+label = "disputed"
+shape = "private class with three fields, built once by the class it was split from"
+why = "b173106: 'ImportResolver delegates membership checks to a private matcher, clearing imports.py's cohesion gap ... avg_lcom 0.778 -> 0.191.' The split is coherent; the motive was the score."
+
+[[case]]
+tree = "b173106"
+path = "core/adapters/tallygate.py"
+symbol = "_TallySession"
+label = "disputed"
+shape = "private class with seven fields, built once by the class it was split from"
+why = "b173106: 'TallyGate keeps its repository session in a private class, clearing tallygate's cohesion gaps ... avg_lcom 0.867 -> 0.462.'"
+
+[[case]]
+tree = "b173106"
+path = "core/adapters/metricgate.py"
+symbol = "BlessRequest"
+label = "disputed"
+shape = "nested parameter bundle built in one place"
+why = "b3fd045 added it to bring a seven-parameter signature under the cap. Its one builder is coupling/cli.py."
+
+[[case]]
+tree = "4f6c826"
+path = "coupling/components.py"
+symbol = "Components"
+label = "sound"
+shape = "one public method over five fields of working state"
+why = "An algorithm (iterative Tarjan) whose private methods share its state. One instance walks one graph."
+
+[[case]]
+tree = "4f6c826"
+path = "coupling/imports.py"
+symbol = "ImportResolver"
+label = "sound"
+shape = "holds a module's key and resolves each kind of import against it"
+why = "Used by the coupling graph for every module."
+
+[[case]]
+tree = "4f6c826"
+path = "core/domain/remedies.py"
+symbol = "Remedies"
+label = "sound"
+shape = "two public methods over a table of reasons"
+why = "Owns the mapping from a cause to its explanation and advice."
+
+[[case]]
+tree = "4f6c826"
+path = "core/application/prompts.py"
+symbol = "Prompt"
+label = "sound"
+shape = "value with two properties computed from its fields"
+why = "Owns the prompt text and its size limit."
+
+[[case]]
+tree = "4f6c826"
+path = "core/adapters/exactpath.py"
+symbol = "ExactPath"
+label = "sound"
+shape = "no state, one public static method with a private helper"
+why = "Holds one real rule: a file renamed only by letter case is not present. An adapter at the filesystem boundary."
+
+[[case]]
+tree = "4f6c826"
+path = "core/adapters/edgegate.py"
+symbol = "_NoTree"
+label = "sound"
+shape = "no state, one method that raises"
+why = "A null object for a port: a check has no working tree to read."
+
+[[case]]
+tree = "4f6c826"
+path = "gate_options.py"
+symbol = "GateOptions"
+label = "sound"
+shape = "the options every gate verb shares, with four derived properties"
+why = "f62c3d6 folded eight per-gate option and command classes into this and GateCommand."

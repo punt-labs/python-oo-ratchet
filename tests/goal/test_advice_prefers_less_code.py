@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-import pytest
-
 from oo_ratchet.__main__ import main as dispatch
 from oo_ratchet.core.domain.causes import Cause
 from oo_ratchet.core.domain.gaps import Gap
@@ -14,6 +12,8 @@ from oo_ratchet.core.domain.remedies import Remedies
 from tests.goal.test_goal_show import ENFORCE, GoalRunner
 
 if TYPE_CHECKING:
+    import pytest
+
     from tests.layers_repo import LayersRepo
 
 

@@ -676,7 +676,7 @@ write. Their fields are:
 | `commit` | Short HEAD SHA, or null when unavailable |
 | `source` | Optional caller reference, otherwise null |
 | `files_scored` | Number of parse-clean files scored |
-| `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`) that stays under its target); coupling updates count changed accepted rows, including new rows, not backfills |
+| `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`) that stays under its target); coupling updates count new rows and rows with a metric strictly better than before, not backfills and not a row whose only change is a ceiling metric (`efferent_coupling`, `max_lcom`, `avg_lcom`) moving at or under its limit |
 | `files_regressed` | Writer's refused/regressed file count; not necessarily zero for an intentional bless |
 | `verdict` | Operation/result: `pass`, `fail`, `relaxed`, `rebaseline-files` (written by `rebaseline --file`), `rebaseline` |
 | `reason` | Human justification; always present for `relaxed`, `rebaseline-files`, and `rebaseline` (audit files written before 0.11 may hold a first `rebaseline` with it absent for OO, null for coupling); otherwise OO omits it and coupling writes null |

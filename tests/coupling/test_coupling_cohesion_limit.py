@@ -153,6 +153,7 @@ class TestRiseWithinTheTarget:
         assert shape.update(base) == 0
         audit = (git_sandbox.root / AUDIT).read_text().splitlines()
         assert '"verdict":"pass"' in audit[-1]
+        assert '"files_improved":0' in audit[-1]
 
     def test_the_worst_class_may_rise_to_its_own_target(self, diluted: Shape) -> None:
         base = diluted.seat(*COHESIVE)
@@ -170,6 +171,18 @@ class TestFallWithinTheTargetEarnsNothing:
         assert audit["deltas"] == {}
         moved = {"max_lcom": [0.4, 0.0], "avg_lcom": [0.4, 0.0]}
         assert audit["within_limit"] == {shape.path: moved}
+
+    def test_an_update_counts_no_improved_file(
+        self, shape: Shape, git_sandbox: GitSandbox, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        base = shape.seat(*LOW)
+        shape.shaped(*COHESIVE)
+        capsys.readouterr()
+        assert shape.update(base) == 0
+        assert "files improved: 0" in capsys.readouterr().out
+        audit = (git_sandbox.root / AUDIT).read_text().splitlines()
+        assert '"files_improved":0' in audit[-1]
+        assert shape.recorded("max_lcom") == 0.0
 
     @pytest.mark.parametrize("name", ["max_lcom", "avg_lcom"])
     @pytest.mark.parametrize(("base", "current"), [(0.4, 0.0), (0.0, 0.4)])
@@ -226,6 +239,8 @@ class TestMovesAboveTheTarget:
         rows = capsys.readouterr().out.splitlines()
         worst = next(row for row in rows if "max_lcom" in row)
         assert worst.endswith("IMPROVED")
+        assert diluted.update(base) == 0
+        assert "files improved: 1" in capsys.readouterr().out
 
 
 def _cap(sandbox: GitSandbox, path: str, row: str) -> None:

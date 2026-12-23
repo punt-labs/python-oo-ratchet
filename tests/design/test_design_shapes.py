@@ -7,9 +7,18 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.core.domain.findings import Rules
 from tests.design_runs import design_json
 
-RULES = {"primitive-params", "tag-switch", "middle-man", "split-cohesion", "size-cap"}
+RULES = {
+    "primitive-params",
+    "tag-switch",
+    "middle-man",
+    "split-cohesion",
+    "size-cap",
+    "hollow-class",
+    "private-bundle",
+}
 
 
 def scan(tmp_path: Path, source: str, layer: str = "") -> list[dict[str, object]]:
@@ -597,3 +606,157 @@ def test_declared_layers_leave_shape_rules_as_with_no_config(tmp_path: Path) -> 
     doc = json.loads(design_json(root))
     rows = [row for row in doc["findings"] if row["rule"] in RULES]
     assert symbols(rows, "primitive-params") == {"f"}
+
+
+STORED_CALL = (
+    "class Check:\n"
+    " def __init__(self, gauge, target):\n"
+    "  self._gauge = gauge\n  self._target = target\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        (" def standing(self): return self._gauge.measure(self._target)", {"Check"}),
+        (" def standing(self, at): return self._gauge.measure(at)", set()),
+        (" def standing(self): return self._gauge.measure(self._target) + 1", set()),
+        (" def standing(self): return measure(self._gauge)", set()),
+        (
+            (
+                " def standing(self): return self._gauge.measure(self._target)\n"
+                " def _help(self): return 1"
+            ),
+            set(),
+        ),
+        (
+            " @property\n def standing(self): return self._gauge.measure(self._target)",
+            set(),
+        ),
+    ],
+)
+def test_hollow_class_is_a_stored_call(
+    tmp_path: Path, body: str, expected: set[str]
+) -> None:
+    rows = scan(tmp_path, STORED_CALL + body)
+    assert symbols(rows, "hollow-class") == expected
+
+
+def test_hollow_class_names_the_field_it_forwards_to(tmp_path: Path) -> None:
+    body = " def standing(self): return self._gauge.measure(self._target)"
+    rows = scan(tmp_path, STORED_CALL + body)
+    assert [r["detail"] for r in rows if r["rule"] == "hollow-class"] == [
+        "standing only forwards one call to self._gauge"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        (" def run(self): return _a(self._x) + _b(self._x)", {"Work"}),
+        (" def run(self): return _a(self._x) + _a(self._x)", set()),
+        (" def run(self): return _a(self._x) + len(self._x)", set()),
+        (
+            (
+                " def run(self): return _a(self._x) + self._more()\n"
+                " def _more(self): return _b(self._x)"
+            ),
+            set(),
+        ),
+        (" @staticmethod\n def run(x): return _a(x) + _b(x)", set()),
+    ],
+)
+def test_hollow_class_beside_the_functions_that_do_its_work(
+    tmp_path: Path, body: str, expected: set[str]
+) -> None:
+    source = (
+        "def _a(x): return x\n\ndef _b(x): return x\n\n"
+        "class Work:\n def __init__(self, x):\n  self._x = x\n" + body
+    )
+    rows = scan(tmp_path, source)
+    assert symbols(rows, "hollow-class") == expected
+    if expected:
+        assert [r["detail"] for r in rows if r["rule"] == "hollow-class"] == [
+            "run hands its work to module functions: _a, _b"
+        ]
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        "from typing import Protocol\nclass Port(Protocol):\n def run(self): ...\n",
+        (
+            "from abc import ABC, abstractmethod\n"
+            "class Port(ABC):\n @abstractmethod\n def run(self): ...\n"
+        ),
+    ],
+)
+def test_hollow_class_skips_a_method_an_interface_declares(
+    tmp_path: Path, head: str
+) -> None:
+    source = (
+        head + "def _a(x): return x\n\ndef _b(x): return x\n\n"
+        "class Work:\n def __init__(self, x):\n  self._x = x\n"
+        " def run(self): return _a(self._x) + _b(self._x)\n"
+    )
+    assert not symbols(scan(tmp_path, source), "hollow-class")
+
+
+def test_hollow_class_skips_a_subclass(tmp_path: Path) -> None:
+    source = (
+        "class Base:\n def other(self): return 1\n def more(self): return 2\n"
+        + STORED_CALL.replace("class Check:", "class Check(Base):")
+        + " def standing(self): return self._gauge.measure(self._target)"
+    )
+    assert not symbols(scan(tmp_path, source), "hollow-class")
+
+
+BUNDLE = (
+    "from dataclasses import dataclass\n\n"
+    "@dataclass(frozen=True)\nclass {name}:\n config: int\n path: str\n{extra}\n"
+)
+HOLDER = (
+    "class Scan:\n _settings: {name}\n"
+    " def __init__(self):\n  self._settings = {name}(1, 'a')\n"
+    " def config(self): return self._settings.config\n"
+    " def path(self): return self._settings.path\n"
+    " def both(self): return (self._settings.config, self._settings.path)\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("name", "extra", "tail", "expected"),
+    [
+        ("_Settings", "", "", {"_Settings"}),
+        ("Settings", "", "", set()),
+        ("_Settings", " other: int\n more: int\n", "", set()),
+        ("_Settings", " def total(self): return self.config\n", "", set()),
+        ("_Settings", "", "def make(): return _Settings(1, 'a')\n", set()),
+        ("_Settings", "", "class Other:\n _kept: _Settings\n", set()),
+    ],
+)
+def test_private_bundle_held_by_one_class(
+    tmp_path: Path, name: str, extra: str, tail: str, expected: set[str]
+) -> None:
+    source = BUNDLE.format(name=name, extra=extra) + HOLDER.format(name=name) + tail
+    rows = scan(tmp_path, source)
+    assert symbols(rows, "private-bundle") == expected
+    if expected:
+        assert [r["detail"] for r in rows if r["rule"] == "private-bundle"] == [
+            "2 fields held only by Scan"
+        ]
+
+
+def test_private_bundle_kept_in_a_container_is_a_record(tmp_path: Path) -> None:
+    source = BUNDLE.format(name="_Row", extra="") + (
+        "class Table:\n _rows: list[_Row]\n"
+        " def __init__(self):\n  self._rows = [_Row(1, 'a')]\n"
+        " def size(self): return len(self._rows)\n"
+        " def first(self): return self._rows[0]\n"
+        " def last(self): return self._rows[-1]\n"
+    )
+    assert not symbols(scan(tmp_path, source), "private-bundle")
+
+
+def test_sub_scale_rules_never_fail_the_design_check() -> None:
+    assert not {Rules.HOLLOW_CLASS, Rules.PRIVATE_BUNDLE} & Rules.GATE_CAPABLE

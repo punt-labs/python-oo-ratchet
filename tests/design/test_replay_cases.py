@@ -26,10 +26,6 @@ LABELS = {"sub-scale", "sound", "disputed"}
 # Sub-scale classes the design scan does not report yet (PL-2444). Each runs as
 # a strict expected failure: a rule that starts reporting one must remove it here.
 UNREPORTED = {
-    "_Settings",
-    "ModuleCouplingMetrics",
-    "ClassRules",
-    "GoalCheck",
     "DesignInput",
 }
 

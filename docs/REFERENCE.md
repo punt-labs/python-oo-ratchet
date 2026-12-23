@@ -342,6 +342,11 @@ responsibility problems such as `envied-data` and `feature-envy`. Those
 findings measure design better than module size or shape does. Their precision
 on adopter repositories is measured (see [Base-ref Design Ratchet](DESIGN.md#base-ref-design-ratchet)): only
 `stateless-single-method` is gate-capable; `stateless-function-bag` stays advisory.
+Two more advisory rules report classes that do not carry their weight:
+`hollow-class` (the one method is a stored call on a field, or hands its work
+to the module's functions) and `private-bundle` (a small private fields-only
+class held as a field by one class of its module). [Advisory Design Check](DESIGN.md#advisory-design-check)
+has their exact conditions.
 Three rules are scoped by evidence so they do not report what the architecture
 allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an
 `abc.ABC` class declaring an abstract-method decorator, defined in the project,

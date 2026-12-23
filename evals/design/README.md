@@ -13,7 +13,7 @@ line numbers. The layer-leak pair additionally declares the proposed
 The evals do not change production ratchet gates.
 
 Run `uv run pytest tests/design/test_design_evals.py`. All seeded rules are implemented;
-recall, precision and ordering include D1-D8, layer rules and Tier 0 size caps.
+recall, precision and ordering include D1-D10, layer rules and Tier 0 size caps.
 Precision checks cover every seeded rule. The `decoys` pair declares its rings in
 `layers.toml`; with them, `Codec.from_wire` in `adapters/wire.py` and the `entry.py`
 wiring of `FeeStore` in layer-leak no longer fire, because `stateless-single-method`

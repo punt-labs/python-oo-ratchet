@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- `design` reports two new advisory rules for classes that do not carry their
+  weight. `hollow-class`: a class whose one method takes no argument and only
+  forwards one call to a field, or hands its work to at least two functions of
+  its own module. `private-bundle`: a private fields-only class of at most
+  three fields that one class of the same module keeps as a field. Neither is
+  gate-capable, so `design check` never fails on them; a repository whose
+  goal allows a fixed number of `design-advisory` findings may see `goal show`
+  print NOT MET (exit 0) until the classes are folded (PL-2444).
+
 ## [0.11.1] - 2026-12-08
 
 ### Fixed

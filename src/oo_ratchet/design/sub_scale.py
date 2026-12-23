@@ -1,0 +1,207 @@
+"""Classes too small to carry their weight: hollow classes and private bundles."""
+
+from __future__ import annotations
+
+import ast
+from typing import ClassVar, Self
+
+from oo_ratchet.core.domain.astnames import (
+    Method,
+    is_classvar,
+    is_property,
+    is_static_or_class,
+)
+from oo_ratchet.core.domain.declaration import Declaration
+from oo_ratchet.core.domain.findings import Finding, Rules
+from oo_ratchet.core.domain.shape import ClassShape
+
+from .data_inventory import DataInventory
+from .middle_man import MiddleMan
+
+__all__ = ["SubScaleRules"]
+
+
+class SubScaleRules:
+    """Report the classes of an inventory that do not carry their weight."""
+
+    _inventory: DataInventory
+    _declared: frozenset[str]
+
+    def __new__(
+        cls, inventory: DataInventory, interfaces: tuple[frozenset[str], ...]
+    ) -> Self:
+        """Bind the ``inventory`` whose classes ``findings`` checks.
+
+        ``interfaces`` holds the method names of each abstract class in the
+        tree; a class whose one method is among them is not hollow.
+        """
+        self = super().__new__(cls)
+        self._inventory = inventory
+        self._declared = frozenset[str]().union(*interfaces)
+        return self
+
+    def findings(self) -> list[Finding]:
+        """Return class-keyed hollow-class (D9) and private-bundle (D10) findings."""
+        findings: list[Finding] = []
+        for owner in self._inventory.declarations():
+            found = (
+                (Rules.HOLLOW_CLASS, HollowClass(owner, self._declared).detail()),
+                (Rules.PRIVATE_BUNDLE, PrivateBundle(owner).detail()),
+            )
+            findings.extend(owner.finding(rule, why) for rule, why in found if why)
+        return findings
+
+
+class HollowClass:
+    """A class whose one method hands its work to a field or to module functions.
+
+    The class has a constructor at most and exactly one other method, a public
+    instance method. It is hollow when that method takes no argument and only
+    forwards one call to a field (the object is a stored call), or when it
+    calls at least ``HELPERS`` functions of its own module. Value and
+    type declarations, interfaces and subclasses are never hollow, and neither
+    is a class whose method an abstract class of the tree declares: it
+    implements that interface.
+    """
+
+    HELPERS: ClassVar[int] = 2
+    _BUILDERS: ClassVar[frozenset[str]] = frozenset(
+        {"__init__", "__new__", "__post_init__"}
+    )
+
+    _owner: Declaration
+    _declared: frozenset[str]
+
+    def __new__(cls, owner: Declaration, declared: frozenset[str]) -> Self:
+        """Bind the class declaration ``owner``.
+
+        ``declared`` holds the method names the tree's abstract classes declare.
+        """
+        self = super().__new__(cls)
+        self._owner = owner
+        self._declared = declared
+        return self
+
+    def detail(self) -> str:
+        """Return why the class is hollow, or "" when it is not."""
+        method = self._only_method()
+        if method is None or method.name in self._declared:
+            return ""
+        field = MiddleMan.collaborator(method)
+        if field and self._takes_nothing(method):
+            return f"{method.name} only forwards one call to self.{field}"
+        helpers = self._helpers(method)
+        if len(helpers) < self.HELPERS:
+            return ""
+        return f"{method.name} hands its work to module functions: " + ", ".join(
+            helpers
+        )
+
+    def _only_method(self) -> Method | None:
+        node = self._owner.node
+        if not isinstance(node, ast.ClassDef) or self._skipped(node):
+            return None
+        methods = [
+            n
+            for n in node.body
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and n.name not in self._BUILDERS
+        ]
+        if len(methods) != 1:
+            return None
+        only = methods[0]
+        special = only.name.startswith("_") or is_property(only)
+        return None if special or is_static_or_class(only) else only
+
+    @staticmethod
+    def _takes_nothing(method: Method) -> bool:
+        """Return whether ``method`` has no parameter besides its receiver."""
+        args = method.args
+        named = len(args.posonlyargs) + len(args.args) + len(args.kwonlyargs)
+        return named == 1 and args.vararg is None and args.kwarg is None
+
+    @staticmethod
+    def _skipped(node: ast.ClassDef) -> bool:
+        shape = ClassShape(node)
+        return shape.is_exempt or shape.is_abstract or shape.is_subclass
+
+    def _helpers(self, method: Method) -> list[str]:
+        """Return the functions of the class's module that ``method`` calls."""
+        functions = {
+            n.name
+            for n in self._owner.module.tree.body
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+        called = {
+            n.func.id
+            for n in ast.walk(method)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+        }
+        return sorted(functions & called)
+
+
+class PrivateBundle:
+    """A small private class of fields only, held as a field by one other class.
+
+    The bundle is a top-level class with a private name, no base, no method and
+    at most ``LIMIT`` annotated fields. It is reported when one class of its
+    module, and nothing else in the module, names it, and that class keeps it
+    as a field: the fields are that class's own state under another name.
+    """
+
+    LIMIT: ClassVar[int] = 3
+
+    _owner: Declaration
+
+    def __new__(cls, owner: Declaration) -> Self:
+        """Bind the class declaration ``owner``."""
+        self = super().__new__(cls)
+        self._owner = owner
+        return self
+
+    def detail(self) -> str:
+        """Return what holds the bundle, or "" when the class is not one."""
+        node = self._owner.node
+        if not isinstance(node, ast.ClassDef) or "." in self._owner.symbol:
+            return ""
+        count = self._fields(node)
+        users = self._users(node) if 0 < count <= self.LIMIT else []
+        if len(users) != 1 or not isinstance(users[0], ast.ClassDef):
+            return ""
+        holder = users[0]
+        if not self._holds(holder, node.name):
+            return ""
+        return f"{count} fields held only by {holder.name}"
+
+    @staticmethod
+    def _fields(node: ast.ClassDef) -> int:
+        """Return the field count of a private fields-only class, else 0."""
+        private = node.name.startswith("_") and not node.name.startswith("__")
+        nested = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+        if not private or node.bases or any(isinstance(n, nested) for n in node.body):
+            return 0
+        return sum(
+            isinstance(n, ast.AnnAssign) and not is_classvar(n.annotation)
+            for n in node.body
+        )
+
+    def _users(self, node: ast.ClassDef) -> list[ast.stmt]:
+        """Return the other top-level statements of the module that name ``node``."""
+        return [
+            stmt
+            for stmt in self._owner.module.tree.body
+            if stmt is not node
+            and any(
+                isinstance(n, ast.Name) and n.id == node.name for n in ast.walk(stmt)
+            )
+        ]
+
+    @staticmethod
+    def _holds(holder: ast.ClassDef, name: str) -> bool:
+        """Return whether ``holder`` declares a field annotated ``name``."""
+        return any(
+            isinstance(n, ast.AnnAssign)
+            and isinstance(n.annotation, ast.Name)
+            and n.annotation.id == name
+            for n in holder.body
+        )

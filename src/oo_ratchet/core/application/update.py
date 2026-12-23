@@ -256,14 +256,7 @@ class PlanApplier(Operation):
         An in-tree-only gate also counts each new file; the others count only
         files with a prior row.
         """
-        if self._policy.in_tree_only:
-            known = {p for p in deltas if {p, plan.renames.get(p)} & stored.keys()}
-            return (
-                len(deltas)
-                - len(known)
-                + self._policy.improved_count({p: deltas[p] for p in known})
-            )
         prior = stored.keys() | (plan.base_rows or {}).keys()
-        return self._policy.improved_count(
-            {p: d for p, d in deltas.items() if {p, plan.renames.get(p)} & prior}
-        )
+        known = {p: d for p, d in deltas.items() if {p, plan.renames.get(p)} & prior}
+        fresh = len(deltas) - len(known) if self._policy.in_tree_only else 0
+        return fresh + self._policy.improved_count(known)

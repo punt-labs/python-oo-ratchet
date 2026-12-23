@@ -72,13 +72,15 @@ class Finding(TypedDict):
 def rules_on(findings: list[Finding], path: str, symbol: str) -> set[str]:
     """Return the rules reported on class ``symbol`` of ``path``.
 
-    A finding's symbol is dotted: ``Class``, ``Class.method`` or
-    ``Outer.Inner``. A finding on a method or a nested class is on the class.
+    ``symbol`` is the class's dotted path from the module: ``Class`` or
+    ``Outer.Inner``. A finding on the class, on one of its methods or on a
+    class nested in it is on the class. A method's own name matches nothing.
     """
     return {
         row["rule"]
         for row in findings
-        if row["path"] == path and symbol in row["symbol"].split(".")
+        if row["path"] == path
+        and (row["symbol"] == symbol or row["symbol"].startswith(symbol + "."))
     }
 
 
@@ -155,11 +157,12 @@ ROWS = [
     ("path", "symbol", "rules"),
     [
         ("a.py", "Loan", {"anemic", "feature-envy"}),
-        ("a.py", "Inner", {"size-cap"}),
+        ("a.py", "Outer.Inner", {"size-cap"}),
         ("a.py", "Outer", {"size-cap"}),
+        ("a.py", "Inner", set()),
         ("b.py", "Loan", {"anemic"}),
         ("a.py", "Loa", set()),
-        ("a.py", "fee", {"feature-envy"}),
+        ("a.py", "fee", set()),
         ("c.py", "Loan", set()),
     ],
 )
@@ -181,10 +184,10 @@ def test_a_real_scan_finding_is_matched() -> None:
         )
         for row in doc["findings"]
     ]
-    assert rows
-    first = rows[0]
-    owner = first["symbol"].split(".")[0]
-    assert first["rule"] in rules_on(rows, first["path"], owner)
+    assert rules_on(rows, "loan.py", "Loan") == {"envied-data"}
+    assert rules_on(rows, "loan.py", "LoanView") == {"getter-heavy"}
+    assert rules_on(rows, "service.py", "LoanService") == {"feature-envy"}
+    assert rules_on(rows, "service.py", "fee") == set()
 
 
 def test_an_unreadable_commit_fails_with_gits_reason(tmp_path: Path) -> None:
@@ -195,7 +198,8 @@ def test_an_unreadable_commit_fails_with_gits_reason(tmp_path: Path) -> None:
 @pytest.mark.parametrize("case", CASES, ids=_name)
 def test_the_class_exists_at_its_commit(case: Case, trees: dict[str, Tree]) -> None:
     source = trees[case["tree"]].source(case)
-    assert re.search(rf"^\s*class {re.escape(case['symbol'])}\b", source, re.MULTILINE)
+    name = re.escape(case["symbol"].rsplit(".", 1)[-1])
+    assert re.search(rf"^\s*class {name}\b", source, re.MULTILINE)
 
 
 @pytest.mark.parametrize(

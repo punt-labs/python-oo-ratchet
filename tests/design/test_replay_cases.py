@@ -63,10 +63,29 @@ def _name(case: Case) -> str:
     return f"{case['symbol']}@{case['tree']}"
 
 
+class Finding(TypedDict):
+    rule: str
+    path: str
+    symbol: str
+
+
+def rules_on(findings: list[Finding], path: str, symbol: str) -> set[str]:
+    """Return the rules reported on class ``symbol`` of ``path``.
+
+    A finding's symbol is dotted: ``Class``, ``Class.method`` or
+    ``Outer.Inner``. A finding on a method or a nested class is on the class.
+    """
+    return {
+        row["rule"]
+        for row in findings
+        if row["path"] == path and symbol in row["symbol"].split(".")
+    }
+
+
 class Tree:
     """One commit's package, checked out into a repository of its own."""
 
-    def __init__(self, root: Path, findings: set[tuple[str, str]]) -> None:
+    def __init__(self, root: Path, findings: list[Finding]) -> None:
         self._root = root
         self._findings = findings
 
@@ -74,9 +93,7 @@ class Tree:
         return (self._root / PACKAGE / case["path"]).read_text()
 
     def rules_on(self, case: Case) -> set[str]:
-        """Return the rules reported on the case's class, nested or not."""
-        wanted = case["path"] + ":" + case["symbol"]
-        return {rule for rule, key in self._findings if key == wanted}
+        return rules_on(self._findings, case["path"], case["symbol"])
 
 
 def _checkout(commit: str, scratch: Path) -> Tree:
@@ -85,23 +102,27 @@ def _checkout(commit: str, scratch: Path) -> Tree:
         [program("git"), "archive", "--format=tar", commit, PACKAGE, "pyproject.toml"],
         cwd=REPO,
         capture_output=True,
-        check=True,
+        check=False,
     )
+    if archive.returncode:
+        pytest.fail(
+            f"git cannot read commit {commit}: {archive.stderr.decode().strip()}. "
+            "The replay cases need the repository's full history."
+        )
     with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
         tar.extractall(scratch, filter="data")
     subprocess.run([program("git"), "init", "-q"], cwd=scratch, check=True)
     package = scratch / PACKAGE
     doc = json.loads(design_json(package))
     assert doc["skipped"] == []
-    findings = {
-        (
-            row["rule"],
-            Path(row["path"]).relative_to(package).as_posix()
-            + ":"
-            + row["symbol"].rsplit(".", 1)[-1],
+    findings = [
+        Finding(
+            rule=row["rule"],
+            path=Path(row["path"]).relative_to(package).as_posix(),
+            symbol=row["symbol"],
         )
         for row in doc["findings"]
-    }
+    ]
     return Tree(scratch, findings)
 
 
@@ -119,6 +140,56 @@ def test_every_case_is_labelled_and_unique() -> None:
     keys = [(case["tree"], case["path"], case["symbol"]) for case in CASES]
     assert len(keys) == len(set(keys))
     assert {case["symbol"] for case in _labelled("sub-scale")} >= UNREPORTED
+
+
+ROWS = [
+    Finding(rule="anemic", path="a.py", symbol="Loan"),
+    Finding(rule="feature-envy", path="a.py", symbol="Loan.fee"),
+    Finding(rule="size-cap", path="a.py", symbol="Outer.Inner"),
+    Finding(rule="layer-import", path="a.py", symbol="<module>"),
+    Finding(rule="anemic", path="b.py", symbol="Loan"),
+]
+
+
+@pytest.mark.parametrize(
+    ("path", "symbol", "rules"),
+    [
+        ("a.py", "Loan", {"anemic", "feature-envy"}),
+        ("a.py", "Inner", {"size-cap"}),
+        ("a.py", "Outer", {"size-cap"}),
+        ("b.py", "Loan", {"anemic"}),
+        ("a.py", "Loa", set()),
+        ("a.py", "fee", {"feature-envy"}),
+        ("c.py", "Loan", set()),
+    ],
+)
+def test_a_finding_on_a_class_or_its_members_is_matched(
+    path: str, symbol: str, rules: set[str]
+) -> None:
+    assert rules_on(ROWS, path, symbol) == rules
+
+
+def test_a_real_scan_finding_is_matched() -> None:
+    """The scanner's own output for a known bad class reaches ``rules_on``."""
+    package = REPO / "evals" / "design" / "anemic" / "bad" / "loans"
+    doc = json.loads(design_json(package))
+    rows = [
+        Finding(
+            rule=row["rule"],
+            path=Path(row["path"]).relative_to(package).as_posix(),
+            symbol=row["symbol"],
+        )
+        for row in doc["findings"]
+    ]
+    assert rows
+    first = rows[0]
+    owner = first["symbol"].split(".")[0]
+    assert first["rule"] in rules_on(rows, first["path"], owner)
+
+
+def test_an_unreadable_commit_fails_with_gits_reason(tmp_path: Path) -> None:
+    with pytest.raises(pytest.fail.Exception, match="git cannot read commit 0000000"):
+        _checkout("0000000", tmp_path)
 
 
 @pytest.mark.parametrize("case", CASES, ids=_name)

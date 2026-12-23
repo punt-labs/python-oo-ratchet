@@ -13,6 +13,7 @@ from oo_ratchet.core.domain.astnames import (
 )
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
+from oo_ratchet.core.domain.modules import ModuleIndex
 from oo_ratchet.core.domain.shape import ClassShape
 
 from .class_uses import ClassUses
@@ -29,22 +30,18 @@ class SubScaleRules:
     _declared: frozenset[str]
     _uses: ClassUses
 
-    def __new__(
-        cls,
-        inventory: DataInventory,
-        interfaces: tuple[frozenset[str], ...],
-        uses: ClassUses,
-    ) -> Self:
+    def __new__(cls, inventory: DataInventory, index: ModuleIndex) -> Self:
         """Bind the ``inventory`` whose classes ``findings`` checks.
 
-        ``interfaces`` holds the method names of each abstract class in the
-        tree; a class whose one method is among them is not hollow unless
-        ``uses`` shows it is only ever built and called on the spot.
+        ``index`` holds the scanned modules. It gives the method names the
+        tree's abstract classes declare, and how the tree uses each class
+        name: a class whose one method is among those names is not hollow
+        unless it is only ever built and called on the spot.
         """
         self = super().__new__(cls)
         self._inventory = inventory
-        self._declared = frozenset[str]().union(*interfaces)
-        self._uses = uses
+        self._declared = frozenset[str]().union(*index.interface_methods())
+        self._uses = ClassUses(index.modules())
         return self
 
     def findings(self) -> list[Finding]:

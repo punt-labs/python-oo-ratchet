@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING, Self
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from oo_ratchet.core.domain.modules import Module
+
 __all__ = ["ClassUses"]
 
 
@@ -30,13 +32,13 @@ class ClassUses:
     _spot: Counter[str]
     _other: Counter[str]
 
-    def __new__(cls, trees: Iterable[ast.Module]) -> Self:
-        """Count the uses in ``trees``, the modules of one scan."""
+    def __new__(cls, modules: Iterable[Module]) -> Self:
+        """Count the uses in ``modules``, the modules of one scan."""
         self = super().__new__(cls)
         self._spot = Counter()
         self._other = Counter()
-        for tree in trees:
-            self._read(tree)
+        for module in modules:
+            self._read(module.tree)
         return self
 
     def only_on_the_spot(self, name: str) -> bool:
@@ -71,23 +73,27 @@ class ClassUses:
         """
         nodes = list(ast.walk(scope))
         mentions = Counter(n.id for n in nodes if isinstance(n, ast.Name))
-        called = Counter(
-            n.func.value.id
-            for n in nodes
-            if isinstance(n, ast.Call)
-            and isinstance(n.func, ast.Attribute)
-            and isinstance(n.func.value, ast.Name)
-        )
-        return {
-            id(node.value.func)
-            for node in nodes
-            if isinstance(node, ast.Assign)
-            and isinstance(node.value, ast.Call)
-            and len(node.targets) == 1
-            and isinstance(target := node.targets[0], ast.Name)
-            and mentions[target.id] == 2
-            and called[target.id] == 1
-        }
+        called = Counter(map(cls._receiver, nodes))
+        once = {x for x in called if x and called[x] == 1 and mentions[x] == 2}
+        bound = map(cls._binding, nodes)
+        return {id(callee) for x, callee in bound if x in once}
+
+    @staticmethod
+    def _receiver(node: ast.AST) -> str:
+        """Return ``x`` when ``node`` is the call ``x.method(...)``, else ""."""
+        func = node.func if isinstance(node, ast.Call) else None
+        value = func.value if isinstance(func, ast.Attribute) else None
+        return value.id if isinstance(value, ast.Name) else ""
+
+    @staticmethod
+    def _binding(node: ast.AST) -> tuple[str, ast.expr | None]:
+        """Return ``(x, callee)`` when ``node`` is ``x = callee(...)``."""
+        if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Call):
+            return "", None
+        target = node.targets[0]
+        if len(node.targets) != 1 or not isinstance(target, ast.Name):
+            return "", None
+        return target.id, node.value.func
 
     @staticmethod
     def _name(node: ast.AST) -> str:

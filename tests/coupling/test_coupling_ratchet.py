@@ -52,6 +52,13 @@ LOW = _BODY + '__all__ = ["x"]\n\nx = 1\n'
 HIGH = _BODY + '__all__ = ["x", "y"]\n\nx = 1\ny = 2\n'
 # public_names == 3 -> a fresh regression against a HIGH baseline.
 HIGHER = _BODY + '__all__ = ["x", "y", "z"]\n\nx = 1\ny = 2\nz = 3\n'
+# max_lcom == 1.0: two methods on two fields, over the 0.8 target.
+SPLIT = (
+    HIGH
+    + "\n\nclass _Split:\n"
+    + "    def a(self) -> int:\n        return self._a\n\n"
+    + "    def b(self) -> int:\n        return self._b\n"
+)
 BROKEN = "def oops(:\n    pass\n"
 
 
@@ -554,9 +561,10 @@ class TestRelaxWaiver:
         assert any("regression" in line for line in outcome.lines)
 
     def test_relaxing_one_metric_does_not_waive_another(self, fx: GitFixture) -> None:
-        # Relax M1 (public_names); a fresh regression of M2 (max_lcom) on
-        # the same file, though locked in-tree, must NOT be waived.
-        fx.write("pkg/a.py", HIGH)
+        # Relax M1 (public_names); a fresh regression of M2 (max_lcom, from
+        # 0.0 to 1.0, across its target) on the same file, though locked
+        # in-tree, must NOT be waived.
+        fx.write("pkg/a.py", SPLIT)
         current = fx.metrics()["pkg/a.py"]
         base_metrics = {
             **current,
@@ -568,8 +576,8 @@ class TestRelaxWaiver:
         fx.write("pkg/a.py", LOW)
         fx.write_baseline({"pkg/a.py": base_metrics})
         base = fx.commit("base with both metrics stricter")
-        # HEAD: restore HIGH, lock in-tree baseline to current; relax ONLY M1.
-        fx.write("pkg/a.py", HIGH)
+        # HEAD: restore SPLIT, lock in-tree baseline to current; relax ONLY M1.
+        fx.write("pkg/a.py", SPLIT)
         fx.write_baseline({"pkg/a.py": current})
         relaxed = {
             "verdict": "relaxed",
@@ -587,6 +595,7 @@ class TestRelaxWaiver:
         )
         fx.commit("lock and relax public_names only")
         outcome = fx.ratchet().check(base_ref=base, require_base=True)
+        assert current["max_lcom"] == 1.0
         assert outcome.exit_code == 1
         assert any("max_lcom" in line for line in outcome.lines)
 

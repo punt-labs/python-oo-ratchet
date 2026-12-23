@@ -222,8 +222,8 @@ stateless-values = "any"
 - `caps` replaces one metric's default target for one exact
   repository-relative file path. The example lets a wiring file import 20
   modules instead of 10. A cap applies to that file only. For
-  `efferent_coupling` the cap is also how far the count may rise without a
-  regression, once the cap is on the base branch.
+  `efferent_coupling`, `max_lcom` and `avg_lcom` the cap is also how far the
+  value may rise without a regression, once the cap is on the base branch.
 
 ### Layers Settings
 
@@ -1092,7 +1092,7 @@ the pull request that makes it:
 | Setting | What it gives up |
 |---------|------------------|
 | `mode = "advise"` on a gate | a measured regression no longer fails `check` |
-| a `caps` row | that file's limit rises; for `efferent_coupling` its imports may grow to the cap |
+| a `caps` row | that file's limit rises; for `efferent_coupling` its imports may grow to the cap, and for `max_lcom` or `avg_lcom` its cohesion score may rise to it |
 | `stateless-values = "any"` | classes that store no private state are no longer scored for cohesion |
 | a raised goal `allow`, a removed goal table, `enforce` turned to `advise` | the goal moves toward the code; `goal show --base-ref` warns about each |
 | `--allow-no-improvement` on every pull request | the must-improve rule of `oo` is gone; only regressions fail |

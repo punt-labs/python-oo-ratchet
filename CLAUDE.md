@@ -198,7 +198,8 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
 - Each gate subpackage holds its `cli.py` and what measures the tree: `oo/`
   (`thresholds.py` holds the targets), `coupling/`, `suppression/`. A ceiling
   metric (`module_size`, `avg_params`, `avg_complexity`,
-  `efferent_coupling`) ranks every value under its target the same.
+  `efferent_coupling`, `max_lcom`, `avg_lcom`) ranks every value under its
+  target the same.
   `backfill.py` (top level) adds missing baseline rows on a scoped `update`.
 - `design/` is the advisory scanner: rule modules (`*_rules.py`,
   `middle_man.py`, `tag_switch.py`, `layers.py`) emit findings over the

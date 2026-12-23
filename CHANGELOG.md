@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The coupling gate's cohesion scores, `max_lcom` (target 0.8) and `avg_lcom`
+  (target 0.5), are ceilings, as `efferent_coupling` already is. A score that
+  moves at or under its limit is neither a regression nor an improvement: a
+  cohesive class may gain a method, and splitting a class that already meets
+  the target earns nothing. A rise across the limit, or any rise over it,
+  still fails `coupling check`, and a fall over the limit still improves. The
+  limit is the default target or the file's `caps` value, held to what the
+  comparison base grants. A scoped `coupling rebaseline --file` records such a
+  move under `within_limit` in the audit line. The baseline and audit file
+  formats are unchanged.
+
 ## [0.11.1] - 2026-12-08
 
 ### Fixed

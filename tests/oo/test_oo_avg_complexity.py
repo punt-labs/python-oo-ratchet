@@ -45,3 +45,9 @@ def test_a_branching_constructor_counts() -> None:
         "        return self._a\n"
     )
     assert _average(source) == 1.5
+
+
+def test_a_function_named_like_a_constructor_counts() -> None:
+    """Only a method of a class is a constructor; a plain ``__init__`` counts."""
+    source = "def __init__(a):\n    return a\n\ndef pick(a, b, c):" + BODY
+    assert _average(source) == 2.5

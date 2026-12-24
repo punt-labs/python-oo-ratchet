@@ -35,7 +35,10 @@
   whose new average is over 5 and higher than its recorded one reads as
   regressed the next time it is touched; run `oo-ratchet oo rebaseline
   --reason "avg_complexity leaves out constructors without a branch"` once
-  per repository (vox, quarry, lux, z-spec) after upgrading (PL-2472).
+  per repository (vox, quarry, lux, z-spec) after upgrading. `goal show`
+  counts a file over 5 as an `oo` gap whatever the recorded score, so
+  re-recording does not clear it: vox gains 3 `oo` gaps against an enforced
+  allowance of 0, punt-kit 9 and z-spec 2, both advisory (PL-2472).
 - `hollow-class` judges a class that is built and called once by the rewrite
   it asks for. The public method as a function takes its own parameters and
   the constructor's; each private method takes its own and one for each field

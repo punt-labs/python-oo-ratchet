@@ -53,8 +53,9 @@ class ImportResolver:
     Owns the module's own key and the package's module set, so absolute
     (``import pkg.foo``) and relative (``from . import foo``,
     ``from ..bar import x``) imports resolve to the same dotted keys the
-    coupling graph uses. A bare ``import foo`` is not the package's ``foo``. A ``None`` result means the import
-    is external -- absence of an internal match is the resolver's contract.
+    coupling graph uses. A bare ``import foo`` is not the package's ``foo``.
+    A ``None`` result means the import is external -- absence of an internal
+    match is the resolver's contract.
     """
 
     _own_key: str

@@ -9,7 +9,7 @@ from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.core.domain.modules import ModuleIndex
 
 from .boundaries import BoundaryCheck
-from .class_rules import ClassRules
+from .class_rules import class_findings
 from .data_rules import DataRules
 from .layers import LayerCheck
 
@@ -46,8 +46,7 @@ class DesignScanner:
         settings = source.layer_settings(layers)
         config = settings.table.config()
         skips = LayerCheck.skipper(index, config)
-        class_rules = ClassRules(index.interface_methods(), skips)
-        findings = [f for m in index.modules() for f in class_rules.findings(m)]
+        findings = class_findings(index.modules(), index.interface_methods(), skips)
         findings.extend(
             BoundaryCheck(index).findings(skips, LayerCheck.inward(index, config))
         )

@@ -594,7 +594,7 @@ touched files. A gated metric missing from a file's base row is judged by its
 target and never counts as an improvement. If all files are new, passing
 their targets suffices. If every touched file already in the base meets all
 eight targets and nothing regressed, the requirement
-is met, even though `max_complexity` could still fall, and the gate prints `PASS: all touched files at target, no
+is met, because at target no metric can improve further, and the gate prints `PASS: all touched files at target, no
 regressions`. One touched file off target on any metric restores the
 requirement: some existing file must improve. With no touched scored Python files, `check`
 passes once every row the branch rewrote matches the code: a file improved
@@ -699,13 +699,13 @@ write. Their fields are:
 Example OO relax audit line (illustrative values):
 
 ```json
-{"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":0,"files_regressed":1,"verdict":"relaxed","reason":"Required API change","deltas":{"src/pkg/model.py":{"max_complexity":[3.0,5.0]}},"removed":[]}
+{"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":0,"files_regressed":1,"verdict":"relaxed","reason":"Required API change","deltas":{"src/pkg/model.py":{"max_complexity":[12.0,14.0]}},"removed":[]}
 ```
 
 Example OO rebaseline audit line (illustrative values):
 
 ```json
-{"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":1,"files_regressed":1,"verdict":"rebaseline","reason":"Adopt the new scorer","deltas":{"src/pkg/model.py":{"max_complexity":[3.0,5.0]},"src/pkg/view.py":{"avg_params":[2.0,1.5]}},"removed":["src/pkg/old.py"]}
+{"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":1,"files_regressed":1,"verdict":"rebaseline","reason":"Adopt the new scorer","deltas":{"src/pkg/model.py":{"max_complexity":[12.0,14.0]},"src/pkg/view.py":{"avg_params":[6.0,5.5]}},"removed":["src/pkg/old.py"]}
 ```
 
 `.punt-labs/oo-ratchet/suppression-baseline.json` has `total` (sum of categories), `by_category`

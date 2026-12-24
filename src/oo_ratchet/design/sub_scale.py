@@ -70,10 +70,12 @@ class HollowClass:
     it reads. When a function of that rewrite would take more parameters than
     the ``avg_params`` target allows, the class saves its callers and helpers
     those arguments and is not hollow. A class whose methods change a field
-    keeps working state and is not hollow either. Or, with no other method,
+    with helpers keeps working state in it and is not hollow either. Or, with
+    no other method,
     the method takes no argument and only forwards one call to a field (the
     object is a stored call). Or, with no other method, the method calls at
-    least ``HELPERS`` functions of its own module. Value and type
+    least ``HELPERS`` functions of its own module, and the same rewrite keeps
+    to the target. Value and type
     declarations, interfaces and subclasses are never hollow. A class whose
     method an abstract class of the tree declares implements that interface,
     and is hollow only in the first two cases, where nothing can hold it as
@@ -127,7 +129,7 @@ class HollowClass:
         if field and self._takes_nothing(method):
             return f"{method.name} only forwards one call to self.{field}"
         helpers = self._helpers(self._owner.module.tree, method)
-        if len(helpers) < self.HELPERS:
+        if len(helpers) < self.HELPERS or not work.fits_functions():
             return ""
         return f"{method.name} hands its work to module functions: " + ", ".join(
             helpers

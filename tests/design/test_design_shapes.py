@@ -976,6 +976,83 @@ def test_hollow_class_counts_the_fields_a_helper_would_take(
     assert symbols(scan(tmp_path, head + helper + SPOT), "hollow-class") == expected
 
 
+FIVE = ["a", "b", "c", "d", "e"]
+READS_FIVE = " def _sum(self): return " + " + ".join(f"self._{n}" for n in FIVE) + "\n"
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        "@record\nclass Price:\n" + "".join(f" _{n}: int\n" for n in FIVE),
+        (
+            "class Price:\n def __init__(self, rows):\n"
+            "  for name, value in rows: object.__setattr__(self, name, value)\n"
+        ),
+    ],
+    ids=["a generated constructor", "fields the constructor sets by name"],
+)
+def test_hollow_class_counts_fields_it_cannot_see_assigned(
+    tmp_path: Path, head: str
+) -> None:
+    """``_sum`` as a function takes the five fields it reads, however they are set."""
+    body = " def total(self, tax): return self._sum() + tax\n" + READS_FIVE
+    assert not symbols(scan(tmp_path, head + body + SPOT), "hollow-class")
+
+
+def test_hollow_class_does_not_count_a_class_constant_as_a_field(
+    tmp_path: Path,
+) -> None:
+    source = (
+        "class Price:\n RATE = 2\n LIMIT: ClassVar[int] = 9\n"
+        " def __init__(self, items):\n  self._items = items\n"
+        "  self._a = 1\n  self._b = 2\n"
+        " def total(self, tax): return self._net(tax, 1)\n"
+        " def _net(self, tax, more):\n"
+        "  return self._items[0] + self._a + self.RATE + self.LIMIT + tax\n"
+    )
+    assert symbols(scan(tmp_path, source + SPOT), "hollow-class") == {"Price"}
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        (
+            "class Price:\n def __init__(self, items):\n  self._items = items\n"
+            "  items.a = 1\n  items.b = 2\n  items.c = 3\n  items.d = 4\n"
+        ),
+        (
+            "class Price:\n __slots__: tuple[str, ...] = ('_a', '_b', '_c', '_d')\n"
+            " def __init__(self, items): self._a = items\n"
+        ),
+    ],
+    ids=["attributes set on a parameter", "annotated slots"],
+)
+def test_hollow_class_counts_only_its_own_fields_when_self_is_handed_on(
+    tmp_path: Path, head: str
+) -> None:
+    """A helper that hands ``self`` on takes every field: at most four here."""
+    body = (
+        " def total(self, tax): return self._net() + tax\n"
+        " def _net(self): return use(self)\n"
+    )
+    assert symbols(scan(tmp_path, head + body + SPOT), "hollow-class") == {"Price"}
+
+
+def test_hollow_class_beside_its_functions_is_kept_when_too_wide(
+    tmp_path: Path,
+) -> None:
+    """``total`` as a function would take the constructor's five and its own."""
+    source = (
+        "def net(x): return x\n\ndef tax(x): return x\n\n"
+        "class Price:\n def __init__(self, a, b, c, d, e):\n"
+        "  self._a = a\n  self._b = b\n  self._c = c\n  self._d = d\n  self._e = e\n"
+        " def total(self, t):\n"
+        "  return net(self._a) + tax(self._b) + self._c + self._d + self._e + t\n"
+        "def keep(): return Price(1, 2, 3, 4, 5)\n"
+    )
+    assert not symbols(scan(tmp_path, source), "hollow-class")
+
+
 def test_hollow_class_reads_a_field_through_a_local(tmp_path: Path) -> None:
     helper = " def _first(self):\n  rows = self._items\n  return rows[0]\n"
     rows = scan(tmp_path, HELPED + helper + SPOT)

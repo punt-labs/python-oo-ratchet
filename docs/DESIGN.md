@@ -275,17 +275,22 @@ Additional advisory shape checks run with the same syntactic project-class index
   when it assigns or deletes `self.<field>` or an item of it, or calls a
   method of it and drops the result, as in `self._seen.add(x)`. The detail reads
   `every use is Name(...).method(...) and no method changes a field: a
-  function and its helpers`. A class whose methods change a field keeps
-  working state and is not reported. Both shapes are judged by the rewrite
+  function and its helpers`. A class with helpers whose methods change a field
+  keeps working state in it and is not reported; a class with one method is
+  reported even when that method changes a field, which is then a local
+  variable of the function. Both shapes are judged by the rewrite
   they ask for. The public method as a function takes its own parameters and
-  the constructor's. Each private method as a function takes its own
+  the constructor's (with no constructor in the class body, one for each
+  declared field). Each private method as a function takes its own
   parameters and one for each field it reads, itself or through a method of
-  the class it calls (fields are those declared in the class body or assigned
-  in the constructor; a method that passes `self` on reads them all). When any
+  the class it calls. A field here is any `self.<name>` that is not a method,
+  a class constant or a special name; a method that passes `self` on reads
+  every field. Parameters are counted as `avg_params` counts them. When any
   of those functions would take more than 4 parameters, the `avg_params`
   target, the class saves its callers and helpers those arguments and is not
   reported: the `oo` gate would refuse the rewrite. So pulling a private
-  helper out of a one-method class does not change whether it is reported.
+  helper out of a one-method class changes whether it is reported only when
+  the helper changes a field or would itself take more than 4 parameters.
   A stored call: the class has no other
   method,
   the method takes no argument and its body is one call on a `self.<field>`
@@ -293,7 +298,8 @@ Additional advisory shape checks run with the same syntactic project-class index
   names the field. A class beside its own work: the class has no other
   method, and the method calls at least two
   functions defined at the top level of the class's module; the detail lists
-  them. A second public method, a special method such as `__len__`, or a
+  them. It is judged by the same rewrite and not reported when the method as a
+  function would take more than 4 parameters. A second public method, a special method such as `__len__`, or a
   public method that is a property, a static method or a class method means
   the class is not reported. Neither is a value or type
   declaration, a `Protocol`/ABC or a class with a base. A class whose method

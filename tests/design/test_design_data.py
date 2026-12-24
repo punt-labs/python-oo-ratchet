@@ -431,6 +431,127 @@ def test_misplaced_function_is_not_placed_on_an_interface(
     assert symbols(rows, "misplaced-function") == set()
 
 
+def test_misplaced_function_is_not_placed_where_it_would_import_in_a_circle(
+    tmp_path: Path,
+) -> None:
+    """``Item`` cannot hold a function using a class whose module imports it."""
+    sources = {
+        "model.py": MODEL,
+        "rules.py": (
+            "from .model import Item\n"
+            "class Rule:\n def check(self, x: Item): return x.a\n"
+        ),
+        "plain.py": "class Plain:\n def check(self, n): return n\n",
+        "typed.py": (
+            "from typing import TYPE_CHECKING\n"
+            "if TYPE_CHECKING:\n from .model import Item\n"
+            "class Typed:\n def check(self, x: 'Item'): return 1\n"
+        ),
+        "consumer.py": (
+            "from .model import Item\nfrom .rules import Rule\n"
+            "from .plain import Plain\nfrom .typed import Typed\n"
+            "def circular(x: Item): return Rule().check(x) + x.a\n"
+            "def movable(x: Item): return Plain().check(x.a)\n"
+            "def typed(x: Item): return Typed().check(x) + x.a\n"
+            "def noted(x: Item, rule: Rule) -> Rule: return x.a\n"
+        ),
+    }
+    rows = scan(tmp_path, sources)
+    assert symbols(rows, "misplaced-function") == {"movable", "typed", "noted"}
+
+
+def test_misplaced_function_circle_through_a_module_import_or_a_return_type(
+    tmp_path: Path,
+) -> None:
+    sources = {
+        "model.py": MODEL,
+        "rules.py": (
+            "from . import model\n"
+            "class Rule:\n def check(self, x: model.Item): return x.a\n"
+        ),
+        "consumer.py": (
+            "from .model import Item\nfrom .rules import Rule\n"
+            "def by_module(x: Item): return Rule().check(x) + x.a\n"
+            "def by_return(n: int) -> Item:\n"
+            " x = Item()\n return Item(x.a, Rule().check(x), n)\n"
+            "def returned(n: int) -> Item:\n x = Item()\n return Item(x.a, x.b, n)\n"
+        ),
+    }
+    rows = scan(tmp_path, sources)
+    assert symbols(rows, "misplaced-function") == {"returned"}
+
+
+CONSUMER = (
+    "from .model import Item\nfrom .rules import Rule\n"
+    "def f(x: Item): return Rule().check(x) + x.a\n"
+)
+
+
+@pytest.mark.parametrize(
+    "rules,expected",
+    [
+        (
+            (
+                "from typing import TYPE_CHECKING\n"
+                "if TYPE_CHECKING:\n from .model import Item\n"
+                "class Rule:\n def check(self, x):\n"
+                "  from .model import Item\n  return isinstance(x, Item)\n"
+            ),
+            {"f"},
+        ),
+        (
+            "from .model import Other\nclass Rule:\n def check(self, x): return 1\n",
+            set(),
+        ),
+        ("from .model import *\nclass Rule:\n def check(self, x): return 1\n", set()),
+        ("import pkg.model\nclass Rule:\n def check(self, x): return 1\n", set()),
+    ],
+)
+def test_misplaced_function_circle_is_decided_by_the_module_an_import_loads(
+    tmp_path: Path, rules: str, expected: set[str]
+) -> None:
+    sources = {
+        "model.py": MODEL + "class Other:\n pass\n",
+        "rules.py": rules,
+        "consumer.py": CONSUMER,
+    }
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == expected
+
+
+def test_misplaced_function_circle_through_a_chain_of_imports(tmp_path: Path) -> None:
+    sources = {
+        "model.py": MODEL,
+        "bridge.py": "from .model import Item\nLIMIT = Item\n",
+        "rules.py": "from . import bridge\nclass Rule:\n def check(self, x): 1\n",
+        "consumer.py": CONSUMER,
+    }
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == set()
+
+
+def test_misplaced_function_using_a_class_beside_it_is_reported(tmp_path: Path) -> None:
+    consumer = (
+        "from .model import Item\n"
+        "class Helper:\n def run(self, n): return n\n"
+        "def f(x: Item): return Helper().run(x.a)\n"
+    )
+    rows = scan(tmp_path, {"model.py": MODEL, "consumer.py": consumer})
+    assert symbols(rows, "misplaced-function") == {"f"}
+
+
+def test_misplaced_function_in_the_class_module_makes_no_new_circle(
+    tmp_path: Path,
+) -> None:
+    sources = {
+        "model.py": (
+            "from . import rules\n"
+            + MODEL
+            + "def g(x: Item): return rules.Rule().check(x) + x.a\n"
+        ),
+        "rules.py": "from . import model\nclass Rule:\n def check(self, x): return 1\n",
+    }
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == {"g"}
+
+
 @pytest.mark.parametrize("layer", ["entry", "adapters"])
 def test_layers_skip_data_rules(tmp_path: Path, layer: str) -> None:
     config = f'[tool.oo-ratchet.layers]\n{layer} = ["pkg.*"]'

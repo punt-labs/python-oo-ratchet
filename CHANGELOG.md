@@ -36,6 +36,14 @@
   and rewrites only touched files, so it would leave the old, higher values
   as the recorded caps (PL-2467).
 
+- `misplaced-function` no longer reports a function whose move onto the class
+  of its first parameter, or of its return annotation, would make an import
+  circle: the function uses, at run time, a project class of another module,
+  and importing that module loads the module of that class. Before,
+  `hollow-class` and `misplaced-function` gave opposite orders for such code
+  and no form of it satisfied both. Measured on vox, lux, biff, punt-kit and
+  quarry: no finding changes (PL-2470).
+
 - The OO gate's `max_complexity` (target 10) is a ceiling, as `module_size`,
   `avg_params` and `avg_complexity` already are. A file whose most complex
   function moves at or under 10 has neither regressed nor improved: a method

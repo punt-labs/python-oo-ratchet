@@ -22,6 +22,7 @@ class DataRules:
     _inventory: DataInventory
     _types: ProjectTypes
     _shapes: ShapeRules
+    _index: ModuleIndex
 
     def __new__(cls, index: ModuleIndex, config: LayerConfig | None) -> Self:
         """Build the declaration inventory, project types and shape rules."""
@@ -29,6 +30,7 @@ class DataRules:
         self._inventory = DataInventory(index, config)
         self._types = ProjectTypes(index, self._inventory.declarations())
         self._shapes = ShapeRules(self._inventory, self._types, index, config)
+        self._index = index
         return self
 
     def findings(self) -> list[Finding]:
@@ -36,6 +38,6 @@ class DataRules:
         return (
             EnvyRules(self._inventory, self._types).findings()
             + ClumpRules(self._inventory).findings()
-            + MisplacedRule(self._inventory, self._types).findings()
+            + MisplacedRule(self._inventory, self._types, self._index).findings()
             + self._shapes.findings()
         )

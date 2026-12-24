@@ -13,6 +13,7 @@ from oo_ratchet.core.domain.shape import ClassShape
 
 from .data_fields import DataFields
 from .data_inventory import DataInventory
+from .placement import Placement
 from .receiver_types import ReceiverTypes
 
 
@@ -34,15 +35,20 @@ class MisplacedRule:
 
     _inventory: DataInventory
     _types: ProjectTypes
+    _places: Placement
 
-    def __new__(cls, inventory: DataInventory, types: ProjectTypes) -> Self:
+    def __new__(
+        cls, inventory: DataInventory, types: ProjectTypes, places: Placement
+    ) -> Self:
         """Bind the ``inventory`` whose functions ``findings`` checks.
 
-        ``types`` resolves a function's annotations and receivers to classes.
+        ``types`` resolves a function's annotations and receivers to classes;
+        ``places`` says whether a function could move to a class's module.
         """
         self = super().__new__(cls)
         self._inventory = inventory
         self._types = types
+        self._places = places
         return self
 
     def findings(self) -> list[Finding]:
@@ -69,19 +75,23 @@ class MisplacedRule:
         if result is None:
             return False
         reads = FunctionShape(owner).reads()
-        return any(
+        placed = any(
             target == result and DataFields(result).names() & reads.get(name, set())
             for name, target in ReceiverTypes(owner, self._types).known().items()
         )
+        return placed and self._places.allows(owner, result)
 
     def _owns(self, owner: Declaration, first: ast.arg) -> bool:
         """Return whether the class of the parameter ``first`` could hold ``owner``.
 
-        It could when it is a project class that is not an interface and the
-        function uses a field or method of the parameter. A function
-        that only passes the parameter on has nothing the class would own.
+        It could when it is a project class that is not an interface, the
+        function uses a field or method of the parameter, and the function
+        could move to its module. A function that only passes the parameter on has
+        nothing the class would own.
         """
         target = self._types.resolve(owner.module, first.annotation)
         if target is None or not isinstance(target.node, ast.ClassDef):
             return False
-        return _uses(owner.node, first.arg) and not ClassShape(target.node).is_abstract
+        if not _uses(owner.node, first.arg) or ClassShape(target.node).is_abstract:
+            return False
+        return self._places.allows(owner, target)

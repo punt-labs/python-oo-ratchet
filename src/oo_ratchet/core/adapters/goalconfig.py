@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.domain.goalspec import GoalConfigError
+from oo_ratchet.core.domain.llmspec import LlmConfigError, LlmSpec
+
 from .goalsettings import GoalSettings
-from .llmsettings import LlmSettings
+from .pyprojectconfig import PyprojectConfig
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from oo_ratchet.core.domain.goalspec import GoalSpec
-    from oo_ratchet.core.domain.llmspec import LlmSpec
 
 
 class GoalConfig:
@@ -30,5 +32,14 @@ class GoalConfig:
         return GoalSettings(self._path).spec()
 
     def llm(self) -> LlmSpec:
-        """Return the validated advisor settings; absence is the defaults."""
-        return LlmSettings(self._path).spec()
+        """Return the settings of ``[tool.oo-ratchet.goal.llm]``, validated.
+
+        No file or no table is the defaults. The file is read here.
+        """
+        if self._path is None:
+            return LlmSpec()
+        goal = PyprojectConfig(self._path).table("tool", "oo-ratchet", "goal")
+        try:
+            return LlmSpec.from_table(goal["llm"]) if "llm" in goal else LlmSpec()
+        except LlmConfigError as exc:
+            raise GoalConfigError(str(exc)) from None

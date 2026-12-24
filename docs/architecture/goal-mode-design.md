@@ -1319,7 +1319,6 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `core/domain/judgments.py` | domain | `Question` (kinds `yes/no`, `pick one`, `rate`; the adapter maps them to `predicate`, `choice`, `score`), `Verdicts` |
 | `core/application/goalports.py` | application | the Protocols in Design 7 |
 | `core/application/modelports.py` | application | `TextModel` and `SourceFiles` (the advisor's ports, apart from `goalports.py` so the gauge ports stay unchanged) |
-| `core/application/goalcheck.py` | application | `GoalCheck`, `Snapshot` (gauges to one measurement); `--cause` status |
 | `core/application/goalplanner.py` | application | `Planner`, `Step`, `DefaultPlanner` |
 | `core/application/prompts.py` | application | `Prompt`: builds the prompt text and its byte count |
 | `core/application/modelplanner.py` | application | `ModelPlanner` over `TextModel` |
@@ -1381,7 +1380,7 @@ file system.
 
 OO targets. Data is frozen slotted dataclasses (no `__init__` to declare);
 behaviour classes use `__new__` with private, class-level-annotated fields
-(`Planner` implementations, `Proposals`, `GoalCheck`, `OpenAiText`, `OpenAiDecisions`,
+(`Planner` implementations, `Proposals`, `OpenAiText`, `OpenAiDecisions`,
 `GitScratchTree`, `GoalView`, the gauges). Every module starts with
 `from __future__ import annotations`. Modules stay well under 400 code lines;
 the largest, `goal/gateinput.py` with five gauges, is estimated at 250. No

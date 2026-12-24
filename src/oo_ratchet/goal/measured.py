@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.domain.standings import Standings
 
 from .failures import GoalInputError
@@ -17,8 +16,8 @@ if TYPE_CHECKING:
 
 def standings_of(spec: GoalSpec, selection: SourceSelection) -> Standings:
     """Measure each declared target of ``selection``."""
-    checks = [GoalCheck(t, g) for t, g in GaugeSet(spec, selection).gauges()]
-    return Standings(tuple(c.standing() for c in checks))
+    gauges = GaugeSet(spec, selection).gauges()
+    return Standings(tuple(gauge.measure(target) for target, gauge in gauges))
 
 
 def require_directories(selection: SourceSelection) -> None:

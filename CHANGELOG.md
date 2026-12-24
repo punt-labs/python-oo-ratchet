@@ -24,6 +24,21 @@
 
 ### Changed
 
+- `avg_complexity` leaves out a `__new__` or `__init__` of complexity 1: one
+  with no branch, such as a constructor that only stores its arguments.
+  Counting it gave a class a lower average than the same logic written as a
+  function (4.5 against 8.0 for one method of complexity 8), so the `oo` gate
+  called it a regression when a class the `hollow-class` rule reports was
+  turned into a function that scored over 5. Scores rise, except that a file
+  whose only functions are such constructors goes to 0. Across vox, lux,
+  punt-kit, quarry and this repository 34 files go over the limit of 5. A file
+  whose new average is over 5 and higher than its recorded one reads as
+  regressed the next time it is touched; run `oo-ratchet oo rebaseline
+  --reason "avg_complexity leaves out constructors without a branch"` once
+  per repository (vox, quarry, lux, z-spec) after upgrading. `goal show`
+  counts a file over 5 as an `oo` gap whatever the recorded score, so
+  re-recording does not clear it: vox gains 3 `oo` gaps against an enforced
+  allowance of 0, punt-kit 9 and z-spec 2, both advisory (PL-2472).
 - `hollow-class` judges a class that is built and called once by the rewrite
   it asks for. The public method as a function takes its own parameters and
   the constructor's; each private method takes its own and one for each field

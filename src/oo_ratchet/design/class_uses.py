@@ -16,6 +16,7 @@ __all__ = ["ClassUses"]
 
 _CONSTRUCTORS = ("__new__", "__init__")
 _TYPE_CHECKS = ("isinstance", "issubclass")
+_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 
 def _keeps_nothing(node: ast.ClassDef) -> set[int]:
@@ -26,20 +27,32 @@ def _keeps_nothing(node: ast.ClassDef) -> set[int]:
     ``Name._static(...)``); and the name as an argument of ``isinstance`` or
     ``issubclass``. Any other mention can hand an instance or the class on.
     """
+    inside = list(ast.walk(node))
+    safe = [*_built_type(node), *_owners(node, inside), *_type_checked(inside)]
+    return {id(n) for n in safe if isinstance(n, ast.Name) and n.id == node.name}
+
+
+def _built_type(node: ast.ClassDef) -> list[ast.expr | None]:
+    """Return the return annotations of the constructors of ``node``."""
+    defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
+    return [n.returns for n in defs if n.name in _CONSTRUCTORS]
+
+
+def _owners(node: ast.ClassDef, inside: list[ast.AST]) -> list[ast.expr]:
+    """Return the owner of each attribute read that is not a class method of ``node``."""
     defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
     makers = {
         n.name for n in defs if "classmethod" in map(ast.unparse, n.decorator_list)
     }
-    inside = list(ast.walk(node))
     reads = [n for n in inside if isinstance(n, ast.Attribute)]
+    return [n.value for n in reads if n.attr not in makers]
+
+
+def _type_checked(inside: list[ast.AST]) -> list[ast.expr]:
+    """Return the arguments of each ``isinstance`` and ``issubclass`` call."""
     calls = [n for n in inside if isinstance(n, ast.Call)]
-    safe: list[ast.expr | None] = [n.returns for n in defs if n.name in _CONSTRUCTORS]
-    safe += [n.value for n in reads if n.attr not in makers]
-    safe += [a for n in calls if ast.unparse(n.func) in _TYPE_CHECKS for a in n.args]
-    return {id(n) for n in safe if isinstance(n, ast.Name) and n.id == node.name}
-
-
-_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+    checks = [n for n in calls if ast.unparse(n.func) in _TYPE_CHECKS]
+    return [a for n in checks for a in n.args]
 
 
 class ClassUses:

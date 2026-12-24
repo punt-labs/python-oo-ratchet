@@ -62,19 +62,28 @@ class SubScaleRules:
 class HollowClass:
     """A class that is one function: its one method, or a call it hands on.
 
-    The class has a constructor at most and exactly one other method, a public
-    instance method. It is hollow in three cases. Every use of it in the tree
-    builds it and calls the method once, so no object outlives the call: a
-    function written as a class (a class without a constructor is left to
-    ``stateless-single-method``). Or the method takes no argument and only forwards one
-    call to a field (the object is a stored call). Or the method calls at
+    The class has a constructor at most and one public instance method. It is
+    hollow in four cases. Every use of it in the tree builds it and calls
+    the method once, so no object outlives the call, and it has no other
+    method: a function written as a class (a class without a constructor is
+    left to ``stateless-single-method``). Or it is used that way, with or
+    without a constructor, its other
+    methods are private, it holds at most ``FIELDS`` field and no method
+    changes it: a function and its helpers, with the field as their argument.
+    A class whose methods change a field keeps working state, and one whose
+    methods share several fields saves each of them those arguments; neither
+    is hollow. Or, with no other method,
+    the method takes no argument and only forwards one call to a field (the
+    object is a stored call). Or, with no other method, the method calls at
     least ``HELPERS`` functions of its own module. Value and type
     declarations, interfaces and subclasses are never hollow. A class whose
     method an abstract class of the tree declares implements that interface,
-    and is hollow only in the first case, where nothing can hold it as one.
+    and is hollow only in the first two cases, where nothing can hold it as
+    one.
     """
 
     HELPERS: ClassVar[int] = 2
+    FIELDS: ClassVar[int] = 1
     _BUILDERS: ClassVar[frozenset[str]] = frozenset(
         {"__init__", "__new__", "__post_init__"}
     )
@@ -99,13 +108,26 @@ class HollowClass:
 
     def detail(self) -> str:
         """Return why the class is hollow, or "" when it is not."""
-        method = self._only_method()
+        method = self._entry()
         if method is None:
             return ""
+        return self._on_the_spot(method) or self._hands_on(method)
+
+    def _on_the_spot(self, method: Method) -> str:
+        """Return the detail when every use builds the class to call ``method``."""
         name = self._owner.node.name
-        if self._has_builder() and self._uses.sole_method(name) == method.name:
-            return f"every use is {name}(...).{method.name}(...): a function"
-        if method.name in self._declared:
+        if self._uses.sole_method(name) != method.name:
+            return ""
+        use = f"every use is {name}(...).{method.name}(...)"
+        if len(self._methods()) == 1:
+            return f"{use}: a function" if self._has_builder() else ""
+        if len(self._fields()) > self.FIELDS or self._keeps_state():
+            return ""
+        return f"{use} and no method changes a field: a function and its helpers"
+
+    def _hands_on(self, method: Method) -> str:
+        """Return the detail when ``method``, the only one, hands its work on."""
+        if len(self._methods()) != 1 or method.name in self._declared:
             return ""
         field = MiddleMan.collaborator(method)
         if field and self._takes_nothing(method):
@@ -117,21 +139,64 @@ class HollowClass:
             helpers
         )
 
-    def _only_method(self) -> Method | None:
+    def _methods(self) -> list[Method]:
+        """Return the methods of the class other than its constructor."""
         node = self._owner.node
         if not isinstance(node, ast.ClassDef) or self._skipped(node):
-            return None
-        methods = [
+            return []
+        return [
             n
             for n in node.body
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
             and n.name not in self._BUILDERS
         ]
-        if len(methods) != 1:
+
+    def _entry(self) -> Method | None:
+        """Return the one public instance method, when every other is private."""
+        methods = self._methods()
+        public = [m for m in methods if not m.name.startswith("_")]
+        if len(public) != 1 or any(m.name.startswith("__") for m in methods):
             return None
-        only = methods[0]
-        special = only.name.startswith("_") or is_property(only)
-        return None if special or is_static_or_class(only) else only
+        only = public[0]
+        return None if is_property(only) or is_static_or_class(only) else only
+
+    def _fields(self) -> set[str]:
+        """Return the fields the class declares or its constructor assigns."""
+        body = getattr(self._owner.node, "body", [])
+        declared = {
+            n.target.id
+            for n in body
+            if isinstance(n, ast.AnnAssign)
+            and isinstance(n.target, ast.Name)
+            and not is_classvar(n.annotation)
+        }
+        builders = [n for n in body if getattr(n, "name", "") in self._BUILDERS]
+        nodes = [n for builder in builders for n in ast.walk(builder)]
+        stored = [n for n in nodes if isinstance(n, ast.Attribute)]
+        return declared | {n.attr for n in stored if self._changes(n)}
+
+    def _keeps_state(self) -> bool:
+        """Return whether a method other than the constructor changes a field."""
+        return any(self._changes(n) for m in self._methods() for n in ast.walk(m))
+
+    @classmethod
+    def _changes(cls, node: ast.AST) -> bool:
+        """Return whether ``node`` assigns, deletes or calls into a field.
+
+        A call counts when its result is dropped: ``self._seen.add(x)``.
+        """
+        if isinstance(node, ast.Expr):
+            func = getattr(node.value, "func", None)
+            return cls._is_field(getattr(func, "value", None))
+        stored = isinstance(getattr(node, "ctx", None), (ast.Store, ast.Del))
+        target = node.value if isinstance(node, ast.Subscript) else node
+        return stored and cls._is_field(target)
+
+    @staticmethod
+    def _is_field(node: object) -> bool:
+        """Return whether ``node`` is ``self.<name>``."""
+        owner = node.value if isinstance(node, ast.Attribute) else None
+        return isinstance(owner, ast.Name) and owner.id == "self"
 
     def _has_builder(self) -> bool:
         """Return whether the class defines a constructor, so it holds state."""

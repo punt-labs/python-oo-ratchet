@@ -235,9 +235,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   has LCOM4 1 and coupling LCOM 1.0. [Targets and Counting Rules](REFERENCE.md#targets-and-counting-rules) has the
   side-by-side rules for predicting both numbers.
 - `hollow-class` (D9): a class with at most a constructor (`__init__`,
-  `__new__`, `__post_init__`) and exactly one other method, a public instance
-  method, that is one function. Three shapes report. A function written as a
-  class: the class has a constructor, and every use of its name in the scanned
+  `__new__`, `__post_init__`) and one public instance
+  method, that is one function. Four shapes report. A function written as a
+  class: the class has a constructor and no other method, and every use of its name in the scanned
   tree builds it and calls the method once, either `Name(...).method(...)` or
   `x = Name(...)` where the only later mention of `x` in that function is one
   `x.method(...)` outside any loop, comprehension or nested function. A call
@@ -246,18 +246,31 @@ Additional advisory shape checks run with the same syntactic project-class index
   name anywhere in the tree (an instance kept in a field or a module variable,
   one returned, passed or called twice, an annotation, a base class) means the
   class is not this shape. Names are matched bare, so two classes of one name
-  share their uses. A stored call:
+  share their uses. A function and its helpers: the class is used that same
+  way, with or without a constructor; its other methods all have private
+  names; it holds at most one field (declared in the class body or assigned
+  in the constructor); and no method changes a field. A method changes a field
+  when it assigns or deletes `self.<field>` or an item of it, or calls a
+  method of it and drops the result, as in `self._seen.add(x)`. The field is
+  the argument the function and its helpers share, and the detail reads
+  `every use is Name(...).method(...) and no method changes a field: a
+  function and its helpers`. A class whose methods change a field keeps
+  working state, and one with two or more fields saves each helper those
+  arguments; neither is reported. A stored call: the class has no other
+  method,
   the method takes no argument and its body is one call on a `self.<field>`
   collaborator, as in `return self._gauge.measure(self._target)`; the detail
-  names the field. A class beside its own work: the method calls at least two
+  names the field. A class beside its own work: the class has no other
+  method, and the method calls at least two
   functions defined at the top level of the class's module; the detail lists
-  them. A property, a private method, a static or class method, or a second
-  public method means the class is not reported. Neither is a value or type
+  them. A second public method, a special method such as `__len__`, or a
+  public method that is a property, a static method or a class method means
+  the class is not reported. Neither is a value or type
   declaration, a `Protocol`/ABC or a class with a base. A class whose method
   name an abstract class anywhere in the tree declares implements that
   interface (the match is by name, as for the stateless rules, so a method
   that only shares a port's method name is skipped too) and is reported only
-  as the first shape, where nothing holds it as that interface. The rule
+  as the first two shapes, where nothing holds it as that interface. The rule
   applies in every ring. It does not report a stateless class holding one static method
   in the `adapters` or `entry` ring: that is `stateless-single-method`, which
   those rings exempt.

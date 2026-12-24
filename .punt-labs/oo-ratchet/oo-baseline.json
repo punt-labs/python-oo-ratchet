@@ -1961,10 +1961,10 @@
   },
   "src/oo_ratchet/design/class_rules.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.8,
-    "max_complexity": 7.0,
-    "avg_complexity": 4.25,
-    "module_size": 59.0,
+    "avg_params": 2.25,
+    "max_complexity": 8.0,
+    "avg_complexity": 4.5,
+    "module_size": 49.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2011,20 +2011,20 @@
   },
   "src/oo_ratchet/design/clump_owners.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.2,
+    "avg_params": 1.5,
     "max_complexity": 7.0,
     "avg_complexity": 5.5,
-    "module_size": 60.0,
+    "module_size": 46.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/design/clump_rules.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.5,
-    "max_complexity": 6.0,
-    "avg_complexity": 6.0,
-    "module_size": 26.0,
+    "avg_params": 1.0,
+    "max_complexity": 5.0,
+    "avg_complexity": 4.5,
+    "module_size": 20.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2101,10 +2101,10 @@
   },
   "src/oo_ratchet/design/envy_rules.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.8,
+    "avg_params": 2.25,
     "max_complexity": 7.0,
     "avg_complexity": 5.25,
-    "module_size": 71.0,
+    "module_size": 60.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2151,10 +2151,10 @@
   },
   "src/oo_ratchet/design/method_graph.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.25,
+    "avg_params": 1.36,
     "max_complexity": 6.0,
     "avg_complexity": 3.91,
-    "module_size": 85.0,
+    "module_size": 68.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2171,10 +2171,10 @@
   },
   "src/oo_ratchet/design/misplaced_rule.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.6,
+    "avg_params": 3.0,
     "max_complexity": 8.0,
     "avg_complexity": 6.0,
-    "module_size": 61.0,
+    "module_size": 51.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2221,10 +2221,10 @@
   },
   "src/oo_ratchet/design/receiver_types.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.25,
+    "avg_params": 2.33,
     "max_complexity": 9.0,
     "avg_complexity": 5.67,
-    "module_size": 54.0,
+    "module_size": 41.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2242,9 +2242,9 @@
   "src/oo_ratchet/design/scan.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 1.33,
-    "max_complexity": 3.0,
-    "avg_complexity": 1.67,
-    "module_size": 47.0,
+    "max_complexity": 1.0,
+    "avg_complexity": 1.0,
+    "module_size": 46.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2311,20 +2311,20 @@
   },
   "src/oo_ratchet/design/sub_scale.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.27,
+    "avg_params": 1.43,
     "max_complexity": 8.0,
     "avg_complexity": 4.75,
-    "module_size": 142.0,
+    "module_size": 132.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/design/tag_switch.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.91,
+    "avg_params": 1.0,
     "max_complexity": 7.0,
     "avg_complexity": 4.3,
-    "module_size": 99.0,
+    "module_size": 81.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

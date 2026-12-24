@@ -339,7 +339,8 @@ metric may rise without a regression and falling is not an improvement; over
 its target, any rise regresses and any fall improves. Comparing module size
 file by file rewarded splitting cohesive code into tiny modules; comparing the
 average of parameters punished deleting trivial functions; complexity excess
-under 5 is one function at the limit or less, which the limit already allows;
+of 5 or less is one function at the limit of 10, or the same amount spread
+over several, which is not worth a comparison;
 comparing the most complex function refused a method moved onto the class that
 owns its data, when that took a file from 1 to 2.
 
@@ -381,13 +382,14 @@ or-pattern alternative after the first; each comprehension plus its filters;
 and each `case` (including `_`) plus its guard. Nested function bodies are
 scored separately, not charged to the enclosing function; their headers are
 still visited there. Encapsulation ratios round to 3 decimal places;
-parameter and complexity averages round to 2.
+the parameter average rounds to 2; complexity excess is a whole number.
 
 Encapsulation counts assignment occurrences, not unique fields: only direct
 `self.x` targets of `Assign` / `AnnAssign` are collected, not augmented,
 destructuring or reflective assignments. The `__init__` exemption recognizes
-`@dataclass`, `@dataclass(...)` and bare `@module.dataclass`, but not the called
-qualified form `@module.dataclass(...)`.
+`@dataclass`, `@dataclass(...)`, `@module.dataclass` and
+`@module.dataclass(...)`: a decorator whose last name is `dataclass`, called
+or not.
 
 [`CodeLines`](../src/oo_ratchet/oo/code_lines.py) excludes blank lines,
 comment-only lines, and module/class/function/async-function docstrings.

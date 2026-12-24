@@ -40,7 +40,11 @@
   baseline by itself, with no source change. Until then `oo check` reports a
   touched module that holds more than 5 as regressed, and `oo update` refuses
   it, because the committed baseline has no `complexity_excess` to compare
-  with (PL-2488).
+  with. The new score finds more modules over target than the mean did (24
+  against 7 in this repository, 8 against 3 in vox, 8 against 6 in lux, 14
+  against 10 in quarry), so the `oo` count of `goal show` rises, and `oo show`
+  prints the worst module's value for the package and exits 1 when that is
+  over 5 (PL-2488).
 
 ### Fixed
 

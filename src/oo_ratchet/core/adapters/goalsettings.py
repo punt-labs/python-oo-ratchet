@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.goalspec import GoalConfigError, GoalSpec
 
-from .pyprojectconfig import PyprojectConfig
+from .pyprojectconfig import pyproject_table
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -27,7 +27,7 @@ class GoalSettings:
         """Return whether the file holds a goal table at all (it may be invalid)."""
         if self._path is None:
             return False
-        return bool(PyprojectConfig(self._path).table("tool", "oo-ratchet", "goal"))
+        return bool(pyproject_table(self._path, "tool", "oo-ratchet", "goal"))
 
     def present(self) -> bool:
         """Return whether the file names a goal table, even an empty one.
@@ -37,14 +37,14 @@ class GoalSettings:
         """
         if self._path is None:
             return False
-        return "goal" in PyprojectConfig(self._path).table("tool", "oo-ratchet")
+        return "goal" in pyproject_table(self._path, "tool", "oo-ratchet")
 
     def spec(self) -> GoalSpec:
         """Return the validated goal; a missing table or file is an error."""
         if self._path is None:
             msg = "no pyproject.toml found: declare [tool.oo-ratchet.goal]"
             raise GoalConfigError(msg)
-        table = PyprojectConfig(self._path).table("tool", "oo-ratchet", "goal")
+        table = pyproject_table(self._path, "tool", "oo-ratchet", "goal")
         if not table:
             msg = f"no [tool.oo-ratchet.goal] table in {self._path}"
             raise GoalConfigError(msg)

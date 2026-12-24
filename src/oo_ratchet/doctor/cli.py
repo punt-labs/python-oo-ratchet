@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from oo_ratchet.cli_verbs import Verb
 
-from .probes import Probes
+from .probes import probe_results
 from .results import Diagnosis
 
 if TYPE_CHECKING:
@@ -23,7 +23,7 @@ _HELP = (
 
 def _doctor(call: Call) -> int:
     """Run every check, print the report and return 0, or 1 when one failed."""
-    diagnosis = Diagnosis(Probes(Path.cwd()).results())
+    diagnosis = Diagnosis(probe_results(Path.cwd()))
     if call.output.json:
         sys.stdout.write(json.dumps(diagnosis.as_json()) + "\n")
     else:

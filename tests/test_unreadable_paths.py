@@ -26,7 +26,7 @@ from oo_ratchet.core.adapters.oostore import OoBaselineStore
 from oo_ratchet.core.adapters.ootree import OoTree
 from oo_ratchet.core.adapters.packagetrees import PackageTree
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
-from oo_ratchet.core.adapters.pyprojectconfig import PyprojectConfig
+from oo_ratchet.core.adapters.pyprojectconfig import pyproject_table
 from oo_ratchet.core.adapters.scoredtree import ScoredTree
 from oo_ratchet.core.adapters.statefiles import OO_BASELINE, StateMigration
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
@@ -36,7 +36,7 @@ from oo_ratchet.core.domain.scores import Measurement
 from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
 from oo_ratchet.sources import Sources
 from oo_ratchet.suppression.pyproject import PerFileIgnoresCounter, PyprojectError
-from oo_ratchet.telemetry_settings import TelemetrySettings
+from oo_ratchet.telemetry_settings import telemetry_config
 from tests.conftest import GitSandbox
 
 type Deny = Callable[[Path], Path]
@@ -93,7 +93,7 @@ class TestConfigReaders:
         path = deny(_file(tmp_path / "pyproject.toml", "[tool.oo-ratchet.oo]\n"))
 
         with pytest.raises(StateError, match="Permission denied"):
-            PyprojectConfig(path)
+            pyproject_table(path)
 
     def test_per_file_ignores_count(self, tmp_path: Path, deny: Deny) -> None:
         text = '[tool.ruff.lint.per-file-ignores]\n"a.py" = ["E501"]\n'
@@ -265,12 +265,12 @@ class TestTelemetry:
     def test_settings_file(self, tmp_path: Path, deny: Deny) -> None:
         deny(_file(tmp_path / "pyproject.toml", TELEMETRY_ON))
 
-        assert TelemetrySettings(tmp_path).config().enabled is False
+        assert telemetry_config(tmp_path).enabled is False
 
     def test_repository_marker(self, tmp_path: Path, deny: Deny) -> None:
         deny(tmp_path / ".git")
 
-        assert TelemetrySettings(tmp_path).config().enabled is False
+        assert telemetry_config(tmp_path).enabled is False
 
 
 class TestPresence:

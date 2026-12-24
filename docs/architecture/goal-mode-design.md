@@ -1259,7 +1259,7 @@ is used only by `goal summary`.
 
 Logging follows `logging.md` and `python-logging.md`. The module logger is
 `logging.getLogger(__name__)` (PY-LOG-2); the diagnostic file and redaction are
-the existing `DiagnosticLog` and `punt-observe`.
+the existing `configure_diagnostic_log` and `punt-observe`.
 
 | Standard | What the adapter does |
 |----------|-----------------------|
@@ -1323,9 +1323,9 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `core/application/prompts.py` | application | `Prompt`: builds the prompt text and its byte count |
 | `core/application/modelplanner.py` | application | `ModelPlanner` over `TextModel` |
 | `core/application/proposals.py` | application | `Proposals`: the plan loop |
-| `core/application/goalsummary.py` | application | `GoalSummary`: measures the tree at a starting commit and at each later commit through `ScratchTree` and `GaugeSet` |
-| `core/application/goalguard.py` | application | `GoalGuard`: compares the goal tables at the merge base with the working tree |
-| `core/adapters/goalsettings.py` | adapters | reads `[tool.oo-ratchet.goal]` through `PyprojectConfig` into `GoalSpec` |
+| `core/application/goalsummary.py` | application | `goal_summary`: measures the tree at a starting commit and at each later commit through `ScratchTree` and `GaugeSet` |
+| `core/application/goalguard.py` | application | `guard_goal`: compares the goal tables at the merge base with the working tree |
+| `core/adapters/goalsettings.py` | adapters | reads `[tool.oo-ratchet.goal]` through `pyproject_table` into `GoalSpec` |
 | `core/adapters/goalview.py` | adapters | `GoalView`: text and JSON rendering |
 | `core/adapters/openaitext.py` | adapters | `OpenAiText`: `TextModel` over the OpenAI SDK's Responses API; `ModelProfile`, `MODEL_TIERS`, `ModelChoice` and the `OO_RATCHET_MODEL` lookup |
 | `core/adapters/openaidecisions.py` | adapters | `OpenAiDecisions`: `Judge` over `client.decisions.create` |
@@ -1384,7 +1384,7 @@ behaviour classes use `__new__` with private, class-level-annotated fields
 (`Planner` implementations, `Proposals`, `OpenAiText`, `OpenAiDecisions`,
 `GitScratchTree`, `GoalView`, the gauges). Every module starts with
 `from __future__ import annotations`. Modules stay well under 400 code lines;
-the largest, `goal/gateinput.py` with five gauges, is estimated at 250. No
+`goal/gateinput.py`, with three gauges, has 131. No
 public attribute assignment: results are returned, not stored. `thick-entry`
 (complexity at most 4): `GoalRun.run` routes among four actions, report,
 summary, propose and guide (`--judge` is a modifier inside report and summary), and each does its work in a class built by the

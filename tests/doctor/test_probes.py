@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.doctor.probes import Probes
+from oo_ratchet.doctor.probes import probe_results
 from oo_ratchet.doctor.results import CheckResult, Status
 
 GOAL = """\
@@ -29,7 +29,7 @@ def _by_name(results: list[CheckResult]) -> dict[str, CheckResult]:
 
 
 def _probe(root: Path) -> dict[str, CheckResult]:
-    return _by_name(Probes(root).results())
+    return _by_name(probe_results(root))
 
 
 def test_the_running_python_and_the_package_version_pass(tmp_path: Path) -> None:

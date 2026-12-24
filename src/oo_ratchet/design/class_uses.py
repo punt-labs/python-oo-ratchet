@@ -23,9 +23,10 @@ def _keeps_nothing(node: ast.ClassDef) -> set[int]:
     """Return the mentions of the name of ``node`` in its body that keep nothing.
 
     The return annotation of a constructor; the name as the owner of an
-    attribute that is not one of its class methods (``Name.LIMIT``,
-    ``Name._static(...)``); and the name as an argument of ``isinstance`` or
-    ``issubclass``. Any other mention can hand an instance or the class on.
+    attribute that is not a method decorated with anything but
+    ``@staticmethod`` (``Name.LIMIT``, ``Name._static(...)``); and the name
+    as an argument of ``isinstance`` or ``issubclass``. Any other mention can
+    hand an instance or the class on.
     """
     inside = list(ast.walk(node))
     safe = [*_built_type(node), *_owners(node, inside), *_type_checked(inside)]
@@ -41,11 +42,15 @@ def _built_type(node: ast.ClassDef) -> list[ast.expr | None]:
 def _owners(node: ast.ClassDef, inside: list[ast.AST]) -> list[ast.expr]:
     """Return the owner of each attribute that is not a class method of ``node``."""
     defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
-    makers = {
-        n.name for n in defs if "classmethod" in map(ast.unparse, n.decorator_list)
-    }
+    plain = [n for n in defs if _decorators(n) <= {"staticmethod"}]
+    makers = {n.name for n in defs} - {n.name for n in plain}
     reads = [n for n in inside if isinstance(n, ast.Attribute)]
     return [n.value for n in reads if n.attr not in makers]
+
+
+def _decorators(node: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """Return the decorators of ``node`` as written."""
+    return set(map(ast.unparse, node.decorator_list))
 
 
 def _type_checked(inside: list[ast.AST]) -> list[ast.expr]:
@@ -120,10 +125,11 @@ class ClassUses:
 
     @staticmethod
     def _own(nodes: list[ast.AST]) -> set[int]:
-        """Return the mentions of a class's name in its own body that keep nothing."""
+        """Return the mentions that keep nothing, for each class of a unique name."""
         classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
+        names = Counter(n.name for n in classes)
         own: set[int] = set()
-        return own.union(*map(_keeps_nothing, classes))
+        return own.union(*(_keeps_nothing(c) for c in classes if names[c.name] == 1))
 
     @staticmethod
     def _built(node: ast.AST) -> tuple[int, str] | None:

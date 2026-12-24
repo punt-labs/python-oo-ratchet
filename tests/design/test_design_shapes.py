@@ -1190,6 +1190,31 @@ def test_hollow_class_is_kept_when_its_method_returns_its_own_type(
     assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")
 
 
+def test_hollow_class_is_kept_when_a_nested_class_shares_its_name(
+    tmp_path: Path,
+) -> None:
+    """Two classes of one name: neither body's mentions are known to be its own."""
+    source = (
+        "class Price:\n LIMIT = 3\n def __init__(self, items): self._items = items\n"
+        " def total(self, tax): return sum(self._items)\n"
+        "class Shop:\n class Price:\n  def keep(self, held): self.held = Price.LIMIT\n"
+    )
+    assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")
+
+
+def test_hollow_class_is_kept_when_a_decorated_method_is_called_by_name(
+    tmp_path: Path,
+) -> None:
+    """Only ``@staticmethod`` is known to build nothing; an alias may be a builder."""
+    source = (
+        "from builtins import classmethod as cm\nKEPT = []\n"
+        "class Price:\n def __init__(self, items): self._items = items\n"
+        " @cm\n def _of(cls, items): return cls(items)\n"
+        " def total(self, tax):\n  KEPT.append(Price._of(1))\n  return tax\n"
+    )
+    assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")
+
+
 def test_hollow_class_reads_a_type_check_as_no_use(tmp_path: Path) -> None:
     """``isinstance(x, Price)`` in the body keeps no instance."""
     source = (

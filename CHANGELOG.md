@@ -110,8 +110,8 @@
   `Price.LIMIT` or `Price._helper(...)` inside `Price` counted as a use that
   keeps an instance, so the class was never reported. Three mentions of a
   class's own name in its body no longer count: the return annotation of its
-  constructor, the name as the owner of an attribute that is not one of its
-  class methods, and the name inside `isinstance` or `issubclass`. Any other
+  constructor, the name as the owner of an attribute that is not a method
+  decorated with anything but `@staticmethod`, and the name inside `isinstance` or `issubclass`. Any other
   mention still keeps the class: a method annotated `-> Price`, the class
   stored, returned or passed on, a class method called through the name. It
   adds 14 findings across vox (8), punt-kit (1), quarry (1) and this

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shlex
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -223,7 +224,7 @@ class Remedies:
 
     def _whole(self, cause: Cause) -> str:
         """Return how to work a package's small classes, and how to list them all."""
-        listing = self.command(f"goal show --cause {cause.id}")
+        listing = self.command(f"goal show --cause {shlex.quote(cause.id)}")
         listed = f" Run {listing} to list them all." if cause.clears > SHOWN else ""
         return f"Do the first one, with its copies, in this change.{listed}"
 

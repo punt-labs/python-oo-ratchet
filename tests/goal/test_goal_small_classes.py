@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 from typing import Any
 
 from tests.goal.test_goal_design import ADVISORY, DesignRunner, goal
@@ -84,6 +85,19 @@ def test_cause_lists_every_class_with_its_move(
     rows = [x for x in out.splitlines() if x.startswith("  tiny.m")]
     assert len(rows) == 7
     assert all("make the copies one class or one table" in x for x in rows)
+
+
+def test_the_printed_command_quotes_a_package_name_the_shell_would_run(
+    goal: DesignRunner, repo: LayersRepo
+) -> None:
+    package = "a;id"
+    repo.edit(f"{package}/__init__", "")
+    for n in range(7):
+        repo.edit(f"{package}/m{n}", TINY.format(n=n))
+    goal.target_alone(DESIGN)
+    advice = next(r["advice"] for r in _next(goal) if package in r["id"])
+    cause = f"design:small-classes:{package}"
+    assert f"--cause {shlex.quote(cause)} " in advice
 
 
 def test_a_rule_that_is_reported_per_package_has_no_cause_of_its_own(

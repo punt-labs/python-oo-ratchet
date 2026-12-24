@@ -135,7 +135,20 @@ def _bindings(
     """
     builders = [n for n in defs if n.name in _CONSTRUCTORS]
     bound = [_field_binding(n, b) for b in builders for n in _straight(b)]
-    return [*bound, *map(_annotated, holder.body)]
+    return [*bound, *_noted(holder, bound)]
+
+
+def _noted(
+    holder: ast.ClassDef, bound: list[tuple[str, ast.expr | None]]
+) -> list[tuple[str, ast.expr | None]]:
+    """Return each annotation of ``holder`` that names what its field is built from.
+
+    ``bound`` holds the ``(f, callee)`` bindings of the constructors. A field
+    built from something else keeps no instance of the class it is annotated as.
+    """
+    built = [(f, ast.unparse(c)) for f, c in bound if c is not None]
+    notes = [(f, a) for f, a in map(_annotated, holder.body) if a is not None]
+    return [(f, a) for f, a in notes if (f, ast.unparse(a)) in built]
 
 
 def _field_calls(

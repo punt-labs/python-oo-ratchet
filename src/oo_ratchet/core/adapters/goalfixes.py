@@ -95,91 +95,64 @@ class FixRequest:
             raise GoalConfigError(msg)
 
 
-class FixList:
-    """The ranked fixes, owed or allowed, as the numbered list of the prompt."""
+def fix_lines(steps: tuple[Step, ...], shown: int | None, cap: int) -> list[str]:
+    """Return the ranked fixes, owed or allowed, as the numbered list of the prompt.
 
-    _steps: tuple[Step, ...]
-    _shown: int | None
-    _trade_cap: int
-
-    def __new__(cls, steps: tuple[Step, ...], shown: int | None, cap: int) -> Self:
-        """Bind the ranked ``steps`` and how many to list (None for all).
-
-        ``cap`` is the trade cap the working rules quote.
-        """
-        self = super().__new__(cls)
-        self._steps = steps
-        self._shown = shown
-        self._trade_cap = cap
-        return self
-
-    def lines(self) -> list[str]:
-        """Return the fix list, what is left unshown, and the working rules."""
-        shown = self._steps[: self._shown]
-        rest = len(self._steps) - len(shown)
-        out = ["", "Fix these next, in this order:"]
-        for number, step in enumerate(shown, 1):
-            out += self._item(number, step)
-        if rest:
-            more = _plural(rest, "more cause is", "more causes are")
-            out.append(f"{more} not shown; run with --all to list them.")
-        rules = textwrap.wrap(RULES.format(cap=self._trade_cap), WIDTH)
-        return [*out, "", *rules]
-
-    @staticmethod
-    def _item(number: int, step: Step) -> list[str]:
-        cause = step.cause
-        clears = _plural(cause.clears, "gap", "gaps")
-        if cause.modules > 1:
-            clears += f" in {cause.modules} modules"
-        text = f"{number}. {step.why} {step.advice} Clears {clears}."
-        atomic = re.sub(r"`[^`]*`", lambda m: m[0].replace(" ", GLUE), text)
-        wrapped = textwrap.wrap(
-            atomic,
-            WIDTH,
-            subsequent_indent="   ",
-            break_on_hyphens=False,
-            break_long_words=False,
-        )
-        lines = [line.replace(GLUE, " ") for line in wrapped]
-        return [*lines, f"   (cause: {cause.id})"]
+    The lines are the fix list, what is left unshown, and the working rules.
+    ``steps`` are the ranked steps and ``shown`` is how many to list (None for
+    all). ``cap`` is the trade cap the working rules quote.
+    """
+    listed = steps[:shown]
+    rest = len(steps) - len(listed)
+    out = ["", "Fix these next, in this order:"]
+    for number, step in enumerate(listed, 1):
+        out += _item(number, step)
+    if rest:
+        more = _plural(rest, "more cause is", "more causes are")
+        out.append(f"{more} not shown; run with --all to list them.")
+    rules = textwrap.wrap(RULES.format(cap=cap), WIDTH)
+    return [*out, "", *rules]
 
 
-class CauseStatus:
-    """The status of one cause: cleared, or what remains and how to fix it."""
+def _item(number: int, step: Step) -> list[str]:
+    cause = step.cause
+    clears = _plural(cause.clears, "gap", "gaps")
+    if cause.modules > 1:
+        clears += f" in {cause.modules} modules"
+    text = f"{number}. {step.why} {step.advice} Clears {clears}."
+    atomic = re.sub(r"`[^`]*`", lambda m: m[0].replace(" ", GLUE), text)
+    wrapped = textwrap.wrap(
+        atomic,
+        WIDTH,
+        subsequent_indent="   ",
+        break_on_hyphens=False,
+        break_long_words=False,
+    )
+    lines = [line.replace(GLUE, " ") for line in wrapped]
+    return [*lines, f"   (cause: {cause.id})"]
 
-    _cause_id: str
-    _step: Step | None
-    _gone: str | None
 
-    def __new__(cls, cause_id: str, step: Step | None, gone: str | None) -> Self:
-        """Bind a cause's id and its open ``step``, ``None`` when it is cleared.
+def _cause_status(cause_id: str, step: Step | None, gone: str | None) -> list[str]:
+    """Return the status of one cause: cleared, or what remains and how to fix it.
 
-        ``gone`` names the module a cleared cause pointed at that is no longer
-        in the tree, if any.
-        """
-        self = super().__new__(cls)
-        self._cause_id = cause_id
-        self._step = step
-        self._gone = gone
-        return self
-
-    def lines(self) -> list[str]:
-        """Return the report lines for the cause."""
-        if self._step is None:
-            cleared = f"Cause {self._cause_id} is cleared: no gaps remain."
-            if self._gone is None:
-                return [cleared]
-            return [cleared, f"The module {self._gone} is no longer in the tree."]
-        cause = self._step.cause
-        gaps = _plural(cause.clears, "gap", "gaps")
-        modules = _plural(cause.modules, "module", "modules")
-        return [
-            f"Cause {self._cause_id}: {self._step.why}",
-            self._step.advice,
-            f"It has {gaps} in {modules} (tier {cause.tier}):",
-            *(f"  {g.module} {g.symbol}".rstrip() for g in cause.gaps),
-        ]
+    ``step`` is the cause's open step, ``None`` when it is cleared. ``gone``
+    names the module a cleared cause pointed at that is no longer in the tree,
+    if any.
+    """
+    if step is None:
+        cleared = f"Cause {cause_id} is cleared: no gaps remain."
+        if gone is None:
+            return [cleared]
+        return [cleared, f"The module {gone} is no longer in the tree."]
+    cause = step.cause
+    gaps = _plural(cause.clears, "gap", "gaps")
+    modules = _plural(cause.modules, "module", "modules")
+    return [
+        f"Cause {cause_id}: {step.why}",
+        step.advice,
+        f"It has {gaps} in {modules} (tier {cause.tier}):",
+        *(f"  {g.module} {g.symbol}".rstrip() for g in cause.gaps),
+    ]
 
 
 class GoalAnswer:
@@ -218,7 +191,7 @@ class GoalAnswer:
             return [json.dumps(document, sort_keys=True)], self._standings.exit_code
         lines = view.lines()
         if steps:
-            lines += FixList(steps, shown, self._trade_cap).lines()
+            lines += fix_lines(steps, shown, self._trade_cap)
         return lines, self._standings.exit_code
 
     def _planner(self) -> DefaultPlanner:
@@ -239,7 +212,7 @@ class GoalAnswer:
             document.update(FixDocument(self._trade_cap).status(cause_id, step))
             return [json.dumps(document, sort_keys=True)], code
         gone = self._gone(cause_id) if step is None else None
-        return CauseStatus(cause_id, step, gone).lines(), code
+        return _cause_status(cause_id, step, gone), code
 
     def _code(self, step: Step) -> int:
         """Return the exit code of the target the cause belongs to."""

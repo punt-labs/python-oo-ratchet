@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
-from oo_ratchet.core.adapters.goalfixes import FixList, FixRequest
+from oo_ratchet.core.adapters.goalfixes import FixRequest, fix_lines
 from oo_ratchet.core.application.goalplanner import DefaultPlanner
 from oo_ratchet.core.domain.distance import Distance, Standing
 from oo_ratchet.core.domain.gaps import Gap
@@ -88,7 +88,7 @@ def fix_text(source: Iterable[Path]) -> str:
     standing = Standing("oo", Target(Mode.ENFORCE, 0), Distance((gap,)))
     args = FixRequest.arguments(tuple(source), None)
     steps = DefaultPlanner(Remedies(source=args)).steps(Standings((standing,)))
-    return "\n".join(FixList(steps, None, 5).lines())
+    return "\n".join(fix_lines(steps, None, 5))
 
 
 class TestWrapping:

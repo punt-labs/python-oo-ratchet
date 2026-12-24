@@ -14,11 +14,11 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.logging_config import DiagnosticLog
+from oo_ratchet.logging_config import configure_diagnostic_log
 
 
 def _written(*emit: tuple[int, str, object]) -> str:
-    path = DiagnosticLog().configure()
+    path = configure_diagnostic_log()
     log = logging.getLogger("oo_ratchet.redaction")
     for level, message, arg in emit:
         log.log(level, message, arg)
@@ -56,7 +56,7 @@ def test_a_path_outside_home_keeps_its_directory_names() -> None:
 
 @pytest.mark.usefixtures("private_home")
 def test_url_credentials_and_path_are_masked_in_message_and_traceback() -> None:
-    path = DiagnosticLog().configure()
+    path = configure_diagnostic_log()
     log = logging.getLogger("oo_ratchet.redaction")
     try:
         raise ValueError(

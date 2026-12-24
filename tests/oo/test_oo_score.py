@@ -7,40 +7,43 @@ whether it lands in ``posonlyargs`` or ``args``.
 
 from __future__ import annotations
 
-from oo_ratchet.oo.metrics import ModuleMetrics
+import ast
+
+from oo_ratchet.oo.metrics import _count_classes, module_metrics
+
+
+def _scores(source: str) -> dict[str, float | int]:
+    """Parse ``source`` and score it, as the scorer does for a file."""
+    return module_metrics(source, ast.parse(source))
 
 
 class TestAvgParamsReceiverSubtraction:
     """_avg_params subtracts the receiver from both arg positions."""
 
     def test_positional_only_self_matches_classic_self(self) -> None:
-        posonly = ModuleMetrics(
-            "posonly.py",
+        posonly = _scores(
             "class C:\n    def apply(self, program, /) -> None: ...\n",
         )
-        classic = ModuleMetrics(
-            "classic.py",
+        classic = _scores(
             "class C:\n    def apply(self, program) -> None: ...\n",
         )
-        assert posonly._avg_params() == classic._avg_params() == 1.0
+        assert posonly["avg_params"] == classic["avg_params"] == 1.0
 
     def test_positional_only_cls_is_subtracted(self) -> None:
-        metrics = ModuleMetrics(
-            "cls.py",
+        metrics = _scores(
             "class C:\n    def make(cls, spec, /) -> None: ...\n",
         )
-        assert metrics._avg_params() == 1.0
+        assert metrics["avg_params"] == 1.0
 
     def test_free_function_positional_only_arg_is_not_subtracted(self) -> None:
-        metrics = ModuleMetrics("free.py", "def f(value, /) -> None: ...\n")
-        assert metrics._avg_params() == 1.0
+        metrics = _scores("def f(value, /) -> None: ...\n")
+        assert metrics["avg_params"] == 1.0
 
     def test_bare_receiver_only_counts_zero(self) -> None:
-        metrics = ModuleMetrics(
-            "bare.py",
+        metrics = _scores(
             "class C:\n    def apply(self, /) -> None: ...\n",
         )
-        assert metrics._avg_params() == 0.0
+        assert metrics["avg_params"] == 0.0
 
 
 _PROTOCOL_TYPEDDICT = """from __future__ import annotations
@@ -101,38 +104,38 @@ class TestClassCounting:
     """_count_classes excludes Protocol and TypedDict definitions."""
 
     def test_protocol_and_typeddict_excluded(self) -> None:
-        metrics = ModuleMetrics("m.py", _PROTOCOL_TYPEDDICT)
-        assert metrics._count_classes() == 1  # only Real
+        tree = ast.parse(_PROTOCOL_TYPEDDICT)
+        assert _count_classes(tree) == 1  # only Real
 
     def test_class_to_func_ratio_half(self) -> None:
         src = "class A:\n    _x: int\n\n\ndef g() -> None: ...\n"
-        assert ModuleMetrics("m.py", src)._class_to_func_ratio() == 0.5
+        assert _scores(src)["class_to_func_ratio"] == 0.5
 
 
 class TestInitAndDataclass:
     """__init__ counts only in non-dataclass classes."""
 
     def test_dataclass_init_not_counted(self) -> None:
-        metrics = ModuleMetrics("m.py", _DATACLASS_AND_INIT)
-        assert metrics._count_init() == 1  # Classic only; Value is a dataclass
+        metrics = _scores(_DATACLASS_AND_INIT)
+        assert metrics["init_violations"] == 1  # Classic only; Value is a dataclass
 
 
 class TestEncapsulation:
     """encapsulation_ratio and public-attr counting."""
 
     def test_ratio_and_public_count(self) -> None:
-        metrics = ModuleMetrics("m.py", _ENCAPSULATION)
-        assert metrics._encapsulation_ratio() == 0.5
-        assert metrics._count_public_attrs() == 1
+        metrics = _scores(_ENCAPSULATION)
+        assert metrics["encapsulation_ratio"] == 0.5
+        assert metrics["public_attr_violations"] == 1
 
 
 class TestComplexity:
     """Cyclomatic complexity over nested branches."""
 
     def test_max_and_avg_complexity(self) -> None:
-        metrics = ModuleMetrics("m.py", _BRANCHY)
-        assert metrics._max_complexity() == 3  # 1 + two nested ifs
-        assert metrics._avg_complexity() == 3.0  # single function
+        metrics = _scores(_BRANCHY)
+        assert metrics["max_complexity"] == 3  # 1 + two nested ifs
+        assert metrics["avg_complexity"] == 3.0  # single function
 
 
 class TestModuleShape:
@@ -140,12 +143,12 @@ class TestModuleShape:
 
     def test_future_annotations_present(self) -> None:
         src = "from __future__ import annotations\n\n\nclass A:\n    _x: int\n"
-        assert ModuleMetrics("m.py", src)._has_future_annotations() == 1
+        assert _scores(src)["future_annotations"] == 1
 
     def test_future_annotations_absent(self) -> None:
-        metrics = ModuleMetrics("m.py", "class A:\n    _x: int\n")
-        assert metrics._has_future_annotations() == 0
+        metrics = _scores("class A:\n    _x: int\n")
+        assert metrics["future_annotations"] == 0
 
     def test_module_size_counts_nonblank_lines(self) -> None:
         src = "from __future__ import annotations\n\n\nclass A:\n    _x: int\n"
-        assert ModuleMetrics("m.py", src).compute()["module_size"] == 3
+        assert _scores(src)["module_size"] == 3

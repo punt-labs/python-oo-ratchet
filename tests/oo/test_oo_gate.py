@@ -1,7 +1,7 @@
 """Tests for the ported vox OO ratchet (``oo_ratchet.oo``).
 
 The suite pins three things: the pure comparison/metric logic (``Thresholds``,
-``ModuleMetrics``), the merge-base ``check`` semantics driven end-to-end through
+``module_metrics``), the merge-base ``check`` semantics driven end-to-end through
 a real git tree (the equivalence proof — known-good passes, known-bad classes of
 regression fail), and the fail-closed boundaries (a corrupt base baseline blob
 raises ``StateError`` rather than fail-open).
@@ -9,6 +9,7 @@ raises ``StateError`` rather than fail-open).
 
 from __future__ import annotations
 
+import ast
 from typing import TYPE_CHECKING
 
 import pytest
@@ -19,13 +20,18 @@ from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
 from oo_ratchet.core.domain.changes import Diff
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.metrics import Metric
-from oo_ratchet.oo.metrics import ModuleMetrics
+from oo_ratchet.oo.metrics import module_metrics
 from oo_ratchet.oo.thresholds import OO_METRICS
 from oo_ratchet.oo.tree import Scorer
 from tests.gate_runs import Ratchet, Scored
 
 if TYPE_CHECKING:
     from tests.conftest import GitSandbox
+
+
+def _scores(source: str) -> dict[str, float | int]:
+    """Parse ``source`` and score it, as the scorer does for a file."""
+    return module_metrics(source, ast.parse(source))
 
 
 def test_cli_main_is_callable() -> None:
@@ -138,8 +144,8 @@ class TestThresholds:
 class TestModuleMetrics:
     """Golden per-module metric values on a known source."""
 
-    def _metrics(self) -> dict[str, float | int | str]:
-        return ModuleMetrics("widget.py", _WIDGET_SOURCE).compute()
+    def _metrics(self) -> dict[str, float | int]:
+        return _scores(_WIDGET_SOURCE)
 
     def test_structural_metrics(self) -> None:
         m = self._metrics()

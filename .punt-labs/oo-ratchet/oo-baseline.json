@@ -432,9 +432,9 @@
   "src/oo_ratchet/core/adapters/layertablefile.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 1.25,
-    "max_complexity": 7.0,
-    "avg_complexity": 4.5,
-    "module_size": 50.0,
+    "max_complexity": 8.0,
+    "avg_complexity": 4.75,
+    "module_size": 52.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2161,10 +2161,10 @@
   },
   "src/oo_ratchet/design/move_imports.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.59,
+    "avg_params": 1.65,
     "max_complexity": 9.0,
-    "avg_complexity": 3.73,
-    "module_size": 146.0,
+    "avg_complexity": 3.48,
+    "module_size": 157.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

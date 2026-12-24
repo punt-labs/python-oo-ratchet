@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.design_result import DesignResult
+from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.core.domain.modules import ModuleIndex
 
 from .boundaries import BoundaryCheck
@@ -49,7 +50,7 @@ class DesignScanner:
         findings.extend(
             BoundaryCheck(index).findings(skips, LayerCheck.inward(index, config))
         )
-        findings.extend(DataRules(index, config).findings())
+        findings.extend(DataRules(index, LayerTable.ordered(config), config).findings())
         findings.extend(LayerCheck.configured(index, config))
         self._result = DesignResult(
             tuple(sorted(findings, key=lambda f: (f.rule, f.path, f.line))),

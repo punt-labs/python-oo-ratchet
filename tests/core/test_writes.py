@@ -163,7 +163,8 @@ def test_relax_refusals() -> None:
 
 
 def test_rebaseline_files_blesses_a_within_cap_regression() -> None:
-    # public_names is compared value by value: 8 -> 9 is worse, and inside 15.
+    # This table names no ceiling, so the metric is compared value by value:
+    # 8 -> 9 is worse, and inside 15.
     policy = GatePolicy.from_table({"public_names": ("<=", 15)})
     w = world({"public_names": 9.0}, stored={"public_names": 8.0})
     v = RebaselineFiles(*w.args(policy)).run(["./a.py"], reason="r", source=None)

@@ -79,7 +79,8 @@ class TestNext:
             for rule in ("avg_lcom", "max_lcom")
         )
         advice = Remedies().advice(Cause("coupling:app/a.py", gaps))
-        assert advice.count("fix what it reports") == 1
+        assert advice.count("it is more than one class") == 1
+        assert advice.count("to see it") == 1
 
     def test_footer_lowers_an_allowance_only_from_the_whole_gated_source(
         self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]

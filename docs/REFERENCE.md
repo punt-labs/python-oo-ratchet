@@ -440,10 +440,14 @@ that import.
 under its limit may move either way: a rise is not a regression and a fall is
 not an improvement, so splitting a class that already meets its target earns
 nothing. A rise across the limit regresses, and over the limit any rise
-regresses and any fall improves. `public_names` and `circular_imports` are
-compared value by value.
+regresses and any fall improves.
 
-For all three ceiling metrics, a cap loosens a comparison only as far as the
+`public_names` is a ceiling too. A module at or under its limit may expose one
+more name without a regression, so a new public function can go in the module
+it belongs to; over the limit, any rise regresses and any fall improves.
+`circular_imports` is compared value by value.
+
+For all four ceiling metrics, a cap loosens a comparison only as far as the
 comparison base's `pyproject.toml` already grants it (else the default limit). A change that
 raises a file's cap and uses the room records the rise with
 `coupling rebaseline --file PATH --reason TEXT`; once the cap is on the base, rises

@@ -46,12 +46,23 @@ _BODY = (
     "# shared body line two, present in both variants for rename detection\n"
     "# shared body line three, present in both variants for rename detection\n\n"
 )
-# public_names == 1 (via __all__); every other metric is 0.
-LOW = _BODY + '__all__ = ["x"]\n\nx = 1\n'
-# public_names == 2 -> a regression against a LOW baseline.
-HIGH = _BODY + '__all__ = ["x", "y"]\n\nx = 1\ny = 2\n'
-# public_names == 3 -> a fresh regression against a HIGH baseline.
-HIGHER = _BODY + '__all__ = ["x", "y", "z"]\n\nx = 1\ny = 2\nz = 3\n'
+
+
+def _exports(count: int) -> str:
+    """Return a module that exports ``count`` names through ``__all__``."""
+    names = [f"x{i}" for i in range(count)]
+    values = "".join(f"{name} = 1\n" for name in names)
+    return f"{_BODY}__all__ = {names!r}\n\n{values}"
+
+
+# ``public_names`` is a ceiling at 15: only a count over it can regress or
+# improve, so every variant is over it. Every other metric is 0.
+# public_names == 16 (via __all__).
+LOW = _exports(16)
+# public_names == 17 -> a regression against a LOW baseline.
+HIGH = _exports(17)
+# public_names == 18 -> a fresh regression against a HIGH baseline.
+HIGHER = _exports(18)
 # max_lcom == 1.0: two methods on two fields, over the 0.8 target.
 SPLIT = (
     HIGH
@@ -362,7 +373,7 @@ class TestBaseCommitAuthoritative:
         # is still caught despite the hand-edit.
         fx.write("pkg/a.py", LOW)
         fx.snapshot()
-        base = fx.commit("base")  # base-commit baseline: a.py public_names=1
+        base = fx.commit("base")  # base-commit baseline: a.py public_names=16
         fx.write("pkg/a.py", HIGH)  # regression
         fx.write_baseline(fx.metrics())
         fx.commit("regress and launder the in-tree baseline")
@@ -428,7 +439,7 @@ class TestScopedUpdate:
         assert outcome.exit_code == 1
         entry = fx.row("pkg/a.py")
         assert entry is not None
-        assert entry["public_names"] == 1.0  # unloosened
+        assert entry["public_names"] == 16.0  # unloosened
 
     def test_update_writes_improvement(self, fx: GitFixture) -> None:
         fx.write("pkg/a.py", HIGH)
@@ -444,7 +455,7 @@ class TestScopedUpdate:
         assert outcome.exit_code == 0
         entry = fx.row("pkg/a.py")
         assert entry is not None
-        assert entry["public_names"] == 1.0
+        assert entry["public_names"] == 16.0
 
     def test_update_unresolvable_base_with_baseline_fails_closed(
         self, fx: GitFixture
@@ -544,7 +555,7 @@ class TestRelaxWaiver:
         # A relaxation committed at base must not bless a fresh regression that a
         # later --rebaseline merely re-locks to a worse value.
         fx.write("pkg/a.py", LOW)
-        fx.snapshot()  # baseline public_names=1
+        fx.snapshot()  # baseline public_names=16
         fx.write("pkg/a.py", HIGH)  # regresses vs baseline -> relax loosens it
         fx.writer().relax(
             "pkg/a.py",
@@ -553,7 +564,7 @@ class TestRelaxWaiver:
             source=None,
         )
         base = fx.commit("adopt with historical relaxation")
-        fx.write("pkg/a.py", HIGHER)  # fresh regression: public_names 3 vs base 2
+        fx.write("pkg/a.py", HIGHER)  # fresh regression: public_names 18 vs base 17
         fx.writer().rebaseline(allow_ci_write=True, source=None, reason="r")
         fx.commit("regress then rebaseline")
         outcome = fx.ratchet().check(base_ref=base, require_base=True)

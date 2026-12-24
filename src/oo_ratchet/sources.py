@@ -21,6 +21,14 @@ from .core.domain.parsed import is_list, is_table
 _LOG = logging.getLogger(__name__)
 
 
+_SEVERAL_ROOTS = (
+    "multiple roots need --namespace or configured namespace. For several "
+    "directories of one package, pass --namespace NAME, or set namespace and "
+    "roots in [tool.oo-ratchet]. For separate packages, run the command once "
+    "for each package."
+)
+
+
 class _RootPattern:
     """Expand a configured source-root pattern, as ``Path.glob`` would.
 
@@ -347,7 +355,7 @@ class Sources:
             raise ValueError("the following arguments are required: src")
         selected = namespace if namespace is not None else config.get("namespace")
         if not isinstance(selected, str):
-            raise ValueError("multiple roots need --namespace or configured namespace")
+            raise ValueError(_SEVERAL_ROOTS)
         return selected
 
     @staticmethod
@@ -368,12 +376,11 @@ class Sources:
     @staticmethod
     def _configured(config: dict[str, object], base: Path) -> list[str]:
         configured = config.get("roots", [])
-        if not is_list(configured):
+        if not is_list(configured) or not all(
+            isinstance(p, str) and p for p in configured
+        ):
             raise ValueError("roots must be a list of nonempty path/glob strings")
-        patterns = [p for p in configured if isinstance(p, str) and p]
-        if len(patterns) != len(configured):
-            raise ValueError("roots must be a list of nonempty path/glob strings")
-        return [str(base / p) for p in patterns]
+        return [str(base / str(p)) for p in configured]
 
     @staticmethod
     def _paths(roots: list[str], project: Path) -> set[Path]:

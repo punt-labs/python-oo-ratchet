@@ -38,6 +38,16 @@ def module_metrics(source: str, tree: ast.Module) -> dict[str, float | int]:
     }
 
 
+def branchiest(tree: ast.Module, most: int = 3) -> list[tuple[str, int, int]]:
+    """Return ``(name, line, complexity)`` of the functions above 5, worst first.
+
+    At most ``most`` are returned; ties keep source order.
+    """
+    scored = [(f.name, f.lineno, cyclomatic_complexity(f)) for f in _functions(tree)]
+    over = sorted((s for s in scored if s[2] > _PLAIN), key=lambda s: (-s[2], s[1]))
+    return over[:most]
+
+
 def _functions(tree: ast.Module) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
     """Return every ``def`` and ``async def`` of ``tree``, nested ones included."""
     return [node for node in ast.walk(tree) if isinstance(node, _FUNCTIONS)]

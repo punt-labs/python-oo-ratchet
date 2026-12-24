@@ -15,11 +15,13 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.slow
 
 SOURCE = "class Thing:\n    def name(self) -> str:\n        return 'thing'\n"
-# A regression on both gates: more public names, more branches, a new import.
+# A regression on both gates: public names over the limit of 15, more
+# branches, a new import.
 WORSE = (
     "import os\nimport sys\n\n\ndef one(a, b, c, d, e, f):\n"
     + "".join(f"    if a == {i}:\n        return os.sep\n" for i in range(12))
-    + "    return sys.argv\n\n\ndef two(): return 2\n\n\ndef three(): return 3\n"
+    + "    return sys.argv\n"
+    + "".join(f"\n\ndef name{i}(): return {i}\n" for i in range(15))
 )
 
 

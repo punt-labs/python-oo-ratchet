@@ -119,7 +119,7 @@ def _item(number: int, step: Step) -> list[str]:
     clears = _plural(cause.clears, "gap", "gaps")
     if cause.modules > 1:
         clears += f" in {cause.modules} modules"
-    text = f"{number}. {step.why} {step.advice} Clears {clears}."
+    text = f"{number}. {step.why} {step.advice} Clears {clears}. Size {cause.size:g}."
     atomic = re.sub(r"`[^`]*`", lambda m: m[0].replace(" ", GLUE), text)
     wrapped = textwrap.wrap(
         atomic,
@@ -150,7 +150,7 @@ def _cause_status(cause_id: str, step: Step | None, gone: str | None) -> list[st
     return [
         f"Cause {cause_id}: {step.why}",
         step.advice,
-        f"It has {gaps} in {modules} (tier {cause.tier}):",
+        f"It has {gaps} in {modules} (tier {cause.tier}, size {cause.size:g}):",
         *(f"  {g.module} {g.symbol}".rstrip() for g in cause.gaps),
     ]
 

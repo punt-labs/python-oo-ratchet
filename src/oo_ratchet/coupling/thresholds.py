@@ -10,6 +10,10 @@ its target is good enough, so lowering it further earns nothing and a class
 that gains a method within the target is not refused. Comparing the score
 value by value paid for splitting classes that already met the target.
 
+``public_names`` is a ceiling as well: a module that exposes a few names may
+expose one more. Comparing the count value by value refused a new public
+function in any existing module, so each one went into a module of its own.
+
 A comparison honours a file's cap only as far as the comparison base's
 ``pyproject.toml`` grants it, so a change cannot raise its own limit.
 """
@@ -28,7 +32,7 @@ COUPLING_METRICS = MetricSet.from_table(
         "max_lcom": ("<=", 0.8),
         "avg_lcom": ("<=", 0.5),
     },
-    ceilings=("efferent_coupling", "max_lcom", "avg_lcom"),
+    ceilings=("efferent_coupling", "public_names", "max_lcom", "avg_lcom"),
 )
 
 _MAIN_MODULE = "__main__.py"
@@ -37,7 +41,7 @@ _MAIN_MODULE = "__main__.py"
 # names, so it gets relaxed targets; the direction is the strict table's.
 MAIN_METRICS = MetricSet(
     (
-        Metric("public_names", "<=", 100),
+        Metric("public_names", "<=", 100, ceiling=True),
         Metric("efferent_coupling", "<=", 15, ceiling=True),
     )
 )

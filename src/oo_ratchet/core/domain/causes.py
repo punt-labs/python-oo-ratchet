@@ -34,6 +34,11 @@ class Cause:
         return len(self.gaps)
 
     @property
+    def size(self) -> float:
+        """Return the total size of the cause's gaps: how far over their limits."""
+        return round(sum(g.size for g in self.gaps), 2)
+
+    @property
     def modules(self) -> int:
         """Return how many distinct modules the cause touches."""
         return len({g.module for g in self.gaps})
@@ -44,6 +49,7 @@ class Cause:
             "id": self.id,
             "tier": str(self.tier),
             "clears": str(self.clears),
+            "size": f"{self.size:g}",
             "modules": ", ".join(sorted({g.module for g in self.gaps})),
             "problem": self._problems(),
         }
@@ -57,12 +63,20 @@ class Cause:
         more = len(self.gaps) - len(shown)
         return " | ".join(shown) + (f" | (+{more} more)" if more else "")
 
-    def rank_key(self, *, enforced: bool) -> tuple[bool, int, int, int, str]:
-        """Return the sort key: enforced, tier, most cleared, fewest modules, id.
+    def rank_key(self, *, enforced: bool) -> tuple[bool, int, float, int, int, str]:
+        """Return the sort key: enforced, tier, largest, most cleared, fewest modules.
 
-        ``enforced`` is whether the cause's check is enforced.
+        The id comes last, so the order is total. ``enforced`` is whether the
+        cause's check is enforced.
         """
-        return (not enforced, self.tier, -self.clears, self.modules, self.id)
+        return (
+            not enforced,
+            self.tier,
+            -self.size,
+            -self.clears,
+            self.modules,
+            self.id,
+        )
 
 
 @dataclass(frozen=True, slots=True)

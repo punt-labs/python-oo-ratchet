@@ -8,7 +8,7 @@ from typing import Self
 
 from oo_ratchet.source_set import Source, SourceSelection
 
-from .metrics import module_metrics
+from .metrics import branchiest, module_metrics
 from .scoring import Scoring
 
 
@@ -31,6 +31,20 @@ class Scorer(Scoring):
         return super().__new__(
             cls, [cls._score_or_error(p, root) for p in SourceSelection(target).files()]
         )
+
+    @staticmethod
+    def branches(path: Path) -> str:
+        """Return the functions of the module at ``path`` with the most branches.
+
+        The text ends a sentence about the module: "" when no function is
+        above 5.
+        """
+        tree = ast.parse(SourceSelection.text(path))
+        named = ", ".join(
+            f"`{name}` (line {line}) has {held}"
+            for name, line, held in branchiest(tree)
+        )
+        return f"; the most branches: {named}" if named else ""
 
     @staticmethod
     def _normalize(path: Path, root: Path) -> str:

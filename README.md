@@ -201,7 +201,7 @@ uv run oo-ratchet oo check src/pkg/
 ```
 
 [Configuring a Repo](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md) covers the rest: gates and
-their order, settings, layer rules, `Makefile` targets, CI, and
+their order, settings, [a repository with several packages](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#a-repository-with-several-packages), layer rules, `Makefile` targets, CI, and
 [what a strong configuration looks like](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#a-strong-configuration).
 
 ## Documentation

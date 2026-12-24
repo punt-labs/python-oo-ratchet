@@ -23,6 +23,16 @@ Two transcripts, ``bless_within_cap`` and
 import count rising under a cap the base already grants, under either name of a
 renamed file, needs no waiver (PL-1900), so their audit rows list the rise
 under ``within_limit`` and ``--check`` reports ``PASS``.
+
+``public_names`` is a ceiling as the import count is: a count at or under its
+limit neither regresses nor improves. The scenarios that need a regression or
+an improvement use modules of 16, 17 and 18 public names (``WIDE``, ``WIDER``,
+``WIDEST``), over the limit of 15, where the recording had 1, 2 and 3; their
+transcripts differ from it in those counts alone. Two transcripts differ in
+more. ``main_module_has_relaxed_targets`` and
+``bless_records_gains_and_rises_within_the_limit`` (recorded as
+``bless_records_gains_and_waivers``) bless a rise inside the limit, so their
+audit rows list it under ``within_limit`` and count no regressed file.
 """
 
 from __future__ import annotations

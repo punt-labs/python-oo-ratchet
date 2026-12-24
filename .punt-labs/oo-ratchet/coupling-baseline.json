@@ -1121,7 +1121,7 @@
   },
   "src/oo_ratchet/core/domain/remedies.py": {
     "efferent_coupling": 2.0,
-    "public_names": 2.0,
+    "public_names": 4.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -1753,8 +1753,8 @@
     "efferent_coupling": 10.0,
     "public_names": 4.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
+    "max_lcom": 0.4,
+    "avg_lcom": 0.2
   },
   "src/oo_ratchet/goal/metricscan.py": {
     "efferent_coupling": 2.0,
@@ -2003,7 +2003,7 @@
   },
   "src/oo_ratchet/oo/metrics.py": {
     "efferent_coupling": 3.0,
-    "public_names": 1.0,
+    "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0

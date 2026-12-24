@@ -14,7 +14,8 @@ class Gap:
     metric or suppression. ``detail`` is for people and is never part of what
     makes two gaps the same: that is ``key``. The one exception is how design
     gaps group into a cause (``design_key``): a data clump is the set of names
-    it shares, which only ``detail`` holds.
+    it shares, which only ``detail`` holds. ``size`` is how far over its limit
+    the problem is, as a share of the limit; a problem with no limit is 1.
     """
 
     check: str
@@ -23,6 +24,7 @@ class Gap:
     symbol: str
     tier: int
     detail: str
+    size: float = 1.0
 
     @property
     def key(self) -> tuple[str, str, str, str]:

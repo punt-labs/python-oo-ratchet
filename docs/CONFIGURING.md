@@ -287,6 +287,53 @@ roots = ["packages/*/src/punt_lux"]
 The details are in
 [Namespace Workspaces](REFERENCE.md#namespace-workspaces).
 
+### A Repository with Several Packages
+
+There are two cases, and they are set up differently.
+
+**One package in several directories.** The directories share one top-level
+import name, such as `src/punt_lux` and `packages/punt-lux-client/src/punt_lux`.
+This is one scan. Set `namespace` and `roots` as above and run each command
+once with no source, or pass the roots with `--namespace`:
+
+```bash
+oo-ratchet oo check --namespace punt_lux \
+  src/punt_lux packages/punt-lux-client/src/punt_lux
+```
+
+Each root is the package directory itself, not the `src` above it.
+
+**Separate packages.** The directories have different import names, such as
+`src/shop` and `packages/tools/src/shop_tools`. Each is its own scan: run every
+command once for each package. Passing both to one command exits 2.
+
+```bash
+oo-ratchet oo check src/shop
+oo-ratchet oo check packages/tools/src/shop_tools
+```
+
+- The baselines are shared. Every package writes its rows to the same files in
+  `.punt-labs/oo-ratchet/` at the repository root, keyed by repository-relative
+  path, so the runs do not overwrite each other.
+- `[tool.oo-ratchet]` holds one `namespace` and `roots`. Use it for the main
+  package and name the others on the command line.
+- A package with its own `pyproject.toml` can hold its own goal tables:
+  `goal show` reads the `pyproject.toml` nearest the package it scans,
+  whichever directory it is run from.
+- With one `pyproject.toml`, the goal tables are shared: `goal show` counts
+  the gaps of the package it scans against the same allowances. Set each
+  `allow` to the largest count any one package has.
+- In the Makefile, give each package a variable and list every run:
+
+```make
+SHOP = src/shop
+TOOLS = packages/tools/src/shop_tools
+
+check-oo:
+	uv run oo-ratchet oo check $(SHOP) $(OO_BASE)
+	uv run oo-ratchet oo check $(TOOLS) $(OO_BASE)
+```
+
 ### Goal Targets
 
 The goal is where the code should end up. `goal show` measures it; the gates

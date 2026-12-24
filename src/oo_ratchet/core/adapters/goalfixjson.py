@@ -45,6 +45,7 @@ class FixDocument:
             "check": cause.check,
             "tier": cause.tier,
             "clears": cause.clears,
+            "size": cause.size,
             "modules": cause.modules,
             "why": step.why,
             "advice": step.advice,

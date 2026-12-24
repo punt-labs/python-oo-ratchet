@@ -12,7 +12,13 @@ if TYPE_CHECKING:
 GOAL = (
     "Goal: bring this Python package to the target declared in the\n"
     '[tool.oo-ratchet.goal] tables of pyproject.toml. A "gap" is one problem a\n'
-    "check found. The target says how many gaps each check may have."
+    "check found. The target says how many gaps each check may have. A gap's\n"
+    "size is how far over its limit it is, as a share of the limit (18 against\n"
+    "a limit of 5 is 2.6); a problem with no limit has size 1. A tier says how\n"
+    "much of the package a problem shapes: tier 0 is a forbidden import between\n"
+    "layers or an oversized package, tier 1 a design problem in a class, tier 2\n"
+    "a measure of one file. A lower tier comes first, and within a tier the\n"
+    "largest comes first."
 )
 
 

@@ -273,7 +273,7 @@ lines; the 2 complexity findings, both quarry, by the same recount as
   methods.** `evals/design/decoys/*/loans/adapters/gateway.py` (a port
   implementation, three methods, no fields) failed the precision test with
   `('split-cohesion', 'adapters/gateway.py', 'Gateway')` on the unfixed code;
-  `MethodGraph.components` now returns 1 when no method touches a field or calls
+  `method_components` now returns 1 when no method touches a field or calls
   another method. On the four repositories the rule's findings fall from 65, 48,
   61, 6 to 45, 36, 50, 5 (vox, quarry, lux, z-spec). The precision above is for
   the rule before this change; it was not re-measured.

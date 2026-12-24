@@ -33,7 +33,7 @@ CLEARED = [
     (Rules.SPLIT_COHESION, "ModuleFacts"),
     (Rules.FEATURE_ENVY, "Operation.__new__"),
     (Rules.FEATURE_ENVY, "UpdatePlan.reconciling"),
-    (Rules.FEATURE_ENVY, "ClassRules._stateless"),
+    (Rules.FEATURE_ENVY, "_stateless"),
     (Rules.FEATURE_ENVY, "_parent"),
     (Rules.FEATURE_ENVY, "PlanApplier.apply"),
     (Rules.FEATURE_ENVY, "RingIntent._declared"),

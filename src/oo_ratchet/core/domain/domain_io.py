@@ -8,7 +8,7 @@ from typing import ClassVar, Self
 from .findings import Finding, Rules
 from .io_usage import IoUsage
 from .modules import Module
-from .path_calls import PathCalls
+from .path_calls import path_calls
 from .targets import ImportTargets
 
 
@@ -82,7 +82,7 @@ class DomainIO:
     def _path_calls(tree: ast.Module) -> list[ast.Call]:
         """Return the file-system calls on ``Path`` objects outside TYPE_CHECKING."""
         type_only = ImportTargets.type_only(tree)
-        return [call for call in PathCalls(tree).calls() if id(call) not in type_only]
+        return [call for call in path_calls(tree) if id(call) not in type_only]
 
     @staticmethod
     def _opens(tree: ast.Module) -> list[ast.Call]:

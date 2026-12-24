@@ -150,7 +150,7 @@ def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
 
 _Def = ast.FunctionDef | ast.AsyncFunctionDef
 
-_ACCESSOR = {ast.Store: "setter", ast.Del: "deleter"}
+_ACCESSOR: dict[type[ast.expr_context], str] = {ast.Store: "setter", ast.Del: "deleter"}
 """The property accessor a ``self.X`` store or delete runs; a read runs the getter."""
 
 

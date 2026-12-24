@@ -33,8 +33,9 @@
   with neither is read as before: a bare `import sibling` is the sibling. A
   count falls where a bare import was miscounted. It rises where a package
   holds a module of its own name (`pkg/pkg.py`), which took the place of
-  every `import pkg.x`. Run `coupling update` once to record the scores
-  (PL-2480).
+  every `import pkg.x`. A relative import is the module its dots reach:
+  `from . import types` in `pkg/sub` is no longer counted as the root
+  `pkg/types.py`. Run `coupling update` once to record the scores (PL-2480).
 - `avg_complexity` leaves out a `__new__` or `__init__` of complexity 1: one
   with no branch, such as a constructor that only stores its arguments.
   Counting it gave a class a lower average than the same logic written as a

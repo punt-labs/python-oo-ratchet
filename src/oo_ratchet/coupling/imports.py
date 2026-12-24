@@ -7,7 +7,7 @@ from typing import Self
 
 
 class _Matcher:
-    """Pick the first candidate key that is a package module other than this one."""
+    """Say which package module, other than this one, a written name is."""
 
     _modules: frozenset[str]
     _own_key: str
@@ -42,12 +42,13 @@ class _Matcher:
             return self._inner(parts[1:])
         return None
 
-    def pick(self, candidates: tuple[str, ...]) -> str | None:
-        """Return the first of ``candidates`` that is another package module."""
-        for candidate in candidates:
-            if candidate in self._modules and candidate != self._own_key:
-                return candidate
-        return None
+    def other(self, key: str) -> str | None:
+        """Return ``key`` when it is another package module.
+
+        A relative name is the module its dots reach and no other: ``.types``
+        in ``pkg/sub`` is never the root ``pkg/types.py``.
+        """
+        return key if key in self._modules and key != self._own_key else None
 
     def _inner(self, inner: list[str]) -> str | None:
         for i in range(len(inner), 0, -1):
@@ -136,14 +137,14 @@ class ImportResolver:
     def _relative_module(self, module: str, level: int) -> str | None:
         parent = _parent(self._own_key, level, nested=self._nested())
         resolved = f"{parent}.{module}" if parent else module
-        return self._match.pick((resolved, module.split(".")[0]))
+        return self._match.other(resolved)
 
     def _relative_names(self, names: list[ast.alias], level: int) -> set[str]:
         parent = _parent(self._own_key, level, nested=self._nested())
         out: set[str] = set()
         for alias in names:
             resolved = f"{parent}.{alias.name}" if parent else alias.name
-            match = self._match.pick((resolved, alias.name))
+            match = self._match.other(resolved)
             if match is not None:
                 out.add(match)
         return out
@@ -161,7 +162,5 @@ def _parent(own_key: str, level: int, *, nested: bool) -> str:
     names its own package with a single dot.
     """
     drop = level - 1 if nested else level
-    if drop == 0:
-        return own_key
-    parts = own_key.rsplit(".", drop)
-    return parts[0] if len(parts) > 1 else ""
+    parts = own_key.split(".")
+    return ".".join(parts[: max(len(parts) - drop, 0)])

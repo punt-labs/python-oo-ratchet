@@ -8,7 +8,7 @@ from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.project_types import ProjectTypes
 
 from .data_inventory import DataInventory
-from .method_graph import MethodGraph
+from .method_graph import method_components
 from .middle_man import MiddleMan
 
 
@@ -42,7 +42,7 @@ class ClassShapeRules:
                         "public methods only forward to one collaborator",
                     )
                 )
-            components = MethodGraph(owner).components()
+            components = method_components(owner)
             if components > 1:
                 findings.append(
                     owner.finding(Rules.SPLIT_COHESION, f"LCOM4={components}")

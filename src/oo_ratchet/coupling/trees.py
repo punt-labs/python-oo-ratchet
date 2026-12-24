@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Self
 
 from .config import CouplingConfig
 from .graph import ImportGraph
-from .imports import ImportResolver
 from .metrics import ModuleCouplingMetrics
 from .packageinit import PackageInit
 from .packages import PackageMetrics, PackageScorer
@@ -74,13 +73,7 @@ class TreeScan:
                 # An unparseable module is omitted from the import graph; the
                 # scorer records it as an error row, which fails the run.
                 continue
-            resolver = ImportResolver(
-                key,
-                self._tree.modules,
-                source.package_name,
-                is_package=py_file.name == "__init__.py",
-            )
-            edges[key] = resolver.internal_imports(tree)
+            edges[key] = self._tree.resolver(py_file).internal_imports(tree)
         return edges
 
     def _package_init(self, pkg_dir: Path) -> PackageInit:
@@ -100,14 +93,8 @@ class TreeScan:
         except SyntaxError as exc:
             return {"file": key, "error": str(exc)}
         mod_key = source.key_for(py_file)
-        resolver = ImportResolver(
-            mod_key,
-            self._tree.modules,
-            source.package_name,
-            is_package=py_file.name == "__init__.py",
-        )
         metrics = ModuleCouplingMetrics(
-            key, tree, resolver, self._config.stateless_values
+            key, tree, self._tree.resolver(py_file), self._config.stateless_values
         ).compute()
         metrics["circular_imports"] = 1 if mod_key in cycle else 0
         return metrics

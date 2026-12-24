@@ -1,0 +1,91 @@
+"""A bare ``import name`` is a sibling in a flat folder, Python's in a package."""
+
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING
+
+import pytest
+
+from oo_ratchet.__main__ import main as oo_ratchet_main
+
+if TYPE_CHECKING:
+    from tests.conftest import GitSandbox
+
+pytestmark = pytest.mark.slow
+
+type Scores = dict[str, tuple[int, int]]
+
+
+@pytest.fixture
+def show(
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> Show:
+    monkeypatch.chdir(git_sandbox.root)
+    return Show(git_sandbox, capsys)
+
+
+class Show:
+    """Write files and run ``coupling show`` over them."""
+
+    _sandbox: GitSandbox
+    _capsys: pytest.CaptureFixture[str]
+
+    def __new__(cls, sandbox: GitSandbox, capsys: pytest.CaptureFixture[str]) -> Show:
+        self = super().__new__(cls)
+        self._sandbox = sandbox
+        self._capsys = capsys
+        return self
+
+    def run(self, files: dict[str, str], *args: str) -> tuple[int, Scores]:
+        """Return the exit code and each file's (imports, in a circle)."""
+        for path, text in files.items():
+            self._sandbox.write(path, text)
+        self._capsys.readouterr()
+        code = oo_ratchet_main(["--json", "coupling", "show", *args])
+        rows = json.loads(self._capsys.readouterr().out)["per_file"]
+        scores = {
+            row["file"]: (row["efferent_coupling"], row["circular_imports"])
+            for row in rows
+        }
+        return code, scores
+
+
+def test_a_flat_folder_s_bare_import_is_the_sibling(show: Show) -> None:
+    """No ``__init__.py`` and no namespace: ``import b`` loads ``b.py``."""
+    files = {"scripts/a.py": "import b\n", "scripts/b.py": "import a\n"}
+    code, scores = show.run(files, "scripts")
+    assert scores == {"scripts/a.py": (1, 1), "scripts/b.py": (1, 1)}
+    assert code == 1
+
+
+def test_a_flat_folder_s_eleven_bare_imports_are_over_the_limit(show: Show) -> None:
+    names = [f"m{n:02d}" for n in range(11)]
+    files = {f"tools/{name}.py": "x = 1\n" for name in names}
+    files["tools/hub.py"] = "".join(f"import {name}\n" for name in names)
+    code, scores = show.run(files, "tools")
+    assert scores["tools/hub.py"] == (11, 0)
+    assert code == 1
+
+
+def test_a_package_s_bare_import_is_python_s_module(show: Show) -> None:
+    """``import logging`` in a package is not the package's ``logging.py``."""
+    files = {
+        "pkg/__init__.py": "",
+        "pkg/logging.py": "import pkg.user\n",
+        "pkg/user.py": "import logging\n",
+    }
+    code, scores = show.run(files, "pkg")
+    assert scores["pkg/user.py"] == (0, 0)
+    assert scores["pkg/logging.py"] == (1, 0)
+    assert code == 0
+
+
+def test_a_namespace_s_bare_import_is_python_s_module(show: Show) -> None:
+    """A declared namespace has no ``__init__.py`` and is still a package."""
+    files = {"src/ns/pty.py": "x = 1\n", "src/ns/user.py": "import pty\n"}
+    code, scores = show.run(files, "--namespace", "ns", "src/ns")
+    assert scores["src/ns/user.py"] == (0, 0)
+    assert code == 0

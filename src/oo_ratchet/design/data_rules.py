@@ -12,7 +12,7 @@ from oo_ratchet.core.domain.project_types import ProjectTypes
 from .clump_rules import clump_findings
 from .data_inventory import DataInventory
 from .envy_rules import envy_findings
-from .misplaced_rule import MisplacedRule
+from .misplaced_rule import misplaced_findings
 from .placement import Placement
 from .shape_rules import ShapeRules
 
@@ -56,6 +56,6 @@ class DataRules:
         return (
             envy_findings(self._inventory.declarations(), self._types)
             + clump_findings(self._inventory.declarations())
-            + MisplacedRule(self._inventory, self._types, places).findings()
+            + misplaced_findings(self._inventory.declarations(), self._types, places)
             + self._shapes.findings()
         )

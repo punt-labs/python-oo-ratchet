@@ -720,3 +720,4 @@
 {"ts":"2026-12-24T09:51:02Z","commit":"a7e4aec","source":null,"files_scored":309,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
 {"ts":"2026-12-24T09:52:01Z","commit":"bacd25c","source":null,"files_scored":309,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
 {"ts":"2026-12-24T09:53:06Z","commit":"597c276","source":null,"files_scored":309,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{"src/oo_ratchet/design/envy_rules.py":{"efferent_coupling":[7.0,6.0]}}}
+{"ts":"2026-12-24T09:54:10Z","commit":"e86b8db","source":null,"files_scored":309,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{"src/oo_ratchet/design/misplaced_rule.py":{"efferent_coupling":[9.0,8.0]}}}

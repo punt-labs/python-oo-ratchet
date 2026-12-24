@@ -18,7 +18,7 @@ BASE_ROW = {
     "encapsulation_ratio": 1.0,
     "avg_params": 2.0,
     "max_complexity": 10.0,
-    "avg_complexity": 4.0,
+    "complexity_excess": 4.0,
     "module_size": 100.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,

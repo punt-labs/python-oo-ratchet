@@ -22,7 +22,27 @@
   A class whose methods change a field, or that holds two or more fields, is
   not reported (PL-2450).
 
+### Changed
+
+- The `oo` gate scores a module's complexity as `complexity_excess`, the sum
+  over its functions of cyclomatic complexity above 5, with a target of at
+  most 5. It replaces `avg_complexity`, the mean, which fell when a trivial
+  function was added: of 26 modules the mean flagged in this repository, vox,
+  lux and quarry, 25 cleared by adding one function of complexity 1, while 108
+  modules holding a function at 9 or 10, or three over 5, passed. The baseline
+  rows of `oo-baseline.json` carry `complexity_excess` in place of
+  `avg_complexity`. Adopters (vox, quarry, lux, z-spec): after the upgrade,
+  run `oo-ratchet oo rebaseline <src> --reason TEXT` once and commit the
+  baseline by itself, with no source change. Until then `oo check` reports a
+  touched module that holds more than 5 as regressed, and `oo update` refuses
+  it, because the committed baseline has no `complexity_excess` to compare
+  with (PL-2488).
+
 ### Fixed
+
+- The `oo` gate no longer counts an `__init__` as a violation on a class
+  decorated `@dataclasses.dataclass(...)`, the dotted and called form. The
+  other three spellings were already recognised (PL-2488).
 
 - `hollow-class` no longer reports a class one of whose methods stores,
   passes or returns its own instance (`LOG.append(self)`, `use(self)`, a

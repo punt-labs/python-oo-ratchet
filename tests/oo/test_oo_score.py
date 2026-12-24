@@ -132,10 +132,10 @@ class TestEncapsulation:
 class TestComplexity:
     """Cyclomatic complexity over nested branches."""
 
-    def test_max_and_avg_complexity(self) -> None:
+    def test_max_complexity_and_complexity_excess(self) -> None:
         metrics = _scores(_BRANCHY)
         assert metrics["max_complexity"] == 3  # 1 + two nested ifs
-        assert metrics["avg_complexity"] == 3.0  # single function
+        assert metrics["complexity_excess"] == 0  # 3 is under 5
 
 
 class TestModuleShape:

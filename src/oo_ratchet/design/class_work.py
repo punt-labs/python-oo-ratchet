@@ -18,6 +18,9 @@ from .field_changes import changes_a_field
 __all__ = ["ClassWork"]
 
 
+_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
 def _assigned(builder: Method) -> set[str]:
     """Return the attributes ``builder`` assigns on ``self`` or the new object.
 
@@ -60,9 +63,11 @@ def _constants(node: ast.ClassDef) -> set[str]:
     """Return the names the body of ``node`` binds that are not fields.
 
     Class constants, class variables, nested classes and special names such as
-    ``__slots__``.
+    ``__slots__``. A name bound inside a method is a local of that method, not
+    one of these.
     """
-    nodes = [n for stmt in node.body for n in ast.walk(stmt)]
+    outside = [s for s in node.body if not isinstance(s, _FUNCTIONS)]
+    nodes = [n for stmt in outside for n in ast.walk(stmt)]
     return set(map(_bound, nodes)) - _declared(node) - {""}
 
 
@@ -122,15 +127,13 @@ class ClassWork:
     def __new__(cls, node: ast.ClassDef) -> Self:
         """Read the methods and declared fields of the class ``node``."""
         self = super().__new__(cls)
-        defs = [
-            n
-            for n in node.body
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-        ]
+        defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
         self._builders = [n for n in defs if n.name in cls.BUILDERS]
         self._methods = [n for n in defs if n.name not in cls.BUILDERS]
         self._declared = _declared(node) | _slots(node)
-        self._constants = _constants(node)
+        self._constants = _constants(node).difference(
+            *map(_assigned, self._builders)
+        )
         return self
 
     def entry(self) -> Method | None:
@@ -183,10 +186,13 @@ class ClassWork:
         """Return the parameter count of each function the class would become.
 
         The public method takes its own parameters and the constructor's: with
-        no constructor in the class body, one for each declared field. Each
-        private method takes its own and one for each field it needs.
+        no ``__init__`` or ``__new__`` in the class body, one for each declared
+        field. ``__post_init__`` is called by the constructor, not by the
+        class's users, so its parameters are not counted. Each private method
+        takes its own and one for each field it needs.
         """
-        built = max(map(_params, self._builders), default=len(self._declared))
+        called = [b for b in self._builders if b.name != "__post_init__"]
+        built = max(map(_params, called), default=len(self._declared))
         needs = self._needs()
         return [
             _params(m) + (len(needs[m.name]) if m.name.startswith("_") else built)
@@ -208,7 +214,8 @@ class ClassWork:
         """Return the fields among ``names``, the ``self.<name>`` a method uses.
 
         A field is any that is not a class constant or a special name, however
-        it was set.
+        it was set. A name a constructor assigns is a field even when the class
+        body also binds it.
         """
         return {n for n in names - self._constants if not n.startswith("__")}
 

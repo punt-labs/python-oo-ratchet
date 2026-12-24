@@ -1053,6 +1053,40 @@ def test_hollow_class_beside_its_functions_is_kept_when_too_wide(
     assert not symbols(scan(tmp_path, source), "hollow-class")
 
 
+@pytest.mark.parametrize(
+    "head",
+    [
+        "class Price:\n def __init__(self, rows): self.fill(rows)\n",
+        (
+            "class Price:\n a = b = c = d = e = 0\n"
+            " def __init__(self, a, b):\n"
+            "  self.a = a\n  self.b = b\n  self.c = 1\n  self.d = 2\n  self.e = 3\n"
+        ),
+    ],
+    ids=["a local of the same name", "a field over a class constant"],
+)
+def test_hollow_class_counts_a_field_that_shares_a_name(
+    tmp_path: Path, head: str
+) -> None:
+    """``_sum`` reads five fields whatever else in the class has their names."""
+    body = (
+        " def total(self, tax):\n  a = b = c = d = e = tax\n"
+        "  return self._sum() + a + b + c + d + e\n"
+        " def _sum(self): return self.a + self.b + self.c + self.d + self.e\n"
+    )
+    assert not symbols(scan(tmp_path, head + body + SPOT), "hollow-class")
+
+
+def test_hollow_class_takes_the_constructor_callers_use(tmp_path: Path) -> None:
+    """``__post_init__`` is called by the constructor, not by the class's users."""
+    source = (
+        "class Price:\n def __init__(self, items): self.__post_init__(items, 1, 2, 3)\n"
+        " def __post_init__(self, items, a, b, c): self._items = items\n"
+        " def total(self, tax): return sum(self._items) + tax\n"
+    )
+    assert symbols(scan(tmp_path, source + SPOT), "hollow-class") == {"Price"}
+
+
 def test_hollow_class_reads_a_field_through_a_local(tmp_path: Path) -> None:
     helper = " def _first(self):\n  rows = self._items\n  return rows[0]\n"
     rows = scan(tmp_path, HELPED + helper + SPOT)

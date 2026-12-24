@@ -94,10 +94,10 @@ class TreeScan:
             return {"file": key, "error": str(exc)}
         mod_key = source.key_for(py_file)
         metrics = module_coupling_metrics(
-            key, tree, self._tree.resolver(py_file), self._config.stateless_values
+            tree, self._tree.resolver(py_file), self._config.stateless_values
         )
         metrics["circular_imports"] = 1 if mod_key in cycle else 0
-        return metrics
+        return {"file": key, **metrics}
 
     def _normalize(self, path: Path) -> str:
         resolved = path.resolve()

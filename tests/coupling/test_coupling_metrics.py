@@ -12,12 +12,12 @@ from oo_ratchet.coupling.metrics import module_coupling_metrics
 from oo_ratchet.coupling.packagemodules import PackageModules
 
 
-def _score(source: str) -> dict[str, float | int | str]:
+def _score(source: str) -> dict[str, float | int]:
     tree = ast.parse(textwrap.dedent(source))
     resolver = ImportResolver(
         "mod", PackageModules(frozenset({"mod"}), "pkg", flat=False)
     )
-    return module_coupling_metrics("mod.py", tree, resolver)
+    return module_coupling_metrics(tree, resolver)
 
 
 def test_frozen_dataclass_public_fields_score_cohesive() -> None:

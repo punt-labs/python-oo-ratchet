@@ -739,3 +739,4 @@
 {"ts":"2026-12-24T09:53:01Z","commit":"a00c8ec","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/sources.py":{"avg_params":[1.2,1.28],"module_size":[295.0,282.0]}},"removed":[]}
 {"ts":"2026-12-24T09:55:49Z","commit":"a9bded0","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}
 {"ts":"2026-12-24T10:00:56Z","commit":"0844d12","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}
+{"ts":"2026-12-24T10:03:28Z","commit":"bb1d474","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/coupling/metrics.py":{"avg_params":[1.72,1.69],"module_size":[282.0,278.0]}},"removed":[]}

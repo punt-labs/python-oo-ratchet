@@ -16,17 +16,15 @@ _TYPE_BASES = frozenset({"Protocol", "TypedDict", "BaseModel"})
 
 
 def module_coupling_metrics(
-    path: str,
-    tree: ast.Module,
-    resolver: ImportResolver,
-    stateless_values: str = "dataclass",
-) -> dict[str, float | int | str]:
+    tree: ast.Module, resolver: ImportResolver, stateless_values: str = "dataclass"
+) -> dict[str, float | int]:
     """Compute one module's efferent coupling, interface width, and LCOM.
 
-    Return every per-module metric of the parsed module ``tree`` stored at
-    ``path`` as a JSON-serializable dict. ``resolver`` finds its internal
-    imports. ``stateless_values`` ("any" or "dataclass") picks which stateless
-    classes the interface width exempts.
+    Return every per-module metric of the parsed module ``tree`` as a
+    JSON-serializable dict. The caller names the row: the module's path is not
+    part of its scores. ``resolver`` finds its internal imports.
+    ``stateless_values`` ("any" or "dataclass") picks which stateless classes
+    the interface width exempts.
 
     ``circular_imports`` is left at 0 here and filled in by the scorer once the
     whole-package import graph is known -- a single module cannot see a cycle it
@@ -34,7 +32,6 @@ def module_coupling_metrics(
     """
     lcom_values = _lcom_values(tree, stateless_values)
     return {
-        "file": path,
         "efferent_coupling": len(resolver.internal_imports(tree)),
         "public_names": _public_names(tree),
         "circular_imports": 0,  # filled by the scorer after graph analysis

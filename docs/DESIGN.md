@@ -199,6 +199,10 @@ domain and unlayered modules remain eligible:
   function make no circle. Neither does a class defined beside the function:
   it could move with it. A function already in the class's own module is
   reported: the move adds no import.
+  A function is also not reported when the layer table forbids the move: it
+  uses, at run time, a project class of a module that the layer of the class's
+  module may not import. Either form of the table decides this; a module in no
+  layer forbids nothing and is forbidden to no layer.
   `create_*` functions are exempt.
 
 These are syntactic checks, not type or flow analysis. Receivers are typed only

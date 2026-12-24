@@ -552,6 +552,28 @@ def test_misplaced_function_in_the_class_module_makes_no_new_circle(
     assert symbols(scan(tmp_path, sources), "misplaced-function") == {"g"}
 
 
+@pytest.mark.parametrize(
+    "outer,expected",
+    [("application", set()), ("domain", {"f"})],
+)
+def test_misplaced_function_is_not_placed_in_a_layer_that_may_not_import_what_it_uses(
+    tmp_path: Path, outer: str, expected: set[str]
+) -> None:
+    config = (
+        "[tool.oo-ratchet.layers]\n"
+        'domain = ["pkg.model"]\n'
+        f'{outer} = ["pkg.rules", "pkg.consumer"]\n'
+    )
+    if outer == "domain":
+        config = '[tool.oo-ratchet.layers]\ndomain = ["pkg.*"]\n'
+    sources = {
+        "model.py": MODEL,
+        "rules.py": "class Rule:\n def check(self, x): return 1\n",
+        "consumer.py": CONSUMER,
+    }
+    assert symbols(scan(tmp_path, sources, config), "misplaced-function") == expected
+
+
 @pytest.mark.parametrize("layer", ["entry", "adapters"])
 def test_layers_skip_data_rules(tmp_path: Path, layer: str) -> None:
     config = f'[tool.oo-ratchet.layers]\n{layer} = ["pkg.*"]'

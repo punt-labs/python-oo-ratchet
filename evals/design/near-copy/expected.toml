@@ -1,0 +1,12 @@
+# Keys are relative to the variant's loans/ package, never line numbers.
+[bad]
+findings = [
+  {rule = "near-copy", path = "rates.py", symbol = "BookRates"},
+  {rule = "near-copy", path = "rates.py", symbol = "DiscRates"},
+  {rule = "near-copy", path = "rates.py", symbol = "FileRates"},
+]
+
+[good]
+findings = [
+
+]

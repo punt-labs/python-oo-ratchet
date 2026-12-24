@@ -4,14 +4,57 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Self
 
-from .module_violations import ModuleViolations
+from oo_ratchet.core.domain.layer_config import LayerConfig
+from oo_ratchet.core.domain.layer_edges import Edge, Violation
+from oo_ratchet.core.domain.layer_violations import LayerViolations
+from oo_ratchet.core.domain.modules import Module
+from oo_ratchet.layers.io_sites import io_names
+
 from .strict import StrictViolations
 
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.layer_config import LayerConfig
-    from oo_ratchet.core.domain.layer_edges import Violation
     from oo_ratchet.core.domain.layer_violations import Site
     from oo_ratchet.core.domain.modules import Module, ModuleIndex
+
+
+class _ModuleViolations:
+    """Edges a module's layer refuses, plus the IO modules a domain module imports.
+
+    An IO import is an edge from the domain module to the IO module (a bare
+    ``open`` or ``builtins.open`` call is an edge to ``builtins.open``), classed
+    as layer ``io``. It applies to the fixed four-layer form only: declared
+    layers have no domain.
+    """
+
+    _found: LayerViolations
+    _config: LayerConfig
+    _package: str
+
+    def __new__(cls, found: LayerViolations, config: LayerConfig, package: str) -> Self:
+        """Bind the violation finder, the layer table and the package name."""
+        self = super().__new__(cls)
+        self._found = found
+        self._config = config
+        self._package = package
+        return self
+
+    def of(self, module: Module) -> set[Violation]:
+        """Return the violating edges of ``module``; none if no layer claims it."""
+        name = self._found.name(module)
+        source = self._config.layer(name)
+        if source is None:
+            return set()
+        edges = {
+            Violation(Edge(name, target), source, imported)
+            for _, _, target, imported in self._found.refused(module, source)
+        }
+        if self._config.ORDERED and source == "domain":
+            edges.update(
+                Violation(Edge(name, io), source, "io")
+                for io in io_names(module, self._package)
+            )
+        return edges
 
 
 class PackageEdges:
@@ -39,7 +82,7 @@ class PackageEdges:
 
     def violations(self) -> list[Violation]:
         """Return every refused edge, one per source and target module."""
-        per_module = ModuleViolations(
+        per_module = _ModuleViolations(
             self._found, self._config, self._index.package_name
         )
         merged: set[Violation] = set()

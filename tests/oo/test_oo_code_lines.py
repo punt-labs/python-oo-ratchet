@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import ast
 
-from oo_ratchet.oo.code_lines import CodeLines
+from oo_ratchet.core.domain.code_lines import CodeLines
 from oo_ratchet.oo.metrics import module_metrics
 
 

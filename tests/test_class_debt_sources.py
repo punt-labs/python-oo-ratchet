@@ -36,7 +36,7 @@ def test_hollow_class_is_gone(name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["SourceSelection", "SourceHistory", "SourceArchive", "GateOptions"]
+    "name", ["SourceSelection", "SourceHistory", "_SourceArchive", "GateOptions"]
 )
 def test_class_is_defined_once(name: str) -> None:
     defs = [

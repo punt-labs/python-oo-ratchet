@@ -192,6 +192,10 @@ def test_an_unreadable_commit_fails_with_gits_reason(tmp_path: Path) -> None:
         _checkout("0000000", tmp_path)
 
 
+PLACE = {"misplaced-class", "too-visible"}
+"""The rules on where a class is and who sees it; the labels say if it is sound."""
+
+
 @pytest.mark.parametrize("case", CASES, ids=_name)
 def test_the_class_exists_at_its_commit(case: Case, trees: dict[str, Tree]) -> None:
     source = trees[case["tree"]].source(case)
@@ -217,9 +221,9 @@ def test_the_class_exists_at_its_commit(case: Case, trees: dict[str, Tree]) -> N
     ],
 )
 def test_a_sub_scale_class_is_reported(case: Case, trees: dict[str, Tree]) -> None:
-    assert trees[case["tree"]].rules_on(case), case["shape"]
+    assert trees[case["tree"]].rules_on(case) - PLACE, case["shape"]
 
 
 @pytest.mark.parametrize("case", _labelled("sound"), ids=_name)
 def test_a_sound_class_is_not_reported(case: Case, trees: dict[str, Tree]) -> None:
-    assert trees[case["tree"]].rules_on(case) == set(), case["shape"]
+    assert trees[case["tree"]].rules_on(case) <= PLACE, case["shape"]

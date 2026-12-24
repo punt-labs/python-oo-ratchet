@@ -8,24 +8,24 @@ from unittest.mock import patch
 
 import pytest
 
-from oo_ratchet.core.adapters.shadowtree import ShadowTree
 from oo_ratchet.core.domain.errors import GitError
+from oo_ratchet.design.enforcement.output import _ShadowTree
 from tests.design.test_design_shadow import git, seed
 
 
 @pytest.fixture
-def repo(tmp_path: Path) -> ShadowTree:
+def repo(tmp_path: Path) -> _ShadowTree:
     git(tmp_path, "init", "-q", "-b", "main")
     (tmp_path / "pkg").mkdir()
     seed(tmp_path, {"model.py": "value = 1\n"})
-    return ShadowTree(tmp_path)
+    return _ShadowTree(tmp_path)
 
 
 @pytest.mark.parametrize(
     "mode",
     ["success", "timeout", "locked-timeout", "error", "early-error", "body-error"],
 )
-def test_checkout_timeout_and_cleanup(repo: ShadowTree, mode: str) -> None:
+def test_checkout_timeout_and_cleanup(repo: _ShadowTree, mode: str) -> None:
     root = repo.root_over([], "not a repository")
     before = git(root, "worktree", "list", "--porcelain")
     run = subprocess.run

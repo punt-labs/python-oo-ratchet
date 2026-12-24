@@ -144,6 +144,10 @@ def _asked_help(args: list[str], *, ran: bool) -> bool:
     return not ran and not Opt.HELP_FLAGS.isdisjoint(_options(args))
 
 
+_NESTING = 20_000
+"""How deep calls may nest: Python walks ``a + b + c`` one call deeper per term."""
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the command ``argv`` names (``sys.argv[1:]`` when None); return its code.
 
@@ -152,7 +156,12 @@ def main(argv: list[str] | None = None) -> int:
     for an interrupt; an aborted prompt exits 1. Help and a usage error record
     the usage event of the command they name, as a run does.
     """
-    return _run(sys.argv[1:] if argv is None else argv)
+    limit = sys.getrecursionlimit()
+    sys.setrecursionlimit(max(limit, _NESTING))
+    try:
+        return _run(sys.argv[1:] if argv is None else argv)
+    finally:
+        sys.setrecursionlimit(limit)
 
 
 def _run(args: list[str]) -> int:

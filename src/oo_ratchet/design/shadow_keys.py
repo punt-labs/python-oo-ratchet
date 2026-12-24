@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from typing import ClassVar, Self
 
 from oo_ratchet.core.domain.findings import Rules
+from oo_ratchet.core.domain.smallclasses import MOVES
 
 
 @dataclass(frozen=True, order=True, slots=True)
@@ -18,6 +19,22 @@ class DesignKey:
     symbol: str
 
 
+def _worst_each(added: list[DesignKey]) -> tuple[DesignKey, ...]:
+    """Return ``added`` with one small-class rule per class, the first of ``MOVES``."""
+    order = list(MOVES)
+    first: dict[tuple[str, str], int] = {}
+    for key in added:
+        if key.rule in MOVES:
+            place = order.index(key.rule)
+            owner = (key.module, key.symbol)
+            first[owner] = min(first.get(owner, place), place)
+    return tuple(
+        k
+        for k in added
+        if k.rule not in MOVES or order.index(k.rule) == first[k.module, k.symbol]
+    )
+
+
 class KeyChanges:
     """Compare finding multiplicities without matching renamed modules."""
 
@@ -26,13 +43,30 @@ class KeyChanges:
     _removed: tuple[DesignKey, ...]
 
     def __new__(
-        cls, base: tuple[DesignKey, ...], current: tuple[DesignKey, ...]
+        cls,
+        base: tuple[DesignKey, ...],
+        current: tuple[DesignKey, ...],
+        classes: frozenset[tuple[str, str]],
     ) -> Self:
-        """Compare the finding keys of the base and current trees as multisets."""
+        """Compare the finding keys of the base and current trees as multisets.
+
+        ``classes`` holds the module and name, in the current tree, of every
+        class of the base tree. One of them that is misplaced now was not added
+        by the change: its user got room for it, or another user went away. A
+        class the change makes worse by several small-class rules is added once,
+        by the rule reported first.
+        """
         self = super().__new__(cls)
         before, after = Counter(base), Counter(current)
-        self._added = tuple(sorted((after - before).elements()))
         self._removed = tuple(sorted((before - after).elements()))
+        self._added = _worst_each(
+            [
+                k
+                for k in sorted((after - before).elements())
+                if k.rule != Rules.MISPLACED_CLASS
+                or (k.module, k.symbol) not in classes
+            ]
+        )
         return self
 
     def added(self, tier: int) -> tuple[DesignKey, ...]:

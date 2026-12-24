@@ -31,7 +31,6 @@ RINGS: dict[str, tuple[str, ...]] = {
         f"{CORE}.application.goalports",
         f"{CORE}.application.modelports",
         f"{CORE}.application.goalplanner",
-        f"{CORE}.application.prompts",
         f"{CORE}.application.modelplanner",
         f"{CORE}.application.proposals",
         f"{CORE}.application.goalsummary",
@@ -40,7 +39,7 @@ RINGS: dict[str, tuple[str, ...]] = {
     ),
     "adapters": (
         f"{CORE}.adapters.goalsettings",
-        f"{CORE}.adapters.goalview",
+        f"{CORE}.adapters.goalfixes",
         f"{CORE}.adapters.openaitext",
         f"{CORE}.adapters.openaidecisions",
         f"{CORE}.adapters.sourcefiles",

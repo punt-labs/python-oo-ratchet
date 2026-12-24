@@ -46,7 +46,7 @@ No table means no layer findings; an empty table marks every module unlayered.
   imported module per import statement, keyed by that module; `TYPE_CHECKING`
   imports are exempt. Even `os.path.join` or `PurePath` usage triggers the rule.
   The one exception is `io`, which the module's usage decides. The in-memory
-  members, an exact list (`IoUsage.MEMORY` in `core/domain/io_usage.py`), are `StringIO`, `BytesIO`, `TextIOWrapper`,
+  members, an exact list (`_IoUsage.MEMORY` in `core/domain/domain_io.py`), are `StringIO`, `BytesIO`, `TextIOWrapper`,
   `BufferedReader`, `BufferedWriter`, `BufferedRandom`, `BufferedRWPair`,
   `IncrementalNewlineDecoder`, `UnsupportedOperation`, `BlockingIOError`,
   `DEFAULT_BUFFER_SIZE`, `SEEK_SET`, `SEEK_CUR` and `SEEK_END`. An `import io`
@@ -372,6 +372,50 @@ Additional advisory shape checks run with the same syntactic project-class index
   the class only passes around or keeps in a container (`list[_Row]`), or
   that is public, is not reported. A quoted annotation is not read. Keyed on
   the bundle; the detail names the holding class.
+- `near-copy`: three or more small top-level classes of one package that read
+  the same once their own names, their constants and their collections of data
+  are left out. A collection is data when it is a table, such as
+  `[Spec("leaf", LeafCodec, make=build_leaf)]`; one that reads `self`, a
+  parameter or a variable is code. An entry that calls a function is compared
+  as code: tables of `re.compile(...)` whose patterns differ read the same,
+  those whose flags differ do not, nor do `[os.getcwd()]` and `[time.time()]`.
+  Small means that the methods of the class hold at most 12 statements in all.
+  `__slots__` and a `__new__` that only builds the object do not make two
+  classes differ. An interface, an exception, an enum and a value
+  with fields of its own are not reported: each gives its data a meaning. The
+  detail names three of the other copies and counts the rest. Make them one
+  class that takes the data, or one table.
+- `misplaced-class`: a class that is the one public definition of its module,
+  when one other module is all that uses it. Move it beside its user. It is
+  reported only when the move can be made: that module is the only one that
+  imports the class's module, both are in the same layer, the two together stay
+  within the module size and complexity excess targets, and the move makes no
+  forbidden import or import cycle. Nor is it reported when the user imports
+  the module only inside a function, a `try` or an `if`, when a name one of the
+  two defines means something else in the other, or when either runs as a script. An interface, a class that implements one,
+  an exception, a subclass and a class that the `__init__` of a package imports
+  stay where they are. So does a class whose only user is an `__init__.py` or a
+  `__main__.py`.
+- `too-visible`: a class with a public name that only its own module uses. Give
+  it a private name. A class that the `__init__` of a package imports, that
+  `__all__` lists, or that a public signature of the package names is not
+  reported: code outside the tree may use it. Neither is an interface, a class
+  that implements one, a subclass or an exception. Always advice, because the
+  scan cannot see users outside the tree.
+
+  The last two rules read who uses each class. A module uses a class when it
+  imports it, in any scope and through re-exports, or writes its name as an
+  attribute or a string. The last two are matched by name alone, so a class can
+  be given a user it does not have and never loses one. The size of both is the
+  share of the class that is wrapping rather than work, so a tiny class weighs
+  more than one with real methods.
+
+  A class is reported by at most one of the six small-class rules, the first
+  that finds it: `near-copy`, `hollow-class`, `stateless-single-method`,
+  `private-bundle`, `misplaced-class`, `too-visible`. `goal show` reports all
+  such classes of one package as one problem whose size is the sum of theirs.
+  `design check` compares the findings of every rule, so a class that gains a
+  second problem is refused, and prints the first rule for each class.
 - `size-cap`: modules over 400 code lines, classes over 25 methods, signatures
   over five parameters, or complexity over ten. Code lines and complexity use
   existing ratchet measures; parameter counting excludes receivers and variadics.
@@ -461,6 +505,13 @@ method, the raw labels and the table):
 `hollow-class` and `private-bundle` are gate-capable too, and are not in that
 measurement: each states a fact about the code (how the tree uses the class,
 or what the class holds), so `design check` exits 1 on a change that adds one.
+`near-copy` and `misplaced-class` are gate-capable as well. Read by hand on lux
+and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
+right. A change is refused for a misplaced class only when it adds that class:
+`diff` and `check` leave out a class of the base tree that becomes misplaced,
+and one that was misplaced, unchanged, before its module got a new name,
+and `design list` and `goal show` still report it. `too-visible` was right 13
+times of 13 there and stays advisory.
 The first four state a fact about the code, rechecked by an independent count;
 their precision is relative to the declared layer table and the stated ceilings.
 The other rules stay advisory; their measured precision is in the same record.

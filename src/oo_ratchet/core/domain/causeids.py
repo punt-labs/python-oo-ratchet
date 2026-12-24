@@ -8,6 +8,7 @@ from typing import ClassVar
 
 from .gaps import Gap
 from .goalspec import GoalConfigError
+from .smallclasses import CHECK, MOVES
 
 
 def escape(part: str) -> str:
@@ -45,7 +46,8 @@ class CauseIds:
 
     def id_of(self, gap: Gap) -> str:
         """Return the id of the cause ``gap`` belongs to."""
-        return f"{gap.check}:{self._body(gap)}"
+        check = CHECK if gap.rule in MOVES else gap.check
+        return f"{check}:{self._body(gap)}"
 
     def _body(self, gap: Gap) -> str:
         if gap.check == "layers":

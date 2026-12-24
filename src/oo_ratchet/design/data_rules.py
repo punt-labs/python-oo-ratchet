@@ -10,7 +10,7 @@ from oo_ratchet.core.domain.project_types import ProjectTypes
 from .clump_rules import clump_findings
 from .data_inventory import DataInventory
 from .envy_rules import envy_findings
-from .misplaced_rule import misplaced_findings
+from .place_rules import place_findings
 from .placement import Placement
 from .shape_rules import shape_findings
 
@@ -36,6 +36,6 @@ def data_findings(
     return (
         envy_findings(declarations, types)
         + clump_findings(declarations)
-        + misplaced_findings(declarations, types, places)
+        + place_findings(index, declarations, types, places)
         + shape_findings(declarations, types, index, config)
     )

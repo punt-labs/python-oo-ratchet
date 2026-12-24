@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 
 from oo_ratchet.core.adapters.atomicfile import AtomicFile, StateWriteError
-from oo_ratchet.core.application.rowchanges import RowChanges
+from oo_ratchet.core.application.waive import _RowChanges
 from tests.core.test_capped_gate import policy
 
 OTHER = '{"other": 2}\n'
@@ -123,7 +123,7 @@ def test_a_retired_metric_alone_is_neither_gained_nor_lost() -> None:
         "b.py": {"efferent": 5.0},
     }
     new = {"a.py": {"efferent": 5.0}, "b.py": {"efferent": 7.0}}
-    changes = RowChanges(policy(), old, new)
+    changes = _RowChanges(policy(), old, new)
     assert changes.deltas == {
         "a.py": {"retired": [1.0, 0.0]},
         "b.py": {"efferent": [5.0, 7.0]},
@@ -134,7 +134,7 @@ def test_a_retired_metric_alone_is_neither_gained_nor_lost() -> None:
 def test_a_retired_metric_that_held_zero_is_not_a_change() -> None:
     old = {"a.py": {"efferent": 5.0, "retired": 0.0}}
     new = {"a.py": {"efferent": 5.0}}
-    assert RowChanges(policy(), old, new).deltas == {}
+    assert _RowChanges(policy(), old, new).deltas == {}
 
 
 def test_a_failed_close_after_a_synced_append_keeps_the_line(

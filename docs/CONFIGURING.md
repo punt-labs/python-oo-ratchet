@@ -844,7 +844,10 @@ The gate-capable rules are `layer-import`, `unlayered-module`, `thick-entry`,
 code, so their precision is relative to your layer table and the stated
 ceilings. `hollow-class` and `private-bundle` gate as well: a change that adds
 a class that is one function, or a private class that only carries another
-class's fields, exits 1. Every other rule stays advisory. The
+class's fields, exits 1. So do `near-copy` and `misplaced-class`: a third small
+class that differs from two others only in its data, or a class in a module of
+its own that one other module uses. An existing class that becomes misplaced
+does not fail the change. Every other rule stays advisory. The
 design gate matches findings by rule, module and symbol, so it is looser than
 the `layers` gate on imports. The two gates are meant to run together.
 

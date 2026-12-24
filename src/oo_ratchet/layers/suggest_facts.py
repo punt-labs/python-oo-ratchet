@@ -221,7 +221,7 @@ class PackageFacts:
 class SuggestNames:
     """The ``[tool.oo-ratchet.suggest]`` table as written: names per ring.
 
-    ``NameConvention`` checks the keys and values; this only finds the table.
+    ``RingIntent`` checks the keys and values; this only finds the table.
     """
 
     _table: dict[str, object]

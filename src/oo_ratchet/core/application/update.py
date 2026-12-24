@@ -132,7 +132,7 @@ class Update(Operation):
 
 
 @dataclass(slots=True)
-class Tally:
+class _Tally:
     """What one update run has done so far: rows, refusals, deltas, removals."""
 
     rows: Rows
@@ -204,7 +204,7 @@ class PlanApplier(Operation):
     def apply(self, plan: UpdatePlan, source: str | None) -> Verdict:
         """Write the plan, append the audit record, and report."""
         stored = self._store.rows()
-        tally = Tally(dict(stored))
+        tally = _Tally(dict(stored))
         backfilled = sorted(
             plan.current.keys() - stored.keys() - plan.touched - plan.renames.keys()
         )
@@ -233,7 +233,7 @@ class PlanApplier(Operation):
             written=tuple(backfilled) if not failures else (),
         )
 
-    def _write(self, plan: UpdatePlan, stored: Rows, tally: Tally, path: str) -> None:
+    def _write(self, plan: UpdatePlan, stored: Rows, tally: _Tally, path: str) -> None:
         entry = plan.current[path]
         compared = self._comparison_rows(plan, stored, path)
         regressed = self._policy.for_path(path).refusals(entry, compared)

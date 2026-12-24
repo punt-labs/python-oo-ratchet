@@ -31,7 +31,7 @@ class Chosen(NamedTuple):
     held_back: bool
 
 
-class Config(NamedTuple):
+class _Config(NamedTuple):
     """Where a gate reads its settings: the file, and the repository for a check."""
 
     repo: GitRepo | None
@@ -67,7 +67,7 @@ class GateMode:
         return Chosen(head, held_back=False)
 
     @staticmethod
-    def _config(src: Source, gate: str, *, check: bool) -> Config:
+    def _config(src: Source, gate: str, *, check: bool) -> _Config:
         """Return the file the gate reads its settings from, as the gate finds it.
 
         ``layers`` takes the nearest pyproject above its source; the other gates
@@ -79,17 +79,17 @@ class GateMode:
             repo = (
                 GitRepo.stateless(selection.start_dir or Path.cwd()) if check else None
             )
-            return Config(
+            return _Config(
                 repo,
                 selection.layer_settings(parse=False).path,
                 anchor if Presence(anchor).is_dir() else anchor.parent,
             )
         repo = GitRepo.stateless(Path.cwd())
         root = repo.root or Path.cwd()
-        return Config(repo, root / "pyproject.toml", root)
+        return _Config(repo, root / "pyproject.toml", root)
 
     @staticmethod
-    def _head(config: Config, gate: str, *, check: bool) -> Mode:
+    def _head(config: _Config, gate: str, *, check: bool) -> Mode:
         """Return the working tree's mode.
 
         On a ``check`` of a gate that reads no pyproject itself (``oo``), a file
@@ -109,7 +109,7 @@ class GateMode:
         return GateMode._declared(document, gate)
 
     @staticmethod
-    def _document(config: Config, *, check: bool) -> dict[str, object] | None:
+    def _document(config: _Config, *, check: bool) -> dict[str, object] | None:
         """Return the parsed pyproject; ``None`` when it is not trusted.
 
         The probe sits here, inside ``_head``'s error handling, so a file that
@@ -154,7 +154,7 @@ class GateMode:
         return not path.is_symlink() and path.resolve().is_relative_to(root.resolve())
 
     @staticmethod
-    def _base(config: Config, gate: str, base_ref: str | None) -> Mode:
+    def _base(config: _Config, gate: str, base_ref: str | None) -> Mode:
         """Return the mode at the base commit; enforce when there is no readable base.
 
         The base's pyproject is found by walking the gate's repository-relative

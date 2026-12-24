@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Self
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
-from oo_ratchet.core.adapters.goalview import GoalView
+from oo_ratchet.core.adapters.goalfixes import _GoalView
 from oo_ratchet.core.domain.distance import Distance, Standing
 from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.gaps import Gap
@@ -319,11 +319,11 @@ class TestAllowanceCoversTheLeastImportantGaps:
         assert Standings((standing,)).tier_totals() == {0: 2, 1: 1, 2: 0}
 
     def test_text_header_tiers_sum_to_the_gaps_that_remain(self) -> None:
-        out = "\n".join(GoalView(self._standings()).lines())
+        out = "\n".join(_GoalView(self._standings()).lines())
         assert "2 gaps remain (tier 0: 2, tier 1: 0, tier 2: 0)" in out
 
     def test_json_tiers_sum_to_the_total(self) -> None:
-        body = json.loads(GoalView(self._standings()).json_text())
+        body = json.loads(_GoalView(self._standings()).json_text())
         assert body["distance"] == {"total": 2, "tiers": {"0": 2, "1": 0, "2": 0}}
 
 

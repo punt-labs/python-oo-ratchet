@@ -154,8 +154,12 @@ class DesignGauge(Gauge):
     def _gap(self, f: Finding) -> Gap:
         """Return the gap of one finding: tier 0 for a ``Rules.TIER0`` rule, else 1."""
         tier = 0 if f.rule in Rules.TIER0 else 1
-        module = self._scanner.module_key(Path(f.path))
-        return Gap(self._check, f.rule, module, f.symbol, tier, f.detail, f.size)
+        path = Path(f.path)
+        module = self._scanner.module_key(path)
+        package = self._scanner.package(path)
+        return Gap(
+            self._check, f.rule, module, f.symbol, tier, f.detail, f.size, package
+        )
 
 
 class SuppressionsGauge(Gauge):

@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import ast
 
-from oo_ratchet.oo.class_kinds import ClassKinds
-from oo_ratchet.oo.metrics import module_metrics
+from oo_ratchet.oo.metrics import _ClassKinds, module_metrics
 
 
 def _scores(source: str) -> dict[str, float | int]:
@@ -14,7 +13,7 @@ def _scores(source: str) -> dict[str, float | int]:
 
 
 def _count(source: str) -> int:
-    return ClassKinds(ast.parse(source)).count
+    return _ClassKinds(ast.parse(source)).count
 
 
 class TestClassKinds:

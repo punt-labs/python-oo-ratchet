@@ -6,13 +6,23 @@ import ast
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
+from .code_lines import CodeLines
 from .findings import Finding, Rules
 from .shape import ClassShape
+from .smallclasses import package_of
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from .modulesource import ModuleSource
+
+
+def _is_script_part(stmt: ast.stmt) -> bool:
+    """Return whether ``stmt`` is an ``if __name__ == "__main__":`` block."""
+    held = list(ast.walk(stmt.test)) if isinstance(stmt, ast.If) else []
+    words = {n.id for n in held if isinstance(n, ast.Name)}
+    words |= {str(n.value) for n in held if isinstance(n, ast.Constant)}
+    return words >= {"__name__", "__main__"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,11 +35,24 @@ class Module:
     classes: dict[str, ClassShape]
     import_key: str
     """The logical import spelling, even for a shadowed file."""
+    text: str
 
     @property
     def is_package(self) -> bool:
         """Return whether the file is a package ``__init__``."""
         return self.path.name == "__init__.py"
+
+    @property
+    def is_only_imported(self) -> bool:
+        """Return whether the file is no package ``__init__`` and no script."""
+        special = self.is_package or self.path.name == "__main__.py"
+        return not (special or any(map(_is_script_part, self.tree.body)))
+
+    @property
+    def package(self) -> str:
+        """Return the dotted package the file is in, its own for an ``__init__``."""
+        named = self.is_package and not self.key.startswith("/")
+        return self.key if named else package_of(self.key)
 
     def finding(self, rule: Rules, site: Finding.Site, detail: str) -> Finding:
         """Return a ``rule`` finding at ``site`` of this file."""
@@ -38,6 +61,21 @@ class Module:
     def import_froms(self) -> list[ast.ImportFrom]:
         """Return every ``from ... import`` statement, wherever it sits."""
         return [n for n in ast.walk(self.tree) if isinstance(n, ast.ImportFrom)]
+
+    def code_lines(self) -> int:
+        """Return how many lines of the file carry code."""
+        return CodeLines(self.text, self.tree).count
+
+    def used_inside(self) -> set[str]:
+        """Return the classes of the module it names outside their own bodies."""
+        return {
+            node.id
+            for stmt in self.tree.body
+            for node in ast.walk(stmt)
+            if isinstance(node, ast.Name)
+            and node.id in self.classes
+            and not (isinstance(stmt, ast.ClassDef) and stmt.name == node.id)
+        }
 
     def climbing(self, depth: int) -> list[tuple[str, str]]:
         """Return ``(path:line, target)`` for each relative import above ``depth``.
@@ -155,7 +193,8 @@ class ModuleIndex:
 
     def _add(self, path: Path) -> None:
         try:
-            tree = ast.parse(self._source.read_source(path), filename=str(path))
+            text = self._source.read_source(path)
+            tree = ast.parse(text, filename=str(path))
         except (SyntaxError, ValueError):
             self._skipped.append(path)
             return
@@ -166,7 +205,7 @@ class ModuleIndex:
         }
         import_key = self._source.key_for(path)
         key = self._path_key(path) if import_key in self._modules else import_key
-        self._modules[key] = Module(key, path, tree, classes, import_key)
+        self._modules[key] = Module(key, path, tree, classes, import_key, text)
 
     def _path_key(self, path: Path) -> str:
         return "/" + self._source.relative_path(path).as_posix()

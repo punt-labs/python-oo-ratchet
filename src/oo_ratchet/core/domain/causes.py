@@ -7,14 +7,14 @@ from dataclasses import dataclass
 
 from .causeids import CauseIds, escape, unescape
 from .causeparts import UnknownCauseError as UnknownCauseError
-from .causeparts import check_of, module_of, ring_of
+from .causeparts import check_of, module_of, package_named, ring_of
 from .gaps import Gap
 
 TIER_WEIGHT = {0: 4, 1: 2, 2: 1}
 """How much a gap's size counts, by tier.
 
 Measured on four packages: with the tier always first, the ten fixes listed
-first held 9% of the total problem size of the largest one; with these weights
+first held 7% of the total problem size of the largest one; with these weights
 43%. A forbidden import still counts four times a file measure of its size.
 """
 
@@ -28,8 +28,17 @@ class Cause:
 
     @property
     def check(self) -> str:
-        """Return the check every gap of the cause belongs to."""
-        return self.gaps[0].check
+        """Return the check the cause belongs to.
+
+        The small classes of a package can hold gaps of both design checks.
+        They belong to ``design`` when any gap does: it can be enforced.
+        """
+        return min(g.check for g in self.gaps)
+
+    @property
+    def package(self) -> str | None:
+        """Return the package whose small classes this is about, else ``None``."""
+        return package_named(self.id)
 
     @property
     def tier(self) -> int:
@@ -123,7 +132,7 @@ class Causes:
         return unescape(part)
 
     def group(self, gaps: tuple[Gap, ...]) -> tuple[Cause, ...]:
-        """Return the causes of ``gaps``, ordered by id, gaps sorted by key, detail."""
+        """Return the causes of ``gaps``, ordered by id, their largest gaps first."""
         ids = CauseIds(self.rings)
         by_id: dict[str, list[Gap]] = {}
         for gap in gaps:
@@ -132,7 +141,7 @@ class Causes:
 
     @staticmethod
     def _ordered(gaps: list[Gap]) -> tuple[Gap, ...]:
-        return tuple(sorted(gaps, key=lambda g: (g.key, g.detail)))
+        return tuple(sorted(gaps, key=lambda g: (-g.size, g.key, g.detail)))
 
     def id_of(self, gap: Gap) -> str:
         """Return the id of the cause ``gap`` belongs to."""

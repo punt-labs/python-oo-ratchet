@@ -11,8 +11,8 @@ from oo_ratchet.coupling.imports import ImportResolver
 _MODULES = frozenset({"logging", "types", "other", "sub", "sub.logging"})
 
 
-def _imports(source: str, own: str = "other") -> set[str]:
-    resolver = ImportResolver(own, _MODULES, "pkg")
+def _imports(source: str, own: str = "other", *, flat: bool = False) -> set[str]:
+    resolver = ImportResolver(own, _MODULES, "pkg", flat=flat)
     return resolver.internal_imports(ast.parse(source))
 
 
@@ -69,3 +69,7 @@ def test_a_relative_name_is_the_module_its_dots_reach(
     source: str, expected: set[str]
 ) -> None:
     assert _imports(source, own="sub.user") == expected
+
+
+def test_a_flat_folder_s_bare_name_is_the_sibling_script() -> None:
+    assert _imports("import logging\n", flat=True) == {"logging"}

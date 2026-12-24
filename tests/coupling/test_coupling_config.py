@@ -187,7 +187,9 @@ def _frozen(write: str) -> str:
 
 
 def _max_lcom(source: str, mode: str) -> float:
-    resolver = ImportResolver("m", frozenset({"m"}), "pkg", is_package=False)
+    resolver = ImportResolver(
+        "m", frozenset({"m"}), "pkg", is_package=False, flat=False
+    )
     metrics = ModuleCouplingMetrics("m.py", ast.parse(source), resolver, mode)
     return float(metrics.compute()["max_lcom"])
 

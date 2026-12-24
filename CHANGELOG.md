@@ -31,6 +31,8 @@
   `__init__.py`, or a declared namespace) only relative imports and absolute
   imports that start with the package's name count. A flat folder of scripts
   with neither is read as before: a bare `import sibling` is the sibling. A
+  package with no `__init__.py` is read as such a folder until its namespace
+  is declared (`--namespace`, or `namespace` in `[tool.oo-ratchet]`). A
   count falls where a bare import was miscounted. It rises where a package
   holds a module of its own name (`pkg/pkg.py`), which took the place of
   every `import pkg.x`. A relative import is the module its dots reach:

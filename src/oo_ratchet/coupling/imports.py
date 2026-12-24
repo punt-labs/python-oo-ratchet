@@ -81,7 +81,7 @@ class ImportResolver:
         pkg_name: str,
         *,
         is_package: bool = False,
-        flat: bool = False,
+        flat: bool,
     ) -> Self:
         """Resolve imports made by the module ``own_key`` of package ``pkg_name``.
 

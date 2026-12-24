@@ -42,7 +42,7 @@ _SRC = (
 
 def _imports(source: str, own: str, *, is_package: bool = False) -> set[str]:
     modules = frozenset({"sub", "sub.x", "other"})
-    resolver = ImportResolver(own, modules, "pkg", is_package=is_package)
+    resolver = ImportResolver(own, modules, "pkg", is_package=is_package, flat=False)
     return resolver.internal_imports(ast.parse(source))
 
 
@@ -187,7 +187,7 @@ def test_suppression_rescan_of_dot_target_keys_like_the_live_scan(
 
 def test_root_init_relative_import_keeps_the_submodule_edge() -> None:
     modules = frozenset({"__init__", "sub", "sub.mod"})
-    resolver = ImportResolver("__init__", modules, "pkg", is_package=True)
+    resolver = ImportResolver("__init__", modules, "pkg", is_package=True, flat=False)
     tree = ast.parse("from .sub.mod import X\n")
     assert resolver.internal_imports(tree) == {"sub.mod"}
 

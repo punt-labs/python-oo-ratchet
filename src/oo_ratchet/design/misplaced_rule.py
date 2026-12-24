@@ -61,21 +61,29 @@ def _run_time_names(function: ast.AST) -> list[ast.expr]:
     return [n for n in nodes if isinstance(n, (ast.Name, ast.Attribute))]
 
 
-def _run_time_imports(tree: ast.Module, symbol: str) -> list[ast.expr]:
-    """Return each way ``tree`` could spell the class ``symbol`` through an import.
+def _bound(tree: ast.Module) -> list[tuple[ast.stmt, str]]:
+    """Return each import outside ``if TYPE_CHECKING:`` with a name it binds.
 
-    Imports under ``if TYPE_CHECKING:`` are left out. An imported name may be
-    the class itself or the module that holds it, so both spellings are given.
-    A star import binds no name this can spell, so it is not followed.
+    A star import binds no name this can spell, so it is left out.
     """
-    nodes = _walk([tree], _typing_only)
-    imports = [n for n in nodes if isinstance(n, (ast.Import, ast.ImportFrom))]
-    bound = [
+    imports = (ast.Import, ast.ImportFrom)
+    found = [n for n in _walk([tree], _typing_only) if isinstance(n, imports)]
+    return [
         (node, alias.asname or alias.name)
-        for node in imports
+        for node in found
         for alias in node.names
         if alias.name != "*"
     ]
+
+
+def _run_time_imports(tree: ast.Module, symbol: str) -> list[ast.expr]:
+    """Return each way ``tree`` could spell the class ``symbol`` through an import.
+
+    An imported name may be the class itself or the module that holds it, so
+    both spellings are given. Imports under ``if TYPE_CHECKING:`` and star
+    imports are not followed.
+    """
+    bound = _bound(tree)
     spellings = [f"{name}.{symbol}" for _, name in bound]
     spellings += [name for node, name in bound if isinstance(node, ast.ImportFrom)]
     return [ast.parse(spelling, mode="eval").body for spelling in spellings]

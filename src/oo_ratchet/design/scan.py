@@ -10,7 +10,7 @@ from oo_ratchet.core.domain.modules import ModuleIndex
 
 from .boundaries import BoundaryCheck
 from .class_rules import class_findings
-from .data_rules import DataRules
+from .data_rules import data_findings
 from .layers import LayerCheck
 
 if TYPE_CHECKING:
@@ -50,8 +50,8 @@ class DesignScanner:
         findings.extend(
             BoundaryCheck(index).findings(skips, LayerCheck.inward(index, config))
         )
-        data = DataRules(index, LayerTable.ordered(config), config)
-        findings.extend(data.findings(settings.import_caps()))
+        ordered = LayerTable.ordered(config)
+        findings.extend(data_findings(index, ordered, config, settings.import_caps()))
         findings.extend(LayerCheck.configured(index, config))
         self._result = DesignResult(
             tuple(sorted(findings, key=lambda f: (f.rule, f.path, f.line))),

@@ -14,66 +14,53 @@ from oo_ratchet.core.domain.shape import ClassShape
 
 from .class_uses import ClassUses
 from .class_work import ClassWork
-from .data_inventory import DataInventory
 from .middle_man import MiddleMan
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-__all__ = ["SubScaleRules"]
+__all__ = ["sub_scale_findings"]
 
 
-class SubScaleRules:
-    """Report the classes of an inventory that do not carry their weight."""
+def sub_scale_findings(
+    declarations: list[Declaration], index: ModuleIndex
+) -> list[Finding]:
+    """Return class-keyed hollow-class (D9) and private-bundle (D10) findings.
 
-    _inventory: DataInventory
-    _declared: frozenset[str]
-    _uses: ClassUses
+    These are the classes among ``declarations`` that do not carry their weight.
+    ``index`` holds the scanned modules. It gives the method names the
+    tree's abstract classes declare, and how the tree uses each class
+    name: a class whose one method is among those names is not hollow
+    unless it is only ever built and called on the spot.
+    """
+    declared = frozenset[str]().union(*index.interface_methods())
+    uses = ClassUses(index.modules())
+    classes = [HollowClass(owner, declared, uses) for owner in declarations]
+    spots = _spots(classes)
+    findings: list[Finding] = []
+    for owner, hollow in zip(declarations, classes, strict=True):
+        found = (
+            (Rules.HOLLOW_CLASS, hollow.detail(spots)),
+            (Rules.PRIVATE_BUNDLE, _private_bundle(owner)),
+        )
+        findings.extend(owner.finding(rule, why) for rule, why in found if why)
+    return findings
 
-    def __new__(cls, inventory: DataInventory, index: ModuleIndex) -> Self:
-        """Bind the ``inventory`` whose classes ``findings`` checks.
 
-        ``index`` holds the scanned modules. It gives the method names the
-        tree's abstract classes declare, and how the tree uses each class
-        name: a class whose one method is among those names is not hollow
-        unless it is only ever built and called on the spot.
-        """
-        self = super().__new__(cls)
-        self._inventory = inventory
-        self._declared = frozenset[str]().union(*index.interface_methods())
-        self._uses = ClassUses(index.modules())
-        return self
+def _spots(classes: list[HollowClass]) -> dict[str, str]:
+    """Return each class that is only built and called on the spot, with its method.
 
-    def findings(self) -> list[Finding]:
-        """Return class-keyed hollow-class (D9) and private-bundle (D10) findings."""
-        findings: list[Finding] = []
-        spots = self._spots()
-        for owner in self._inventory.declarations():
-            found = (
-                (Rules.HOLLOW_CLASS, self._hollow(owner).detail(spots)),
-                (Rules.PRIVATE_BUNDLE, _private_bundle(owner)),
-            )
-            findings.extend(owner.finding(rule, why) for rule, why in found if why)
-        return findings
-
-    def _hollow(self, owner: Declaration) -> HollowClass:
-        return HollowClass(owner, self._declared, self._uses)
-
-    def _spots(self) -> dict[str, str]:
-        """Return each class that is only built and called on the spot, with its method.
-
-        A class kept in a field of such a class is one too, so the classes are
-        read again until a round adds none. A name two classes share is left out.
-        """
-        classes = list(map(self._hollow, self._inventory.declarations()))
-        spots: dict[str, str] = {}
-        while True:
-            found = Counter(filter(all, (c.spot(spots) for c in classes)))
-            names = Counter(name for name, _ in found.elements())
-            grown = {name: via for name, via in found if names[name] == 1}
-            if grown == spots:
-                return spots
-            spots = grown
+    A class kept in a field of such a class is one too, so the classes are
+    read again until a round adds none. A name two classes share is left out.
+    """
+    spots: dict[str, str] = {}
+    while True:
+        found = Counter(filter(all, (c.spot(spots) for c in classes)))
+        names = Counter(name for name, _ in found.elements())
+        grown = {name: via for name, via in found if names[name] == 1}
+        if grown == spots:
+            return spots
+        spots = grown
 
 
 class HollowClass:

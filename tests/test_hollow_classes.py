@@ -46,7 +46,7 @@ def own_findings() -> frozenset[tuple[str, str]]:
         (Rules.ENVIED_DATA, "Module"),
         (Rules.SPLIT_COHESION, "Module"),
         (Rules.SPLIT_COHESION, "LayerConfig"),
-        (Rules.FEATURE_ENVY, "SizeRules._module"),
+        (Rules.FEATURE_ENVY, "_module"),
     ],
 )
 def test_hollow_class_is_not_reported(rule: str, symbol: str) -> None:

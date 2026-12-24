@@ -5,11 +5,13 @@ from __future__ import annotations
 import ast
 
 type Method = ast.FunctionDef | ast.AsyncFunctionDef
+type Binding = ast.Assign | ast.AnnAssign
 
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _TYPE_READS = ("isinstance", "issubclass", "type")
 _BY_NAME = ("getattr", "hasattr", "setattr", "object.__init__", "object.__setattr__")
 _SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+_BINDINGS = (ast.Assign, ast.AnnAssign)
 _UNBOUND = {"staticmethod", "classmethod"}
 
 
@@ -53,9 +55,14 @@ def _methods(node: ast.ClassDef) -> list[Method]:
 
 def _made(method: Method) -> list[str]:
     """Return each name ``method`` binds to the result of a ``__new__`` call."""
-    assigns = [n for n in ast.walk(method) if isinstance(n, ast.Assign)]
-    made = [n for n in assigns if _calls_new(n.value)]
-    return [t.id for n in made for t in n.targets if isinstance(t, ast.Name)]
+    bound = [n for n in ast.walk(method) if isinstance(n, _BINDINGS)]
+    made = [n for n in bound if n.value is not None and _calls_new(n.value)]
+    return [t.id for n in made for t in _targets(n) if isinstance(t, ast.Name)]
+
+
+def _targets(node: Binding) -> list[ast.expr]:
+    """Return what ``node`` binds its value to."""
+    return node.targets if isinstance(node, ast.Assign) else [node.target]
 
 
 def _calls_new(node: ast.expr) -> bool:

@@ -1403,6 +1403,7 @@ def test_hollow_class_that_hands_its_instance_out_is_not_short_lived(
 NEW_HEAD = "class Price:\n _items: list\n def __new__(cls, items):\n"
 NEW_TAIL = " def total(self, tax): return sum(self._items) + tax\n"
 MADE = "  self = super().__new__(cls)\n  self._items = items\n"
+ANNOTATED = "  me: object = super().__new__(cls)\n  me._items = items\n"
 TWO_MADE = (
     "  if items:\n   a = super().__new__(cls)\n   a._items = items\n"
     "   LOG.append(a)\n   return a\n"
@@ -1419,6 +1420,8 @@ TWO_MADE = (
         (MADE + "  LOG.append(self)\n  return cast('Price', self)\n", set()),
         (MADE + "  LOG.append(self)\n  out = self\n  return out\n", set()),
         (TWO_MADE, set()),
+        (ANNOTATED + "  LOG.append(me)\n  return me\n", set()),
+        (ANNOTATED + "  return me\n", {"Price"}),
         (MADE + "  return cast('Price', self)\n", {"Price"}),
         (MADE + "  return self if items else self\n", {"Price"}),
     ],

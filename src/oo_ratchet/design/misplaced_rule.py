@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Callable
 from typing import Self
 
 from oo_ratchet.core.domain.declaration import Declaration
@@ -23,6 +24,51 @@ def _uses(function: ast.AST, name: str) -> bool:
     """
     members = (n.value for n in ast.walk(function) if isinstance(n, ast.Attribute))
     return any(isinstance(v, ast.Name) and v.id == name for v in members)
+
+
+def _walk(
+    roots: list[ast.AST], skipped: Callable[[ast.AST], list[ast.AST]]
+) -> list[ast.AST]:
+    """Return the nodes under ``roots``, leaving out what ``skipped`` names per node."""
+    found: list[ast.AST] = []
+    stack = list(roots)
+    while stack:
+        node = stack.pop()
+        found.append(node)
+        left_out = {id(child) for child in skipped(node)}
+        stack.extend(c for c in ast.iter_child_nodes(node) if id(c) not in left_out)
+    return found
+
+
+def _annotations(node: ast.AST) -> list[ast.AST]:
+    """Return the annotation expressions ``node`` holds directly."""
+    held = (getattr(node, name, None) for name in ("annotation", "returns"))
+    return [expr for expr in held if isinstance(expr, ast.AST)]
+
+
+def _typing_only(node: ast.AST) -> list[ast.AST]:
+    """Return the body of ``node`` when it is an ``if TYPE_CHECKING:`` block."""
+    if not isinstance(node, ast.If):
+        return []
+    test = node.test
+    name = test.attr if isinstance(test, ast.Attribute) else getattr(test, "id", "")
+    return list(node.body) if name == "TYPE_CHECKING" else []
+
+
+def _run_time_names(function: ast.AST) -> list[ast.expr]:
+    """Return the names ``function`` needs when it runs, annotations left out."""
+    nodes = _walk([function], _annotations)
+    return [n for n in nodes if isinstance(n, (ast.Name, ast.Attribute))]
+
+
+def _run_time_imports(tree: ast.Module) -> list[ast.expr]:
+    """Return a name for each import of ``tree`` outside ``if TYPE_CHECKING:``."""
+    return [
+        ast.Name(id=alias.asname or alias.name)
+        for node in _walk([tree], _typing_only)
+        if isinstance(node, (ast.Import, ast.ImportFrom))
+        for alias in node.names
+    ]
 
 
 class MisplacedRule:
@@ -77,11 +123,33 @@ class MisplacedRule:
     def _owns(self, owner: Declaration, first: ast.arg) -> bool:
         """Return whether the class of the parameter ``first`` could hold ``owner``.
 
-        It could when it is a project class that is not an interface and the
-        function uses a field or method of the parameter. A function
-        that only passes the parameter on has nothing the class would own.
+        It could when it is a project class that is not an interface, the
+        function uses a field or method of the parameter, and the move makes
+        no import circle. A function that only passes the parameter on has
+        nothing the class would own.
         """
         target = self._types.resolve(owner.module, first.annotation)
         if target is None or not isinstance(target.node, ast.ClassDef):
             return False
-        return _uses(owner.node, first.arg) and not ClassShape(target.node).is_abstract
+        if not _uses(owner.node, first.arg) or ClassShape(target.node).is_abstract:
+            return False
+        return not self._circular(owner, target)
+
+    def _circular(self, owner: Declaration, target: Declaration) -> bool:
+        """Return whether moving ``owner`` onto ``target`` makes an import circle.
+
+        It does when the function uses, at run time, a project class of
+        another module, and that module imports ``target`` at run time: the
+        module of ``target`` would have to import a module that imports it.
+        A name used only in an annotation, and an import under
+        ``if TYPE_CHECKING:``, make no circle.
+        """
+        names = _run_time_names(owner.node)
+        used = (self._types.resolve(owner.module, name) for name in names)
+        modules = {d.module.key: d.module for d in used if d is not None}
+        modules.pop(target.module.key, None)
+        return any(
+            self._types.resolve(module, name) is target
+            for module in modules.values()
+            for name in _run_time_imports(module.tree)
+        )

@@ -431,6 +431,35 @@ def test_misplaced_function_is_not_placed_on_an_interface(
     assert symbols(rows, "misplaced-function") == set()
 
 
+def test_misplaced_function_is_not_placed_where_it_would_import_in_a_circle(
+    tmp_path: Path,
+) -> None:
+    """``Item`` cannot hold a function using a class whose module imports it."""
+    sources = {
+        "model.py": MODEL,
+        "rules.py": (
+            "from .model import Item\n"
+            "class Rule:\n def check(self, x: Item): return x.a\n"
+        ),
+        "plain.py": "class Plain:\n def check(self, n): return n\n",
+        "typed.py": (
+            "from typing import TYPE_CHECKING\n"
+            "if TYPE_CHECKING:\n from .model import Item\n"
+            "class Typed:\n def check(self, x: 'Item'): return 1\n"
+        ),
+        "consumer.py": (
+            "from .model import Item\nfrom .rules import Rule\n"
+            "from .plain import Plain\nfrom .typed import Typed\n"
+            "def circular(x: Item): return Rule().check(x) + x.a\n"
+            "def movable(x: Item): return Plain().check(x.a)\n"
+            "def typed(x: Item): return Typed().check(x) + x.a\n"
+            "def noted(x: Item, rule: Rule) -> Rule: return x.a\n"
+        ),
+    }
+    rows = scan(tmp_path, sources)
+    assert symbols(rows, "misplaced-function") == {"movable", "typed", "noted"}
+
+
 @pytest.mark.parametrize("layer", ["entry", "adapters"])
 def test_layers_skip_data_rules(tmp_path: Path, layer: str) -> None:
     config = f'[tool.oo-ratchet.layers]\n{layer} = ["pkg.*"]'

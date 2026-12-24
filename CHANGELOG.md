@@ -24,6 +24,14 @@
 
 ### Changed
 
+- `misplaced-function` no longer reports a function whose move onto the class
+  of its first parameter would make an import circle: the function uses, at
+  run time, a project class of another module that itself imports the
+  parameter's class at run time. Before, `hollow-class` and
+  `misplaced-function` gave opposite orders for such code and no form of it
+  satisfied both. Measured on vox, lux, biff, punt-kit and quarry: no finding
+  changes (PL-2470).
+
 - The OO gate's `max_complexity` (target 10) is a ceiling, as `module_size`,
   `avg_params` and `avg_complexity` already are. A file whose most complex
   function moves at or under 10 has neither regressed nor improved: a method

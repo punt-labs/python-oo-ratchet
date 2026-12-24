@@ -380,7 +380,8 @@ def test_clump_minima(tmp_path: Path, source: str) -> None:
 @pytest.mark.parametrize(
     "source,expected",
     [
-        ("def read(x: Item): return 0", {"read"}),
+        ("def read(x: Item): return x.a", {"read"}),
+        ("def read(x: Item): return 0", set()),
         ("def read(n: int) -> Item:\n x = Item()\n return Item(x.a, x.b, n)", {"read"}),
         ("def read(n: int) -> Item: return Item()", set()),
         ("def create_item(x: Item) -> Item: return x", set()),
@@ -395,6 +396,39 @@ def test_misplaced_function(tmp_path: Path, source: str, expected: set[str]) -> 
         {"model.py": MODEL, "consumer.py": "from .model import Item\n" + source},
     )
     assert symbols(rows, "misplaced-function") == expected
+
+
+def test_misplaced_function_must_use_its_first_argument(tmp_path: Path) -> None:
+    source = (
+        "from .model import Item\n"
+        "def passed(x: Item): return str(x)\n"
+        "def kept(x: Item): return [x]\n"
+        "def used(x: Item): return x.a\n"
+        "def called(x: Item): return x.total()\n"
+        "def wrote(x: Item): x.a = 0\n"
+        "def later(x: Item): return lambda: x.a\n"
+    )
+    rows = scan(tmp_path, {"model.py": MODEL, "consumer.py": source})
+    assert symbols(rows, "misplaced-function") == {"used", "called", "wrote", "later"}
+
+
+@pytest.mark.parametrize(
+    "port",
+    [
+        "from typing import Protocol\nclass Port(Protocol):\n def open(self): ...\n",
+        "from abc import ABC\nclass Port(ABC):\n def open(self): return 1\n",
+        (
+            "from abc import abstractmethod\nclass Port:\n"
+            " @abstractmethod\n def open(self): ...\n"
+        ),
+    ],
+)
+def test_misplaced_function_is_not_placed_on_an_interface(
+    tmp_path: Path, port: str
+) -> None:
+    source = "from .ports import Port\ndef run(p: Port): return p.open()\n"
+    rows = scan(tmp_path, {"ports.py": port, "consumer.py": source})
+    assert symbols(rows, "misplaced-function") == set()
 
 
 @pytest.mark.parametrize("layer", ["entry", "adapters"])

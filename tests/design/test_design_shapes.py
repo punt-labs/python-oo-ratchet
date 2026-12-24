@@ -1404,6 +1404,9 @@ NEW_HEAD = "class Price:\n _items: list\n def __new__(cls, items):\n"
 NEW_TAIL = " def total(self, tax): return sum(self._items) + tax\n"
 MADE = "  self = super().__new__(cls)\n  self._items = items\n"
 ANNOTATED = "  me: object = super().__new__(cls)\n  me._items = items\n"
+CAST_MADE = "  self = cast('Self', super().__new__(cls))\n  self._items = items\n"
+FACTORY_MADE = "  self = make(cls)\n  self._items = items\n"
+OTHER_MADE = "  other = Reg.__new__(Reg)\n"
 TWO_MADE = (
     "  if items:\n   a = super().__new__(cls)\n   a._items = items\n"
     "   LOG.append(a)\n   return a\n"
@@ -1421,6 +1424,11 @@ TWO_MADE = (
         (MADE + "  LOG.append(self)\n  out = self\n  return out\n", set()),
         (TWO_MADE, set()),
         (ANNOTATED + "  LOG.append(me)\n  return me\n", set()),
+        (CAST_MADE + "  LOG.append(self)\n  return self\n", set()),
+        (FACTORY_MADE + "  LOG.append(self)\n  return self\n", set()),
+        (MADE + "  return CACHE.setdefault(1, self)\n", set()),
+        (MADE + "  def cb(): return [self]\n  LOG.append(cb)\n  return self\n", set()),
+        (MADE + OTHER_MADE + "  LOG.append(other)\n  return self\n", {"Price"}),
         (ANNOTATED + "  return me\n", {"Price"}),
         (MADE + "  return cast('Price', self)\n", {"Price"}),
         (MADE + "  return self if items else self\n", {"Price"}),
@@ -1479,6 +1487,7 @@ SUM = "  return sum(self._items) + tax\n"
             {"Price"},
         ),
         (SET + "  setattr(items, 'owner', self)\n", SUM, set()),
+        (SET + "  LOG.append(lambda self=self: self)\n", SUM, set()),
         (SET, "  def f(): return [self]\n" + SUM, set()),
     ],
 )
@@ -1489,3 +1498,19 @@ def test_hollow_class_reading_its_own_instance_hands_nothing_out(
     source = PLAIN.format(init=init, total=total)
     assert ast.parse(source)
     assert symbols(scan(tmp_path, source), "hollow-class") == expected
+
+
+def test_hollow_class_stored_on_another_object_in_new_is_not_kept(
+    tmp_path: Path,
+) -> None:
+    """A field of an object another class's ``__new__`` built is not the keeper's."""
+    source = (
+        "class Price:\n def __init__(self, items):\n  self._items = items\n"
+        " def total(self): return sum(self._items)\n"
+        "class Bill:\n _price: object\n def __new__(cls, items):\n"
+        "  self = super().__new__(cls)\n  other = Reg.__new__(Reg)\n"
+        "  other._price = Price(items)\n  return self\n"
+        " def due(self, tax): return self._price.total() + tax\n"
+        "def pay(items): return Bill(items).due(1)\n"
+    )
+    assert symbols(scan(tmp_path, source), "hollow-class") == {"Bill"}

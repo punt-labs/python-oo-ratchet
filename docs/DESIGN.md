@@ -306,9 +306,12 @@ Additional advisory shape checks run with the same syntactic project-class index
   returns it) is not this shape either: the instance can outlive the call,
   and a function has none to hand on. Reading a field or an item, asking the
   type (`type(self)`, `isinstance`, `issubclass`), reaching a field by name
-  (`getattr`, `setattr`, `object.__setattr__`) and whatever `__new__` returns
-  hand nothing out. In `__new__` the instance is every name bound to a
-  `__new__` call. Three mentions of the class's own name inside its own body
+  (`getattr`, `setattr`, `object.__setattr__`) and `__new__` returning the
+  instance (bare, through `cast` or as a branch of a conditional) hand nothing
+  out; `return register(self)` passes it on. In `__new__` the instance is
+  every name bound to a value that holds a `__new__` call on `cls`, and every
+  bare name returned. A nested function with a parameter of the same name
+  reads its own in its body, and the method's in its defaults. Three mentions of the class's own name inside its own body
   are not such a mention, because they keep no instance: the return annotation
   of its constructor, the name as the owner of an attribute that is not a
   method decorated with anything but `@staticmethod` (`Name.LIMIT`,

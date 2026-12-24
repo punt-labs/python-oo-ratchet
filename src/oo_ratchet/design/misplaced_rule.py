@@ -10,7 +10,7 @@ from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.function_shape import FunctionShape
 from oo_ratchet.core.domain.layer_imports import LayerImports
-from oo_ratchet.core.domain.modules import Module
+from oo_ratchet.core.domain.modules import Module, ModuleIndex
 from oo_ratchet.core.domain.project_types import ProjectTypes
 from oo_ratchet.core.domain.shape import ClassShape
 
@@ -98,19 +98,23 @@ class MisplacedRule:
     _inventory: DataInventory
     _types: ProjectTypes
     _imports: LayerImports
+    _named: dict[str, Module]
 
     def __new__(
-        cls, inventory: DataInventory, types: ProjectTypes, imports: LayerImports
+        cls, inventory: DataInventory, types: ProjectTypes, index: ModuleIndex
     ) -> Self:
         """Bind the ``inventory`` whose functions ``findings`` checks.
 
         ``types`` resolves a function's annotations and receivers to classes;
-        ``imports`` names the module each import statement loads.
+        ``index`` holds the modules whose imports decide an import circle.
         """
         self = super().__new__(cls)
         self._inventory = inventory
         self._types = types
-        self._imports = imports
+        self._imports = LayerImports(index)
+        self._named = {
+            self._imports.canonical_name(module): module for module in index.modules()
+        }
         return self
 
     def findings(self) -> list[Finding]:
@@ -163,7 +167,8 @@ class MisplacedRule:
 
         It does when the function uses, at run time, a project class of
         another module, and importing that module loads the module of
-        ``target``: the module of ``target`` would have to import a module
+        ``target``, directly or through the modules it imports: the module
+        of ``target`` would have to import a module
         that imports it. A name used only in an annotation, an import under
         ``if TYPE_CHECKING:`` and an import inside a function make no circle.
         A function already in the module of ``target`` adds no import.
@@ -177,8 +182,21 @@ class MisplacedRule:
         modules.pop(target.module.key, None)
         modules.pop(owner.module.key, None)
         home = self._imports.canonical_name(target.module)
-        return any(
-            name == home or name.startswith(f"{home}.")
-            for module in modules.values()
-            for name in _loaded(self._imports, module)
-        )
+        return self._reaches(list(modules.values()), home)
+
+    def _reaches(self, pending: list[Module], home: str) -> bool:
+        """Return whether importing any ``pending`` module loads the module ``home``.
+
+        Imports are followed through the scanned modules they load.
+        """
+        seen: set[str] = set()
+        while pending:
+            module = pending.pop()
+            if module.key in seen:
+                continue
+            seen.add(module.key)
+            loaded = _loaded(self._imports, module)
+            if any(name == home or name.startswith(f"{home}.") for name in loaded):
+                return True
+            pending.extend(self._named[name] for name in loaded & self._named.keys())
+        return False

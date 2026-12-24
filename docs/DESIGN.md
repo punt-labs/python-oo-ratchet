@@ -192,8 +192,9 @@ domain and unlayered modules remain eligible:
   class could not hold it. On either ground, a function is not reported when
   the move would make an import circle: the function uses, at run time, a
   project class of another module, and importing that module loads the module
-  of the class the function would move onto (any `import` or `from ... import`
-  of that module or of a name in it, star imports included). A name used only
+  of the class the function would move onto, directly or through the scanned
+  modules it imports (any `import` or `from ... import` of that module or of a
+  name in it, star imports included). A name used only
   in an annotation, an import under `if TYPE_CHECKING:` and an import inside a
   function make no circle. Neither does a class defined beside the function:
   it could move with it. A function already in the class's own module is

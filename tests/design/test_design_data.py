@@ -518,6 +518,16 @@ def test_misplaced_function_circle_is_decided_by_the_module_an_import_loads(
     assert symbols(scan(tmp_path, sources), "misplaced-function") == expected
 
 
+def test_misplaced_function_circle_through_a_chain_of_imports(tmp_path: Path) -> None:
+    sources = {
+        "model.py": MODEL,
+        "bridge.py": "from .model import Item\nLIMIT = Item\n",
+        "rules.py": "from . import bridge\nclass Rule:\n def check(self, x): 1\n",
+        "consumer.py": CONSUMER,
+    }
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == set()
+
+
 def test_misplaced_function_using_a_class_beside_it_is_reported(tmp_path: Path) -> None:
     consumer = (
         "from .model import Item\n"

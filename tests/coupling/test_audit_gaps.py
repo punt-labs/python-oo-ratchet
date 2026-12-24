@@ -63,7 +63,7 @@ def test_oo_rebaseline_files_audits_improvements(tmp_path: Path) -> None:
     entry = _last(fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl")
     assert entry["deltas"] == {}
     assert entry["improved"] == {
-        "sub/w.py": {"max_complexity": [12.0, 1.0], "avg_complexity": [6.5, 1.0]}
+        "sub/w.py": {"max_complexity": [12.0, 1.0], "complexity_excess": [7.0, 0.0]}
     }
 
 

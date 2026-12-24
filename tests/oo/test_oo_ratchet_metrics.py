@@ -7,6 +7,7 @@ import textwrap
 
 import pytest
 
+from oo_ratchet.core.domain.complexity import cyclomatic_complexity
 from oo_ratchet.oo.metrics import module_metrics
 
 _STRAIGHT_LINE = """
@@ -76,13 +77,22 @@ def _complexity(source: str) -> int:
     return score
 
 
-def _max_and_avg(source: str) -> tuple[int, float]:
-    """Return the (max_complexity, avg_complexity) pair the ratchet records."""
-    scores = _scores(textwrap.dedent(source))
-    highest, mean = scores["max_complexity"], scores["avg_complexity"]
+def _max_and_each(source: str) -> tuple[int, dict[str, int]]:
+    """Return the max_complexity the ratchet records and each function's score.
+
+    The scores are those of ``cyclomatic_complexity``, which the ratchet sums
+    into ``complexity_excess``; the excess itself is 0 for any function at or
+    under 5, so it cannot tell which function a decision was charged to.
+    """
+    tree = ast.parse(textwrap.dedent(source))
+    highest = module_metrics(textwrap.dedent(source), tree)["max_complexity"]
     assert isinstance(highest, int)
-    assert isinstance(mean, float)
-    return highest, mean
+    functions = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    ]
+    return highest, {node.name: cyclomatic_complexity(node) for node in functions}
 
 
 def _match_with_cases(count: int) -> str:
@@ -234,7 +244,7 @@ def test_existing_constructs_score_unchanged(source: str, expected: int) -> None
                     return 0
                 return inner(1)
             """,
-            (2, 1.5),
+            (2, {"outer": 1, "inner": 2}),
             id="nested-def",
         ),
         pytest.param(
@@ -246,7 +256,7 @@ def test_existing_constructs_score_unchanged(source: str, expected: int) -> None
                     return 0
                 return await inner(1)
             """,
-            (2, 1.5),
+            (2, {"outer": 1, "inner": 2}),
             id="nested-async-def",
         ),
         pytest.param(
@@ -259,7 +269,7 @@ def test_existing_constructs_score_unchanged(source: str, expected: int) -> None
                         return 0
                 return Local
             """,
-            (2, 1.5),
+            (2, {"outer": 1, "method": 2}),
             id="nested-class-method",
         ),
         pytest.param(
@@ -269,7 +279,7 @@ def test_existing_constructs_score_unchanged(source: str, expected: int) -> None
                     return x
                 return inner()
             """,
-            (2, 1.5),
+            (2, {"outer": 2, "inner": 1}),
             id="nested-def-default-runs-in-outer",
         ),
         pytest.param(
@@ -281,25 +291,26 @@ def test_existing_constructs_score_unchanged(source: str, expected: int) -> None
                         return 0
                 return Local
             """,
-            (2, 1.5),
+            (2, {"outer": 2, "method": 1}),
             id="nested-class-attribute-runs-in-outer",
         ),
     ],
 )
 def test_nested_scope_body_scores_only_on_its_own(
-    source: str, expected: tuple[int, float]
+    source: str, expected: tuple[int, dict[str, int]]
 ) -> None:
     """A nested def's body is charged to the nested def, never to its encloser.
 
     Each module holds two scored functions and one decision, so the right
-    answer is max 2, avg 1.5; charging it to both functions scores avg 2.0, and
-    charging it to neither scores max 1. In the first three cases the ``if`` is
+    answer is max 2, with one function at 2 and the other at 1; charging it to
+    both functions scores both at 2, and charging it to neither scores max 1.
+    In the first three cases the ``if`` is
     in the nested def's body and belongs to the nested function. A default
     value runs when the outer function executes the ``def``, and a class body
     runs when the outer function executes the ``class``, so in the last two
     cases the decision belongs to the outer one.
     """
-    assert _max_and_avg(source) == expected
+    assert _max_and_each(source) == expected
 
 
 def test_nested_class_charges_all_but_method_bodies_to_its_encloser() -> None:
@@ -308,7 +319,8 @@ def test_nested_class_charges_all_but_method_bodies_to_its_encloser() -> None:
     The class attribute, the comprehension, the class-level ``if``, the method
     decorator, and the method default all run when ``outer`` executes the
     ``class`` statement: outer scores 1 + 5 = 6. The ``if`` in the method body
-    runs when the method is called: method scores 2. Max 6, avg 4.0.
+    runs when the method is called: method scores 2. Max 6, and the module's
+    complexity_excess is the 1 that outer holds above 5.
     """
     source = """
     def outer(flag: bool, xs: list[int]) -> object:
@@ -324,7 +336,8 @@ def test_nested_class_charges_all_but_method_bodies_to_its_encloser() -> None:
                 return 0
         return Local
     """
-    assert _max_and_avg(source) == (6, 4.0)
+    assert _max_and_each(source) == (6, {"outer": 6, "method": 2})
+    assert _scores(textwrap.dedent(source))["complexity_excess"] == 1
 
 
 def test_lambda_body_counts_in_its_enclosing_function() -> None:

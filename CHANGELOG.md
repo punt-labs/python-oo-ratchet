@@ -26,7 +26,31 @@
   its constructor are reported as they would be on the function. Other
   constructors are still not read (PL-2485).
 
+### Changed
+
+- The `oo` gate scores a module's complexity as `complexity_excess`, the sum
+  over its functions of cyclomatic complexity above 5, with a target of at
+  most 5. It replaces `avg_complexity`, the mean, which fell when a trivial
+  function was added: of 26 modules the mean flagged in this repository, vox,
+  lux and quarry, 25 cleared by adding one function of complexity 1, while 108
+  modules holding a function at 9 or 10, or three over 5, passed. The baseline
+  rows of `oo-baseline.json` carry `complexity_excess` in place of
+  `avg_complexity`. Adopters (vox, quarry, lux, z-spec): after the upgrade,
+  run `oo-ratchet oo rebaseline <src> --reason TEXT` once and commit the
+  baseline by itself, with no source change. Until then `oo check` reports a
+  touched module that holds more than 5 as regressed, and `oo update` refuses
+  it, because the committed baseline has no `complexity_excess` to compare
+  with. The new score finds more modules over target than the mean did (24
+  against 7 in this repository, 8 against 3 in vox, 8 against 6 in lux, 14
+  against 10 in quarry), so the `oo` count of `goal show` rises, and `oo show`
+  prints the worst module's value for the package and exits 1 when that is
+  over 5 (PL-2488).
+
 ### Fixed
+
+- The `oo` gate no longer counts an `__init__` as a violation on a class
+  decorated `@dataclasses.dataclass(...)`, the dotted and called form. The
+  other three spellings were already recognised (PL-2488).
 
 - `hollow-class` no longer reports a class one of whose methods stores,
   passes or returns its own instance (`LOG.append(self)`, `use(self)`, a

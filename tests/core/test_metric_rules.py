@@ -33,18 +33,18 @@ class TestOoMetrics:
             "encapsulation_ratio",
             "avg_params",
             "max_complexity",
-            "avg_complexity",
+            "complexity_excess",
             "module_size",
             "init_violations",
             "public_attr_violations",
             "future_annotations",
         )
 
-    def test_ceilings_are_the_two_means_the_size_and_the_max_complexity(self) -> None:
+    def test_ceilings_are_the_mean_the_excess_the_size_and_the_max(self) -> None:
         assert set(OO_METRICS.ceilings) == {
             "module_size",
             "avg_params",
-            "avg_complexity",
+            "complexity_excess",
             "max_complexity",
         }
 

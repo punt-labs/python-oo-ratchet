@@ -46,28 +46,32 @@ class TestThresholds:
         assert OO_METRICS.metric("module_size").meets(400.0)
         assert not OO_METRICS.metric("module_size").meets(401.0)
 
-    def test_avg_complexity_under_target_is_a_ceiling(self) -> None:
-        # Deleting a trivial function raises the mean (2.0 -> 3.0) while it
-        # stays under the 5.0 target: not a regression, not an improvement.
-        assert OO_METRICS.metric("avg_complexity").better_or_equal(
-            Metric.Change(3.0, 2.0)
+    def test_complexity_excess_under_target_is_a_ceiling(self) -> None:
+        # A function growing from complexity 7 to 8 raises the excess (2 -> 3)
+        # while it stays under the target of 5: not a regression, not an
+        # improvement. Reaching the target itself (5) is the same.
+        assert OO_METRICS.metric("complexity_excess").better_or_equal(
+            Metric.Change(3, 2)
         )
-        assert not OO_METRICS.metric("avg_complexity").strictly_better(
-            Metric.Change(2.0, 3.0)
+        assert not OO_METRICS.metric("complexity_excess").strictly_better(
+            Metric.Change(2, 3)
         )
-        assert not OO_METRICS.metric("avg_complexity").strictly_better(
-            Metric.Change(3.0, 2.0)
+        assert not OO_METRICS.metric("complexity_excess").strictly_better(
+            Metric.Change(3, 2)
+        )
+        assert OO_METRICS.metric("complexity_excess").better_or_equal(
+            Metric.Change(5, 0)
         )
 
-    def test_avg_complexity_over_target_still_ratchets(self) -> None:
-        assert not OO_METRICS.metric("avg_complexity").better_or_equal(
-            Metric.Change(6.5, 6.0)
+    def test_complexity_excess_over_target_still_ratchets(self) -> None:
+        assert not OO_METRICS.metric("complexity_excess").better_or_equal(
+            Metric.Change(8, 7)
         )
-        assert OO_METRICS.metric("avg_complexity").strictly_better(
-            Metric.Change(5.5, 6.0)
+        assert OO_METRICS.metric("complexity_excess").strictly_better(
+            Metric.Change(6, 7)
         )
-        assert not OO_METRICS.metric("avg_complexity").better_or_equal(
-            Metric.Change(5.5, 4.0)
+        assert not OO_METRICS.metric("complexity_excess").better_or_equal(
+            Metric.Change(6, 4)
         )
 
     def test_avg_params_under_target_is_a_ceiling(self) -> None:
@@ -187,7 +191,7 @@ AT_TARGET = {
     "encapsulation_ratio": 1.0,
     "avg_params": 1.0,
     "max_complexity": 1.0,
-    "avg_complexity": 1.0,
+    "complexity_excess": 0.0,
     "module_size": 50.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,

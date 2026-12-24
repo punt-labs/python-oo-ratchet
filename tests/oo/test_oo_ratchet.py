@@ -91,8 +91,8 @@ class Widget:
         return self._n
 '''
 # WORSE is over the limit on max_complexity (12 against 10), where a rise is a
-# regression; under the limit a rise is not. size() keeps the average at 4.67,
-# inside its own limit of 5, so only the one number is off target.
+# regression; under the limit a rise is not. A function of complexity 12
+# holds 7 above 5, so complexity_excess (7 against 5) is off target with it.
 
 # One branch short of WORSE: max_complexity 11, also over the limit. A rename
 # from it to WORSE is a regression (11 -> 12) on a file git still pairs with
@@ -1306,10 +1306,11 @@ class TestRebaselineFilesGuards:
 
 
 def _branchy(ifs: int) -> str:
-    """Return a module with max_complexity ``ifs + 1`` and nothing else over target.
+    """Return a module with max_complexity ``ifs + 1`` and excess ``ifs - 4``.
 
-    One branchy function plus six trivial ones keep avg_complexity under 5 and
-    avg_params under 4, so max_complexity is the only metric over target.
+    The six trivial functions keep avg_params under 4 and add no excess, so
+    the branchy function's two complexity metrics are the only ones that can
+    be over target.
     """
     body = "".join(f"    if n == {i}:\n        return {i}\n" for i in range(ifs))
     trivial = "".join(f"\n\ndef t{i}() -> int:\n    return {i}\n" for i in range(6))
@@ -1404,7 +1405,8 @@ class TestRebaselineFilesBless:
         before = dict(Stored(fx.root).entries)
         fx.commit("base")
 
-        fx.write("sub/w.py", _branchy(13))  # 12 -> 14: over cap and worse
+        # max_complexity 12 -> 14 and complexity_excess 7 -> 9: over cap and worse
+        fx.write("sub/w.py", _branchy(13))
         outcome = fx.writer().rebaseline_files(
             fx.scorer(),
             ["sub/w.py"],
@@ -1415,7 +1417,8 @@ class TestRebaselineFilesBless:
         assert outcome.exit_code == 1
         refusal = "\n".join(outcome.lines)
         assert "max_complexity=" in refusal, refusal
-        assert "avg_complexity" not in refusal, refusal
+        assert "complexity_excess=" in refusal, refusal
+        assert "avg_params" not in refusal, refusal
         assert Stored(fx.root).entries == before
         audit = fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl"
         assert "rebaseline-files" not in (audit.read_text() if audit.exists() else "")
@@ -1466,7 +1469,8 @@ class TestRebaselineFilesBless:
         assert outcome.exit_code == 1
         refusal = "\n".join(outcome.lines)
         assert "max_complexity=" in refusal, refusal
-        assert "avg_complexity" not in refusal, refusal
+        assert "complexity_excess=" in refusal, refusal
+        assert "avg_params" not in refusal, refusal
         assert Stored(fx.root).entries == before
         audit = fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl"
         assert "rebaseline-files" not in (audit.read_text() if audit.exists() else "")

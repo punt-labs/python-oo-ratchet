@@ -75,3 +75,17 @@ def test_the_working_rules_are_a_list(
     out = capsys.readouterr().out.splitlines()
     assert "Keep the change when all of these are true:" in out
     assert "- The repository's checks pass." in out
+
+
+def test_the_rules_check_the_cause_itself_not_its_place_in_the_list(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A fix half done can fall below the three shown and still be open."""
+    repo.write("pyproject.toml", "[tool.oo-ratchet.goal.oo]\nallow = 0\n")
+    repo.write("src/app/big.py", BRANCHY)
+    capsys.readouterr()
+    dispatch(["goal", "show", str(repo.root / "src" / "app")])
+    text = " ".join(capsys.readouterr().out.split())
+    assert "Number 1 is cleared: this command with --cause" in text
+    assert "Or the change is a trade: it removed a gap of a lower tier number" in text
+    assert "gone from the list" not in text

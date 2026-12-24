@@ -584,7 +584,10 @@ Fix these next, in this order:
 Work on number 1 only. When it is done, run the repository's checks and this
 command again.
 Keep the change when all of these are true:
-- Number 1 is gone from the list, or a gap of a lower tier number is.
+- Number 1 is cleared: this command with --cause and the cause id printed
+  under it says so. A lower place in the list is not enough. Or the change
+  is a trade: it removed a gap of a lower tier number and added gaps of a
+  higher one.
 - Of the tier counts above, the first one that changed went down.
 - It added no more than the trade cap (5 here) of new gaps in the tiers
   after that one.

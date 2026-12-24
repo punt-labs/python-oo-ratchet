@@ -175,10 +175,19 @@ class ModuleMetrics:
         return max_cc
 
     def _avg_complexity(self) -> float:
-        complexities = [
-            cyclomatic_complexity(node)
+        """Return the mean complexity, constructors without a branch left out.
+
+        A ``__new__`` or ``__init__`` of complexity 1 only stores its
+        arguments. Counting it would give a class a lower average than the
+        same logic written as a function.
+        """
+        scored = [
+            (node.name, cyclomatic_complexity(node))
             for node in ast.walk(self._tree)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        ]
+        complexities = [
+            cc for name, cc in scored if cc > 1 or name not in {"__new__", "__init__"}
         ]
         if not complexities:
             return 0.0

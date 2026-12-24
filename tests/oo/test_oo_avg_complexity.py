@@ -1,0 +1,47 @@
+"""Average complexity is the same for a class and for the function it wraps."""
+
+from __future__ import annotations
+
+from oo_ratchet.oo.metrics import ModuleMetrics
+
+BODY = """
+    if a:
+        return 1
+    if b:
+        return 2
+    if c:
+        return 3
+    return 0
+"""
+
+AS_FUNCTION = "from __future__ import annotations\n\ndef pick(a, b, c):" + BODY
+
+AS_CLASS = (
+    "from __future__ import annotations\n\nclass Pick:\n"
+    "    def __new__(cls, a):\n"
+    "        self = super().__new__(cls)\n"
+    "        self._a = a\n"
+    "        return self\n\n"
+    "    def pick(self, b, c):\n"
+    "        a = self._a" + BODY.replace("\n    ", "\n        ")
+)
+
+
+def _average(source: str) -> float:
+    return float(ModuleMetrics("m.py", source).compute()["avg_complexity"])
+
+
+def test_a_storing_constructor_does_not_lower_the_average() -> None:
+    assert _average(AS_FUNCTION) == 4.0
+    assert _average(AS_CLASS) == _average(AS_FUNCTION)
+
+
+def test_a_branching_constructor_counts() -> None:
+    source = (
+        "class A:\n"
+        "    def __init__(self, a):\n"
+        "        self._a = a if a else 0\n"
+        "    def get(self):\n"
+        "        return self._a\n"
+    )
+    assert _average(source) == 1.5

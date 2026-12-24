@@ -2331,10 +2331,10 @@
   },
   "src/oo_ratchet/design/tag_switch.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.91,
+    "avg_params": 1.0,
     "max_complexity": 7.0,
     "avg_complexity": 4.3,
-    "module_size": 99.0,
+    "module_size": 81.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

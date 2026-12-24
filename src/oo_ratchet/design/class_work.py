@@ -15,23 +15,90 @@ from oo_ratchet.core.domain.astnames import (
 __all__ = ["ClassWork"]
 
 
-def _changes(node: ast.AST) -> bool:
-    """Return whether ``node`` assigns, deletes or calls into a field of ``self``.
+_MUTATORS = frozenset(
+    {
+        "add",
+        "append",
+        "clear",
+        "discard",
+        "extend",
+        "insert",
+        "pop",
+        "popitem",
+        "remove",
+        "reverse",
+        "setdefault",
+        "sort",
+        "update",
+    }
+)
+_SETTERS = frozenset({"setattr", "delattr"})
+_SELF_SETTERS = frozenset({"__setattr__", "__delattr__"})
 
-    A call counts when its result is dropped: ``self._seen.add(x)``.
+
+def _state_changes(method: Method) -> bool:
+    """Return whether ``method`` changes a field of ``self``.
+
+    It does when it assigns or deletes ``self.<field>`` or an item of it,
+    sets one through ``setattr``, calls a method of a field and drops the
+    result (``self._seen.add(x)``), or calls one that changes its receiver
+    (``self._items.pop()``). A local bound to a field, as in
+    ``rows = self._rows``, counts as that field.
     """
-    if isinstance(node, ast.Expr):
-        func = getattr(node.value, "func", None)
-        return _is_field(getattr(func, "value", None))
-    stored = isinstance(getattr(node, "ctx", None), (ast.Store, ast.Del))
+    nodes = list(ast.walk(method))
+    bound = [n for n in nodes if isinstance(n, ast.Assign) and _is_field(n.value)]
+    targets = [t for n in bound for t in n.targets if isinstance(t, ast.Name)]
+    held = {t.id for t in targets}
+    return any(_stores(n, held) or _calls(n, held) for n in nodes)
+
+
+def _stores(node: ast.AST, held: set[str]) -> bool:
+    """Return whether ``node`` assigns or deletes a field or an item of one."""
+    if not isinstance(getattr(node, "ctx", None), (ast.Store, ast.Del)):
+        return False
     target = node.value if isinstance(node, ast.Subscript) else node
-    return stored and _is_field(target)
+    return _is_field(target) or (target is not node and _is_held(target, held))
+
+
+def _calls(node: ast.AST, held: set[str]) -> bool:
+    """Return whether ``node`` is a call that changes a field."""
+    call = node.value if isinstance(node, ast.Expr) else node
+    func = call.func if isinstance(call, ast.Call) else None
+    if isinstance(call, ast.Call) and isinstance(func, ast.Name):
+        return func.id in _SETTERS and _is_held(next(iter(call.args), None), {"self"})
+    receiver = getattr(func, "value", None)
+    name = getattr(func, "attr", "")
+    if _is_held(receiver, {"self"}):
+        return name in _SELF_SETTERS
+    if not (_is_field(receiver) or _is_held(receiver, held)):
+        return False
+    return isinstance(node, ast.Expr) or name in _MUTATORS
+
+
+def _is_held(node: object, held: set[str]) -> bool:
+    """Return whether ``node`` is one of the names in ``held``."""
+    return isinstance(node, ast.Name) and node.id in held
 
 
 def _is_field(node: object) -> bool:
     """Return whether ``node`` is ``self.<name>``."""
     owner = node.value if isinstance(node, ast.Attribute) else None
     return isinstance(owner, ast.Name) and owner.id == "self"
+
+
+def _assigned(builder: Method) -> set[str]:
+    """Return the attributes ``builder`` assigns on ``self`` or the new object."""
+    stored = [n for n in ast.walk(builder) if isinstance(n, ast.Attribute)]
+    named = [n for n in stored if isinstance(n.value, ast.Name)]
+    return {n.attr for n in named if isinstance(n.ctx, ast.Store)}
+
+
+def _slots(node: ast.ClassDef) -> set[str]:
+    """Return the names a literal ``__slots__`` of ``node`` lists."""
+    assigns = [n for n in node.body if isinstance(n, ast.Assign)]
+    slots = [n.value for n in assigns if "__slots__" in ast.unparse(n.targets[0])]
+    constants = [c for value in slots for c in ast.walk(value)]
+    return {c.value for c in constants if isinstance(c, ast.Constant)} - {None}
 
 
 def _declared(node: ast.ClassDef) -> set[str]:
@@ -62,7 +129,7 @@ class ClassWork:
         ]
         self._builders = [n for n in defs if n.name in cls.BUILDERS]
         self._methods = [n for n in defs if n.name not in cls.BUILDERS]
-        self._declared = _declared(node)
+        self._declared = _declared(node) | _slots(node)
         return self
 
     def entry(self) -> Method | None:
@@ -96,10 +163,8 @@ class ClassWork:
 
     def _fields(self) -> set[str]:
         """Return the fields the class declares or its constructors assign."""
-        nodes = [n for builder in self._builders for n in ast.walk(builder)]
-        stored = [n for n in nodes if isinstance(n, ast.Attribute)]
-        return self._declared | {n.attr for n in stored if _changes(n)}
+        return self._declared.union(*map(_assigned, self._builders))
 
     def _keeps_state(self) -> bool:
         """Return whether a method other than a constructor changes a field."""
-        return any(_changes(n) for m in self._methods for n in ast.walk(m))
+        return any(map(_state_changes, self._methods))

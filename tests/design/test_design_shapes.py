@@ -852,6 +852,11 @@ def test_hollow_class_is_a_function_and_its_helpers(tmp_path: Path) -> None:
         " def _seen(self, item): self._items[0] = item\n",
         " def _seen(self, item): del self._items[0]\n",
         " def _seen(self, item): self._items.append(item)\n",
+        " def _next(self): return self._items.pop()\n",
+        " def _seen(self, item): setattr(self, '_items', item)\n",
+        " def _seen(self, item): self.__setattr__('_items', item)\n",
+        " def _seen(self, item):\n  rows = self._items\n  rows.insert(0, item)\n",
+        " def _seen(self, item):\n  rows = self._items\n  rows[0] = item\n",
     ],
 )
 def test_hollow_class_keeps_working_state(tmp_path: Path, helper: str) -> None:
@@ -890,6 +895,35 @@ def test_hollow_class_with_helpers_that_share_two_fields(tmp_path: Path) -> None
         " def _net(self): return sum(self._items)\n"
     )
     assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        (
+            "class Price:\n def __new__(cls, items, rate):\n"
+            "  obj = super().__new__(cls)\n"
+            "  obj._items = items\n  obj._rate = rate\n  return obj\n"
+        ),
+        (
+            "class Price:\n __slots__ = ('_items', '_rate')\n"
+            " def __new__(cls, items): return super().__new__(cls)\n"
+        ),
+    ],
+)
+def test_hollow_class_counts_fields_however_they_are_set(
+    tmp_path: Path, head: str
+) -> None:
+    body = (
+        " def total(self, tax): return self._net() + tax\n def _net(self): return 1\n"
+    )
+    assert not symbols(scan(tmp_path, head + body + SPOT), "hollow-class")
+
+
+def test_hollow_class_reads_a_field_through_a_local(tmp_path: Path) -> None:
+    helper = " def _first(self):\n  rows = self._items\n  return rows[0]\n"
+    rows = scan(tmp_path, HELPED + helper + SPOT)
+    assert symbols(rows, "hollow-class") == {"Price"}
 
 
 def test_hollow_class_with_helpers_needs_no_constructor(tmp_path: Path) -> None:

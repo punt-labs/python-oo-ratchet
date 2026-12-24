@@ -39,7 +39,7 @@ def _built_type(node: ast.ClassDef) -> list[ast.expr | None]:
 
 
 def _owners(node: ast.ClassDef, inside: list[ast.AST]) -> list[ast.expr]:
-    """Return the owner of each attribute read that is not a class method of ``node``."""
+    """Return the owner of each attribute that is not a class method of ``node``."""
     defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
     makers = {
         n.name for n in defs if "classmethod" in map(ast.unparse, n.decorator_list)

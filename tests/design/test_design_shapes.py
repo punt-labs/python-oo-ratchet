@@ -1162,7 +1162,7 @@ KEEPS = {
     "the class stored": "  KEPT.append(Price)\n  return tax\n",
     "the class returned": "  return Price\n",
     "the class in a lambda": "  KEPT.append(lambda: Price)\n  return tax\n",
-    "a parameter of its own type": "  return tax\n def _join(self, other: Price): pass\n",
+    "a parameter of its own type": "  return tax\n def _join(self, o: Price): pass\n",
 }
 
 

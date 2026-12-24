@@ -194,6 +194,43 @@ class TestMisplacedClass:
         bill = f"{head}{one}    from pathlib import Path\n\n{BILL}"
         assert scan(tmp_path, rate=rate, bill=bill) == MISPLACED
 
+    @pytest.mark.parametrize(
+        ("mine", "theirs"),
+        [
+            ("_A = {'a': 1}\n", '_A = {"a": 1}\n'),
+            (
+                "def _now():\n    return [1]\n",
+                "def _now():\n    # one\n    return [1]\n",
+            ),
+            (
+                "try:\n    import yaml\nexcept ImportError:\n    yaml = None\n",
+                "try:\n    import yaml\nexcept ImportError:\n    yaml = None\n",
+            ),
+        ],
+        ids=["quotes", "comment", "fallback"],
+    )
+    def test_layout_alone_is_no_clash(
+        self, tmp_path: Path, mine: str, theirs: str
+    ) -> None:
+        rate, bill = f"{mine}\n\n{RATE}", f"{BILL}\n\n{theirs}"
+        assert scan(tmp_path, rate=rate, bill=bill) == MISPLACED
+
+    def test_a_decorator_on_one_of_two_helpers_blocks_the_move(
+        self, tmp_path: Path
+    ) -> None:
+        now = "def _now():\n    return [1]\n"
+        rate = f"from functools import cache\n\n\n@cache\n{now}\n\n{RATE}"
+        assert not scan(tmp_path, rate=rate, bill=f"{BILL}\n\n{now}")
+
+    @pytest.mark.parametrize(
+        "guard",
+        ['__name__ in {"__main__", "__mp_main__"}', '__name__ == "__main__" and _ON'],
+        ids=["multiprocessing", "and"],
+    )
+    def test_every_script_guard_is_read(self, tmp_path: Path, guard: str) -> None:
+        bill = f"_ON = True\n{BILL}\n\nif {guard}:\n    bill(1)\n"
+        assert not scan(tmp_path, rate=RATE, bill=bill)
+
     def test_a_comprehension_variable_is_no_clash(self, tmp_path: Path) -> None:
         rate = f"_A = [x for x in (1, 2)]\n\n\n{RATE}"
         bill = f"{BILL}\n\n_B = [x for x in (3, 4)]\n"
@@ -348,6 +385,22 @@ class TestNearCopy:
         found = scan(tmp_path, runs="\n\n".join(texts))
         assert {("near-copy", f"C{n}") for n in range(3)} <= found
 
+    def test_a_table_of_one_function_is_data(self, tmp_path: Path) -> None:
+        tables = (
+            "re.compile('a')",
+            "re.compile('b'), re.compile('c')",
+            "re.compile('')",
+        )
+        body = (
+            "import re\n\n\nclass C{n}:\n    PATTERNS = [{t}]\n\n"
+            "    def match(self, text):\n"
+            "        return [p.findall(text) for p in self.PATTERNS]\n\n"
+            "    def has(self, text):\n        return bool(self.match(text))\n"
+        )
+        modules = {f"c{n}": body.format(n=n, t=t) for n, t in enumerate(tables)}
+        found = scan(tmp_path, **modules)
+        assert {("near-copy", f"C{n}") for n in range(3)} <= found
+
     def test_a_table_built_from_classes_is_data(self, tmp_path: Path) -> None:
         body = "class C{0}:\n    @staticmethod\n    def specs():\n        return "
         rows = (
@@ -481,6 +534,13 @@ class TestTooVisible:
         found = scan(tmp_path, __init__=stars, **{**modules, "m0": stars + held})
         assert not found
         assert time.monotonic() - start < 10
+
+    def test_a_list_extended_by_a_call_is_read(self, tmp_path: Path) -> None:
+        listed = "__all__ = ['get']\n__all__.extend(['other'])\n"
+        used = "\n\ndef get():\n    held = Cache()\n    return held.a() + held.b()\n"
+        api = f"{listed}{HELD}{used}\n\ndef other():\n    return 1\n"
+        found = scan(tmp_path, api=api, user="from .api import *\n")
+        assert ("too-visible", "Cache") in found
 
     def test_a_star_import_does_not_offer_what_all_leaves_out(
         self, tmp_path: Path

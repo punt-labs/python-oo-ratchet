@@ -67,40 +67,39 @@ def _form(value: object, own: str, local: frozenset[str]) -> Form:
 
 
 def _node_form(node: ast.AST, own: str, local: frozenset[str]) -> Form:
-    if _is_data(node, local):
+    if isinstance(node, ast.Constant):
         return "<data>"
+    if _is_table(node, local):
+        return ("<data>", *sorted({_function(n) for n in ast.walk(node)} - {""}))
     fields = (_form(v, own, local) for _, v in ast.iter_fields(node))
     return (type(node).__name__, *fields)
 
 
-def _is_data(node: ast.AST, local: frozenset[str]) -> bool:
-    """Return whether ``node`` is a constant or a literal collection of data.
+def _is_table(node: ast.AST, local: frozenset[str]) -> bool:
+    """Return whether ``node`` is a collection that reads no name in ``local``.
 
-    A collection is data when it reads no name in ``local`` and calls nothing
-    but what a class gives: ``[Spec("leaf", LeafCodec, make=build_leaf)]`` is a
-    table. One that reads ``self`` or a variable, or calls a function, is code.
+    ``[Spec("leaf", LeafCodec, make=build_leaf)]`` is one. A collection that
+    reads ``self`` or a variable is code.
     """
     if not isinstance(node, (ast.Tuple, ast.List, ast.Set, ast.Dict)):
-        return isinstance(node, ast.Constant)
-    parts = list(ast.walk(node))
-    return not (any(_reads(p, local) for p in parts) or any(map(_runs, parts)))
+        return False
+    return not any(isinstance(n, ast.Name) and n.id in local for n in ast.walk(node))
 
 
-def _reads(node: ast.AST, local: frozenset[str]) -> bool:
-    return isinstance(node, ast.Name) and node.id in local
-
-
-def _runs(node: ast.AST) -> bool:
-    """Return whether ``node`` calls what is written as a function, not a class.
+def _function(node: ast.AST) -> str:
+    """Return the name of what ``node`` calls when it is written as a function.
 
     ``build()`` and ``os.getcwd()`` are; ``Spec()``, ``codecs.Leaf()`` and
-    ``Tree.spec()`` are a class or come from one.
+    ``Tree.spec()`` are a class or come from one. Two tables that call different
+    functions are different code.
     """
-    if not isinstance(node, ast.Call):
-        return False
-    called = node.func
-    names = [called.attr] if isinstance(called, ast.Attribute) else []
+    names: list[str] = []
+    called = node.func if isinstance(node, ast.Call) else None
     while isinstance(called, ast.Attribute):
+        names.append(called.attr)
         called = called.value
-    names += [called.id] if isinstance(called, ast.Name) else ["Made"]
-    return all(name.lstrip("_")[:1].islower() for name in names)
+    if not isinstance(called, ast.Name):
+        return ""
+    names.append(called.id)
+    lower = all(name.lstrip("_")[:1].islower() for name in (names[0], names[-1]))
+    return ".".join(reversed(names)) if lower else ""

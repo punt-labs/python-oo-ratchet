@@ -22,7 +22,7 @@ def _is_script_part(stmt: ast.stmt) -> bool:
     held = list(ast.walk(stmt.test)) if isinstance(stmt, ast.If) else []
     words = {n.id for n in held if isinstance(n, ast.Name)}
     words |= {str(n.value) for n in held if isinstance(n, ast.Constant)}
-    return words == {"__name__", "__main__"}
+    return words >= {"__name__", "__main__"}
 
 
 @dataclass(frozen=True, slots=True)

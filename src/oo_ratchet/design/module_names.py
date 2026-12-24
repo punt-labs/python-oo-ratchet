@@ -36,8 +36,8 @@ def _names(stmt: ast.stmt, skipped: set[int], *, imported: bool) -> set[str]:
 class ModuleNames:
     """Compare what the names of two modules mean, to make them one module."""
 
-    _text: dict[str, str | None]
-    """The source of the statement that defines each name."""
+    _defined: dict[str, ast.stmt]
+    """The statement that defines each name."""
     _imported: set[str]
 
     def __new__(cls, module: Module, skipped: set[int]) -> Self:
@@ -47,8 +47,8 @@ class ModuleNames:
         """
         self = super().__new__(cls)
         body = module.tree.body
-        self._text = {
-            name: ast.get_source_segment(module.text, stmt)
+        self._defined = {
+            name: stmt
             for stmt in body
             for name in _names(stmt, skipped, imported=False)
         }
@@ -59,7 +59,9 @@ class ModuleNames:
 
     def clash(self, other: ModuleNames) -> bool:
         """Return whether a name one of the two defines differs in the other."""
-        mine, theirs = self._text.keys(), other._text.keys()
-        return bool(mine & other._imported or theirs & self._imported) or any(
-            self._text[name] != other._text[name] for name in mine & theirs
+        mine, theirs = self._defined.keys(), other._defined.keys()
+        one_side = (mine - theirs) & other._imported or (theirs - mine) & self._imported
+        return bool(one_side) or any(
+            ast.dump(self._defined[name]) != ast.dump(other._defined[name])
+            for name in mine & theirs
         )

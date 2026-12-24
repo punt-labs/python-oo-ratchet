@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
@@ -21,7 +22,7 @@ class ShadowScan:
 
     _keys: tuple[DesignKey, ...]
     _metrics: dict[str, dict[str, float]]
-    _classes: dict[tuple[str, str], str]
+    _classes: dict[tuple[str, str], ast.AST]
 
     def __new__(
         cls,
@@ -51,8 +52,8 @@ class ShadowScan:
             for f in scanner.findings
         )
         self._classes = {
-            (cls._module(key, package), name): text
-            for (key, name), text in scanner.classes().items()
+            (cls._module(key, package), name): node
+            for (key, name), node in scanner.classes().items()
         }
         self._metrics = scorer.rows
         return self
@@ -65,16 +66,16 @@ class ShadowScan:
     def _renamed(self, after: ShadowScan) -> set[tuple[str, str]]:
         """Return the misplaced classes of ``after`` whose module got a new name.
 
-        Such a class was misplaced here, its text is the same, and it is gone
+        Such a class was misplaced here, its code is the same, and it is gone
         from its old module. One that went away accounts for one that is new.
         """
         gone = Counter(
-            (name, self._classes[module, name])
+            (name, ast.dump(self._classes[module, name]))
             for module, name in self._misplaced() - after._classes.keys()
         )
         found: set[tuple[str, str]] = set()
         for key in sorted(after._misplaced() - self._classes.keys()):
-            same = (key[1], after._classes[key])
+            same = (key[1], ast.dump(after._classes[key]))
             if gone[same]:
                 gone[same] -= 1
                 found.add(key)

@@ -21,12 +21,13 @@ _ALL = "__all__"
 
 
 def _written(node: ast.stmt) -> ast.AST | None:
-    """Return what ``node`` writes to, or the call it makes."""
+    """Return what ``node`` writes to, or what it calls."""
     if isinstance(node, ast.Assign):
         return node.targets[0]
     if isinstance(node, (ast.AnnAssign, ast.AugAssign)):
         return node.target
-    return node.value if isinstance(node, ast.Expr) else None
+    called = node.value if isinstance(node, ast.Expr) else None
+    return called.func if isinstance(called, ast.Call) else None
 
 
 def _names_all(node: ast.AST | None) -> bool:
@@ -38,8 +39,14 @@ def _names_all(node: ast.AST | None) -> bool:
 def _all_parts(tree: ast.Module) -> list[ast.AST]:
     """Return the nodes of the values ``tree`` gives ``__all__``."""
     lists = [node for node in tree.body if _names_all(_written(node))]
-    values = [getattr(node, "value", None) or node for node in lists]
-    return [part for value in values for part in ast.walk(value)]
+    return [part for node in lists for part in ast.walk(_value(node))]
+
+
+def _value(node: ast.stmt) -> ast.AST:
+    """Return what ``node`` writes: the value, or the arguments of its call."""
+    if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+        return ast.List(node.value.args, ast.Load())
+    return getattr(node, "value", None) or node
 
 
 def _listed(tree: ast.Module) -> set[str] | None:

@@ -78,10 +78,10 @@ class DesignScanner:
         """
         return self._findings
 
-    def classes(self) -> dict[tuple[str, str], str]:
-        """Return the text of every class outside a class or def, by module and name."""
+    def classes(self) -> dict[tuple[str, str], ast.AST]:
+        """Return every class outside a class or def, by module and name."""
         return {
-            owner.key: ast.get_source_segment(owner.module.text, owner.node) or ""
+            owner.key: owner.node
             for owner in DataInventory(self._index, None).declarations()
             if owner.kind == "class" and "." not in owner.symbol
         }

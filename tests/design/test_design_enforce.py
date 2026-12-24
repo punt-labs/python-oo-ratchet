@@ -177,6 +177,15 @@ def test_a_very_long_expression_does_not_stop_the_check(
     assert sys.getrecursionlimit() == limit
 
 
+def test_a_renamed_class_that_gained_a_decorator_is_new(repo: Path) -> None:
+    seed(repo, {"stock.py": STOCK, "shop.py": SHOP.format(name="Shop")})
+    (repo / "pkg" / "stock.py").unlink()
+    shop = SHOP.format(name="Shop").replace("pkg.stock", "pkg.store")
+    head = "def _kept(cls):\n    return cls\n\n\n@_kept\n"
+    write(repo, {"store.py": head + STOCK, "shop.py": shop})
+    assert run(repo, "check") == 1
+
+
 def test_one_renamed_module_excuses_one_class(repo: Path) -> None:
     seed(repo, {"stock.py": STOCK, "shop.py": SHOP.format(name="Shop")})
     (repo / "pkg" / "stock.py").unlink()

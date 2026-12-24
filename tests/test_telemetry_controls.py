@@ -28,7 +28,7 @@ from punt_observe.telemetry import (
 )
 
 from oo_ratchet.commands import COMMANDS
-from oo_ratchet.telemetry_settings import TelemetrySettings
+from oo_ratchet.telemetry_settings import telemetry_config
 from oo_ratchet.usage import Usage
 from tests.conftest import GitSandbox
 
@@ -126,7 +126,7 @@ def test_settings_nested_too_deep_to_parse_turn_capture_off(tmp_path: Path) -> N
     (tmp_path / "pyproject.toml").write_text(deep, encoding="utf-8")
     (tmp_path / ".git").mkdir()
 
-    assert TelemetrySettings(tmp_path).config() == TelemetryConfig(enabled=False)
+    assert telemetry_config(tmp_path) == TelemetryConfig(enabled=False)
 
 
 @pytest.fixture
@@ -205,7 +205,7 @@ def test_disabled_capture_starts_no_worker_thread() -> None:
 
 def test_default_retention_is_ninety_days(tmp_path: Path) -> None:
     assert TelemetryConfig().retention_days == 90
-    assert TelemetrySettings(tmp_path).config().retention_days == 90
+    assert telemetry_config(tmp_path).retention_days == 90
 
 
 @pytest.mark.parametrize("days", ["0", "7", "3651", "'forever'", "1.5", "true"])
@@ -214,7 +214,7 @@ def test_project_retention_key_is_ignored(tmp_path: Path, days: str) -> None:
         f"[tool.oo-ratchet]\ntelemetry-retention-days = {days}\n"
     )
 
-    assert TelemetrySettings(tmp_path).config().retention_days == 90
+    assert telemetry_config(tmp_path).retention_days == 90
 
 
 def test_expired_rows_are_pruned_on_the_next_run(

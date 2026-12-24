@@ -497,7 +497,7 @@ def test_a_crash_while_telemetry_starts_is_no_verdict(
     def gone(_root: object) -> NoReturn:
         raise FileNotFoundError(2, "No such file or directory")
 
-    monkeypatch.setattr(cli_run, "TelemetrySettings", gone)
+    monkeypatch.setattr(cli_run, "telemetry_config", gone)
     capsys.readouterr()
     assert main(["oo", "show", "src/app", "--json"]) == 2
     captured = capsys.readouterr()

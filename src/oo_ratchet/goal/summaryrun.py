@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import Self
 
 from oo_ratchet.core.adapters.gitrepo import GitRepo
-from oo_ratchet.core.adapters.headgoal import HeadGoal
-from oo_ratchet.core.adapters.scratchtree import GitCommitPath, GitScratchTree
+from oo_ratchet.core.adapters.headgoal import head_goal
+from oo_ratchet.core.adapters.scratchtree import GitScratchTree, commits_since
 from oo_ratchet.core.adapters.summaryview import SummaryView
-from oo_ratchet.core.application.goalsummary import GoalSummary
+from oo_ratchet.core.application.goalsummary import goal_summary
 from oo_ratchet.gate_command import GateOptions, Report
 from oo_ratchet.source_set import SourceSelection
 
@@ -86,10 +86,10 @@ class GoalSummaryRun:
             raise GoalInputError(msg)
         since = self._since(repo)
         tree = GitScratchTree(root)
-        spec = HeadGoal(tree, selection, root).spec()
-        commits = GitCommitPath(root).since(since)
+        spec = head_goal(tree, selection, root)
+        commits = commits_since(root, since)
         measure = TreeMeasure(spec, selection, root)
-        summary = GoalSummary(tree, measure.standings_at).run(commits)
+        summary = goal_summary(tree, measure.standings_at, commits)
         view = SummaryView(summary)
         lines = [view.json_text()] if self._opts.json else view.lines()
         return lines, summary.last.standings.exit_code

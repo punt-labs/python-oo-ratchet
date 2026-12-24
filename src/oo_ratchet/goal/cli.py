@@ -11,7 +11,7 @@ import typer
 
 from oo_ratchet.cli_verbs import Call, GateVerb, Noun, Verb, option
 from oo_ratchet.core.adapters.goalfixes import FixRequest, GoalAnswer
-from oo_ratchet.core.adapters.goalpost import GoalPost, GuardedReport
+from oo_ratchet.core.adapters.goalpost import GoalPost, guarded_report
 from oo_ratchet.gate_command import Build, Report
 from oo_ratchet.source_set import SourceSelection
 
@@ -65,7 +65,7 @@ class GoalRun:
         )
         guarded = post.check(self._opts.base_ref, spec)
         answer = GoalAnswer(standings, spec.trade_cap, request).report()
-        return GuardedReport(guarded, as_json=o.json).apply(answer)
+        return guarded_report(answer, guarded, as_json=o.json)
 
 
 class GoalVerb:

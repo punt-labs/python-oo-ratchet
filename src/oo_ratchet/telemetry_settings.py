@@ -3,7 +3,7 @@
 ``telemetry = false`` turns usage capture off for the project. Retention is
 not a project setting: events carry no project key and the store is shared by
 every repository on the machine, so retention stays the 90-day default.
-Other keys of the table are not this class's and are ignored here. The
+Other keys of the table are not this module's and are ignored here. The
 environment switches ``PUNT_TELEMETRY=off`` and
 ``OO_RATCHET_TELEMETRY=off`` are applied by ``punt-observe`` on top of this,
 and any off switch wins. A setting that cannot be read or is the wrong type
@@ -19,7 +19,6 @@ import os
 import tomllib
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Self, final
 
 from punt_observe.telemetry import TelemetryConfig
 
@@ -27,7 +26,7 @@ from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
 from oo_ratchet.core.adapters.presence import Presence
 from oo_ratchet.core.domain.parsed import is_table
 
-__all__ = ["TelemetrySettings"]
+__all__ = ["telemetry_config"]
 
 logger = logging.getLogger(__name__)
 
@@ -98,22 +97,14 @@ def _table(start: Path) -> dict[str, object] | None:
     return {} if file is None else _read(file)
 
 
-@final
-class TelemetrySettings:
-    """Read the telemetry keys of the nearest ``pyproject.toml`` above a directory."""
+def telemetry_config(start: Path) -> TelemetryConfig:
+    """Return the capture configuration the settings above ``start`` select.
 
-    _start: Path
-    __slots__ = ("_start",)
-
-    def __new__(cls, start: Path) -> Self:
-        """Search ``start`` and its parents, stopping at the repository root."""
-        self = super().__new__(cls)
-        self._start = start
-        return self
-
-    def config(self) -> TelemetryConfig:
-        """Return the capture configuration these settings select."""
-        if _env_off():
-            return TelemetryConfig(enabled=False)
-        table = _table(self._start)
-        return TelemetryConfig(enabled=table is not None and _flag(table))
+    Read the telemetry keys of the nearest ``pyproject.toml`` above a
+    directory: search ``start`` and its parents, stopping at the repository
+    root.
+    """
+    if _env_off():
+        return TelemetryConfig(enabled=False)
+    table = _table(start)
+    return TelemetryConfig(enabled=table is not None and _flag(table))

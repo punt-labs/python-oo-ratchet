@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING, Self
 
 from .config import CouplingConfig
 from .graph import ImportGraph
-from .metrics import ModuleCouplingMetrics
+from .metrics import module_coupling_metrics
 from .packageinit import PackageInit
-from .packages import PackageMetrics, PackageScorer
+from .packages import PackageMetrics, score_packages
 from .scorer import CouplingScorer
 from .tree import CouplingTree
 
@@ -59,7 +59,7 @@ class TreeScan:
             return ()
         source = self._tree.source
         inits = tuple(self._package_init(d) for d in source.package_dirs())
-        return tuple(PackageScorer(inits, self._graph).score())
+        return tuple(score_packages(inits, self._graph))
 
     def _read_edges(self) -> dict[str, set[str]]:
         """Parse every module of the selection into its internal import edges."""
@@ -93,11 +93,11 @@ class TreeScan:
         except SyntaxError as exc:
             return {"file": key, "error": str(exc)}
         mod_key = source.key_for(py_file)
-        metrics = ModuleCouplingMetrics(
-            key, tree, self._tree.resolver(py_file), self._config.stateless_values
-        ).compute()
+        metrics = module_coupling_metrics(
+            tree, self._tree.resolver(py_file), self._config.stateless_values
+        )
         metrics["circular_imports"] = 1 if mod_key in cycle else 0
-        return metrics
+        return {"file": key, **metrics}
 
     def _normalize(self, path: Path) -> str:
         resolved = path.resolve()

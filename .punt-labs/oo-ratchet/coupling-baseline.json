@@ -1505,7 +1505,7 @@
     "avg_lcom": 0.5
   },
   "src/oo_ratchet/design/misplaced_rule.py": {
-    "efferent_coupling": 7.0,
+    "efferent_coupling": 8.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.333,

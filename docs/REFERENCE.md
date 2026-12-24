@@ -404,8 +404,8 @@ Coupling defaults come from
 | `efferent_coupling` | <= 10, ceiling | Distinct internal modules resolved from top-level imports |
 | `public_names` | <= 15 | Literal list/tuple `__all__` length, else public top-level definitions and simple assignment targets |
 | `circular_imports` | == 0 | 1 for a module in an internal import cycle, otherwise 0 |
-| `max_lcom` | <= 0.8 | Maximum eligible class LCOM; 0 if none |
-| `avg_lcom` | <= 0.5 | Mean eligible class LCOM, rounded to 3 places; 0 if none |
+| `max_lcom` | <= 0.8, ceiling | Maximum eligible class LCOM; 0 if none |
+| `avg_lcom` | <= 0.5, ceiling | Mean eligible class LCOM, rounded to 3 places; 0 if none |
 
 Files named `__main__.py` instead get coupling <= 15 and public names
 <= 100. All five targets can be overridden for exact repository-relative paths
@@ -420,16 +420,23 @@ not a numeric target.
 regression, and falling is not an improvement; over the limit, any rise
 regresses and any fall improves. Moving code into layers usually makes an outer
 module import one more inner one; the `layers` gate judges the direction of
-that import. The other four coupling metrics are compared value by value.
+that import.
 
-A cap loosens a comparison only as far as the comparison base's
-`pyproject.toml` already grants it (else the default limit). A change that
+`max_lcom` and `avg_lcom` are ceilings by the same rule. A cohesion score at or
+under its limit may move either way: a rise is not a regression and a fall is
+not an improvement, so splitting a class that already meets its target earns
+nothing. A rise across the limit regresses, and over the limit any rise
+regresses and any fall improves. `public_names` and `circular_imports` are
+compared value by value.
+
+For all three ceiling metrics, a cap loosens a comparison only as far as the
+comparison base's `pyproject.toml` already grants it (else the default limit). A change that
 raises a file's cap and uses the room records the rise with
 `coupling rebaseline --file PATH --reason TEXT`; once the cap is on the base, rises
 under it pass by themselves. A cap tighter than the default that is on the base
 still binds a change that deletes it, and follows its file through a rename. If
-the base's coupling settings cannot be parsed, no import count may rise. A cap
-must be a finite number. A metric missing from a baseline row is judged by the
+the base's coupling settings cannot be parsed, no import count and no cohesion
+score may rise. A cap must be a finite number. A metric missing from a baseline row is judged by the
 same limit.
 
 [`LCOM`](../src/oo_ratchet/coupling/metrics.py) is the fraction of instance-method
@@ -676,14 +683,14 @@ write. Their fields are:
 | `commit` | Short HEAD SHA, or null when unavailable |
 | `source` | Optional caller reference, otherwise null |
 | `files_scored` | Number of parse-clean files scored |
-| `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`) that stays under its target); coupling updates count changed accepted rows, including new rows, not backfills |
+| `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`) that stays under its target); coupling updates count new rows and rows with a metric strictly better than before, not backfills and not a row whose only change is a ceiling metric (`efferent_coupling`, `max_lcom`, `avg_lcom`) moving at or under its limit |
 | `files_regressed` | Writer's refused/regressed file count; not necessarily zero for an intentional bless |
 | `verdict` | Operation/result: `pass`, `fail`, `relaxed`, `rebaseline-files` (written by `rebaseline --file`), `rebaseline` |
 | `reason` | Human justification; always present for `relaxed`, `rebaseline-files`, and `rebaseline` (audit files written before 0.11 may hold a first `rebaseline` with it absent for OO, null for coupling); otherwise OO omits it and coupling writes null |
 | `deltas` | Path -> metric -> `[old, new]`; ordinary update changes, every changed metric for `rebaseline`, but only waived regressions for relax/bless. For `rebaseline`, a file with no previous row records each metric's before as `0.0`, and a metric the scorer no longer emits records its after as `0.0` |
 | `removed` | Deleted baseline paths; always present for OO, omitted when empty for coupling |
 | `improved` | Optional bless-only path/metric deltas for gains, separate from waivers |
-| `within_limit` | Optional coupling bless-only path/metric deltas that are neither: `efferent_coupling` moving under its limit, or a metric the row lacked (counted from `0.0`) within its limit |
+| `within_limit` | Optional coupling bless-only path/metric deltas that are neither: a ceiling metric (`efferent_coupling`, `max_lcom`, `avg_lcom`) moving under its limit, or a metric the row lacked (counted from `0.0`) within its limit |
 | `backfilled` | Optional list of missing out-of-diff paths added, without implying improvement |
 
 Example OO relax audit line (illustrative values):

@@ -14,6 +14,34 @@ if TYPE_CHECKING:
 __all__ = ["ClassUses"]
 
 
+_CONSTRUCTORS = ("__new__", "__init__")
+_TYPE_CHECKS = ("isinstance", "issubclass")
+
+
+def _keeps_nothing(node: ast.ClassDef) -> set[int]:
+    """Return the mentions of the name of ``node`` in its body that keep nothing.
+
+    The return annotation of a constructor; the name as the owner of an
+    attribute that is not one of its class methods (``Name.LIMIT``,
+    ``Name._static(...)``); and the name as an argument of ``isinstance`` or
+    ``issubclass``. Any other mention can hand an instance or the class on.
+    """
+    defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
+    makers = {
+        n.name for n in defs if "classmethod" in map(ast.unparse, n.decorator_list)
+    }
+    inside = list(ast.walk(node))
+    reads = [n for n in inside if isinstance(n, ast.Attribute)]
+    calls = [n for n in inside if isinstance(n, ast.Call)]
+    safe: list[ast.expr | None] = [n.returns for n in defs if n.name in _CONSTRUCTORS]
+    safe += [n.value for n in reads if n.attr not in makers]
+    safe += [a for n in calls if ast.unparse(n.func) in _TYPE_CHECKS for a in n.args]
+    return {id(n) for n in safe if isinstance(n, ast.Name) and n.id == node.name}
+
+
+_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
 class ClassUses:
     """Record the uses of every name in a tree, by kind.
 
@@ -23,8 +51,8 @@ class ClassUses:
     ``x.method(...)``, outside any loop, comprehension or nested function. The
     object does not outlive the call. Every other mention of the name (a kept
     instance, an annotation, an argument, a base class) is another use, except
-    a class's own name inside its own body where it is not called: an
-    annotation or a class constant read there keeps no instance. Names are
+    three mentions of a class's own name inside its own body, which keep no
+    instance (``_keeps_nothing``). Names are
     bare, so two classes of one name share their uses: a mention of either
     keeps both from reading as used only on the spot.
     """
@@ -77,13 +105,12 @@ class ClassUses:
             elif name and id(node) not in own:
                 self._other[name] += 1
 
-    @classmethod
-    def _own(cls, nodes: list[ast.AST]) -> set[int]:
-        """Return the mentions of a class's name in its own body that do not call it."""
-        callees = {id(n.func) for n in nodes if isinstance(n, ast.Call)}
+    @staticmethod
+    def _own(nodes: list[ast.AST]) -> set[int]:
+        """Return the mentions of a class's name in its own body that keep nothing."""
         classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
-        inside = [(c.name, n) for c in classes for n in ast.walk(c)]
-        return {id(n) for name, n in inside if cls._name(n) == name} - callees
+        own: set[int] = set()
+        return own.union(*map(_keeps_nothing, classes))
 
     @staticmethod
     def _built(node: ast.AST) -> tuple[int, str] | None:

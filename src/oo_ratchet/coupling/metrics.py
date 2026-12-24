@@ -139,35 +139,62 @@ def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
     ]
     stored = _stored_fields(cls_node, defs)
-    siblings = {item.name for item in defs} - stored
-    own: dict[str, set[str]] = {}
-    uses: dict[str, set[str]] = {}
-    for item in defs:
-        own.setdefault(item.name, set()).update(_method_self_attrs(item, stored))
-        uses.setdefault(item.name, set()).update(
-            node.attr for node in _self_attributes(item) if node.attr in siblings
-        )
+    own = [_method_self_attrs(item, stored) for item in defs]
+    uses = [_sibling_uses(item, defs, stored) for item in defs]
     return [
-        _reached_fields(item.name, own, uses)
-        for item in defs
+        _reached_fields(index, own, uses)
+        for index, item in enumerate(defs)
         if not is_static_or_class(item)
     ]
 
 
-def _reached_fields(
-    name: str, own: dict[str, set[str]], uses: dict[str, set[str]]
-) -> set[str]:
-    """Return the fields of method ``name`` and of every sibling it reaches."""
-    fields: set[str] = set()
-    seen: set[str] = set()
-    pending = [name]
-    while pending:
-        method = pending.pop()
-        if method in seen:
+_Def = ast.FunctionDef | ast.AsyncFunctionDef
+
+_ACCESSOR = {ast.Store: "setter", ast.Del: "deleter"}
+"""The property accessor a ``self.X`` store or delete runs; a read runs the getter."""
+
+
+def _sibling_uses(method: _Def, defs: list[_Def], stored: set[str]) -> set[int]:
+    """Return the positions in ``defs`` of the methods ``method`` reaches by name.
+
+    ``self.X`` reaches each ``def X`` of the class that the access runs: a read
+    or call the plain method or property getter, a store ``@X.setter``, a
+    ``del`` ``@X.deleter``. A name the class stores as data reaches none.
+    """
+    reached: set[int] = set()
+    for node in _self_attributes(method):
+        if node.attr in stored:
             continue
-        seen.add(method)
-        fields |= own[method]
-        pending.extend(uses[method])
+        accessor = _ACCESSOR.get(type(node.ctx), "")
+        reached.update(
+            index
+            for index, item in enumerate(defs)
+            if item.name == node.attr and _accessor(item) == accessor
+        )
+    return reached
+
+
+def _accessor(method: _Def) -> str:
+    """Return "setter" or "deleter" for such a property accessor, else ""."""
+    kinds = {d.attr for d in method.decorator_list if isinstance(d, ast.Attribute)} & {
+        "setter",
+        "deleter",
+    }
+    return min(kinds) if kinds else ""
+
+
+def _reached_fields(start: int, own: list[set[str]], uses: list[set[int]]) -> set[str]:
+    """Return the fields of method ``start`` and of every sibling it reaches."""
+    fields: set[str] = set()
+    seen: set[int] = set()
+    pending = [start]
+    while pending:
+        index = pending.pop()
+        if index in seen:
+            continue
+        seen.add(index)
+        fields |= own[index]
+        pending.extend(uses[index])
     return fields
 
 

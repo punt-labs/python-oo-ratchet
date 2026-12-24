@@ -633,3 +633,39 @@ def test_methods_that_call_each_other_in_a_cycle_are_read_once() -> None:
         """
     )
     assert metrics["max_lcom"] == 1.0
+
+
+def test_a_property_read_does_not_reach_the_fields_of_its_setter() -> None:
+    """Reading ``self.level`` runs the getter, storing it runs the setter.
+
+    ``shown`` reads the property and so shares ``_level`` with the getter and
+    the setter; it does not reach ``_log``, which only the setter and
+    ``history`` use. ``raised`` stores the property and reaches both.
+    Disjoint pairs: (level getter, history) and (shown, history): 2 of 10.
+    """
+    metrics = _score(
+        """
+        class Gauge:
+            _level: int = 0
+            _log: tuple[int, ...] = ()
+
+            @property
+            def level(self) -> int:
+                return self._level
+
+            @level.setter
+            def level(self, value: int) -> None:
+                self._log = (*self._log, value)
+                self._level = value
+
+            def shown(self) -> str:
+                return str(self.level)
+
+            def raised(self) -> None:
+                self.level = 1
+
+            def history(self) -> tuple[int, ...]:
+                return self._log
+        """
+    )
+    assert metrics["max_lcom"] == 0.2

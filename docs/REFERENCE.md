@@ -477,7 +477,12 @@ to 3 places. It measures shared data only:
 - A method also uses the fields of every method of the same class it
   reaches through `self.X`, by a call or a property read, however many calls
   deep. A public method that names no field and works through private helpers
-  uses the helpers' fields. Inherited methods are not followed.
+  uses the helpers' fields. Inherited methods are not followed. A read of a
+  property reaches its getter, a store its `@X.setter` and a `del` its
+  `@X.deleter`, each on its own. A bound method named without a call
+  (`callback=self._run`) reaches `_run`: it runs later on the same instance.
+  A class-body alias of a method (`execute = run`) is not followed, so
+  `self.execute()` reaches nothing, as before.
 - Two methods are joined only by a field both use, directly or through such
   calls. Calling the same helper joins two methods only when the helper uses
   a field.

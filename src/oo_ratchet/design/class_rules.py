@@ -3,56 +3,44 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import ClassVar, Self
 
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.modules import Module
 from oo_ratchet.core.domain.shape import ClassShape
 
+_GETTER_MIN = 3
+_GETTER_SHARE = 0.5
 
-class ClassRules:
-    """Apply the class-shape rules to every class in one module.
+
+def class_findings(
+    modules: list[Module],
+    interface_methods: tuple[frozenset[str], ...],
+    skips: Callable[[Module, str], bool],
+) -> list[Finding]:
+    """Apply the class-shape rules to every class in each of ``modules``.
 
     A stateless class is skipped when it subclasses something (it takes part in
     an inheritance hierarchy) or when every public method it has is declared by
     an abstract class in the tree (a strategy implementing an interface).
+
+    ``interface_methods`` holds the interface method sets and ``skips`` is the
+    per-rule module skip test. Return the class-rule findings, module by module.
     """
-
-    GETTER_MIN: ClassVar[int] = 3
-    GETTER_SHARE: ClassVar[float] = 0.5
-
-    _interfaces: tuple[frozenset[str], ...]
-    _skips: Callable[[Module, str], bool]
-
-    def __new__(
-        cls,
-        interface_methods: tuple[frozenset[str], ...],
-        skips: Callable[[Module, str], bool],
-    ) -> Self:
-        """Hold the interface method sets and the per-rule module skip test."""
-        self = super().__new__(cls)
-        self._interfaces = interface_methods
-        self._skips = skips
-        return self
-
-    def findings(self, module: Module) -> list[Finding]:
-        """Return the class-rule findings for ``module``."""
-        out: list[Finding] = []
+    out: list[Finding] = []
+    for module in modules:
         for shape in module.classes.values():
             if shape.is_exempt or shape.is_abstract:
                 continue
             shapes = (
-                _stateless(shape, self._interfaces),
-                _getters(shape, self.GETTER_MIN, self.GETTER_SHARE),
+                _stateless(shape, interface_methods),
+                _getters(shape, _GETTER_MIN, _GETTER_SHARE),
             )
-            for rule, detail in shapes:
-                if rule is not None and not self._skips(module, rule):
-                    out.append(
-                        module.finding(
-                            rule, Finding.Site(shape.line, shape.name), detail
-                        )
-                    )
-        return out
+            out.extend(
+                module.finding(rule, Finding.Site(shape.line, shape.name), detail)
+                for rule, detail in shapes
+                if rule is not None and not skips(module, rule)
+            )
+    return out
 
 
 def _stateless(

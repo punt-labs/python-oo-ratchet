@@ -11,7 +11,7 @@ from oo_ratchet.core.domain.function_shape import FunctionShape
 from oo_ratchet.core.domain.type_reference import type_name
 
 from .data_inventory import DataInventory
-from .tag_switch import TagSwitch
+from .tag_switch import has_tag_switch
 
 
 class SignatureRules:
@@ -50,7 +50,7 @@ class SignatureRules:
                         Rules.PRIMITIVE_PARAMS, f"primitive parameters={count}"
                     )
                 )
-        if layer != "adapters" and TagSwitch(FunctionShape(owner)).found():
+        if layer != "adapters" and has_tag_switch(owner):
             findings.append(
                 owner.finding(
                     Rules.TAG_SWITCH, "three or more arms dispatch on one tag"

@@ -36,6 +36,21 @@
   regressed the next time it is touched; run `oo-ratchet oo rebaseline
   --reason "avg_complexity leaves out constructors without a branch"` once
   per repository (vox, quarry, lux, z-spec) after upgrading (PL-2472).
+- `hollow-class` judges a class that is built and called once by the rewrite
+  it asks for. The public method as a function takes its own parameters and
+  the constructor's; each private method takes its own and one for each field
+  it reads. The class is reported when none of those functions would take
+  more than 4 parameters, the `avg_params` target, and, for a class with
+  helpers, no method changes a field. A class beside the module functions
+  that do its work is judged by the same rewrite.
+  Before, a class with one method was reported at any size, so the rule could
+  order a rewrite that the `oo` gate then refused, and a class with a private
+  helper and two fields was never reported, so pulling one helper out of a
+  method hid the finding. Across vox, lux, punt-kit, quarry and this
+  repository the change removes 14 findings, each a rewrite into a function
+  of 5 to 11 parameters, and adds 27. `design check` fails only on a finding
+  a change adds, so existing classes do not fail it; `goal show` counts the
+  added ones as `design` gaps (PL-2476).
 - The cohesion score (`max_lcom`, `avg_lcom`) follows calls inside a class. A
   method now uses the fields of every method of its own class that it reaches
   through `self.X`, so a public method that works only through private helpers

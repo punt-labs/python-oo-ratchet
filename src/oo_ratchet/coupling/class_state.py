@@ -75,40 +75,42 @@ class ClassState:
         if isinstance(sub, ast.Call):
             return cls._is_private_setattr(sub) or cls._mutates_private(sub)
         if isinstance(sub, ast.Subscript):
-            return cls._is_private_dict_store(sub) or (
-                not isinstance(sub.ctx, ast.Load) and cls._is_private_attr(sub.value)
-            )
+            return cls._writes_private_item(sub)
+        return isinstance(sub, ast.Attribute) and cls._stores_private_attr(sub)
+
+    @classmethod
+    def _stores_private_attr(cls, sub: ast.Attribute) -> bool:
+        """Return True for ``self._x = ...``."""
         return (
-            isinstance(sub, ast.Attribute)
-            and isinstance(sub.ctx, ast.Store)
+            isinstance(sub.ctx, ast.Store)
             and cls._is_self(sub.value)
             and sub.attr.startswith("_")
         )
 
     @classmethod
-    def _is_private_dict_store(cls, sub: ast.Subscript) -> bool:
-        """Return True for ``self.__dict__["_x"] = ...``."""
-        owner = sub.value
-        return (
-            isinstance(sub.ctx, ast.Store)
-            and isinstance(owner, ast.Attribute)
-            and owner.attr == "__dict__"
-            and cls._is_self(owner.value)
-            and cls._is_private_name(sub.slice)
-        )
+    def _writes_private_item(cls, sub: ast.Subscript) -> bool:
+        """Return True for ``self.__dict__["_x"] = ...`` or a write into ``self._x``."""
+        if cls._is_self_dict(sub.value):
+            return isinstance(sub.ctx, ast.Store) and cls._is_private_name(sub.slice)
+        return not isinstance(sub.ctx, ast.Load) and cls._is_private_attr(sub.value)
 
     @classmethod
     def _mutates_private(cls, call: ast.Call) -> bool:
         """Return True for ``self._x.append(...)`` and other in-place mutators."""
+        owner = cls._mutated(call)
+        if owner is None:
+            return False
+        if cls._is_self_dict(owner):
+            return cls._has_private_key(call)
+        return cls._is_private_attr(owner)
+
+    @staticmethod
+    def _mutated(call: ast.Call) -> ast.expr | None:
+        """Return the object an in-place mutator call changes, if it is one."""
         func = call.func
-        return (
-            isinstance(func, ast.Attribute)
-            and func.attr in _MUTATORS
-            and (
-                cls._is_private_attr(func.value)
-                or (cls._is_self_dict(func.value) and cls._has_private_key(call))
-            )
-        )
+        if isinstance(func, ast.Attribute) and func.attr in _MUTATORS:
+            return func.value
+        return None
 
     @classmethod
     def _is_self_dict(cls, node: ast.expr) -> bool:
@@ -159,25 +161,39 @@ class ClassState:
     def _is_private_setattr(cls, call: ast.Call) -> bool:
         """Return True for a ``setattr``/``__setattr__`` write of a ``_x`` attr.
 
-        Unbound forms (``setattr(self, ...)``, ``object``/``type(self)``
-        ``.__setattr__(self, ...)``) take ``self`` first; bound forms
-        (``super()``/``self`` ``.__setattr__("_x", v)``) take the name first.
+        A write through a named base (``Base.__setattr__(self, "_x", v)``) is
+        not one.
         """
-        func = call.func
-        if isinstance(func, ast.Name):
-            return func.id == "setattr" and cls._self_private_args(call.args)
-        if not isinstance(func, ast.Attribute) or func.attr != "__setattr__":
-            return False
-        if cls._is_bound_receiver(func.value):
-            return bool(call.args) and cls._is_private_name(call.args[0])
-        return cls._is_unbound_receiver(func.value) and cls._self_private_args(
-            call.args
+        args = cls._setattr_args(call)
+        return (
+            len(args) >= 2
+            and cls._is_self(args[0])
+            and cls._is_private_name(args[1])
+            and not cls._names_a_base(call.func)
         )
 
     @classmethod
-    def _self_private_args(cls, args: list[ast.expr]) -> bool:
-        return (
-            len(args) >= 2 and cls._is_self(args[0]) and cls._is_private_name(args[1])
+    def _setattr_args(cls, call: ast.Call) -> list[ast.expr]:
+        """Return the (object, name, value) arguments of a setattr call, else none.
+
+        Unbound forms (``setattr(self, ...)``, ``object``/``type(self)``
+        ``.__setattr__(self, ...)``) take ``self`` first; bound forms
+        (``super()``/``self`` ``.__setattr__("_x", v)``) leave it out, so it is
+        put back here.
+        """
+        func = call.func
+        if isinstance(func, ast.Name) and func.id == "setattr":
+            return call.args
+        if not isinstance(func, ast.Attribute) or func.attr != "__setattr__":
+            return []
+        bound = cls._is_bound_receiver(func.value)
+        return [ast.Name("self"), *call.args] if bound else call.args
+
+    @classmethod
+    def _names_a_base(cls, func: ast.expr) -> bool:
+        """Return True for ``Base.__setattr__``, whose base may be any class."""
+        return isinstance(func, ast.Attribute) and not (
+            cls._is_bound_receiver(func.value) or cls._is_unbound_receiver(func.value)
         )
 
     @classmethod
@@ -210,17 +226,8 @@ class ClassState:
 
     @classmethod
     def _sets_self_attr(cls, call: ast.Call) -> bool:
-        func = call.func
-        if isinstance(func, ast.Name):
-            return (
-                func.id == "setattr" and bool(call.args) and cls._is_self(call.args[0])
-            )
-        if not isinstance(func, ast.Attribute):
-            return False
-        if func.attr in _MUTATORS and cls._is_self_dict(func.value):
-            return True
-        if func.attr != "__setattr__":
-            return False
-        return cls._is_bound_receiver(func.value) or (
-            bool(call.args) and cls._is_self(call.args[0])
-        )
+        args = cls._setattr_args(call)
+        if args:
+            return cls._is_self(args[0])
+        owner = cls._mutated(call)
+        return owner is not None and cls._is_self_dict(owner)

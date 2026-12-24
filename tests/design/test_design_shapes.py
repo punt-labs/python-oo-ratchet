@@ -1136,10 +1136,14 @@ def test_sub_scale_rules_fail_the_design_check() -> None:
 @pytest.mark.parametrize(
     "head",
     [
-        "class Price:\n def __new__(cls, items) -> Price:\n"
-        "  self = super().__new__(cls)\n  self._items = items\n  return self\n",
-        "class Price:\n LIMIT = 3\n"
-        " def __init__(self, items): self._items = items[: Price.LIMIT]\n",
+        (
+            "class Price:\n def __new__(cls, items) -> Price:\n"
+            "  self = super().__new__(cls)\n  self._items = items\n  return self\n"
+        ),
+        (
+            "class Price:\n LIMIT = 3\n"
+            " def __init__(self, items): self._items = items[: Price.LIMIT]\n"
+        ),
     ],
     ids=["an annotation", "a class constant"],
 )

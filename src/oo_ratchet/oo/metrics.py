@@ -175,23 +175,26 @@ class ModuleMetrics:
         return max_cc
 
     def _avg_complexity(self) -> float:
-        """Return the mean complexity, constructors without a branch left out.
-
-        A ``__new__`` or ``__init__`` of complexity 1 only stores its
-        arguments. Counting it would give a class a lower average than the
-        same logic written as a function.
-        """
-        scored = [
-            (node.name, cyclomatic_complexity(node))
-            for node in ast.walk(self._tree)
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        ]
-        complexities = [
-            cc for name, cc in scored if cc > 1 or name not in {"__new__", "__init__"}
-        ]
+        """Return the mean complexity of the functions ``_counted`` counts."""
+        complexities = [c for c in map(self._counted, ast.walk(self._tree)) if c]
         if not complexities:
             return 0.0
         return round(sum(complexities) / len(complexities), 2)
+
+    @staticmethod
+    def _counted(node: ast.AST) -> int:
+        """Return the complexity ``node`` adds to the average, or 0 for none.
+
+        A node that is not a function adds none. Neither does a ``__new__`` or
+        ``__init__`` of complexity 1, which only stores its arguments:
+        counting it would give a class a lower average than the same logic
+        written as a function.
+        """
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            return 0
+        complexity = cyclomatic_complexity(node)
+        storing = complexity == 1 and node.name in {"__new__", "__init__"}
+        return 0 if storing else complexity
 
     @staticmethod
     def _has_dataclass_decorator(node: ast.ClassDef) -> bool:

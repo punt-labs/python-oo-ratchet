@@ -54,36 +54,25 @@ class GoalPost:
         return guard_goal(base, ref, now)
 
 
-class GuardedReport:
-    """A ``goal show`` report with what the guard found added to it.
+def guarded_report(
+    report: tuple[list[str], int], guarded: Guarded | None, *, as_json: bool
+) -> tuple[list[str], int]:
+    """Return a ``goal show`` ``report`` with what the guard found added to it.
 
-    Text gains one ``WARNING`` line per kind of loosening. JSON always gains
-    ``target_changed``; when true it also gains ``target_base`` and
-    ``target_changes``. A loosened target never changes the exit code; a base
-    that cannot be read exits 2.
+    ``guarded`` is the guard's finding (``None`` without a base) and
+    ``as_json`` the output format. Text gains one ``WARNING`` line per kind of
+    loosening. JSON always gains ``target_changed``; when true it also gains
+    ``target_base`` and ``target_changes``. A loosened target never changes
+    the exit code; a base that cannot be read exits 2.
     """
-
-    _guarded: Guarded | None
-    _json: bool
-
-    def __new__(cls, guarded: Guarded | None, *, as_json: bool) -> Self:
-        """Bind the guard's finding (``None`` without a base) and the output format."""
-        self = super().__new__(cls)
-        self._guarded = guarded
-        self._json = as_json
-        return self
-
-    def apply(self, report: tuple[list[str], int]) -> tuple[list[str], int]:
-        """Return ``report`` with the guard's finding added."""
-        lines, code = report
-        guarded = self._guarded
-        if not self._json:
-            return ([*lines, *guarded.warnings()] if guarded else lines), code
-        document = json.loads(lines[0])
-        document["target_changed"] = bool(guarded and guarded.changes)
-        if guarded and guarded.changes:
-            document["target_base"] = guarded.base
-            document["target_changes"] = [
-                {"kind": c.kind, "detail": c.detail} for c in guarded.changes
-            ]
-        return [json.dumps(document, sort_keys=True), *lines[1:]], code
+    lines, code = report
+    if not as_json:
+        return ([*lines, *guarded.warnings()] if guarded else lines), code
+    document = json.loads(lines[0])
+    document["target_changed"] = bool(guarded and guarded.changes)
+    if guarded and guarded.changes:
+        document["target_base"] = guarded.base
+        document["target_changes"] = [
+            {"kind": c.kind, "detail": c.detail} for c in guarded.changes
+        ]
+    return [json.dumps(document, sort_keys=True), *lines[1:]], code

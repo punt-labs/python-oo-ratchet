@@ -75,8 +75,5 @@ class MisplacedRule:
         target = self._types.resolve(owner.module, first.annotation)
         if target is None or not isinstance(target.node, ast.ClassDef):
             return False
-        if ClassShape(target.node).is_abstract:
-            return False
-        members = [n for n in ast.walk(owner.node) if isinstance(n, ast.Attribute)]
-        names = [n.value.id for n in members if isinstance(n.value, ast.Name)]
-        return first.arg in names
+        used = FunctionShape(owner).reads().get(first.arg)
+        return bool(used) and not ClassShape(target.node).is_abstract

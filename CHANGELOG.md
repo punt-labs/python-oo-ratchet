@@ -38,6 +38,7 @@
   is a ceiling metric (`efferent_coupling`, `max_lcom`, `avg_lcom`) moving at
   or under its limit. The summary line and the audit `files_improved` count new
   rows and rows with a strictly better metric. The move is still in `deltas`.
+- `design`: `misplaced-function` no longer reports a function that only passes its first parameter on, or whose first parameter is an interface (a `Protocol`, an `ABC`, or a class with an `@abstractmethod`). It reported the function that `hollow-class` told the reader to write (PL-2453).
 - The fixed advice of `goal show` names the fix that leaves less code first.
   A forbidden import: pass in what the importer needs or move the code, and
   add a Protocol only when it must call out. An IO edge: do the IO in an

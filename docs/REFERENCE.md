@@ -292,7 +292,7 @@ is specified in [LAYERS.md](LAYERS.md).
 |------|---------|------|
 | `list` | `--layers FILE` | Print every finding; exit 0 |
 | `diff` | `--base-ref REF` (required), `--layers FILE` | Print the findings the change adds and removes since the merge base of REF and `HEAD`, and the per-file metric deltas; exit 0 |
-| `check` | `--base-ref REF` (required), `--layers FILE` | As `diff`, but exit 1 when the change adds a finding of a gate-capable rule (`layer-import`, `size-cap`, `thick-entry`, `unlayered-module`, `stateless-single-method`, `hollow-class`, `private-bundle`) |
+| `check` | `--base-ref REF` (required), `--layers FILE` | As `diff`, but exit 1 when the change adds a finding of a gate-capable rule (`layer-import`, `size-cap`, `thick-entry`, `unlayered-module`, `stateless-single-method`, `hollow-class`, `private-bundle`, `near-copy`, `misplaced-class`) |
 
 `--layers FILE` names a TOML layer table to use instead of the configured one.
 The rules are specified in [DESIGN.md](DESIGN.md).
@@ -360,7 +360,11 @@ once, alone or with private helpers that change no field, and rewritten as
 functions none would take more than 4 parameters; or that one
 method is a stored call on a field, or hands its work
 to the module's functions) and `private-bundle` (a small private fields-only
-class held as a field by one class of its module). [Advisory Design Check](DESIGN.md#advisory-design-check)
+class held as a field by one class of its module). Two more judge a class
+against the rest of the tree: `near-copy` (three or more small classes of one
+package differ only in their data) and `misplaced-class` (a class alone in its
+module that one other module uses). `too-visible` (a public class only its own
+module uses) stays advisory. [Advisory Design Check](DESIGN.md#advisory-design-check)
 has their exact conditions.
 Three rules are scoped by evidence so they do not report what the architecture
 allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an

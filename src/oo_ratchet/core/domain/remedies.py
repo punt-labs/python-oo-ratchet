@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from .causes import Cause, Causes
 from .gaps import Gap
+from .smallclasses import SHOWN, reason
 
 ADVICE = {
     "layer-edge": (
@@ -102,6 +103,19 @@ METRIC_ADVICE = {
 """What to do about a file metric over its limit, and the move that does not help."""
 
 DESIGN_ADVICE = {
+    "near-copy": (
+        "Classes that differ only in their data are one class: keep one and "
+        "pass the data in, or keep the data in one table."
+    ),
+    "misplaced-class": (
+        "A class with one user belongs in its user's module. A class of a few "
+        "fields that one class keeps becomes fields of that class."
+    ),
+    "too-visible": (
+        "A class no other module uses gets a leading underscore. Keep the "
+        "public name only when code outside this repository uses it: then "
+        "export it from the package's `__init__.py` or list it in `__all__`."
+    ),
     "hollow-class": (
         "Make it a module function that takes what the constructor took, and "
         "call that. Keep a class only when a caller keeps the instance and "
@@ -187,6 +201,8 @@ class Remedies:
 
     def why(self, cause: Cause) -> str:
         """Return the problem in plain words: one reason for each rule in the cause."""
+        if cause.package is not None:
+            return reason(cause.package, cause.gaps)
         return " ".join(
             self._reason(cause, rule, gaps) for rule, gaps in self._by_rule(cause)
         )
@@ -202,7 +218,14 @@ class Remedies:
             for rule, gaps in self._by_rule(cause)
             for part in self._parts(rule, gaps[0].check)
         )
-        return " ".join(dict.fromkeys(advice))
+        whole = (self._whole(cause),) if cause.package is not None else ()
+        return " ".join((*dict.fromkeys(advice), *whole))
+
+    def _whole(self, cause: Cause) -> str:
+        """Return how to work a package's small classes, and how to list them all."""
+        listing = self.command(f"goal show --cause {cause.id}")
+        listed = f" Run {listing} to list them all." if cause.clears > SHOWN else ""
+        return f"Do the first one, with its copies, in this change.{listed}"
 
     def _parts(self, rule: str, check: str) -> tuple[str, ...]:
         """Return the advice of one rule, and the command when it is shown by one."""

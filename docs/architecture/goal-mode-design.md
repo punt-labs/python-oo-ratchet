@@ -136,9 +136,9 @@ Rulings that bind this design:
   tier, then gaps cleared, then fewest modules touched. Priority is the sum of
   each gap's size (how far over its limit, as a share of it; 1 with no limit)
   times its tier's weight: 4, 2, 1 for tiers 0, 1, 2. Rejected: tier before
-  size, because on punt-kit the first ten fixes then held 9% of the total
+  size, because on punt-kit the first ten fixes then held 7% of the total
   problem size against 43% with the weights, and the fifth largest problem was
-  listed 43rd against 9th; size with no weight, because a forbidden import then
+  listed 41st against 9th; size with no weight, because a forbidden import then
   counts no more than a file measure. Cost to reverse: low.
 
 Read:
@@ -708,7 +708,8 @@ EACH ROUND
    --next 3
    It prints where the code stands and the next fixes in order. Take the
    first one. Either way, say in one line which of the two chose the cause.
-2. Make the change its advice describes, and only that change.
+2. Make the change its advice describes, and only that change. When the cause
+   is the classes of a package, take the first one it lists, with its copies.
 3. Record the new scores. For each of these files that exists in
    .punt-labs/oo-ratchet/, run its command:
      oo-baseline.json: oo-ratchet oo update --base-ref START SOURCE_DIR
@@ -727,8 +728,10 @@ EACH ROUND
    Then run the repository's own checks, then run oo-ratchet goal show
    again.
 4. Decide whether to keep the change. Keep it only if all of these hold:
-   - the cause you selected is cleared, or the change is a trade (it removed a
-     higher-level gap and added lower-level gaps);
+   - the cause you selected is cleared; or, when it is the classes of a
+     package (its id holds small-classes), it lists fewer classes than
+     before; or the change is a trade (it removed a higher-level gap and
+     added lower-level gaps);
    - compared from the highest level (Tier 0) down to the lowest (Tier 2),
      the first level whose count changed went down;
    - count the new gaps your change added at levels below that one, in every

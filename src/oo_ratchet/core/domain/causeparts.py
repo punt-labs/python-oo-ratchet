@@ -7,6 +7,7 @@ import re
 from .causeids import unescape
 from .findings import Rules
 from .goalspec import GoalConfigError
+from .smallclasses import MOVES, NAME
 
 
 class UnknownCauseError(GoalConfigError):
@@ -23,7 +24,9 @@ SHAPES: dict[str, re.Pattern[str]] = {
     "coupling": re.compile(r"[^:]+"),
     "suppressions": re.compile(r"[^:]+"),
 }
-RULES: frozenset[str] = frozenset(str(r) for r in Rules)
+RULES: frozenset[str] = frozenset(str(r) for r in Rules if r not in MOVES)
+"""The design rules whose cause is named for a module: the others are one cause
+for each package."""
 RAW_PERCENT: re.Pattern[str] = re.compile(r"%(?!25|3A)")
 CLUMP: re.Pattern[str] = re.compile(r"[0-9a-f]{8}")
 
@@ -54,7 +57,13 @@ def _known(check: str, body: str) -> bool:
     rule, _, rest = body.partition(":")
     if rule == "data-clump":
         return CLUMP.fullmatch(rest) is not None
-    return rule in RULES
+    return rule in RULES or (check, rule) == ("design", NAME)
+
+
+def package_named(cause_id: str) -> str | None:
+    """Return the package whose small classes ``cause_id`` is about, else ``None``."""
+    parts = cause_id.split(":")
+    return unescape(parts[2]) if parts[1:2] == [NAME] else None
 
 
 def module_of(cause_id: str) -> str | None:

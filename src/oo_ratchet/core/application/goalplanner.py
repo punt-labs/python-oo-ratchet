@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
+from oo_ratchet.core.domain.causeparts import package_named
 from oo_ratchet.core.domain.causes import Cause, Causes, UnknownCauseError
 from oo_ratchet.core.domain.ranking import Ranker
 from oo_ratchet.core.domain.remedies import Remedies
@@ -59,7 +60,10 @@ class DefaultPlanner:
         """
         rings = self._rings(standings)
         check = Causes(rings).check_of(cause_id)
-        if check not in {s.check for s in standings.each}:
+        declared = {s.check for s in standings.each}
+        if package_named(cause_id) is not None:
+            declared |= {"design"} if "design-advisory" in declared else set()
+        if check not in declared:
             msg = f"unknown cause id {cause_id!r}: no {check} target is declared"
             raise UnknownCauseError(msg)
         self._require_declared_ring(standings, rings, cause_id)

@@ -23,12 +23,13 @@ class ClassShape:
     _VALUE_BASES: ClassVar[frozenset[str]] = frozenset(
         {
             "Enum", "IntEnum", "StrEnum", "Flag", "IntFlag", "ReprEnum",
-            "Exception", "BaseException", "NamedTuple", "TypedDict", "BaseModel",
+            "NamedTuple", "TypedDict", "BaseModel",
         }
     )  # fmt: skip
     _VALUE_DECORATORS: ClassVar[frozenset[str]] = frozenset(
         {"dataclass", "define", "frozen", "attrs", "dataclass_transform"}
     )
+    _VALUE_METHODS: ClassVar[frozenset[str]] = frozenset({"__eq__", "__hash__"})
     _ABSTRACT_BASES: ClassVar[frozenset[str]] = frozenset({"Protocol", "ABC"})
     _NEUTRAL_BASES: ClassVar[frozenset[str]] = frozenset({"object", "Generic"})
     _ERROR_SUFFIXES: ClassVar[tuple[str, ...]] = ("Error", "Exception", "Warning")
@@ -66,11 +67,21 @@ class ClassShape:
         """Return whether the class is a value/type shape the rules skip."""
         decorators = {name_of(d) for d in self._node.decorator_list}
         return bool(
-            decorators & self._VALUE_DECORATORS
-            or any(b in self._VALUE_BASES for b in self._bases)
-            or any(b.endswith(self._ERROR_SUFFIXES) for b in self._bases)
-            or any(m.name in {"__eq__", "__hash__"} for m in self._methods)
+            self.is_error
+            or decorators & self._VALUE_DECORATORS
+            or self._VALUE_BASES.intersection(self._bases)
+            or self._VALUE_METHODS.intersection(self.method_names())
         )
+
+    @property
+    def is_error(self) -> bool:
+        """Return whether the class is an exception or a warning."""
+        return any(b.endswith(self._ERROR_SUFFIXES) for b in self._bases)
+
+    @property
+    def is_plain_value(self) -> bool:
+        """Return whether the class is a value or type shape and no exception."""
+        return self.is_exempt and not self.is_error
 
     @property
     def is_value_wrapper(self) -> bool:

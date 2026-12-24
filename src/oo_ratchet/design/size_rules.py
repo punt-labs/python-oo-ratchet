@@ -35,7 +35,7 @@ def size_findings(
 
 
 def _module(module: Module) -> list[Finding]:
-    count = _lines(module)
+    count = code_lines(module)
     if _MODULE.meets(count):
         return []
     return [
@@ -47,7 +47,8 @@ def _module(module: Module) -> list[Finding]:
     ]
 
 
-def _lines(module: Module) -> int:
+def code_lines(module: Module) -> int:
+    """Return the code lines of ``module``, 0 when its file cannot be read."""
     try:
         text = module.path.read_text(encoding="utf-8")
     except (OSError, UnicodeError):

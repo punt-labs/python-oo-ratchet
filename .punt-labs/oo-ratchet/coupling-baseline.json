@@ -252,7 +252,7 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/adapters/goalfixes.py": {
-    "efferent_coupling": 6.0,
+    "efferent_coupling": 7.0,
     "public_names": 7.0,
     "circular_imports": 0.0,
     "max_lcom": 0.143,
@@ -623,7 +623,7 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/application/goalplanner.py": {
-    "efferent_coupling": 3.0,
+    "efferent_coupling": 4.0,
     "public_names": 3.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -826,15 +826,15 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/domain/causeids.py": {
-    "efferent_coupling": 2.0,
+    "efferent_coupling": 3.0,
     "public_names": 3.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/domain/causeparts.py": {
-    "efferent_coupling": 3.0,
-    "public_names": 4.0,
+    "efferent_coupling": 4.0,
+    "public_names": 5.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -1120,7 +1120,7 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/domain/remedies.py": {
-    "efferent_coupling": 2.0,
+    "efferent_coupling": 3.0,
     "public_names": 4.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -1151,8 +1151,15 @@
     "efferent_coupling": 3.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.231,
-    "avg_lcom": 0.231
+    "max_lcom": 0.248,
+    "avg_lcom": 0.248
+  },
+  "src/oo_ratchet/core/domain/smallclasses.py": {
+    "efferent_coupling": 2.0,
+    "public_names": 9.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/domain/sourcetext.py": {
     "efferent_coupling": 0.0,
@@ -1371,6 +1378,13 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
+  "src/oo_ratchet/design/class_form.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 2.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
   "src/oo_ratchet/design/class_rules.py": {
     "efferent_coupling": 3.0,
     "public_names": 1.0,
@@ -1379,13 +1393,27 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/design/class_shape_rules.py": {
-    "efferent_coupling": 5.0,
+    "efferent_coupling": 6.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
+  "src/oo_ratchet/design/class_users.py": {
+    "efferent_coupling": 2.0,
+    "public_names": 2.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.464,
+    "avg_lcom": 0.464
+  },
   "src/oo_ratchet/design/class_uses.py": {
+    "efferent_coupling": 1.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/oo_ratchet/design/class_weight.py": {
     "efferent_coupling": 1.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
@@ -1539,6 +1567,13 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
+  "src/oo_ratchet/design/near_copy_rules.py": {
+    "efferent_coupling": 5.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
   "src/oo_ratchet/design/output.py": {
     "efferent_coupling": 3.0,
     "public_names": 2.0,
@@ -1553,12 +1588,26 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
-  "src/oo_ratchet/design/placement.py": {
+  "src/oo_ratchet/design/place_rules.py": {
     "efferent_coupling": 6.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.333,
-    "avg_lcom": 0.333
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/oo_ratchet/design/placement.py": {
+    "efferent_coupling": 9.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.286,
+    "avg_lcom": 0.286
+  },
+  "src/oo_ratchet/design/public_types.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/oo_ratchet/design/receiver_types.py": {
     "efferent_coupling": 4.0,
@@ -1575,7 +1624,7 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/design/scan.py": {
-    "efferent_coupling": 7.0,
+    "efferent_coupling": 8.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.333,
@@ -1618,7 +1667,7 @@
   },
   "src/oo_ratchet/design/size_rules.py": {
     "efferent_coupling": 7.0,
-    "public_names": 1.0,
+    "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -2003,7 +2052,7 @@
   },
   "src/oo_ratchet/oo/metrics.py": {
     "efferent_coupling": 3.0,
-    "public_names": 2.0,
+    "public_names": 3.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0

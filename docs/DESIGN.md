@@ -372,6 +372,41 @@ Additional advisory shape checks run with the same syntactic project-class index
   the class only passes around or keeps in a container (`list[_Row]`), or
   that is public, is not reported. A quoted annotation is not read. Keyed on
   the bundle; the detail names the holding class.
+- `near-copy`: three or more small top-level classes of one package that read
+  the same once their own names, their constants and their literal collections
+  are left out. Small means that the methods of the class hold at most 12
+  statements in all. `__slots__` and a `__new__` that only builds the object do
+  not make two classes differ. An interface, an exception, an enum and a value
+  with fields of its own are not reported: each gives its data a meaning. The
+  detail names three of the other copies and counts the rest. Make them one
+  class that takes the data, or one table.
+- `misplaced-class`: a class that is the one public definition of its module,
+  when one other module is all that uses it. Move it beside its user. It is
+  reported only when the move can be made: that module is the only one that
+  imports the class's module, both are in the same layer, the two together stay
+  within the module size and complexity excess targets, and the move makes no
+  forbidden import or import cycle. An interface, a class that implements one,
+  an exception, a subclass and a class that the `__init__` of a package imports
+  stay where they are. So does a class whose only user is an `__init__.py` or a
+  `__main__.py`.
+- `too-visible`: a class with a public name that only its own module uses. Give
+  it a private name. A class that the `__init__` of a package imports, that
+  `__all__` lists, or that a public signature of the package names is not
+  reported: code outside the tree may use it. Neither is an interface, a class
+  that implements one, a subclass or an exception. Always advice, because the
+  scan cannot see users outside the tree.
+
+  The last two rules read who uses each class. A module uses a class when it
+  imports it, in any scope and through re-exports, or writes its name as an
+  attribute or a string. The last two are matched by name alone, so a class can
+  be given a user it does not have and never loses one. The size of both is the
+  share of the class that is wrapping rather than work, so a tiny class weighs
+  more than one with real methods.
+
+  A class is reported by at most one of the six small-class rules, the first
+  that finds it: `near-copy`, `hollow-class`, `stateless-single-method`,
+  `private-bundle`, `misplaced-class`, `too-visible`. `goal show` reports all
+  such classes of one package as one problem whose size is the sum of theirs.
 - `size-cap`: modules over 400 code lines, classes over 25 methods, signatures
   over five parameters, or complexity over ten. Code lines and complexity use
   existing ratchet measures; parameter counting excludes receivers and variadics.
@@ -461,6 +496,9 @@ method, the raw labels and the table):
 `hollow-class` and `private-bundle` are gate-capable too, and are not in that
 measurement: each states a fact about the code (how the tree uses the class,
 or what the class holds), so `design check` exits 1 on a change that adds one.
+`near-copy` and `misplaced-class` are gate-capable as well. Read by hand on lux
+and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
+right. `too-visible` was right 13 times of 13 there and stays advisory.
 The first four state a fact about the code, rechecked by an independent count;
 their precision is relative to the declared layer table and the stated ceilings.
 The other rules stay advisory; their measured precision is in the same record.

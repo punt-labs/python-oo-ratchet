@@ -8,6 +8,7 @@ from typing import ClassVar
 
 from .gaps import Gap
 from .goalspec import GoalConfigError
+from .smallclasses import CHECK, NAME, is_small_class, package_of
 
 
 def escape(part: str) -> str:
@@ -45,6 +46,8 @@ class CauseIds:
 
     def id_of(self, gap: Gap) -> str:
         """Return the id of the cause ``gap`` belongs to."""
+        if is_small_class(gap):
+            return f"{CHECK}:{NAME}:{escape(package_of(gap.module))}"
         return f"{gap.check}:{self._body(gap)}"
 
     def _body(self, gap: Gap) -> str:

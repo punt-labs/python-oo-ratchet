@@ -18,10 +18,12 @@ GOAL = (
     "advisory ones. Priority is a problem's size times the weight of its tier.\n"
     "Size is how far over its limit it is, as a share of the limit (18 against\n"
     "a limit of 5 is 2.6). File measures, oversized code and entry functions\n"
-    "are sized so; every other problem has size 1. The tiers are: tier 0\n"
-    "(weight 4), a forbidden import between layers or an oversized module, class\n"
-    "or function; tier 1 (weight 2), a design problem in a class; tier 2\n"
-    "(weight 1), a measure of one file."
+    "are sized so. A class in the wrong place or too visible has the share of\n"
+    "it that is not work, near 1 for a tiny class. Every other finding has\n"
+    "size 1. The small classes of one package are one problem, and their sizes\n"
+    "add up. The tiers are: tier 0 (weight 4), a forbidden import between\n"
+    "layers or an oversized module, class or function; tier 1 (weight 2), a\n"
+    "design problem in a class; tier 2 (weight 1), a measure of one file."
 )
 
 

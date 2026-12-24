@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+### Added
+
+- `design` records which modules and packages use each class, and reports three
+  new rules from it. `near-copy`: three or more small classes of one package
+  that differ only in their data. `misplaced-class`: a class alone in its module
+  that one other module uses, when the layers and the module limits allow the
+  move. `too-visible`: a public class that only its own module uses.
+  `design check` exits 1 on a change that adds one of the first two;
+  `too-visible` is advice, because the scan cannot see users outside the tree
+  (PL-2499).
+
+### Changed
+
+- `goal show` reports all the small-class findings of one package as one
+  problem, and their sizes add up. Before, each module was a problem of its own,
+  so 200 tiny classes in 200 modules were 200 problems at the end of the list.
+  The problem names the worst classes first and says what to do with each;
+  `goal show --cause` lists them all (PL-2499).
+- `design` reports a class by at most one of the small-class rules, the most
+  serious one (PL-2499).
+
 ## [0.12.0] - 2026-12-24
 
 ### Added
@@ -36,7 +57,7 @@
   share of the limit: a module holding 18 against a complexity limit of 5 is
   2.6. A problem with no limit is 1. Before, a tier always came first and every
   problem counted as 1, so on one repository the fifth largest problem was
-  listed 43rd; it is now 9th. Each fix prints its size and priority, and
+  listed 41st; it is now 9th. Each fix prints its size and priority, and
   `--json` carries both on every cause (PL-2493).
 - The working rules `goal show` ends with are a short list in place of one
   paragraph (PL-2493).

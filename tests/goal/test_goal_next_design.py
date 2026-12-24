@@ -12,7 +12,7 @@ from tests.goal.test_goal_design import ADVISORY, LAYERS, DesignRunner, goal
 __all__ = ["goal"]
 
 DESIGN = '[tool.oo-ratchet.goal.design]\nmode = "enforce"\nallow = 0\n'
-SINGLE_CAUSE = "design:stateless-single-method:service"
+SINGLE_CAUSE = "design:small-classes:__init__"
 BAG_CAUSE = "design-advisory:stateless-function-bag:cli"
 
 

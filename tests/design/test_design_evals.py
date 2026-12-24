@@ -90,6 +90,9 @@ def test_eval_catalogue() -> None:
         "protocol-envy",
         "hollow-class",
         "private-bundle",
+        "near-copy",
+        "misplaced-class",
+        "too-visible",
     }
     for pair in PAIRS:
         for variant in VARIANTS:

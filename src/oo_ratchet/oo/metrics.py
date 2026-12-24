@@ -31,7 +31,7 @@ def module_metrics(source: str, tree: ast.Module) -> dict[str, float | int]:
         "encapsulation_ratio": _encapsulation_ratio(tree),
         "avg_params": _avg_params(tree),
         "max_complexity": _max_complexity(tree),
-        "complexity_excess": _complexity_excess(tree),
+        "complexity_excess": complexity_excess(tree),
         "init_violations": _count_init(tree),
         "public_attr_violations": _count_public_attrs(tree),
         "future_annotations": _has_future_annotations(tree),
@@ -170,7 +170,7 @@ def _max_complexity(tree: ast.Module) -> int:
     return max(map(cyclomatic_complexity, _functions(tree)), default=0)
 
 
-def _complexity_excess(tree: ast.Module) -> int:
+def complexity_excess(tree: ast.Module) -> int:
     """Return the complexity the functions of ``tree`` hold above ``_PLAIN`` each.
 
     A function at or under ``_PLAIN`` adds nothing, so a trivial function

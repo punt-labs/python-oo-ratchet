@@ -16,9 +16,12 @@ from oo_ratchet.core.application.goalplanner import DefaultPlanner
 from oo_ratchet.core.domain.causes import Causes
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.core.domain.remedies import Remedies
+from oo_ratchet.core.domain.smallclasses import MOVES
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.goalplanner import Step
+    from oo_ratchet.core.domain.causes import Cause
+    from oo_ratchet.core.domain.gaps import Gap
     from oo_ratchet.core.domain.standings import Standings
 
 DEFAULT_NEXT = 3
@@ -29,7 +32,8 @@ Work on number 1 only. When it is done, run the repository's checks and this \
 command again.
 Keep the change when all of these are true:
 - Number 1 is cleared: this command with --cause and the cause id printed under \
-it says so. A lower place in the list is not enough. Or the change is a trade: \
+it says so. A lower place in the list is not enough. When number 1 is the \
+classes of a package, it lists fewer classes than before. Or the change is a trade: \
 it removed a gap of a lower tier number and added gaps of a higher one.
 - Of the tier counts above, the first one that changed went down.
 - It added no more than the trade cap ({cap} here) of new gaps in the tiers \
@@ -170,8 +174,16 @@ def _cause_status(cause_id: str, step: Step | None, gone: str | None) -> list[st
         f"Cause {cause_id}: {step.why}",
         step.advice,
         f"It has {gaps} in {modules} (tier {cause.tier}, size {cause.shown_size:g}):",
-        *(f"  {g.module} {g.symbol}".rstrip() for g in cause.gaps),
+        *(f"  {_gap_line(cause, g)}".rstrip() for g in cause.gaps),
     ]
+
+
+def _gap_line(cause: Cause, gap: Gap) -> str:
+    """Return where one gap is; for a small class also what to do with it."""
+    where = f"{gap.module} {gap.symbol}"
+    if cause.package is None:
+        return where
+    return f"{where} ({gap.detail}): {MOVES[gap.rule]}"
 
 
 class GoalAnswer:

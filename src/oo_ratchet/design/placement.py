@@ -1,4 +1,4 @@
-"""Whether a module function could move to the module of a project class."""
+"""Whether a function, or a whole module, could move into another module."""
 
 from __future__ import annotations
 
@@ -11,8 +11,11 @@ from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.core.domain.modules import Module, ModuleIndex
 from oo_ratchet.core.domain.project_types import ProjectTypes
+from oo_ratchet.oo.metrics import complexity_excess
+from oo_ratchet.oo.thresholds import OO_METRICS
 
 from .move_imports import MoveImports
+from .size_rules import code_lines
 
 
 def _walk(
@@ -46,12 +49,22 @@ def _names(node: ast.AST) -> list[ast.expr]:
     return [n for n in ast.walk(node) if isinstance(n, (ast.Name, ast.Attribute))]
 
 
+def _contents(module: Module) -> Declaration:
+    """Return what ``module`` defines, without its imports, as one declaration."""
+    kinds = (ast.Import, ast.ImportFrom, ast.If)
+    body = [n for n in module.tree.body if not isinstance(n, kinds)]
+    whole = ast.ClassDef("contents", [], [], body or [ast.Pass()], [], [])
+    return Declaration(module, whole, "", "class")
+
+
 class Placement:
     """Decide a move by the imports it would add to the class's module."""
 
     _types: ProjectTypes
     _imports: LayerImports
     _named: dict[str, Module]
+    _importers: dict[str, set[str]]
+    """The keys of the modules that import each module, by its dotted name."""
     _layers: LayerConfig | None
     _moves: MoveImports
 
@@ -75,6 +88,10 @@ class Placement:
         self._named = {
             self._imports.canonical_name(module): module for module in index.modules()
         }
+        self._importers = {}
+        for module in index.modules():
+            for _, _, target in self._imports.imports(module):
+                self._importers.setdefault(target, set()).add(module.key)
         self._layers = layers
         self._moves = MoveImports(index, caps)
         return self
@@ -118,6 +135,37 @@ class Placement:
             )
             or self._reaches(self._others(at_run_time, skipped), home)
         )
+
+    def takes_in(self, module: Module, user: Module) -> bool:
+        """Return whether everything in ``module`` could move into ``user``.
+
+        Nothing but ``user`` may import ``module``. Both must be in one layer,
+        the imports the code needs must be allowed in ``user`` (``allows``),
+        and ``user`` must stay within the size and complexity a module may have.
+        """
+        moved, target = _contents(module), _contents(user)
+        return (
+            self._importers.get(self._imports.canonical_name(module)) == {user.key}
+            and self._layer(module) == self._layer(user)
+            and self._fits(module, user)
+            and self.allows(moved, target)
+        )
+
+    def _layer(self, module: Module) -> str | None:
+        """Return the layer of ``module``, None without a layer table."""
+        if self._layers is None:
+            return None
+        return self._layers.layer(self._imports.canonical_name(module))
+
+    @staticmethod
+    def _fits(module: Module, user: Module) -> bool:
+        """Return whether ``user`` with ``module`` in it is within its ceilings."""
+        both = (module, user)
+        sums = {
+            "module_size": sum(map(code_lines, both)),
+            "complexity_excess": sum(complexity_excess(m.tree) for m in both),
+        }
+        return all(OO_METRICS.metric(name).meets(n) for name, n in sums.items())
 
     def _imported(self, owner: Declaration) -> set[str]:
         """Return the scanned modules the imports inside the function ``owner`` name.

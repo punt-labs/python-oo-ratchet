@@ -21,7 +21,7 @@ def shape_findings(
     index: ModuleIndex,
     config: LayerConfig | None,
 ) -> list[Finding]:
-    """Collect D5-D10 and all Tier 0 cap findings.
+    """Collect D5-D10, near-copies and all Tier 0 cap findings.
 
     The signature, class-shape, sub-scale and size rules check
     ``declarations`` and reuse the project classes of ``types`` without

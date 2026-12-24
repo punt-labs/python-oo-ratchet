@@ -560,3 +560,76 @@ def test_disjoint_methods_score_incohesive() -> None:
         """
     )
     assert metrics["max_lcom"] == 1.0
+
+
+def test_a_method_shares_the_fields_its_sibling_calls_reach() -> None:
+    """A method uses the data of the methods of its own class that it calls.
+
+    ``total`` names no field; it reads ``_a`` and ``_b`` through ``_left`` and
+    ``_right``. ``report`` reaches them through ``total``. The three public
+    methods and two helpers then share data in every pair but
+    (``_left``, ``_right``): 1 of 10 pairs is disjoint.
+    """
+    metrics = _score(
+        """
+        class Sum:
+            _a: int = 1
+            _b: int = 2
+
+            def total(self) -> int:
+                return self._left() + self._right()
+
+            def report(self) -> str:
+                return str(self.total())
+
+            def doubled(self) -> int:
+                return 2 * self.total()
+
+            def _left(self) -> int:
+                return self._a
+
+            def _right(self) -> int:
+                return self._b
+        """
+    )
+    assert metrics["max_lcom"] == 0.1
+
+
+def test_a_property_read_reaches_the_fields_of_the_property() -> None:
+    metrics = _score(
+        """
+        class Named:
+            _first: str = "a"
+            _last: str = "b"
+
+            @property
+            def full(self) -> str:
+                return self._first + self._last
+
+            def greeting(self) -> str:
+                return "hello " + self.full
+
+            def initial(self) -> str:
+                return self._first[0]
+        """
+    )
+    assert metrics["max_lcom"] == 0.0
+
+
+def test_methods_that_call_each_other_in_a_cycle_are_read_once() -> None:
+    metrics = _score(
+        """
+        class Loop:
+            _n: int = 0
+
+            def even(self, k: int) -> bool:
+                return k == 0 or self.odd(k - 1)
+
+            def odd(self, k: int) -> bool:
+                return k != 0 and self.even(k - 1)
+
+            def count(self) -> int:
+                return self._n
+        """
+    )
+    assert metrics["max_lcom"] == 1.0

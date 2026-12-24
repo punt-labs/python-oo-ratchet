@@ -471,14 +471,22 @@ to 3 places. It measures shared data only:
   `self._run = run`) counts. Any other call, to a method defined on the class
   (plain, static, class or property) or inherited from a base, is dispatch,
   not shared state, and is left out.
-- Two methods are joined only by a field both use. A method calling another
-  never joins them.
+- A method also uses the fields of every method of the same class it
+  reaches through `self.X`, by a call or a property read, however many calls
+  deep. A public method that names no field and works through private helpers
+  uses the helpers' fields. Inherited methods are not followed.
+- Two methods are joined only by a field both use, directly or through such
+  calls. Calling the same helper joins two methods only when the helper uses
+  a field.
 
 For example, a class whose `__new__` stores `self._run` and `self._persist`
 and whose `run` calls `self._persist(self._run(arg))` scores 0: both methods
 use `_run`. A class whose `reads_a` uses `self.a` and calls `self.helper()`,
 and whose `reads_b` uses `self.b` and calls `self.helper()`, scores 1.0 over
-its three methods: no pair shares a field.
+its three methods: no pair shares a field, because `helper` uses none. A
+class whose `total` returns `self._left() + self._right()`, where `_left`
+reads `self._a` and `_right` reads `self._b`, scores 0.333 over its three
+methods: only `_left` and `_right` share nothing.
 
 The design check's `split-cohesion` rule counts cohesion differently, as LCOM4
 (the number of connected groups of methods; [Advisory Design Check](DESIGN.md#advisory-design-check)). The

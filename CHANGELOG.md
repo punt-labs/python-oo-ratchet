@@ -24,6 +24,14 @@
 
 ### Changed
 
+- The cohesion score (`max_lcom`, `avg_lcom`) follows calls inside a class. A
+  method now uses the fields of every method of its own class that it reaches
+  through `self.X`, so a public method that works only through private helpers
+  is no longer counted as sharing no data with them. Scores can only fall.
+  Measured on vox: files over the average limit of 0.5 go from 69 to 17.
+  Adopters (vox, quarry, lux, z-spec): run `coupling update` after upgrading;
+  recorded values that fall are improvements, not regressions (PL-2467).
+
 - The coupling gate's cohesion scores, `max_lcom` (target 0.8) and `avg_lcom`
   (target 0.5), are ceilings, as `efferent_coupling` already is. A score that
   moves at or under its limit is neither a regression nor an improvement: a

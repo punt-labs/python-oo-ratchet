@@ -127,18 +127,48 @@ def _class_lcom(cls_node: ast.ClassDef) -> float | None:
 
 
 def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
-    """Return the ``self`` fields each instance method of the class uses."""
+    """Return the ``self`` fields each instance method of the class uses.
+
+    A method uses the fields it names and the fields of every method of the
+    same class it reaches through ``self.<method>``, however many calls deep.
+    A public method that works only through private helpers shares their data.
+    """
     defs = [
         item
         for item in ast.iter_child_nodes(cls_node)
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
     ]
     stored = _stored_fields(cls_node, defs)
+    siblings = {item.name for item in defs} - stored
+    own: dict[str, set[str]] = {}
+    uses: dict[str, set[str]] = {}
+    for item in defs:
+        own.setdefault(item.name, set()).update(_method_self_attrs(item, stored))
+        uses.setdefault(item.name, set()).update(
+            node.attr for node in _self_attributes(item) if node.attr in siblings
+        )
     return [
-        _method_self_attrs(item, stored)
+        _reached_fields(item.name, own, uses)
         for item in defs
         if not is_static_or_class(item)
     ]
+
+
+def _reached_fields(
+    name: str, own: dict[str, set[str]], uses: dict[str, set[str]]
+) -> set[str]:
+    """Return the fields of method ``name`` and of every sibling it reaches."""
+    fields: set[str] = set()
+    seen: set[str] = set()
+    pending = [name]
+    while pending:
+        method = pending.pop()
+        if method in seen:
+            continue
+        seen.add(method)
+        fields |= own[method]
+        pending.extend(uses[method])
+    return fields
 
 
 def _stored_fields(

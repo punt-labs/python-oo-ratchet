@@ -172,6 +172,19 @@
   a gap with a class that has no state of its own or only carries another
   class's fields (PL-2448).
 
+### Fixed
+
+- `hollow-class` reports a class whose one instance sits in a field of
+  another hollow class. It reported a class only when every use built it and
+  called its method on the spot, so a class that a hollow class built in its
+  constructor and called once was never reported; rewriting the keeper as a
+  function then turned the kept class into a new finding, and `design check`
+  refused the fix the rule had ordered. A kept instance now counts as a use on
+  the spot when the keeper stores the field once, calls it once outside any
+  loop, and is itself only built and called on the spot; a chain of such
+  classes reports each one. Measured: vox 53 to 55 `hollow-class` findings,
+  lux 33 to 34, quarry and punt-kit unchanged (PL-2484).
+
 ## [0.11.1] - 2026-12-08
 
 ### Fixed

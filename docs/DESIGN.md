@@ -250,6 +250,10 @@ Additional advisory shape checks run with the same syntactic project-class index
   `float`, `bool`, `dict` or unannotated parameters, excluding the receiver.
   With layers configured, only domain modules qualify; without layers it applies
   everywhere. Nested functions and private APIs are not public signatures.
+  A constructor is read only when `hollow-class` reports its class: that class
+  is a function, and the constructor's parameters are the function's. Any other
+  constructor is left alone, because a small type that holds primitives must
+  take them.
 - `tag-switch` (D6): an if/elif chain or match with at least three literal or
   enum-member-form arms on the same name/attribute. Adapter modules are exempt.
   Contiguous same-block `if` arms ending directly in `return` or `raise` also

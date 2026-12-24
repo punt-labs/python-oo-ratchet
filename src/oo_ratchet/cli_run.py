@@ -17,7 +17,7 @@ from oo_ratchet import __version__
 from oo_ratchet.commands import COMMANDS
 from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.logging_config import LoggingSetupError, configure_diagnostic_log
-from oo_ratchet.telemetry_settings import TelemetrySettings
+from oo_ratchet.telemetry_settings import telemetry_config
 from oo_ratchet.usage import Usage
 
 if TYPE_CHECKING:
@@ -189,7 +189,7 @@ class Invocation:
         inside a gate is a crash too, never its exit code.
         """
         try:
-            usage.start(TelemetrySettings(Path.cwd()).config())
+            usage.start(telemetry_config(Path.cwd()))
             return usage.run(self._noun, lambda: self._guarded(call, usage))
         except Exception as exc:
             # Below the stderr echo level: the traceback stays in the log file.

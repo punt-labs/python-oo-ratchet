@@ -16,6 +16,15 @@ from .data_inventory import DataInventory
 from .receiver_types import ReceiverTypes
 
 
+def _uses(function: ast.AST, name: str) -> bool:
+    """Return whether ``function`` reads or writes a member of the name ``name``.
+
+    Nested functions and lambdas count: they use the same parameter.
+    """
+    members = (n.value for n in ast.walk(function) if isinstance(n, ast.Attribute))
+    return any(isinstance(v, ast.Name) and v.id == name for v in members)
+
+
 class MisplacedRule:
     """Recognize class-centric signatures, excluding explicitly named factories.
 
@@ -69,11 +78,10 @@ class MisplacedRule:
         """Return whether the class of the parameter ``first`` could hold ``owner``.
 
         It could when it is a project class that is not an interface and the
-        function reads a field or calls a method of the parameter. A function
+        function uses a field or method of the parameter. A function
         that only passes the parameter on has nothing the class would own.
         """
         target = self._types.resolve(owner.module, first.annotation)
         if target is None or not isinstance(target.node, ast.ClassDef):
             return False
-        used = FunctionShape(owner).reads().get(first.arg)
-        return bool(used) and not ClassShape(target.node).is_abstract
+        return _uses(owner.node, first.arg) and not ClassShape(target.node).is_abstract

@@ -184,8 +184,8 @@ domain and unlayered modules remain eligible:
   (the class when its fields match). Separate signature name sets are never
   unioned to fabricate support.
 - `misplaced-function` (D4): a public module function's first positional
-  parameter is annotated with a project class and the function reads a field
-  or calls a method of that parameter, or its return annotation names a
+  parameter is annotated with a project class and the function reads, writes
+  or calls a member of that parameter (a nested function or lambda counts), or its return annotation names a
   project class whose fields it reads. A function that only passes its first
   parameter on is not reported, and neither is one whose first parameter is an
   interface (a `Protocol`, an `ABC`, or a class with an `@abstractmethod`): the

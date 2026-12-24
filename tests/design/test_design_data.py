@@ -405,9 +405,11 @@ def test_misplaced_function_must_use_its_first_argument(tmp_path: Path) -> None:
         "def kept(x: Item): return [x]\n"
         "def used(x: Item): return x.a\n"
         "def called(x: Item): return x.total()\n"
+        "def wrote(x: Item): x.a = 0\n"
+        "def later(x: Item): return lambda: x.a\n"
     )
     rows = scan(tmp_path, {"model.py": MODEL, "consumer.py": source})
-    assert symbols(rows, "misplaced-function") == {"used", "called"}
+    assert symbols(rows, "misplaced-function") == {"used", "called", "wrote", "later"}
 
 
 @pytest.mark.parametrize(

@@ -40,12 +40,16 @@ def _built_type(node: ast.ClassDef) -> list[ast.expr | None]:
 
 
 def _owners(node: ast.ClassDef, inside: list[ast.AST]) -> list[ast.expr]:
-    """Return the owner of each attribute that is not a class method of ``node``."""
-    defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
-    plain = [n for n in defs if _decorators(n) <= {"staticmethod"}]
-    makers = {n.name for n in defs} - {n.name for n in plain}
+    """Return the owner of each attribute that is not a builder of ``node``."""
+    builders = _builders(node)
     reads = [n for n in inside if isinstance(n, ast.Attribute)]
-    return [n.value for n in reads if n.attr not in makers]
+    return [n.value for n in reads if n.attr not in builders]
+
+
+def _builders(node: ast.ClassDef) -> set[str]:
+    """Return the methods of ``node`` decorated with anything but ``@staticmethod``."""
+    defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
+    return {n.name for n in defs if _decorators(n) - {"staticmethod"}}
 
 
 def _decorators(node: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:

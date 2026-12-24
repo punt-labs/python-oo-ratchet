@@ -12,78 +12,9 @@ from oo_ratchet.core.domain.astnames import (
     is_static_or_class,
 )
 
+from .field_changes import changes_a_field
+
 __all__ = ["ClassWork"]
-
-
-_MUTATORS = frozenset(
-    {
-        "add",
-        "append",
-        "clear",
-        "discard",
-        "extend",
-        "insert",
-        "pop",
-        "popitem",
-        "remove",
-        "reverse",
-        "setdefault",
-        "sort",
-        "update",
-    }
-)
-_SETTERS = frozenset({"setattr", "delattr"})
-_SELF_SETTERS = frozenset({"__setattr__", "__delattr__"})
-
-
-def _state_changes(method: Method) -> bool:
-    """Return whether ``method`` changes a field of ``self``.
-
-    It does when it assigns or deletes ``self.<field>`` or an item of it,
-    sets one through ``setattr``, calls a method of a field and drops the
-    result (``self._seen.add(x)``), or calls one that changes its receiver
-    (``self._items.pop()``). A local bound to a field, as in
-    ``rows = self._rows``, counts as that field.
-    """
-    nodes = list(ast.walk(method))
-    bound = [n for n in nodes if isinstance(n, ast.Assign) and _is_field(n.value)]
-    targets = [t for n in bound for t in n.targets if isinstance(t, ast.Name)]
-    held = {t.id for t in targets}
-    return any(_stores(n, held) or _calls(n, held) for n in nodes)
-
-
-def _stores(node: ast.AST, held: set[str]) -> bool:
-    """Return whether ``node`` assigns or deletes a field or an item of one."""
-    if not isinstance(getattr(node, "ctx", None), (ast.Store, ast.Del)):
-        return False
-    target = node.value if isinstance(node, ast.Subscript) else node
-    return _is_field(target) or (target is not node and _is_held(target, held))
-
-
-def _calls(node: ast.AST, held: set[str]) -> bool:
-    """Return whether ``node`` is a call that changes a field."""
-    call = node.value if isinstance(node, ast.Expr) else node
-    func = call.func if isinstance(call, ast.Call) else None
-    if isinstance(call, ast.Call) and isinstance(func, ast.Name):
-        return func.id in _SETTERS and _is_held(next(iter(call.args), None), {"self"})
-    receiver = getattr(func, "value", None)
-    name = getattr(func, "attr", "")
-    if _is_held(receiver, {"self"}):
-        return name in _SELF_SETTERS
-    if not (_is_field(receiver) or _is_held(receiver, held)):
-        return False
-    return isinstance(node, ast.Expr) or name in _MUTATORS
-
-
-def _is_held(node: object, held: set[str]) -> bool:
-    """Return whether ``node`` is one of the names in ``held``."""
-    return isinstance(node, ast.Name) and node.id in held
-
-
-def _is_field(node: object) -> bool:
-    """Return whether ``node`` is ``self.<name>``."""
-    owner = node.value if isinstance(node, ast.Attribute) else None
-    return isinstance(owner, ast.Name) and owner.id == "self"
 
 
 def _assigned(builder: Method) -> set[str]:
@@ -97,8 +28,14 @@ def _slots(node: ast.ClassDef) -> set[str]:
     """Return the names a literal ``__slots__`` of ``node`` lists."""
     assigns = [n for n in node.body if isinstance(n, ast.Assign)]
     slots = [n.value for n in assigns if "__slots__" in ast.unparse(n.targets[0])]
-    constants = [c for value in slots for c in ast.walk(value)]
-    return {c.value for c in constants if isinstance(c, ast.Constant)} - {None}
+    names: set[str] = set()
+    return names.union(*map(_strings, slots))
+
+
+def _strings(value: ast.expr) -> set[str]:
+    """Return the string constants in ``value``."""
+    constants = [c for c in ast.walk(value) if isinstance(c, ast.Constant)]
+    return {c.value for c in constants if isinstance(c.value, str)}
 
 
 def _declared(node: ast.ClassDef) -> set[str]:
@@ -139,10 +76,14 @@ class ClassWork:
         or when the public one is a property, a static or a class method.
         """
         public = [m for m in self._methods if not m.name.startswith("_")]
-        if len(public) != 1 or any(m.name.startswith("__") for m in self._methods):
+        if len(public) != 1 or self._has_special():
             return None
         only = public[0]
         return None if is_property(only) or is_static_or_class(only) else only
+
+    def _has_special(self) -> bool:
+        """Return whether a method besides the constructors is a special one."""
+        return any(m.name.startswith("__") for m in self._methods)
 
     def is_one_method(self) -> bool:
         """Return whether the class has one method besides its constructors."""
@@ -167,4 +108,4 @@ class ClassWork:
 
     def _keeps_state(self) -> bool:
         """Return whether a method other than a constructor changes a field."""
-        return any(map(_state_changes, self._methods))
+        return any(map(changes_a_field, self._methods))

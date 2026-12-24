@@ -70,7 +70,7 @@ def _node_form(node: ast.AST, own: str, local: frozenset[str]) -> Form:
     if isinstance(node, ast.Constant):
         return "<data>"
     if _is_table(node, local):
-        return ("<data>", *sorted({_function(n) for n in ast.walk(node)} - {""}))
+        return _table_form(node, own, local)
     fields = (_form(v, own, local) for _, v in ast.iter_fields(node))
     return (type(node).__name__, *fields)
 
@@ -78,28 +78,35 @@ def _node_form(node: ast.AST, own: str, local: frozenset[str]) -> Form:
 def _is_table(node: ast.AST, local: frozenset[str]) -> bool:
     """Return whether ``node`` is a collection that reads no name in ``local``.
 
-    ``[Spec("leaf", LeafCodec, make=build_leaf)]`` is one. A collection that
-    reads ``self`` or a variable is code.
+    A collection that reads ``self`` or a variable is code.
     """
     if not isinstance(node, (ast.Tuple, ast.List, ast.Set, ast.Dict)):
         return False
     return not any(isinstance(n, ast.Name) and n.id in local for n in ast.walk(node))
 
 
-def _function(node: ast.AST) -> str:
-    """Return the name of what ``node`` calls when it is written as a function.
+def _table_form(table: ast.AST, own: str, local: frozenset[str]) -> Form:
+    """Return the form of ``table``: its entries that call a function, each once.
+
+    Every other entry is data, ``Spec("leaf", LeafCodec)`` too. So tables of
+    ``re.compile(...)`` read the same whatever their patterns and their length.
+    """
+    entries = ast.iter_child_nodes(table)
+    code = {_form(e, own, local) for e in entries if any(map(_runs, ast.walk(e)))}
+    return ("<data>", *sorted(code, key=repr)) if code else "<data>"
+
+
+def _runs(node: ast.AST) -> bool:
+    """Return whether ``node`` calls what is written as a function, not a class.
 
     ``build()`` and ``os.getcwd()`` are; ``Spec()``, ``codecs.Leaf()`` and
-    ``Tree.spec()`` are a class or come from one. Two tables that call different
-    functions are different code.
+    ``Tree.spec()`` are a class or come from one.
     """
-    names: list[str] = []
-    called = node.func if isinstance(node, ast.Call) else None
+    if not isinstance(node, ast.Call):
+        return False
+    called = node.func
+    names = [called.attr] if isinstance(called, ast.Attribute) else []
     while isinstance(called, ast.Attribute):
-        names.append(called.attr)
         called = called.value
-    if not isinstance(called, ast.Name):
-        return ""
-    names.append(called.id)
-    lower = all(name.lstrip("_")[:1].islower() for name in (names[0], names[-1]))
-    return ".".join(reversed(names)) if lower else ""
+    names += [called.id] if isinstance(called, ast.Name) else ["Made"]
+    return all(name.lstrip("_")[:1].islower() for name in names)

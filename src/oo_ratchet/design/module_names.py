@@ -26,19 +26,17 @@ def _own_nodes(node: ast.stmt) -> list[ast.AST]:
     return [part for part in every if id(part) not in inner]
 
 
-def _names(stmt: ast.stmt, skipped: set[int], *, imported: bool) -> set[str]:
-    """Return the names ``stmt`` imports, or those it defines."""
-    nodes = [node for node in _own_nodes(stmt) if id(node) not in skipped]
-    held = [node for node in nodes if isinstance(node, _IMPORTS) == imported]
-    return {name for node in held for name in bound_names(node)} - {"__all__"}
+def _names(nodes: list[ast.AST]) -> set[str]:
+    return {name for node in nodes for name in bound_names(node)} - {"__all__"}
 
 
 class ModuleNames:
     """Compare what the names of two modules mean, to make them one module."""
 
-    _defined: dict[str, ast.stmt]
-    """The statement that defines each name."""
-    _imported: set[str]
+    _bound: dict[str, list[ast.stmt]]
+    """The statements that define or import each name."""
+    _defined: set[str]
+    """The names the module gives a meaning of its own, not only an import."""
 
     def __new__(cls, module: Module, skipped: set[int]) -> Self:
         """Read ``module``, but for the imports whose ids are in ``skipped``.
@@ -46,22 +44,21 @@ class ModuleNames:
         ``__all__`` is left out: two lists become one.
         """
         self = super().__new__(cls)
-        body = module.tree.body
-        self._defined = {
-            name: stmt
-            for stmt in body
-            for name in _names(stmt, skipped, imported=False)
-        }
-        self._imported = set().union(
-            *(_names(stmt, skipped, imported=True) for stmt in body)
-        )
+        self._bound = {}
+        self._defined = set()
+        for stmt in module.tree.body:
+            nodes = [node for node in _own_nodes(stmt) if id(node) not in skipped]
+            self._defined |= _names([n for n in nodes if not isinstance(n, _IMPORTS)])
+            for name in _names(nodes):
+                self._bound.setdefault(name, []).append(stmt)
         return self
 
     def clash(self, other: ModuleNames) -> bool:
         """Return whether a name one of the two defines differs in the other."""
-        mine, theirs = self._defined.keys(), other._defined.keys()
-        one_side = (mine - theirs) & other._imported or (theirs - mine) & self._imported
-        return bool(one_side) or any(
-            ast.dump(self._defined[name]) != ast.dump(other._defined[name])
-            for name in mine & theirs
-        )
+        shared = self._bound.keys() & other._bound.keys()
+        names = shared & (self._defined | other._defined)
+        return any(self._code(name) != other._code(name) for name in names)
+
+    def _code(self, name: str) -> list[str]:
+        """Return the code that gives ``name`` its meaning, layout left out."""
+        return [ast.dump(stmt) for stmt in self._bound[name]]

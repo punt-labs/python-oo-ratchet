@@ -376,8 +376,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   the same once their own names, their constants and their collections of data
   are left out. A collection is data when it is a table, such as
   `[Spec("leaf", LeafCodec, make=build_leaf)]`; one that reads `self`, a
-  parameter or a variable is code, and two that call different functions, such
-  as `[os.getcwd()]` and `[time.time()]`, are different code. Small means that the methods of the class hold at most 12
+  parameter or a variable is code. An entry that calls a function is compared
+  as code: tables of `re.compile(...)` read the same, `[os.getcwd()]` and
+  `[time.time()]` do not. Small means that the methods of the class hold at most 12
   statements in all. `__slots__` and a `__new__` that only builds the object do
   not make two classes differ. An interface, an exception, an enum and a value
   with fields of its own are not reported: each gives its data a meaning. The

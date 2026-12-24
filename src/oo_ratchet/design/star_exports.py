@@ -52,7 +52,7 @@ def _value(node: ast.stmt) -> ast.AST:
 def _listed(tree: ast.Module) -> set[str] | None:
     """Return the names ``__all__`` lists, None when it is absent or computed."""
     parts = _all_parts(tree)
-    if not parts or any(isinstance(part, ast.Name) for part in parts):
+    if not parts or any(isinstance(part, (ast.Name, ast.Call)) for part in parts):
         return None
     return {str(part.value) for part in parts if isinstance(part, ast.Constant)}
 

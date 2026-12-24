@@ -269,6 +269,14 @@ class TestMisplacedClass:
         bill = f"{BILL}\n\nclass Bill:\n    pass\n"
         assert ("misplaced-class", "Rate") in scan(tmp_path, rate=rate, bill=bill)
 
+    def test_a_name_two_imports_give_two_meanings_blocks_the_move(
+        self, tmp_path: Path
+    ) -> None:
+        kept = "loads = staticmethod(loads)\n"
+        rate = f"from json import loads\n\n{kept}\n\n{RATE}"
+        bill = f"from marshal import loads\n{BILL}\n\n{kept}"
+        assert not scan(tmp_path, rate=rate, bill=bill)
+
     def test_a_name_one_defines_and_the_other_imports_blocks_the_move(
         self, tmp_path: Path
     ) -> None:
@@ -367,8 +375,9 @@ class TestNearCopy:
             ('{"a": self.a}', '{"b": self.b}', '{"c": self.c}'),
             ("[send()]", "[launch(), 1]", "[stop()]"),
             ("[os.getcwd()]", "[time.time()]", "[shutil.which('x')]"),
+            ("[now().year]", "[now().month]", "[now().isoweekday()]"),
         ],
-        ids=["calls", "fields", "functions", "library"],
+        ids=["calls", "fields", "functions", "library", "results"],
     )
     def test_code_in_a_collection_is_not_data(
         self, tmp_path: Path, bodies: tuple[str, ...]
@@ -398,6 +407,17 @@ class TestNearCopy:
             "    def has(self, text):\n        return bool(self.match(text))\n"
         )
         modules = {f"c{n}": body.format(n=n, t=t) for n, t in enumerate(tables)}
+        found = scan(tmp_path, **modules)
+        assert {("near-copy", f"C{n}") for n in range(3)} <= found
+
+    def test_one_constant_reads_like_several(self, tmp_path: Path) -> None:
+        body = (
+            "class C{n}:\n    def matches(self, path):\n"
+            "        return path.lower().endswith({ends})\n\n"
+            "    def label(self, path):\n        return path.strip().title()\n"
+        )
+        ends = ("'.py'", "'.go'", "('.js', '.ts')")
+        modules = {f"c{n}": body.format(n=n, ends=e) for n, e in enumerate(ends)}
         found = scan(tmp_path, **modules)
         assert {("near-copy", f"C{n}") for n in range(3)} <= found
 
@@ -541,6 +561,11 @@ class TestTooVisible:
         api = f"{listed}{HELD}{used}\n\ndef other():\n    return 1\n"
         found = scan(tmp_path, api=api, user="from .api import *\n")
         assert ("too-visible", "Cache") in found
+
+    def test_a_list_a_call_builds_is_computed(self, tmp_path: Path) -> None:
+        listed = "__all__: list[str] = []\n__all__.extend('Rate Other'.split())\n"
+        bill = BILL.replace("import Rate", "import *")
+        assert scan(tmp_path, rate=f"{listed}\n\n{RATE}", bill=bill) == MISPLACED
 
     def test_a_star_import_does_not_offer_what_all_leaves_out(
         self, tmp_path: Path

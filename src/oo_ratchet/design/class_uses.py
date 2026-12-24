@@ -103,16 +103,37 @@ def _kept(holder: ast.ClassDef) -> Iterator[tuple[ast.expr, _Kept]]:
     annotation of the field is yielded the same way.
     """
     defs = [n for n in holder.body if isinstance(n, _FUNCTIONS)]
-    methods = [n for n in defs if n.name not in _CONSTRUCTORS]
-    named = [n for n in ast.walk(holder) if isinstance(n, ast.Attribute)]
-    touched = Counter((n.attr, type(n.ctx)) for n in named)
-    calls = _field_calls(methods, touched)
-    builders = [n for n in defs if n.name in _CONSTRUCTORS]
-    bound = [_field_binding(n) for b in builders for n in ast.walk(b)]
-    for field, callee in [*bound, *map(_annotated, holder.body)]:
+    touched = _touched(holder)
+    calls = _field_calls([n for n in defs if n.name not in _CONSTRUCTORS], touched)
+    for field, callee in _bindings(holder, defs):
         once = (touched[field, ast.Store], touched[field, ast.Load]) == (1, 1)
         if callee is not None and once and field in calls:
             yield callee, (holder.name, *calls[field])
+
+
+def _kept_uses(nodes: list[ast.AST]) -> dict[int, _Kept]:
+    """Return the use of each callee a class among ``nodes`` keeps in a field."""
+    classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
+    return {id(callee): use for c in classes for callee, use in _kept(c)}
+
+
+def _touched(holder: ast.ClassDef) -> Counter[tuple[str, type]]:
+    """Count the stores and loads of each attribute name in ``holder``."""
+    named = [n for n in ast.walk(holder) if isinstance(n, ast.Attribute)]
+    return Counter((n.attr, type(n.ctx)) for n in named)
+
+
+def _bindings(
+    holder: ast.ClassDef, defs: list[Method]
+) -> list[tuple[str, ast.expr | None]]:
+    """Return each field of ``holder`` with what it is built from or annotated as.
+
+    The constructors among ``defs``, the methods of ``holder``, give the
+    ``self.f = callee(...)`` bindings; the class body gives the annotations.
+    """
+    builders = [n for n in defs if n.name in _CONSTRUCTORS]
+    bound = [_field_binding(n) for b in builders for n in ast.walk(b)]
+    return [*bound, *map(_annotated, holder.body)]
 
 
 def _field_calls(
@@ -227,13 +248,9 @@ class ClassUses:
 
     def _read(self, tree: ast.Module) -> None:
         nodes = list(ast.walk(tree))
-        built = dict(filter(None, map(self._built, nodes)))
-        for scope in nodes:
-            if isinstance(scope, self._SCOPES):
-                built.update(self._bound_once(scope))
+        built = self._built_uses(nodes)
         own = self._own(nodes)
-        classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
-        kept = {id(callee): use for c in classes for callee, use in _kept(c)}
+        kept = _kept_uses(nodes)
         for node in nodes:
             name = self._name(node)
             if id(node) in built:
@@ -242,6 +259,15 @@ class ClassUses:
                 self._kept.setdefault(name, []).append(kept[id(node)])
             elif name and id(node) not in own:
                 self._other[name] += 1
+
+    @classmethod
+    def _built_uses(cls, nodes: list[ast.AST]) -> dict[int, str]:
+        """Return each callee among ``nodes`` built on the spot, with its method."""
+        built = dict(filter(None, map(cls._built, nodes)))
+        for scope in nodes:
+            if isinstance(scope, cls._SCOPES):
+                built.update(cls._bound_once(scope))
+        return built
 
     @staticmethod
     def _own(nodes: list[ast.AST]) -> set[int]:

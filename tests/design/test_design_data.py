@@ -605,6 +605,26 @@ def test_misplaced_function_layer_check_counts_every_import_the_move_adds(
     assert symbols(scan(tmp_path, sources, config), "misplaced-function") == set()
 
 
+def test_misplaced_function_layer_check_reads_a_child_module_not_its_package(
+    tmp_path: Path,
+) -> None:
+    config = (
+        "[tool.oo-ratchet.layers]\n"
+        'domain = ["pkg.model", "pkg.app.dep"]\n'
+        'application = ["pkg.app", "pkg.consumer"]\n'
+    )
+    sources = {
+        "model.py": MODEL,
+        "app/__init__.py": "",
+        "app/dep.py": "LIMIT = 1\n",
+        "consumer.py": (
+            "from .model import Item\n"
+            "def f(x: Item):\n from .app import dep\n return dep.LIMIT + x.a\n"
+        ),
+    }
+    assert symbols(scan(tmp_path, sources, config), "misplaced-function") == {"f"}
+
+
 @pytest.mark.parametrize("layer", ["entry", "adapters"])
 def test_layers_skip_data_rules(tmp_path: Path, layer: str) -> None:
     config = f'[tool.oo-ratchet.layers]\n{layer} = ["pkg.*"]'

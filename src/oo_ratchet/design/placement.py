@@ -127,7 +127,7 @@ class Placement:
             return True
         home = self._imports.canonical_name(target.module)
         skipped = {owner.module.key, target.module.key}
-        local = _loaded(self._imports, owner.module, owner.node) & self._named.keys()
+        local = self._imported(owner)
         named = self._classes(owner, _names(owner.node))
         named.update({self._named[name].key: self._named[name] for name in local})
         at_run_time = self._classes(owner, _run_time_names(owner.node))
@@ -135,6 +135,19 @@ class Placement:
             self._forbidden(self._others(named, skipped), home)
             or self._reaches(self._others(at_run_time, skipped), home)
         )
+
+    def _imported(self, owner: Declaration) -> set[str]:
+        """Return the scanned modules the imports inside the function ``owner`` name.
+
+        ``from a import b`` names the module ``a.b`` when it is one, not also
+        its package ``a``: the layer table reads that import the same way.
+        """
+        found = _loaded(self._imports, owner.module, owner.node) & self._named.keys()
+        return {
+            name
+            for name in found
+            if not any(other.startswith(f"{name}.") for other in found)
+        }
 
     def _classes(self, owner: Declaration, names: list[ast.expr]) -> dict[str, Module]:
         """Return, by key, the modules of the project classes ``names`` resolve to."""

@@ -17,7 +17,7 @@ used to keep in their own `tools/` directory.
 ## Quick Start
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/0fc23be/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/a4d90f9/install.sh | sh
 ```
 
 The URL pins a commit, so the script cannot change after you read it. It gets
@@ -50,7 +50,7 @@ through `uv run`, as the examples below do.
 <summary>Verify before running: stop if the download fails, and compare the hash with one you trust</summary>
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/0fc23be/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/punt-labs/python-oo-ratchet/a4d90f9/install.sh -o install.sh
 ```
 
 ```bash

@@ -1319,7 +1319,6 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `core/domain/judgments.py` | domain | `Question` (kinds `yes/no`, `pick one`, `rate`; the adapter maps them to `predicate`, `choice`, `score`), `Verdicts` |
 | `core/application/goalports.py` | application | the Protocols in Design 7 |
 | `core/application/modelports.py` | application | `TextModel` and `SourceFiles` (the advisor's ports, apart from `goalports.py` so the gauge ports stay unchanged) |
-| `core/application/goalcheck.py` | application | `GoalCheck`, `Snapshot` (gauges to one measurement); `--cause` status |
 | `core/application/goalplanner.py` | application | `Planner`, `Step`, `DefaultPlanner` |
 | `core/application/prompts.py` | application | `Prompt`: builds the prompt text and its byte count |
 | `core/application/modelplanner.py` | application | `ModelPlanner` over `TextModel` |
@@ -1335,8 +1334,8 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `core/adapters/goalevents.py` | adapters | `EventSink` over `punt_observe.telemetry` |
 | `goal/__init__.py` | entry | the package docstring only; the exact name `oo_ratchet.goal` is a row of the `entry` layer |
 | `goal/cli.py` | entry | `SPEC`, `GoalRun`, `main` (matches `oo_ratchet.*.cli`) |
-| `goal/gateinput.py` | adapters | `LayersGauge`, `DesignGauge` and `GaugeSet` (matches `oo_ratchet.*.gateinput`); `GaugeSet.gauges()` returns each declared target with its gauge |
-| `goal/metricscan.py` | adapters | `MetricGauges` builds the declared oo and coupling gauges; `RepoRoot` is the git top level of the working directory. It starts no git process unless an oo or coupling target is declared, and raises `UnscannableSourceError` (exit 2) for a selection with no Python file or a directory that cannot be listed. Listed by name in the `adapters` layer |
+| `goal/gateinput.py` | adapters | `LayersGauge`, `DesignGauge` and `GaugeSet` (matches `oo_ratchet.*.gateinput`); `GaugeSet.gauges()` returns each declared target with its gauge, `standings()` measures them, and `standings_in(checkout)` measures them in a scratch checkout with gap identities free of its path |
+| `goal/metricscan.py` | adapters | `ScannedSources` is the selected sources as the gauges need them: `metric_gauges()` builds the declared oo and coupling gauges, `root()` is the shallower of the source's git top level and its goal project, and `require_complete()` and `require_tokenizable()` refuse a selection a scan would only half see. It starts no git process unless an oo or coupling target is declared, and raises `UnscannableSourceError` (exit 2) for a selection with no Python file or a directory that cannot be listed. Listed by name in the `adapters` layer |
 | `goal/metricgauge.py` | adapters | `MetricGauge`, `OoGauge` and `CouplingGauge`: the per-file metric checks. Listed by name in the `adapters` layer, because the `*.gateinput` pattern claims one module. A file that does not parse raises `UnscannableSourceError`, defined in `goal/metricgauge.py` and re-exported from `goal/gateinput.py`, exit 2. The root for scoring and for `[tool.oo-ratchet.coupling]` is the gates' root: the git top level of the working directory, else the working directory |
 | `goal/improve.md` | data | the slash command's prompt, printed by `goal guide` |
 
@@ -1381,7 +1380,7 @@ file system.
 
 OO targets. Data is frozen slotted dataclasses (no `__init__` to declare);
 behaviour classes use `__new__` with private, class-level-annotated fields
-(`Planner` implementations, `Proposals`, `GoalCheck`, `OpenAiText`, `OpenAiDecisions`,
+(`Planner` implementations, `Proposals`, `OpenAiText`, `OpenAiDecisions`,
 `GitScratchTree`, `GoalView`, the gauges). Every module starts with
 `from __future__ import annotations`. Modules stay well under 400 code lines;
 the largest, `goal/gateinput.py` with five gauges, is estimated at 250. No
@@ -1416,7 +1415,7 @@ the prompt-form text second).
 | 1b (parallel, after Unit 1) | `--json`; this repository's `pyproject.toml` gains `[tool.oo-ratchet.goal.layers]`; the ring-classification test of the module names. Until Unit 5, the JSON omits `trade_cap`, `next` and `causes`. | The JSON golden file (without those three keys); the classification test fails on a module name no ring claims. |
 
 Contents of Unit 1: `GoalSpec` (layers table only), `Gap`, `Distance`, the layers
-gauge, `GoalCheck`, a first `GoalView` (text), `goal/cli.py` with the
+gauge, `Gauge.measure`, a first `GoalView` (text), `goal/cli.py` with the
 exception-to-exit-2 wrapper, the `GATES` and usage edits, the one
 `pyproject.toml` row. The `design`, `oo`, `coupling` and `suppressions` keys
 are rejected as "not yet supported" until their unit lands, so an adopter cannot

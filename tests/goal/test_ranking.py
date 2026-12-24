@@ -9,7 +9,6 @@ from typing import ClassVar
 import pytest
 
 from oo_ratchet.core.adapters.goalfixes import FixList
-from oo_ratchet.core.application.goalcheck import GoalCheck
 from oo_ratchet.core.application.goalplanner import DefaultPlanner
 from oo_ratchet.core.application.goalports import Gauge
 from oo_ratchet.core.domain.causes import Causes, UnknownCauseError
@@ -298,7 +297,7 @@ class _BareGauge(Gauge):
 
 
 def test_a_gauge_without_rings_still_measures() -> None:
-    standing = GoalCheck(Target(Mode.ADVISE, 0), _BareGauge()).standing()
+    standing = _BareGauge().measure(Target(Mode.ADVISE, 0))
     assert standing.rings == {}
 
 

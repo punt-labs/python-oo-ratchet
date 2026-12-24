@@ -8,11 +8,9 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.application.goalports import Gauge
-from oo_ratchet.core.domain.standings import Standings
 
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.gaps import Gap
-    from oo_ratchet.core.domain.goalspec import Target
 
 
 class RepoPaths:
@@ -75,22 +73,3 @@ class StablePaths(Gauge):
                     detail=gap.detail.replace(prefix, ""),
                 )
         return gap
-
-
-class ScratchStandings:
-    """Where each declared target stands, measured in a scratch checkout."""
-
-    _gauges: tuple[tuple[Target, Gauge], ...]
-    _checkout: Path
-
-    def __new__(cls, gauges: tuple[tuple[Target, Gauge], ...], checkout: Path) -> Self:
-        """Hold each target with its gauge and the ``checkout`` they were scored in."""
-        self = super().__new__(cls)
-        self._gauges = gauges
-        self._checkout = checkout
-        return self
-
-    def standings(self) -> Standings:
-        """Return the standings, with gap identities free of the scratch path."""
-        stable = ((t, StablePaths.of(g, self._checkout)) for t, g in self._gauges)
-        return Standings(tuple(g.measure(t) for t, g in stable))

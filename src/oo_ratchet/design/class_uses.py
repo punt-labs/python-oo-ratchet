@@ -6,7 +6,7 @@ import ast
 from collections import Counter
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.design.own_instance import arguments, handed_out, instance
+from oo_ratchet.design.own_instance import arguments, handed_out, instances
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
@@ -177,7 +177,7 @@ def _receiver(func: ast.Attribute) -> ast.expr:
 
 def _owns(method: Method, node: ast.expr) -> bool:
     """Return whether ``node`` names the instance ``method`` runs on."""
-    return isinstance(node, ast.Name) and node.id == instance(method)
+    return isinstance(node, ast.Name) and node.id in instances(method)
 
 
 def _called(node: ast.AST) -> ast.Attribute | None:

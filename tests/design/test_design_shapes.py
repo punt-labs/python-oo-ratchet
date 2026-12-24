@@ -1398,3 +1398,91 @@ def test_hollow_class_that_hands_its_instance_out_is_not_short_lived(
     assert not symbols(rows, "parse-error")
     assert ast.parse(source)
     assert symbols(rows, "hollow-class") == expected
+
+
+NEW_HEAD = "class Price:\n _items: list\n def __new__(cls, items):\n"
+NEW_TAIL = " def total(self, tax): return sum(self._items) + tax\n"
+MADE = "  self = super().__new__(cls)\n  self._items = items\n"
+TWO_MADE = (
+    "  if items:\n   a = super().__new__(cls)\n   a._items = items\n"
+    "   LOG.append(a)\n   return a\n"
+    "  b = super().__new__(cls)\n  b._items = []\n  return b\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        (MADE + "  cls._last = self\n  return cls._last\n", set()),
+        (MADE + "  CACHE[1] = self\n  return CACHE[1]\n", set()),
+        (MADE + "  LOG.append(self)\n  return self if items else self\n", set()),
+        (MADE + "  LOG.append(self)\n  return cast('Price', self)\n", set()),
+        (MADE + "  LOG.append(self)\n  out = self\n  return out\n", set()),
+        (TWO_MADE, set()),
+        (MADE + "  return cast('Price', self)\n", {"Price"}),
+        (MADE + "  return self if items else self\n", {"Price"}),
+    ],
+)
+def test_hollow_class_reads_what_new_does_with_the_instance(
+    tmp_path: Path, body: str, expected: set[str]
+) -> None:
+    """``__new__`` hands the instance out however it names or returns it (PL-2487)."""
+    source = NEW_HEAD + body + NEW_TAIL
+    assert ast.parse(source)
+    assert symbols(scan(tmp_path, source + SPOT), "hollow-class") == expected
+
+
+@pytest.mark.parametrize(
+    "returned",
+    ["return cast('Bill', self)", "return self if items else self"],
+)
+def test_hollow_class_kept_by_a_keeper_whose_new_returns_an_expression(
+    tmp_path: Path, returned: str
+) -> None:
+    """The keeper's field is its own whatever ``__new__`` returns (PL-2487)."""
+    source = (
+        "class Price:\n def __init__(self, items):\n  self._items = items\n"
+        " def total(self): return sum(self._items)\n"
+        "class Bill:\n _price: object\n def __new__(cls, items):\n"
+        "  self = super().__new__(cls)\n  self._price = Price(items)\n"
+        f"  {returned}\n"
+        " def due(self, tax): return self._price.total() + tax\n"
+        "def pay(items): return Bill(items).due(1)\n"
+    )
+    assert symbols(scan(tmp_path, source), "hollow-class") == {"Bill", "Price"}
+
+
+PLAIN = (
+    "class Price:\n def __init__(self, items):\n{init}"
+    " def total(self, tax):\n{total}"
+    "def pay(items): return Price(items).total(1)\n"
+)
+SET = "  self._items = items\n"
+SUM = "  return sum(self._items) + tax\n"
+
+
+@pytest.mark.parametrize(
+    ("init", "total", "expected"),
+    [
+        ("  object.__setattr__(self, '_items', items)\n", SUM, {"Price"}),
+        ("  setattr(self, '_items', items)\n", SUM, {"Price"}),
+        (SET, "  return sum(getattr(self, '_items')) + tax\n", {"Price"}),
+        (SET + "  object.__init__(self)\n", SUM, {"Price"}),
+        (SET, "  return sum(self._items) + self[0] + tax\n", {"Price"}),
+        (SET, "  def f(self): return [self]\n" + SUM, {"Price"}),
+        (
+            SET,
+            "  return sum(map(lambda self: abs(self), self._items)) + tax\n",
+            {"Price"},
+        ),
+        (SET + "  setattr(items, 'owner', self)\n", SUM, set()),
+        (SET, "  def f(): return [self]\n" + SUM, set()),
+    ],
+)
+def test_hollow_class_reading_its_own_instance_hands_nothing_out(
+    tmp_path: Path, init: str, total: str, expected: set[str]
+) -> None:
+    """Setting a field by name, indexing, or another scope's ``self`` is no value."""
+    source = PLAIN.format(init=init, total=total)
+    assert ast.parse(source)
+    assert symbols(scan(tmp_path, source), "hollow-class") == expected

@@ -48,13 +48,10 @@ class DataRules:
 
     def findings(self) -> list[Finding]:
         """Return deterministic data-placement, shape and size findings."""
+        places = Placement(self._types, self._index, self._layers)
         return (
             EnvyRules(self._inventory, self._types).findings()
             + ClumpRules(self._inventory).findings()
-            + self._misplaced().findings()
+            + MisplacedRule(self._inventory, self._types, places).findings()
             + self._shapes.findings()
         )
-
-    def _misplaced(self) -> MisplacedRule:
-        places = Placement(self._types, self._index, self._layers)
-        return MisplacedRule(self._inventory, self._types, places)

@@ -13,25 +13,31 @@ from .tag_switch import has_tag_switch
 
 
 def signature_findings(
-    declarations: list[Declaration], layers: dict[str, str | None]
+    declarations: list[Declaration],
+    layers: dict[str, str | None],
+    constructors: frozenset[tuple[str, str]],
 ) -> list[Finding]:
     """Return at most one finding per rule and function of ``declarations``.
 
     ``layers`` holds the layer of each module key. The primitive check covers
     the domain only; the tag switch check exempts the adapters.
+    ``constructors`` holds the key of each constructor the primitive check
+    reads as it reads a public signature.
     """
     return [
         finding
         for owner in declarations
         if owner.kind != "class"
-        for finding in _function(owner, layers)
+        for finding in _function(owner, layers, constructor=owner.key in constructors)
     ]
 
 
-def _function(owner: Declaration, layers: dict[str, str | None]) -> list[Finding]:
+def _function(
+    owner: Declaration, layers: dict[str, str | None], *, constructor: bool
+) -> list[Finding]:
     findings: list[Finding] = []
     layer = layers.get(owner.module.key)
-    if _public(owner) and (not layers or layer == "domain"):
+    if (constructor or _public(owner)) and (not layers or layer == "domain"):
         count = sum(_primitive(a.annotation) for a in _parameters(owner))
         if count >= 2:
             findings.append(

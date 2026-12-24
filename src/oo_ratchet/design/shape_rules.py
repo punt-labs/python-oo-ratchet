@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from oo_ratchet.core.domain.declaration import Declaration
-from oo_ratchet.core.domain.findings import Finding
+from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.core.domain.modules import ModuleIndex
@@ -33,9 +33,29 @@ def shape_findings(
         if config is not None
         else {}
     )
+    sub_scale = sub_scale_findings(declarations, index)
     return (
-        signature_findings(declarations, layers)
+        signature_findings(declarations, layers, _constructors(declarations, sub_scale))
         + class_shape_findings(declarations, types)
-        + sub_scale_findings(declarations, index)
+        + sub_scale
         + size_findings(index.modules(), declarations)
+    )
+
+
+def _constructors(
+    declarations: list[Declaration], sub_scale: list[Finding]
+) -> frozenset[tuple[str, str]]:
+    """Return the key of each constructor of a public class ``sub_scale`` calls hollow.
+
+    A hollow class is a function, so its constructor's parameters are that
+    function's and the primitive check reads them. A private class would be
+    a private function, which that check does not read.
+    """
+    hollow = {(f.path, f.symbol) for f in sub_scale if f.rule == Rules.HOLLOW_CLASS}
+    return frozenset(
+        (owner.module.key, f"{owner.symbol}.{name}")
+        for owner in declarations
+        if (owner.finding(Rules.HOLLOW_CLASS, "").path, owner.symbol) in hollow
+        and "._" not in f".{owner.symbol}"
+        for name in ("__init__", "__new__")
     )

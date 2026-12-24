@@ -21,6 +21,10 @@
   method changes, where every use builds it and calls the public method once.
   A class whose methods change a field, or that holds two or more fields, is
   not reported (PL-2450).
+- `primitive-params` reads the constructor of a class that `hollow-class`
+  reports. Such a class is a function, so two or more primitive parameters on
+  its constructor are reported as they would be on the function. Other
+  constructors are still not read (PL-2485).
 
 ### Fixed
 

@@ -182,12 +182,5 @@ class SourceSelection:
         target = self._target
         return isinstance(target, Path) and not (target / "__init__.py").is_file()
 
-    def require_package(self, error: type[Exception]) -> None:
-        """Require legacy initializers, but allow PEP 420 namespace portions."""
-        if self.flat:
-            raise error(
-                f"{self._target} is not a package: no __init__.py (pass src/<package>)"
-            )
-
     def __str__(self) -> str:
         return str(self._target)

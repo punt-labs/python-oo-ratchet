@@ -185,8 +185,7 @@ class MoveImports:
         """
         self = super().__new__(cls)
         self._caps = caps
-        keys = frozenset(module.key for module in index.modules())
-        self._package = PackageModules(keys, index.package_name, flat=index.source.flat)
+        self._package = PackageModules.from_index(index)
         self._resolved = LayerImports(index)
         self._named = {
             self._resolved.canonical_name(module): module for module in index.modules()

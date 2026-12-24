@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Self
+from typing import TYPE_CHECKING, Self
+
+if TYPE_CHECKING:
+    from oo_ratchet.core.domain.modules import ModuleIndex
 
 
 class PackageModules:
@@ -25,6 +28,16 @@ class PackageModules:
         self._flat = flat
         return self
 
+    @classmethod
+    def from_index(cls, index: ModuleIndex) -> Self:
+        """Hold the modules, the name and the flat setting of ``index``."""
+        keys = frozenset(module.key for module in index.modules())
+        return cls(keys, index.package_name, flat=index.source.flat)
+
+    def __contains__(self, key: object) -> bool:
+        """Return whether ``key`` is the key of one of the package's modules."""
+        return key in self._modules
+
     def absolute(self, parts: list[str], own: str) -> str | None:
         """Return the module, other than ``own``, an absolute dotted name imports.
 
@@ -33,18 +46,10 @@ class PackageModules:
         ``logging.py``. In a flat folder a bare name is the sibling script.
         """
         top = parts[0]
-        if self._flat and self.other(top, own):
+        if self._flat and top in self._modules and top != own:
             return top
         if top != self._name:
             return None
         inner = parts[1:]
         keys = (".".join(inner[:i]) for i in range(len(inner), 0, -1))
-        return next((key for key in keys if self.other(key, own)), None)
-
-    def other(self, key: str, own: str) -> str | None:
-        """Return ``key`` when it is a module of the package other than ``own``.
-
-        A relative name is the module its dots reach and no other: ``.types``
-        in ``pkg/sub`` is never the root ``pkg/types.py``.
-        """
-        return key if key in self._modules and key != own else None
+        return next((key for key in keys if key in self._modules and key != own), None)

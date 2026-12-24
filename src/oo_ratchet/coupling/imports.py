@@ -79,14 +79,22 @@ class ImportResolver:
     def _relative_module(self, module: str, level: int) -> str | None:
         parent = _parent(self._own_key, level, nested=self._nested())
         resolved = f"{parent}.{module}" if parent else module
-        return self._package.other(resolved, self._own_key)
+        return self._other(resolved)
+
+    def _other(self, key: str) -> str | None:
+        """Return ``key`` when it is a module of the package other than this one.
+
+        A relative name is the module its dots reach and no other: ``.types``
+        in ``pkg/sub`` is never the root ``pkg/types.py``.
+        """
+        return key if key != self._own_key and key in self._package else None
 
     def _relative_names(self, names: list[ast.alias], level: int) -> set[str]:
         parent = _parent(self._own_key, level, nested=self._nested())
         out: set[str] = set()
         for alias in names:
             resolved = f"{parent}.{alias.name}" if parent else alias.name
-            match = self._package.other(resolved, self._own_key)
+            match = self._other(resolved)
             if match is not None:
                 out.add(match)
         return out

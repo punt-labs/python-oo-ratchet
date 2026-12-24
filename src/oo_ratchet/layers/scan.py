@@ -23,6 +23,15 @@ if TYPE_CHECKING:
 class LayersScanError(Exception):
     """The scanned directory is not a readable package with modules to check."""
 
+    @classmethod
+    def require_package(cls, src: SourceTree) -> None:
+        """Raise when ``src`` is a flat folder, not a package.
+
+        A root ``__init__.py`` or a declared namespace makes it a package.
+        """
+        if src.flat:
+            raise cls(f"{src} is not a package: no __init__.py (pass src/<package>)")
+
 
 @dataclass(frozen=True, slots=True)
 class _Settings:
@@ -73,7 +82,7 @@ class LayerScan:
         else:
             path = src.layer_settings(parse=False).path
             self._settings = _Settings(config, path)
-        self._src.require_package(LayersScanError)
+        LayersScanError.require_package(self._src)
         index = ModuleIndex(self._src)
         if index.skipped:
             names = ", ".join(sorted(str(p) for p in index.skipped))

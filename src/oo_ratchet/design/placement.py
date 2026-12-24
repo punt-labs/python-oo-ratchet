@@ -15,7 +15,6 @@ from oo_ratchet.oo.metrics import complexity_excess
 from oo_ratchet.oo.thresholds import OO_METRICS
 
 from .move_imports import MoveImports
-from .size_rules import code_lines
 
 
 def _walk(
@@ -142,6 +141,8 @@ class Placement:
         Nothing but ``user`` may import ``module``. Both must be in one layer,
         the imports the code needs must be allowed in ``user`` (``allows``),
         and ``user`` must stay within the size and complexity a module may have.
+        The import limit holds for the imports of ``module`` as they are written,
+        those only its annotations need included.
         """
         moved, target = _contents(module), _contents(user)
         return (
@@ -149,6 +150,9 @@ class Placement:
             and self._layer(module) == self._layer(user)
             and self._fits(module, user)
             and self.allows(moved, target)
+            and not self._moves.exceeds(
+                user, self._moves.counted(moved, _names(moved.node)) - {module.key}
+            )
         )
 
     def _layer(self, module: Module) -> str | None:
@@ -162,7 +166,7 @@ class Placement:
         """Return whether ``user`` with ``module`` in it is within its ceilings."""
         both = (module, user)
         sums = {
-            "module_size": sum(map(code_lines, both)),
+            "module_size": sum(m.code_lines() for m in both),
             "complexity_excess": sum(complexity_excess(m.tree) for m in both),
         }
         return all(OO_METRICS.metric(name).meets(n) for name, n in sums.items())

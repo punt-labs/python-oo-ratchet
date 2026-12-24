@@ -30,6 +30,18 @@ BUNDLE = (
     "    def config(self):\n        return self._settings.config\n"
     "    def path(self):\n        return self._settings.path\n"
 )
+STOCK = (
+    "class Stock:\n    def __init__(self):\n        self._items = []\n"
+    "    def add(self, item):\n        self._items.append(item)\n"
+    "    def total(self):\n        return sum(self._items)\n"
+)
+SHOP = (
+    "from pkg.stock import Stock\n\n\n"
+    "class {name}:\n    def __init__(self):\n        self._stock = Stock()\n"
+    "    def buy(self, item):\n        self._stock.add(item)\n"
+    "        return self._stock.total()\n"
+    "    def owed(self):\n        return self._stock.total() * 2\n"
+)
 PRIMITIVE = "def pair(a: int, b: int) -> int:\n    return a + b\n"
 ARGS = ("--base-ref", "base")
 
@@ -64,6 +76,26 @@ def test_check_exits_one_on_an_added_gate_capable_key(
         "oo-ratchet design check: 1 added gate-capable finding(s):"
     )
     assert "would-fail" in captured.out
+
+
+def test_check_refuses_a_change_that_adds_a_misplaced_class(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seed(repo, {"shop.py": "def _f(): return 1\n"})
+    write(repo, {"stock.py": STOCK, "shop.py": SHOP.format(name="Shop")})
+    assert run(repo, "check") == 1
+    assert "(misplaced-class, pkg.stock, Stock)" in capsys.readouterr().err
+
+
+def test_check_passes_when_an_existing_class_becomes_misplaced(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    users = {f"{n}.py": SHOP.format(name=n.title()) for n in ("shop", "depot")}
+    seed(repo, {"stock.py": STOCK, **users})
+    write(repo, {"depot.py": "def _f(): return 1\n"})
+    assert run(repo, "check") == 0
+    out = capsys.readouterr()
+    assert "misplaced-class" not in out.out + out.err
 
 
 def test_diff_with_the_same_key_still_exits_zero(

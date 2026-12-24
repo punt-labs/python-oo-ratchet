@@ -106,7 +106,8 @@ Consequences for any change under `src/oo_ratchet/`:
   `thick-entry`, `size-cap`, `stateless-single-method` (which fires only
   outside the adapters and entry rings), `hollow-class`, `private-bundle`,
   `near-copy` or `misplaced-class`.
-  Existing findings do not fail. The
+  Existing findings do not fail, nor does an existing class that becomes
+  misplaced. The
   default base is `origin/main`; CI uses the merge base on a PR and `HEAD~1`
   on main. The `--base-ref` scan reads the working tree, so uncommitted files count.
 - `check-layers` fails on a layer-import edge not in
@@ -217,7 +218,7 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   `--namespace`; `sources.py` reads the `[tool.oo-ratchet]` `namespace` and
   `roots`, finds an unnamed package, and joins several physical roots of one
   PEP 420 namespace into one scan; `source_set.py` gives gates one interface;
-  `source_history.py` and `source_archive.py` reproduce the selection at a base
+  `source_history.py` and `core/adapters/tallyrepo.py` reproduce the selection at a base
   commit, with git rename pairing. Baseline keys are always repository-relative
   physical paths; import identity is the namespace plus the dotted module key.
 - stdout carries only gate reports and `--json` output; diagnostics go to

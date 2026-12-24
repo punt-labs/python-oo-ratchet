@@ -10,8 +10,7 @@ import pytest
 
 from oo_ratchet.__main__ import main
 from oo_ratchet.coupling.config import CouplingConfig
-from oo_ratchet.coupling.tree import CouplingTree
-from oo_ratchet.coupling.trees import TreeScan, score_path
+from oo_ratchet.coupling.trees import _CouplingTree, _TreeScan, score_path
 from oo_ratchet.gate_options import GateOptions
 from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.oo.tree import Scorer
@@ -69,7 +68,7 @@ def test_split_matches_entire_graph_cycles_metrics_and_layers(
     single, split = trees
     before, after = SourceSelection(single), SourceSelection(split)
     a, b = (
-        TreeScan(CouplingTree(s), Path(), CouplingConfig()).graph
+        _TreeScan(_CouplingTree(s), Path(), CouplingConfig()).graph
         for s in (before, after)
     )
     assert a.edges == b.edges

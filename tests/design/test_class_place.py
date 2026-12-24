@@ -137,6 +137,13 @@ class TestMisplacedClass:
         assert not scan(tmp_path, rate=rate, bill=bill)
         assert scan(tmp_path, rate=rate, bill=BILL) == MISPLACED
 
+    def test_the_imports_count_as_they_are_written(self, tmp_path: Path) -> None:
+        parts = {f"part{n}": f"class P{n}: ...\n" for n in range(10)}
+        shown = "".join(f"from .part{n} import P{n}\n" for n in range(10))
+        noted = "".join(f"\n    def f{n}(self, x: P{n}): ...\n" for n in range(10))
+        rate = f"from __future__ import annotations\n\n{shown}\n\n{RATE}{noted}"
+        assert not MISPLACED & scan(tmp_path, rate=rate, bill=BILL, **parts)
+
     def test_a_package_init_does_not_take_a_class(self, tmp_path: Path) -> None:
         user = "from ..rate import Rate\n\nx = Rate(1)\n"
         assert not scan(tmp_path, rate=RATE, sub____init__=user)

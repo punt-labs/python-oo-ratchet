@@ -10,8 +10,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from oo_ratchet.core.adapters.goalfixjson import FixDocument
-from oo_ratchet.core.adapters.goalview import GoalView
 from oo_ratchet.core.application.goalplanner import DefaultPlanner
 from oo_ratchet.core.domain.causes import Causes
 from oo_ratchet.core.domain.goalspec import GoalConfigError
@@ -21,6 +19,7 @@ from oo_ratchet.core.domain.smallclasses import MOVES
 if TYPE_CHECKING:
     from oo_ratchet.core.application.goalplanner import Step
     from oo_ratchet.core.domain.causes import Cause
+    from oo_ratchet.core.domain.distance import Standing
     from oo_ratchet.core.domain.gaps import Gap
     from oo_ratchet.core.domain.standings import Standings
 
@@ -46,6 +45,170 @@ If the change added gaps, say which in the commit message. When a check ends \
 below its allowance, set its allow in pyproject.toml to the new count in the \
 same commit; count every source the repository's gates scan. Never raise an \
 allow. Do not open a pull request."""
+
+
+GOAL = (
+    "Goal: bring this Python package to the target declared in the\n"
+    '[tool.oo-ratchet.goal] tables of pyproject.toml. A "gap" is one problem a\n'
+    "check found. The target says how many gaps each check may have.\n"
+    "\n"
+    "Fixes are listed by priority, largest first, enforced checks before\n"
+    "advisory ones. Priority is a problem's size times the weight of its tier.\n"
+    "Size is how far over its limit it is, as a share of the limit (18 against\n"
+    "a limit of 5 is 2.6). File measures, oversized code and entry functions\n"
+    "are sized so. A class in the wrong place or too visible has the share of\n"
+    "it that is not work, near 1 for a tiny class. Every other finding has\n"
+    "size 1. The small classes of one package are one problem, and their sizes\n"
+    "add up. The tiers are: tier 0 (weight 4), a forbidden import between\n"
+    "layers or an oversized module, class or function; tier 1 (weight 2), a\n"
+    "design problem in a class; tier 2 (weight 1), a measure of one file."
+)
+
+
+class _GoalView:
+    """The goal text for the declared targets: how far off, or that it is met."""
+
+    _standings: Standings
+
+    def __new__(cls, standings: Standings) -> Self:
+        """Bind the ``standings`` of every declared target."""
+        self = super().__new__(cls)
+        self._standings = standings
+        return self
+
+    def json_text(self) -> str:
+        """Return the report as one JSON object with sorted keys."""
+        every = self._standings
+        totals = every.tier_totals()
+        document: dict[str, Any] = {
+            "version": 1,
+            "met": every.met,
+            "distance": {
+                "total": every.excess,
+                "tiers": {str(tier): n for tier, n in totals.items()},
+            },
+            "targets": [self._target(s) for s in every.each],
+        }
+        return json.dumps(document, sort_keys=True)
+
+    @staticmethod
+    def _target(s: Standing) -> dict[str, Any]:
+        return {
+            "check": s.check,
+            "mode": s.target.mode.value,
+            "allow": s.target.allow,
+            "count": s.distance.count,
+            "excess": s.excess,
+            "met": s.met,
+        }
+
+    def lines(self) -> list[str]:
+        """Return the report lines."""
+        if self._standings.met:
+            return [*(self._met(s) for s in self._standings.each), *self._debt()]
+        return self._unmet()
+
+    def _debt(self) -> list[str]:
+        """Return what a met goal still owes: the gaps its allowances cover."""
+        owed = sum(s.distance.count for s in self._standings.each)
+        if not owed:
+            return []
+        noun = "allowed gap remains" if owed == 1 else "allowed gaps remain"
+        return [
+            f"{owed} {noun}. Fix them, then lower each check's allow to its new count."
+        ]
+
+    def _unmet(self) -> list[str]:
+        every = self._standings
+        tiers = ", ".join(f"tier {t}: {n}" for t, n in every.tier_totals().items())
+        noun = "gap remains" if every.excess == 1 else "gaps remain"
+        return [
+            *GOAL.splitlines(),
+            "",
+            f"Where you are: the goal is NOT MET. {every.excess} {noun} ({tiers}).",
+            *(self._stand(s) for s in every.each),
+        ]
+
+    @staticmethod
+    def _met(s: Standing) -> str:
+        met = f"The goal is met: the {s.check} check has "
+        return met + f"{s.distance.count} gaps, {s.target.allow} allowed."
+
+    @staticmethod
+    def _stand(s: Standing) -> str:
+        stance = "enforced" if s.target.mode.enforces else "advisory"
+        allowed = f"{s.target.allow} allowed"
+        return (
+            f"The {s.check} check has {s.distance.count} ({allowed}); it is {stance}."
+        )
+
+
+class _FixDocument:
+    """The JSON keys ``trade_cap``, ``next`` and ``causes`` for a ranked fix list."""
+
+    _cap: int
+
+    def __new__(cls, trade_cap: int) -> Self:
+        """Bind ``trade_cap``, the most new lower-level gaps a fix may add.
+
+        It is reported as the ``trade_cap`` key.
+        """
+        self = super().__new__(cls)
+        self._cap = trade_cap
+        return self
+
+    def fields(
+        self, steps: tuple[Step, ...], shown: int | None, every: tuple[Step, ...]
+    ) -> dict[str, Any]:
+        """Return the three keys: the cap, the first ``shown`` fixes, every cause.
+
+        ``every`` holds the causes of tolerated gaps too, so a caller can tell
+        which gaps a change added.
+        """
+        return {
+            "trade_cap": self._cap,
+            "next": [self.step(s) for s in steps[:shown]],
+            "causes": [self.cause(s) for s in every],
+        }
+
+    @staticmethod
+    def step(step: Step) -> dict[str, Any]:
+        """Return one ranked fix as an object."""
+        cause = step.cause
+        return {
+            "id": cause.id,
+            "check": cause.check,
+            "tier": cause.tier,
+            "clears": cause.clears,
+            "size": cause.shown_size,
+            "priority": cause.shown_priority,
+            "modules": cause.modules,
+            "why": step.why,
+            "advice": step.advice,
+        }
+
+    @staticmethod
+    def cause(step: Step) -> dict[str, Any]:
+        """Return one cause with each of its gaps."""
+        cause = step.cause
+        return {
+            "id": cause.id,
+            "check": cause.check,
+            "tier": cause.tier,
+            "size": cause.shown_size,
+            "priority": cause.shown_priority,
+            "gaps": [
+                {"rule": g.rule, "module": g.module, "symbol": g.symbol}
+                for g in cause.gaps
+            ],
+        }
+
+    def status(self, cause_id: str, step: Step | None) -> dict[str, Any]:
+        """Return the keys for ``--cause``: the cap and the cause's status."""
+        if step is None:
+            cleared = {"id": cause_id, "status": "cleared"}
+            return {"trade_cap": self._cap, "cause": cleared}
+        return {"trade_cap": self._cap, "cause": {**self.step(step), "status": "open"}}
 
 
 def _missing(module: str | None, known: frozenset[str]) -> bool:
@@ -214,11 +377,11 @@ class GoalAnswer:
             return self._cause(self._request.cause)
         shown = self._request.shown()
         steps = self._planner().steps(self._standings)
-        view = GoalView(self._standings)
+        view = _GoalView(self._standings)
         if self._request.json:
             document = self._base()
             every = self._planner().every_cause(self._standings)
-            document.update(FixDocument(self._trade_cap).fields(steps, shown, every))
+            document.update(_FixDocument(self._trade_cap).fields(steps, shown, every))
             return [json.dumps(document, sort_keys=True)], self._standings.exit_code
         lines = view.lines()
         if steps:
@@ -230,7 +393,7 @@ class GoalAnswer:
 
     def _base(self) -> dict[str, Any]:
         """Return the report of the targets themselves, as a JSON-ready dictionary."""
-        document: dict[str, Any] = json.loads(GoalView(self._standings).json_text())
+        document: dict[str, Any] = json.loads(_GoalView(self._standings).json_text())
         return document
 
     def _cause(self, cause_id: str) -> tuple[list[str], int]:
@@ -239,7 +402,7 @@ class GoalAnswer:
         code = 0 if step is None else self._code(step)
         if self._request.json:
             document = self._base()
-            document.update(FixDocument(self._trade_cap).status(cause_id, step))
+            document.update(_FixDocument(self._trade_cap).status(cause_id, step))
             return [json.dumps(document, sort_keys=True)], code
         gone = self._gone(cause_id) if step is None else None
         return _cause_status(cause_id, step, gone), code

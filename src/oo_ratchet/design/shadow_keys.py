@@ -26,12 +26,24 @@ class KeyChanges:
     _removed: tuple[DesignKey, ...]
 
     def __new__(
-        cls, base: tuple[DesignKey, ...], current: tuple[DesignKey, ...]
+        cls,
+        base: tuple[DesignKey, ...],
+        current: tuple[DesignKey, ...],
+        classes: frozenset[tuple[str, str]],
     ) -> Self:
-        """Compare the finding keys of the base and current trees as multisets."""
+        """Compare the finding keys of the base and current trees as multisets.
+
+        ``classes`` holds the module and name of every class of the base tree.
+        One of them that is misplaced now was not added by the change: its user
+        got room for it, or another user went away.
+        """
         self = super().__new__(cls)
         before, after = Counter(base), Counter(current)
-        self._added = tuple(sorted((after - before).elements()))
+        self._added = tuple(
+            k
+            for k in sorted((after - before).elements())
+            if k.rule != Rules.MISPLACED_CLASS or (k.module, k.symbol) not in classes
+        )
         self._removed = tuple(sorted((before - after).elements()))
         return self
 

@@ -81,7 +81,7 @@ def test_layer_table_reads_the_nearest_pyproject(tmp_path: Path) -> None:
 
 def _module(key: str, source: str, name: str = "a.py") -> Module:
     path = Path("pkg") / name
-    return Module(key, path, ast.parse(source), {}, key)
+    return Module(key, path, ast.parse(source), {}, key, source)
 
 
 def test_module_builds_its_own_finding() -> None:

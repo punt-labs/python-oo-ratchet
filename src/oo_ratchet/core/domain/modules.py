@@ -6,6 +6,7 @@ import ast
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
+from .code_lines import CodeLines
 from .findings import Finding, Rules
 from .shape import ClassShape
 
@@ -25,6 +26,7 @@ class Module:
     classes: dict[str, ClassShape]
     import_key: str
     """The logical import spelling, even for a shadowed file."""
+    text: str
 
     @property
     def is_package(self) -> bool:
@@ -38,6 +40,21 @@ class Module:
     def import_froms(self) -> list[ast.ImportFrom]:
         """Return every ``from ... import`` statement, wherever it sits."""
         return [n for n in ast.walk(self.tree) if isinstance(n, ast.ImportFrom)]
+
+    def code_lines(self) -> int:
+        """Return how many lines of the file carry code."""
+        return CodeLines(self.text, self.tree).count
+
+    def used_inside(self) -> set[str]:
+        """Return the classes of the module it names outside their own bodies."""
+        return {
+            node.id
+            for stmt in self.tree.body
+            for node in ast.walk(stmt)
+            if isinstance(node, ast.Name)
+            and node.id in self.classes
+            and not (isinstance(stmt, ast.ClassDef) and stmt.name == node.id)
+        }
 
     def climbing(self, depth: int) -> list[tuple[str, str]]:
         """Return ``(path:line, target)`` for each relative import above ``depth``.
@@ -155,7 +172,8 @@ class ModuleIndex:
 
     def _add(self, path: Path) -> None:
         try:
-            tree = ast.parse(self._source.read_source(path), filename=str(path))
+            text = self._source.read_source(path)
+            tree = ast.parse(text, filename=str(path))
         except (SyntaxError, ValueError):
             self._skipped.append(path)
             return
@@ -166,7 +184,7 @@ class ModuleIndex:
         }
         import_key = self._source.key_for(path)
         key = self._path_key(path) if import_key in self._modules else import_key
-        self._modules[key] = Module(key, path, tree, classes, import_key)
+        self._modules[key] = Module(key, path, tree, classes, import_key, text)
 
     def _path_key(self, path: Path) -> str:
         return "/" + self._source.relative_path(path).as_posix()

@@ -117,7 +117,7 @@ PROFILES: Final[Mapping[str, ModelProfile]] = {
 
 
 @dataclass(frozen=True)
-class ModelChoice:
+class _ModelChoice:
     """Resolve the model setting: config, then ``OO_RATCHET_MODEL``, then the tier."""
 
     setting: str | None = None
@@ -154,7 +154,7 @@ class _Secret:
     __str__ = __repr__
 
 
-class SdkFailure:
+class _SdkFailure:
     """Map an SDK exception to a ModelError holding only a status and a token."""
 
     @staticmethod
@@ -165,7 +165,7 @@ class SdkFailure:
         if isinstance(exc, openai.APIConnectionError):
             return ModelError("connection_error")
         if isinstance(exc, openai.APIStatusError):
-            return ModelError(SdkFailure._token(exc), exc.status_code)
+            return ModelError(_SdkFailure._token(exc), exc.status_code)
         return ModelError("sdk_error")
 
     @staticmethod
@@ -333,7 +333,7 @@ class OpenAiText:
         """
         environment = os.environ if env is None else env
         self = super().__new__(cls)
-        self._model = ModelChoice(settings.model).resolve(environment)
+        self._model = _ModelChoice(settings.model).resolve(environment)
         self._profile = ModelProfile.lookup(self._model, profiles)
         self._json_output = settings.json_output
         self._effort = settings.effort
@@ -392,7 +392,7 @@ class OpenAiText:
         try:
             reply = client.responses.create(**request)
         except openai.OpenAIError as exc:
-            return SdkFailure.to_model_error(exc)
+            return _SdkFailure.to_model_error(exc)
         except (*_TRANSPORT, *_UNEXPECTED):
             return ModelError("sdk_error")
         try:

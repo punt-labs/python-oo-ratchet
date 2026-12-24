@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.design_result import DesignResult
@@ -66,6 +67,15 @@ class DesignScanner:
     def result(self) -> DesignResult:
         """Return the collected findings."""
         return self._result
+
+    def classes(self) -> list[tuple[str, str]]:
+        """Return the module key and name of every top-level class."""
+        return [
+            (module.key, node.name)
+            for module in self._index.modules()
+            for node in module.tree.body
+            if isinstance(node, ast.ClassDef)
+        ]
 
     def module_key(self, path: Path) -> str:
         """Return the same unique file identity used by the rule inventories."""

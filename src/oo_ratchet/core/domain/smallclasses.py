@@ -11,10 +11,11 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from .findings import Finding, Rules
-from .gaps import Gap
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+
+    from .gaps import Gap
 
 NAME = "small-classes"
 """What the cause is called in its id: ``design:small-classes:<package>``."""
@@ -39,11 +40,6 @@ MOVES: dict[str, str] = {
 
 A class that breaks several is reported by the first: a class that should not
 exist needs no better place."""
-
-
-def is_small_class(gap: Gap) -> bool:
-    """Return whether ``gap`` is reported with the others of its package."""
-    return gap.check in ("design", "design-advisory") and gap.rule in MOVES
 
 
 def package_of(module: str) -> str:
@@ -76,11 +72,6 @@ def once_each(findings: Iterable[Finding]) -> list[Finding]:
     ]
 
 
-def described(gap: Gap) -> str:
-    """Return one class of the problem: its name, what is wrong and the move."""
-    return f"`{gap.symbol}` in {gap.module} ({gap.detail}): {MOVES[gap.rule]}"
-
-
 def reason(package: str, gaps: tuple[Gap, ...]) -> str:
     """Return the problem in plain words, with the first ``SHOWN`` of ``gaps``.
 
@@ -90,7 +81,10 @@ def reason(package: str, gaps: tuple[Gap, ...]) -> str:
     where = top if package == ROOT else f"in the package {package}"
     found = "1 class" if len(gaps) == 1 else f"{len(gaps)} classes"
     verb = "does not earn its" if len(gaps) == 1 else "do not earn their"
-    shown = "; ".join(map(described, gaps[:SHOWN]))
+    shown = "; ".join(
+        f"`{g.symbol}` in {g.module} ({g.detail}): {MOVES[g.rule]}"
+        for g in gaps[:SHOWN]
+    )
     more = len(gaps) - SHOWN
     rest = f"; and {more} more" if more > 0 else ""
     counts = Counter(g.rule for g in gaps)

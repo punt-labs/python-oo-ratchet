@@ -9,7 +9,8 @@
   that differ only in their data. `misplaced-class`: a class alone in its module
   that one other module uses, when the layers and the module limits allow the
   move. `too-visible`: a public class that only its own module uses.
-  `design check` exits 1 on a change that adds one of the first two;
+  `design check` exits 1 on a change that adds a class breaking one of the
+  first two. An existing class that becomes misplaced does not fail a change;
   `too-visible` is advice, because the scan cannot see users outside the tree
   (PL-2499).
 

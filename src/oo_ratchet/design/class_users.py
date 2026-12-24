@@ -107,7 +107,7 @@ class ClassUsers:
                 for owner in self._matching(node):
                     if owner.module.key != module.key:
                         self._modules.setdefault(owner.key, set()).add(module.key)
-        self._within.update(self._inside(module))
+        self._within.update((module.key, name) for name in module.used_inside())
 
     def _import(self, module: Module, owner: Declaration) -> None:
         """Record that ``module`` imports the class ``owner``."""
@@ -139,12 +139,3 @@ class ClassUsers:
         """Return the classes named like the attribute or string ``node``."""
         name = node.attr if isinstance(node, ast.Attribute) else node.value
         return self._named.get(name, []) if isinstance(name, str) else []
-
-    def _inside(self, module: Module) -> Iterator[tuple[str, str]]:
-        """Yield the key of each class ``module`` holds and names outside its body."""
-        for stmt in module.tree.body:
-            own = stmt.name if isinstance(stmt, ast.ClassDef) else ""
-            for node in ast.walk(stmt):
-                name = node.id if isinstance(node, ast.Name) else ""
-                if name != own and name in module.classes:
-                    yield module.key, name

@@ -10,7 +10,6 @@ from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.core.domain.modules import Module
 from oo_ratchet.core.domain.shape import ClassShape
-from oo_ratchet.oo.code_lines import CodeLines
 
 _MODULE = Metric("module_size", "<=", 400)
 _CAPS = {
@@ -35,7 +34,7 @@ def size_findings(
 
 
 def _module(module: Module) -> list[Finding]:
-    count = code_lines(module)
+    count = module.code_lines()
     if _MODULE.meets(count):
         return []
     return [
@@ -45,15 +44,6 @@ def _module(module: Module) -> list[Finding]:
             f"module_size={count} > {_MODULE.target}",
         ).sized(_MODULE.over(count))
     ]
-
-
-def code_lines(module: Module) -> int:
-    """Return the code lines of ``module``, 0 when its file cannot be read."""
-    try:
-        text = module.path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError):
-        return 0
-    return CodeLines(text, module.tree).count
 
 
 def _declaration(owner: Declaration) -> list[Finding]:

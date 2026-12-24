@@ -46,7 +46,7 @@ No table means no layer findings; an empty table marks every module unlayered.
   imported module per import statement, keyed by that module; `TYPE_CHECKING`
   imports are exempt. Even `os.path.join` or `PurePath` usage triggers the rule.
   The one exception is `io`, which the module's usage decides. The in-memory
-  members, an exact list (`IoUsage.MEMORY` in `core/domain/io_usage.py`), are `StringIO`, `BytesIO`, `TextIOWrapper`,
+  members, an exact list (`_IoUsage.MEMORY` in `core/domain/domain_io.py`), are `StringIO`, `BytesIO`, `TextIOWrapper`,
   `BufferedReader`, `BufferedWriter`, `BufferedRandom`, `BufferedRWPair`,
   `IncrementalNewlineDecoder`, `UnsupportedOperation`, `BlockingIOError`,
   `DEFAULT_BUFFER_SIZE`, `SEEK_SET`, `SEEK_CUR` and `SEEK_END`. An `import io`
@@ -498,7 +498,10 @@ measurement: each states a fact about the code (how the tree uses the class,
 or what the class holds), so `design check` exits 1 on a change that adds one.
 `near-copy` and `misplaced-class` are gate-capable as well. Read by hand on lux
 and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
-right. `too-visible` was right 13 times of 13 there and stays advisory.
+right. A change is refused for a misplaced class only when it adds that class:
+`diff` and `check` leave out a class of the base tree that becomes misplaced,
+and `design list` and `goal show` still report it. `too-visible` was right 13
+times of 13 there and stays advisory.
 The first four state a fact about the code, rechecked by an independent count;
 their precision is relative to the declared layer table and the stated ceilings.
 The other rules stay advisory; their measured precision is in the same record.

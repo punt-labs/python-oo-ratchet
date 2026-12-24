@@ -35,7 +35,7 @@ def sub_scale_findings(
     """
     declared = frozenset[str]().union(*index.interface_methods())
     uses = ClassUses(index.modules())
-    classes = [HollowClass(owner, declared, uses) for owner in declarations]
+    classes = [_HollowClass(owner, declared, uses) for owner in declarations]
     named = Counter(o.node.name for o in declarations if o.kind == "class")
     spots = _spots(classes, named)
     findings: list[Finding] = []
@@ -48,7 +48,7 @@ def sub_scale_findings(
     return findings
 
 
-def _spots(classes: list[HollowClass], named: Counter[str]) -> dict[str, str]:
+def _spots(classes: list[_HollowClass], named: Counter[str]) -> dict[str, str]:
     """Return each class that is only built and called on the spot, with its method.
 
     A class kept in a field of such a class is one too, so the classes are
@@ -64,7 +64,7 @@ def _spots(classes: list[HollowClass], named: Counter[str]) -> dict[str, str]:
         spots = grown
 
 
-class HollowClass:
+class _HollowClass:
     """A class that is one function: its one method, or a call it hands on.
 
     The class has a constructor at most and one public instance method. It is

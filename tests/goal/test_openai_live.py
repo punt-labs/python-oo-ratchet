@@ -25,7 +25,7 @@ from oo_ratchet.core.adapters.openaitext import (
     PROFILES,
     ModelProfile,
     OpenAiText,
-    SdkFailure,
+    _SdkFailure,
 )
 
 pytestmark = pytest.mark.integration
@@ -55,7 +55,7 @@ def _classify(exc: openai.OpenAIError) -> str:
     Anything else (401, 403, 404, 429, 5xx, a timeout, a dropped connection) says
     nothing about what the model accepts, so it is 'inconclusive'.
     """
-    failure = SdkFailure.to_model_error(exc)
+    failure = _SdkFailure.to_model_error(exc)
     if failure.status == 400 and failure.reason == "invalid_request_error":
         return "rejected[400 invalid_request_error]"
     return f"inconclusive[{failure.status or failure.reason}]"

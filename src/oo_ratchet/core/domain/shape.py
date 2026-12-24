@@ -3,11 +3,103 @@
 from __future__ import annotations
 
 import ast
-from typing import ClassVar, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
-from .astnames import Method, is_property, is_setter, name_of
+from .astnames import Method, is_property, is_setter, name_of, slot_names
 from .state import StateProbe
-from .wrapper import ValueWrapper
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+
+class _ValueWrapper:
+    """Decide whether a class is an immutable wrapper around plain data.
+
+    That means non-empty ``__slots__``, every field annotated in the body with
+    builtin data types only (``dict[str, object]``, ``str``, ``int | None``),
+    and fields written only by ``__new__``/``__init__``. ``JsonObject`` is
+    one; a class holding a ``Path``, a client or any other collaborator is
+    not, since importing it couples the caller to that behavior.
+    """
+
+    _DATA_TYPES: ClassVar[frozenset[str]] = frozenset(
+        {
+            "str", "int", "float", "bool", "bytes", "complex", "object", "None",
+            "dict", "list", "tuple", "set", "frozenset", "Mapping", "Sequence",
+            "Literal", "Optional", "Union", "Final", "Any",
+        }
+    )  # fmt: skip
+    _CONSTRUCTORS: ClassVar[frozenset[str]] = frozenset({"__new__", "__init__"})
+
+    _found: bool
+
+    def __new__(cls, node: ast.ClassDef, methods: tuple[Method, ...]) -> Self:
+        """Decide whether the class ``node`` with ``methods`` wraps plain data."""
+        self = super().__new__(cls)
+        mutators = tuple(m for m in methods if m.name not in cls._CONSTRUCTORS)
+        self._found = (
+            StateProbe.declares_slots(node)
+            and cls._plain_fields(node)
+            and not StateProbe.writes_any(mutators)
+        )
+        return self
+
+    @property
+    def found(self) -> bool:
+        """Return whether the class is a plain-data value wrapper."""
+        return self._found
+
+    @classmethod
+    def _plain_fields(cls, node: ast.ClassDef) -> bool:
+        fields = cls._annotations(node)
+        slots = slot_names(node)
+        if not slots or not slots <= fields.keys():
+            return False
+        return all(cls._names(a) <= cls._DATA_TYPES for a in fields.values())
+
+    @staticmethod
+    def _annotations(node: ast.ClassDef) -> dict[str, ast.expr]:
+        return {
+            item.target.id: item.annotation
+            for item in node.body
+            if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
+        }
+
+    @classmethod
+    def _names(cls, node: ast.expr) -> set[str]:
+        """Return the type names in an annotation, quoted parts included."""
+        leaf = cls._leaf_names(node)
+        if leaf is not None:
+            return leaf
+        names: set[str] = set()
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.expr):
+                names |= cls._names(child)
+        return names
+
+    @classmethod
+    def _leaf_names(cls, node: ast.expr) -> set[str] | None:
+        if isinstance(node, ast.Constant):
+            return cls._constant_names(node.value)
+        if isinstance(node, ast.Name):
+            return {node.id}
+        if isinstance(node, ast.Attribute):
+            return {node.attr}
+        literal = isinstance(node, ast.Subscript) and cls._names(node.value) == {
+            "Literal"
+        }
+        return {"Literal"} if literal else None
+
+    @classmethod
+    def _constant_names(cls, value: object) -> set[str]:
+        if value is None:
+            return {"None"}
+        if not isinstance(value, str):
+            return set()
+        try:
+            return cls._names(ast.parse(value, mode="eval").body)
+        except SyntaxError:
+            return {value}
 
 
 class ClassShape:
@@ -86,7 +178,7 @@ class ClassShape:
     @property
     def is_value_wrapper(self) -> bool:
         """Return whether the class is a slotted wrapper around plain data."""
-        return ValueWrapper(self._node, self._methods).found
+        return _ValueWrapper(self._node, self._methods).found
 
     @property
     def is_abstract(self) -> bool:
@@ -106,6 +198,22 @@ class ClassShape:
     def has_state(self) -> bool:
         """Return whether any instance of the class carries its own data."""
         return StateProbe(self._node, self._methods).found
+
+    @property
+    def has_meaning(self) -> bool:
+        """Return whether the class is an interface, or a type of its own data."""
+        is_value = self.is_exempt and (self.has_state or self.is_subclass)
+        return self.is_abstract or is_value
+
+    def is_one_of_several(self, interfaces: Iterable[frozenset[str]]) -> bool:
+        """Return whether the class is an interface or can stand in for one.
+
+        ``interfaces`` holds the method names of each interface of the tree.
+        """
+        methods = set(self.method_names())
+        inherits = self.is_subclass and not self.is_plain_value
+        implements = any(names <= methods for names in interfaces)
+        return self.is_abstract or inherits or implements
 
     def method_names(self) -> list[str]:
         """Return the names of every method the class body defines."""

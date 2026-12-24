@@ -18,10 +18,10 @@ import pytest
 from oo_ratchet.core.adapters.openaitext import (
     DEFAULT_BASE_URL,
     MODEL_TIERS,
-    ModelChoice,
     ModelProfile,
     OpenAiSettings,
     OpenAiText,
+    _ModelChoice,
 )
 from oo_ratchet.core.domain.modelerror import ModelError
 
@@ -195,12 +195,12 @@ def test_reply_at_the_byte_cap_is_accepted() -> None:
 
 def test_model_choice_order_is_setting_then_environment_then_default() -> None:
     env = {"OO_RATCHET_MODEL": "low"}
-    assert ModelChoice("exact-id").resolve(env) == "exact-id"
-    assert ModelChoice("medium").resolve(env) == MODEL_TIERS["medium"]
-    assert ModelChoice(None).resolve(env) == MODEL_TIERS["low"]
-    assert ModelChoice(None).resolve({"OO_RATCHET_MODEL": "env-id"}) == "env-id"
-    assert ModelChoice("  ").resolve({}) == MODEL_TIERS["high"]
-    assert ModelChoice().resolve({"OO_RATCHET_MODEL": ""}) == MODEL_TIERS["high"]
+    assert _ModelChoice("exact-id").resolve(env) == "exact-id"
+    assert _ModelChoice("medium").resolve(env) == MODEL_TIERS["medium"]
+    assert _ModelChoice(None).resolve(env) == MODEL_TIERS["low"]
+    assert _ModelChoice(None).resolve({"OO_RATCHET_MODEL": "env-id"}) == "env-id"
+    assert _ModelChoice("  ").resolve({}) == MODEL_TIERS["high"]
+    assert _ModelChoice().resolve({"OO_RATCHET_MODEL": ""}) == MODEL_TIERS["high"]
 
 
 def test_tier_table_names_the_three_tiers() -> None:
@@ -366,11 +366,11 @@ def test_unknown_model_sends_neither() -> None:
 def test_tiers_resolve_to_the_decided_models() -> None:
     assert dict(MODEL_TIERS) == TIER_IDS
     for tier, model in TIER_IDS.items():
-        assert ModelChoice(tier).resolve({}) == model
+        assert _ModelChoice(tier).resolve({}) == model
 
 
 def test_the_default_model_is_the_high_tier() -> None:
-    assert ModelChoice().resolve({}) == "gpt-6.2-astra"
+    assert _ModelChoice().resolve({}) == "gpt-6.2-astra"
     client = FakeClient()
     OpenAiText(env={"OPENAI_API_KEY": KEY}, client_factory=Factory(client)).complete(
         "x"

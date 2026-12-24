@@ -38,12 +38,12 @@ CLEARED = [
     (Rules.FEATURE_ENVY, "PlanApplier.apply"),
     (Rules.FEATURE_ENVY, "RingIntent._declared"),
     (Rules.ENVIED_DATA, "ModuleFacts"),
-    (Rules.PRIMITIVE_PARAMS, "NameConvention.intent"),
+    (Rules.PRIMITIVE_PARAMS, "_NameConvention.intent"),
     (Rules.SPLIT_COHESION, "SourceTree"),
     (Rules.PRIMITIVE_PARAMS, "LayerTable.from_text"),
     (Rules.PRIMITIVE_PARAMS, "Verdict.refused"),
     (Rules.PRIMITIVE_PARAMS, "CouplingTargets.metric"),
-    (Rules.PRIMITIVE_PARAMS, "ExportChain.follow"),
+    (Rules.PRIMITIVE_PARAMS, "_ExportChain.follow"),
 ]
 
 

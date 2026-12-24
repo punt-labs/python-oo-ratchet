@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Self
 from oo_ratchet.core.domain.layer_config import LayerConfigError
 
 from .scan import DesignScanner
-from .shadow_keys import DesignKey
+from .shadow_keys import DesignKey, KeyChanges
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.sourceports import RowScorer, SourceTree
@@ -19,6 +19,7 @@ class ShadowScan:
 
     _keys: tuple[DesignKey, ...]
     _metrics: dict[str, dict[str, float]]
+    _classes: frozenset[tuple[str, str]]
 
     def __new__(
         cls,
@@ -39,24 +40,24 @@ class ShadowScan:
         scanner = cls._scanner(source, repo, layers, package_name)
         result = scanner.result
         cls._require_readable(result.skipped, scorer.parse_errors, repo)
+        package = package_name or source.package_name
         self._keys = tuple(
             DesignKey(
                 f.rule,
-                cls._module(
-                    scanner.module_key(Path(f.path)),
-                    package_name or source.package_name,
-                ),
+                cls._module(scanner.module_key(Path(f.path)), package),
                 f.symbol,
             )
             for f in result.findings
         )
+        self._classes = frozenset(
+            (cls._module(key, package), name) for key, name in scanner.classes()
+        )
         self._metrics = scorer.rows
         return self
 
-    @property
-    def keys(self) -> tuple[DesignKey, ...]:
-        """Return line-independent identities, preserving finding multiplicity."""
-        return self._keys
+    def changes_to(self, after: ShadowScan) -> KeyChanges:
+        """Return how the findings of ``after`` differ from those of this scan."""
+        return KeyChanges(self._keys, after._keys, self._classes)
 
     @property
     def metrics(self) -> dict[str, dict[str, float]]:

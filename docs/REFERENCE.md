@@ -363,7 +363,9 @@ to the module's functions) and `private-bundle` (a small private fields-only
 class held as a field by one class of its module). Two more judge a class
 against the rest of the tree: `near-copy` (three or more small classes of one
 package differ only in their data) and `misplaced-class` (a class alone in its
-module that one other module uses). `too-visible` (a public class only its own
+module that one other module uses). Only a class the change itself adds is
+refused as misplaced; an existing class that becomes misplaced, because another
+user went away or its user got room for it, is not. `too-visible` (a public class only its own
 module uses) stays advisory. [Advisory Design Check](DESIGN.md#advisory-design-check)
 has their exact conditions.
 Three rules are scoped by evidence so they do not report what the architecture
@@ -395,13 +397,13 @@ destructuring or reflective assignments. The `__init__` exemption recognizes
 `@module.dataclass(...)`: a decorator whose last name is `dataclass`, called
 or not.
 
-[`CodeLines`](../src/oo_ratchet/oo/code_lines.py) excludes blank lines,
+[`CodeLines`](../src/oo_ratchet/core/domain/code_lines.py) excludes blank lines,
 comment-only lines, and module/class/function/async-function docstrings.
 Trailing comments do not remove the code line. Non-docstring strings count,
 including nonblank lines spanned by multiline strings; a docstring sharing a
 line with real code does not remove that code. A physical line counts once.
 
-[`ClassKinds`](../src/oo_ratchet/oo/class_kinds.py) excludes these from the
+[`_ClassKinds`](../src/oo_ratchet/oo/metrics.py) excludes these from the
 reported, ungated `classes_per_module` (nested classes never count):
 
 - Bases named `Protocol` or `TypedDict`.

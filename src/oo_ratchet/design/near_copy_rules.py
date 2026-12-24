@@ -51,15 +51,9 @@ def _alike(declarations: list[Declaration]) -> list[list[Declaration]]:
 
 
 def _can_be_copy(symbol: str, node: ast.ClassDef) -> bool:
-    if "." in symbol or _has_meaning(ClassShape(node)):
+    if "." in symbol or ClassShape(node).has_meaning:
         return False
     return 0 < ClassWeight.of(node).work <= _SMALL
-
-
-def _has_meaning(shape: ClassShape) -> bool:
-    """Return whether the class is an interface, or a type of its own data."""
-    is_value = shape.is_exempt and (shape.has_state or shape.is_subclass)
-    return shape.is_abstract or is_value
 
 
 def _detail(owner: Declaration, group: list[Declaration]) -> str:

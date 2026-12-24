@@ -1334,13 +1334,13 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `core/application/goalports.py` | application | the Protocols in Design 7 |
 | `core/application/modelports.py` | application | `TextModel` and `SourceFiles` (the advisor's ports, apart from `goalports.py` so the gauge ports stay unchanged) |
 | `core/application/goalplanner.py` | application | `Planner`, `Step`, `DefaultPlanner` |
-| `core/application/prompts.py` | application | `Prompt`: builds the prompt text and its byte count |
+| `core/application/modelplanner.py` | application | `_Prompt`: builds the prompt text and its byte count |
 | `core/application/modelplanner.py` | application | `ModelPlanner` over `TextModel` |
 | `core/application/proposals.py` | application | `Proposals`: the plan loop |
 | `core/application/goalsummary.py` | application | `goal_summary`: measures the tree at a starting commit and at each later commit through `ScratchTree` and `GaugeSet` |
 | `core/application/goalguard.py` | application | `guard_goal`: compares the goal tables at the merge base with the working tree |
 | `core/adapters/goalsettings.py` | adapters | reads `[tool.oo-ratchet.goal]` through `pyproject_table` into `GoalSpec` |
-| `core/adapters/goalview.py` | adapters | `GoalView`: text and JSON rendering |
+| `core/adapters/goalfixes.py` | adapters | `_GoalView`: text and JSON rendering |
 | `core/adapters/openaitext.py` | adapters | `OpenAiText`: `TextModel` over the OpenAI SDK's Responses API; `ModelProfile`, `MODEL_TIERS`, `ModelChoice` and the `OO_RATCHET_MODEL` lookup |
 | `core/adapters/openaidecisions.py` | adapters | `OpenAiDecisions`: `Judge` over `client.decisions.create` |
 | `core/adapters/sourcefiles.py` | adapters | `SourceFiles`: reads the files a cause names, applies `exclude` and the byte cap |
@@ -1692,7 +1692,7 @@ The `design` command's `--base-ref REF` scans the merge base of REF and HEAD,
 not REF itself, so the baseline is the commit where the branch diverged. It
 reports what the change adds and removes in design findings, and the OO metric
 changes, as the former `--shadow-check REF` did (`ShadowReport`,
-`design/shadow_report.py`; `fork_point` in `core/adapters/shadowtree.py`). With
+`design/shadow_report.py`; `fork_point` in `design/enforcement/output.py`). With
 `--enforce`, only an added gate-capable finding exits 1. It replaces
 `--shadow-check REF`; there is no alias (ruling R9).
 

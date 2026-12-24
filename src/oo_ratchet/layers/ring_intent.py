@@ -10,7 +10,7 @@ from oo_ratchet.core.domain.parsed import as_strings
 from .suggest_values import Intent, ModuleFacts
 
 
-class NameConvention:
+class _NameConvention:
     """Package names that suggest a ring: ``domain/`` suggests ``domain``.
 
     A module is matched by every dotted segment below the package root. Two
@@ -42,8 +42,8 @@ class NameConvention:
         where = "[tool.oo-ratchet.suggest]"
         found: dict[str, tuple[str, ...]] = {}
         for key, value in table.items():
-            if key not in NameConvention.DEFAULTS:
-                allowed = list(NameConvention.DEFAULTS)
+            if key not in _NameConvention.DEFAULTS:
+                allowed = list(_NameConvention.DEFAULTS)
                 raise LayerConfigError(f"{where} unknown key {key!r}; use {allowed}")
             names = as_strings(value)
             if names is None or not all(names):
@@ -79,7 +79,7 @@ class RingIntent:
     """Read a module's declared ring (marker, then layers table), then its name."""
 
     _table: LayerConfig | None
-    _names: NameConvention
+    _names: _NameConvention
 
     def __new__(cls, table: LayerConfig | None, overrides: dict[str, object]) -> Self:
         """Bind the layers table, if any, and the name overrides.
@@ -89,7 +89,7 @@ class RingIntent:
         """
         self = super().__new__(cls)
         self._table = table
-        self._names = NameConvention(overrides)
+        self._names = _NameConvention(overrides)
         return self
 
     def of(self, fact: ModuleFacts, package: str) -> Intent | None:

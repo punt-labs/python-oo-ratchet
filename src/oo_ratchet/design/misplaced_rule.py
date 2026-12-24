@@ -61,14 +61,20 @@ def _run_time_names(function: ast.AST) -> list[ast.expr]:
     return [n for n in nodes if isinstance(n, (ast.Name, ast.Attribute))]
 
 
-def _run_time_imports(tree: ast.Module) -> list[ast.expr]:
-    """Return a name for each import of ``tree`` outside ``if TYPE_CHECKING:``."""
-    return [
-        ast.Name(id=alias.asname or alias.name)
-        for node in _walk([tree], _typing_only)
-        if isinstance(node, (ast.Import, ast.ImportFrom))
-        for alias in node.names
+def _run_time_imports(tree: ast.Module, symbol: str) -> list[ast.expr]:
+    """Return each way ``tree`` could spell the class ``symbol`` through an import.
+
+    Imports under ``if TYPE_CHECKING:`` are left out. An imported name may be
+    the class itself or the module that holds it, so both spellings are given.
+    """
+    nodes = _walk([tree], _typing_only)
+    imports = [n for n in nodes if isinstance(n, (ast.Import, ast.ImportFrom))]
+    bound = [
+        (node, alias.asname or alias.name) for node in imports for alias in node.names
     ]
+    spellings = [f"{name}.{symbol}" for _, name in bound]
+    spellings += [name for node, name in bound if isinstance(node, ast.ImportFrom)]
+    return [ast.parse(spelling, mode="eval").body for spelling in spellings]
 
 
 class MisplacedRule:
@@ -115,10 +121,11 @@ class MisplacedRule:
         if result is None:
             return False
         reads = FunctionShape(owner).reads()
-        return any(
+        placed = any(
             target == result and DataFields(result).names() & reads.get(name, set())
             for name, target in ReceiverTypes(owner, self._types).known().items()
         )
+        return placed and not self._circular(owner, result)
 
     def _owns(self, owner: Declaration, first: ast.arg) -> bool:
         """Return whether the class of the parameter ``first`` could hold ``owner``.
@@ -151,5 +158,5 @@ class MisplacedRule:
         return any(
             self._types.resolve(module, name) is target
             for module in modules.values()
-            for name in _run_time_imports(module.tree)
+            for name in _run_time_imports(module.tree, target.symbol)
         )

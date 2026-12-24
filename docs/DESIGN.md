@@ -189,10 +189,11 @@ domain and unlayered modules remain eligible:
   project class whose fields it reads. A function that only passes its first
   parameter on is not reported, and neither is one whose first parameter is an
   interface (a `Protocol`, an `ABC`, or a class with an `@abstractmethod`): the
-  class could not hold it. Neither is one whose move would make an import
-  circle: the function uses, at run time, a project class of another module,
-  and that module imports the parameter's class at run time. A name used only
-  in an annotation and an import under `if TYPE_CHECKING:` make no circle.
+  class could not hold it. On either ground, a function is not reported when
+  the move would make an import circle: the function uses, at run time, a
+  project class of another module, and that module imports the class the
+  function would move onto, or that class's module, at run time. A name used
+  only in an annotation and an import under `if TYPE_CHECKING:` make no circle.
   `create_*` functions are exempt.
 
 These are syntactic checks, not type or flow analysis. Receivers are typed only

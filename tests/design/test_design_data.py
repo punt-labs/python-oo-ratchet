@@ -460,6 +460,27 @@ def test_misplaced_function_is_not_placed_where_it_would_import_in_a_circle(
     assert symbols(rows, "misplaced-function") == {"movable", "typed", "noted"}
 
 
+def test_misplaced_function_circle_through_a_module_import_or_a_return_type(
+    tmp_path: Path,
+) -> None:
+    sources = {
+        "model.py": MODEL,
+        "rules.py": (
+            "from . import model\n"
+            "class Rule:\n def check(self, x: model.Item): return x.a\n"
+        ),
+        "consumer.py": (
+            "from .model import Item\nfrom .rules import Rule\n"
+            "def by_module(x: Item): return Rule().check(x) + x.a\n"
+            "def by_return(n: int) -> Item:\n"
+            " x = Item()\n return Item(x.a, Rule().check(x), n)\n"
+            "def returned(n: int) -> Item:\n x = Item()\n return Item(x.a, x.b, n)\n"
+        ),
+    }
+    rows = scan(tmp_path, sources)
+    assert symbols(rows, "misplaced-function") == {"returned"}
+
+
 @pytest.mark.parametrize("layer", ["entry", "adapters"])
 def test_layers_skip_data_rules(tmp_path: Path, layer: str) -> None:
     config = f'[tool.oo-ratchet.layers]\n{layer} = ["pkg.*"]'

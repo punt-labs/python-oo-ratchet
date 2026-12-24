@@ -2187,10 +2187,10 @@
   },
   "src/oo_ratchet/design/placement.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.77,
+    "avg_params": 1.71,
     "max_complexity": 7.0,
-    "avg_complexity": 4.23,
-    "module_size": 102.0,
+    "avg_complexity": 4.21,
+    "module_size": 109.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

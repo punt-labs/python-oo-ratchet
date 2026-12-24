@@ -28,6 +28,15 @@
 
 ### Fixed
 
+- `hollow-class` no longer reports a class one of whose methods stores,
+  passes or returns its own instance (`LOG.append(self)`, `use(self)`, a
+  method that returns `self`). The instance can outlive the call that built
+  it, and a function has no instance to hand on, so the rewrite the rule
+  ordered could not be written. Reading a field, asking the type
+  (`type(self)`, `isinstance`) and `return self` in `__new__` hand nothing
+  out. No class in this repository, vox, lux or quarry changes (PL-2487).
+
+
 - `oo log`, `coupling log` and `suppressions log` print the audit history
   oldest first by timestamp. They printed the file's order, and a merge puts
   one branch's rows after the other's whatever their times. The audit file

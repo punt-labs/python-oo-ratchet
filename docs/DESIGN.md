@@ -305,7 +305,18 @@ Additional advisory shape checks run with the same syntactic project-class index
   classes reports each one, and the detail names the keeper: `every use is
   Price(...).total(...), counting the one kept in a field of hollow Bill: a
   function`. A keeper whose name two classes share, or that is kept itself
-  as a stored call, shelters the class as before. Three mentions of the class's own name inside its own body
+  as a stored call, shelters the class as before. A class one of whose methods
+  uses its own instance as a value (stores it, passes it as an argument or
+  returns it) is not this shape either: the instance can outlive the call,
+  and a function has none to hand on. Reading a field or an item, asking the
+  type (`type(self)`, `isinstance`, `issubclass`), reaching a field by name
+  (`getattr`, `setattr`, `object.__setattr__`) and `__new__` returning the
+  instance (bare, through `cast` or as a branch of a conditional) hand nothing
+  out; `return register(self)` passes it on. In `__new__` the instance is
+  every name bound to a value that holds a `__new__` call on `cls`, and every
+  bare name returned that is no parameter; a new instance stored without a
+  name (`cls._one = super().__new__(cls)`) is handed out. A nested function with a parameter of the same name
+  reads its own in its body, and the method's in its defaults. Three mentions of the class's own name inside its own body
   are not such a mention, because they keep no instance: the return annotation
   of its constructor, the name as the owner of an attribute that is not a
   method decorated with anything but `@staticmethod` (`Name.LIMIT`,

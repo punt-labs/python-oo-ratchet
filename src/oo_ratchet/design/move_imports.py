@@ -22,6 +22,11 @@ def _alone(node: ast.Import | ast.ImportFrom, alias: ast.alias) -> ast.Module:
     return ast.Module([ast.ImportFrom(node.module, [alias], node.level)], [])
 
 
+def _limit(name: str) -> float:
+    """Return the coupling gate's default import limit for the file ``name``."""
+    return CouplingTargets().for_path(name).metric(_COUNT).target
+
+
 class MoveImports:
     """Count a module's imports of the package's modules as the coupling gate does."""
 
@@ -45,11 +50,8 @@ class MoveImports:
         used = {name.id for name in names if isinstance(name, ast.Name)}
         resolver = self._resolver(owner.module)
         found: set[str] = set()
-        for node in owner.module.tree.body:
-            if isinstance(node, (ast.Import, ast.ImportFrom)):
-                bound = [a for a in node.names if self._binds(a) in used]
-                loaded = (resolver.internal_imports(_alone(node, a)) for a in bound)
-                found.update(*loaded)
+        for one in self._binding(owner.module, used):
+            found.update(resolver.internal_imports(one))
         modules = {key: self._index.get(key) for key in found}
         return {key: module for key, module in modules.items() if module is not None}
 
@@ -60,15 +62,25 @@ class MoveImports:
         module but ``__main__.py``. A module already over it is taken further
         over by any module it does not import yet.
         """
-        held = self._resolver(target).internal_imports(target.tree)
+        held = self._held(target)
         after = held | {module.key for module in added} - {target.key}
-        limit = CouplingTargets().for_path(target.path.name).metric(_COUNT).target
-        return len(after) > max(limit, len(held))
+        return len(after) > max(_limit(target.path.name), len(held))
+
+    def _held(self, module: Module) -> set[str]:
+        """Return the package modules ``module`` imports at its top level."""
+        return self._resolver(module).internal_imports(module.tree)
 
     @staticmethod
-    def _binds(alias: ast.alias) -> str:
-        """Return the name the import of ``alias`` binds."""
-        return alias.asname or alias.name.split(".")[0]
+    def _binding(module: Module, used: set[str]) -> list[ast.Module]:
+        """Return, each alone, the top-level imports of ``module`` binding ``used``."""
+        imports = (ast.Import, ast.ImportFrom)
+        nodes = [node for node in module.tree.body if isinstance(node, imports)]
+        return [
+            _alone(node, alias)
+            for node in nodes
+            for alias in node.names
+            if (alias.asname or alias.name.split(".")[0]) in used
+        ]
 
     def _resolver(self, module: Module) -> ImportResolver:
         return ImportResolver(

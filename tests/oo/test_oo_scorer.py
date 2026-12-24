@@ -84,3 +84,18 @@ def test_undecodable_file_stops_the_scan(tmp_path: Path) -> None:
     (tmp_path / "bad.py").write_bytes(b"x = '\xff\xfe'\n")
     with pytest.raises(IncompleteScanError, match=r"bad\.py: not UTF-8"):
         Scorer(tmp_path, tmp_path)
+
+
+def test_a_syntax_error_raised_while_counting_is_an_error_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The line counter tokenizes the source; a SyntaxError there is a row too."""
+
+    def refuse(*_: object) -> dict[str, float | int]:
+        raise SyntaxError("cannot tokenize")
+
+    monkeypatch.setattr("oo_ratchet.oo.tree.module_metrics", refuse)
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "good.py").write_text(GOOD, encoding="utf-8")
+    scorer = Scorer(tmp_path / "pkg", tmp_path)
+    assert scorer.results == [{"file": "pkg/good.py", "error": "cannot tokenize"}]

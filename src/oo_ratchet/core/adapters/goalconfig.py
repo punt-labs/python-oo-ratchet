@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Self
 
 from .goalsettings import GoalSettings
-from .llmsettings import LlmSettings
+from .llmsettings import llm_spec
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -31,4 +31,4 @@ class GoalConfig:
 
     def llm(self) -> LlmSpec:
         """Return the validated advisor settings; absence is the defaults."""
-        return LlmSettings(self._path).spec()
+        return llm_spec(self._path)

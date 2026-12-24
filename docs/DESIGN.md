@@ -295,11 +295,12 @@ Additional advisory shape checks run with the same syntactic project-class index
   one returned, passed or called twice, an annotation, a base class) means the
   class is not this shape. One kept instance is still a use on the spot: a
   constructor of another class builds the name into a field
-  (`self._price = Price(items)`), that class stores the field nowhere else and
-  reads it once, as `self._price.method(...)` outside any loop, comprehension
-  or nested function, in the method its users call or a private method that
-  method runs once, and that class is itself only built and called on the
-  spot. Rewritten as a function, that class builds and calls the kept one on
+  (`self._price = Price(items)`) outside any loop, that class stores the field
+  nowhere else and reads it once, as `self._price.method(...)` outside any
+  loop, comprehension or nested function, in the method its users call or a
+  private method that method runs once on itself, and that class is itself
+  only built and called on the spot. The field is the class's own: one set or
+  called on another object (`other._price`) does not count. Rewritten as a function, that class builds and calls the kept one on
   the spot. The classes are read until a round adds none, so a chain of such
   classes reports each one, and the detail names the keeper: `every use is
   Price(...).total(...), counting the one kept in a field of hollow Bill: a

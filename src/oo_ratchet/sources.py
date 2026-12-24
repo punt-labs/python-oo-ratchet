@@ -11,7 +11,6 @@ import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Self
 
 from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
@@ -105,97 +104,91 @@ def _toml(file: Path) -> dict[str, object]:
         raise ValueError(f"{file}: {exc}") from exc
 
 
-class _Discovery:
+def _discover_package(base: Path) -> Path:
     """Find the project's own package when neither argv nor config names one.
 
     It guesses only what cannot be mistaken: the package named like the
     ``[project]`` name (however it is spelled), or the only code under
     ``src`` when that code is a package. Anything else is an error.
+
+    Return the package to scan and announce it, or raise ``ValueError``.
     """
+    code = _code(base)
+    found = _chosen(code, _project_name(base))
+    if not found.resolve().is_relative_to(base.resolve()):
+        raise ValueError(f"{found} links outside the project checkout")
+    if CheckoutRoot.ends_search(found):
+        raise ValueError(f"{found} is its own checkout: pass it as src")
+    _LOG.warning("no source named; scanning %s", found)
+    return found
 
-    _base: Path
 
-    def __new__(cls, base: Path) -> Self:
-        self = super().__new__(cls)
-        self._base = base
-        return self
+def _chosen(code: dict[str, Path], name: str) -> Path:
+    packages = _packages(code)
+    for match in _spelled(code, name):
+        return _named(code[match], is_package=match in packages)
+    if not packages:
+        raise ValueError("the following arguments are required: src")
+    if len(code) == 1:
+        return next(iter(code.values()))
+    names = ", ".join(sorted(code))
+    raise ValueError(f"cannot choose among {names} under src: pass one as src")
 
-    def package(self) -> Path:
-        """Return the package to scan and announce it, or raise ``ValueError``."""
-        code = self._code()
-        found = self._chosen(code, self._project_name())
-        if not found.resolve().is_relative_to(self._base.resolve()):
-            raise ValueError(f"{found} links outside the project checkout")
-        if CheckoutRoot.ends_search(found):
-            raise ValueError(f"{found} is its own checkout: pass it as src")
-        _LOG.warning("no source named; scanning %s", found)
-        return found
 
-    @staticmethod
-    def _chosen(code: dict[str, Path], name: str) -> Path:
-        packages = _Discovery._packages(code)
-        for match in _Discovery._spelled(code, name):
-            return _Discovery._named(code[match], is_package=match in packages)
-        if not packages:
-            raise ValueError("the following arguments are required: src")
-        if len(code) == 1:
-            return next(iter(code.values()))
-        names = ", ".join(sorted(code))
-        raise ValueError(f"cannot choose among {names} under src: pass one as src")
+def _spelled(code: dict[str, Path], name: str) -> list[str]:
+    """Return the one entry spelling the project's name, else nothing."""
+    found = [n for n in code if _normal(n) == name]
+    return found if len(found) == 1 else []
 
-    @staticmethod
-    def _spelled(code: dict[str, Path], name: str) -> list[str]:
-        """Return the one entry spelling the project's name, else nothing."""
-        found = [n for n in code if _Discovery._normal(n) == name]
-        return found if len(found) == 1 else []
 
-    @staticmethod
-    def _normal(name: str) -> str:
-        """Return a name with case ignored and ``-``, ``_`` and ``.`` alike."""
-        return re.sub(r"[-_.]+", "_", name).lower()
+def _normal(name: str) -> str:
+    """Return a name with case ignored and ``-``, ``_`` and ``.`` alike."""
+    return re.sub(r"[-_.]+", "_", name).lower()
 
-    @staticmethod
-    def _packages(code: dict[str, Path]) -> set[str]:
-        return {n for n, p in code.items() if Presence(p / "__init__.py").is_file()}
 
-    @staticmethod
-    def _named(entry: Path, *, is_package: bool) -> Path:
-        """Return the code named like the project, which must be a package."""
-        if not is_package:
-            raise ValueError(f"{entry} is not a package: pass one as src")
-        return entry
+def _packages(code: dict[str, Path]) -> set[str]:
+    return {n for n, p in code.items() if Presence(p / "__init__.py").is_file()}
 
-    def _code(self) -> dict[str, Path]:
-        """Return each module or directory holding Python under ``src``, by name.
 
-        Listing fails closed: an entry that cannot be listed raises rather than
-        being skipped, so a readable sibling cannot stand in for it.
-        """
-        src = self._base / "src"
-        return {
-            name.removesuffix(".py"): src / name
-            for name in _RootPattern.listing(src)
-            if name.removesuffix(".py").isidentifier() and self._holds_code(src / name)
-        }
+def _named(entry: Path, *, is_package: bool) -> Path:
+    """Return the code named like the project, which must be a package."""
+    if not is_package:
+        raise ValueError(f"{entry} is not a package: pass one as src")
+    return entry
 
-    @staticmethod
-    def _holds_code(entry: Path) -> bool:
-        if not entry.is_dir():
-            return entry.suffix == ".py"
-        return bool(Sources.files(entry))
 
-    def _project_name(self) -> str:
-        """Return the ``[project]`` name, normalized, or ``""`` if none."""
-        file = self._base / "pyproject.toml"
-        if not Presence(file).is_file():
-            return ""
-        project = _toml(file).get("project", {})
-        if not is_table(project):
-            raise ValueError(f"{file}: [project] must be a table")
-        name = project.get("name", "")
-        if not isinstance(name, str):
-            raise ValueError(f"{file}: [project] name must be a string")
-        return _Discovery._normal(name)
+def _code(base: Path) -> dict[str, Path]:
+    """Return each module or directory holding Python under ``src``, by name.
+
+    Listing fails closed: an entry that cannot be listed raises rather than
+    being skipped, so a readable sibling cannot stand in for it.
+    """
+    src = base / "src"
+    return {
+        name.removesuffix(".py"): src / name
+        for name in _RootPattern.listing(src)
+        if name.removesuffix(".py").isidentifier() and _holds_code(src / name)
+    }
+
+
+def _holds_code(entry: Path) -> bool:
+    if not entry.is_dir():
+        return entry.suffix == ".py"
+    return bool(Sources.files(entry))
+
+
+def _project_name(base: Path) -> str:
+    """Return the ``[project]`` name, normalized, or ``""`` if none."""
+    file = base / "pyproject.toml"
+    if not Presence(file).is_file():
+        return ""
+    project = _toml(file).get("project", {})
+    if not is_table(project):
+        raise ValueError(f"{file}: [project] must be a table")
+    name = project.get("name", "")
+    if not isinstance(name, str):
+        raise ValueError(f"{file}: [project] name must be a string")
+    return _normal(name)
 
 
 @dataclass(frozen=True)
@@ -329,7 +322,7 @@ class Sources:
         config, base = cls._config()
         roots = roots or cls._configured(config, base)
         if cls._unselected(roots, namespace, config):
-            return _Discovery(base).package()
+            return _discover_package(base)
         selected = cls._required(roots, namespace, config)
         paths = cls._paths(roots, base)
         return cls(

@@ -27,7 +27,7 @@ import pytest
 from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
 from oo_ratchet.core.adapters.layertablefile import LayerTableFile
 from oo_ratchet.core.domain.errors import BoundaryError
-from oo_ratchet.telemetry_settings import TelemetrySettings
+from oo_ratchet.telemetry_settings import telemetry_config
 from tests.conftest import GitSandbox
 from tests.programs import program
 
@@ -324,7 +324,7 @@ def test_telemetry_names_the_unclassifiable_entry_in_its_log(
     _fill(inner)
     marker = _missing_gitdir(inner)
     with caplog.at_level(logging.WARNING, logger="oo_ratchet.telemetry_settings"):
-        assert TelemetrySettings(inner / "pkg").config().enabled is False
+        assert telemetry_config(inner / "pkg").enabled is False
     assert str(marker) in caplog.text
 
 

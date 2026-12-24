@@ -8,7 +8,7 @@ import shutil
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import mkdtemp
-from typing import TYPE_CHECKING, ClassVar, Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.errors import GitError
 from oo_ratchet.core.domain.rounds import Commit
@@ -87,68 +87,51 @@ class GitScratchTree:
             logger.warning("could not remove the scratch directory %s: %s", top, exc)
 
 
-class GitCommitPath:
-    """The starting commit and every commit after it on the first-parent path."""
+_LOG = ["log", "-z", "--no-show-signature", "--format=%H%x00%s"]
+_HASH = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
-    _LOG: ClassVar[list[str]] = [
-        "log",
-        "-z",
-        "--no-show-signature",
-        "--format=%H%x00%s",
-    ]
-    _HASH: ClassVar[re.Pattern[str]] = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
-    _git: GitRepo
+def commits_since(start: Path, ref: str) -> tuple[Commit, ...]:
+    """Return ``ref`` and every commit after it on the first-parent path.
 
-    def __new__(cls, start: Path) -> Self:
-        """Bind to the repository that contains ``start``."""
-        self = super().__new__(cls)
-        self._git = GitRepo.stateless(start)
-        return self
+    The repository is the one that contains ``start``. The commits are oldest
+    first.
 
-    def since(self, ref: str) -> tuple[Commit, ...]:
-        """Return the start and each later commit, oldest first.
+    Raises GitError naming ``ref`` when it is not a commit, or is not an
+    ancestor of HEAD.
+    """
+    git = GitRepo.stateless(start)
+    sha = git.resolve(ref)
+    if sha is None:
+        raise GitError(f"{ref} does not name a commit")
+    if git.run(["merge-base", "--is-ancestor", sha, "HEAD"]) is None:
+        raise GitError(f"{ref} is not an ancestor of HEAD")
+    chain = git.run(["rev-list", "--first-parent", "HEAD"])
+    if chain is None or sha not in chain.split():
+        raise GitError(f"{ref} is not on the first-parent path to HEAD")
+    return (_one(git, sha), *_after(git, sha))
 
-        Raises GitError naming ``ref`` when it is not a commit, or is not an
-        ancestor of HEAD.
-        """
-        start = self._git.resolve(ref)
-        if start is None:
-            raise GitError(f"{ref} does not name a commit")
-        ancestor = ["merge-base", "--is-ancestor", start, "HEAD"]
-        if self._git.run(ancestor) is None:
-            raise GitError(f"{ref} is not an ancestor of HEAD")
-        chain = self._git.run(["rev-list", "--first-parent", "HEAD"])
-        if chain is None or start not in chain.split():
-            raise GitError(f"{ref} is not on the first-parent path to HEAD")
-        return (self._one(start), *self._after(start))
 
-    def _one(self, sha: str) -> Commit:
-        log = self._git.run([*self._LOG, "-1", sha])
-        commits = self._parse(log, sha)
-        if len(commits) != 1:
-            raise GitError(f"cannot read the commit {sha}")
-        return commits[0]
+def _one(git: GitRepo, sha: str) -> Commit:
+    commits = _parse(git.run([*_LOG, "-1", sha]), sha)
+    if len(commits) != 1:
+        raise GitError(f"cannot read the commit {sha}")
+    return commits[0]
 
-    def _after(self, start: str) -> tuple[Commit, ...]:
-        args = [*self._LOG, "--first-parent", "--reverse", f"{start}..HEAD"]
-        return self._parse(self._git.run(args), start)
 
-    @staticmethod
-    def _parse(log: str | None, ref: str) -> tuple[Commit, ...]:
-        """Parse NUL-delimited ``hash, subject`` fields; refuse anything else."""
-        if log is None:
-            raise GitError(f"cannot list the commits from {ref} to HEAD")
-        fields = log.split("\0")
-        fields.pop()  # -z ends every record with a NUL, so the last field is empty
-        return GitCommitPath._commits(fields, ref)
+def _after(git: GitRepo, start: str) -> tuple[Commit, ...]:
+    args = [*_LOG, "--first-parent", "--reverse", f"{start}..HEAD"]
+    return _parse(git.run(args), start)
 
-    @staticmethod
-    def _commits(fields: list[str], ref: str) -> tuple[Commit, ...]:
-        pairs = list(zip(fields[::2], fields[1::2], strict=False))
-        well_formed = len(fields) % 2 == 0 and all(
-            GitCommitPath._HASH.fullmatch(sha) for sha, _ in pairs
-        )
-        if not well_formed:
-            raise GitError(f"unexpected git log output after {ref}")
-        return tuple(Commit(sha, subject) for sha, subject in pairs)
+
+def _parse(log: str | None, ref: str) -> tuple[Commit, ...]:
+    """Parse NUL-delimited ``hash, subject`` fields; refuse anything else."""
+    if log is None:
+        raise GitError(f"cannot list the commits from {ref} to HEAD")
+    fields = log.split("\0")
+    fields.pop()  # -z ends every record with a NUL, so the last field is empty
+    pairs = list(zip(fields[::2], fields[1::2], strict=False))
+    well_formed = len(fields) % 2 == 0 and all(_HASH.fullmatch(sha) for sha, _ in pairs)
+    if not well_formed:
+        raise GitError(f"unexpected git log output after {ref}")
+    return tuple(Commit(sha, subject) for sha, subject in pairs)

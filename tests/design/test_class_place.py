@@ -144,6 +144,59 @@ class TestMisplacedClass:
         rate = f"from __future__ import annotations\n\n{shown}\n\n{RATE}{noted}"
         assert not MISPLACED & scan(tmp_path, rate=rate, bill=BILL, **parts)
 
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "try:\n    from math import *\nexcept ImportError:\n    pass\n",
+            "EVEN = [y for v in range(9) if (y := v * 2) > 3]\n",
+        ],
+        ids=["star-in-try", "walrus"],
+    )
+    def test_code_only_a_module_may_hold_is_read(
+        self, tmp_path: Path, line: str
+    ) -> None:
+        assert scan(tmp_path, rate=f"{line}\n\n{RATE}", bill=BILL) == MISPLACED
+
+    @pytest.mark.parametrize(
+        "bill",
+        [
+            "def bill(amount):\n    from .rate import Rate\n    return Rate(5)\n",
+            "try:\n    from .rate import Rate\nexcept ImportError:\n    Rate = None\n",
+        ],
+        ids=["in-function", "in-try"],
+    )
+    def test_a_class_its_user_loads_on_demand_is_in_place(
+        self, tmp_path: Path, bill: str
+    ) -> None:
+        assert not scan(tmp_path, rate=RATE, bill=bill)
+
+    def test_a_name_both_modules_define_differently_blocks_the_move(
+        self, tmp_path: Path
+    ) -> None:
+        rate, bill = f"_MOST = 5\n\n\n{RATE}", f"{BILL}\n\n_MOST = 9\n"
+        assert not scan(tmp_path, rate=rate, bill=bill)
+
+    def test_a_name_both_modules_define_alike_does_not(self, tmp_path: Path) -> None:
+        rate, bill = f"_MOST = 5\n\n\n{RATE}", f"{BILL}\n\n_MOST = 5\n"
+        assert scan(tmp_path, rate=rate, bill=bill) == MISPLACED
+
+    def test_imports_both_modules_make_are_no_clash(self, tmp_path: Path) -> None:
+        head = "from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n"
+        one = "    from collections.abc import Callable\n"
+        rate = f"{head}{one}\n\n{RATE}"
+        bill = f"{head}{one}    from pathlib import Path\n\n{BILL}"
+        assert scan(tmp_path, rate=rate, bill=bill) == MISPLACED
+
+    def test_a_module_run_as_a_script_keeps_its_class(self, tmp_path: Path) -> None:
+        rate = RATE + '\n\nif __name__ == "__main__":\n    print(Rate(1))\n'
+        assert not scan(tmp_path, rate=rate, bill=BILL)
+
+    def test_what_a_condition_imports_counts(self, tmp_path: Path) -> None:
+        extra = "from .low import Low\n\nif Low:\n    KIND = Low\n"
+        low = "from .bill import bill\n\n\nclass Low: ...\n\n\nLow.of = bill\n"
+        found = scan(tmp_path, rate=f"{extra}\n\n{RATE}", bill=BILL, low=low)
+        assert not MISPLACED & found
+
     def test_a_package_init_does_not_take_a_class(self, tmp_path: Path) -> None:
         user = "from ..rate import Rate\n\nx = Rate(1)\n"
         assert not scan(tmp_path, rate=RATE, sub____init__=user)
@@ -217,6 +270,65 @@ class TestNearCopy:
         )
         assert not {r for r, _ in scan(tmp_path, moves=text)} & {"near-copy"}
 
+    @pytest.mark.parametrize(
+        "bodies",
+        [
+            ("[up(self)]", "[down(self), 1]", "[self.go()]"),
+            ('{"a": self.a}', '{"b": self.b}', '{"c": self.c}'),
+            ("[send()]", "[launch(), 1]", "[stop()]"),
+        ],
+        ids=["calls", "fields", "functions"],
+    )
+    def test_code_in_a_collection_is_not_data(
+        self, tmp_path: Path, bodies: tuple[str, ...]
+    ) -> None:
+        text = "\n\n".join(
+            f"class C{n}:\n    def run(self):\n        return {body}\n"
+            for n, body in enumerate(bodies)
+        )
+        assert not {r for r, _ in scan(tmp_path, runs=text)} & {"near-copy"}
+
+    def test_classes_named_in_a_collection_are_data(self, tmp_path: Path) -> None:
+        body = "class C{0}:\n    _ALL = (K{0}, Kind.A{0})\n\n    def all(self):\n"
+        texts = [body.format(n) + "        return self._ALL\n" for n in range(3)]
+        found = scan(tmp_path, runs="\n\n".join(texts))
+        assert {("near-copy", f"C{n}") for n in range(3)} <= found
+
+    def test_a_table_built_from_classes_is_data(self, tmp_path: Path) -> None:
+        body = "class C{0}:\n    @staticmethod\n    def specs():\n        return "
+        rows = (
+            "[Spec('a', A().run)]",
+            "[Spec('b', B, make=build_b), Tree.spec()]",
+            "[*C0.specs()]",
+        )
+        texts = [body.format(n) + f"{row}\n" for n, row in enumerate(rows)]
+        found = scan(tmp_path, runs="\n\n".join(texts))
+        assert {("near-copy", f"C{n}") for n in range(3)} <= found
+
+    def test_classes_of_different_metaclasses_are_not_copies(
+        self, tmp_path: Path
+    ) -> None:
+        text = "\n\n".join(
+            f"class C{n}(metaclass=M{n}):\n    def run(self):\n        return 1\n"
+            for n in range(3)
+        )
+        assert not {r for r, _ in scan(tmp_path, runs=text)} & {"near-copy"}
+
+    def test_a_copy_in_the_init_of_a_package_is_in_that_package(
+        self, tmp_path: Path
+    ) -> None:
+        found = scan(
+            tmp_path,
+            kinds____init__=KINDS.format(name="Leaf"),
+            kinds__box=KINDS.format(name="Box"),
+            kinds__menu=KINDS.format(name="Menu"),
+        )
+        assert {s for r, s in found if r == "near-copy"} == {
+            "LeafKinds",
+            "BoxKinds",
+            "MenuKinds",
+        }
+
     def test_values_exceptions_and_interfaces_are_not_copies(
         self, tmp_path: Path
     ) -> None:
@@ -254,9 +366,21 @@ class TestTooVisible:
             "KINDS = {1: Cache}\n",
             "type Caches = list[Cache]\n",
             "class Big(Cache):\n    pass\n",
+            "def big[T: Cache](x: T) -> T:\n    return x\n",
+            "class Box[T: Cache]:\n    pass\n",
             '__all__ = ["Cache"]\n\n\ndef get():\n    return Cache().a()\n',
         ],
-        ids=["returned", "quoted", "annotated", "listed", "alias", "base", "all"],
+        ids=[
+            "returned",
+            "quoted",
+            "annotated",
+            "listed",
+            "alias",
+            "base",
+            "bound",
+            "box",
+            "all",
+        ],
     )
     def test_a_class_a_caller_can_meet_keeps_its_public_name(
         self, tmp_path: Path, rest: str
@@ -274,6 +398,41 @@ class TestTooVisible:
     ) -> None:
         text = HELD + "\n\ndef get():\n    return Cache().a()\n"
         assert not scan(tmp_path, __init__="from .cache import Cache\n", cache=text)
+
+    @pytest.mark.parametrize(
+        ("api", "found"),
+        [
+            ("from .cache import Cache\n", set()),
+            ('from .cache import Cache\n\n__all__ = ["Cache"]\n', set()),
+            ("from .cache import *\n", set()),
+            ("from .cache import get\n", {("too-visible", "Cache")}),
+        ],
+        ids=["imported", "listed", "star", "left-out"],
+    )
+    def test_a_star_import_offers_what_its_module_exports(
+        self, tmp_path: Path, api: str, found: set[tuple[str, str]]
+    ) -> None:
+        text = HELD + "\n\ndef get():\n    return Cache().a()\n"
+        offer = "from .api import *\n"
+        assert scan(tmp_path, __init__=offer, cache=text, api=api) == found
+
+    def test_a_star_import_does_not_offer_what_all_leaves_out(
+        self, tmp_path: Path
+    ) -> None:
+        text = '__all__ = ["get"]\n' + HELD + "\n\ndef get():\n    return Cache().a()\n"
+        found = scan(tmp_path, __init__="from .cache import *\n", cache=text)
+        assert found == {("too-visible", "Cache")}
+
+    @pytest.mark.parametrize(
+        "text",
+        ["-" * 6000, "a" + ".b" * 3000, "0x1for x in y", "\\d"],
+        ids=["dashes", "dots", "number", "escape"],
+    )
+    def test_a_string_that_is_no_annotation_is_passed_over(
+        self, tmp_path: Path, text: str, recwarn: pytest.WarningsRecorder
+    ) -> None:
+        assert not scan(tmp_path, cache=f"RULER = {text!r}\n")
+        assert not recwarn.list
 
     def test_a_class_nothing_uses_is_not_judged(self, tmp_path: Path) -> None:
         assert not scan(tmp_path, cache=HELD)

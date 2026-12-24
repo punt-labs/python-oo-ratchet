@@ -6,6 +6,8 @@ import json
 import shlex
 from typing import Any
 
+import pytest
+
 from tests.goal.test_goal_design import ADVISORY, DesignRunner, goal
 from tests.layers_repo import LayersRepo
 
@@ -117,3 +119,24 @@ def test_the_working_rules_accept_fewer_classes_in_a_package(
     _, out, _ = goal.show()
     text = " ".join(out.split())
     assert "it lists fewer classes than before" in text
+
+
+def test_a_class_in_the_init_of_a_package_is_that_package_s_problem(
+    goal: DesignRunner, repo: LayersRepo
+) -> None:
+    repo.edit("tiny/__init__", HOLLOW)
+    goal.target_alone(DESIGN)
+    assert "design:small-classes:tiny" in {r["id"] for r in _next(goal)}
+
+
+@pytest.mark.parametrize("package", ["tiny", "none"], ids=["there", "cleared"])
+def test_a_cause_is_answered_when_only_the_advice_is_a_target(
+    goal: DesignRunner, repo: LayersRepo, package: str
+) -> None:
+    repo.edit("tiny/__init__", "")
+    held = "class Cache:\n    def a(self): ...\n\n    def b(self): ...\n"
+    repo.edit("tiny/a", held + "\n\ndef get():\n    return Cache().a()\n")
+    goal.target_alone(ADVISORY)
+    code, out, _ = goal.show("--cause", f"design:small-classes:{package}")
+    assert code == 0
+    assert package in out

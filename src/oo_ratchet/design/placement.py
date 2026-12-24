@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Self
 
 from oo_ratchet.core.domain.declaration import Declaration
@@ -11,10 +12,11 @@ from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.core.domain.modules import Module, ModuleIndex
 from oo_ratchet.core.domain.project_types import ProjectTypes
+from oo_ratchet.core.domain.scopes import bound_names, module_nodes
 from oo_ratchet.oo.metrics import complexity_excess
 from oo_ratchet.oo.thresholds import OO_METRICS
 
-from .move_imports import MoveImports
+from .move_imports import MoveImports, typing_only
 
 
 def _walk(
@@ -50,10 +52,34 @@ def _names(node: ast.AST) -> list[ast.expr]:
 
 def _contents(module: Module) -> Declaration:
     """Return what ``module`` defines, without its imports, as one declaration."""
-    kinds = (ast.Import, ast.ImportFrom, ast.If)
-    body = [n for n in module.tree.body if not isinstance(n, kinds)]
+    kinds = (ast.Import, ast.ImportFrom)
+    every = module.tree.body
+    body = [n for n in every if not (isinstance(n, kinds) or typing_only(n))]
     whole = ast.ClassDef("contents", [], [], body or [ast.Pass()], [], [])
-    return Declaration(module, whole, "", "class")
+    return Declaration(module, whole, "", "module")
+
+
+def _definitions(module: Module) -> dict[str, str]:
+    """Return the text of each statement of ``module`` that defines a name."""
+    pairs = [(name, node) for node in module.tree.body for name in _top_names(node)]
+    return {name: ast.unparse(node) for name, node in pairs}
+
+
+def _top_names(node: ast.stmt) -> set[str]:
+    """Return the names ``node`` defines in its module, not those it imports.
+
+    ``__all__`` is left out: the two lists become one.
+    """
+    kinds = (ast.Import, ast.ImportFrom)
+    every = module_nodes(ast.Module([node], []))
+    held = [part for part in every if not isinstance(part, kinds)]
+    return {name for part in held for name in bound_names(part)} - {"__all__"}
+
+
+def _clash(module: Module, user: Module) -> bool:
+    """Return whether the two define one name differently."""
+    mine, theirs = _definitions(module), _definitions(user)
+    return any(mine[name] != theirs[name] for name in mine.keys() & theirs.keys())
 
 
 class Placement:
@@ -138,7 +164,10 @@ class Placement:
     def takes_in(self, module: Module, user: Module) -> bool:
         """Return whether everything in ``module`` could move into ``user``.
 
-        Nothing but ``user`` may import ``module``. Both must be in one layer,
+        Nothing but ``user`` may import ``module``, and it must do so when it is
+        itself loaded: an import inside a function or a ``try`` is there to put
+        the load off, or to do without it. The two may not define one name
+        differently. Both must be in one layer,
         the imports the code needs must be allowed in ``user`` (``allows``),
         and ``user`` must stay within the size and complexity a module may have.
         The import limit holds for the imports of ``module`` as they are written,
@@ -147,6 +176,7 @@ class Placement:
         moved, target = _contents(module), _contents(user)
         return (
             self._importers.get(self._imports.canonical_name(module)) == {user.key}
+            and self._loads(user, module)
             and self._layer(module) == self._layer(user)
             and self._fits(module, user)
             and self.allows(moved, target)
@@ -154,6 +184,13 @@ class Placement:
                 user, self._moves.counted(moved, _names(moved.node)) - {module.key}
             )
         )
+
+    def _loads(self, user: Module, module: Module) -> bool:
+        """Return whether a plain import of ``user`` always loads ``module``."""
+        kinds = (ast.Import, ast.ImportFrom, ast.If)
+        plain: list[ast.stmt] = [n for n in user.tree.body if isinstance(n, kinds)]
+        rows = self._imports.imports(replace(user, tree=ast.Module(plain, [])))
+        return self._imports.canonical_name(module) in {name for *_, name in rows}
 
     def _layer(self, module: Module) -> str | None:
         """Return the layer of ``module``, None without a layer table."""
@@ -163,13 +200,15 @@ class Placement:
 
     @staticmethod
     def _fits(module: Module, user: Module) -> bool:
-        """Return whether ``user`` with ``module`` in it is within its ceilings."""
+        """Return whether the two can be one module: no clash, within its ceilings."""
         both = (module, user)
         sums = {
             "module_size": sum(m.code_lines() for m in both),
             "complexity_excess": sum(complexity_excess(m.tree) for m in both),
         }
-        return all(OO_METRICS.metric(name).meets(n) for name, n in sums.items())
+        return not _clash(module, user) and all(
+            OO_METRICS.metric(name).meets(n) for name, n in sums.items()
+        )
 
     def _imported(self, owner: Declaration) -> set[str]:
         """Return the scanned modules the imports inside the function ``owner`` name.

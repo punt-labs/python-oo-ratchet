@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from textwrap import indent
 
 import pytest
 
@@ -96,6 +97,67 @@ def test_check_passes_when_an_existing_class_becomes_misplaced(
     assert run(repo, "check") == 0
     out = capsys.readouterr()
     assert "misplaced-class" not in out.out + out.err
+
+
+def test_check_passes_when_a_class_under_an_if_becomes_misplaced(repo: Path) -> None:
+    users = {f"{n}.py": SHOP.format(name=n.title()) for n in ("shop", "depot")}
+    guarded = "import sys\n\nif sys.version_info >= (3, 13):\n" + indent(STOCK, "    ")
+    seed(repo, {"stock.py": guarded, **users})
+    write(repo, {"depot.py": "def _f(): return 1\n"})
+    assert run(repo, "check") == 0
+
+
+READER = (
+    "class {name}:\n    def __init__(self, k):\n        self._k = k\n"
+    "    def read(self, x):\n        y = x + self._k + {n}\n        return y * {n}\n"
+)
+NAMESPACE = (
+    "class {name}:\n    def read(self, x):\n"
+    "        y = x + {n}\n        return y * {n}\n"
+)
+IMPORTS = "from pkg.a import A\nfrom pkg.b import B\nfrom pkg.c import C\n"
+
+
+def copies(text: str) -> dict[str, str]:
+    return {f"{n.lower()}.py": text.format(name=n, n=i) for i, n in enumerate("ABC", 1)}
+
+
+def test_a_near_copy_that_becomes_hollow_is_refused(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seed(repo, {**copies(READER), "u.py": IMPORTS + "ITEMS = [A(1), B(1), C(1)]\n"})
+    used = "ITEMS = [B(1), C(1)]\n\n\ndef go(x):\n    return A(1).read(x)\n"
+    write(repo, {"u.py": IMPORTS + used})
+    assert run(repo, "check") == 1
+    assert "(hollow-class, pkg.a, A)" in capsys.readouterr().err
+
+
+def test_removing_the_other_copies_is_not_refused(repo: Path) -> None:
+    seed(repo, {**copies(NAMESPACE), "u.py": IMPORTS + "ITEMS = [A(), B(), C()]\n"})
+    write(
+        repo, {"b.py": "", "c.py": "", "u.py": "from pkg.a import A\nITEMS = [A()]\n"}
+    )
+    assert run(repo, "check") == 0
+
+
+def test_renaming_the_module_of_a_misplaced_class_is_not_refused(repo: Path) -> None:
+    seed(repo, {"stock.py": STOCK, "shop.py": SHOP.format(name="Shop")})
+    (repo / "pkg" / "stock.py").rename(repo / "pkg" / "store.py")
+    shop = SHOP.format(name="Shop").replace("stock import", "store import")
+    write(repo, {"shop.py": shop})
+    assert run(repo, "check") == 0
+
+
+def test_a_new_copy_is_refused_by_one_rule_only(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    two = {n: t for n, t in copies(NAMESPACE).items() if n != "c.py"}
+    seed(repo, {**two, "u.py": "from pkg.a import A\nITEMS = [A()]\n"})
+    write(repo, {"c.py": NAMESPACE.format(name="C", n=3)})
+    assert run(repo, "check") == 1
+    refused = capsys.readouterr().err
+    assert refused.count("pkg.c, C") == 1
+    assert "(near-copy, pkg.c, C)" in refused
 
 
 def test_diff_with_the_same_key_still_exits_zero(

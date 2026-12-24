@@ -18,6 +18,8 @@ class Gap:
     gaps group into a cause (``design_key``): a data clump is the set of names
     it shares, which only ``detail`` holds. ``size`` is how far over its limit
     the problem is, as a share of the limit; a problem with no limit is 1.
+    ``package`` is set by a check that knows it: the key of a package's
+    ``__init__`` reads like a module of the package above.
     """
 
     check: str
@@ -27,6 +29,7 @@ class Gap:
     tier: int
     detail: str
     size: float = 1.0
+    package: str = ""
 
     @property
     def key(self) -> tuple[str, str, str, str]:
@@ -46,6 +49,6 @@ class Gap:
         Every other rule is named for its module.
         """
         if self.rule in MOVES:
-            return (NAME, package_of(self.module))
+            return (NAME, self.package or package_of(self.module))
         clump = hashlib.sha256(self.detail.encode()).hexdigest()[:8]
         return (self.rule, {"data-clump": clump}.get(self.rule, self.module))

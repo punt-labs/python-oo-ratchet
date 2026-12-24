@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.shape import ClassShape
-from oo_ratchet.core.domain.smallclasses import package_of
 
 from .class_form import Form, class_form
 from .class_weight import ClassWeight
@@ -27,8 +26,8 @@ def near_copy_findings(declarations: list[Declaration]) -> list[Finding]:
     """Return a finding for each class that has near-copies in its package.
 
     Near-copies are at least ``_COPIES`` top-level classes of one package that
-    read the same once their own names, their constants and their literal
-    collections are left out. Each has methods of at most ``_SMALL``
+    read the same once their own names, their constants and their collections
+    of data are left out. Each has methods of at most ``_SMALL``
     statements in all. An interface, an exception, an enum and a value with
     fields of its own are not copies: each gives its data a meaning.
     """
@@ -46,7 +45,7 @@ def _alike(declarations: list[Declaration]) -> list[list[Declaration]]:
     for owner in declarations:
         node = owner.node
         if isinstance(node, ast.ClassDef) and _can_be_copy(owner.symbol, node):
-            groups[package_of(owner.module.key), class_form(node)].append(owner)
+            groups[owner.module.package, class_form(node)].append(owner)
     return list(groups.values())
 
 

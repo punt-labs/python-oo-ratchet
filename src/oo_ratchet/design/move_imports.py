@@ -27,7 +27,7 @@ type _Use = tuple[_Import, ast.alias, Module | None]
 type _Symbol = tuple[str, bool]
 
 
-def _typing_only(node: ast.AST) -> bool:
+def typing_only(node: ast.AST) -> bool:
     """Return whether ``node`` is an ``if TYPE_CHECKING:`` block."""
     test = node.test if isinstance(node, ast.If) else None
     name = test.attr if isinstance(test, ast.Attribute) else getattr(test, "id", "")
@@ -70,7 +70,7 @@ def _statements(tree: ast.Module, closed: _Kinds, *, typing: bool) -> list[_Impo
         node = stack.pop()
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             found.append(node)
-        elif isinstance(node, ast.If) and _typing_only(node) and not typing:
+        elif isinstance(node, ast.If) and typing_only(node) and not typing:
             stack.extend(node.orelse)
         elif not isinstance(node, closed):
             stack.extend(ast.iter_child_nodes(node))
@@ -169,6 +169,15 @@ def _leads(chain: str, dotted: tuple[str, ...]) -> bool:
     return any(name.startswith(f"{chain}.") for name in dotted)
 
 
+def _code(owner: Declaration) -> ast.AST:
+    """Return the code of ``owner``: a whole module stands in a class node.
+
+    Python reads some statements in a module that it refuses in a class.
+    """
+    whole = owner.kind == "module"
+    return ast.Module(owner.node.body, []) if whole else owner.node
+
+
 class MoveImports:
     """Find the imports a function needs and what they cost the module it moves to."""
 
@@ -259,7 +268,7 @@ class MoveImports:
         self, owner: Declaration, names: list[ast.expr], nodes: list[_Import]
     ) -> Iterator[_Use]:
         """Yield each import among ``nodes``, one name at a time, that ``names`` use."""
-        chains = _chains(owner.node, names)
+        chains = _chains(_code(owner), names)
         for node in nodes:
             for alias in node.names:
                 use = (node, alias, self._module(owner.module, node, alias))

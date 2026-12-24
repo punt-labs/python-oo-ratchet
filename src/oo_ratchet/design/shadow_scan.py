@@ -38,8 +38,7 @@ class ShadowScan:
         """
         self = super().__new__(cls)
         scanner = cls._scanner(source, repo, layers, package_name)
-        result = scanner.result
-        cls._require_readable(result.skipped, scorer.parse_errors, repo)
+        cls._require_readable(scanner.result.skipped, scorer.parse_errors, repo)
         package = package_name or source.package_name
         self._keys = tuple(
             DesignKey(
@@ -47,7 +46,7 @@ class ShadowScan:
                 cls._module(scanner.module_key(Path(f.path)), package),
                 f.symbol,
             )
-            for f in result.findings
+            for f in scanner.findings
         )
         self._classes = frozenset(
             (cls._module(key, package), name) for key, name in scanner.classes()

@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING, Self
 from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.core.domain.smallclasses import package_of
 
+from .star_exports import StarExports
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
@@ -61,7 +63,7 @@ class ClassUsers:
 
     _types: ProjectTypes
     _names: LayerImports
-    _index: ModuleIndex
+    _stars: StarExports
     _named: dict[str, list[Declaration]]
     _modules: dict[tuple[str, str], set[str]]
     _within: set[tuple[str, str]]
@@ -77,7 +79,7 @@ class ClassUsers:
         self = super().__new__(cls)
         self._types = types
         self._names = LayerImports(index)
-        self._index = index
+        self._stars = StarExports(index, types)
         self._named = {}
         self._modules = {}
         self._within = set()
@@ -119,21 +121,16 @@ class ClassUsers:
     def _imported(self, module: Module, node: ast.ImportFrom) -> Iterator[Declaration]:
         """Yield the classes the import ``node`` of ``module`` names.
 
-        A star import names every class of the module it reads.
+        A star import names every class the module it reads exports.
         """
         base = self._names.base(module, node)
         for alias in node.names:
             if alias.name == "*":
-                yield from self._classes_of(base)
+                yield from self._stars.of(base).values()
                 continue
             owner = self._types.resolve(module, ast.Constant(f"{base}.{alias.name}"))
             if owner is not None:
                 yield owner
-
-    def _classes_of(self, name: str) -> list[Declaration]:
-        """Return the top-level classes of the module imported as ``name``."""
-        every = (owner for owners in self._named.values() for owner in owners)
-        return [o for o in every if self._names.canonical_name(o.module) == name]
 
     def _matching(self, node: ast.Attribute | ast.Constant) -> list[Declaration]:
         """Return the classes named like the attribute or string ``node``."""

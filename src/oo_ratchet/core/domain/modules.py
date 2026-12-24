@@ -9,11 +9,18 @@ from typing import TYPE_CHECKING, Self
 from .code_lines import CodeLines
 from .findings import Finding, Rules
 from .shape import ClassShape
+from .smallclasses import package_of
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from .modulesource import ModuleSource
+
+
+def _is_script_part(stmt: ast.stmt) -> bool:
+    """Return whether ``stmt`` is an ``if __name__ == "__main__":`` block."""
+    held = ast.walk(stmt.test) if isinstance(stmt, ast.If) else ()
+    return any(isinstance(n, ast.Name) and n.id == "__name__" for n in held)
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +39,18 @@ class Module:
     def is_package(self) -> bool:
         """Return whether the file is a package ``__init__``."""
         return self.path.name == "__init__.py"
+
+    @property
+    def is_only_imported(self) -> bool:
+        """Return whether the file is no package ``__init__`` and no script."""
+        special = self.is_package or self.path.name == "__main__.py"
+        return not (special or any(map(_is_script_part, self.tree.body)))
+
+    @property
+    def package(self) -> str:
+        """Return the dotted package the file is in, its own for an ``__init__``."""
+        named = self.is_package and not self.key.startswith("/")
+        return self.key if named else package_of(self.key)
 
     def finding(self, rule: Rules, site: Finding.Site, detail: str) -> Finding:
         """Return a ``rule`` finding at ``site`` of this file."""

@@ -102,29 +102,6 @@
   prints the worst module's value for the package and exits 1 when that is
   over 5 (PL-2488).
 
-### Fixed
-
-- The `oo` gate no longer counts an `__init__` as a violation on a class
-  decorated `@dataclasses.dataclass(...)`, the dotted and called form. The
-  other three spellings were already recognised (PL-2488).
-
-- `hollow-class` no longer reports a class one of whose methods stores,
-  passes or returns its own instance (`LOG.append(self)`, `use(self)`, a
-  method that returns `self`). The instance can outlive the call that built
-  it, and a function has no instance to hand on, so the rewrite the rule
-  ordered could not be written. Reading a field, asking the type
-  (`type(self)`, `isinstance`) and `return self` in `__new__` hand nothing
-  out. No class in this repository, vox, lux or quarry changes (PL-2487).
-
-
-- `oo log`, `coupling log` and `suppressions log` print the audit history
-  oldest first by timestamp. They printed the file's order, and a merge puts
-  one branch's rows after the other's whatever their times. The audit file
-  itself is not rewritten. `status` names the same newest entry as each
-  gate's last audit; it named the file's last line (PL-2486).
-
-### Changed
-
 - `misplaced-function` no longer reports two moves the other gates refuse. A
   move that takes the class's module over the coupling gate's limit on
   imports of the package's modules (10, or the file's cap in
@@ -274,6 +251,24 @@
   class's fields (PL-2448).
 
 ### Fixed
+
+- The `oo` gate no longer counts an `__init__` as a violation on a class
+  decorated `@dataclasses.dataclass(...)`, the dotted and called form. The
+  other three spellings were already recognised (PL-2488).
+
+- `hollow-class` no longer reports a class one of whose methods stores,
+  passes or returns its own instance (`LOG.append(self)`, `use(self)`, a
+  method that returns `self`). The instance can outlive the call that built
+  it, and a function has no instance to hand on, so the rewrite the rule
+  ordered could not be written. Reading a field, asking the type
+  (`type(self)`, `isinstance`) and `return self` in `__new__` hand nothing
+  out. No class in this repository, vox, lux or quarry changes (PL-2487).
+
+- `oo log`, `coupling log` and `suppressions log` print the audit history
+  oldest first by timestamp. They printed the file's order, and a merge puts
+  one branch's rows after the other's whatever their times. The audit file
+  itself is not rewritten. `status` names the same newest entry as each
+  gate's last audit; it named the file's last line (PL-2486).
 
 - `hollow-class` reports a class whose one instance sits in a field of
   another hollow class. It reported a class only when every use built it and

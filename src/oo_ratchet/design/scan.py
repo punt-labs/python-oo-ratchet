@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ast
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.design_result import DesignResult
@@ -12,6 +11,7 @@ from oo_ratchet.core.domain.smallclasses import once_each
 
 from .boundaries import BoundaryCheck
 from .class_rules import class_findings
+from .data_inventory import DataInventory
 from .data_rules import data_findings
 from .layers import LayerCheck
 
@@ -19,12 +19,13 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from oo_ratchet.core.application.sourceports import SourceTree
+    from oo_ratchet.core.domain.findings import Finding
 
 
 class DesignScanner:
     """Index a package tree once and collect the findings of every rule."""
 
-    _result: DesignResult
+    _findings: tuple[Finding, ...]
     _index: ModuleIndex
 
     def __new__(
@@ -55,28 +56,40 @@ class DesignScanner:
         ordered = LayerTable.ordered(config)
         findings.extend(data_findings(index, ordered, config, settings.import_caps()))
         findings.extend(LayerCheck.configured(index, config))
-        kept = once_each(findings)
-        self._result = DesignResult(
-            tuple(sorted(kept, key=lambda f: (f.rule, f.path, f.line))),
-            tuple(index.skipped),
-            len(index.modules()),
-        )
+        self._findings = tuple(sorted(findings, key=lambda f: (f.rule, f.path, f.line)))
         return self
 
     @property
     def result(self) -> DesignResult:
-        """Return the collected findings."""
-        return self._result
+        """Return the findings to report, a class by one small-class rule at most."""
+        return DesignResult(
+            tuple(once_each(self._findings)),
+            tuple(self._index.skipped),
+            len(self._index.modules()),
+        )
+
+    @property
+    def findings(self) -> tuple[Finding, ...]:
+        """Return the findings of every rule, for a comparison of two scans.
+
+        A class can break several small-class rules. Left out here, one of them
+        would read as added or removed when only the reported one changed.
+        """
+        return self._findings
 
     def classes(self) -> list[tuple[str, str]]:
-        """Return the module key and name of every top-level class."""
+        """Return the module key and name of every class outside a class or def."""
         return [
-            (module.key, node.name)
-            for module in self._index.modules()
-            for node in module.tree.body
-            if isinstance(node, ast.ClassDef)
+            owner.key
+            for owner in DataInventory(self._index, None).declarations()
+            if owner.kind == "class" and "." not in owner.symbol
         ]
 
     def module_key(self, path: Path) -> str:
         """Return the same unique file identity used by the rule inventories."""
         return self._index.key_for(path)
+
+    def package(self, path: Path) -> str:
+        """Return the dotted package the scanned file ``path`` is in."""
+        module = self._index.get(self._index.key_for(path))
+        return "" if module is None else module.package

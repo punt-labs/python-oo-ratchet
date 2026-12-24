@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import warnings
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.findings import Finding, Rules
@@ -17,7 +18,7 @@ if TYPE_CHECKING:
 
     from oo_ratchet.core.domain.astnames import Method
     from oo_ratchet.core.domain.declaration import Declaration
-    from oo_ratchet.core.domain.modules import Module, ModuleIndex
+    from oo_ratchet.core.domain.modules import ModuleIndex
     from oo_ratchet.core.domain.project_types import ProjectTypes
 
     from .placement import Placement
@@ -27,6 +28,7 @@ __all__ = ["place_findings"]
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _BUILDERS = ("__new__", "__init__")
 _BINDINGS = (ast.TypeAlias, ast.Assign, ast.AnnAssign, ast.AugAssign)
+_LONGEST = 500
 _DEFINITIONS = (ast.ClassDef, *_FUNCTIONS)
 
 
@@ -103,7 +105,7 @@ class _ClassPlaces:
         user = self._index.get(self._users.of(owner).only())
         if user is None or shape.is_one_of_several(self._interfaces):
             return ""
-        movable = _is_alone(owner) and _is_plain_module(user)
+        movable = _is_alone(owner) and user.is_only_imported
         return user.key if movable and self._places.takes_in(owner.module, user) else ""
 
     def _is_too_visible(self, owner: Declaration, shape: ClassShape) -> bool:
@@ -125,12 +127,7 @@ def _is_alone(owner: Declaration) -> bool:
     body = owner.module.tree.body
     names = {n.name for n in body if isinstance(n, _DEFINITIONS)}
     public = {name for name in names if not name.startswith("_")}
-    return _is_plain_module(owner.module) and public <= {owner.symbol}
-
-
-def _is_plain_module(module: Module) -> bool:
-    """Return whether ``module`` is neither an ``__init__`` nor a ``__main__``."""
-    return not (module.is_package or module.path.name == "__main__.py")
+    return owner.module.is_only_imported and public <= {owner.symbol}
 
 
 def _exposed(index: ModuleIndex, types: ProjectTypes) -> frozenset[tuple[str, str]]:
@@ -158,6 +155,7 @@ def _public_parts(stmt: ast.stmt) -> Iterator[ast.expr]:
     elif isinstance(stmt, ast.ClassDef):
         if _is_public(stmt.name):
             yield from stmt.bases
+            yield from _bounds(stmt.type_params)
             for member in stmt.body:
                 yield from _member(member)
     else:
@@ -176,6 +174,7 @@ def _signature(function: Method) -> Iterator[ast.expr]:
     """Yield the annotations of ``function`` when it is public or a constructor."""
     if not _is_public(function.name) and function.name not in _BUILDERS:
         return
+    yield from _bounds(function.type_params)
     given = [a.annotation for a in ast.walk(function.args) if isinstance(a, ast.arg)]
     yield from filter(None, [*given, function.returns])
 
@@ -188,8 +187,16 @@ def _value(stmt: ast.stmt) -> Iterator[ast.expr]:
         return
     if isinstance(stmt, ast.AnnAssign):
         yield stmt.annotation
+    yield from _bounds(getattr(stmt, "type_params", []))
     if stmt.value is not None:
         yield from _written(stmt.value)
+
+
+def _bounds(params: list[ast.type_param]) -> Iterator[ast.expr]:
+    """Yield the bounds and defaults of the type parameters ``params``."""
+    for param in params:
+        shown = (getattr(param, name, None) for name in ("bound", "default_value"))
+        yield from (expr for expr in shown if isinstance(expr, ast.expr))
 
 
 def _targets(
@@ -227,9 +234,17 @@ def _names(part: ast.expr) -> Iterator[ast.expr]:
 
 
 def _quoted(text: str) -> Iterator[ast.expr]:
-    """Yield the names in ``text`` when it is an expression."""
+    """Yield the names in ``text`` when it is an expression.
+
+    Most strings are not. One that only looks like code can make the parser
+    warn, and one over ``_LONGEST`` can be nested too deep to read.
+    """
+    if len(text) > _LONGEST:
+        return
     try:
-        body = ast.parse(text, mode="eval").body
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            body = ast.parse(text, mode="eval").body
     except (SyntaxError, ValueError):
         return
     yield from (n for n in ast.walk(body) if isinstance(n, (ast.Name, ast.Attribute)))

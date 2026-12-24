@@ -373,8 +373,10 @@ Additional advisory shape checks run with the same syntactic project-class index
   that is public, is not reported. A quoted annotation is not read. Keyed on
   the bundle; the detail names the holding class.
 - `near-copy`: three or more small top-level classes of one package that read
-  the same once their own names, their constants and their literal collections
-  are left out. Small means that the methods of the class hold at most 12
+  the same once their own names, their constants and their collections of data
+  are left out. A collection is data when it is a table, such as
+  `[Spec("leaf", LeafCodec, make=build_leaf)]`; one that reads `self`, a
+  parameter or a variable, or calls a function, is code. Small means that the methods of the class hold at most 12
   statements in all. `__slots__` and a `__new__` that only builds the object do
   not make two classes differ. An interface, an exception, an enum and a value
   with fields of its own are not reported: each gives its data a meaning. The
@@ -385,7 +387,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   reported only when the move can be made: that module is the only one that
   imports the class's module, both are in the same layer, the two together stay
   within the module size and complexity excess targets, and the move makes no
-  forbidden import or import cycle. An interface, a class that implements one,
+  forbidden import or import cycle. Nor is it reported when the user imports
+  the module only inside a function or a `try`, when the two define one name
+  differently, or when either runs as a script. An interface, a class that implements one,
   an exception, a subclass and a class that the `__init__` of a package imports
   stay where they are. So does a class whose only user is an `__init__.py` or a
   `__main__.py`.
@@ -407,6 +411,8 @@ Additional advisory shape checks run with the same syntactic project-class index
   that finds it: `near-copy`, `hollow-class`, `stateless-single-method`,
   `private-bundle`, `misplaced-class`, `too-visible`. `goal show` reports all
   such classes of one package as one problem whose size is the sum of theirs.
+  `design check` compares the findings of every rule, so a class that gains a
+  second problem is refused, and prints the first rule for each class.
 - `size-cap`: modules over 400 code lines, classes over 25 methods, signatures
   over five parameters, or complexity over ten. Code lines and complexity use
   existing ratchet measures; parameter counting excludes receivers and variadics.
@@ -500,6 +506,7 @@ or what the class holds), so `design check` exits 1 on a change that adds one.
 and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
 right. A change is refused for a misplaced class only when it adds that class:
 `diff` and `check` leave out a class of the base tree that becomes misplaced,
+and one that was misplaced before its module got a new name,
 and `design list` and `goal show` still report it. `too-visible` was right 13
 times of 13 there and stays advisory.
 The first four state a fact about the code, rechecked by an independent count;

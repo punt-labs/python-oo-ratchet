@@ -45,8 +45,9 @@ exist needs no better place."""
 def package_of(module: str) -> str:
     """Return the dotted package of the module key ``module``.
 
-    A file whose import name another file takes has its path as key, for
-    example ``/pkg/mod.py``.
+    The key must not be that of a package's ``__init__``, which is the package
+    itself: ``Module.package`` tells them apart. A file whose import name
+    another file takes has its path as key, for example ``/pkg/mod.py``.
     """
     if module.startswith("/"):
         return module[1:].rpartition("/")[0].replace("/", ".") or ROOT

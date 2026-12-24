@@ -1272,9 +1272,9 @@
   "src/oo_ratchet/core/domain/gaps.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 0.0,
-    "max_complexity": 2.0,
+    "max_complexity": 3.0,
     "complexity_excess": 0.0,
-    "module_size": 23.0,
+    "module_size": 24.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1411,10 +1411,10 @@
   },
   "src/oo_ratchet/core/domain/modules.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.7,
+    "avg_params": 0.65,
     "max_complexity": 7.0,
     "complexity_excess": 2.0,
-    "module_size": 123.0,
+    "module_size": 135.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1871,10 +1871,10 @@
   },
   "src/oo_ratchet/design/class_form.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.25,
-    "max_complexity": 5.0,
-    "complexity_excess": 0.0,
-    "module_size": 37.0,
+    "avg_params": 1.55,
+    "max_complexity": 7.0,
+    "complexity_excess": 2.0,
+    "module_size": 48.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1901,10 +1901,10 @@
   },
   "src/oo_ratchet/design/class_users.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.1,
+    "avg_params": 1.11,
     "max_complexity": 8.0,
     "complexity_excess": 3.0,
-    "module_size": 89.0,
+    "module_size": 87.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2091,10 +2091,10 @@
   },
   "src/oo_ratchet/design/move_imports.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.78,
+    "avg_params": 1.75,
     "max_complexity": 10.0,
     "complexity_excess": 16.0,
-    "module_size": 162.0,
+    "module_size": 165.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2104,7 +2104,7 @@
     "avg_params": 1.5,
     "max_complexity": 4.0,
     "complexity_excess": 0.0,
-    "module_size": 38.0,
+    "module_size": 37.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2134,17 +2134,17 @@
     "avg_params": 1.5,
     "max_complexity": 7.0,
     "complexity_excess": 5.0,
-    "module_size": 149.0,
+    "module_size": 160.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/design/placement.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.73,
+    "avg_params": 1.68,
     "max_complexity": 7.0,
-    "complexity_excess": 3.0,
-    "module_size": 139.0,
+    "complexity_excess": 4.0,
+    "module_size": 161.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2161,20 +2161,20 @@
   },
   "src/oo_ratchet/design/scan.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.0,
+    "avg_params": 0.83,
     "max_complexity": 4.0,
     "complexity_excess": 0.0,
-    "module_size": 56.0,
+    "module_size": 61.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/design/shadow_keys.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.5,
-    "max_complexity": 4.0,
-    "complexity_excess": 0.0,
-    "module_size": 38.0,
+    "avg_params": 1.4,
+    "max_complexity": 7.0,
+    "complexity_excess": 3.0,
+    "module_size": 56.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2194,7 +2194,7 @@
     "avg_params": 2.5,
     "max_complexity": 4.0,
     "complexity_excess": 0.0,
-    "module_size": 64.0,
+    "module_size": 63.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2225,6 +2225,16 @@
     "max_complexity": 6.0,
     "complexity_excess": 1.0,
     "module_size": 51.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/design/star_exports.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.43,
+    "max_complexity": 8.0,
+    "complexity_excess": 5.0,
+    "module_size": 56.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2374,7 +2384,7 @@
     "avg_params": 0.36,
     "max_complexity": 3.0,
     "complexity_excess": 0.0,
-    "module_size": 131.0,
+    "module_size": 135.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

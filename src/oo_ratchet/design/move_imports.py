@@ -23,6 +23,7 @@ type _Kinds = tuple[type[ast.AST], ...]
 _SCOPES: _Kinds = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
 _NAMESPACES: _Kinds = (*_SCOPES, ast.ClassDef)
 type _Use = tuple[_Import, ast.alias, Module | None]
+type _Symbol = tuple[str, bool]
 
 
 def _typing_only(node: ast.AST) -> bool:
@@ -94,34 +95,36 @@ def _local(node: ast.AST) -> str:
     return node.name if isinstance(node, named) else ""
 
 
-def _module_names(table: symtable.SymbolTable, *, top: bool = True) -> set[str]:
-    """Return the names the code of ``table`` reads from its module.
+def _symbols(table: symtable.SymbolTable, *, top: bool = True) -> Iterator[_Symbol]:
+    """Yield each symbol of ``table`` and of every scope inside it.
 
-    Python's own symbol table decides: at the top, the names a decorator, a
-    default or an annotation reads; in the function and every scope inside
-    it, the names that scope resolves as global.
+    The flag says whether the code reads the name from its module: at the
+    top, a name a decorator, a default or an annotation reads; in the
+    function and the scopes inside it, a name that scope resolves as global.
     """
-    symbols = table.get_symbols()
-    names = {s.get_name() for s in symbols if s.is_referenced() or not top}
-    names -= {s.get_name() for s in symbols if not (top or s.is_global())}
+    for symbol in table.get_symbols():
+        read = symbol.is_referenced() if top else symbol.is_global()
+        yield symbol.get_name(), read
     for child in table.get_children():
-        names |= _module_names(child, top=False)
-    return names
+        yield from _symbols(child, top=False)
 
 
 def _chains(function: ast.AST, names: list[ast.expr]) -> set[str]:
     """Return the dotted names among ``names`` that ``function`` reads from its module.
 
-    A parameter, a local, a comprehension target or a nested class's
-    attribute of the same name is not such a read.
-    Each is the longest dotted name written:
-    ``a.b.c`` is not also a use of ``a.b`` or of ``a``.
+    Python's own symbol table decides. A parameter, a local, a comprehension
+    target or a nested class's attribute of the same name is not such a
+    read. A name the table does not hold at all is one: Python 3.14 leaves
+    out a name written only in a local's annotation, and the answer must not
+    change with the Python that runs the scan. Each is the longest dotted
+    name written: ``a.b.c`` is not also a use of ``a.b`` or of ``a``.
     """
     table = symtable.symtable(ast.unparse(function), "<function>", "exec")
-    free = _module_names(table)
+    symbols = list(_symbols(table))
+    held = {name for name, _ in symbols} - {name for name, read in symbols if read}
     inner = {id(name.value) for name in names if isinstance(name, ast.Attribute)}
     dotted = {_dotted(name) for name in names if id(name) not in inner} - {""}
-    return {chain for chain in dotted if chain.split(".")[0] in free}
+    return {chain for chain in dotted if chain.split(".")[0] not in held}
 
 
 def _bound(node: ast.AST) -> set[str]:

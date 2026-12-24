@@ -1,4 +1,4 @@
-"""Read the goal declared at the merge base of a ref and HEAD."""
+"""Read the goal a commit declares: the merge base of a ref and HEAD, or HEAD."""
 
 from __future__ import annotations
 
@@ -48,6 +48,14 @@ class BaseGoal:
         with self._tree.open(sha) as scratch:
             settings = GoalSettings(self._pyproject(sha, scratch.root))
             return sha, settings.spec() if settings.declared() else None
+
+    def head(self) -> GoalSpec:
+        """Return the validated goal committed at HEAD; raises when it declares none."""
+        with self._tree.open("HEAD") as scratch:
+            aimed = CheckoutSelection(self._selection, self._repo).at(
+                "HEAD", scratch.root
+            )
+            return GoalSettings(aimed.layer_settings(parse=False).path).spec()
 
     def _pyproject(self, sha: str, checkout: Path) -> Path | None:
         """Return the nearest pyproject of the selection inside ``checkout``.

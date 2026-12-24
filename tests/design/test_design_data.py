@@ -958,3 +958,64 @@ def test_augmented_attribute_target_places_returning_function(tmp_path: Path) ->
     )
     rows = scan(tmp_path, {"model.py": MODEL, "consumer.py": source})
     assert symbols(rows, "misplaced-function") == {"update"}
+
+
+@pytest.mark.parametrize(
+    "imported,call",
+    [
+        ("from .rules import check\n", "check(x)"),
+        ("from . import rules\n", "rules.check(x)"),
+    ],
+    ids=["a function by name", "a function through its module"],
+)
+def test_misplaced_function_circle_through_a_function_of_another_module(
+    tmp_path: Path, imported: str, call: str
+) -> None:
+    """``Item`` cannot hold a function that calls into a module importing ``Item``."""
+    sources = {
+        "model.py": MODEL,
+        "rules.py": "from .model import Item\ndef check(x): return x.a\n",
+        "consumer.py": (
+            f"from .model import Item\n{imported}def f(x: Item): return {call} + x.a\n"
+        ),
+    }
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == set()
+
+
+def _helpers(count: int) -> dict[str, str]:
+    return {f"h{i}.py": f"def run{i}(n): return n\n" for i in range(count)}
+
+
+def _caller(count: int) -> str:
+    imports = "".join(f"from .h{i} import run{i}\n" for i in range(count))
+    calls = " + ".join(f"run{i}(x.a)" for i in range(count))
+    return f"from .model import Item\n{imports}def f(x: Item): return {calls}\n"
+
+
+@pytest.mark.parametrize("count,expected", [(10, {"f"}), (11, set())])
+def test_misplaced_function_is_not_placed_where_it_adds_too_many_imports(
+    tmp_path: Path, count: int, expected: set[str]
+) -> None:
+    """The coupling gate allows a module 10 imports of the package's modules."""
+    sources = {"model.py": MODEL, **_helpers(count), "consumer.py": _caller(count)}
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == expected
+
+
+def test_misplaced_function_import_count_starts_from_what_the_class_imports(
+    tmp_path: Path,
+) -> None:
+    """Six imports of the class's module and five more from the function make 11."""
+    held = "".join(f"from .h{i} import run{i}\n" for i in range(5, 11))
+    sources = {"model.py": held + MODEL, **_helpers(11), "consumer.py": _caller(5)}
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == set()
+    sources["consumer.py"] = _caller(4)
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}
+
+
+def test_misplaced_function_adding_no_import_to_a_full_module_is_reported(
+    tmp_path: Path,
+) -> None:
+    """A module already over the limit is no worse for a function it can hold."""
+    held = "".join(f"from .h{i} import run{i}\n" for i in range(12))
+    sources = {"model.py": held + MODEL, **_helpers(12), "consumer.py": _caller(3)}
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}

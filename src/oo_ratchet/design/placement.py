@@ -12,6 +12,8 @@ from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.core.domain.modules import Module, ModuleIndex
 from oo_ratchet.core.domain.project_types import ProjectTypes
 
+from .move_imports import MoveImports
+
 
 def _walk(
     roots: list[ast.AST], skipped: Callable[[ast.AST], list[ast.AST]]
@@ -82,6 +84,16 @@ def _loaded(imports: LayerImports, module: Module, root: ast.AST) -> set[str]:
     return names
 
 
+def _leaves(modules: dict[str, Module]) -> dict[str, Module]:
+    """Return ``modules`` without a package one of the others sits in.
+
+    ``from a import b`` loads the package ``a`` and the module ``a.b``; the
+    layer table reads that import as one of ``a.b`` alone.
+    """
+    inner = {key for key in modules if any(k.startswith(f"{key}.") for k in modules)}
+    return {key: module for key, module in modules.items() if key not in inner}
+
+
 class Placement:
     """Decide a move by the imports it would add to the class's module."""
 
@@ -89,6 +101,7 @@ class Placement:
     _imports: LayerImports
     _named: dict[str, Module]
     _layers: LayerConfig | None
+    _moves: MoveImports
 
     def __new__(
         cls, types: ProjectTypes, index: ModuleIndex, layers: LayerConfig | None
@@ -105,21 +118,25 @@ class Placement:
             self._imports.canonical_name(module): module for module in index.modules()
         }
         self._layers = layers
+        self._moves = MoveImports(index)
         return self
 
     def allows(self, owner: Declaration, target: Declaration) -> bool:
         """Return whether the function ``owner`` could move to the module of ``target``.
 
         The move adds, to the module of ``target``, an import of every
-        project class of another module that the function names. It is not
+        project class of another module that the function names, and every
+        import of the function's module that binds a name it uses. It is not
         allowed when the layer of ``target`` may not import one of those
         modules, or a module the function imports in its own body: the
         layer table counts annotations and imports inside functions. It is
-        not allowed either when importing a module whose class the function
-        uses at run time loads the module of ``target``, directly or through
-        the modules it imports, which makes an import circle. A name used
-        only in an annotation, an import under ``if TYPE_CHECKING:`` and an
-        import inside a function make no circle.
+        not allowed either when importing a module the function needs at
+        run time loads the module of ``target``, directly or through the
+        modules it imports, which makes an import circle, or takes the
+        module of ``target`` over the coupling gate's limit on imports. A
+        name used only in an annotation, an import under
+        ``if TYPE_CHECKING:`` and an import inside a function make no circle
+        and are not counted.
         A function already in the module of ``target`` adds no import.
         A class beside the function could move with it, so it is not counted.
         """
@@ -130,10 +147,14 @@ class Placement:
         local = self._imported(owner)
         named = self._classes(owner, _names(owner.node))
         named.update({self._named[name].key: self._named[name] for name in local})
+        named.update(_leaves(self._moves.needed(owner, _names(owner.node))))
         at_run_time = self._classes(owner, _run_time_names(owner.node))
+        at_run_time.update(self._moves.needed(owner, _run_time_names(owner.node)))
+        added = self._others(at_run_time, skipped)
         return not (
             self._forbidden(self._others(named, skipped), home)
-            or self._reaches(self._others(at_run_time, skipped), home)
+            or self._moves.exceeds(target.module, added)
+            or self._reaches(added, home)
         )
 
     def _imported(self, owner: Declaration) -> set[str]:

@@ -26,7 +26,7 @@ def clump_findings(declarations: list[Declaration]) -> list[Finding]:
 
 
 def _families(keys: list[tuple[str, str]]) -> list[int]:
-    """Number each distinct family key in order of first appearance."""
+    """Return the number of each key: distinct keys count up by first appearance."""
     indices: dict[tuple[str, str], int] = {}
     for key in keys:
         if key not in indices:

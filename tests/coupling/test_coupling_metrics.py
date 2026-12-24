@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 import textwrap
 
+import pytest
+
 from oo_ratchet.coupling.imports import ImportResolver
 from oo_ratchet.coupling.metrics import ModuleCouplingMetrics
 from oo_ratchet.coupling.packagemodules import PackageModules
@@ -860,3 +862,303 @@ def test_a_class_body_alias_of_a_method_is_not_followed() -> None:
         """
     )
     assert metrics["max_lcom"] == 1.0
+
+
+_UNPACKED = """
+    class Scan:
+        _config: str
+        _path: str
+        _rows: list[str]
+
+        def __new__(cls, config: str, path: str) -> "Scan":
+            self = super().__new__(cls)
+            self._config = config
+            self._path = path
+            self._rows = []
+            return self
+
+        def where(self) -> str:
+            return self._path
+
+        def what(self) -> str:
+            return self._config
+
+        def count(self) -> int:
+            return len(self._rows)
+    """
+
+_PACKED = """
+    from dataclasses import dataclass
+
+    @dataclass(frozen=True, slots=True)
+    class _Settings:
+        config: str
+        path: str
+
+    class Scan:
+        _settings: _Settings
+        _rows: list[str]
+
+        def __new__(cls, config: str, path: str) -> "Scan":
+            self = super().__new__(cls)
+            self._settings = _Settings(config, path)
+            self._rows = []
+            return self
+
+        def where(self) -> str:
+            return self._settings.path
+
+        def what(self) -> str:
+            return self._settings.config
+
+        def count(self) -> int:
+            return len(self._rows)
+    """
+
+
+def test_fields_packed_into_a_private_bundle_score_as_the_fields() -> None:
+    """Packing two fields into a private fields-only class hides nothing.
+
+    ``where`` reads only the path and ``what`` only the config: they share no
+    data, whether the two fields sit on the class or in ``_Settings``.
+    """
+    unpacked = _score(_UNPACKED)
+    packed = _score(_PACKED)
+    assert unpacked["max_lcom"] == 0.5
+    assert packed["max_lcom"] == unpacked["max_lcom"]
+    assert packed["avg_lcom"] == unpacked["avg_lcom"]
+
+
+def test_a_bundle_used_whole_is_a_use_of_every_field_of_it() -> None:
+    """A method that passes the bundle on shares data with each reader of it."""
+    source = _PACKED.replace(
+        "return len(self._rows)", "return len(str(self._settings))"
+    )
+    assert _score(source)["max_lcom"] == 0.167
+
+
+def test_an_annotated_store_of_a_bundle_holds_it() -> None:
+    """``self._settings: _Settings = _Settings(...)`` holds the bundle too."""
+    source = _PACKED.replace("        _settings: _Settings\n", "").replace(
+        "self._settings = _Settings(", "self._settings: _Settings = _Settings("
+    )
+    assert _score(source)["max_lcom"] == 0.5
+
+
+def test_a_local_variable_of_the_bundle_s_type_is_not_a_field() -> None:
+    """A local ``_other: _Settings`` does not make the field ``_other`` a bundle.
+
+    ``where`` and ``what`` both read the one field ``_other`` and share it.
+    """
+    metrics = _score(
+        """
+        from dataclasses import dataclass
+
+        @dataclass(frozen=True, slots=True)
+        class _Settings:
+            config: str
+            path: str
+
+        class Scan:
+            _other: object
+
+            def where(self) -> str:
+                _other: _Settings = _Settings("", "")
+                return self._other.path + _other.path
+
+            def what(self) -> str:
+                return self._other.config
+        """
+    )
+    assert metrics["max_lcom"] == 0.0
+
+
+def test_a_bundle_field_without_an_annotation_is_a_field_of_it() -> None:
+    """``path = ""`` in the bundle is a field: reading it is not reading ``config``."""
+    source = _PACKED.replace("        path: str\n", '        path = ""\n')
+    assert _score(source)["max_lcom"] == 0.5
+
+
+def test_a_class_level_name_of_a_bundle_is_a_field_of_it() -> None:
+    """A ``ClassVar`` or a constant in the bundle is read as its own name.
+
+    On the unpacked class ``self.path`` is a use of ``path`` whatever binds
+    it, so reading it through the bundle is not a use of ``config``.
+    """
+    classvar = _PACKED.replace(
+        "        path: str\n", '        path: ClassVar[str] = ""\n'
+    )
+    constants = _PACKED.replace("        path: str\n", '        path = ""\n').replace(
+        "        config: str\n", '        config = ""\n'
+    )
+    assert _score(classvar)["max_lcom"] == 0.5
+    assert _score(constants)["max_lcom"] == 0.5
+
+
+_BUNDLE = """
+    class _B:
+        x: int
+        y: int
+"""
+
+_NO_BUNDLE_HELD = """
+    class C:
+        def __init__(self, b):
+            self._b = b
+
+        def a(self):
+            return self._b.x
+
+        def b(self):
+            return self._b.y
+"""
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        """
+        def m(self):
+            class Inner:
+                def __init__(self):
+                    self._b = _B(1, 2)
+            return Inner()
+        """,
+        """
+        @staticmethod
+        def m(self):
+            self._b = _B(1, 2)
+        """,
+    ],
+    ids=["nested class", "static method"],
+)
+def test_a_store_on_another_receiver_does_not_hold_a_bundle(other: str) -> None:
+    """A bundle stored on some other object's ``self`` is not this class's field."""
+    source = textwrap.dedent(_BUNDLE) + textwrap.dedent(_NO_BUNDLE_HELD)
+    source += textwrap.indent(textwrap.dedent(other), "    ")
+    assert _score(source)["max_lcom"] == 0.0
+
+
+def test_a_bundle_inside_a_bundle_scores_as_the_fields() -> None:
+    """Wrapping a bundle in a second one does not hide its fields again."""
+    source = (
+        _BUNDLE
+        + """
+    class _Outer:
+        inner: _B
+
+    class C:
+        _b: _Outer
+
+        def __new__(cls, x, y):
+            self = super().__new__(cls)
+            self._b = _Outer(_B(x, y))
+            return self
+
+        def a(self):
+            return self._b.inner.x
+
+        def b(self):
+            return self._b.inner.y
+    """
+    )
+    assert _score(source)["max_lcom"] == 0.333
+
+
+@pytest.mark.parametrize("annotation", ["_B | None", "Final[_B]", '"_B"'])
+def test_a_field_annotated_with_a_bundle_in_any_form_holds_it(annotation: str) -> None:
+    """``F: _B | None`` holds the bundle as ``F: _B`` does."""
+    source = (
+        _BUNDLE
+        + f"""
+    class C:
+        _b: {annotation}
+
+        def __new__(cls, b):
+            self = super().__new__(cls)
+            self._b = b
+            return self
+
+        def a(self):
+            return self._b.x
+
+        def b(self):
+            return self._b.y
+    """
+    )
+    assert _score(source)["max_lcom"] == 0.333
+
+
+def test_a_field_built_from_two_bundles_holds_the_fields_of_both() -> None:
+    """A field one method fills with ``_B`` and another with ``_D`` holds both."""
+    source = (
+        _BUNDLE
+        + """
+    class _D:
+        z: int
+
+    class C:
+        def first(self):
+            self._b = _B(1, 2)
+
+        def second(self):
+            self._b = _D(3)
+
+        def a(self):
+            return self._b.x
+
+        def b(self):
+            return self._b.z
+    """
+    )
+    assert _score(source)["max_lcom"] == 0.167
+
+
+_HOLDER = """
+    class C:
+        def __new__(cls):
+            self = super().__new__(cls)
+            self._b = _B()
+            return self
+
+        def a(self):
+            return self._b.x
+
+        def b(self):
+            return self._b.y
+"""
+
+
+@pytest.mark.parametrize(
+    "module",
+    [
+        _BUNDLE + _HOLDER + "\n    _B = dict\n",
+        _BUNDLE + _HOLDER + "\n    from other import _B\n",
+        "\n    class _B(metaclass=Meta):\n        x: int\n        y: int\n" + _HOLDER,
+    ],
+    ids=["bound again", "imported again", "metaclass"],
+)
+def test_a_name_that_only_spells_like_a_bundle_is_not_one(module: str) -> None:
+    """A name the module binds twice, or a class with a metaclass, is no bundle."""
+    assert _score(module)["max_lcom"] == 0.0
+
+
+def test_an_annotated_store_of_any_value_holds_the_bundle() -> None:
+    """``self._b: _B = value`` holds the bundle though no call of it is stored."""
+    source = (
+        _BUNDLE
+        + """
+    class C:
+        def __new__(cls, value):
+            self = super().__new__(cls)
+            self._b: _B = value
+            return self
+
+        def a(self):
+            return self._b.x
+
+        def b(self):
+            return self._b.y
+    """
+    )
+    assert _score(source)["max_lcom"] == 0.333

@@ -48,6 +48,17 @@
   every `import pkg.x`. A relative import is the module its dots reach:
   `from . import types` in `pkg/sub` is no longer counted as the root
   `pkg/types.py`. Run `coupling update` once to record the scores (PL-2480).
+- The cohesion scores (`max_lcom`, `avg_lcom`) read a field that holds a
+  private fields-only class of the same module as that class's fields:
+  `self._settings.path` is a use of `path`, not of `_settings`. Packing two
+  unrelated fields into one private class used to lower the score without
+  moving any behaviour, and unpacking them, which the `private-bundle` design
+  rule asks for, was refused by the coupling gate. The score is now the same
+  packed or unpacked. A score can rise for a file that holds such a class.
+  Measured: two files in lux (`display/replica/popup_ledger.py` 0.164 to
+  0.209 average, `display/window_settings.py` 0.0 to 0.205), both under the
+  limits, one in this repository, none in vox, quarry, z-spec or punt-kit
+  (PL-2469).
 - `coupling` reports an import circle that runs through a sub-package's
   `__init__.py`. `import pkg.sub.c` runs `pkg/sub/__init__.py` first, and when
   that file imports the importing module back Python can fail with "partially

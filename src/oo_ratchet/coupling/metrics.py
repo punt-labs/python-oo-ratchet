@@ -8,8 +8,10 @@ from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method, is_static_or_class
 
+from .bundles import FieldBundles
 from .class_state import ClassState
 from .imports import ImportResolver
+from .receivers import binds_own_self
 
 _TYPE_BASES = frozenset({"Protocol", "TypedDict", "BaseModel"})
 
@@ -109,29 +111,34 @@ def _node_public_names(node: ast.AST) -> int:
 def _lcom_values(tree: ast.Module, stateless_values: str) -> list[float]:
     """Return the LCOM of every top-level class LCOM can measure."""
     values: list[float] = []
+    bundles = FieldBundles(tree)
     for node in ast.iter_child_nodes(tree):
         if not isinstance(node, ast.ClassDef) or _is_exempt(node, stateless_values):
             continue
-        lcom = _class_lcom(node)
+        lcom = _class_lcom(node, bundles)
         if lcom is not None:
             values.append(lcom)
     return values
 
 
-def _class_lcom(cls_node: ast.ClassDef) -> float | None:
+def _class_lcom(cls_node: ast.ClassDef, bundles: FieldBundles) -> float | None:
     """Return the class's LCOM, or ``None`` when it has < 2 instance methods."""
-    methods = _instance_method_attrs(cls_node)
+    methods = _instance_method_attrs(cls_node, bundles)
     if len(methods) <= 1:
         return None
     return _lcom_from(methods)
 
 
-def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
+def _instance_method_attrs(
+    cls_node: ast.ClassDef, bundles: FieldBundles
+) -> list[set[str]]:
     """Return the ``self`` fields each instance method of the class uses.
 
     A method uses the fields it names and the fields of every method of the
     same class it reaches through ``self.<method>``, however many calls deep.
     A public method that works only through private helpers shares their data.
+    A field that holds a bundle of the module (``bundles``) is read as the
+    bundle's fields.
     """
     defs = [
         item
@@ -139,7 +146,8 @@ def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
     ]
     stored = _stored_fields(cls_node, defs)
-    own = [_method_self_attrs(item, stored) for item in defs]
+    held = bundles.held_by(cls_node, defs)
+    own = [_method_self_attrs(item, stored, bundles.uses(item, held)) for item in defs]
     targets = _reach_targets(defs)
     uses = [_sibling_uses(item, targets, stored) for item in defs]
     return [
@@ -181,7 +189,7 @@ def _sibling_uses(method: Method, targets: _Targets, stored: set[str]) -> set[in
     pending: list[ast.AST] = list(ast.iter_child_nodes(method))
     while pending:
         node = pending.pop()
-        if _other_receiver(node):
+        if binds_own_self(node):
             continue
         pending.extend(ast.iter_child_nodes(node))
         for key in _access_keys(node, stored):
@@ -354,7 +362,7 @@ def _own_stores(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
     pending: list[ast.AST] = list(ast.iter_child_nodes(method))
     while pending:
         node = pending.pop()
-        if _other_receiver(node) or (
+        if binds_own_self(node) or (
             isinstance(node, ast.AnnAssign) and node.value is None
         ):
             continue
@@ -363,18 +371,6 @@ def _own_stores(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
             stores.add(name)
         pending.extend(ast.iter_child_nodes(node))
     return stores
-
-
-def _other_receiver(node: ast.AST) -> bool:
-    """Return whether ``node`` binds its own ``self`` (a class, or a ``self`` arg)."""
-    if isinstance(node, ast.ClassDef):
-        return True
-    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-        return False
-    args = node.args
-    return any(
-        a.arg == "self" for a in [*args.posonlyargs, *args.args, *args.kwonlyargs]
-    )
 
 
 def _self_store_name(node: ast.AST) -> str | None:
@@ -386,9 +382,15 @@ def _self_store_name(node: ast.AST) -> str | None:
 
 
 def _method_self_attrs(
-    method: ast.FunctionDef | ast.AsyncFunctionDef, stored: set[str]
+    method: ast.FunctionDef | ast.AsyncFunctionDef,
+    stored: set[str],
+    bundled: dict[int, set[str]],
 ) -> set[str]:
-    """Return the ``self`` fields ``method`` reads, writes or calls through."""
+    """Return the ``self`` fields ``method`` reads, writes or calls through.
+
+    ``bundled`` gives, by node id, the bundle fields an access of a field that
+    holds a bundle uses; they stand in for the field's own name.
+    """
     # LCOM measures DATA cohesion -- fields shared between methods. Count
     # every ``self.<name>`` field read/write, public or private (an
     # underscore-only filter under-reads frozen dataclass value objects
@@ -399,11 +401,12 @@ def _method_self_attrs(
     call_targets = {
         node.func for node in ast.walk(method) if isinstance(node, ast.Call)
     }
-    return {
-        node.attr
+    used = [
+        node
         for node in _self_attributes(method)
         if node not in call_targets or node.attr in stored
-    }
+    ]
+    return set[str]().union(*(bundled.get(id(node), {node.attr}) for node in used))
 
 
 def _self_attributes(

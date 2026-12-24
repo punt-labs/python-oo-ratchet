@@ -88,6 +88,8 @@ def test_eval_catalogue() -> None:
         "ring-precision",
         "domain-ring",
         "protocol-envy",
+        "hollow-class",
+        "private-bundle",
     }
     for pair in PAIRS:
         for variant in VARIANTS:

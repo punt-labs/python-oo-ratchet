@@ -291,7 +291,7 @@ is specified in [LAYERS.md](LAYERS.md).
 |------|---------|------|
 | `list` | `--layers FILE` | Print every finding; exit 0 |
 | `diff` | `--base-ref REF` (required), `--layers FILE` | Print the findings the change adds and removes since the merge base of REF and `HEAD`, and the per-file metric deltas; exit 0 |
-| `check` | `--base-ref REF` (required), `--layers FILE` | As `diff`, but exit 1 when the change adds a finding of a gate-capable rule (`layer-import`, `size-cap`, `thick-entry`, `unlayered-module`, `stateless-single-method`) |
+| `check` | `--base-ref REF` (required), `--layers FILE` | As `diff`, but exit 1 when the change adds a finding of a gate-capable rule (`layer-import`, `size-cap`, `thick-entry`, `unlayered-module`, `stateless-single-method`, `hollow-class`, `private-bundle`) |
 
 `--layers FILE` names a TOML layer table to use instead of the configured one.
 The rules are specified in [DESIGN.md](DESIGN.md).
@@ -342,6 +342,11 @@ responsibility problems such as `envied-data` and `feature-envy`. Those
 findings measure design better than module size or shape does. Their precision
 on adopter repositories is measured (see [Base-ref Design Ratchet](DESIGN.md#base-ref-design-ratchet)): only
 `stateless-single-method` is gate-capable; `stateless-function-bag` stays advisory.
+Two more advisory rules report classes that do not carry their weight:
+`hollow-class` (the one method is a stored call on a field, or hands its work
+to the module's functions) and `private-bundle` (a small private fields-only
+class held as a field by one class of its module). [Advisory Design Check](DESIGN.md#advisory-design-check)
+has their exact conditions.
 Three rules are scoped by evidence so they do not report what the architecture
 allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an
 `abc.ABC` class declaring an abstract-method decorator, defined in the project,

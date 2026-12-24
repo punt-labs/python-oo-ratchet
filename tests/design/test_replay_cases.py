@@ -26,10 +26,6 @@ LABELS = {"sub-scale", "sound", "disputed"}
 # Sub-scale classes the design scan does not report yet (PL-2444). Each runs as
 # a strict expected failure: a rule that starts reporting one must remove it here.
 UNREPORTED = {
-    "_Settings",
-    "ModuleCouplingMetrics",
-    "ClassRules",
-    "GoalCheck",
     "DesignInput",
 }
 
@@ -186,7 +182,8 @@ def test_a_real_scan_finding_is_matched() -> None:
     ]
     assert rules_on(rows, "loan.py", "Loan") == {"envied-data"}
     assert rules_on(rows, "loan.py", "LoanView") == {"getter-heavy"}
-    assert rules_on(rows, "service.py", "LoanService") == {"feature-envy"}
+    found = rules_on(rows, "service.py", "LoanService")
+    assert found == {"feature-envy", "hollow-class"}
     assert rules_on(rows, "service.py", "fee") == set()
 
 

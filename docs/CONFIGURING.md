@@ -778,7 +778,9 @@ z-spec gate. The method and the raw labels are in
 The gate-capable rules are `layer-import`, `unlayered-module`, `thick-entry`,
 `size-cap` and `stateless-single-method`. The first four state a fact about the
 code, so their precision is relative to your layer table and the stated
-ceilings. Every other rule stays advisory. The
+ceilings. `hollow-class` and `private-bundle` gate as well: a change that adds
+a class that is one function, or a private class that only carries another
+class's fields, exits 1. Every other rule stays advisory. The
 design gate matches findings by rule, module and symbol, so it is looser than
 the `layers` gate on imports. The two gates are meant to run together.
 

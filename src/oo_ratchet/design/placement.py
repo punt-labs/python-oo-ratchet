@@ -66,8 +66,8 @@ class Placement:
 
         ``index`` holds the modules whose imports decide an import circle;
         ``layers`` is the layer table, None when the project declares none;
-        ``caps`` holds, by file as the coupling settings name it, the import
-        cap each is granted.
+        ``caps`` holds, by the absolute path of a file, the import cap the
+        coupling settings grant it.
         """
         self = super().__new__(cls)
         self._types = types

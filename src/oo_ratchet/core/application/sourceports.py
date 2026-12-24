@@ -26,7 +26,7 @@ class LayerSettings(Protocol):
         ...
 
     def import_caps(self) -> dict[str, float]:
-        """Return, by file as the settings name it, the import cap each is granted.
+        """Return, by the absolute path of a file, the import cap it is granted.
 
         These are the ``efferent_coupling`` caps of
         ``[tool.oo-ratchet.coupling.caps]`` in the pyproject. An explicit

@@ -23,7 +23,7 @@ class LayerRead:
     explicit: bool = False
 
     def import_caps(self) -> dict[str, float]:
-        """Return, by file as the settings name it, the import cap each is granted.
+        """Return, by the absolute path of a file, the import cap it is granted.
 
         These are the ``efferent_coupling`` caps of
         ``[tool.oo-ratchet.coupling.caps]`` in the pyproject. An explicit
@@ -39,7 +39,9 @@ class LayerRead:
         except CouplingConfigError as exc:
             raise LayerConfigError(str(exc)) from exc
         granted = {path: cap.get("efferent_coupling") for path, cap in caps.items()}
-        return {path: cap for path, cap in granted.items() if cap is not None}
+        root = self.path.parent.resolve()
+        files = {(root / path).as_posix(): cap for path, cap in granted.items()}
+        return {file: cap for file, cap in files.items() if cap is not None}
 
 
 class LayerTableFile:

@@ -191,12 +191,14 @@ domain and unlayered modules remain eligible:
   interface (a `Protocol`, an `ABC`, or a class with an `@abstractmethod`): the
   class could not hold it.
   The move would take the function's imports with it: each import of its own
-  module, outside every function, that binds a name the function uses and
-  does not bind itself (a parameter or a local of the same name is not a use).
+  module, outside every function and class body, that binds a name the
+  function uses and does not bind itself (a parameter or a local of the same
+  name is not a use; a name bound only in a nested function or lambda is).
   Each such import names one scanned module, read as the `layers` gate reads
   it: `from a import b` names `a.b` when that is a module, else `a`; `import
   a.b` without `as` is used only through `a.b`; a star import of a scanned
-  module is used by a name that module binds at its top level. A function is
+  module is used by a name that module binds outside its functions and
+  classes (`__all__` is not read). A function is
   not reported when one of the following refuses the move.
   An import circle: the function uses, at run time, a project class of
   another module or one of those imports, and importing that module loads the
@@ -208,7 +210,8 @@ domain and unlayered modules remain eligible:
   it could move with it. A function already in the class's own module is
   reported: the move adds no import.
   The coupling gate's limit on imports of the package's modules: the file's
-  `efferent_coupling` cap in `[tool.oo-ratchet.coupling.caps]`, or without one
+  `efferent_coupling` cap in `[tool.oo-ratchet.coupling.caps]`, matched by
+  its whole path from the folder of `pyproject.toml`, or without one
   10 (15 for `__main__.py`). The count is the modules the class's module
   imports now, plus what the coupling gate would count for the imports the
   function needs at run time: those written directly in the module body, by

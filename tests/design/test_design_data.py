@@ -1157,3 +1157,40 @@ def test_misplaced_function_layer_check_reads_each_import_alone(
         "consumer.py": _consumer(imports, body),
     }
     assert symbols(scan(tmp_path, sources, config), "misplaced-function") == set()
+
+
+def test_misplaced_function_name_bound_in_a_nested_scope_is_still_a_use(
+    tmp_path: Path,
+) -> None:
+    """A lambda's parameter ``rules`` does not hide the function's own use."""
+    body = "g = lambda rules: rules\n return rules.check(x) + g(x.a)"
+    sources = {"model.py": MODEL, "rules.py": RULES_PY}
+    sources["consumer.py"] = _consumer("from . import rules", body)
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == set()
+
+
+def test_misplaced_function_import_in_a_class_body_binds_no_module_name(
+    tmp_path: Path,
+) -> None:
+    imports = "class K:\n from .rules import check\ndef check(n): return n"
+    sources = {"model.py": MODEL, "rules.py": RULES_PY}
+    sources["consumer.py"] = _consumer(imports, "return check(x.a) + x.b")
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}
+
+
+def test_misplaced_function_star_import_gives_a_name_defined_under_if(
+    tmp_path: Path,
+) -> None:
+    rules = "from .model import Item\nif True:\n def check(x): return x.a\n"
+    sources = {"model.py": MODEL, "rules.py": rules}
+    sources["consumer.py"] = _consumer("from .rules import *", "return check(x) + x.a")
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == set()
+
+
+def test_misplaced_function_import_cap_is_matched_by_its_whole_path(
+    tmp_path: Path,
+) -> None:
+    """A cap names a file from the pyproject's folder: ``model.py`` is not it."""
+    sources = {"model.py": MODEL, **_helpers(11), "consumer.py": _caller(11)}
+    cap = '[tool.oo-ratchet.coupling.caps]\n"model.py" = { efferent_coupling = 20 }\n'
+    assert symbols(scan(tmp_path, sources, cap), "misplaced-function") == set()

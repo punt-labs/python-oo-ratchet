@@ -49,7 +49,7 @@ class DataRules:
     def findings(self, limits: dict[str, float] | None = None) -> list[Finding]:
         """Return deterministic data-placement, shape and size findings.
 
-        ``limits`` holds, by file as the settings name it, the import cap the coupling
+        ``limits`` holds, by the absolute path of a file, the import cap the coupling
         settings grant; a file without one has the coupling gate's default.
         """
         places = Placement(self._types, self._index, self._layers, limits or {})

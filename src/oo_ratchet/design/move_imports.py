@@ -17,6 +17,10 @@ if TYPE_CHECKING:
 _COUNT = "efferent_coupling"
 
 type _Import = ast.Import | ast.ImportFrom
+type _Kinds = tuple[type[ast.AST], ...]
+
+_SCOPES: _Kinds = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+_NAMESPACES: _Kinds = (*_SCOPES, ast.ClassDef)
 type _Use = tuple[_Import, ast.alias, Module | None]
 
 
@@ -39,11 +43,23 @@ def _alone(node: _Import, alias: ast.alias) -> ast.Module:
     return ast.Module([ast.ImportFrom(node.module, [alias], node.level)], [])
 
 
-def _statements(tree: ast.Module, *, typing: bool) -> list[_Import]:
-    """Return the imports of ``tree`` outside every function.
+def _reach(root: ast.AST, closed: _Kinds) -> list[ast.AST]:
+    """Return the nodes under ``root``, leaving out the inside of a ``closed`` node."""
+    found: list[ast.AST] = []
+    stack = list(ast.iter_child_nodes(root))
+    while stack:
+        node = stack.pop()
+        found.append(node)
+        if not isinstance(node, closed):
+            stack.extend(ast.iter_child_nodes(node))
+    return found
+
+
+def _statements(tree: ast.Module, closed: _Kinds, *, typing: bool) -> list[_Import]:
+    """Return the imports of ``tree`` that are not inside a ``closed`` node.
 
     With ``typing`` false the body of an ``if TYPE_CHECKING:`` block is left
-    out too: what remains runs when the module is imported.
+    out too.
     """
     found: list[_Import] = []
     stack: list[ast.AST] = [tree]
@@ -53,7 +69,7 @@ def _statements(tree: ast.Module, *, typing: bool) -> list[_Import]:
             found.append(node)
         elif isinstance(node, ast.If) and _typing_only(node) and not typing:
             stack.extend(node.orelse)
-        elif not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        elif not isinstance(node, closed):
             stack.extend(ast.iter_child_nodes(node))
     return found
 
@@ -78,8 +94,11 @@ def _local(node: ast.AST) -> str:
 
 
 def _own(function: ast.AST) -> set[str]:
-    """Return the names ``function`` binds itself: parameters, targets, inner defs."""
-    return {_local(node) for node in ast.walk(function) if node is not function} - {""}
+    """Return the names ``function`` binds itself: parameters, targets, inner defs.
+
+    A name bound only inside a nested function or lambda is not one of them.
+    """
+    return {_local(node) for node in _reach(function, _SCOPES)} - {""}
 
 
 def _chains(function: ast.AST, names: list[ast.expr]) -> set[str]:
@@ -89,19 +108,21 @@ def _chains(function: ast.AST, names: list[ast.expr]) -> set[str]:
     return {chain for chain in dotted if chain.split(".")[0] not in own}
 
 
-def _bound(node: ast.stmt) -> set[str]:
-    """Return the names the top-level statement ``node`` binds."""
-    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-        return {node.name}
+def _bound(node: ast.AST) -> set[str]:
+    """Return the names ``node`` itself binds as a def, an import or a target."""
     if isinstance(node, (ast.Import, ast.ImportFrom)):
         return {(a.asname or a.name).split(".")[0] for a in node.names}
-    names = (n for n in ast.walk(node) if isinstance(n, ast.Name))
-    return {n.id for n in names if isinstance(n.ctx, ast.Store)}
+    name = _local(node)
+    return {name} if name else set()
 
 
 def _top_names(tree: ast.Module) -> set[str]:
-    """Return the names the top level of ``tree`` binds: what a star import gives."""
-    return {name for node in tree.body for name in _bound(node)}
+    """Return the names ``tree`` binds outside its functions and classes.
+
+    These are what a star import of the module can give; ``__all__`` is not
+    read, so a name it leaves out still counts.
+    """
+    return {name for node in _reach(tree, _NAMESPACES) for name in _bound(node)}
 
 
 def _uses(use: _Use, chains: set[str]) -> bool:
@@ -131,8 +152,8 @@ class MoveImports:
     def __new__(cls, index: ModuleIndex, caps: dict[str, float]) -> Self:
         """Resolve imports against the modules of ``index``.
 
-        ``caps`` holds, by file as the coupling settings name it, the import
-        cap each is granted.
+        ``caps`` holds, by the absolute path of a file, the import cap the
+        coupling settings grant it.
         """
         self = super().__new__(cls)
         self._index = index
@@ -161,7 +182,7 @@ class MoveImports:
         ``a.b`` when that is a module, else ``a``. With ``typing`` false the
         imports under ``if TYPE_CHECKING:`` are left out.
         """
-        nodes = _statements(owner.module.tree, typing=typing)
+        nodes = _statements(owner.module.tree, _NAMESPACES, typing=typing)
         found = (module for _, _, module in self._used(owner, names, nodes))
         return {module.key: module for module in found if module is not None}
 
@@ -189,7 +210,7 @@ class MoveImports:
         kinds = (ast.Import, ast.ImportFrom)
         inner = [n for n in ast.walk(root or module.tree) if isinstance(n, kinds)]
         names: set[str] = set()
-        for node in inner if root else _statements(module.tree, typing=False):
+        for node in inner if root else _statements(module.tree, _SCOPES, typing=False):
             if isinstance(node, ast.Import):
                 names.update(alias.name for alias in node.names)
             else:
@@ -233,8 +254,9 @@ class MoveImports:
     def _limit(self, module: Module) -> float:
         """Return the most package modules the file of ``module`` may import."""
         default = _default_limit(module.path.name)
-        file = f"/{module.path.as_posix()}"
-        caps = (cap for name, cap in self._caps.items() if file.endswith(f"/{name}"))
+        file = module.path.as_posix().removeprefix("./")
+        named = (file, f"/{file}")
+        caps = (cap for name, cap in self._caps.items() if name.endswith(named))
         return next(caps, default)
 
     def _resolver(self, module: Module) -> ImportResolver:

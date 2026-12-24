@@ -36,7 +36,8 @@ def sub_scale_findings(
     declared = frozenset[str]().union(*index.interface_methods())
     uses = ClassUses(index.modules())
     classes = [HollowClass(owner, declared, uses) for owner in declarations]
-    spots = _spots(classes)
+    named = Counter(o.node.name for o in declarations if o.kind == "class")
+    spots = _spots(classes, named)
     findings: list[Finding] = []
     for owner, hollow in zip(declarations, classes, strict=True):
         found = (
@@ -47,17 +48,17 @@ def sub_scale_findings(
     return findings
 
 
-def _spots(classes: list[HollowClass]) -> dict[str, str]:
+def _spots(classes: list[HollowClass], named: Counter[str]) -> dict[str, str]:
     """Return each class that is only built and called on the spot, with its method.
 
     A class kept in a field of such a class is one too, so the classes are
-    read again until a round adds none. A name two classes share is left out.
+    read again until a round adds none. ``named`` counts the declarations of
+    each name: a name two classes share is left out, whichever is hollow.
     """
     spots: dict[str, str] = {}
     while True:
-        found = Counter(filter(all, (c.spot(spots) for c in classes)))
-        names = Counter(name for name, _ in found.elements())
-        grown = {name: via for name, via in found if names[name] == 1}
+        found = filter(all, (c.spot(spots) for c in classes))
+        grown = {name: via for name, via in found if named[name] == 1}
         if grown == spots:
             return spots
         spots = grown

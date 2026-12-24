@@ -97,10 +97,12 @@ def _kept(holder: ast.ClassDef) -> Iterator[tuple[ast.expr, _Kept]]:
 
     The field qualifies when the class body stores it once, in ``self.f =
     callee(...)`` in a constructor, and reads it once, as the receiver of
-    ``self.f.method(...)`` in another method, outside any loop, comprehension
-    or nested function. With the callee come the name of ``holder``, the method
-    that makes the call (``_root``) and the method called. The class-level
-    annotation of the field is yielded the same way.
+    ``self.f.method(...)`` in another method, each outside any loop,
+    comprehension or nested function. ``self`` is the instance the method
+    runs on (``_owns``): a field of another object does not count. With the
+    callee come the name of ``holder``, the method that makes the call
+    (``_root``) and the method called. The class-level annotation of the
+    field is yielded the same way.
     """
     defs = [n for n in holder.body if isinstance(n, _FUNCTIONS)]
     touched = _touched(holder)
@@ -132,7 +134,7 @@ def _bindings(
     ``self.f = callee(...)`` bindings; the class body gives the annotations.
     """
     builders = [n for n in defs if n.name in _CONSTRUCTORS]
-    bound = [_field_binding(n) for b in builders for n in ast.walk(b)]
+    bound = [_field_binding(n, b) for b in builders for n in _straight(b)]
     return [*bound, *map(_annotated, holder.body)]
 
 
@@ -145,14 +147,47 @@ def _field_calls(
     "method")}``. ``touched`` counts the stores and loads of each attribute
     name in the class.
     """
-    calls = [(m.name, f) for m in methods for f in map(_called, _straight(m)) if f]
+    calls = _own_calls(methods)
     names = {m.name for m in methods}
-    callers = {f.attr: m for m, f in calls if f.attr in names}
+    helpers = [(m, f) for m, f in calls if isinstance(f.value, ast.Name)]
+    callers = {f.attr: m for m, f in helpers if f.attr in names}
     return {
         f.value.attr: (_root(m, callers, touched), f.attr)
         for m, f in calls
         if isinstance(f.value, ast.Attribute)
     }
+
+
+def _own_calls(methods: list[Method]) -> list[tuple[str, ast.Attribute]]:
+    """Return the calls each method makes once per run on its own instance.
+
+    ``self.method(...)`` and ``self.f.method(...)`` each give the name of the
+    method that makes the call and the ``x.method`` called. A call on another
+    object, or on a field of one, is left out.
+    """
+    calls = [(m, f) for m in methods for f in map(_called, _straight(m)) if f]
+    return [(m.name, f) for m, f in calls if _owns(m, _receiver(f))]
+
+
+def _receiver(func: ast.Attribute) -> ast.expr:
+    """Return ``x`` of ``x.method`` and of ``x.f.method``."""
+    owner = func.value
+    return owner.value if isinstance(owner, ast.Attribute) else owner
+
+
+def _owns(method: Method, node: ast.expr) -> bool:
+    """Return whether ``node`` names the instance ``method`` runs on.
+
+    The first parameter; in ``__new__``, any name that is not a parameter,
+    which is the instance it builds.
+    """
+    if not isinstance(node, ast.Name):
+        return False
+    spec = method.args
+    params = [a.arg for a in (*spec.posonlyargs, *spec.args, *spec.kwonlyargs)]
+    if method.name == "__new__":
+        return node.id not in params
+    return node.id in params[:1]
 
 
 def _called(node: ast.AST) -> ast.Attribute | None:
@@ -176,12 +211,17 @@ def _root(
     return method
 
 
-def _field_binding(node: ast.AST) -> tuple[str, ast.expr | None]:
-    """Return ``(f, callee)`` when ``node`` is ``x.f = callee(...)``."""
+def _field_binding(node: ast.AST, builder: Method) -> tuple[str, ast.expr | None]:
+    """Return ``(f, callee)`` when ``node`` is ``self.f = callee(...)``.
+
+    ``self`` is the instance ``builder``, a constructor, runs on.
+    """
     if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Call):
         return "", None
     target = node.targets[0]
     if len(node.targets) != 1 or not isinstance(target, ast.Attribute):
+        return "", None
+    if not _owns(builder, target.value):
         return "", None
     return target.attr, node.value.func
 

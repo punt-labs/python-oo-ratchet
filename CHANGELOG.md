@@ -26,6 +26,14 @@
   its constructor are reported as they would be on the function. Other
   constructors are still not read (PL-2485).
 
+### Fixed
+
+- `oo log`, `coupling log` and `suppressions log` print the audit history
+  oldest first by timestamp. They printed the file's order, and a merge puts
+  one branch's rows after the other's whatever their times. The audit file
+  itself is not rewritten. `status` names the same newest entry as each
+  gate's last audit; it named the file's last line (PL-2486).
+
 ### Changed
 
 - `misplaced-function` no longer reports two moves the other gates refuse. A

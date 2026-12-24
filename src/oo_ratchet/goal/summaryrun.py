@@ -8,7 +8,7 @@ from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.headgoal import HeadGoal
 from oo_ratchet.core.adapters.scratchtree import GitCommitPath, GitScratchTree
 from oo_ratchet.core.adapters.summaryview import SummaryView
-from oo_ratchet.core.application.goalsummary import GoalSummary
+from oo_ratchet.core.application.goalsummary import goal_summary
 from oo_ratchet.gate_command import GateOptions, Report
 from oo_ratchet.source_set import SourceSelection
 
@@ -89,7 +89,7 @@ class GoalSummaryRun:
         spec = HeadGoal(tree, selection, root).spec()
         commits = GitCommitPath(root).since(since)
         measure = TreeMeasure(spec, selection, root)
-        summary = GoalSummary(tree, measure.standings_at).run(commits)
+        summary = goal_summary(tree, measure.standings_at, commits)
         view = SummaryView(summary)
         lines = [view.json_text()] if self._opts.json else view.lines()
         return lines, summary.last.standings.exit_code

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import symtable
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, Self
 
@@ -93,19 +94,34 @@ def _local(node: ast.AST) -> str:
     return node.name if isinstance(node, named) else ""
 
 
-def _own(function: ast.AST) -> set[str]:
-    """Return the names ``function`` binds itself: parameters, targets, inner defs.
+def _module_names(table: symtable.SymbolTable, *, top: bool = True) -> set[str]:
+    """Return the names the code of ``table`` reads from its module.
 
-    A name bound only inside a nested function or lambda is not one of them.
+    Python's own symbol table decides: at the top, the names a decorator, a
+    default or an annotation reads; in the function and every scope inside
+    it, the names that scope resolves as global.
     """
-    return {_local(node) for node in _reach(function, _SCOPES)} - {""}
+    symbols = table.get_symbols()
+    names = {s.get_name() for s in symbols if s.is_referenced() or not top}
+    names -= {s.get_name() for s in symbols if not (top or s.is_global())}
+    for child in table.get_children():
+        names |= _module_names(child, top=False)
+    return names
 
 
 def _chains(function: ast.AST, names: list[ast.expr]) -> set[str]:
-    """Return the dotted names among ``names`` that ``function`` does not bind."""
-    own = _own(function)
-    dotted = {_dotted(name) for name in names} - {""}
-    return {chain for chain in dotted if chain.split(".")[0] not in own}
+    """Return the dotted names among ``names`` that ``function`` reads from its module.
+
+    A parameter, a local, a comprehension target or a nested class's
+    attribute of the same name is not such a read.
+    Each is the longest dotted name written:
+    ``a.b.c`` is not also a use of ``a.b`` or of ``a``.
+    """
+    table = symtable.symtable(ast.unparse(function), "<function>", "exec")
+    free = _module_names(table)
+    inner = {id(name.value) for name in names if isinstance(name, ast.Attribute)}
+    dotted = {_dotted(name) for name in names if id(name) not in inner} - {""}
+    return {chain for chain in dotted if chain.split(".")[0] in free}
 
 
 def _bound(node: ast.AST) -> set[str]:
@@ -129,15 +145,24 @@ def _uses(use: _Use, chains: set[str]) -> bool:
     """Return whether one of ``chains`` goes through the name the import binds.
 
     ``import a.b`` without ``as`` is used by ``a.b`` and what follows it,
-    not by another ``a.c``. A star import of a scanned module is used by a
-    name that module binds at its top level.
+    and by the bare ``a``, not by another ``a.c``. A star import of a
+    scanned module is used by a name that module binds outside its
+    functions and classes.
     """
     node, alias, module = use
     if alias.name == "*":
         return module is not None and bool(_top_names(module.tree) & chains)
     plain = isinstance(node, ast.Import) and alias.asname is None
     bound = alias.name if plain else alias.asname or alias.name
-    return any(c == bound or c.startswith(f"{bound}.") for c in chains)
+    within = (f"{bound}.", *((bound,) if plain else ()))
+    return any(
+        c == bound or c.startswith(within[0]) or _leads(c, within[1:]) for c in chains
+    )
+
+
+def _leads(chain: str, dotted: tuple[str, ...]) -> bool:
+    """Return whether ``chain`` is a leading part of one of the ``dotted`` names."""
+    return any(name.startswith(f"{chain}.") for name in dotted)
 
 
 class MoveImports:

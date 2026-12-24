@@ -192,11 +192,12 @@ domain and unlayered modules remain eligible:
   class could not hold it.
   The move would take the function's imports with it: each import of its own
   module, outside every function and class body, that binds a name the
-  function uses and does not bind itself (a parameter or a local of the same
-  name is not a use; a name bound only in a nested function or lambda is).
+  function uses and does not bind itself (Python's symbol table decides
+  which names the function reads from its module: a parameter or a local of
+  the same name is not such a read).
   Each such import names one scanned module, read as the `layers` gate reads
   it: `from a import b` names `a.b` when that is a module, else `a`; `import
-  a.b` without `as` is used only through `a.b`; a star import of a scanned
+  a.b` without `as` is used through `a.b` or the bare `a`, not `a.c`; a star import of a scanned
   module is used by a name that module binds outside its functions and
   classes (`__all__` is not read). A function is
   not reported when one of the following refuses the move.

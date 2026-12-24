@@ -1194,3 +1194,34 @@ def test_misplaced_function_import_cap_is_matched_by_its_whole_path(
     sources = {"model.py": MODEL, **_helpers(11), "consumer.py": _caller(11)}
     cap = '[tool.oo-ratchet.coupling.caps]\n"model.py" = { efferent_coupling = 20 }\n'
     assert symbols(scan(tmp_path, sources, cap), "misplaced-function") == set()
+
+
+@pytest.mark.parametrize(
+    "imports,body,expected",
+    [
+        ("from . import rules", "g = lambda rules: rules\n return g(x.a) + x.b", {"f"}),
+        (
+            "from .rules import check",
+            "return check(x) + sum(check for check in (x.a,))",
+            set(),
+        ),
+        (
+            "from . import rules",
+            "class K:\n  rules = 1\n return rules.check(x) + x.a",
+            set(),
+        ),
+        ("import pkg.rules", "return str(pkg) + str(x.a)", set()),
+    ],
+)
+def test_misplaced_function_reads_a_name_in_the_scope_python_gives_it(
+    tmp_path: Path, imports: str, body: str, expected: set[str]
+) -> None:
+    """A name is a use of an import only where Python reads it from the module.
+
+    A lambda's parameter is not one; a comprehension's target and a nested
+    class's attribute do not hide the function's own use; the bare package
+    name of ``import pkg.rules`` needs that import.
+    """
+    sources = {"model.py": MODEL, "rules.py": RULES_PY}
+    sources["consumer.py"] = _consumer(imports, body)
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == expected

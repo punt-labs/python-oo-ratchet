@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.goalspec import GoalConfigError, GoalSpec
+from oo_ratchet.core.domain.llmspec import LlmConfigError, LlmSpec
 
 from .pyprojectconfig import PyprojectConfig
 
@@ -49,3 +50,16 @@ class GoalSettings:
             msg = f"no [tool.oo-ratchet.goal] table in {self._path}"
             raise GoalConfigError(msg)
         return GoalSpec.from_table(table)
+
+    def llm(self) -> LlmSpec:
+        """Return the advisor settings of the goal table's ``llm`` key, validated.
+
+        No file, no goal table or no ``llm`` key is the defaults.
+        """
+        if self._path is None:
+            return LlmSpec()
+        goal = PyprojectConfig(self._path).table("tool", "oo-ratchet", "goal")
+        try:
+            return LlmSpec.from_table(goal.get("llm", {}))
+        except LlmConfigError as exc:
+            raise GoalConfigError(str(exc)) from None

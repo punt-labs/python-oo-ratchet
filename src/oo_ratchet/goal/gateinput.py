@@ -5,10 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.adapters.stablepaths import StablePaths
 from oo_ratchet.core.application.goalports import Gauge
 from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.gaps import Gap
 from oo_ratchet.core.domain.modules import ModuleIndex
+from oo_ratchet.core.domain.standings import Standings
 from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.layers.package_edges import PackageEdges
 from oo_ratchet.layers.scan import LayerScan
@@ -217,6 +219,18 @@ class GaugeSet:
             *self._metrics(),
             *self._suppressions(),
         )
+
+    def standings(self) -> Standings:
+        """Return where each declared target stands."""
+        return Standings(tuple(g.measure(t) for t, g in self.gauges()))
+
+    def standings_in(self, checkout: Path) -> Standings:
+        """Return the standings of a selection in the scratch ``checkout``.
+
+        Gap identities are free of the checkout's path.
+        """
+        stable = ((t, StablePaths.of(g, checkout)) for t, g in self.gauges())
+        return Standings(tuple(g.measure(t) for t, g in stable))
 
     def _layers(self) -> tuple[tuple[Target, Gauge], ...]:
         target = self._spec.layers

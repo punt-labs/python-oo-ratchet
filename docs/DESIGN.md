@@ -273,7 +273,7 @@ Additional advisory shape checks run with the same syntactic project-class index
   of its constructor, the name as the owner of an attribute that is not a
   method decorated with anything but `@staticmethod` (`Name.LIMIT`,
   `Name._helper(...)`), and the name inside `isinstance` or `issubclass`. A
-  class whose name another class in the scan shares gets none of the three. Names are matched bare, so two classes of one name
+  class whose name another class in its module shares gets none of the three. Names are matched bare, so two classes of one name
   share their uses. A function and its helpers: the class is used that same
   way, with or without a constructor; its other methods all have private
   names; and no method changes a field. A method changes a field

@@ -4,7 +4,8 @@
 tests in its repository (``tests/test_logging.py``: ``test_multiprocess_rotation``
 and ``test_concurrent_rotation_never_exceeds_cap``). This is the consumer test
 the Python rules ask for: several real processes configure logging through
-oo-ratchet's own ``DiagnosticLog`` and write past the 5 MiB threshold together.
+oo-ratchet's own ``configure_diagnostic_log`` and write past the 5 MiB threshold
+together.
 """
 
 from __future__ import annotations
@@ -25,9 +26,9 @@ _TIMEOUT_S = 240
 
 _WRITER = """
 import logging, sys
-from oo_ratchet.logging_config import DiagnosticLog
+from oo_ratchet.logging_config import configure_diagnostic_log
 
-DiagnosticLog().configure()
+configure_diagnostic_log()
 log = logging.getLogger("oo_ratchet.rollover")
 writer, count, size = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 for n in range(count):

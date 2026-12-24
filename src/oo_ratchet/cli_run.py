@@ -16,7 +16,7 @@ import typer
 from oo_ratchet import __version__
 from oo_ratchet.commands import COMMANDS
 from oo_ratchet.core.domain.errors import IncompleteScanError
-from oo_ratchet.logging_config import DiagnosticLog, LoggingSetupError
+from oo_ratchet.logging_config import LoggingSetupError, configure_diagnostic_log
 from oo_ratchet.telemetry_settings import TelemetrySettings
 from oo_ratchet.usage import Usage
 
@@ -169,7 +169,7 @@ class Invocation:
         """
         Invocation._started += 1
         try:
-            DiagnosticLog(self._settings.stderr_level).configure()
+            configure_diagnostic_log(self._settings.stderr_level)
         except LoggingSetupError as exc:
             return self._output.refused(f"cannot open the diagnostic log: {exc}")
         logger.info("Running %s (oo-ratchet %s)", self._noun, __version__)

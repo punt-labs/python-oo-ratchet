@@ -43,7 +43,8 @@ class DesignScanner:
         self = super().__new__(cls)
         index = ModuleIndex(source, package_name=package_name)
         self._index = index
-        config = source.layer_settings(layers).table.config()
+        settings = source.layer_settings(layers)
+        config = settings.table.config()
         skips = LayerCheck.skipper(index, config)
         class_rules = ClassRules(index.interface_methods(), skips)
         findings = [f for m in index.modules() for f in class_rules.findings(m)]
@@ -51,7 +52,7 @@ class DesignScanner:
             BoundaryCheck(index).findings(skips, LayerCheck.inward(index, config))
         )
         data = DataRules(index, LayerTable.ordered(config), config)
-        findings.extend(data.findings(source.import_limits(layers)))
+        findings.extend(data.findings(settings.import_caps()))
         findings.extend(LayerCheck.configured(index, config))
         self._result = DesignResult(
             tuple(sorted(findings, key=lambda f: (f.rule, f.path, f.line))),

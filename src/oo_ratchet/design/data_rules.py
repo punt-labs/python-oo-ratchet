@@ -13,7 +13,6 @@ from .clump_rules import ClumpRules
 from .data_inventory import DataInventory
 from .envy_rules import EnvyRules
 from .misplaced_rule import MisplacedRule
-from .move_imports import MoveImports
 from .placement import Placement
 from .shape_rules import ShapeRules
 
@@ -53,8 +52,7 @@ class DataRules:
         ``limits`` holds, by file as the settings name it, the import cap the coupling
         settings grant; a file without one has the coupling gate's default.
         """
-        moves = MoveImports(self._index, limits or {})
-        places = Placement(self._types, moves, self._layers)
+        places = Placement(self._types, self._index, self._layers, limits or {})
         return (
             EnvyRules(self._inventory, self._types).findings()
             + ClumpRules(self._inventory).findings()

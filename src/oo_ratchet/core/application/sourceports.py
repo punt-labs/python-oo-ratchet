@@ -25,6 +25,18 @@ class LayerSettings(Protocol):
         """Return the pyproject, ``None`` when there is none."""
         ...
 
+    def import_caps(self) -> dict[str, float]:
+        """Return, by file as the settings name it, the import cap each is granted.
+
+        These are the ``efferent_coupling`` caps of
+        ``[tool.oo-ratchet.coupling.caps]`` in the pyproject. An explicit
+        layers file holds none.
+
+        Raises:
+            LayerConfigError: the coupling settings are invalid.
+        """
+        ...
+
 
 class SourceTree(ModuleSource, Protocol):
     """A selected source tree: its files, its anchor and its layer settings."""
@@ -45,18 +57,6 @@ class SourceTree(ModuleSource, Protocol):
         """Read ``override`` or the nearest pyproject above the config anchor.
 
         With ``parse=False`` only the file is located; its table is empty.
-        """
-        ...
-
-    def import_limits(self, override: Path | None = None) -> dict[str, float]:
-        """Return, by file as the settings name it, the import cap each is granted.
-
-        These are the ``efferent_coupling`` caps of
-        ``[tool.oo-ratchet.coupling.caps]`` in the nearest pyproject. With an
-        ``override`` layers file no pyproject is read and there are none.
-
-        Raises:
-            LayerConfigError: the coupling settings are invalid.
         """
         ...
 

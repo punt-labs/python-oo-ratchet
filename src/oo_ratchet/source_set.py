@@ -11,8 +11,6 @@ from pathlib import Path
 from typing import Self
 
 from .core.adapters.layertablefile import LayerRead, LayerTableFile
-from .core.domain.layer_config import LayerConfigError
-from .coupling.config import CouplingConfig, CouplingConfigError
 from .sources import Sources
 
 type Source = Path | SourceSelection
@@ -59,26 +57,6 @@ class SourceSelection:
         """
         anchor = self.project or Sources.path(self._target)
         return LayerTableFile.read(anchor, override, parse=parse)
-
-    def import_limits(self, override: Path | None = None) -> dict[str, float]:
-        """Return, by file as the settings name it, the import cap each is granted.
-
-        These are the ``efferent_coupling`` caps of
-        ``[tool.oo-ratchet.coupling.caps]`` in the nearest pyproject. With an
-        ``override`` layers file no pyproject is read and there are none.
-
-        Raises:
-            LayerConfigError: the coupling settings are invalid.
-        """
-        found = None if override else self.layer_settings(parse=False).path
-        if found is None:
-            return {}
-        try:
-            caps = CouplingConfig.load(found.parent).caps
-        except CouplingConfigError as exc:
-            raise LayerConfigError(str(exc)) from exc
-        granted = {path: cap.get("efferent_coupling") for path, cap in caps.items()}
-        return {str(path): cap for path, cap in granted.items() if cap is not None}
 
     @property
     def target(self) -> Path | Sources:

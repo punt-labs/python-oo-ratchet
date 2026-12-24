@@ -9,10 +9,10 @@ from typing import Self
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_imports import LayerImports
-from oo_ratchet.core.domain.modules import Module
+from oo_ratchet.core.domain.modules import Module, ModuleIndex
 from oo_ratchet.core.domain.project_types import ProjectTypes
 
-from .move_imports import MoveImports, typing_only
+from .move_imports import MoveImports
 
 
 def _walk(
@@ -35,17 +35,6 @@ def _annotations(node: ast.AST) -> list[ast.AST]:
     return [expr for expr in held if isinstance(expr, ast.AST)]
 
 
-def _not_at_import(node: ast.AST) -> list[ast.AST]:
-    """Return the parts of ``node`` that do not run when its module is imported.
-
-    These are the body of an ``if TYPE_CHECKING:`` block and everything
-    inside a function or lambda.
-    """
-    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-        return list(ast.iter_child_nodes(node))
-    return list(node.body) if isinstance(node, ast.If) and typing_only(node) else []
-
-
 def _run_time_names(function: ast.AST) -> list[ast.expr]:
     """Return the names ``function`` needs when it runs, annotations left out."""
     nodes = _walk([function], _annotations)
@@ -55,26 +44,6 @@ def _run_time_names(function: ast.AST) -> list[ast.expr]:
 def _names(node: ast.AST) -> list[ast.expr]:
     """Return every name under ``node``, annotations included."""
     return [n for n in ast.walk(node) if isinstance(n, (ast.Name, ast.Attribute))]
-
-
-def _loaded(imports: LayerImports, module: Module, root: ast.AST) -> set[str]:
-    """Return the dotted names the imports under ``root``, a part of ``module``, load.
-
-    With the module's tree as ``root``, these are the imports that run when
-    the module is imported; with a function, the imports written inside it.
-    ``from a import b`` gives both ``a`` and ``a.b``: ``b`` may be a module.
-    """
-    whole = root is module.tree
-    nodes = _walk([root], _not_at_import) if whole else list(ast.walk(root))
-    names: set[str] = set()
-    for node in nodes:
-        if isinstance(node, ast.Import):
-            names.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            base = imports.base(module, node)
-            names.add(base)
-            names.update(f"{base}.{alias.name}" for alias in node.names)
-    return names
 
 
 class Placement:
@@ -87,15 +56,19 @@ class Placement:
     _moves: MoveImports
 
     def __new__(
-        cls, types: ProjectTypes, moves: MoveImports, layers: LayerConfig | None
+        cls,
+        types: ProjectTypes,
+        index: ModuleIndex,
+        layers: LayerConfig | None,
+        caps: dict[str, float],
     ) -> Self:
         """Bind the ``types`` that resolve a name to a project class.
 
-        ``moves`` holds the modules whose imports decide an import circle
-        and each module's limit on imports; ``layers`` is the layer table,
-        None when the project declares none.
+        ``index`` holds the modules whose imports decide an import circle;
+        ``layers`` is the layer table, None when the project declares none;
+        ``caps`` holds, by file as the coupling settings name it, the import
+        cap each is granted.
         """
-        index = moves.index
         self = super().__new__(cls)
         self._types = types
         self._imports = LayerImports(index)
@@ -103,7 +76,7 @@ class Placement:
             self._imports.canonical_name(module): module for module in index.modules()
         }
         self._layers = layers
-        self._moves = moves
+        self._moves = MoveImports(index, caps)
         return self
 
     def allows(self, owner: Declaration, target: Declaration) -> bool:
@@ -152,7 +125,7 @@ class Placement:
         ``from a import b`` names the module ``a.b`` when it is one, not also
         its package ``a``: the layer table reads that import the same way.
         """
-        found = _loaded(self._imports, owner.module, owner.node) & self._named.keys()
+        found = self._moves.loaded(owner.module, owner.node) & self._named.keys()
         return {
             name
             for name in found
@@ -192,7 +165,7 @@ class Placement:
             if module.key in seen:
                 continue
             seen.add(module.key)
-            loaded = _loaded(self._imports, module, module.tree)
+            loaded = self._moves.loaded(module)
             if any(name == home or name.startswith(f"{home}.") for name in loaded):
                 return True
             pending.extend(self._named[name] for name in loaded & self._named.keys())

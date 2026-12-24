@@ -11,8 +11,6 @@ from oo_ratchet.coupling.imports import ImportResolver
 from oo_ratchet.coupling.thresholds import CouplingTargets
 
 if TYPE_CHECKING:
-    from pathlib import PurePath
-
     from oo_ratchet.core.domain.declaration import Declaration
     from oo_ratchet.core.domain.modules import Module, ModuleIndex
 
@@ -22,11 +20,16 @@ type _Import = ast.Import | ast.ImportFrom
 type _Use = tuple[_Import, ast.alias, Module | None]
 
 
-def typing_only(node: ast.AST) -> bool:
+def _typing_only(node: ast.AST) -> bool:
     """Return whether ``node`` is an ``if TYPE_CHECKING:`` block."""
     test = node.test if isinstance(node, ast.If) else None
     name = test.attr if isinstance(test, ast.Attribute) else getattr(test, "id", "")
     return name == "TYPE_CHECKING"
+
+
+def _default_limit(name: str) -> float:
+    """Return the coupling gate's import limit for a file ``name`` without a cap."""
+    return CouplingTargets().for_path(name).metric(_COUNT).target
 
 
 def _alone(node: _Import, alias: ast.alias) -> ast.Module:
@@ -48,7 +51,7 @@ def _statements(tree: ast.Module, *, typing: bool) -> list[_Import]:
         node = stack.pop()
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             found.append(node)
-        elif isinstance(node, ast.If) and typing_only(node) and not typing:
+        elif isinstance(node, ast.If) and _typing_only(node) and not typing:
             stack.extend(node.orelse)
         elif not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
             stack.extend(ast.iter_child_nodes(node))
@@ -64,16 +67,19 @@ def _dotted(node: ast.expr) -> str:
     return ".".join([node.id, *reversed(parts)]) if isinstance(node, ast.Name) else ""
 
 
+def _local(node: ast.AST) -> str:
+    """Return the name ``node`` binds as a parameter, a target or a def, else ``""``."""
+    if isinstance(node, ast.arg):
+        return node.arg
+    if isinstance(node, ast.Name):
+        return "" if isinstance(node.ctx, ast.Load) else node.id
+    named = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+    return node.name if isinstance(node, named) else ""
+
+
 def _own(function: ast.AST) -> set[str]:
     """Return the names ``function`` binds itself: parameters, targets, inner defs."""
-    nodes = [node for node in ast.walk(function) if node is not function]
-    named = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
-    stored = (n for n in nodes if isinstance(n, ast.Name))
-    return (
-        {node.arg for node in nodes if isinstance(node, ast.arg)}
-        | {node.id for node in stored if not isinstance(node.ctx, ast.Load)}
-        | {node.name for node in nodes if isinstance(node, named)}
-    )
+    return {_local(node) for node in ast.walk(function) if node is not function} - {""}
 
 
 def _chains(function: ast.AST, names: list[ast.expr]) -> set[str]:
@@ -83,18 +89,19 @@ def _chains(function: ast.AST, names: list[ast.expr]) -> set[str]:
     return {chain for chain in dotted if chain.split(".")[0] not in own}
 
 
+def _bound(node: ast.stmt) -> set[str]:
+    """Return the names the top-level statement ``node`` binds."""
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return {node.name}
+    if isinstance(node, (ast.Import, ast.ImportFrom)):
+        return {(a.asname or a.name).split(".")[0] for a in node.names}
+    names = (n for n in ast.walk(node) if isinstance(n, ast.Name))
+    return {n.id for n in names if isinstance(n.ctx, ast.Store)}
+
+
 def _top_names(tree: ast.Module) -> set[str]:
     """Return the names the top level of ``tree`` binds: what a star import gives."""
-    names: set[str] = set()
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            names.add(node.name)
-        elif isinstance(node, (ast.Import, ast.ImportFrom)):
-            names.update((a.asname or a.name).split(".")[0] for a in node.names)
-        else:
-            stored = (n for n in ast.walk(node) if isinstance(n, ast.Name))
-            names.update(n.id for n in stored if isinstance(n.ctx, ast.Store))
-    return names
+    return {name for node in tree.body for name in _bound(node)}
 
 
 def _uses(use: _Use, chains: set[str]) -> bool:
@@ -172,6 +179,24 @@ class MoveImports:
             found.update(resolver.internal_imports(_alone(node, alias)))
         return found
 
+    def loaded(self, module: Module, root: ast.AST | None = None) -> set[str]:
+        """Return the dotted names the imports of ``module`` load.
+
+        Without ``root`` these are the imports that run when the module is
+        imported; with a function as ``root``, the imports written inside it.
+        ``from a import b`` gives both ``a`` and ``a.b``: ``b`` may be a module.
+        """
+        kinds = (ast.Import, ast.ImportFrom)
+        inner = [n for n in ast.walk(root or module.tree) if isinstance(n, kinds)]
+        names: set[str] = set()
+        for node in inner if root else _statements(module.tree, typing=False):
+            if isinstance(node, ast.Import):
+                names.update(alias.name for alias in node.names)
+            else:
+                base = self._resolved.base(module, node)
+                names.update({base, *(f"{base}.{a.name}" for a in node.names)})
+        return names
+
     def exceeds(self, target: Module, added: set[str]) -> bool:
         """Return whether importing ``added`` takes ``target`` over its import limit.
 
@@ -179,9 +204,13 @@ class MoveImports:
         default: 10 for every module but ``__main__.py``. A module already
         over it is taken further over by any module it does not import yet.
         """
-        held = self._resolver(target).internal_imports(target.tree)
+        held = self._held(target)
         after = held | (added - {target.key})
-        return len(after) > max(self._limit(target.path), len(held))
+        return len(after) > max(self._limit(target), len(held))
+
+    def _held(self, module: Module) -> set[str]:
+        """Return the package modules ``module`` imports, as the coupling gate reads."""
+        return self._resolver(module).internal_imports(module.tree)
 
     def _used(
         self, owner: Declaration, names: list[ast.expr], nodes: list[_Import]
@@ -201,10 +230,10 @@ class MoveImports:
         base = self._resolved.base(module, node)
         return self._named.get(f"{base}.{alias.name}") or self._named.get(base)
 
-    def _limit(self, path: PurePath) -> float:
-        """Return the most package modules the file ``path`` may import."""
-        default = CouplingTargets().for_path(path.name).metric(_COUNT).target
-        file = f"/{path.as_posix()}"
+    def _limit(self, module: Module) -> float:
+        """Return the most package modules the file of ``module`` may import."""
+        default = _default_limit(module.path.name)
+        file = f"/{module.path.as_posix()}"
         caps = (cap for name, cap in self._caps.items() if file.endswith(f"/{name}"))
         return next(caps, default)
 

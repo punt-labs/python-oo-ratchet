@@ -93,6 +93,20 @@ def test_an_unsafe_path_to_read_is_dropped_not_followed(
     assert "1. src/app/kernel.py" in out
 
 
+def test_at_most_eight_distinct_safe_reads_are_kept(
+    propose: Propose, fake: FakeOpenAi, repo: LayersRepo
+) -> None:
+    """Unsafe and repeated names do not use up the eight."""
+    for n in range(10):
+        repo.write(f"src/app/extra{n}.py", f"EXTRA_MARKER_{n} = 1\n")
+    reads = ["../x.py", *(f"app.extra{n // 2}" for n in range(20))]
+    step = {"causes": [CAUSE], "why": "w", "read": reads}
+    fake.script(json.dumps({"steps": [step]}), plan_reply("src/app/kernel.py"))
+    propose.whole()
+    sent = fake.requests[1]["input"]
+    assert [n for n in range(10) if f"EXTRA_MARKER_{n}" in sent] == list(range(8))
+
+
 @pytest.mark.parametrize(
     "bad",
     [

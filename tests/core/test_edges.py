@@ -313,6 +313,44 @@ class TestCheck:
         kinds = check(History(refs={}), Store(None), Scan(), require_base=True)
         assert kinds == ["base-unresolvable"]
 
+    def test_base_without_a_baseline_bootstraps_before_main_adopts(self) -> None:
+        store = Store(EdgeBook(frozenset({KERNEL})))
+        assert check(History(), store, Scan((KERNEL,))) == ["tip-unresolvable"]
+        history = History(refs={None: BASE, "origin/main": "tip"})
+        assert check(history, store, Scan((KERNEL,))) == []
+        assert check(history, store, Scan((SERVICE,))) == [
+            "new-violations",
+            "stale-entries",
+        ]
+
+    def test_base_without_a_baseline_fails_the_tripwire(self) -> None:
+        kinds = check(History(), Store(None), Scan(), tripwire=True)
+        assert kinds == ["tripwire-no-baseline"]
+
+    def test_the_verdict_names_the_base_it_compared_with(self) -> None:
+        book = EdgeBook(frozenset({KERNEL}))
+        tip = {None: BASE, "origin/main": "tip"}
+        for history, base in (
+            (History(refs={}), ""),
+            (History(refs=tip), BASE),
+            (History(books={BASE: book}), BASE),
+        ):
+            store = Store(book) if base else Store(None)
+            verdict = EdgeCheck(ports(history, store)).run(
+                Scan((KERNEL,)),
+                base_ref=None,
+                require_base=False,
+                tripwire=False,
+                allow_config_change=False,
+            )
+            assert verdict.base == base
+
+    def test_a_package_new_to_the_base_adopts_its_own_rows(self) -> None:
+        """The base holds rows, but none for this package and no trace of it."""
+        history = History(books={BASE: EdgeBook(frozenset({OTHER}))}, exists=False)
+        store = Store(EdgeBook(frozenset({KERNEL, OTHER})))
+        assert check(history, store, Scan((KERNEL,))) == []
+
 
 class TestUpdate:
     def _run(

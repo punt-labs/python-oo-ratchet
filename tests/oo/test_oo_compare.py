@@ -186,6 +186,41 @@ class TestFileReviewNew:
         assert not review.new_passes
         assert review.regressed == ("max_complexity",)
 
+    def test_each_scored_metric_is_graded_and_an_unscored_one_left_out(self) -> None:
+        current = {"max_complexity": 40.0, "module_size": 400.0}
+        review = POLICY.review("sub/n.py", current, None, None, _NONE)
+        assert {(r.metric, r.current, r.status) for r in review.rows} == {
+            ("max_complexity", "40.000", "FAIL"),
+            ("module_size", "400.000", "PASS"),
+        }
+        assert not review.at_target
+
+    def test_without_absolute_targets_a_new_file_is_only_informational(self) -> None:
+        policy = GatePolicy(OO_METRICS.items, absolute_targets=False)
+        review = policy.review("sub/n.py", {"max_complexity": 40.0}, None, None, _NONE)
+        assert [r.status for r in review.rows] == ["INFO"]
+        assert not review.regressed
+        assert not review.new_passes
+
+
+class TestRefusals:
+    """An update refuses a metric only when it is worse than every row compared."""
+
+    def test_worse_than_every_row_is_refused_in_entry_order(self) -> None:
+        entry = {"module_size": 600.0, "max_complexity": 14.0, "avg_params": 1.0}
+        rows = [
+            {"module_size": 500.0, "max_complexity": 12.0, "avg_params": 1.0},
+            {"module_size": 550.0, "max_complexity": 13.0, "avg_params": 1.0},
+        ]
+        assert POLICY.refusals(entry, rows) == ["module_size", "max_complexity"]
+
+    def test_no_worse_than_one_row_is_accepted(self) -> None:
+        rows = [{"max_complexity": 12.0}, {"max_complexity": 14.0}]
+        assert POLICY.refusals({"max_complexity": 14.0}, rows) == []
+
+    def test_no_row_to_compare_refuses_nothing(self) -> None:
+        assert POLICY.refusals({"max_complexity": 14.0}, []) == []
+
 
 AT_TARGET = {
     "encapsulation_ratio": 1.0,

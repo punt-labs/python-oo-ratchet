@@ -1,4 +1,4 @@
-"""What a gauge may offer beyond its gaps, and how GoalCheck asks for it."""
+"""What a gauge may offer beyond its gaps, and how a target is measured with it."""
 
 from __future__ import annotations
 

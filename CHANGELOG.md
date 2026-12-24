@@ -24,6 +24,14 @@
 
 ### Changed
 
+- The OO gate's `max_complexity` (target 10) is a ceiling, as `module_size`,
+  `avg_params` and `avg_complexity` already are. A file whose most complex
+  function moves at or under 10 has neither regressed nor improved: a method
+  moved onto the class that owns its data may take a file from 1 to 2. A rise
+  across 10, or any rise over it, still fails `oo check`, and a fall over 10
+  still improves. `oo rebaseline --file` on such a file records no waiver,
+  because none is needed. The baseline and audit file formats are unchanged
+  (PL-2454).
 - The coupling gate's cohesion scores, `max_lcom` (target 0.8) and `avg_lcom`
   (target 0.5), are ceilings, as `efferent_coupling` already is. A score that
   moves at or under its limit is neither a regression nor an improvement: a

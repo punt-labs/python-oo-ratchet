@@ -142,8 +142,8 @@ class Review:
         A waiver exempts the change. Otherwise, when any touched file is in the
         base, the improvement must come from such a file, unless every touched
         file, new or tracked, is already at target on every metric and nothing
-        regressed (only ``max_complexity`` could still improve, and that is not
-        demanded); a pure-add change is satisfied by new
+        regressed (at target no metric can improve further); a pure-add
+        change is satisfied by new
         files that clear every target.
         """
         if self.exempt:

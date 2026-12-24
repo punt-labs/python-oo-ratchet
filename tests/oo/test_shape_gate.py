@@ -20,16 +20,13 @@ from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.oo.cli import POLICY
 from oo_ratchet.oo.thresholds import OO_METRICS
 from tests.core.doubles import World
-from tests.oo.test_oo_ratchet import GOOD, WORSE, GitFixture
+from tests.oo.test_oo_ratchet import GOOD, NEARLY_WORSE, WORSE, GitFixture
 
 pytestmark = pytest.mark.slow
 
-# Between GOOD (complexity 1) and WORSE (complexity 3): one branch.
-MIDDLE = GOOD.replace(
-    '        return "pos"\n',
-    '        if self._n > 0:\n            return "pos"\n        return "neg"\n',
-)
-assert MIDDLE != GOOD, "GOOD fixture drifted; MIDDLE no longer differs"
+# WORSE with one more condition: complexity 13.
+WORST = WORSE.replace("if self._n > 10:", "if self._n > 10 or self._n < -10:")
+assert WORST != WORSE, "WORSE fixture drifted; WORST no longer differs"
 
 # GOOD plus one more simple method: more code lines, same complexity.
 GROWN = (
@@ -125,25 +122,25 @@ class TestUpdateRecords:
         assert POLICY.regressed(small, {"avg_params": 2.0}) == []
 
     def test_refused_only_when_worse_than_every_comparison_row(self) -> None:
-        entry = {"max_complexity": 2.0}
-        assert POLICY.refusals(entry, [{"max_complexity": 1.0}]) == ["max_complexity"]
+        entry = {"max_complexity": 12.0}
+        assert POLICY.refusals(entry, [{"max_complexity": 11.0}]) == ["max_complexity"]
         # Worse than the merge base but no worse than the in-tree (relaxed) row.
-        rows = [{"max_complexity": 1.0}, {"max_complexity": 3.0}]
+        rows = [{"max_complexity": 11.0}, {"max_complexity": 13.0}]
         assert POLICY.refusals(entry, rows) == []
         assert POLICY.refusals(entry, []) == []
 
     def test_a_renamed_file_already_moved_keeps_its_credit(self) -> None:
         # A prior run already moved the row to the new path and dropped the old.
         world = World()
-        world.store.data = {"sub/new.py": {"max_complexity": 3.0}}
+        world.store.data = {"sub/new.py": {"max_complexity": 13.0}}
         applier = PlanApplier(*world.args(POLICY))
         plan = UpdatePlan({}, frozenset(), renames={"sub/new.py": "sub/old.py"})
-        deltas = {"sub/new.py": {"max_complexity": [3.0, 2.0]}}
+        deltas = {"sub/new.py": {"max_complexity": [13.0, 12.0]}}
         assert applier._improved(plan, world.store.rows(), deltas) == 1
 
     def test_a_real_improvement_is_counted(self) -> None:
         deltas = {
-            "sub/w.py": {"module_size": [9.0, 10.0], "max_complexity": [3.0, 2.0]}
+            "sub/w.py": {"module_size": [9.0, 10.0], "max_complexity": [13.0, 12.0]}
         }
         assert POLICY.improved_count(deltas) == 1
 
@@ -280,12 +277,12 @@ class TestBranchComparesAgainstMergeBase:
     def test_update_accepts_a_later_commit_still_better_than_main(
         self, fx: GitFixture
     ) -> None:
-        fx.write("sub/w.py", WORSE)
+        fx.write("sub/w.py", WORST)
         fx.snapshot("sub")
         main = fx.commit("main")
         fx.set_origin_main(main)
         fx.checkout_new("feature")
-        fx.write("sub/w.py", GOOD)
+        fx.write("sub/w.py", NEARLY_WORSE)
         first = fx.writer().update(
             fx.scorer(),
             base_ref=main,
@@ -294,8 +291,8 @@ class TestBranchComparesAgainstMergeBase:
             source=None,
         )
         assert first.exit_code == 0, first.lines
-        fx.commit("first: complexity 3 -> 1")
-        fx.write("sub/w.py", MIDDLE)
+        fx.commit("first: complexity 13 -> 11")
+        fx.write("sub/w.py", WORSE)
         second = fx.writer().update(
             fx.scorer(),
             base_ref=main,
@@ -304,7 +301,7 @@ class TestBranchComparesAgainstMergeBase:
             source=None,
         )
         assert second.exit_code == 0, second.lines
-        fx.commit("second: complexity 1 -> 2, still below main's 3")
+        fx.commit("second: complexity 11 -> 12, still below main's 13")
         outcome = fx.ratchet().check(fx.scorer(), base_ref=main, require_base=True)
         assert outcome.exit_code == 0, outcome.lines
 
@@ -338,7 +335,7 @@ class TestBranchComparesAgainstMergeBase:
         self, fx: GitFixture
     ) -> None:
         main = self._relaxed_branch(fx)
-        fx.write("sub/w.py", MIDDLE)  # complexity 3 -> 2, still worse than main's 1
+        fx.write("sub/w.py", NEARLY_WORSE)  # 12 -> 11, still worse than main's 1
         updated = fx.writer().update(
             fx.scorer(),
             base_ref=main,
@@ -356,11 +353,8 @@ class TestBranchComparesAgainstMergeBase:
     def test_update_refuses_worsening_past_a_relaxed_value(
         self, fx: GitFixture
     ) -> None:
-        main = self._relaxed_branch(fx)  # relaxed to WORSE, complexity 3
-        fx.write(
-            "sub/w.py",
-            WORSE.replace("if self._n > 10:", "if self._n > 10 or self._n < -10:"),
-        )
+        main = self._relaxed_branch(fx)  # relaxed to WORSE, complexity 12
+        fx.write("sub/w.py", WORST)
         updated = fx.writer().update(
             fx.scorer(),
             base_ref=main,

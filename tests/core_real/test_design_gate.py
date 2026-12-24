@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.__main__ import main
-from tests.design.test_design_shadow import git, seed, write
+from tests.design.test_design_shadow import branchy, git, seed, write
 
 pytestmark = pytest.mark.slow
 
@@ -33,7 +33,9 @@ SHA = re.compile(r"\b[0-9a-f]{40}\b")
 LOG_LINE = re.compile(r"(?m)^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \[[A-Z]+\] .*\n")
 """A diagnostic log line echoed to stderr: its time and duration vary per run."""
 DOMAIN = '[tool.oo-ratchet.layers]\ndomain=["pkg*"]\n'
-BRANCHY = "def _f(a):\n if a:\n  return a\n return 0\n"
+OVER = branchy(11)
+"""A function of complexity 12, over the OO limit of 10."""
+FURTHER_OVER = branchy(12)
 FLAT = "def _f(a): return a\n"
 Build = Callable[[Path], list[str]]
 
@@ -105,11 +107,11 @@ SCENARIOS: dict[str, Build] = {
     "tier0-removed-neutral": shadow("import os\n", "import math\n", "--layers"),
     "tier1-added": shadow("def f(a: V,b: V): return a\n", "def f(a,b): return a\n"),
     "tier1-trade": shadow("def f(a,b): return a\n", "def f(a: V,b: V): return a\n"),
-    "tier2-regression": shadow(FLAT, BRANCHY),
-    "improvement": shadow(BRANCHY, FLAT),
+    "tier2-regression": shadow(OVER, FURTHER_OVER),
+    "improvement": shadow(FURTHER_OVER, OVER),
     "unchanged": shadow(FLAT, FLAT),
     "unchanged-json": shadow(FLAT, FLAT, "--json"),
-    "regression-json": shadow(FLAT, BRANCHY, "--json"),
+    "regression-json": shadow(OVER, FURTHER_OVER, "--json"),
     "empty": shadow("", ""),
     "rename": renamed,
     "divergent-ref": side_branch,

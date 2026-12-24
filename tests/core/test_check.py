@@ -58,7 +58,8 @@ def test_regression_is_caught() -> None:
 
 
 def test_improvement_is_credited() -> None:
-    v = check(world(BETTER))
+    # From over the limit of 10 (12) to inside it (8): an improvement.
+    v = check(world(BETTER, OFF_TARGET))
     assert v.passed
     assert v.note == "at least one metric improved, no regressions"
 
@@ -120,9 +121,11 @@ def test_pure_add_of_a_fully_scored_at_target_file_passes() -> None:
     assert check(_pure_add(BASE_ROW)).passed
 
 
-def test_regression_at_target_still_fails() -> None:
-    w = world({"max_complexity": 10.0}, {"max_complexity": 3.0})
-    assert kinds(check(w)) == ["regression", "no-improvement"]
+def test_max_complexity_may_rise_to_its_limit_but_not_past_it() -> None:
+    base = {**BASE_ROW, "max_complexity": 3.0}
+    assert check(world({**BASE_ROW, "max_complexity": 10.0}, base)).passed
+    past = check(world({**BASE_ROW, "max_complexity": 11.0}, base))
+    assert kinds(past) == ["regression", "no-improvement"]
 
 
 def test_allow_no_improvement_waives_only_that_gate() -> None:
@@ -131,7 +134,7 @@ def test_allow_no_improvement_waives_only_that_gate() -> None:
 
 
 def test_in_tree_row_must_match_the_scores() -> None:
-    v = check(world(BETTER, intree=False))
+    v = check(world(BETTER, OFF_TARGET, intree=False))
     assert kinds(v) == ["stale-row"]
 
 

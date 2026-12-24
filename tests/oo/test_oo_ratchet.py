@@ -64,11 +64,54 @@ class Widget:
 
     def label(self) -> str:
         if self._n > 0:
-            if self._n > 10:
-                return "big"
-            return "pos"
+            return "over 0"
+        if self._n > 1:
+            return "over 1"
+        if self._n > 2:
+            return "over 2"
+        if self._n > 3:
+            return "over 3"
+        if self._n > 4:
+            return "over 4"
+        if self._n > 5:
+            return "over 5"
+        if self._n > 6:
+            return "over 6"
+        if self._n > 7:
+            return "over 7"
+        if self._n > 8:
+            return "over 8"
+        if self._n > 9:
+            return "over 9"
+        if self._n > 10:
+            return "over 10"
         return "neg"
+
+    def size(self) -> int:
+        return self._n
 '''
+# WORSE is over the limit on max_complexity (12 against 10), where a rise is a
+# regression; under the limit a rise is not. size() keeps the average at 4.67,
+# inside its own limit of 5, so only the one number is off target.
+
+# One branch short of WORSE: max_complexity 11, also over the limit. A rename
+# from it to WORSE is a regression (11 -> 12) on a file git still pairs with
+# its old path; GOOD and WORSE differ too much for git to call it a rename.
+_LAST_BRANCH = '        if self._n > 10:\n            return "over 10"\n'
+assert _LAST_BRANCH in WORSE, "WORSE fixture drifted; NEARLY_WORSE target missing"
+NEARLY_WORSE = WORSE.replace(_LAST_BRANCH, "")
+
+# GOOD with two nested branches in label(): max_complexity 3, inside the limit
+# of 10 like every other number, so against GOOD nothing is worse or better.
+MODEST = GOOD.replace(
+    '        return "pos"\n',
+    "        if self._n > 0:\n"
+    "            if self._n > 10:\n"
+    '                return "big"\n'
+    '            return "pos"\n'
+    '        return "neg"\n',
+)
+assert MODEST != GOOD, "GOOD fixture drifted; MODEST target missing"
 
 BROKEN = "def oops(:\n    pass\n"
 
@@ -591,13 +634,14 @@ class TestRelaxWaiver:
     def test_relax_records_only_loosened_metrics(self, fx: GitFixture) -> None:
         # --relax must record ONLY metrics that actually loosened, not every
         # metric on the file. Otherwise an untouched metric becomes waivable.
-        fx.write("sub/w.py", GOOD)
+        fx.write("sub/w.py", WORSE)
         fx.snapshot("sub")
         fx.commit("base")
         current = fx.scorer().rows["sub/w.py"]
-        # In-tree baseline == current except max_complexity is stricter, so only
-        # max_complexity loosens when we relax back to the current values.
-        fx.write_baseline({"sub/w.py": {**current, "max_complexity": 0.0}})
+        # In-tree baseline == current except max_complexity is stricter (11
+        # against 12, both over the limit of 10), so only max_complexity
+        # loosens when we relax back to the current values.
+        fx.write_baseline({"sub/w.py": {**current, "max_complexity": 11.0}})
         fx.writer().relax(
             fx.scorer(),
             "sub/w.py",
@@ -653,7 +697,7 @@ class TestRenameCarry:
     """A renamed file inherits its predecessor's base entry (S8)."""
 
     def test_rename_regression_is_caught(self, fx: GitFixture) -> None:
-        fx.write("sub/old.py", GOOD)
+        fx.write("sub/old.py", NEARLY_WORSE)
         fx.snapshot("sub")
         base = fx.commit("base")
         fx.move("sub/old.py", "sub/new.py")
@@ -672,7 +716,7 @@ class TestRenameCarry:
     def test_update_refuses_renamed_regression(self, fx: GitFixture) -> None:
         # update must carry the old baseline entry across a rename so a
         # regressed metric cannot be laundered as a brand-new file (S8).
-        fx.write("sub/old.py", GOOD)
+        fx.write("sub/old.py", NEARLY_WORSE)
         fx.snapshot("sub")
         base = fx.commit("base")
         fx.move("sub/old.py", "sub/new.py")
@@ -688,14 +732,14 @@ class TestRenameCarry:
         assert any("regressed" in line for line in outcome.lines)
         # the worse value was NOT written under the new path
         entry = Stored(fx.root).get("sub/new.py")
-        assert entry is None or entry["max_complexity"] == 1.0
+        assert entry is None or entry["max_complexity"] == 11.0
 
     def test_refused_rename_keeps_old_entry_and_still_refuses(
         self, fx: GitFixture
     ) -> None:
         # A refused rename must NOT drop the old baseline key -- otherwise a
         # second --update run has no carried base and launders the regression.
-        fx.write("sub/old.py", GOOD)
+        fx.write("sub/old.py", NEARLY_WORSE)
         fx.snapshot("sub")
         base = fx.commit("base")
         fx.move("sub/old.py", "sub/new.py")
@@ -751,7 +795,7 @@ class TestRenameCarry:
         # reconcile's prune must be rename-aware: a renamed+regressed module is
         # refused (new not added, old carry not pruned), and a later --update
         # still refuses -- no laundering across reconcile.
-        fx.write("sub/old.py", GOOD)
+        fx.write("sub/old.py", NEARLY_WORSE)
         fx.snapshot("sub")
         fork = fx.commit("fork")
         fx.set_origin_main(fork)  # reconcile resolves base via merge-base
@@ -1244,7 +1288,7 @@ class TestRebaselineFilesGuards:
         fx.snapshot("sub")
         fx.commit("base")
 
-        fx.write("sub/w.py", WORSE)
+        fx.write("sub/w.py", MODEST)  # inside every limit: nothing refuses it
         absolute_request = str(fx.root / "sub" / "w.py")
 
         outcome = fx.writer().rebaseline_files(
@@ -1276,7 +1320,7 @@ def _branchy(ifs: int) -> str:
 
 
 # init_violations 1 (an explicit __init__ on a non-dataclass): outside its
-# target of 0. Same label() as WORSE's: max_complexity 3.
+# target of 0. Same label() as GOOD's: max_complexity 1.
 INIT_BASE = '''from __future__ import annotations
 
 
@@ -1293,10 +1337,10 @@ class Widget:
 '''
 
 # Construct in __new__: init_violations improves 1 -> 0, while label() gains
-# nesting so max_complexity regresses 1 -> 3 (within its target of 10).
-INIT_FIXED_COMPLEXITY_UP = WORSE
+# nesting so max_complexity rises 1 -> 3, inside its limit of 10.
+INIT_FIXED_COMPLEXITY_UP = MODEST
 
-# Two explicit __init__ classes: init_violations 2, label() as WORSE.
+# Two explicit __init__ classes: init_violations 2, label() as MODEST.
 INIT_TWICE = (
     INIT_BASE.replace(
         'return "pos"',
@@ -1319,14 +1363,14 @@ class Gadget:
 class TestRebaselineFilesBless:
     """--rebaseline-files refuses a metric only if it is over target AND worse."""
 
-    def test_within_cap_regression_blessed_and_subsequent_check_passes(
+    def test_change_inside_the_limit_is_blessed_and_subsequent_check_passes(
         self, fx: GitFixture
     ) -> None:
         fx.write("sub/w.py", GOOD)
         fx.snapshot("sub")  # max_complexity 1
         base = fx.commit("base")
 
-        fx.write("sub/w.py", WORSE)  # max_complexity 1 -> 3, under the cap of 10
+        fx.write("sub/w.py", MODEST)  # max_complexity 1 -> 3, inside the limit of 10
         bless = fx.writer().rebaseline_files(
             fx.scorer(),
             ["sub/w.py"],
@@ -1345,7 +1389,10 @@ class TestRebaselineFilesBless:
         entry = json.loads(lines[0])
         assert entry["verdict"] == "rebaseline-files"
         assert entry["reason"] == "accepted"
-        assert entry["deltas"]["sub/w.py"]["max_complexity"] == [1.0, 3.0]
+        # Nothing got worse and nothing got better: the bless waives nothing.
+        assert entry["deltas"] == {}
+        assert entry["improved"] == {}
+        assert entry["files_regressed"] == 0
 
         fx.commit("bless")
         outcome = fx.ratchet().check(fx.scorer(), base_ref=base, require_base=True)
@@ -1429,9 +1476,10 @@ class TestRebaselineFilesBless:
     ) -> None:
         """An improved metric in a bless is not a waiver for its later regression.
 
-        max_complexity regresses within its cap and is blessed; init_violations
-        improves 1 -> 0 in the same bless. A later commit regresses
-        init_violations again: check() must report REGRESSED, not RELAXED.
+        max_complexity rises inside its limit, which needs no waiver;
+        init_violations improves 1 -> 0 in the same bless. A later commit
+        regresses init_violations again: check() must report REGRESSED, not
+        RELAXED.
         """
         fx.write("sub/w.py", INIT_BASE)
         fx.snapshot("sub")  # init_violations 1, max_complexity 1
@@ -1470,7 +1518,7 @@ class TestRebaselineFilesBless:
         assert not any(
             "init_violations" in line and "RELAXED" in line for line in outcome.lines
         )
-        # The blessed regression is still waived.
+        # The rise inside the limit is no regression, so it has no waiver to show.
         assert any(
-            "max_complexity" in line and "RELAXED" in line for line in outcome.lines
+            "max_complexity" in line and "PASS" in line for line in outcome.lines
         ), outcome.lines

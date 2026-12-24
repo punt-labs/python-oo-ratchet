@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import pytest
 
+from oo_ratchet.core.application.policy import GatePolicy
 from oo_ratchet.core.application.reconcile import Reconcile
 from oo_ratchet.core.application.update import Update
 from oo_ratchet.core.application.waive import Rebaseline, RebaselineFiles, Relax
@@ -16,9 +17,11 @@ from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .doubles import BASE, MemoryStore, World, oo_policy
 
-OLD = {"max_complexity": 10.0}
-BETTER = {"max_complexity": 8.0}
-WORSE = {"max_complexity": 12.0}
+# All three are over max_complexity's limit of 10, where it is compared value
+# by value; at or under the limit a move is neither a regression nor a gain.
+OLD = {"max_complexity": 14.0}
+BETTER = {"max_complexity": 12.0}
+WORSE = {"max_complexity": 16.0}
 
 
 def world(current: dict[str, float], stored: dict[str, float] = OLD) -> World:
@@ -48,7 +51,7 @@ def test_update_writes_an_improvement_and_audits_it() -> None:
     assert w.store.data == {"a.py": BETTER}
     rec = w.audit.log[-1]
     assert (rec.verdict, rec.files_improved, rec.source) == ("pass", 1, "PL-1")
-    assert rec.deltas == {"a.py": {"max_complexity": [10.0, 8.0]}}
+    assert rec.deltas == {"a.py": {"max_complexity": [14.0, 12.0]}}
     assert rec.commit == "abc1234"
 
 
@@ -61,11 +64,11 @@ def test_update_refuses_a_regression_and_keeps_the_row() -> None:
 
 
 def test_update_accepts_a_later_commit_giving_back_part_of_a_gain() -> None:
-    # In-tree row holds an earlier gain (8); now 9: worse than in-tree, but
-    # better than the merge base (10), so it is accepted.
-    w = world({"max_complexity": 9.0}, stored=BETTER)
+    # In-tree row holds an earlier gain (12); now 13: worse than in-tree, but
+    # better than the merge base (14), so it is accepted.
+    w = world({"max_complexity": 13.0}, stored=BETTER)
     assert update(w).passed
-    assert w.store.data == {"a.py": {"max_complexity": 9.0}}
+    assert w.store.data == {"a.py": {"max_complexity": 13.0}}
 
 
 def test_update_backfills_missing_rows_without_inventing_gains() -> None:
@@ -74,7 +77,7 @@ def test_update_backfills_missing_rows_without_inventing_gains() -> None:
     v = update(w)
     assert v.written == ("b.py",)
     assert w.audit.log[-1].extra == {"backfilled": ["b.py"]}
-    assert w.audit.log[-1].deltas == {"a.py": {"max_complexity": [10.0, 8.0]}}
+    assert w.audit.log[-1].deltas == {"a.py": {"max_complexity": [14.0, 12.0]}}
 
 
 def test_update_carries_a_rename_and_drops_the_source_row() -> None:
@@ -160,11 +163,22 @@ def test_relax_refusals() -> None:
 
 
 def test_rebaseline_files_blesses_a_within_cap_regression() -> None:
-    w = world({"max_complexity": 9.0}, stored=BETTER)
+    # public_names is compared value by value: 8 -> 9 is worse, and inside 15.
+    policy = GatePolicy.from_table({"public_names": ("<=", 15)})
+    w = world({"public_names": 9.0}, stored={"public_names": 8.0})
+    v = RebaselineFiles(*w.args(policy)).run(["./a.py"], reason="r", source=None)
+    assert v.passed
+    assert w.store.data == {"a.py": {"public_names": 9.0}}
+    assert w.audit.log[-1].waivers()
+
+
+def test_rebaseline_files_records_no_waiver_for_a_move_inside_a_limit() -> None:
+    # max_complexity is a ceiling: 8 -> 9 stays inside 10, so nothing is waived.
+    w = world({"max_complexity": 9.0}, stored={"max_complexity": 8.0})
     v = RebaselineFiles(*w.args(oo_policy())).run(["./a.py"], reason="r", source=None)
     assert v.passed
     assert w.store.data == {"a.py": {"max_complexity": 9.0}}
-    assert w.audit.log[-1].waivers()
+    assert w.audit.log[-1].waivers() == frozenset()
 
 
 def test_rebaseline_files_refuses_over_cap_and_regressed_per_file() -> None:

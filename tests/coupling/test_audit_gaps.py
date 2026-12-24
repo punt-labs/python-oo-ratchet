@@ -62,7 +62,7 @@ def test_oo_rebaseline_files_audits_improvements(tmp_path: Path) -> None:
     assert outcome.exit_code == 0
     entry = _last(fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl")
     assert entry["deltas"] == {}
-    assert entry["improved"] == {"sub/w.py": {"max_complexity": [3.0, 1.0]}}
+    assert entry["improved"] == {"sub/w.py": {"max_complexity": [12.0, 1.0]}}
 
 
 def test_coupling_rebaseline_files_audits_improvements(

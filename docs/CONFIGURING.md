@@ -987,10 +987,6 @@ uv run oo-ratchet oo relax src/pkg/ --file src/pkg/model.py --justify "Required 
 ```
 
 ```bash
-uv run oo-ratchet oo rebaseline src/pkg/ --file src/pkg/model.py --reason "Required API change" --source PL-123
-```
-
-```bash
 uv run oo-ratchet coupling rebaseline src/pkg/ --file src/pkg/model.py --reason "Required API change"
 ```
 
@@ -1000,7 +996,9 @@ uv run oo-ratchet suppressions rebaseline src/pkg/ --reason "Counter changed in 
 
 `relax --file PATH` waives the worse scores of that one file. `rebaseline --file PATH` records the
 named files unless a metric is both over its target and worse than before;
-repeat `--file` for more files. `suppressions rebaseline` resets the
+repeat `--file` for more files. An OO number that meets its target is never
+worse than before, so `oo rebaseline --file` has no worse score to accept; a
+worse OO score is over its target and needs `oo relax`. `suppressions rebaseline` resets the
 suppression total, the one write that may raise it. `oo rebaseline` and
 `coupling rebaseline` without `--file` reset every row of the whole source
 tree. Every `rebaseline` takes `--reason`; leaving it out is a usage error

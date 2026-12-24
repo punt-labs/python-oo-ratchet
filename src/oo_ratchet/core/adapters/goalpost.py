@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.application.goalguard import GoalGuard
+from oo_ratchet.core.application.goalguard import guard_goal
 from oo_ratchet.core.domain.errors import GitError
 
 from .basegoal import BaseGoal
@@ -50,9 +50,8 @@ class GoalPost:
         if root is None or not selection.inside(root):
             msg = f"--base-ref needs {selection} inside a git repository"
             raise GitError(msg)
-        return GoalGuard(BaseGoal(GitScratchTree(root), selection, root)).check(
-            ref, now
-        )
+        base = BaseGoal(GitScratchTree(root), selection, root)
+        return guard_goal(base, ref, now)
 
 
 class GuardedReport:

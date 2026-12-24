@@ -38,7 +38,8 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   For each gate it shows whether its baseline exists, its size (rows
   for `oo` and `coupling`, the total for `suppressions`, edges for `layers`),
   and the timestamp and action (`verdict`, or `update` when the entry names
-  none) of the last audit entry. Then the goal: how many
+  none) of the last audit entry: the newest by timestamp, the one `log` prints
+  last, not the file's last line. Then the goal: how many
   `[tool.oo-ratchet.goal.*]` checks are declared and how many are met, as
   `goal show` measures them. Each baseline is decoded by its gate's own
   decoder, so status refuses what the gate refuses and reads what the gate

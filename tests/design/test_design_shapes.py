@@ -1131,3 +1131,103 @@ def test_hollow_class_reads_its_uses_across_modules(
 
 def test_sub_scale_rules_fail_the_design_check() -> None:
     assert {Rules.HOLLOW_CLASS, Rules.PRIVATE_BUNDLE} <= Rules.GATE_CAPABLE
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        (
+            "class Price:\n def __new__(cls, items) -> Price:\n"
+            "  self = super().__new__(cls)\n  self._items = items\n  return self\n"
+        ),
+        (
+            "class Price:\n LIMIT = 3\n"
+            " def __init__(self, items): self._items = items[: Price.LIMIT]\n"
+        ),
+    ],
+    ids=["an annotation", "a class constant"],
+)
+def test_hollow_class_names_itself_in_its_own_body(tmp_path: Path, head: str) -> None:
+    """A class's own name inside its body is not a use that keeps an instance."""
+    source = head + " def total(self, tax): return sum(self._items) + tax\n"
+    assert symbols(scan(tmp_path, source + SPOT), "hollow-class") == {"Price"}
+
+
+KEEPS = {
+    "an alias that builds": "  cls = Price\n  KEPT.append(cls(tax))\n  return tax\n",
+    "the class as an argument": "  KEPT.extend(map(Price, [1, 2]))\n  return tax\n",
+    "object.__new__": "  KEPT.append(object.__new__(Price))\n  return tax\n",
+    "a class method that builds": "  KEPT.append(Price._of(1))\n  return tax\n",
+    "a subclass": "  class Sub(Price): pass\n  KEPT.append(Sub(1))\n  return tax\n",
+    "the class stored": "  KEPT.append(Price)\n  return tax\n",
+    "the class returned": "  return Price\n",
+    "the class in a lambda": "  KEPT.append(lambda: Price)\n  return tax\n",
+    "a parameter of its own type": "  return tax\n def _join(self, o: Price): pass\n",
+}
+
+
+@pytest.mark.parametrize("body", KEEPS.values(), ids=KEEPS.keys())
+def test_hollow_class_is_kept_when_its_own_body_lets_it_escape(
+    tmp_path: Path, body: str
+) -> None:
+    """A mention in the body that can keep an instance or the class is a use."""
+    source = (
+        "KEPT = []\nclass Price:\n def __init__(self, items): self._items = items\n"
+        " @classmethod\n def _of(cls, items): return cls(items)\n"
+        " def total(self, tax):\n" + body
+    )
+    assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")
+
+
+def test_hollow_class_is_kept_when_its_method_returns_its_own_type(
+    tmp_path: Path,
+) -> None:
+    """``-> Price`` on a method says an instance comes back to the caller."""
+    source = (
+        "class Price:\n def __init__(self, items): self._items = items\n"
+        " def total(self, tax) -> Price: return self\n"
+    )
+    assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")
+
+
+def test_hollow_class_is_kept_when_a_nested_class_shares_its_name(
+    tmp_path: Path,
+) -> None:
+    """Two classes of one name: neither body's mentions are known to be its own."""
+    source = (
+        "class Price:\n LIMIT = 3\n def __init__(self, items): self._items = items\n"
+        " def total(self, tax): return sum(self._items)\n"
+        "class Shop:\n class Price:\n  def keep(self, held): self.held = Price.LIMIT\n"
+    )
+    assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")
+
+
+def test_hollow_class_is_kept_when_a_decorated_method_is_called_by_name(
+    tmp_path: Path,
+) -> None:
+    """Only ``@staticmethod`` is known to build nothing; an alias may be a builder."""
+    source = (
+        "from builtins import classmethod as cm\nKEPT = []\n"
+        "class Price:\n def __init__(self, items): self._items = items\n"
+        " @cm\n def _of(cls, items): return cls(items)\n"
+        " def total(self, tax):\n  KEPT.append(Price._of(1))\n  return tax\n"
+    )
+    assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")
+
+
+def test_hollow_class_reads_a_type_check_as_no_use(tmp_path: Path) -> None:
+    """``isinstance(x, Price)`` in the body keeps no instance."""
+    source = (
+        "class Price:\n def __init__(self, items): self._items = items\n"
+        " def total(self, tax): return isinstance(tax, Price) + sum(self._items)\n"
+    )
+    assert symbols(scan(tmp_path, source + SPOT), "hollow-class") == {"Price"}
+
+
+def test_hollow_class_that_builds_itself_is_kept(tmp_path: Path) -> None:
+    """A class that makes another of itself has an instance outlive the call."""
+    source = (
+        "class Price:\n def __init__(self, items): self._items = items\n"
+        " def total(self, tax): return Price(self._items[1:])\n"
+    )
+    assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")

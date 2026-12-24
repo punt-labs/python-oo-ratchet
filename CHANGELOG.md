@@ -121,6 +121,16 @@
 
 ### Fixed
 
+- `hollow-class` reports a class that reads its own name in its own body.
+  `Price.LIMIT` or `Price._helper(...)` inside `Price` counted as a use that
+  keeps an instance, so the class was never reported. Three mentions of a
+  class's own name in its body no longer count: the return annotation of its
+  constructor, the name as the owner of an attribute that is not a method
+  decorated with anything but `@staticmethod`, and the name inside `isinstance` or `issubclass`. Any other
+  mention still keeps the class: a method annotated `-> Price`, the class
+  stored, returned or passed on, a class method called through the name. It
+  adds 14 findings across vox (8), punt-kit (1), quarry (1) and this
+  repository (4), and removes none (PL-2479).
 - An audit log line whose `deltas` give a file a value that is not a list,
   such as a hand-written `"reply_delivery.py": {"new": true}`, no longer
   fails every gate that reads the log. 0.11.0 refused the whole log with

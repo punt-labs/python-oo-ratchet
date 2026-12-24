@@ -739,6 +739,8 @@ HOLDER = (
         ("Settings", "", "", set()),
         ("_Settings", " other: int\n more: int\n", "", set()),
         ("_Settings", " def total(self): return self.config\n", "", set()),
+        ("_Settings", " A: ClassVar[int] = 1\n B: Final = 2\n", "", {"_Settings"}),
+        ("_Settings", "", "_Settings.config = 1\n", set()),
         ("_Settings", "", "def make(): return _Settings(1, 'a')\n", set()),
         ("_Settings", "", "class Other:\n _kept: _Settings\n", set()),
     ],
@@ -782,6 +784,7 @@ ONE_CALL = (
             set(),
         ),
         ("def bill(items):\n p = Price(items)\n p.total(2)\n return p\n", set()),
+        ("def bill(items):\n p = q = Price(items)\n return p.total(2)\n", set()),
         (
             (
                 "def bill(items):\n p = Price(items)\n"
@@ -1302,6 +1305,18 @@ PAY = "def pay(items): return Bill(items).due(2)\n"
             {"Bill"},
         ),
         (
+            KEPT + "  self._price = self._spare = Price(items)\n" + DUE,
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + BUILT + "  self._hook = print\n"
+            " def due(self, tax):\n  self._hook(tax)\n  self.__init__(tax)\n"
+            "  return self._price.total(tax)\n",
+            PAY,
+            {"Price", "Bill"},
+        ),
+        (
             KEPT + "  items._price = Price(items)\n" + DUE,
             PAY,
             {"Bill"},
@@ -1474,6 +1489,11 @@ TWO_MADE = (
         (MADE + "  def cb(): return [self]\n  LOG.append(cb)\n  return self\n", set()),
         (MADE + OTHER_MADE + "  LOG.append(other)\n  return self\n", {"Price"}),
         (PASSED_BACK + MADE + "  return self\n", {"Price"}),
+        (
+            MADE + "  row = []\n  def cb(): return row\n"
+            "  LOG.append(row)\n  return self\n",
+            {"Price"},
+        ),
         (SINGLETON, set()),
         (ANNOTATED + "  return me\n", {"Price"}),
         (MADE + "  return cast('Price', self)\n", {"Price"}),

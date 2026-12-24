@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import ast
 from collections.abc import Iterable
+from itertools import chain
 
-type Method = ast.FunctionDef | ast.AsyncFunctionDef
+from oo_ratchet.core.domain.astnames import Method
+
+from .syntax_nodes import arguments, functions_in, of_kind, parameters, reach
+
 type Binding = ast.Assign | ast.AnnAssign | ast.NamedExpr
 type Scope = ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda
 
-_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
 _BINDINGS = (ast.Assign, ast.AnnAssign, ast.NamedExpr)
 _TYPE_READS = ("isinstance", "issubclass", "type")
@@ -29,16 +32,10 @@ def instances(method: Method) -> set[str]:
     """
     if method.name == "__new__":
         named = {*_bare(_built(method)), *_bare(_results(method))}
-        return named.difference(_parameters(method.args))
+        return named - parameters(method.args)
     if _UNBOUND.intersection(map(ast.unparse, method.decorator_list)):
         return set()
     return set(_first(method))
-
-
-def arguments(inside: list[ast.AST], callees: tuple[str, ...]) -> list[ast.expr]:
-    """Return the arguments of each call among ``inside`` of one of ``callees``."""
-    calls = [n for n in inside if isinstance(n, ast.Call)]
-    return [a for n in calls if ast.unparse(n.func) in callees for a in n.args]
 
 
 def handed_out(tree: ast.Module) -> list[str]:
@@ -50,13 +47,8 @@ def handed_out(tree: ast.Module) -> list[str]:
     its type (``type``, ``isinstance``, ``issubclass``), nor reaching a
     field by name (``getattr``, ``setattr``), nor ``__new__`` returning it.
     """
-    classes = [n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)]
-    return [c.name for c in classes if any(map(_values, _methods(c)))]
-
-
-def _methods(node: ast.ClassDef) -> list[Method]:
-    """Return the methods in the body of ``node``."""
-    return [n for n in node.body if isinstance(n, _FUNCTIONS)]
+    classes = of_kind(ast.walk(tree), ast.ClassDef)
+    return [c.name for c in classes if any(map(_values, functions_in(c.body)))]
 
 
 def _first(method: Method) -> list[str]:
@@ -67,15 +59,14 @@ def _first(method: Method) -> list[str]:
 
 def _bare(nodes: Iterable[ast.AST]) -> list[str]:
     """Return the name of each of ``nodes`` that is a bare name."""
-    return [n.id for n in nodes if isinstance(n, ast.Name)]
+    return [n.id for n in of_kind(nodes, ast.Name)]
 
 
 def _built(method: Method) -> list[ast.expr]:
     """Return each target ``method`` binds to a value that builds its own class."""
     given = _first(method)
     bound = [n for n in ast.walk(method) if isinstance(n, _BINDINGS)]
-    made = [n for n in bound if n.value is not None and _builds(n.value, given)]
-    return [t for n in made for t in _targets(n)]
+    return [t for n in bound if _builds(n.value, given) for t in _targets(n)]
 
 
 def _targets(node: Binding) -> list[ast.expr]:
@@ -83,27 +74,19 @@ def _targets(node: Binding) -> list[ast.expr]:
     return node.targets if isinstance(node, ast.Assign) else [node.target]
 
 
-def _builds(value: ast.expr, given: list[str]) -> bool:
+def _builds(value: ast.expr | None, given: list[str]) -> bool:
     """Return whether ``value`` holds a ``__new__`` call on one of ``given``."""
-    calls = [n for n in ast.walk(value) if isinstance(n, ast.Call)]
-    callees = [(n, n.func) for n in calls if isinstance(n.func, ast.Attribute)]
-    news = [n for n, callee in callees if callee.attr == "__new__"]
+    if value is None:
+        return False
+    calls = of_kind(ast.walk(value), ast.Call)
+    news = [n for n in calls if getattr(n.func, "attr", "") == "__new__"]
     return any(ast.unparse(a) in given for n in news for a in n.args[:1])
 
 
 def _results(method: Method) -> list[ast.expr]:
     """Return what ``method`` itself returns, out of any cast or condition."""
-    inside = list(ast.walk(method))
-    nested = set(map(id, _inner(inside[1:])))
-    returns = [n for n in inside if isinstance(n, ast.Return)]
-    own = [n.value for n in returns if id(n) not in nested and n.value]
-    return [result for value in own for result in _unwrapped(value)]
-
-
-def _inner(nested: list[ast.AST]) -> list[ast.AST]:
-    """Return every node of each function or lambda among ``nested``."""
-    scopes = [n for n in nested if isinstance(n, _SCOPES)]
-    return [node for n in scopes for node in ast.walk(n)]
+    returns = of_kind(reach(method, _SCOPES), ast.Return)
+    return [r for n in returns if n.value for r in _unwrapped(n.value)]
 
 
 def _unwrapped(value: ast.expr) -> list[ast.expr]:
@@ -133,7 +116,7 @@ def _values(method: Method) -> list[ast.AST]:
 
 def _reads(inside: list[ast.AST], names: set[str]) -> list[ast.Name]:
     """Return each read of one of ``names`` among ``inside``."""
-    found = [n for n in inside if isinstance(n, ast.Name) and n.id in names]
+    found = [n for n in of_kind(inside, ast.Name) if n.id in names]
     return [n for n in found if isinstance(n.ctx, ast.Load)]
 
 
@@ -146,7 +129,7 @@ def _spared(method: Method, inside: list[ast.AST]) -> list[ast.AST]:
 
 def _named(inside: list[ast.AST]) -> list[ast.expr]:
     """Return the object of each call among ``inside`` that reaches a field by name."""
-    calls = [n for n in inside if isinstance(n, ast.Call)]
+    calls = of_kind(inside, ast.Call)
     return [a for n in calls if ast.unparse(n.func) in _BY_NAME for a in n.args[:1]]
 
 
@@ -156,15 +139,11 @@ def _shadowed(nested: list[ast.AST], names: set[str]) -> list[ast.AST]:
     The defaults and decorators of such a scope run outside it.
     """
     scopes = [n for n in nested if isinstance(n, _SCOPES)]
-    own = [n for n in scopes if names.intersection(_parameters(n.args))]
-    return [node for n in own for part in _body(n) for node in ast.walk(part)]
+    own = [n for n in scopes if names & parameters(n.args)]
+    parts = chain.from_iterable(map(_body, own))
+    return list(chain.from_iterable(map(ast.walk, parts)))
 
 
 def _body(scope: Scope) -> list[ast.AST]:
     """Return the statements, or the one expression, ``scope`` runs."""
     return list(scope.body) if isinstance(scope.body, list) else [scope.body]
-
-
-def _parameters(args: ast.arguments) -> list[str]:
-    """Return the parameter names of ``args``."""
-    return [n.arg for n in ast.walk(args) if isinstance(n, ast.arg)]

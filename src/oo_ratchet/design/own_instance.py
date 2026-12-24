@@ -15,6 +15,7 @@ _BINDINGS = (ast.Assign, ast.AnnAssign, ast.NamedExpr)
 _TYPE_READS = ("isinstance", "issubclass", "type")
 _BY_NAME = ("getattr", "hasattr", "setattr", "object.__init__", "object.__setattr__")
 _CASTS = ("cast", "typing.cast")
+_OWNED = (ast.Attribute, ast.Subscript)
 _UNBOUND = {"staticmethod", "classmethod"}
 
 
@@ -23,10 +24,12 @@ def instances(method: Method) -> set[str]:
 
     The first parameter. In ``__new__``, each name bound to a value that
     holds a ``__new__`` call on the class it was given, and each bare name it
-    returns. A static or class method runs on no instance.
+    returns that is no parameter: an argument handed back is not the
+    instance. A static or class method runs on no instance.
     """
     if method.name == "__new__":
-        return {*_made(method), *_bare(_results(method))}
+        named = {*_bare(_built(method)), *_bare(_results(method))}
+        return named.difference(_parameters(method.args))
     if _UNBOUND.intersection(map(ast.unparse, method.decorator_list)):
         return set()
     return set(_first(method))
@@ -67,12 +70,12 @@ def _bare(nodes: Iterable[ast.AST]) -> list[str]:
     return [n.id for n in nodes if isinstance(n, ast.Name)]
 
 
-def _made(method: Method) -> list[str]:
-    """Return each name ``method`` binds to a value that builds its own class."""
+def _built(method: Method) -> list[ast.expr]:
+    """Return each target ``method`` binds to a value that builds its own class."""
     given = _first(method)
     bound = [n for n in ast.walk(method) if isinstance(n, _BINDINGS)]
     made = [n for n in bound if n.value is not None and _builds(n.value, given)]
-    return _bare(t for n in made for t in _targets(n))
+    return [t for n in made for t in _targets(n)]
 
 
 def _targets(node: Binding) -> list[ast.expr]:
@@ -115,12 +118,17 @@ def _unwrapped(value: ast.expr) -> list[ast.expr]:
 
 
 def _values(method: Method) -> list[ast.AST]:
-    """Return the reads of the instance of ``method`` that are values."""
+    """Return where ``method`` uses its instance as a value.
+
+    Each read of it that is a value, and each field or item a newly built
+    instance is stored into without a name.
+    """
     inside = list(ast.walk(method))
     names = instances(method)
     spared = [*_spared(method, inside), *_shadowed(inside[1:], names)]
     kept = set(map(id, spared))
-    return [n for n in _reads(inside, names) if id(n) not in kept]
+    stored = [t for t in _built(method) if isinstance(t, _OWNED)]
+    return [*stored, *[n for n in _reads(inside, names) if id(n) not in kept]]
 
 
 def _reads(inside: list[ast.AST], names: set[str]) -> list[ast.Name]:
@@ -131,8 +139,7 @@ def _reads(inside: list[ast.AST], names: set[str]) -> list[ast.Name]:
 
 def _spared(method: Method, inside: list[ast.AST]) -> list[ast.AST]:
     """Return the nodes in which the instance of ``method`` is no value."""
-    owned = (ast.Attribute, ast.Subscript)
-    owners = [n.value for n in inside if isinstance(n, owned)]
+    owners = [n.value for n in inside if isinstance(n, _OWNED)]
     made = _results(method) if method.name == "__new__" else []
     return [*owners, *arguments(inside, _TYPE_READS), *_named(inside), *made]
 

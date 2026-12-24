@@ -1407,6 +1407,10 @@ ANNOTATED = "  me: object = super().__new__(cls)\n  me._items = items\n"
 CAST_MADE = "  self = cast('Self', super().__new__(cls))\n  self._items = items\n"
 FACTORY_MADE = "  self = make(cls)\n  self._items = items\n"
 OTHER_MADE = "  other = Reg.__new__(Reg)\n"
+PASSED_BACK = "  if isinstance(items, list): return items\n"
+SINGLETON = (
+    "  cls._one = super().__new__(cls)\n  cls._one._items = items\n  return cls._one\n"
+)
 TWO_MADE = (
     "  if items:\n   a = super().__new__(cls)\n   a._items = items\n"
     "   LOG.append(a)\n   return a\n"
@@ -1429,6 +1433,8 @@ TWO_MADE = (
         (MADE + "  return CACHE.setdefault(1, self)\n", set()),
         (MADE + "  def cb(): return [self]\n  LOG.append(cb)\n  return self\n", set()),
         (MADE + OTHER_MADE + "  LOG.append(other)\n  return self\n", {"Price"}),
+        (PASSED_BACK + MADE + "  return self\n", {"Price"}),
+        (SINGLETON, set()),
         (ANNOTATED + "  return me\n", {"Price"}),
         (MADE + "  return cast('Price', self)\n", {"Price"}),
         (MADE + "  return self if items else self\n", {"Price"}),

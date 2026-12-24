@@ -1384,7 +1384,7 @@ behaviour classes use `__new__` with private, class-level-annotated fields
 (`Planner` implementations, `Proposals`, `OpenAiText`, `OpenAiDecisions`,
 `GitScratchTree`, `GoalView`, the gauges). Every module starts with
 `from __future__ import annotations`. Modules stay well under 400 code lines;
-the largest, `goal/gateinput.py` with five gauges, is estimated at 250. No
+`goal/gateinput.py`, with three gauges, has 131. No
 public attribute assignment: results are returned, not stored. `thick-entry`
 (complexity at most 4): `GoalRun.run` routes among four actions, report,
 summary, propose and guide (`--judge` is a modifier inside report and summary), and each does its work in a class built by the

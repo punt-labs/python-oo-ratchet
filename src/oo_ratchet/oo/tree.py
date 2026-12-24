@@ -47,6 +47,6 @@ class Scorer(Scoring):
         source = SourceSelection.text(path)
         try:
             tree = ast.parse(source, filename=key)
+            return {"file": key, **module_metrics(source, tree)}
         except SyntaxError as exc:
             return {"file": key, "error": str(exc)}
-        return {"file": key, **module_metrics(source, tree)}

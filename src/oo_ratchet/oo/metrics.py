@@ -10,6 +10,8 @@ from oo_ratchet.core.domain.complexity import cyclomatic_complexity
 from oo_ratchet.oo.class_kinds import ClassKinds
 from oo_ratchet.oo.code_lines import CodeLines
 
+_CONSTRUCTORS = ("__new__", "__init__")
+
 
 class ModuleMetrics:
     """Compute OO quality metrics for one parsed module."""
@@ -175,14 +177,36 @@ class ModuleMetrics:
         return max_cc
 
     def _avg_complexity(self) -> float:
+        """Return the mean complexity of the functions ``_counted`` counts."""
+        built = self._constructors()
+        nodes = ast.walk(self._tree)
         complexities = [
-            cyclomatic_complexity(node)
-            for node in ast.walk(self._tree)
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            c for n in nodes if (c := self._counted(n, constructor=id(n) in built))
         ]
         if not complexities:
             return 0.0
         return round(sum(complexities) / len(complexities), 2)
+
+    def _constructors(self) -> set[int]:
+        """Return the ``__new__`` and ``__init__`` methods written in a class body."""
+        classes = [n for n in ast.walk(self._tree) if isinstance(n, ast.ClassDef)]
+        methods = [m for c in classes for m in c.body]
+        return {id(m) for m in methods if getattr(m, "name", "") in _CONSTRUCTORS}
+
+    @staticmethod
+    def _counted(node: ast.AST, *, constructor: bool) -> int:
+        """Return the complexity ``node`` adds to the average, or 0 for none.
+
+        A node that is not a function adds none. Neither does a constructor, a
+        ``__new__`` or ``__init__`` in a class body, of complexity 1: one with
+        no branch, such as one that only stores its arguments. Counting it
+        would give a class a lower average than the same logic written as a
+        function.
+        """
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            return 0
+        complexity = cyclomatic_complexity(node)
+        return 0 if constructor and complexity == 1 else complexity
 
     @staticmethod
     def _has_dataclass_decorator(node: ast.ClassDef) -> bool:

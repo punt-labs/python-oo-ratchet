@@ -1508,8 +1508,8 @@
     "efferent_coupling": 8.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.333,
-    "avg_lcom": 0.333
+    "max_lcom": 0.3,
+    "avg_lcom": 0.3
   },
   "src/oo_ratchet/design/namespace_shadow.py": {
     "efferent_coupling": 7.0,

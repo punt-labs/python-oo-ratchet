@@ -319,7 +319,7 @@ except the ceiling metrics `module_size`, `avg_params`, `avg_complexity` and `ma
 | `encapsulation_ratio` | >= 1.0 | Private `self` attribute assignments / all such assignments; 1 if none |
 | `avg_params` | <= 4.0, ceiling | Mean parameter count over every `def` / `async def` |
 | `max_complexity` | <= 10, ceiling | Maximum function cyclomatic complexity; 0 if no functions |
-| `avg_complexity` | <= 5.0, ceiling | Mean function cyclomatic complexity; 0 if no functions |
+| `avg_complexity` | <= 5.0, ceiling | Mean function cyclomatic complexity, leaving out a `__new__` or `__init__` of complexity 1 (one that only stores its arguments); 0 if no function is counted |
 | `module_size` | <= 400, ceiling | Physical lines carrying code tokens, excluding docstrings |
 | `init_violations` | == 0 | Explicit synchronous `__init__` methods on non-dataclass classes |
 | `public_attr_violations` | == 0 | Assignments to `self` attributes not starting with `_` |

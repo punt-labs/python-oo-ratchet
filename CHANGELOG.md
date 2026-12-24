@@ -24,6 +24,16 @@
 
 ### Changed
 
+- `avg_complexity` leaves out a `__new__` or `__init__` of complexity 1, a
+  constructor that only stores its arguments. Counting it gave a class a lower
+  average than the same logic written as a function (2.5 against 4.0 in the
+  test), so the `oo` gate refused turning a class the `hollow-class` rule
+  reports into a function. Scores can only rise. Across vox, lux, punt-kit,
+  quarry and this repository 34 files go over the limit of 5. A file whose
+  recorded average is lower than its new one reads as regressed the next time
+  it is touched; run `oo-ratchet oo rebaseline --reason "avg_complexity leaves
+  out storing constructors"` once per repository (vox, quarry, lux, z-spec)
+  after upgrading (PL-2472).
 - The cohesion score (`max_lcom`, `avg_lcom`) follows calls inside a class. A
   method now uses the fields of every method of its own class that it reaches
   through `self.X`, so a public method that works only through private helpers

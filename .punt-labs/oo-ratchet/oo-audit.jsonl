@@ -800,3 +800,5 @@
 {"ts":"2026-12-24T11:01:19Z","commit":"459bf26","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/design/class_uses.py":{"avg_params":[1.31,1.29],"max_complexity":[10.0,9.0],"avg_complexity":[4.59,4.48],"module_size":[200.0,207.0]}},"removed":[]}
 {"ts":"2026-12-24T11:05:16Z","commit":"8e566da","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/design/sub_scale.py":{"avg_params":[1.53,1.6],"avg_complexity":[4.93,5.0]}},"removed":[]}
 {"ts":"2026-12-24T11:20:22Z","commit":"59ccb65","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}
+{"ts":"2026-12-24T11:36:57Z","commit":"646ad27","source":null,"files_scored":309,"files_improved":0,"files_regressed":1,"verdict":"fail","deltas":{},"removed":[]}
+{"ts":"2026-12-24T11:37:43Z","commit":"646ad27","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/design/class_uses.py":{"avg_params":[1.29,1.31],"avg_complexity":[4.48,4.56],"module_size":[207.0,213.0]}},"removed":[]}

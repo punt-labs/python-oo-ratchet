@@ -1388,3 +1388,22 @@ def test_hollow_class_kept_by_a_stored_call_is_not_on_the_spot(tmp_path: Path) -
         "def pay(items): return Bill(items)\n"
     )
     assert symbols(scan(tmp_path, source), "hollow-class") == {"Bill"}
+
+
+@pytest.mark.parametrize(
+    ("built", "expected"),
+    [("Price(items)", {"Bill", "Price"}), ("make_service(items)", {"Bill"})],
+)
+def test_hollow_class_named_only_in_a_field_annotation_is_not_kept(
+    tmp_path: Path, built: str, expected: set[str]
+) -> None:
+    """A field's annotation is a kept use only of the class the field is built from."""
+    source = (
+        "class Price:\n def __init__(self, items=()):\n  self._items = items\n"
+        " def quote(self): return sum(self._items)\n"
+        "class Bill:\n price: Price\n def __init__(self, items):\n"
+        f"  self.price = {built}\n"
+        " def due(self, tax): return self.price.quote() + tax\n"
+        "def pay(items): return Bill(items).due(1)\n"
+    )
+    assert symbols(scan(tmp_path, source), "hollow-class") == expected

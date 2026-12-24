@@ -361,10 +361,10 @@
   },
   "src/oo_ratchet/core/adapters/goalfixes.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.24,
+    "avg_params": 1.4,
     "max_complexity": 6.0,
     "avg_complexity": 3.29,
-    "module_size": 180.0,
+    "module_size": 159.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -381,10 +381,10 @@
   },
   "src/oo_ratchet/core/adapters/goalpost.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.2,
+    "avg_params": 1.5,
     "max_complexity": 7.0,
     "avg_complexity": 4.0,
-    "module_size": 55.0,
+    "module_size": 47.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -411,10 +411,10 @@
   },
   "src/oo_ratchet/core/adapters/headgoal.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.5,
+    "avg_params": 3.0,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 25.0,
+    "module_size": 13.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -881,10 +881,10 @@
   },
   "src/oo_ratchet/core/application/goalguard.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.5,
+    "avg_params": 1.64,
     "max_complexity": 5.0,
     "avg_complexity": 3.18,
-    "module_size": 93.0,
+    "module_size": 79.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -911,10 +911,10 @@
   },
   "src/oo_ratchet/core/application/goalsummary.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.5,
+    "avg_params": 3.0,
     "max_complexity": 2.0,
     "avg_complexity": 2.0,
-    "module_size": 25.0,
+    "module_size": 19.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2421,10 +2421,10 @@
   },
   "src/oo_ratchet/goal/causestep.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.5,
+    "avg_params": 3.0,
     "max_complexity": 1.0,
     "avg_complexity": 1.0,
-    "module_size": 20.0,
+    "module_size": 14.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

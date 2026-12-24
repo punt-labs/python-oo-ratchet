@@ -8,7 +8,7 @@ from typing import ClassVar
 
 import pytest
 
-from oo_ratchet.core.adapters.goalfixes import FixList
+from oo_ratchet.core.adapters import goalfixes
 from oo_ratchet.core.application.goalplanner import DefaultPlanner
 from oo_ratchet.core.application.goalports import Gauge
 from oo_ratchet.core.domain.causes import Causes, UnknownCauseError
@@ -240,7 +240,8 @@ def fix_lines(gaps: list[Gap], rings: dict[str, str] | None = None) -> list[str]
     standing = Standing(
         "layers", Target(Mode.ENFORCE, 0), Distance(tuple(gaps)), rings or RINGS
     )
-    return FixList(DefaultPlanner().steps(Standings((standing,))), None, 5).lines()
+    steps = DefaultPlanner().steps(Standings((standing,)))
+    return goalfixes.fix_lines(steps, None, 5)
 
 
 class TestAdviceIsStable:

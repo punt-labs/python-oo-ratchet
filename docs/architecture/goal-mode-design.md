@@ -1323,8 +1323,8 @@ or `*.config` span dots and win over `domain` (the A2 rule,
 | `core/application/prompts.py` | application | `Prompt`: builds the prompt text and its byte count |
 | `core/application/modelplanner.py` | application | `ModelPlanner` over `TextModel` |
 | `core/application/proposals.py` | application | `Proposals`: the plan loop |
-| `core/application/goalsummary.py` | application | `GoalSummary`: measures the tree at a starting commit and at each later commit through `ScratchTree` and `GaugeSet` |
-| `core/application/goalguard.py` | application | `GoalGuard`: compares the goal tables at the merge base with the working tree |
+| `core/application/goalsummary.py` | application | `goal_summary`: measures the tree at a starting commit and at each later commit through `ScratchTree` and `GaugeSet` |
+| `core/application/goalguard.py` | application | `guard_goal`: compares the goal tables at the merge base with the working tree |
 | `core/adapters/goalsettings.py` | adapters | reads `[tool.oo-ratchet.goal]` through `pyproject_table` into `GoalSpec` |
 | `core/adapters/goalview.py` | adapters | `GoalView`: text and JSON rendering |
 | `core/adapters/openaitext.py` | adapters | `OpenAiText`: `TextModel` over the OpenAI SDK's Responses API; `ModelProfile`, `MODEL_TIERS`, `ModelChoice` and the `OO_RATCHET_MODEL` lookup |

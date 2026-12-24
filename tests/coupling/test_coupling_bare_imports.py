@@ -111,3 +111,91 @@ def test_a_flat_folder_s_import_reaches_into_its_subfolders(show: Show) -> None:
     assert scores["flat/sub/c.py"] == (1, 1)
     assert scores["flat/reg/e.py"] == (1, 1)
     assert code == 1
+
+
+def test_an_import_runs_the_initializers_above_the_module(show: Show) -> None:
+    """``import pkg.sub.c`` runs ``pkg/sub/__init__.py``, which imports back.
+
+    The initializer joins the circle check and not the import count.
+    """
+    files = {
+        "pkg/__init__.py": "",
+        "pkg/a.py": "import pkg.sub.c\n",
+        "pkg/sub/__init__.py": "import pkg.a\n",
+        "pkg/sub/c.py": "x = 1\n",
+    }
+    code, scores = show.run(files, "pkg")
+    assert scores["pkg/a.py"] == (1, 1)
+    assert scores["pkg/sub/__init__.py"] == (1, 1)
+    assert scores["pkg/sub/c.py"] == (0, 0)
+    assert code == 1
+
+
+def test_a_module_s_own_packages_are_not_imported_again(show: Show) -> None:
+    """An initializer that re-exports its modules makes no circle.
+
+    Python has already started ``pkg/sub/__init__.py`` when ``c.py`` runs.
+    """
+    files = {
+        "pkg/__init__.py": "",
+        "pkg/a.py": "import pkg.sub.c\n",
+        "pkg/sub/__init__.py": "from .c import x\n",
+        "pkg/sub/c.py": "from .d import x\n",
+        "pkg/sub/d.py": "x = 1\n",
+    }
+    code, scores = show.run(files, "pkg")
+    assert {score[1] for score in scores.values()} == {0}
+    assert code == 0
+
+
+def test_a_name_from_the_module_s_own_package_reads_its_initializer(
+    show: Show,
+) -> None:
+    """``from . import Y`` reads ``Y`` from ``pkg/sub/__init__.py``.
+
+    Python fails here: the initializer imports ``c`` before it defines ``Y``.
+    """
+    files = {
+        "pkg/__init__.py": "",
+        "pkg/sub/__init__.py": "from .c import x\nY = 1\n",
+        "pkg/sub/c.py": "from . import Y\nx = 1\n",
+    }
+    code, scores = show.run(files, "pkg")
+    assert scores["pkg/sub/c.py"] == (1, 1)
+    assert scores["pkg/sub/__init__.py"] == (1, 1)
+    assert code == 1
+
+
+def test_a_relative_import_of_a_module_by_name_imports_the_module(show: Show) -> None:
+    """``from ..other import d`` imports ``other/d.py``, not only ``other``."""
+    files = {
+        "pkg/__init__.py": "",
+        "pkg/other/__init__.py": "",
+        "pkg/other/d.py": "import pkg.sub.c\n",
+        "pkg/sub/__init__.py": "from ..other import d\n",
+        "pkg/sub/c.py": "x = 1\n",
+    }
+    code, scores = show.run(files, "pkg")
+    assert scores["pkg/sub/__init__.py"] == (2, 1)
+    assert scores["pkg/other/d.py"] == (1, 1)
+    assert code == 1
+
+
+def test_a_name_from_the_root_package_reads_the_root_initializer(show: Show) -> None:
+    """``from pkg import LATE`` and ``from .. import LATE`` read ``pkg/__init__.py``.
+
+    Python fails here: the root initializer imports ``a`` before ``LATE``.
+    """
+    files = {
+        "pkg/__init__.py": "from pkg.a import f\nLATE = 1\n",
+        "pkg/a.py": "import pkg.sub.c\n\n\ndef f() -> None: ...\n",
+        "pkg/sub/__init__.py": "",
+        "pkg/sub/c.py": "from pkg import LATE\n",
+        "pkg/sub/e.py": "from .. import LATE\n",
+    }
+    code, scores = show.run(files, "pkg")
+    assert scores["pkg/sub/c.py"] == (1, 1)
+    assert scores["pkg/a.py"] == (1, 1)
+    assert scores["pkg/__init__.py"] == (1, 1)
+    assert scores["pkg/sub/e.py"] == (1, 0)
+    assert code == 1

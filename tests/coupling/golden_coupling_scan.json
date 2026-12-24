@@ -37,7 +37,7 @@
     "aggregate": {
       "avg_lcom": 0.0,
       "circular_imports": 1.0,
-      "efferent_coupling": 3.0,
+      "efferent_coupling": 5.0,
       "max_lcom": 0.0,
       "public_names": 3.0
     },
@@ -106,7 +106,7 @@
       {
         "avg_lcom": 0.0,
         "circular_imports": 0,
-        "efferent_coupling": 3,
+        "efferent_coupling": 5,
         "file": "pkg/hub.py",
         "max_lcom": 0.0,
         "public_names": 0

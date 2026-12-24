@@ -49,12 +49,21 @@ def test_the_package_s_own_module_is_named_through_the_package(
 
 
 @pytest.mark.parametrize(
-    "source",
-    ["from . import types\n", "from .types import SimpleNamespace\n"],
+    ("source", "expected"),
+    [
+        ("from . import types\n", {"sub"}),
+        ("from .types import SimpleNamespace\n", set[str]()),
+    ],
 )
-def test_a_relative_name_is_not_a_root_module_of_the_same_name(source: str) -> None:
-    """In ``pkg/sub/user.py`` a ``.types`` is ``pkg/sub/types``, never ``pkg/types``."""
-    assert _imports(source, own="sub.user") == set()
+def test_a_relative_name_is_not_a_root_module_of_the_same_name(
+    source: str, expected: set[str]
+) -> None:
+    """In ``pkg/sub/user.py`` a ``.types`` is never ``pkg/types``.
+
+    With no ``pkg/sub/types.py``, ``from . import types`` reads the name from
+    ``pkg/sub/__init__.py``.
+    """
+    assert _imports(source, own="sub.user") == expected
 
 
 @pytest.mark.parametrize(

@@ -25,9 +25,10 @@
 ### Changed
 
 - `misplaced-function` no longer reports two moves the other gates refuse. A
-  move that takes the class's module over the coupling gate's limit of 10
-  imports of the package's modules is not reported. The import-circle and
-  layer checks now follow every module the function needs, not only the
+  move that takes the class's module over the coupling gate's limit on
+  imports of the package's modules (10, or the file's cap in
+  `[tool.oo-ratchet.coupling.caps]`) is not reported. The import-circle and
+  layer checks now follow every import the function needs, not only the
   modules of the classes it names: a function that calls a plain function of a
   module importing the class's module was reported before. No finding changes
   in vox, lux, punt-kit, quarry or this repository (PL-2478).

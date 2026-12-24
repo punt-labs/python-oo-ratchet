@@ -13,6 +13,7 @@ from .clump_rules import ClumpRules
 from .data_inventory import DataInventory
 from .envy_rules import EnvyRules
 from .misplaced_rule import MisplacedRule
+from .move_imports import MoveImports
 from .placement import Placement
 from .shape_rules import ShapeRules
 
@@ -46,9 +47,14 @@ class DataRules:
         self._layers = layers
         return self
 
-    def findings(self) -> list[Finding]:
-        """Return deterministic data-placement, shape and size findings."""
-        places = Placement(self._types, self._index, self._layers)
+    def findings(self, limits: dict[str, float] | None = None) -> list[Finding]:
+        """Return deterministic data-placement, shape and size findings.
+
+        ``limits`` holds, by file as the settings name it, the import cap the coupling
+        settings grant; a file without one has the coupling gate's default.
+        """
+        moves = MoveImports(self._index, limits or {})
+        places = Placement(self._types, moves, self._layers)
         return (
             EnvyRules(self._inventory, self._types).findings()
             + ClumpRules(self._inventory).findings()

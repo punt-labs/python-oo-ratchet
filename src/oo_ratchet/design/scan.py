@@ -50,7 +50,8 @@ class DesignScanner:
         findings.extend(
             BoundaryCheck(index).findings(skips, LayerCheck.inward(index, config))
         )
-        findings.extend(DataRules(index, LayerTable.ordered(config), config).findings())
+        data = DataRules(index, LayerTable.ordered(config), config)
+        findings.extend(data.findings(source.import_limits(layers)))
         findings.extend(LayerCheck.configured(index, config))
         self._result = DesignResult(
             tuple(sorted(findings, key=lambda f: (f.rule, f.path, f.line))),

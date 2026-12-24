@@ -1001,6 +1001,21 @@ def test_misplaced_function_is_not_placed_where_it_adds_too_many_imports(
     assert symbols(scan(tmp_path, sources), "misplaced-function") == expected
 
 
+def test_misplaced_function_import_limit_is_the_cap_of_the_class_module(
+    tmp_path: Path,
+) -> None:
+    """A file the coupling settings cap at 20 imports can take 11."""
+    sources = {"model.py": MODEL, **_helpers(11), "consumer.py": _caller(11)}
+    capped = (
+        '[tool.oo-ratchet.coupling.caps]\n"pkg/model.py" = { efferent_coupling = 20 }\n'
+    )
+    assert symbols(scan(tmp_path, sources, capped), "misplaced-function") == {"f"}
+    other = (
+        '[tool.oo-ratchet.coupling.caps]\n"pkg/h0.py" = { efferent_coupling = 20 }\n'
+    )
+    assert symbols(scan(tmp_path, sources, other), "misplaced-function") == set()
+
+
 def test_misplaced_function_import_count_starts_from_what_the_class_imports(
     tmp_path: Path,
 ) -> None:
@@ -1019,3 +1034,126 @@ def test_misplaced_function_adding_no_import_to_a_full_module_is_reported(
     held = "".join(f"from .h{i} import run{i}\n" for i in range(12))
     sources = {"model.py": held + MODEL, **_helpers(12), "consumer.py": _caller(3)}
     assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}
+
+
+RULES_PY = "from .model import Item\ndef check(x): return x.a\n"
+
+
+def _consumer(imports: str, body: str) -> str:
+    return f"from .model import Item\n{imports}\ndef f(x: Item):\n {body}\n"
+
+
+@pytest.mark.parametrize(
+    "extra,imports,body",
+    [
+        (
+            {"sub/__init__.py": "", "sub/rules.py": "from ..model import Item\n"},
+            "from .sub import rules",
+            "return rules.check(x) + x.a",
+        ),
+        (
+            {},
+            "try:\n from .rules import check\nexcept ImportError:\n check = None",
+            "return check(x) + x.a",
+        ),
+        ({}, "from .rules import *", "return check(x) + x.a"),
+        (
+            {"sub/__init__.py": "from ..model import Item\ndef thing(n): return n\n"},
+            "from .sub import thing",
+            "return thing(x.a)",
+        ),
+    ],
+    ids=["a module of a sub-package", "inside try", "a star import", "a package name"],
+)
+def test_misplaced_function_circle_is_read_as_python_reads_the_import(
+    tmp_path: Path, extra: dict[str, str], imports: str, body: str
+) -> None:
+    """Each import, moved to ``model.py``, loads a module that imports ``model``."""
+    sources = {"model.py": MODEL, "rules.py": RULES_PY, **extra}
+    sources["consumer.py"] = _consumer(imports, body)
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == set()
+
+
+@pytest.mark.parametrize(
+    "imports,body",
+    [
+        ("from . import rules", "rules = x.b\n return rules + x.a"),
+        ("from .rules import check", "return sum(check for check in (x.a, x.b))"),
+        ("import pkg.rules\nimport pkg.other", "return pkg.other.go(x.a)"),
+        ("import logging", "logging.info(x.a)\n return x.b"),
+    ],
+    ids=["a local of the same name", "a loop name", "another dotted import", "stdlib"],
+)
+def test_misplaced_function_import_it_does_not_use_makes_no_circle(
+    tmp_path: Path, imports: str, body: str
+) -> None:
+    """``f`` needs none of the imports that load a module importing ``model``."""
+    sources = {
+        "model.py": MODEL,
+        "rules.py": RULES_PY,
+        "logging.py": RULES_PY,
+        "other.py": "def go(n): return n\n",
+        "consumer.py": _consumer(imports, body),
+    }
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}
+
+
+def test_misplaced_function_parameter_named_as_an_import_makes_no_circle(
+    tmp_path: Path,
+) -> None:
+    source = (
+        "from .model import Item\nfrom . import rules\n"
+        "def f(x: Item, rules): return rules + x.a\n"
+    )
+    sources = {"model.py": MODEL, "rules.py": RULES_PY, "consumer.py": source}
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}
+
+
+def test_misplaced_function_counts_one_import_for_names_of_one_package(
+    tmp_path: Path,
+) -> None:
+    """Eleven classes imported from one package add one import, not eleven."""
+    names = [f"S{i}" for i in range(11)]
+    sources = {"model.py": MODEL, "shapes/__init__.py": ""}
+    for name in names:
+        sources[f"shapes/{name.lower()}.py"] = (
+            f"class {name}:\n def go(self, n): return n\n"
+        )
+        sources["shapes/__init__.py"] += f"from .{name.lower()} import {name}\n"
+    calls = " + ".join(f"{name}().go(x.a)" for name in names)
+    sources["consumer.py"] = _consumer(
+        f"from .shapes import {', '.join(names)}", f"return {calls}"
+    )
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}
+
+
+@pytest.mark.parametrize(
+    "imports,body",
+    [
+        (
+            "from .edge import top\nfrom .edge.pure import go",
+            "return go(x.a) + top(x.b)",
+        ),
+        (
+            "import typing\nif typing.TYPE_CHECKING:\n from .edge import Rows",
+            "rows: Rows = [x.a]\n return rows",
+        ),
+    ],
+    ids=["a package and its child", "a type-only name"],
+)
+def test_misplaced_function_layer_check_reads_each_import_alone(
+    tmp_path: Path, imports: str, body: str
+) -> None:
+    """``model`` is in the domain layer, which may not import ``pkg.edge``."""
+    config = (
+        "[tool.oo-ratchet.layers]\n"
+        'domain = ["pkg.model", "pkg.edge.pure"]\n'
+        'adapters = ["pkg.edge"]\n'
+    )
+    sources = {
+        "model.py": MODEL,
+        "edge/__init__.py": "Rows = list\ndef top(n): return n\n",
+        "edge/pure.py": "def go(n): return n\n",
+        "consumer.py": _consumer(imports, body),
+    }
+    assert symbols(scan(tmp_path, sources, config), "misplaced-function") == set()

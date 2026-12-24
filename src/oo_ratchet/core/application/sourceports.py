@@ -48,6 +48,18 @@ class SourceTree(ModuleSource, Protocol):
         """
         ...
 
+    def import_limits(self, override: Path | None = None) -> dict[str, float]:
+        """Return, by file as the settings name it, the import cap each is granted.
+
+        These are the ``efferent_coupling`` caps of
+        ``[tool.oo-ratchet.coupling.caps]`` in the nearest pyproject. With an
+        ``override`` layers file no pyproject is read and there are none.
+
+        Raises:
+            LayerConfigError: the coupling settings are invalid.
+        """
+        ...
+
     def require_package(self, error: type[Exception]) -> None:
         """Raise ``error`` when the selection is not a package."""
         ...

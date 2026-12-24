@@ -76,12 +76,13 @@ def test_the_target_allows_one_function_at_the_complexity_limit() -> None:
     assert not metric.meets(6)
 
 
+def _row(file: str, excess: int) -> dict[str, float | int | str]:
+    return {"file": file, "complexity_excess": excess}
+
+
 def test_the_package_summary_shows_the_worst_module() -> None:
     """Empty modules beside a dense one do not lower the package's score."""
-    rows: list[dict[str, float | int | str]] = [
-        {"file": "dense.py", "complexity_excess": 10}
-    ]
-    rows += [{"file": f"empty{i}.py", "complexity_excess": 0} for i in range(9)]
-    scoring = Scoring(rows)
+    empty = [_row(f"empty{i}.py", 0) for i in range(9)]
+    scoring = Scoring([_row("dense.py", 10), *empty])
     assert scoring.summary["complexity_excess"] == 10
     assert scoring.grades["complexity_excess"] == "FAIL"

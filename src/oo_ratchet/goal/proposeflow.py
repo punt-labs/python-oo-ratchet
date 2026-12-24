@@ -10,7 +10,7 @@ from oo_ratchet.core.adapters.planview import PlanView, PreviewView
 from oo_ratchet.core.adapters.proposalsession import ProposalSession
 from oo_ratchet.core.application.proposals import Proposal
 
-from .causestep import CauseStep
+from .causestep import cause_step
 from .failures import GoalInputError
 from .measured import require_directories, standings_of
 from .scanmodules import scanned_modules
@@ -73,7 +73,7 @@ class ProposeFlow:
             root,
         )
         session.permit()
-        step = CauseStep(selection, standings).of(self._cause)
+        step = cause_step(selection, standings, self._cause)
         if step is None:
             return self._shown(PlanView(self._cause, Proposal("nothing-to-propose")))
         if self._dry_run:

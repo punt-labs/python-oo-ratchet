@@ -191,10 +191,12 @@ domain and unlayered modules remain eligible:
   interface (a `Protocol`, an `ABC`, or a class with an `@abstractmethod`): the
   class could not hold it. On either ground, a function is not reported when
   the move would make an import circle: the function uses, at run time, a
-  project class of another module, and that module imports the class the
-  function would move onto, or that class's module, at run time. A name used
-  only in an annotation and an import under `if TYPE_CHECKING:` make no circle.
-  A star import (`from m import *`) is not followed.
+  project class of another module, and importing that module loads the module
+  of the class the function would move onto (any `import` or `from ... import`
+  of that module or of a name in it, star imports included). A name used only
+  in an annotation, an import under `if TYPE_CHECKING:` and an import inside a
+  function make no circle. A function already in the class's own module is
+  reported: the move adds no import.
   `create_*` functions are exempt.
 
 These are syntactic checks, not type or flow analysis. Receivers are typed only

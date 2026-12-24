@@ -481,19 +481,55 @@ def test_misplaced_function_circle_through_a_module_import_or_a_return_type(
     assert symbols(rows, "misplaced-function") == {"returned"}
 
 
-def test_misplaced_function_reads_a_star_import_without_failing(tmp_path: Path) -> None:
+CONSUMER = (
+    "from .model import Item\nfrom .rules import Rule\n"
+    "def f(x: Item): return Rule().check(x) + x.a\n"
+)
+
+
+@pytest.mark.parametrize(
+    "rules,expected",
+    [
+        (
+            (
+                "from typing import TYPE_CHECKING\n"
+                "if TYPE_CHECKING:\n from .model import Item\n"
+                "class Rule:\n def check(self, x):\n"
+                "  from .model import Item\n  return isinstance(x, Item)\n"
+            ),
+            {"f"},
+        ),
+        (
+            "from .model import Other\nclass Rule:\n def check(self, x): return 1\n",
+            set(),
+        ),
+        ("from .model import *\nclass Rule:\n def check(self, x): return 1\n", set()),
+        ("import pkg.model\nclass Rule:\n def check(self, x): return 1\n", set()),
+    ],
+)
+def test_misplaced_function_circle_is_decided_by_the_module_an_import_loads(
+    tmp_path: Path, rules: str, expected: set[str]
+) -> None:
     sources = {
-        "model.py": MODEL,
-        "rules.py": (
-            "from .model import *\nclass Rule:\n def check(self, n): return n\n"
-        ),
-        "consumer.py": (
-            "from .model import Item\nfrom .rules import Rule\n"
-            "def starred(x: Item): return Rule().check(x.a)\n"
-        ),
+        "model.py": MODEL + "class Other:\n pass\n",
+        "rules.py": rules,
+        "consumer.py": CONSUMER,
     }
-    rows = scan(tmp_path, sources)
-    assert symbols(rows, "misplaced-function") == {"starred"}
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == expected
+
+
+def test_misplaced_function_in_the_class_module_makes_no_new_circle(
+    tmp_path: Path,
+) -> None:
+    sources = {
+        "model.py": (
+            "from . import rules\n"
+            + MODEL
+            + "def g(x: Item): return rules.Rule().check(x) + x.a\n"
+        ),
+        "rules.py": "from . import model\nclass Rule:\n def check(self, x): return 1\n",
+    }
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == {"g"}
 
 
 @pytest.mark.parametrize("layer", ["entry", "adapters"])

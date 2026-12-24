@@ -9,6 +9,8 @@ from typing import Self
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.function_shape import FunctionShape
+from oo_ratchet.core.domain.layer_imports import LayerImports
+from oo_ratchet.core.domain.modules import Module
 from oo_ratchet.core.domain.project_types import ProjectTypes
 from oo_ratchet.core.domain.shape import ClassShape
 
@@ -46,8 +48,14 @@ def _annotations(node: ast.AST) -> list[ast.AST]:
     return [expr for expr in held if isinstance(expr, ast.AST)]
 
 
-def _typing_only(node: ast.AST) -> list[ast.AST]:
-    """Return the body of ``node`` when it is an ``if TYPE_CHECKING:`` block."""
+def _not_at_import(node: ast.AST) -> list[ast.AST]:
+    """Return the parts of ``node`` that do not run when its module is imported.
+
+    These are the body of an ``if TYPE_CHECKING:`` block and everything
+    inside a function or lambda.
+    """
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        return list(ast.iter_child_nodes(node))
     if not isinstance(node, ast.If):
         return []
     test = node.test
@@ -61,32 +69,20 @@ def _run_time_names(function: ast.AST) -> list[ast.expr]:
     return [n for n in nodes if isinstance(n, (ast.Name, ast.Attribute))]
 
 
-def _bound(tree: ast.Module) -> list[tuple[ast.stmt, str]]:
-    """Return each import outside ``if TYPE_CHECKING:`` with a name it binds.
+def _loaded(imports: LayerImports, module: Module) -> set[str]:
+    """Return the dotted names the imports of ``module`` load when it is imported.
 
-    A star import binds no name this can spell, so it is left out.
+    ``from a import b`` gives both ``a`` and ``a.b``: ``b`` may be a module.
     """
-    imports = (ast.Import, ast.ImportFrom)
-    found = [n for n in _walk([tree], _typing_only) if isinstance(n, imports)]
-    return [
-        (node, alias.asname or alias.name)
-        for node in found
-        for alias in node.names
-        if alias.name != "*"
-    ]
-
-
-def _run_time_imports(tree: ast.Module, symbol: str) -> list[ast.expr]:
-    """Return each way ``tree`` could spell the class ``symbol`` through an import.
-
-    An imported name may be the class itself or the module that holds it, so
-    both spellings are given. Imports under ``if TYPE_CHECKING:`` and star
-    imports are not followed.
-    """
-    bound = _bound(tree)
-    spellings = [f"{name}.{symbol}" for _, name in bound]
-    spellings += [name for node, name in bound if isinstance(node, ast.ImportFrom)]
-    return [ast.parse(spelling, mode="eval").body for spelling in spellings]
+    names: set[str] = set()
+    for node in _walk([module.tree], _not_at_import):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = imports.base(module, node)
+            names.add(base)
+            names.update(f"{base}.{alias.name}" for alias in node.names)
+    return names
 
 
 class MisplacedRule:
@@ -98,15 +94,20 @@ class MisplacedRule:
 
     _inventory: DataInventory
     _types: ProjectTypes
+    _imports: LayerImports
 
-    def __new__(cls, inventory: DataInventory, types: ProjectTypes) -> Self:
+    def __new__(
+        cls, inventory: DataInventory, types: ProjectTypes, imports: LayerImports
+    ) -> Self:
         """Bind the ``inventory`` whose functions ``findings`` checks.
 
-        ``types`` resolves a function's annotations and receivers to classes.
+        ``types`` resolves a function's annotations and receivers to classes;
+        ``imports`` names the module each import statement loads.
         """
         self = super().__new__(cls)
         self._inventory = inventory
         self._types = types
+        self._imports = imports
         return self
 
     def findings(self) -> list[Finding]:
@@ -158,17 +159,21 @@ class MisplacedRule:
         """Return whether moving ``owner`` onto ``target`` makes an import circle.
 
         It does when the function uses, at run time, a project class of
-        another module, and that module imports ``target`` at run time: the
-        module of ``target`` would have to import a module that imports it.
-        A name used only in an annotation, and an import under
-        ``if TYPE_CHECKING:``, make no circle.
+        another module, and importing that module loads the module of
+        ``target``: the module of ``target`` would have to import a module
+        that imports it. A name used only in an annotation, an import under
+        ``if TYPE_CHECKING:`` and an import inside a function make no circle.
+        A function already in the module of ``target`` adds no import.
         """
+        if owner.module.key == target.module.key:
+            return False
         names = _run_time_names(owner.node)
         used = (self._types.resolve(owner.module, name) for name in names)
         modules = {d.module.key: d.module for d in used if d is not None}
         modules.pop(target.module.key, None)
+        home = self._imports.canonical_name(target.module)
         return any(
-            self._types.resolve(module, name) is target
+            name == home or name.startswith(f"{home}.")
             for module in modules.values()
-            for name in _run_time_imports(module.tree, target.symbol)
+            for name in _loaded(self._imports, module)
         )

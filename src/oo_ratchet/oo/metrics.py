@@ -10,7 +10,6 @@ from oo_ratchet.core.domain.complexity import cyclomatic_complexity
 from oo_ratchet.oo.class_kinds import ClassKinds
 from oo_ratchet.oo.code_lines import CodeLines
 
-
 _CONSTRUCTORS = ("__new__", "__init__")
 
 
@@ -181,7 +180,9 @@ class ModuleMetrics:
         """Return the mean complexity of the functions ``_counted`` counts."""
         built = self._constructors()
         nodes = ast.walk(self._tree)
-        complexities = [c for n in nodes if (c := self._counted(n, id(n) in built))]
+        complexities = [
+            c for n in nodes if (c := self._counted(n, constructor=id(n) in built))
+        ]
         if not complexities:
             return 0.0
         return round(sum(complexities) / len(complexities), 2)
@@ -193,7 +194,7 @@ class ModuleMetrics:
         return {id(m) for m in methods if getattr(m, "name", "") in _CONSTRUCTORS}
 
     @staticmethod
-    def _counted(node: ast.AST, constructor: bool) -> int:
+    def _counted(node: ast.AST, *, constructor: bool) -> int:
         """Return the complexity ``node`` adds to the average, or 0 for none.
 
         A node that is not a function adds none. Neither does a constructor, a

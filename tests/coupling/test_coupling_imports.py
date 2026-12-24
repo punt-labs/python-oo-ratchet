@@ -1,0 +1,47 @@
+"""Which of a package's own modules an import statement names."""
+
+from __future__ import annotations
+
+import ast
+
+import pytest
+
+from oo_ratchet.coupling.imports import ImportResolver
+
+_MODULES = frozenset({"logging", "types", "other", "sub", "sub.logging"})
+
+
+def _imports(source: str, own: str = "other") -> set[str]:
+    resolver = ImportResolver(own, _MODULES, "pkg")
+    return resolver.internal_imports(ast.parse(source))
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import logging\n",
+        "import logging.handlers\n",
+        "from logging import getLogger\n",
+        "from types import SimpleNamespace\n",
+        "import types as t\n",
+    ],
+)
+def test_a_bare_name_is_python_s_module_not_the_package_s_own(source: str) -> None:
+    """``import logging`` in a package is never the package's ``logging.py``."""
+    assert _imports(source) == set()
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("import pkg.logging\n", {"logging"}),
+        ("from pkg import logging\n", {"logging"}),
+        ("from . import logging\n", {"logging"}),
+        ("from .logging import setup\n", {"logging"}),
+        ("from pkg.sub import logging\n", {"sub", "sub.logging"}),
+    ],
+)
+def test_the_package_s_own_module_is_named_through_the_package(
+    source: str, expected: set[str]
+) -> None:
+    assert _imports(source) == expected

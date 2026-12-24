@@ -22,10 +22,12 @@ class _Matcher:
         return self
 
     def absolute(self, parts: list[str]) -> str | None:
-        """Return the module an absolute dotted name imports, plain first."""
+        """Return the package module an absolute dotted name imports.
+
+        Only a name that starts with the package's own name is one: a bare
+        ``logging`` is Python's module, not the package's ``logging.py``.
+        """
         top = parts[0]
-        if top in self._modules and top != self._own_key:
-            return top
         if top == self._pkg_name and len(parts) > 1:
             return self._inner(parts[1:])
         return None
@@ -49,9 +51,9 @@ class ImportResolver:
     """Find which internal package modules a single module imports.
 
     Owns the module's own key and the package's module set, so absolute
-    (``import pkg.foo``), plain (``import sibling``), and relative
-    (``from . import foo``, ``from ..bar import x``) imports all resolve to the
-    same dotted keys the coupling graph uses. A ``None`` result means the import
+    (``import pkg.foo``) and relative (``from . import foo``,
+    ``from ..bar import x``) imports resolve to the same dotted keys the
+    coupling graph uses. A bare ``import foo`` is not the package's ``foo``. A ``None`` result means the import
     is external -- absence of an internal match is the resolver's contract.
     """
 

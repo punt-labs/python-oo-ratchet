@@ -24,6 +24,12 @@
 
 ### Changed
 
+- `coupling` no longer counts a bare absolute import as the package's own
+  module of the same name. `import collections` in a package that has its own
+  `collections/` was counted in `efferent_coupling` and fed the import-circle
+  check, though Python reads it as the standard library. Only relative imports
+  and absolute imports that start with the package's name count. Scores can
+  only fall: run `coupling update` once to record them (PL-2480).
 - `avg_complexity` leaves out a `__new__` or `__init__` of complexity 1: one
   with no branch, such as a constructor that only stores its arguments.
   Counting it gave a class a lower average than the same logic written as a

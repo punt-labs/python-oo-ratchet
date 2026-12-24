@@ -285,7 +285,8 @@ def test_a_suppressions_audit_line_the_log_reads_is_read(
     """The suppressions gate never decodes its audit; its ``log`` takes any object.
 
     A ``commit`` that is not a string, or an entry with no ``ts``, is shown,
-    not refused, as ``suppressions log`` shows it.
+    not refused, as ``suppressions log`` shows it. An entry with no ``ts``
+    counts as the oldest, so a dated entry is the last audit whatever its line.
     """
     monkeypatch.chdir(tmp_path)
     package = _project(tmp_path)
@@ -294,6 +295,10 @@ def test_a_suppressions_audit_line_the_log_reads_is_read(
         "suppression-audit.jsonl",
         _audit({"ts": "2026-12-01T00:00:00Z", "commit": 5}, {"total": 3}),
     )
+    assert main(["status", str(package)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[2].endswith("last audit 2026-12-01 update")
+    _state(tmp_path, "suppression-audit.jsonl", _audit({"total": 3}))
     assert main(["status", str(package)]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines[2].endswith("last audit ? update")

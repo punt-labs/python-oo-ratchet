@@ -24,6 +24,18 @@
 
 ### Changed
 
+- The cohesion score (`max_lcom`, `avg_lcom`) follows calls inside a class. A
+  method now uses the fields of every method of its own class that it reaches
+  through `self.X`, so a public method that works only through private helpers
+  is no longer counted as sharing no data with them. Scores can only fall.
+  Measured on vox: files over the average limit of 0.5 go from 69 to 17.
+  Adopters (vox, quarry, lux, z-spec): after upgrading, run
+  `oo-ratchet coupling rebaseline <src> --reason "cohesion score follows
+  calls" --source PL-2467` and commit the baseline and audit files.
+  `coupling update` does not record a limit metric that moves under its limit
+  and rewrites only touched files, so it would leave the old, higher values
+  as the recorded caps (PL-2467).
+
 - The OO gate's `max_complexity` (target 10) is a ceiling, as `module_size`,
   `avg_params` and `avg_complexity` already are. A file whose most complex
   function moves at or under 10 has neither regressed nor improved: a method

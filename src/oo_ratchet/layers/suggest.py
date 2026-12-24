@@ -14,7 +14,7 @@ from .scan import LayersScanError
 from .suggest_facts import ConsoleScripts, PackageFacts, SuggestNames
 from .suggest_lists import RingLists
 from .suggest_rules import RingRules
-from .suggest_table import RingTable
+from .suggest_table import ring_table
 
 NO_PYPROJECT = "# No pyproject.toml was found: console scripts were not read."
 
@@ -68,7 +68,7 @@ class Suggestion:
     def outcome(self) -> Outcome:
         """Return the table and the reasons; the exit code is always 0."""
         lists = self._lists
-        table = RingTable(list(lists.modules), lists.rings()).render()
+        table = ring_table(list(lists.modules), lists.rings())
         missing = () if self._scripts else (NO_PYPROJECT,)
         return Outcome.passed(
             *lists.header(self._package), *missing, *table, *lists.notes()

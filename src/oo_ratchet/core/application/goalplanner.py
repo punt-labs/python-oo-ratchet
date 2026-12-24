@@ -77,7 +77,7 @@ class DefaultPlanner:
             msg = (
                 f"unknown cause id {cause_id!r}: the layer {ring!r} is not declared "
                 "(removed or misspelled); run "
-                f"`oo-ratchet goal show {self.remedies.source}` for the current causes"
+                f"{self.remedies.command('goal show')} for the current causes"
             )
             raise UnknownCauseError(msg)
 

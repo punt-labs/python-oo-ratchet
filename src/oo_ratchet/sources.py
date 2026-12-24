@@ -9,7 +9,7 @@ import os
 import re
 import tomllib
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
@@ -19,6 +19,14 @@ from .core.domain.errors import IncompleteScanError
 from .core.domain.parsed import is_list, is_table
 
 _LOG = logging.getLogger(__name__)
+
+
+_SEVERAL_ROOTS = (
+    "multiple roots need --namespace or configured namespace. For several "
+    "directories of one package, pass --namespace NAME, or set namespace and "
+    "roots in [tool.oo-ratchet]. For separate packages, run the command once "
+    "for each package."
+)
 
 
 class _RootPattern:
@@ -36,8 +44,9 @@ class _RootPattern:
         The part of a pattern that is the ``project`` directory is a path, not a
         pattern: a project in ``p[1]`` must not match its neighbor ``p1``.
         """
-        under = project is not None and pattern.is_relative_to(project)
-        start = project if project and under else Path(pattern.anchor)
+        start = Path(pattern.anchor)
+        if project is not None and pattern.is_relative_to(project):
+            start = project
         found = [start]
         for part in pattern.relative_to(start).parts:
             found = [
@@ -199,6 +208,8 @@ class Sources:
     namespace: str
     project: Path | None = None
     patterns: tuple[Path, ...] = ()
+    configured: bool = field(default=False, compare=False)
+    """Whether the settings selected it: a command run here needs no source."""
 
     def __post_init__(self) -> None:
         if not self.namespace.isidentifier() or keyword.iskeyword(self.namespace):
@@ -319,6 +330,7 @@ class Sources:
         """Resolve command-line or configured roots to a legacy Path or Sources."""
         if len(roots) == 1 and namespace is None:
             return Path(roots[0])
+        named = bool(roots) or namespace is not None
         config, base = cls._config()
         roots = roots or cls._configured(config, base)
         if cls._unselected(roots, namespace, config):
@@ -330,6 +342,7 @@ class Sources:
             selected,
             cls._project(base, paths),
             tuple(Path(root).resolve() for root in roots),
+            configured=not named,
         )
 
     @staticmethod
@@ -347,7 +360,7 @@ class Sources:
             raise ValueError("the following arguments are required: src")
         selected = namespace if namespace is not None else config.get("namespace")
         if not isinstance(selected, str):
-            raise ValueError("multiple roots need --namespace or configured namespace")
+            raise ValueError(_SEVERAL_ROOTS)
         return selected
 
     @staticmethod
@@ -368,12 +381,11 @@ class Sources:
     @staticmethod
     def _configured(config: dict[str, object], base: Path) -> list[str]:
         configured = config.get("roots", [])
-        if not is_list(configured):
+        if not is_list(configured) or not all(
+            isinstance(p, str) and p for p in configured
+        ):
             raise ValueError("roots must be a list of nonempty path/glob strings")
-        patterns = [p for p in configured if isinstance(p, str) and p]
-        if len(patterns) != len(configured):
-            raise ValueError("roots must be a list of nonempty path/glob strings")
-        return [str(base / p) for p in patterns]
+        return [str(base / str(p)) for p in configured]
 
     @staticmethod
     def _paths(roots: list[str], project: Path) -> set[Path]:

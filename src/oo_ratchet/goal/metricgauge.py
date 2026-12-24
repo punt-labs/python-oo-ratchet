@@ -66,7 +66,15 @@ class MetricGauge(Gauge):
 
     def _missed(self) -> tuple[Gap, ...]:
         return tuple(
-            Gap(self._check, m.name, score.path, "", self.TIER, self._detail(m, value))
+            Gap(
+                self._check,
+                m.name,
+                score.path,
+                "",
+                self.TIER,
+                self._detail(m, value) + self._where(score.path, m.name),
+                m.over(value),
+            )
             for score in self._measurement.scores
             for m in self._policy.for_path(score.path).metrics
             if (value := score.metrics.get(m.name)) is not None and not m.meets(value)
@@ -76,16 +84,32 @@ class MetricGauge(Gauge):
     def _detail(metric: Metric, value: float) -> str:
         return f"{metric.name} is {value:g}; the target is {metric.describe()}"
 
+    def _where(self, path: str, metric: str) -> str:
+        """Return what in ``path`` causes the miss of ``metric``, "" when unknown."""
+        del path, metric
+        return ""
+
 
 class OoGauge(MetricGauge):
     """The oo check as gaps: each (file, metric) missing its absolute target."""
 
     CHECK = "oo"
+    BRANCHES = "complexity_excess"
+    """The metric whose gap names functions; one over `max_complexity` misses it too."""
+
+    _scorer: Scorer
 
     def __new__(cls, src: Source, root: Path) -> Self:
         """Measure ``src`` under ``root`` against the absolute ``oo`` targets."""
-        measured = OoTree(root, Scorer(src, root), OO_METRICS.names).measure()
-        return super().__new__(cls, cls.CHECK, measured, GatePolicy(OO_METRICS.items))
+        scorer = Scorer(src, root)
+        measured = OoTree(root, scorer, OO_METRICS.names).measure()
+        self = super().__new__(cls, cls.CHECK, measured, GatePolicy(OO_METRICS.items))
+        self._scorer = scorer
+        return self
+
+    def _where(self, path: str, metric: str) -> str:
+        """Return the functions of ``path`` with the most branches, "" otherwise."""
+        return self._scorer.branches(path) if metric == self.BRANCHES else ""
 
 
 class CouplingGauge(MetricGauge):

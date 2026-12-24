@@ -39,6 +39,20 @@ BODY = (
 LOW = BODY + '__all__ = ["x"]\n\nx = 1\n'  # public_names 1
 HIGH = BODY + '__all__ = ["x", "y"]\n\nx = 1\ny = 2\n'  # public_names 2
 HIGHER = BODY + '__all__ = ["x", "y", "z"]\n\nx = 1\ny = 2\nz = 3\n'
+
+
+def _exports(count: int) -> str:
+    """Return a module that exports ``count`` names through ``__all__``."""
+    names = [f"x{i}" for i in range(count)]
+    values = "".join(f"{name} = 1\n" for name in names)
+    return f"{BODY}__all__ = {names!r}\n\n{values}"
+
+
+# ``public_names`` is a ceiling at 15: a count regresses or improves only over
+# it. LOW to HIGHER stay inside the limit; these three are over it.
+WIDE = _exports(16)  # public_names 16
+WIDER = _exports(17)  # public_names 17: a regression against WIDE
+WIDEST = _exports(18)  # public_names 18: a regression against WIDER
 BROKEN = "def oops(:\n    pass\n"
 HEADER = "from __future__ import annotations\n\n"
 

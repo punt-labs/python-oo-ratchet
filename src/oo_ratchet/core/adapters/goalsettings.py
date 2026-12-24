@@ -46,6 +46,11 @@ class GoalSettings:
             raise GoalConfigError(msg)
         table = pyproject_table(self._path, "tool", "oo-ratchet", "goal")
         if not table:
-            msg = f"no [tool.oo-ratchet.goal] table in {self._path}"
+            msg = (
+                f"no [tool.oo-ratchet.goal] table in {self._path}. Add one table "
+                "for each check to measure, for example [tool.oo-ratchet.goal.oo] "
+                "holding `allow = 0`. The checks are layers, design, "
+                "design-advisory, oo, coupling, suppressions."
+            )
             raise GoalConfigError(msg)
         return GoalSpec.from_table(table)

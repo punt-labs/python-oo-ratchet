@@ -15,6 +15,7 @@ from oo_ratchet.core.adapters.goalpost import GoalPost, guarded_report
 from oo_ratchet.gate_command import Build, Report
 from oo_ratchet.source_set import SourceSelection
 
+from .causestep import source_arguments
 from .failures import UNANSWERABLE, GoalInputError
 from .measured import require_directories, standings_of
 from .proposerun import GoalProposeRun
@@ -48,11 +49,6 @@ class GoalRun:
         except UNANSWERABLE as exc:
             raise GoalInputError(str(exc)) from exc
 
-    @staticmethod
-    def _source_args(selection: SourceSelection) -> str:
-        """Return the arguments that select what this run scanned."""
-        return FixRequest.arguments(selection.roots, selection.namespace)
-
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)
         require_directories(selection)
@@ -61,7 +57,7 @@ class GoalRun:
         standings = standings_of(spec, selection)
         o = self._opts
         request = FixRequest(
-            o.next, o.all, o.cause, o.json, self._source_args(selection)
+            o.next, o.all, o.cause, o.json, source_arguments(selection)
         )
         guarded = post.check(self._opts.base_ref, spec)
         answer = GoalAnswer(standings, spec.trade_cap, request).report()

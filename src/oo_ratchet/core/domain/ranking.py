@@ -28,9 +28,10 @@ class Ranking:
 class Ranker:
     """Orders causes by the key of the design (Design 6), every part total.
 
-    The key, ascending: enforced checks first, then the lowest tier of the
-    cause's worst gap, then the most gaps cleared, then the fewest modules
-    touched, then the id string. Only the first two parts are policy; the rest
+    The key, ascending: enforced checks first, then the largest priority (how
+    far over their limits its gaps are, weighted by tier), then the lowest tier
+    of its worst gap, then the most gaps cleared, then the fewest modules
+    touched, then the id string. The first three parts are policy; the rest
     make the order total, so equal keys cannot occur.
     """
 
@@ -40,6 +41,6 @@ class Ranker:
         """Return ``causes`` best first."""
         return Ranking(tuple(sorted(causes, key=self.key)))
 
-    def key(self, cause: Cause) -> tuple[bool, int, int, int, str]:
+    def key(self, cause: Cause) -> tuple[bool, float, int, int, int, str]:
         """Return the sort key of one cause."""
         return cause.rank_key(enforced=self.modes.get(cause.check) is Mode.ENFORCE)

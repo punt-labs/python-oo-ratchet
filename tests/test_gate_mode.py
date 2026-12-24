@@ -26,7 +26,8 @@ AFTER = {
     + "\n\nclass A:\n    def f(self) -> int:\n        return 1\n\n"
     + "    def g(self, a: int, b: int, c: int, d: int, e: int, f: int) -> int:\n"
     + "        return a + b + c + d + e + f\n",
-    "coupling": HEADER + '__all__ = ["x", "y", "z"]\n\nx = 1\ny = 2\nz = 3\n',
+    # Sixteen public names: one over the limit of 15, which a rise must cross.
+    "coupling": HEADER + "".join(f"x{n} = {n}\n" for n in range(16)),
     "suppressions": HEADER + "x = 1  # noqa: E501\n",
 }
 

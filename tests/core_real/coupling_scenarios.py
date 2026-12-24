@@ -10,7 +10,17 @@ import inspect
 from collections.abc import Callable
 from typing import cast
 
-from tests.core_real.coupling_play import BROKEN, HEADER, HIGH, HIGHER, LOW, Play
+from tests.core_real.coupling_play import (
+    BROKEN,
+    HEADER,
+    HIGH,
+    HIGHER,
+    LOW,
+    WIDE,
+    WIDER,
+    WIDEST,
+    Play,
+)
 
 Scenario = Callable[[Play], None]
 CHECK = ("check", "pkg", "--base-ref", "base", "--require-base")
@@ -36,14 +46,14 @@ def _caps(p: Play, cap: int = 20) -> None:
 
 
 def check_regression(p: Play) -> None:
-    _base(p)
-    p.write("pkg/a.py", HIGH).commit("regress")
+    _base(p, WIDE)
+    p.write("pkg/a.py", WIDER).commit("regress")
     p.run(*CHECK)
 
 
 def check_improvement(p: Play) -> None:
-    _base(p, HIGH)
-    p.write("pkg/a.py", LOW).commit("improve")
+    _base(p, WIDER)
+    p.write("pkg/a.py", WIDE).commit("improve")
     p.run(*CHECK)
 
 
@@ -66,16 +76,16 @@ def check_no_python_touched(p: Play) -> None:
 
 
 def check_regression_in_earlier_commit(p: Play) -> None:
-    p.write("pkg/a.py", LOW).write("pkg/b.py", LOW).seed().commit("fork").tag("base")
+    p.write("pkg/a.py", WIDE).write("pkg/b.py", WIDE).seed().commit("fork").tag("base")
     p.checkout_new("feature")
-    p.write("pkg/a.py", HIGH).commit("regress a")
-    p.write("pkg/b.py", LOW + "# x\n").commit("touch b")
+    p.write("pkg/a.py", WIDER).commit("regress a")
+    p.write("pkg/b.py", WIDE + "# x\n").commit("touch b")
     p.run(*CHECK)
 
 
 def check_laundered_in_tree_baseline(p: Play) -> None:
-    _base(p)
-    p.write("pkg/a.py", HIGH).seed().commit("regress and launder")
+    _base(p, WIDE)
+    p.write("pkg/a.py", WIDER).seed().commit("regress and launder")
     p.run(*CHECK)
 
 
@@ -86,8 +96,8 @@ def check_parse_error(p: Play) -> None:
 
 
 def check_rename_carries_regression(p: Play) -> None:
-    _base(p)
-    p.move("pkg/a.py", "pkg/b.py").write("pkg/b.py", HIGH).commit("rename and worsen")
+    _base(p, WIDE)
+    p.move("pkg/a.py", "pkg/b.py").write("pkg/b.py", WIDER).commit("rename and worsen")
     p.run(*CHECK)
 
 
@@ -167,8 +177,8 @@ def check_tripwire_without_baseline(p: Play) -> None:
 
 
 def check_relaxed_regression_is_waived(p: Play) -> None:
-    _base(p)
-    p.write("pkg/a.py", HIGH)
+    _base(p, WIDE)
+    p.write("pkg/a.py", WIDER)
     p.setup(
         "relax", "pkg", "--file", "pkg/a.py", "--justify", "debt", "--allow-ci-write"
     )
@@ -177,13 +187,13 @@ def check_relaxed_regression_is_waived(p: Play) -> None:
 
 
 def check_relaxed_regression_in_base_log_is_history(p: Play) -> None:
-    _base(p)
-    p.write("pkg/a.py", HIGH)
+    _base(p, WIDE)
+    p.write("pkg/a.py", WIDER)
     p.setup(
         "relax", "pkg", "--file", "pkg/a.py", "--justify", "debt", "--allow-ci-write"
     )
     p.commit("relax").tag("mid")
-    p.write("pkg/a.py", HIGHER).seed().commit("worse and re-lock")
+    p.write("pkg/a.py", WIDEST).seed().commit("worse and re-lock")
     p.run("check", "pkg", "--base-ref", "mid", "--require-base")
 
 
@@ -244,28 +254,28 @@ def check_not_found_target(p: Play) -> None:
 
 
 def check_ci_env_is_irrelevant(p: Play) -> None:
-    _base(p)
+    _base(p, WIDE)
     p.env("GITHUB_ACTIONS", "true")
-    p.write("pkg/a.py", HIGH).commit("regress")
+    p.write("pkg/a.py", WIDER).commit("regress")
     p.run(*CHECK)
 
 
 def update_writes_improvement(p: Play) -> None:
-    _base(p, HIGH)
-    p.write("pkg/a.py", LOW)
+    _base(p, WIDER)
+    p.write("pkg/a.py", WIDE)
     p.run("update", "pkg", "--base-ref", "base", "--allow-ci-write", "--source", "PL-1")
 
 
 def update_refuses_regression(p: Play) -> None:
-    _base(p)
-    p.write("pkg/a.py", HIGH)
+    _base(p, WIDE)
+    p.write("pkg/a.py", WIDER)
     p.run("update", "pkg", "--base-ref", "base", "--allow-ci-write")
 
 
 def update_refuses_in_tree_loosening_that_beats_base(p: Play) -> None:
-    _base(p, HIGHER)
-    p.write("pkg/a.py", LOW).seed().commit("tighten")
-    p.write("pkg/a.py", HIGH)
+    _base(p, WIDEST)
+    p.write("pkg/a.py", WIDE).seed().commit("tighten")
+    p.write("pkg/a.py", WIDER)
     p.run("update", "pkg", "--base-ref", "base", "--allow-ci-write")
 
 
@@ -320,16 +330,16 @@ def update_drops_a_file_created_and_deleted_in_the_branch(p: Play) -> None:
 
 
 def update_carries_a_rename(p: Play) -> None:
-    _base(p)
-    p.move("pkg/a.py", "pkg/b.py").write("pkg/b.py", HIGH).commit("rename and worsen")
+    _base(p, WIDE)
+    p.move("pkg/a.py", "pkg/b.py").write("pkg/b.py", WIDER).commit("rename and worsen")
     p.run("update", "pkg", "--base-ref", "base", "--allow-ci-write")
-    p.write("pkg/b.py", LOW)
+    p.write("pkg/b.py", WIDE)
     p.run("update", "pkg", "--base-ref", "base", "--allow-ci-write")
 
 
 def update_rename_improves(p: Play) -> None:
-    _base(p, HIGH)
-    p.move("pkg/a.py", "pkg/b.py").write("pkg/b.py", LOW).commit("rename and improve")
+    _base(p, WIDER)
+    p.move("pkg/a.py", "pkg/b.py").write("pkg/b.py", WIDE).commit("rename and improve")
     p.run("update", "pkg", "--base-ref", "base", "--allow-ci-write")
 
 
@@ -363,8 +373,8 @@ def update_refused_under_ci(p: Play) -> None:
 
 
 def relax_succeeds_and_records_only_the_loosened_metric(p: Play) -> None:
-    _base(p)
-    p.write("pkg/a.py", HIGH)
+    _base(p, WIDE)
+    p.write("pkg/a.py", WIDER)
     p.run(
         "relax",
         "pkg",
@@ -391,9 +401,9 @@ def relax_refusals(p: Play) -> None:
 
 
 def rebaseline_records_changes(p: Play) -> None:
-    p.write("pkg/a.py", LOW).write("pkg/b.py", HIGH).write("pkg/c.py", LOW).seed()
-    p.write("pkg/a.py", HIGH).write("pkg/b.py", LOW).remove("pkg/c.py").write(
-        "pkg/d.py", LOW
+    p.write("pkg/a.py", WIDE).write("pkg/b.py", WIDER).write("pkg/c.py", WIDE).seed()
+    p.write("pkg/a.py", WIDER).write("pkg/b.py", WIDE).remove("pkg/c.py").write(
+        "pkg/d.py", WIDE
     )
     p.run(
         "rebaseline",
@@ -610,8 +620,8 @@ def bless_needs_a_base_baseline_under_require_base(p: Play) -> None:
 
 
 def bless_spellings_and_duplicates(p: Play) -> None:
-    _base(p, HIGH)
-    p.write("pkg/a.py", LOW)
+    _base(p, WIDER)
+    p.write("pkg/a.py", WIDE)
     p.run(
         "rebaseline",
         "pkg",
@@ -630,8 +640,8 @@ def bless_spellings_and_duplicates(p: Play) -> None:
 
 
 def bless_from_a_subdirectory(p: Play) -> None:
-    _base(p, HIGH)
-    p.write("pkg/a.py", LOW)
+    _base(p, WIDER)
+    p.write("pkg/a.py", WIDE)
     p.chdir("pkg")
     p.run(
         "rebaseline",
@@ -655,9 +665,11 @@ def bless_from_a_subdirectory(p: Play) -> None:
     )
 
 
-def bless_records_gains_and_waivers(p: Play) -> None:
-    p.write("pkg/a.py", LOW).write("pkg/b.py", HIGH).seed().commit("base").tag("base")
-    p.write("pkg/a.py", HIGH).write("pkg/b.py", LOW)
+def bless_records_gains_and_rises_within_the_limit(p: Play) -> None:
+    # No rise in a ceiling metric both regresses and stays blessable: inside
+    # the limit it is no regression, and over it the bless is refused.
+    p.write("pkg/a.py", LOW).write("pkg/b.py", WIDER).seed().commit("base").tag("base")
+    p.write("pkg/a.py", HIGH).write("pkg/b.py", WIDE)
     p.run(
         "rebaseline",
         "pkg",
@@ -711,8 +723,8 @@ def log_views(p: Play) -> None:
 
 
 def check_audit_entries_of_odd_shape_waive_nothing(p: Play) -> None:
-    _base(p)
-    p.write("pkg/a.py", HIGH)
+    _base(p, WIDE)
+    p.write("pkg/a.py", WIDER)
     entries = [
         '{"verdict":"relaxed","deltas":[1,2]}',
         '{"verdict":"relaxed","deltas":{"pkg/a.py":"public_names"}}',
@@ -725,16 +737,16 @@ def check_audit_entries_of_odd_shape_waive_nothing(p: Play) -> None:
 
 
 def check_from_a_subdirectory(p: Play) -> None:
-    _base(p)
-    p.write("pkg/a.py", HIGH).commit("regress")
+    _base(p, WIDE)
+    p.write("pkg/a.py", WIDER).commit("regress")
     p.chdir("pkg")
     p.run("check", "../pkg", "--base-ref", "base", "--require-base")
     p.run("check", ".", "--base-ref", "base", "--require-base")
 
 
 def check_a_single_file_target(p: Play) -> None:
-    _base(p)
-    p.write("pkg/a.py", HIGH).commit("regress")
+    _base(p, WIDE)
+    p.write("pkg/a.py", WIDER).commit("regress")
     p.run("check", "pkg/a.py", "--base-ref", "base", "--require-base")
     p.run("update", "pkg/a.py", "--base-ref", "base", "--allow-ci-write")
 

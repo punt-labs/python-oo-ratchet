@@ -100,6 +100,18 @@ class Metric:
         }
         return verdicts[self.strictly_better(change), self.better_or_equal(change)]
 
+    def over(self, value: float) -> float:
+        """Return how far ``value`` misses the target, 0 when it meets it.
+
+        A limit above zero sizes the miss as a share of the limit, so 18
+        against ``<= 5`` is 2.6 and a module twice its size limit is 1. A
+        target of zero has no share to take, so the miss is the value itself.
+        """
+        if self.meets(value):
+            return 0.0
+        miss = abs(value - self.target)
+        return miss / self.target if self.target > 0 else miss
+
     def describe(self) -> str:
         """Return the ``op target`` label."""
         return f"{self.op} {self.target}"

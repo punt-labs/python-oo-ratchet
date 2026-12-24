@@ -34,6 +34,145 @@ ADVICE = {
     ),
 }
 
+METRIC_ADVICE = {
+    "complexity_excess": (
+        "Every branch a function holds above 5 counts toward this total. Take "
+        "the function with the most branches and move one decision out of it: "
+        "turn an if/elif chain on one value into a lookup table, or move a "
+        "branch into the class that owns the data it tests. Do not add small "
+        "functions or wrap the function in a class: neither lowers the total."
+    ),
+    "max_complexity": (
+        "One function has more than 10 branches. Split it by what each part "
+        "decides and name each part for that decision, or turn an if/elif "
+        "chain on one value into a lookup table."
+    ),
+    "module_size": (
+        "Delete what nothing uses. Then move one group of code that changes "
+        "together into its own module. Do not split one class across files."
+    ),
+    "avg_params": (
+        "Put the parameters that travel together into one value object and "
+        "pass that, or move the function onto the class that already holds "
+        "them. Do not add functions without parameters to lower the average."
+    ),
+    "encapsulation_ratio": (
+        "Rename each public `self.x` set in a method to `self._x`. Callers "
+        "that read it get a method on this class that does the work they did "
+        "with the value, not a getter."
+    ),
+    "public_attr_violations": (
+        "Rename each public `self.x` set in a method to `self._x`. Callers "
+        "that read it get a method on this class that does the work they did "
+        "with the value, not a getter."
+    ),
+    "init_violations": (
+        "Replace `__init__` with `__new__` that sets private fields annotated "
+        "at class level, or make the class a frozen dataclass when it only "
+        "holds values."
+    ),
+    "future_annotations": (
+        "Add `from __future__ import annotations` as the module's first import."
+    ),
+    "efferent_coupling": (
+        "The module imports too many modules of its own package. Pass in "
+        "the value it needs in place of importing what makes it, or move the "
+        "code that uses a group of those imports to the module that owns them."
+    ),
+    "public_names": (
+        "The module exposes too many public names. Make private what only "
+        "this module uses, then move one group of names that are used together "
+        "into its own module."
+    ),
+    "circular_imports": (
+        "The module is in an import cycle. Move what both sides need into a "
+        "module that imports neither, or pass the value in as an argument."
+    ),
+    "max_lcom": (
+        "A class here has methods that share no field with its other methods: "
+        "it is more than one class. Split it by the fields each group of "
+        "methods uses. A method that uses no field becomes a module function."
+    ),
+    "avg_lcom": (
+        "A class here has methods that share no field with its other methods: "
+        "it is more than one class. Split it by the fields each group of "
+        "methods uses. A method that uses no field becomes a module function."
+    ),
+}
+"""What to do about a file metric over its limit, and the move that does not help."""
+
+DESIGN_ADVICE = {
+    "hollow-class": (
+        "Make it a module function that takes what the constructor took, and "
+        "call that. Keep a class only when a caller keeps the instance and "
+        "calls it more than once, or its methods change its fields."
+    ),
+    "private-bundle": (
+        "Move the fields into the one class that holds this bundle, or give "
+        "this class the methods that work on its fields."
+    ),
+    "stateless-single-method": (
+        "A class with no fields and one method is a function. Make it a "
+        "module function and call it."
+    ),
+    "stateless-function-bag": (
+        "A class with no fields is a namespace. Make its methods module "
+        "functions, or give the class the value they all take as a parameter."
+    ),
+    "getter-heavy": (
+        "Move the work callers do with the returned values into this class as "
+        "methods, then delete the getters nothing else needs."
+    ),
+    "concrete-cross-package-import": (
+        "Declare a Protocol in the importing package for the methods it calls, "
+        "and take that type instead of the other package's class."
+    ),
+    "layer-import": (
+        "Pass in what the importer needs, or move the importing code to the "
+        "layer that owns it."
+    ),
+    "domain-io": "Do the IO in an adapter and pass the result in.",
+    "unlayered-module": (
+        "Add the module to a layer in [tool.oo-ratchet.layers], or move it "
+        "under a package a layer claims."
+    ),
+    "envied-data": (
+        "Move the code that reads those fields together onto the data class "
+        "as a method."
+    ),
+    "feature-envy": (
+        "Move the function onto the class of the parameter it reads the most."
+    ),
+    "data-clump": (
+        "Make one value object of the shared names and pass it in their place."
+    ),
+    "misplaced-function": (
+        "Make the function a method of the project class it works on."
+    ),
+    "primitive-params": (
+        "Replace the bare str and int parameters that mean one thing with a "
+        "small value type, or take the object they were read from."
+    ),
+    "tag-switch": (
+        "Replace the branches on the tag with a lookup table from tag to "
+        "function, or one class per case."
+    ),
+    "middle-man": (
+        "Have callers use the collaborator directly and delete the forwarding "
+        "class, or move real work into it."
+    ),
+    "split-cohesion": (
+        "The methods form groups that share no field. Split the class along "
+        "those groups."
+    ),
+}
+"""What to do about each design finding that has no advice above."""
+
+ADVICE.update(METRIC_ADVICE)
+ADVICE.update(DESIGN_ADVICE)
+
+_SHOWN = frozenset(METRIC_ADVICE) | frozenset(DESIGN_ADVICE)
+"""The rules whose advice ends with the command that shows the problem."""
 
 _VIEWS = {"design": "list"}
 """The verb that prints a check's findings, when it is not ``show``."""
@@ -53,18 +192,34 @@ class Remedies:
         )
 
     def advice(self, cause: Cause) -> str:
-        """Return the fixed advice of the cause's rules, in rule order, each once."""
+        """Return the fixed advice of the cause's rules, in rule order, each once.
+
+        A file metric and a design finding also name the command that shows
+        them, so the reader can see the problem and check the fix.
+        """
         advice = (
-            self.table.get(rule, self._generic(gaps[0].check))
+            part
             for rule, gaps in self._by_rule(cause)
+            for part in self._parts(rule, gaps[0].check)
         )
         return " ".join(dict.fromkeys(advice))
 
-    def _generic(self, check: str) -> str:
-        """Return the fallback advice: a command that runs and reports this check."""
+    def _parts(self, rule: str, check: str) -> tuple[str, ...]:
+        """Return the advice of one rule, and the command when it is shown by one."""
+        fixed = self.table.get(rule)
+        if fixed is not None and rule not in _SHOWN:
+            return (fixed,)
+        return (*((fixed,) if fixed else ()), self._command(check))
+
+    def _command(self, check: str) -> str:
+        """Return the sentence naming the command that reports this check."""
         noun = check.removesuffix("-advisory")
         verb = _VIEWS.get(noun, "show")
-        return f"Run `oo-ratchet {noun} {verb} {self.source}` and fix what it reports."
+        return f"Run {self.command(f'{noun} {verb}')} to see it."
+
+    def command(self, verb: str) -> str:
+        """Return the backticked command for ``verb`` ("oo show") on this source."""
+        return f"`{' '.join(p for p in ('oo-ratchet', verb, self.source) if p)}`"
 
     def _by_rule(self, cause: Cause) -> list[tuple[str, list[Gap]]]:
         rules: dict[str, list[Gap]] = {}
@@ -73,6 +228,8 @@ class Remedies:
         return sorted(rules.items())
 
     def _reason(self, cause: Cause, rule: str, gaps: list[Gap]) -> str:
+        if rule in METRIC_ADVICE:
+            return " ".join(f"In {g.module}, {g.detail}." for g in gaps)
         name = "_reason_" + rule.replace("-", "_")
         make = getattr(self, name, self._reason_other)
         return str(make(cause, gaps))
@@ -124,5 +281,18 @@ class Remedies:
         names = sorted({g.module for g in gaps})
         rule = gaps[0].rule
         if len(names) == 1:
-            return f"{len(gaps)} {rule} gap(s) in {names[0]}."
-        return f"{len(gaps)} {rule} gaps in {len(names)} modules: {', '.join(names)}."
+            return f"{len(gaps)} {rule} gap(s) in {names[0]}{_named(gaps)}."
+        where = f"{len(names)} modules: {', '.join(names)}"
+        return f"{len(gaps)} {rule} gaps in {where}{_named(gaps)}."
+
+
+def _named(gaps: list[Gap]) -> str:
+    """Return up to three of the gaps' symbols, each with what was found."""
+    shown = [
+        f"`{g.symbol}` ({g.detail})" if g.detail else f"`{g.symbol}`"
+        for g in gaps[:3]
+        if g.symbol
+    ]
+    more = len(gaps) - 3
+    rest = f" and {more} more" if shown and more > 0 else ""
+    return (": " + "; ".join(shown) + rest) if shown else ""

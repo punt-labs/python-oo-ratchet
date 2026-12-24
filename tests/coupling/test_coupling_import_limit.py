@@ -488,9 +488,20 @@ class TestAuditedWritesUseTheFilesOwnLimit:
 
 
 class TestOtherMetricsStayStrict:
-    def test_public_names_may_not_rise_within_its_target(
-        self, hub: Hub, git_sandbox: GitSandbox
+    def test_an_import_cycle_may_not_appear_within_the_import_limit(
+        self,
+        hub: Hub,
+        git_sandbox: GitSandbox,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
+        # ``circular_imports`` is compared value by value: one import is far
+        # inside the import limit, and the cycle it closes still regresses.
         base = hub.seat(0)
-        git_sandbox.write(hub.path, "y = 1\nz = 2\n")
+        hub.imports(1)
+        git_sandbox.write(f"src/pkg/{SIBLINGS[0]}.py", "from . import hub\n")
+        capsys.readouterr()
         assert hub.check(base) == 1
+        report = capsys.readouterr().out
+        regressed = [line for line in report.splitlines() if "REGRESSED" in line]
+        assert regressed, report
+        assert all("circular_imports" in line for line in regressed)

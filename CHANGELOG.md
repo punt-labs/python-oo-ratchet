@@ -28,6 +28,38 @@
 
 ### Changed
 
+- `goal show` lists fixes by priority, largest first, enforced checks before
+  advisory ones. Priority is a problem's size times the weight of its tier (4,
+  2 and 1 for tiers 0, 1 and 2). Size is how far over its limit it is, as a
+  share of the limit: a module holding 18 against a complexity limit of 5 is
+  2.6. A problem with no limit is 1. Before, a tier always came first and every
+  problem counted as 1, so on one repository the fifth largest problem was
+  listed 43rd; it is now 9th. Each fix prints its size and priority, and
+  `--json` carries both on every cause (PL-2493).
+- The working rules `goal show` ends with are a short list in place of one
+  paragraph (PL-2493).
+- The commands `goal show` prints name no source when `[tool.oo-ratchet]`
+  already selects it, and otherwise name it relative to the working directory
+  (PL-2493).
+- `goal show` says what is wrong and what to do about it. A file-metric
+  problem prints the value and the limit, a complexity problem names the three
+  functions with the most branches and their lines, and a design finding names
+  the symbols found. Every metric and every design rule has fixed advice that
+  names the move to make and, where one is tempting, the move that does not
+  help. The line "Run ... and fix what it reports" is gone; the command that
+  shows the problem follows the advice (PL-2493).
+- Two first-run errors say what to do. `goal show` in a repository with no
+  goal table names the table to add and lists the checks. Passing two
+  packages to one command says to use `--namespace` for one package in
+  several directories and to run once for each separate package. The setup
+  guide has a new section, "A Repository with Several Packages" (PL-2493).
+- `coupling`: `public_names` is a ceiling. A module at or under its limit (15,
+  100 for `__main__.py`, or its cap) may expose one more public name without a
+  regression, and exposing fewer is not an improvement; over the limit, any
+  rise regresses and any fall improves. Before, any rise was refused, so a new
+  public function could only go into a new module. Baselines do not change
+  (PL-2493).
+
 - The `oo` gate scores a module's complexity as `complexity_excess`, the sum
   over its functions of cyclomatic complexity above 5, with a target of at
   most 5. It replaces `avg_complexity`, the mean, which fell when a trivial

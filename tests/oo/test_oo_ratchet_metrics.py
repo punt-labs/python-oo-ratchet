@@ -1,4 +1,4 @@
-"""Cyclomatic complexity as the OO ratchet's ModuleMetrics measures it."""
+"""Cyclomatic complexity as the OO ratchet's module_metrics measures it."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import textwrap
 
 import pytest
 
-from oo_ratchet.oo.metrics import ModuleMetrics
+from oo_ratchet.oo.metrics import module_metrics
 
 _STRAIGHT_LINE = """
 def f(x: int) -> int:
@@ -65,14 +65,14 @@ def f(x: object) -> int:
 
 def _complexity(source: str) -> int:
     """Return the max_complexity the ratchet records for a one-function module."""
-    score = ModuleMetrics("m.py", textwrap.dedent(source)).compute()["max_complexity"]
+    score = module_metrics("m.py", textwrap.dedent(source))["max_complexity"]
     assert isinstance(score, int)
     return score
 
 
 def _max_and_avg(source: str) -> tuple[int, float]:
     """Return the (max_complexity, avg_complexity) pair the ratchet records."""
-    scores = ModuleMetrics("m.py", textwrap.dedent(source)).compute()
+    scores = module_metrics("m.py", textwrap.dedent(source))
     highest, mean = scores["max_complexity"], scores["avg_complexity"]
     assert isinstance(highest, int)
     assert isinstance(mean, float)

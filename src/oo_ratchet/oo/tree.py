@@ -7,7 +7,7 @@ from typing import Self
 
 from oo_ratchet.source_set import Source, SourceSelection
 
-from .metrics import ModuleMetrics
+from .metrics import module_metrics
 from .scoring import Scoring
 
 
@@ -45,6 +45,6 @@ class Scorer(Scoring):
         key = cls._normalize(path, root)
         source = SourceSelection.text(path)
         try:
-            return ModuleMetrics(key, source).compute()
+            return module_metrics(key, source)
         except SyntaxError as exc:
             return {"file": key, "error": str(exc)}

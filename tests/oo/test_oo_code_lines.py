@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 
 from oo_ratchet.oo.code_lines import CodeLines
-from oo_ratchet.oo.metrics import ModuleMetrics
+from oo_ratchet.oo.metrics import module_metrics
 
 
 def _count(source: str) -> int:
@@ -47,7 +47,7 @@ class TestCodeLines:
 
     def test_module_size_uses_code_lines(self) -> None:
         source = '"""Doc."""\n\n# c\nx = 1\n'
-        assert ModuleMetrics("a.py", source).compute()["module_size"] == 1
+        assert module_metrics("a.py", source)["module_size"] == 1
 
     def test_docstring_after_non_ascii_name_does_not_count(self) -> None:
         source = "class Café: '''multi\n    line\n    '''\nx = 1\n"

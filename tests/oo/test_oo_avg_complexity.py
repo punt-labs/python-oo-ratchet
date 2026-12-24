@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from oo_ratchet.oo.metrics import ModuleMetrics
+from oo_ratchet.oo.metrics import module_metrics
 
 BODY = """
     if a:
@@ -28,7 +28,7 @@ AS_CLASS = (
 
 
 def _average(source: str) -> float:
-    return float(ModuleMetrics("m.py", source).compute()["avg_complexity"])
+    return float(module_metrics("m.py", source)["avg_complexity"])
 
 
 def test_a_storing_constructor_does_not_lower_the_average() -> None:

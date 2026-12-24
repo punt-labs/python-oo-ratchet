@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 
 from oo_ratchet.oo.class_kinds import ClassKinds
-from oo_ratchet.oo.metrics import ModuleMetrics
+from oo_ratchet.oo.metrics import module_metrics
 
 
 def _count(source: str) -> int:
@@ -51,7 +51,7 @@ class TestClassKinds:
 
     def test_class_to_func_ratio_still_sees_every_class(self) -> None:
         source = "@dataclass\nclass A: ...\ndef f() -> None: ...\n"
-        metrics = ModuleMetrics("a.py", source).compute()
+        metrics = module_metrics("a.py", source)
         assert metrics["classes_per_module"] == 0
         assert metrics["class_to_func_ratio"] == 0.5
 

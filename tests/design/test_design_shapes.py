@@ -1302,6 +1302,27 @@ PAY = "def pay(items): return Bill(items).due(2)\n"
             "def pay(items): return Desk(items).pay(2)\n",
             {"Price", "Bill", "Desk"},
         ),
+        (
+            KEPT + BUILT + "  self._peer = items\n"
+            " def due(self, tax): return self._peer._price.total(tax)\n",
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + BUILT + " def due(self, peer): return peer._price.total(1)\n",
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + "  for item in items:\n   self._price = Price(item)\n" + DUE,
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + "  items._price = Price(items)\n" + DUE,
+            PAY,
+            {"Bill"},
+        ),
     ],
 )
 def test_hollow_class_kept_in_a_field_of_a_hollow_class(

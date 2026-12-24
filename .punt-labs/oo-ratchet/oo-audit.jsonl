@@ -770,3 +770,4 @@
 {"ts":"2026-12-24T10:31:03Z","commit":"fbd36fa","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}
 {"ts":"2026-12-24T10:38:04Z","commit":"afb1c6e","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/design/sub_scale.py":{"avg_params":[1.43,1.53],"avg_complexity":[4.75,4.93],"module_size":[132.0,149.0]}},"removed":[]}
 {"ts":"2026-12-24T10:51:09Z","commit":"b6aa462","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}
+{"ts":"2026-12-24T10:56:19Z","commit":"3813961","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/design/class_uses.py":{"avg_params":[1.25,1.31],"max_complexity":[9.0,10.0],"avg_complexity":[4.54,4.59],"module_size":[190.0,200.0]}},"removed":[]}

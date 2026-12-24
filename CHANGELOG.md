@@ -43,6 +43,15 @@
   `hollow-class` and `misplaced-function` gave opposite orders for such code
   and no form of it satisfied both. Measured on vox, lux, biff, punt-kit and
   quarry: no finding changes (PL-2470).
+- `misplaced-function` does not report a function when the layer table
+  forbids the move: the function names a project class of a module that the
+  layer of the class's module may not import, or imports such a module in its
+  own body. A function that builds an adapter's device class cannot move onto
+  a domain class. Both forms of the layer table count.
+  A module in no layer forbids nothing. Measured on vox, lux, punt-kit, quarry
+  and this repository: three findings go away, one in vox
+  (`sounddevice_output_stream`) and two in punt-kit (`tap_owned_paths`,
+  `tap_sibling`); nothing is added (PL-2474).
 
 - The OO gate's `max_complexity` (target 10) is a ceiling, as `module_size`,
   `avg_params` and `avg_complexity` already are. A file whose most complex

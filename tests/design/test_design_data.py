@@ -552,6 +552,79 @@ def test_misplaced_function_in_the_class_module_makes_no_new_circle(
     assert symbols(scan(tmp_path, sources), "misplaced-function") == {"g"}
 
 
+@pytest.mark.parametrize(
+    "outer,expected",
+    [("application", set()), ("domain", {"f"})],
+)
+def test_misplaced_function_is_not_placed_in_a_layer_that_may_not_import_what_it_uses(
+    tmp_path: Path, outer: str, expected: set[str]
+) -> None:
+    config = (
+        "[tool.oo-ratchet.layers]\n"
+        'domain = ["pkg.model"]\n'
+        f'{outer} = ["pkg.rules", "pkg.consumer"]\n'
+    )
+    if outer == "domain":
+        config = '[tool.oo-ratchet.layers]\ndomain = ["pkg.*"]\n'
+    sources = {
+        "model.py": MODEL,
+        "rules.py": "class Rule:\n def check(self, x): return 1\n",
+        "consumer.py": CONSUMER,
+    }
+    assert symbols(scan(tmp_path, sources, config), "misplaced-function") == expected
+
+
+@pytest.mark.parametrize(
+    "consumer",
+    [
+        (
+            "from .model import Item\n"
+            "def f(x: Item):\n from .rules import Rule\n"
+            " return Rule().check(x) + x.a\n"
+        ),
+        (
+            "from .model import Item\nfrom .rules import Rule\n"
+            "def f(x: Item, r: Rule): return r.check(x) + x.a\n"
+        ),
+    ],
+    ids=["import inside the function", "annotation only"],
+)
+def test_misplaced_function_layer_check_counts_every_import_the_move_adds(
+    tmp_path: Path, consumer: str
+) -> None:
+    config = (
+        "[tool.oo-ratchet.layers]\n"
+        'domain = ["pkg.model"]\n'
+        'application = ["pkg.rules", "pkg.consumer"]\n'
+    )
+    sources = {
+        "model.py": MODEL,
+        "rules.py": "class Rule:\n def check(self, x): return 1\n",
+        "consumer.py": consumer,
+    }
+    assert symbols(scan(tmp_path, sources, config), "misplaced-function") == set()
+
+
+def test_misplaced_function_layer_check_reads_a_child_module_not_its_package(
+    tmp_path: Path,
+) -> None:
+    config = (
+        "[tool.oo-ratchet.layers]\n"
+        'domain = ["pkg.model", "pkg.app.dep"]\n'
+        'application = ["pkg.app", "pkg.consumer"]\n'
+    )
+    sources = {
+        "model.py": MODEL,
+        "app/__init__.py": "",
+        "app/dep.py": "LIMIT = 1\n",
+        "consumer.py": (
+            "from .model import Item\n"
+            "def f(x: Item):\n from .app import dep\n return dep.LIMIT + x.a\n"
+        ),
+    }
+    assert symbols(scan(tmp_path, sources, config), "misplaced-function") == {"f"}
+
+
 @pytest.mark.parametrize("layer", ["entry", "adapters"])
 def test_layers_skip_data_rules(tmp_path: Path, layer: str) -> None:
     config = f'[tool.oo-ratchet.layers]\n{layer} = ["pkg.*"]'

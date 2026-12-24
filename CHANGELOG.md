@@ -24,6 +24,13 @@
 
 ### Changed
 
+- `misplaced-function` no longer reports two moves the other gates refuse. A
+  move that takes the class's module over the coupling gate's limit of 10
+  imports of the package's modules is not reported. The import-circle and
+  layer checks now follow every module the function needs, not only the
+  modules of the classes it names: a function that calls a plain function of a
+  module importing the class's module was reported before. No finding changes
+  in vox, lux, punt-kit, quarry or this repository (PL-2478).
 - `avg_complexity` leaves out a `__new__` or `__init__` of complexity 1: one
   with no branch, such as a constructor that only stores its arguments.
   Counting it gave a class a lower average than the same logic written as a

@@ -2311,9 +2311,9 @@
   },
   "src/oo_ratchet/design/sub_scale.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.53,
+    "avg_params": 1.6,
     "max_complexity": 8.0,
-    "avg_complexity": 4.93,
+    "avg_complexity": 5.0,
     "module_size": 149.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,

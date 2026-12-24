@@ -21,6 +21,13 @@ RULES = {
 }
 
 
+def scan_at(root: Path, source: str) -> list[dict[str, object]]:
+    """Scan the package at ``root`` after writing ``source`` as its ``model.py``."""
+    (root / "model.py").write_text(source)
+    doc = json.loads(design_json(root))
+    return [row for row in doc["findings"] if row["rule"] in RULES]
+
+
 def scan(tmp_path: Path, source: str, layer: str = "") -> list[dict[str, object]]:
     root = tmp_path / "pkg"
     root.mkdir()
@@ -1343,6 +1350,23 @@ def test_hollow_class_kept_in_a_field_of_a_hollow_class(
     """A class a hollow class keeps to call once is used on the spot too (PL-2484)."""
     rows = scan(tmp_path, ONE_CALL + holder + tail)
     assert symbols(rows, "hollow-class") == expected
+
+
+def test_hollow_class_is_sheltered_by_a_keeper_name_two_classes_share(
+    tmp_path: Path,
+) -> None:
+    """One hollow Bill does not make a class kept by another Bill hollow (PL-2484)."""
+    root = tmp_path / "pkg"
+    root.mkdir()
+    (root / "other.py").write_text(
+        "class Bill:\n def __init__(self, items):\n  self._price = Price(items)\n"
+        " def due(self, tax): return self._price.total(tax)\n"
+        " def owed(self): return 0\n"
+        "def pay2(items): return Bill(items).due(2)\n"
+    )
+    plain = "class Bill:\n def __init__(self, items): self._items = items\n"
+    rows = scan_at(root, ONE_CALL + plain + " def due(self, tax): return tax\n" + PAY)
+    assert "Price" not in symbols(rows, "hollow-class")
 
 
 def test_hollow_class_names_the_class_that_keeps_it(tmp_path: Path) -> None:

@@ -268,7 +268,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   `every use is Name(...).method(...): a function`. Any other mention of the
   name anywhere in the tree (an instance kept in a field or a module variable,
   one returned, passed or called twice, an annotation, a base class) means the
-  class is not this shape. Names are matched bare, so two classes of one name
+  class is not this shape. The class's own name inside its own body, where it
+  is not called (its own return annotation, a class constant read as
+  `Name.LIMIT`), is not such a mention. Names are matched bare, so two classes of one name
   share their uses. A function and its helpers: the class is used that same
   way, with or without a constructor; its other methods all have private
   names; and no method changes a field. A method changes a field

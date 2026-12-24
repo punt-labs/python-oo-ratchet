@@ -933,3 +933,45 @@ def test_a_bundle_used_whole_is_a_use_of_every_field_of_it() -> None:
         "return len(self._rows)", "return len(str(self._settings))"
     )
     assert _score(source)["max_lcom"] == 0.167
+
+
+def test_an_annotated_store_of_a_bundle_holds_it() -> None:
+    """``self._settings: _Settings = _Settings(...)`` holds the bundle too."""
+    source = _PACKED.replace("        _settings: _Settings\n", "").replace(
+        "self._settings = _Settings(", "self._settings: _Settings = _Settings("
+    )
+    assert _score(source)["max_lcom"] == 0.5
+
+
+def test_a_local_variable_of_the_bundle_s_type_is_not_a_field() -> None:
+    """A local ``_other: _Settings`` does not make the field ``_other`` a bundle.
+
+    ``where`` and ``what`` both read the one field ``_other`` and share it.
+    """
+    metrics = _score(
+        """
+        from dataclasses import dataclass
+
+        @dataclass(frozen=True, slots=True)
+        class _Settings:
+            config: str
+            path: str
+
+        class Scan:
+            _other: object
+
+            def where(self) -> str:
+                _other: _Settings = _Settings("", "")
+                return self._other.path + _other.path
+
+            def what(self) -> str:
+                return self._other.config
+        """
+    )
+    assert metrics["max_lcom"] == 0.0
+
+
+def test_a_bundle_field_without_an_annotation_is_a_field_of_it() -> None:
+    """``path = ""`` in the bundle is a field: reading it is not reading ``config``."""
+    source = _PACKED.replace("        path: str\n", '        path = ""\n')
+    assert _score(source)["max_lcom"] == 0.5

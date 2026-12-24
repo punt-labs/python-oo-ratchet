@@ -441,10 +441,10 @@
   },
   "src/oo_ratchet/core/adapters/llmsettings.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.5,
+    "avg_params": 1.0,
     "max_complexity": 4.0,
     "avg_complexity": 4.0,
-    "module_size": 21.0,
+    "module_size": 15.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

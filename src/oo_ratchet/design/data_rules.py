@@ -55,7 +55,7 @@ class DataRules:
         places = Placement(self._types, self._index, self._layers, limits or {})
         return (
             EnvyRules(self._inventory, self._types).findings()
-            + clump_findings(self._inventory)
+            + clump_findings(self._inventory.declarations())
             + MisplacedRule(self._inventory, self._types, places).findings()
             + self._shapes.findings()
         )

@@ -2,20 +2,20 @@
 
 from __future__ import annotations
 
+from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 
-from .clump_owners import ClumpOwners
+from .clump_owners import clump_entries
 from .clump_sets import ClumpSets
-from .data_inventory import DataInventory
 
 
-def clump_findings(inventory: DataInventory) -> list[Finding]:
+def clump_findings(declarations: list[Declaration]) -> list[Finding]:
     """Report each owner of a maximal shared name set, with no type inference.
 
-    Read declarations from ``inventory`` and attach sorted shared names to
+    Read ``declarations`` and attach sorted shared names to
     each of their eligible owners.
     """
-    entries = ClumpOwners(inventory).entries()
+    entries = clump_entries(declarations)
     sets = [names for _, names, _ in entries]
     families = _families([key for _, _, key in entries])
     return [

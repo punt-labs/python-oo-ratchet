@@ -34,7 +34,7 @@ CLEARED = [
     (Rules.FEATURE_ENVY, "Operation.__new__"),
     (Rules.FEATURE_ENVY, "UpdatePlan.reconciling"),
     (Rules.FEATURE_ENVY, "ClassRules._stateless"),
-    (Rules.FEATURE_ENVY, "ClumpOwners._parent"),
+    (Rules.FEATURE_ENVY, "_parent"),
     (Rules.FEATURE_ENVY, "PlanApplier.apply"),
     (Rules.FEATURE_ENVY, "RingIntent._declared"),
     (Rules.ENVIED_DATA, "ModuleFacts"),

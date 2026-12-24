@@ -8,6 +8,7 @@ from pathlib import Path
 
 from oo_ratchet.core.domain.layer_config import LayerConfigError
 from oo_ratchet.core.domain.layer_table import LayerTable
+from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
 
 from .checkoutroot import CheckoutRoot
 from .presence import Presence
@@ -19,6 +20,28 @@ class LayerRead:
 
     table: LayerTable
     path: Path | None
+    explicit: bool = False
+
+    def import_caps(self) -> dict[str, float]:
+        """Return, by the absolute path of a file, the import cap it is granted.
+
+        These are the ``efferent_coupling`` caps of
+        ``[tool.oo-ratchet.coupling.caps]`` in the pyproject. An explicit
+        layers file holds none.
+
+        Raises:
+            LayerConfigError: the coupling settings are invalid.
+        """
+        if self.path is None or self.explicit:
+            return {}
+        try:
+            caps = CouplingConfig.load(self.path.parent).caps
+        except CouplingConfigError as exc:
+            raise LayerConfigError(str(exc)) from exc
+        granted = {path: cap.get("efferent_coupling") for path, cap in caps.items()}
+        root = self.path.parent.resolve()
+        files = {(root / path).as_posix(): cap for path, cap in granted.items()}
+        return {file: cap for file, cap in files.items() if cap is not None}
 
 
 class LayerTableFile:
@@ -51,12 +74,12 @@ class LayerTableFile:
         empty, so a malformed pyproject cannot raise.
         """
         path = override or cls.nearest(anchor)
+        explicit = override is not None
         if path is None or not parse:
-            return LayerRead(
-                LayerTable({}, "no pyproject" if path is None else "unread"), path
-            )
-        table = LayerTable(cls._read(path), str(path), strict=override is not None)
-        return LayerRead(table, path)
+            source = "no pyproject" if path is None else "unread"
+            return LayerRead(LayerTable({}, source), path, explicit)
+        table = LayerTable(cls._read(path), str(path), strict=explicit)
+        return LayerRead(table, path, explicit)
 
     @staticmethod
     def _read(path: Path) -> object:

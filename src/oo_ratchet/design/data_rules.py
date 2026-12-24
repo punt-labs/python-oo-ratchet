@@ -46,9 +46,13 @@ class DataRules:
         self._layers = layers
         return self
 
-    def findings(self) -> list[Finding]:
-        """Return deterministic data-placement, shape and size findings."""
-        places = Placement(self._types, self._index, self._layers)
+    def findings(self, limits: dict[str, float] | None = None) -> list[Finding]:
+        """Return deterministic data-placement, shape and size findings.
+
+        ``limits`` holds, by the absolute path of a file, the import cap the coupling
+        settings grant; a file without one has the coupling gate's default.
+        """
+        places = Placement(self._types, self._index, self._layers, limits or {})
         return (
             EnvyRules(self._inventory, self._types).findings()
             + ClumpRules(self._inventory).findings()

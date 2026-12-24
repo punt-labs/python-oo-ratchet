@@ -857,6 +857,11 @@ def test_hollow_class_is_a_function_and_its_helpers(tmp_path: Path) -> None:
         " def _seen(self, item): self.__setattr__('_items', item)\n",
         " def _seen(self, item):\n  rows = self._items\n  rows.insert(0, item)\n",
         " def _seen(self, item):\n  rows = self._items\n  rows[0] = item\n",
+        " def _seen(self, item): self._items[0][1] = item\n",
+        " def _seen(self, item): self._items[0].append(item)\n",
+        " def _seen(self, item): self._items.rates = item\n",
+        " async def _seen(self, item): await self._items.put(item)\n",
+        " def _seen(self, item): heapq.heappush(self._items, item)\n",
     ],
 )
 def test_hollow_class_keeps_working_state(tmp_path: Path, helper: str) -> None:

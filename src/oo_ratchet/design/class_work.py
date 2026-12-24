@@ -131,9 +131,7 @@ class ClassWork:
         self._builders = [n for n in defs if n.name in cls.BUILDERS]
         self._methods = [n for n in defs if n.name not in cls.BUILDERS]
         self._declared = _declared(node) | _slots(node)
-        self._constants = _constants(node).difference(
-            *map(_assigned, self._builders)
-        )
+        self._constants = _constants(node).difference(*map(_assigned, self._builders))
         return self
 
     def entry(self) -> Method | None:

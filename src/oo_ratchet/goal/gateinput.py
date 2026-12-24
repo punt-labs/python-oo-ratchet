@@ -13,7 +13,7 @@ from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.layers.package_edges import PackageEdges
 from oo_ratchet.layers.scan import LayerScan
 
-from .metricscan import MetricGauges, ScanCompleteness, SourceRoot, TokenizableSources
+from .metricscan import ScannedSources
 from .metricscan import UnscannableSourceError as UnscannableSourceError
 from .suppressed import tally_of
 
@@ -234,14 +234,14 @@ class GaugeSet:
 
     def _metrics(self) -> tuple[tuple[Target, Gauge], ...]:
         spec = self._spec
-        return MetricGauges(spec.oo, spec.coupling, self._selection).gauges()
+        return ScannedSources(self._selection).metric_gauges(spec.oo, spec.coupling)
 
     def _suppressions(self) -> tuple[tuple[Target, Gauge], ...]:
         target = self._spec.suppressions
         if target is None:
             return ()
-        ScanCompleteness(self._selection).require()
-        TokenizableSources(self._selection).require()
-        root = SourceRoot.of(self._selection)
-        tally = tally_of(self._selection, target, root)
+        sources = ScannedSources(self._selection)
+        sources.require_complete()
+        sources.require_tokenizable()
+        tally = tally_of(self._selection, target, sources.root())
         return ((target, SuppressionsGauge(tally)),)

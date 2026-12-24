@@ -38,7 +38,8 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   For each gate it shows whether its baseline exists, its size (rows
   for `oo` and `coupling`, the total for `suppressions`, edges for `layers`),
   and the timestamp and action (`verdict`, or `update` when the entry names
-  none) of the last audit entry. Then the goal: how many
+  none) of the last audit entry: the newest by timestamp, the one `log` prints
+  last, not the file's last line. Then the goal: how many
   `[tool.oo-ratchet.goal.*]` checks are declared and how many are met, as
   `goal show` measures them. Each baseline is decoded by its gate's own
   decoder, so status refuses what the gate refuses and reads what the gate
@@ -249,7 +250,7 @@ Each verb's table below lists which of these it takes.
 | `audit` | | Exit 1 if a scored file is missing from the baseline |
 | `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file` |
 | `relax` | `--file PATH` (required), `--justify TEXT` (required), `--allow-ci-write`, `--source` | Record a justified waiver for one file's scores, audited |
-| `log` | | Print the audit history |
+| `log` | | Print the audit history, oldest first by timestamp; a row without one comes first |
 
 ### `coupling`
 
@@ -260,7 +261,7 @@ Each verb's table below lists which of these it takes.
 | `update` | `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Record the touched files' scores in the baseline after a passing check |
 | `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file`. `--base-ref` names the commit whose committed caps it reads. A `--base-ref` that does not resolve, or `--require-base` with no base, writes nothing and exits 1 |
 | `relax` | `--file PATH` (required), `--justify TEXT` (required), `--base-ref`, `--allow-ci-write`, `--source` | Record a justified waiver for one file's scores, audited. `--base-ref` names the commit whose committed caps it compares with |
-| `log` | | Print the audit history |
+| `log` | | Print the audit history, oldest first by timestamp; a row without one comes first |
 
 ### `suppressions`
 
@@ -271,7 +272,7 @@ Each verb's table below lists which of these it takes.
 | `update` | `--allow-ci-write` | Record the counts in the baseline, never loosening it |
 | `rebaseline` | `--reason TEXT` (required), `--allow-ci-write`, `--source` | Reset the baseline to the current counts, audited; it may rise |
 | `relax` | `--file PATH` (required), `--justify TEXT` (required), `--base-ref`, `--allow-ci-write` | Waive one file's rise for this change, justified and audited |
-| `log` | | Print the audit history |
+| `log` | | Print the audit history, oldest first by timestamp; a row without one comes first |
 
 ### `layers`
 

@@ -742,3 +742,6 @@
 {"ts":"2026-12-24T10:04:03Z","commit":"07f756e","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-24T10:11:12Z","commit":"5c077ae","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-24T10:18:26Z","commit":"f219a2d","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-24T10:25:24Z","commit":"07e0e2a","source":null,"files_scored":309,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{"src/oo_ratchet/core/adapters/auditview.py":{"efferent_coupling":[3.0,4.0]}}}
+{"ts":"2026-12-24T10:25:49Z","commit":"07e0e2a","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/core/adapters/auditview.py":{"efferent_coupling":[4.0,3.0]}}}
+{"ts":"2026-12-24T10:34:38Z","commit":"3972d26","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}

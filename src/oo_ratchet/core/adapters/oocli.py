@@ -208,12 +208,12 @@ class OoCli:
 
     @staticmethod
     def log(records: tuple[AuditRecord, ...]) -> list[str]:
-        """Return the audit history as report lines."""
+        """Return the audit history as report lines, oldest first."""
         lines = [LOG_HEADER, "-" * 70]
         lines.extend(
             f"{r.ts or '?':<22} {r.commit or '?':<10} {r.files_scored:>7} "
             f"{r.files_improved:>9} {r.files_regressed:>10} {r.verdict or '?':>8}"
-            for r in records
+            for r in sorted(records, key=lambda record: record.ts or "")
         )
         return lines
 

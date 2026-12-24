@@ -77,22 +77,36 @@ _Entry = tuple[object, object]
 
 
 def _decoded(text: str) -> _Entry | None:
-    """Return the last entry of an audit the gate decodes (oo, coupling)."""
-    records = AuditFormat.decode(text)
-    return None if not records else (records[-1].ts, records[-1].verdict)
+    """Return the newest entry of an audit the gate decodes (oo, coupling)."""
+    return _newest([(r.ts, r.verdict) for r in AuditFormat.decode(text)])
 
 
 def _listed(text: str) -> _Entry | None:
-    """Return the last entry of an audit only ``log`` reads (suppressions, layers).
+    """Return the newest entry of an audit only ``log`` reads (suppressions, layers).
 
     Those gates never decode their audit; ``log`` takes any JSON object per
     line, so status refuses only what ``log`` refuses.
     """
-    last: dict[str, object] | None = None
-    for raw in text.splitlines():
-        if raw.strip():
-            last = _object(raw)
-    return None if last is None else (last.get("ts"), last.get("verdict"))
+    entries = [_object(raw) for raw in text.splitlines() if raw.strip()]
+    return _newest([(entry.get("ts"), entry.get("verdict")) for entry in entries])
+
+
+def _newest(entries: list[_Entry]) -> _Entry | None:
+    """Return the entry ``log`` prints last: the latest time, the later line on a tie.
+
+    A merge joins two branches' rows end to end, so the last line of the file
+    is not the newest entry. An entry without a time counts as the oldest.
+    """
+    newest: _Entry | None = None
+    for entry in entries:
+        if newest is None or _stamp(entry) >= _stamp(newest):
+            newest = entry
+    return newest
+
+
+def _stamp(entry: _Entry) -> str:
+    """Return the entry's time as a sort key; text order is time order."""
+    return entry[0] if isinstance(entry[0], str) else ""
 
 
 def _object(raw: str) -> dict[str, object]:

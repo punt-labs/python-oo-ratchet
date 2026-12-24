@@ -12,11 +12,11 @@ class Rate:
     def of(self, days: int) -> int:
         return days * self._cents
 
-    def is_free(self) -> bool:
-        return self._cents == 0
+    def is_free(self, days: int) -> bool:
+        return days * self._cents == 0
 
 
 def fee(days: int) -> int:
     """Return the fee for a loan of ``days``."""
     rate = Rate(2)
-    return 0 if rate.is_free() else rate.of(days)
+    return 0 if rate.is_free(days) else rate.of(days)

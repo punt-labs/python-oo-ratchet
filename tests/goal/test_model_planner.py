@@ -274,9 +274,8 @@ class TestForgedText:
 
     def test_prompt_text_is_deterministic(self) -> None:
         files = SourceRead((SourceFile("a/b.py", "é\n"),), 1)
-        assert (
-            _Prompt(CAUSE, "A", files, {}).text == _Prompt(CAUSE, "A", files, {}).text
-        )
+        texts = {_Prompt(CAUSE, "A", files, {}).text for _ in range(2)}
+        assert len(texts) == 1
 
 
 class TestSurrogates:

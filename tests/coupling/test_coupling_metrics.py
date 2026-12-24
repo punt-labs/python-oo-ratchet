@@ -669,3 +669,191 @@ def test_a_property_read_does_not_reach_the_fields_of_its_setter() -> None:
         """
     )
     assert metrics["max_lcom"] == 0.2
+
+
+def test_a_call_on_another_receiver_reaches_no_method_of_this_class() -> None:
+    """``self.load()`` inside a nested class is a call on that class's ``self``."""
+    metrics = _score(
+        """
+        class Outer:
+            _a: int = 1
+            _b: int = 2
+
+            def build(self) -> object:
+                class Inner:
+                    def go(self) -> object:
+                        return self.load()
+
+                return Inner()
+
+            def load(self) -> int:
+                return self._a
+
+            def other(self) -> int:
+                return self._b
+        """
+    )
+    assert metrics["max_lcom"] == 1.0
+
+
+def test_a_factory_class_method_gives_its_caller_no_fields() -> None:
+    """A class method's local ``self`` is another object, not the caller."""
+    metrics = _score(
+        """
+        class Pair:
+            _a: int
+            _b: int
+
+            @classmethod
+            def make(cls, a: int, b: int) -> "Pair":
+                self = cls.__new__(cls)
+                self._a = a
+                self._b = b
+                return self
+
+            def left(self) -> int:
+                return self._a
+
+            def right(self) -> int:
+                return self._b
+
+            def fresh(self) -> "Pair":
+                return self.make(1, 2)
+
+            def fresh2(self) -> "Pair":
+                return self.make(3, 4)
+        """
+    )
+    assert metrics["max_lcom"] == 1.0
+
+
+def test_a_method_defined_twice_is_reached_as_its_last_definition() -> None:
+    """Only the last ``def f`` runs; ``g`` does not reach the first one's field.
+
+    The four counted methods are both ``f``, ``g`` and ``h``. Only the first
+    ``f`` and ``h`` share ``_a``: 5 of 6 pairs are disjoint.
+    """
+    metrics = _score(
+        """
+        class Twice:
+            _a: int = 1
+
+            def f(self) -> int:
+                return self._a
+
+            def f(self) -> int:
+                return 1
+
+            def g(self) -> int:
+                return self.f()
+
+            def h(self) -> int:
+                return self._a
+        """
+    )
+    assert metrics["max_lcom"] == 0.833
+
+
+def test_methods_that_all_call_one_dispatcher_share_what_it_reaches() -> None:
+    """A dispatcher every method calls, and that calls them back, joins them all.
+
+    Each handler runs every other handler through ``_step``, so each one
+    reaches all four fields. The score is 0 and that is the rule: methods that
+    always run together use the same data.
+    """
+    metrics = _score(
+        """
+        class Machine:
+            def _step(self) -> None:
+                self.h1()
+                self.h2()
+
+            def h1(self) -> None:
+                self._a = 1
+                self._step()
+
+            def h2(self) -> None:
+                self._b = 1
+                self._step()
+        """
+    )
+    assert metrics["max_lcom"] == 0.0
+
+
+def test_an_augmented_store_to_a_property_runs_its_getter_and_setter() -> None:
+    """``self.level += 1`` reads ``_level`` (getter) and writes ``_log`` (setter).
+
+    ``bump`` then shares a field with the getter, the setter and ``peek``;
+    only the setter is disjoint from the getter and from ``peek``: 2 of 6.
+    """
+    metrics = _score(
+        """
+        class Gauge:
+            _level: int = 0
+            _log: tuple[int, ...] = ()
+
+            @property
+            def level(self) -> int:
+                return self._level
+
+            @level.setter
+            def level(self, value: int) -> None:
+                self._log = (value,)
+
+            def bump(self) -> None:
+                self.level += 1
+
+            def peek(self) -> int:
+                return self._level
+        """
+    )
+    assert metrics["max_lcom"] == 0.333
+
+
+def test_a_del_of_a_property_reaches_its_deleter() -> None:
+    """``del self.slot`` runs the deleter, so ``clear`` shares ``_gone`` with it.
+
+    Getter, deleter, ``clear`` and ``gone``: the getter is disjoint from the
+    other three: 3 of 6.
+    """
+    metrics = _score(
+        """
+        class Box:
+            _slot: int = 0
+            _gone: bool = False
+
+            @property
+            def slot(self) -> int:
+                return self._slot
+
+            @slot.deleter
+            def slot(self) -> None:
+                self._gone = True
+
+            def clear(self) -> None:
+                del self.slot
+
+            def gone(self) -> bool:
+                return self._gone
+        """
+    )
+    assert metrics["max_lcom"] == 0.5
+
+
+def test_a_class_body_alias_of_a_method_is_not_followed() -> None:
+    """``self.execute()`` reaches nothing, though ``execute`` is ``run``."""
+    metrics = _score(
+        """
+        class Job:
+            _a: int = 1
+
+            def run(self) -> int:
+                return self._a
+
+            execute = run
+
+            def go(self) -> int:
+                return self.execute()
+        """
+    )
+    assert metrics["max_lcom"] == 1.0

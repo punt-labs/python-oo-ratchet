@@ -6,7 +6,7 @@ import ast
 from itertools import combinations
 from typing import Self
 
-from oo_ratchet.core.domain.astnames import is_static_or_class
+from oo_ratchet.core.domain.astnames import Method, is_static_or_class
 
 from .class_state import ClassState
 from .imports import ImportResolver
@@ -140,7 +140,8 @@ def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
     ]
     stored = _stored_fields(cls_node, defs)
     own = [_method_self_attrs(item, stored) for item in defs]
-    uses = [_sibling_uses(item, defs, stored) for item in defs]
+    targets = _reach_targets(defs)
+    uses = [_sibling_uses(item, targets, stored) for item in defs]
     return [
         _reached_fields(index, own, uses)
         for index, item in enumerate(defs)
@@ -148,38 +149,70 @@ def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
     ]
 
 
-_Def = ast.FunctionDef | ast.AsyncFunctionDef
+_Targets = dict[tuple[str, str], int]
+"""The instance method a ``self.X`` access runs: (name, accessor) to its position."""
 
 _ACCESSOR: dict[type[ast.expr_context], str] = {ast.Store: "setter", ast.Del: "deleter"}
 """The property accessor a ``self.X`` store or delete runs; a read runs the getter."""
 
 
-def _sibling_uses(method: _Def, defs: list[_Def], stored: set[str]) -> set[int]:
-    """Return the positions in ``defs`` of the methods ``method`` reaches by name.
+def _reach_targets(defs: list[Method]) -> _Targets:
+    """Return the instance methods of the class by (name, accessor); the last wins.
 
-    ``self.X`` reaches each ``def X`` of the class that the access runs: a read
-    or call the plain method or property getter, a store ``@X.setter``, a
-    ``del`` ``@X.deleter``. A name the class stores as data reaches none.
+    A static or class method is left out: its fields, if it names any, belong
+    to an object it builds, not to its caller.
+    """
+    return {
+        (item.name, _accessor(item)): index
+        for index, item in enumerate(defs)
+        if not is_static_or_class(item)
+    }
+
+
+def _sibling_uses(method: Method, targets: _Targets, stored: set[str]) -> set[int]:
+    """Return the positions of the methods ``method`` reaches through ``self.X``.
+
+    A read or call runs the plain method or property getter, a store
+    ``@X.setter``, a ``del`` ``@X.deleter``, and ``self.X += 1`` the getter and
+    the setter. A name the class stores as data reaches none, and neither does
+    an access under a nested class, function or lambda with its own ``self``.
     """
     reached: set[int] = set()
-    for node in _self_attributes(method):
-        if node.attr in stored:
+    pending: list[ast.AST] = list(ast.iter_child_nodes(method))
+    while pending:
+        node = pending.pop()
+        if _other_receiver(node):
             continue
-        accessor = _ACCESSOR.get(type(node.ctx), "")
-        reached.update(
-            index
-            for index, item in enumerate(defs)
-            if item.name == node.attr and _accessor(item) == accessor
-        )
+        pending.extend(ast.iter_child_nodes(node))
+        for key in _access_keys(node, stored):
+            if key in targets:
+                reached.add(targets[key])
     return reached
 
 
-def _accessor(method: _Def) -> str:
+def _access_keys(node: ast.AST, stored: set[str]) -> list[tuple[str, str]]:
+    """Return the (name, accessor) pairs ``node`` runs on ``self``, if any."""
+    if isinstance(node, ast.AugAssign):
+        name = _self_attr_name(node.target, stored)
+        return [(name, "")] if name else []
+    name = _self_attr_name(node, stored)
+    if not name or not isinstance(node, ast.Attribute):
+        return []
+    return [(name, _ACCESSOR.get(type(node.ctx), ""))]
+
+
+def _self_attr_name(node: ast.AST, stored: set[str]) -> str:
+    """Return X when ``node`` is ``self.X`` and X is not stored data, else ""."""
+    if not isinstance(node, ast.Attribute) or node.attr in stored:
+        return ""
+    owner = node.value
+    return node.attr if isinstance(owner, ast.Name) and owner.id == "self" else ""
+
+
+def _accessor(method: Method) -> str:
     """Return "setter" or "deleter" for such a property accessor, else ""."""
-    kinds = {d.attr for d in method.decorator_list if isinstance(d, ast.Attribute)} & {
-        "setter",
-        "deleter",
-    }
+    kinds = {d.attr for d in method.decorator_list if isinstance(d, ast.Attribute)}
+    kinds &= {"setter", "deleter"}
     return min(kinds) if kinds else ""
 
 

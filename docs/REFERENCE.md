@@ -479,7 +479,11 @@ to 3 places. It measures shared data only:
   deep. A public method that names no field and works through private helpers
   uses the helpers' fields. Inherited methods are not followed. A read of a
   property reaches its getter, a store its `@X.setter` and a `del` its
-  `@X.deleter`, each on its own. A bound method named without a call
+  `@X.deleter`, each on its own; `self.X += 1` reaches the getter and the
+  setter. When a name is defined twice, the last definition is the one
+  reached. A static or class method is not followed: a field it names belongs
+  to an object it builds. An access under a nested class, or a nested function
+  or lambda with a `self` parameter of its own, reaches nothing. A bound method named without a call
   (`callback=self._run`) reaches `_run`: it runs later on the same instance.
   A class-body alias of a method (`execute = run`) is not followed, so
   `self.execute()` reaches nothing, as before.
@@ -494,7 +498,10 @@ and whose `reads_b` uses `self.b` and calls `self.helper()`, scores 1.0 over
 its three methods: no pair shares a field, because `helper` uses none. A
 class whose `total` returns `self._left() + self._right()`, where `_left`
 reads `self._a` and `_right` reads `self._b`, scores 0.333 over its three
-methods: only `_left` and `_right` share nothing.
+methods: only `_left` and `_right` share nothing. A class whose `h1` writes
+`self._a` and whose `h2` writes `self._b`, each then calling a `_step` that
+calls both, scores 0: every method reaches both fields. Methods that always
+run together use the same data.
 
 The design check's `split-cohesion` rule counts cohesion differently, as LCOM4
 (the number of connected groups of methods; [Advisory Design Check](DESIGN.md#advisory-design-check)). The
@@ -509,7 +516,7 @@ class:
 | Methods left out | static and class methods | static and class methods, properties, setters and deleters, `__init__`, `__new__`, `__post_init__` |
 | Too few methods | under 2: no score | under 3: 1 |
 | Body scanned | the whole body, nested functions and lambdas included | the body without nested functions, classes or lambdas |
-| `self.m()` where `m` is a method, here or inherited | not a field; joins nothing | a method of this class: joins the caller and `m`, when `m` is counted; an inherited one: a use of field `m`, so callers of the same inherited method are joined |
+| `self.m()` where `m` is a method, here or inherited | a method of this class: the caller also uses the fields `m` uses; an inherited one: joins nothing | a method of this class: joins the caller and `m`, when `m` is counted; an inherited one: a use of field `m`, so callers of the same inherited method are joined |
 | `self.f()` where the class stores `f` | a use of field `f` | a use of field `f`; a property `p` called as `self.p()` is also a field |
 | Shared field | joins the pair | joins the pair |
 

@@ -9,7 +9,7 @@ from oo_ratchet.core.domain.layer_edges import Edge, Violation
 from oo_ratchet.core.domain.layer_violations import LayerViolations
 from oo_ratchet.core.domain.modules import Module
 
-from .io_sites import IoSites
+from .io_sites import io_names
 
 
 class ModuleViolations:
@@ -46,6 +46,6 @@ class ModuleViolations:
         if self._config.ORDERED and source == "domain":
             edges.update(
                 Violation(Edge(name, io), source, "io")
-                for io in IoSites(module, self._package).names()
+                for io in io_names(module, self._package)
             )
         return edges

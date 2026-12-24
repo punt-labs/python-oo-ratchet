@@ -340,7 +340,7 @@ detail do not count, and a repeated key is repeated work.
 
 | Check | Read from | One gap is | `rule` / `module` / `symbol` | Tier |
 |-------|-----------|------------|------------------------------|------|
-| `layers` | `LayerScan.violations`, `.io_edges`, `.unassigned`, `.problems` (unresolvable imports and layers that claim no module; `layers/scan.py` 104-162) | one violating import edge, one domain IO edge, one module no layer claims, one layer that claims no module | `layer-edge`, `io-edge`, `unassigned-module` or `unmatched-layer` / source module (the layer name for `unmatched-layer`) / target module (empty for the last two) | 0 |
+| `layers` | `LayerScan.violations`, `.io_edges`, `.unassigned`, `.problems` (unresolvable imports and layers that claim no module; `layers/scan.py`) | one violating import edge, one domain IO edge, one module no layer claims, one layer that claims no module | `layer-edge`, `io-edge`, `unassigned-module` or `unmatched-layer` / source module (the layer name for `unmatched-layer`) / target module (empty for the last two) | 0 |
 | `design` | `DesignScanner(...).result.findings` (`design/scan.py`), modules keyed with `DesignScanner.module_key` as the `--base-ref` scan does | one finding of a counted rule | the finding's rule / module / symbol | 0 for `size-cap`, `layer-import`, `domain-io`; else 1 |
 | `design-advisory` | same scan | same | same | 0 or 1 by the same set |
 | `oo` | scores vs `GatePolicy(OO_METRICS.items)` (`oo/thresholds.py`), `Metric.meets` | one (file, metric) pair missing its absolute target | metric name / repo-relative path / "" | 2 |
@@ -1610,7 +1610,7 @@ gets the new class names.
 | `pyproject.toml` unreadable or invalid TOML | `StateError`, one-line message | 2 |
 | Unknown or wrongly typed goal key | `GoalConfigError` names the keys | 2 |
 | No target table | message "no target declared" | 2 |
-| `layers` target but no `[tool.oo-ratchet.layers]` table | same refusal as `LayerScan` (`layers/scan.py` 165-170) | 2 |
+| `layers` target but no `[tool.oo-ratchet.layers]` table | same refusal as `LayerScan` (`LayerScan._config_of` in `layers/scan.py`) | 2 |
 | A source file does not parse | lists the files; no partial distance | 2 |
 | Source path is not a package directory | message | 2 |
 | `--propose`, `enabled = false`, or key variable unset | refused before any network | 2 |

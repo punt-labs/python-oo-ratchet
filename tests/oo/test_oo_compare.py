@@ -94,6 +94,14 @@ class TestThresholds:
         assert metric.strictly_better(Metric.Change(11.0, 12.0))
         assert metric.strictly_better(Metric.Change(9.0, 12.0))
 
+    def test_max_complexity_crossing_its_limit_is_judged_by_the_side_over_it(
+        self,
+    ) -> None:
+        metric = OO_METRICS.metric("max_complexity")
+        assert not metric.better_or_equal(Metric.Change(11.0, 9.0))
+        assert metric.strictly_better(Metric.Change(3.0, 12.0))
+        assert metric.strictly_better(Metric.Change(10.0, 11.0))
+
 
 class TestFileReviewTracked:
     """A file present in the base baseline compares metric-by-metric.

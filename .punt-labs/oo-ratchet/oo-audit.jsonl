@@ -739,3 +739,4 @@
 {"ts":"2026-12-24T09:46:04Z","commit":"885c99a","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/core/domain/receiver_bindings.py":{"avg_params":[0.33,1.0],"module_size":[26.0,19.0]}},"removed":[]}
 {"ts":"2026-12-24T09:47:32Z","commit":"960bdf0","source":null,"files_scored":309,"files_improved":1,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/layers/io_sites.py":{"avg_params":[0.88,1.38],"avg_complexity":[5.33,4.71],"module_size":[73.0,61.0]}},"removed":[]}
 {"ts":"2026-12-24T09:51:44Z","commit":"c0f30fd","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}
+{"ts":"2026-12-24T10:06:50Z","commit":"925d3f0","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}

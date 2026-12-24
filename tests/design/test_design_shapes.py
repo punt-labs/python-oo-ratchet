@@ -827,6 +827,119 @@ def test_hollow_class_with_a_second_method_is_not_one_function(tmp_path: Path) -
     assert not symbols(scan(tmp_path, source), "hollow-class")
 
 
+HELPED = (
+    "class Price:\n def __init__(self, items):\n  self._items = items\n"
+    " def total(self, tax): return self._net() + self._tax(tax)\n"
+    " def _net(self): return sum(self._items)\n"
+    " @staticmethod\n def _tax(tax): return tax\n"
+)
+SPOT = "def bill(items): return Price(items).total(2)\n"
+
+
+def test_hollow_class_is_a_function_and_its_helpers(tmp_path: Path) -> None:
+    rows = scan(tmp_path, HELPED + SPOT)
+    use = "every use is Price(...).total(...) and no method changes a field"
+    assert [r["detail"] for r in rows if r["rule"] == "hollow-class"] == [
+        f"{use}: a function and its helpers"
+    ]
+
+
+@pytest.mark.parametrize(
+    "helper",
+    [
+        " def _seen(self, item): self._count = item\n",
+        " def _seen(self, item): self._count += item\n",
+        " def _seen(self, item): self._items[0] = item\n",
+        " def _seen(self, item): del self._items[0]\n",
+        " def _seen(self, item): self._items.append(item)\n",
+        " def _next(self): return self._items.pop()\n",
+        " def _seen(self, item): setattr(self, '_items', item)\n",
+        " def _seen(self, item): self.__setattr__('_items', item)\n",
+        " def _seen(self, item):\n  rows = self._items\n  rows.insert(0, item)\n",
+        " def _seen(self, item):\n  rows = self._items\n  rows[0] = item\n",
+        " def _seen(self, item): self._items[0][1] = item\n",
+        " def _seen(self, item): self._items[0].append(item)\n",
+        " def _seen(self, item): self._items.rates = item\n",
+        " async def _seen(self, item): await self._items.put(item)\n",
+        " def _seen(self, item): heapq.heappush(self._items, item)\n",
+    ],
+)
+def test_hollow_class_keeps_working_state(tmp_path: Path, helper: str) -> None:
+    assert not symbols(scan(tmp_path, HELPED + helper + SPOT), "hollow-class")
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "def price(items): return Price(items)\n",
+        "def bill(items):\n p = Price(items)\n return p.total(1) + p.total(2)\n",
+        "",
+    ],
+)
+def test_hollow_class_with_helpers_that_is_kept(tmp_path: Path, tail: str) -> None:
+    assert not symbols(scan(tmp_path, HELPED + tail), "hollow-class")
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        " def count(self): return len(self._items)\n",
+        " def __len__(self): return len(self._items)\n",
+    ],
+)
+def test_hollow_class_with_helpers_and_more_to_say(tmp_path: Path, extra: str) -> None:
+    assert not symbols(scan(tmp_path, HELPED + extra + SPOT), "hollow-class")
+
+
+def test_hollow_class_with_helpers_that_share_two_fields(tmp_path: Path) -> None:
+    source = (
+        "class Price:\n _items: list[int]\n _rate: int\n"
+        " def __new__(cls, items, rate):\n  self = super().__new__(cls)\n"
+        "  self._items = items\n  self._rate = rate\n  return self\n"
+        " def total(self, tax): return self._net() * self._rate + tax\n"
+        " def _net(self): return sum(self._items)\n"
+    )
+    assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        (
+            "class Price:\n def __new__(cls, items, rate):\n"
+            "  obj = super().__new__(cls)\n"
+            "  obj._items = items\n  obj._rate = rate\n  return obj\n"
+        ),
+        (
+            "class Price:\n __slots__ = ('_items', '_rate')\n"
+            " def __new__(cls, items): return super().__new__(cls)\n"
+        ),
+    ],
+)
+def test_hollow_class_counts_fields_however_they_are_set(
+    tmp_path: Path, head: str
+) -> None:
+    body = (
+        " def total(self, tax): return self._net() + tax\n def _net(self): return 1\n"
+    )
+    assert not symbols(scan(tmp_path, head + body + SPOT), "hollow-class")
+
+
+def test_hollow_class_reads_a_field_through_a_local(tmp_path: Path) -> None:
+    helper = " def _first(self):\n  rows = self._items\n  return rows[0]\n"
+    rows = scan(tmp_path, HELPED + helper + SPOT)
+    assert symbols(rows, "hollow-class") == {"Price"}
+
+
+def test_hollow_class_with_helpers_needs_no_constructor(tmp_path: Path) -> None:
+    source = (
+        "class Price:\n def total(self, tax): return self._tax(tax)\n"
+        " def _tax(self, tax): return tax\n"
+        "def bill(): return Price().total(2)\n"
+    )
+    assert symbols(scan(tmp_path, source), "hollow-class") == {"Price"}
+
+
 def test_hollow_class_used_on_the_spot_is_no_interface(tmp_path: Path) -> None:
     head = (
         "from typing import Protocol\n"

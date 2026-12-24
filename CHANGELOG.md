@@ -16,6 +16,11 @@
   `design` goal, so a repository that has such classes sees `goal show` print
   NOT MET for `design` until they are folded or its allowance is set
   (PL-2446).
+- `hollow-class` also reports a function and its helpers: a class with one
+  public method and private helper methods, holding at most one field that no
+  method changes, where every use builds it and calls the public method once.
+  A class whose methods change a field, or that holds two or more fields, is
+  not reported (PL-2450).
 
 ### Changed
 

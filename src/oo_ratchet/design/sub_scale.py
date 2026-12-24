@@ -5,18 +5,14 @@ from __future__ import annotations
 import ast
 from typing import ClassVar, Self
 
-from oo_ratchet.core.domain.astnames import (
-    Method,
-    is_classvar,
-    is_property,
-    is_static_or_class,
-)
+from oo_ratchet.core.domain.astnames import Method, is_classvar
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.modules import ModuleIndex
 from oo_ratchet.core.domain.shape import ClassShape
 
 from .class_uses import ClassUses
+from .class_work import ClassWork
 from .data_inventory import DataInventory
 from .middle_man import MiddleMan
 
@@ -62,22 +58,28 @@ class SubScaleRules:
 class HollowClass:
     """A class that is one function: its one method, or a call it hands on.
 
-    The class has a constructor at most and exactly one other method, a public
-    instance method. It is hollow in three cases. Every use of it in the tree
-    builds it and calls the method once, so no object outlives the call: a
-    function written as a class (a class without a constructor is left to
-    ``stateless-single-method``). Or the method takes no argument and only forwards one
-    call to a field (the object is a stored call). Or the method calls at
+    The class has a constructor at most and one public instance method. It is
+    hollow in four cases. Every use of it in the tree builds it and calls
+    the method once, so no object outlives the call, and it has no other
+    method: a function written as a class (a class without a constructor is
+    left to ``stateless-single-method``). Or it is used that way, with or
+    without a constructor, its other
+    methods are private, it holds at most ``FIELDS`` field and no method
+    changes it: a function and its helpers, with the field as their argument.
+    A class whose methods change a field keeps working state, and one whose
+    methods share several fields saves each of them those arguments; neither
+    is hollow. Or, with no other method,
+    the method takes no argument and only forwards one call to a field (the
+    object is a stored call). Or, with no other method, the method calls at
     least ``HELPERS`` functions of its own module. Value and type
     declarations, interfaces and subclasses are never hollow. A class whose
     method an abstract class of the tree declares implements that interface,
-    and is hollow only in the first case, where nothing can hold it as one.
+    and is hollow only in the first two cases, where nothing can hold it as
+    one.
     """
 
     HELPERS: ClassVar[int] = 2
-    _BUILDERS: ClassVar[frozenset[str]] = frozenset(
-        {"__init__", "__new__", "__post_init__"}
-    )
+    FIELDS: ClassVar[int] = 1
 
     _owner: Declaration
     _declared: frozenset[str]
@@ -99,44 +101,36 @@ class HollowClass:
 
     def detail(self) -> str:
         """Return why the class is hollow, or "" when it is not."""
-        method = self._only_method()
+        node = self._owner.node
+        if not isinstance(node, ast.ClassDef) or self._skipped(node):
+            return ""
+        work = ClassWork(node)
+        method = work.entry()
         if method is None:
             return ""
+        return self._on_the_spot(work, method) or self._hands_on(work, method)
+
+    def _on_the_spot(self, work: ClassWork, method: Method) -> str:
+        """Return the detail when every use builds the class to call ``method``."""
         name = self._owner.node.name
-        if self._has_builder() and self._uses.sole_method(name) == method.name:
-            return f"every use is {name}(...).{method.name}(...): a function"
-        if method.name in self._declared:
+        if self._uses.sole_method(name) != method.name:
+            return ""
+        kind = work.as_function(self.FIELDS)
+        return f"every use is {name}(...).{method.name}(...){kind}" if kind else ""
+
+    def _hands_on(self, work: ClassWork, method: Method) -> str:
+        """Return the detail when ``method``, the only one, hands its work on."""
+        if not work.is_one_method() or method.name in self._declared:
             return ""
         field = MiddleMan.collaborator(method)
         if field and self._takes_nothing(method):
             return f"{method.name} only forwards one call to self.{field}"
-        helpers = self._helpers(method)
+        helpers = self._helpers(self._owner.module.tree, method)
         if len(helpers) < self.HELPERS:
             return ""
         return f"{method.name} hands its work to module functions: " + ", ".join(
             helpers
         )
-
-    def _only_method(self) -> Method | None:
-        node = self._owner.node
-        if not isinstance(node, ast.ClassDef) or self._skipped(node):
-            return None
-        methods = [
-            n
-            for n in node.body
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and n.name not in self._BUILDERS
-        ]
-        if len(methods) != 1:
-            return None
-        only = methods[0]
-        special = only.name.startswith("_") or is_property(only)
-        return None if special or is_static_or_class(only) else only
-
-    def _has_builder(self) -> bool:
-        """Return whether the class defines a constructor, so it holds state."""
-        body = getattr(self._owner.node, "body", [])
-        return any(getattr(n, "name", "") in self._BUILDERS for n in body)
 
     @staticmethod
     def _takes_nothing(method: Method) -> bool:
@@ -150,11 +144,12 @@ class HollowClass:
         shape = ClassShape(node)
         return shape.is_exempt or shape.is_abstract or shape.is_subclass
 
-    def _helpers(self, method: Method) -> list[str]:
-        """Return the functions of the class's module that ``method`` calls."""
+    @staticmethod
+    def _helpers(tree: ast.Module, method: Method) -> list[str]:
+        """Return the top-level functions of ``tree`` that ``method`` calls."""
         functions = {
             n.name
-            for n in self._owner.module.tree.body
+            for n in tree.body
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
         }
         called = {

@@ -342,8 +342,10 @@ responsibility problems such as `envied-data` and `feature-envy`. Those
 findings measure design better than module size or shape does. Their precision
 on adopter repositories is measured (see [Base-ref Design Ratchet](DESIGN.md#base-ref-design-ratchet)): only
 `stateless-single-method` is gate-capable; `stateless-function-bag` stays advisory.
-Two more advisory rules report classes that do not carry their weight:
-`hollow-class` (the one method is a stored call on a field, or hands its work
+Two more gate-capable rules report classes that do not carry their weight:
+`hollow-class` (the class is only ever built to call its one public method
+once, alone or with private helpers over one unchanging field; or that one
+method is a stored call on a field, or hands its work
 to the module's functions) and `private-bundle` (a small private fields-only
 class held as a field by one class of its module). [Advisory Design Check](DESIGN.md#advisory-design-check)
 has their exact conditions.

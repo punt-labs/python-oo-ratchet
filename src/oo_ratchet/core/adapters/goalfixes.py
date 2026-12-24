@@ -145,41 +145,27 @@ class FixList:
         return [*lines, f"   (cause: {cause.id})"]
 
 
-class CauseStatus:
-    """The status of one cause: cleared, or what remains and how to fix it."""
+def _cause_status(cause_id: str, step: Step | None, gone: str | None) -> list[str]:
+    """Return the status of one cause: cleared, or what remains and how to fix it.
 
-    _cause_id: str
-    _step: Step | None
-    _gone: str | None
-
-    def __new__(cls, cause_id: str, step: Step | None, gone: str | None) -> Self:
-        """Bind a cause's id and its open ``step``, ``None`` when it is cleared.
-
-        ``gone`` names the module a cleared cause pointed at that is no longer
-        in the tree, if any.
-        """
-        self = super().__new__(cls)
-        self._cause_id = cause_id
-        self._step = step
-        self._gone = gone
-        return self
-
-    def lines(self) -> list[str]:
-        """Return the report lines for the cause."""
-        if self._step is None:
-            cleared = f"Cause {self._cause_id} is cleared: no gaps remain."
-            if self._gone is None:
-                return [cleared]
-            return [cleared, f"The module {self._gone} is no longer in the tree."]
-        cause = self._step.cause
-        gaps = _plural(cause.clears, "gap", "gaps")
-        modules = _plural(cause.modules, "module", "modules")
-        return [
-            f"Cause {self._cause_id}: {self._step.why}",
-            self._step.advice,
-            f"It has {gaps} in {modules} (tier {cause.tier}):",
-            *(f"  {g.module} {g.symbol}".rstrip() for g in cause.gaps),
-        ]
+    ``step`` is the cause's open step, ``None`` when it is cleared. ``gone``
+    names the module a cleared cause pointed at that is no longer in the tree,
+    if any.
+    """
+    if step is None:
+        cleared = f"Cause {cause_id} is cleared: no gaps remain."
+        if gone is None:
+            return [cleared]
+        return [cleared, f"The module {gone} is no longer in the tree."]
+    cause = step.cause
+    gaps = _plural(cause.clears, "gap", "gaps")
+    modules = _plural(cause.modules, "module", "modules")
+    return [
+        f"Cause {cause_id}: {step.why}",
+        step.advice,
+        f"It has {gaps} in {modules} (tier {cause.tier}):",
+        *(f"  {g.module} {g.symbol}".rstrip() for g in cause.gaps),
+    ]
 
 
 class GoalAnswer:
@@ -239,7 +225,7 @@ class GoalAnswer:
             document.update(FixDocument(self._trade_cap).status(cause_id, step))
             return [json.dumps(document, sort_keys=True)], code
         gone = self._gone(cause_id) if step is None else None
-        return CauseStatus(cause_id, step, gone).lines(), code
+        return _cause_status(cause_id, step, gone), code
 
     def _code(self, step: Step) -> int:
         """Return the exit code of the target the cause belongs to."""

@@ -16,6 +16,20 @@ WRAPPED = (
     "        return text\n"
 )
 LONG = "x = 0\n" * 401
+ONE_CALL = (
+    "class Price:\n    def __init__(self, items):\n        self._items = items\n"
+    "    def total(self, tax):\n        return sum(self._items) + tax\n\n"
+    "def bill(items):\n    return Price(items).total(2)\n"
+)
+KEPT = ONE_CALL + "\ndef price(items):\n    return Price(items)\n"
+BUNDLE = (
+    "from dataclasses import dataclass\n\n"
+    "@dataclass(frozen=True)\nclass _Settings:\n    config: int\n    path: str\n\n"
+    "class Scan:\n    _settings: _Settings\n"
+    "    def __init__(self):\n        self._settings = _Settings(1, 'a')\n"
+    "    def config(self):\n        return self._settings.config\n"
+    "    def path(self):\n        return self._settings.path\n"
+)
 PRIMITIVE = "def pair(a: int, b: int) -> int:\n    return a + b\n"
 ARGS = ("--base-ref", "base")
 
@@ -26,7 +40,12 @@ def run(repo: Path, verb: str) -> int:
 
 @pytest.mark.parametrize(
     ("after", "rule"),
-    [(WRAPPED, Rules.STATELESS_SINGLE), (LONG, Rules.SIZE_CAP)],
+    [
+        (WRAPPED, Rules.STATELESS_SINGLE),
+        (LONG, Rules.SIZE_CAP),
+        (ONE_CALL, Rules.HOLLOW_CLASS),
+        (BUNDLE, Rules.PRIVATE_BUNDLE),
+    ],
 )
 def test_check_exits_one_on_an_added_gate_capable_key(
     repo: Path,
@@ -67,6 +86,15 @@ def test_check_ignores_added_keys_of_advisory_rules(
     assert not output.err
 
 
+def test_check_passes_a_one_method_class_that_is_kept(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seed(repo, {"model.py": "def _f(): return 1\n"})
+    write(repo, {"model.py": KEPT})
+    assert run(repo, "check") == 0
+    assert not capsys.readouterr().err
+
+
 def test_check_passes_when_nothing_is_added(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -91,4 +119,6 @@ def test_gate_capable_rules_are_documented_design_rules() -> None:
         Rules.THICK_ENTRY,
         Rules.UNLAYERED_MODULE,
         Rules.STATELESS_SINGLE,
+        Rules.HOLLOW_CLASS,
+        Rules.PRIVATE_BUNDLE,
     } == Rules.GATE_CAPABLE

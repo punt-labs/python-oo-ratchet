@@ -14,6 +14,7 @@ from .class_shape_rules import ClassShapeRules
 from .data_inventory import DataInventory
 from .signature_rules import SignatureRules
 from .size_rules import SizeRules
+from .sub_scale import SubScaleRules
 
 
 class ShapeRules:
@@ -22,6 +23,7 @@ class ShapeRules:
     _signatures: SignatureRules
     _classes: ClassShapeRules
     _sizes: SizeRules
+    _sub_scale: SubScaleRules
 
     def __new__(
         cls,
@@ -30,7 +32,7 @@ class ShapeRules:
         index: ModuleIndex,
         config: LayerConfig | None,
     ) -> Self:
-        """Build the signature, size and class-shape rules over ``inventory``."""
+        """Build the signature, size, class-shape and sub-scale rules."""
         self = super().__new__(cls)
         names = LayerImports(index)
         layers = (
@@ -40,13 +42,15 @@ class ShapeRules:
         )
         self._signatures = SignatureRules(inventory, layers)
         self._classes = ClassShapeRules(inventory, types)
+        self._sub_scale = SubScaleRules(inventory, index)
         self._sizes = SizeRules(index, inventory)
         return self
 
     def findings(self) -> list[Finding]:
-        """Collect D5-D8 and all Tier 0 cap findings."""
+        """Collect D5-D10 and all Tier 0 cap findings."""
         return (
             self._signatures.findings()
             + self._classes.findings()
+            + self._sub_scale.findings()
             + self._sizes.findings()
         )

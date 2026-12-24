@@ -32,7 +32,7 @@ class MiddleMan:
     def found(self) -> bool:
         """Return whether this class is wholly a middle man."""
         methods = self._methods()
-        fields = {self._delegate(m) for m in methods}
+        fields = {self.collaborator(m) for m in methods}
         return (
             len(methods) >= 2
             and len(fields) == 1
@@ -82,7 +82,8 @@ class MiddleMan:
         )
 
     @classmethod
-    def _delegate(cls, method: Method) -> str:
+    def collaborator(cls, method: Method) -> str:
+        """Return the ``self`` field ``method`` only forwards one call to, else ""."""
         body = cls._body(method)
         if len(body) != 1 or not isinstance(body[0], (ast.Return, ast.Expr)):
             return ""

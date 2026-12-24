@@ -103,8 +103,9 @@ Consequences for any change under `src/oo_ratchet/`:
   scores.
 - `check-design` runs `design check --base-ref <base>` and exits 1 when
   the change adds a finding of `layer-import`, `unlayered-module`,
-  `thick-entry`, `size-cap` or `stateless-single-method` (the last fires only
-  outside the adapters and entry rings). Existing findings do not fail. The
+  `thick-entry`, `size-cap`, `stateless-single-method` (which fires only
+  outside the adapters and entry rings), `hollow-class` or `private-bundle`.
+  Existing findings do not fail. The
   default base is `origin/main`; CI uses the merge base on a PR and `HEAD~1`
   on main. The `--base-ref` scan reads the working tree, so uncommitted files count.
 - `check-layers` fails on a layer-import edge not in

@@ -234,6 +234,55 @@ Additional advisory shape checks run with the same syntactic project-class index
   field. A class whose methods share no field but all call one helper method
   has LCOM4 1 and coupling LCOM 1.0. [Targets and Counting Rules](REFERENCE.md#targets-and-counting-rules) has the
   side-by-side rules for predicting both numbers.
+- `hollow-class` (D9): a class with at most a constructor (`__init__`,
+  `__new__`, `__post_init__`) and one public instance
+  method, that is one function. Four shapes report. A function written as a
+  class: the class has a constructor and no other method, and every use of its name in the scanned
+  tree builds it and calls the method once, either `Name(...).method(...)` or
+  `x = Name(...)` where the only later mention of `x` in that function is one
+  `x.method(...)` outside any loop, comprehension or nested function. A call
+  of any other method on the new object is another use. No object outlives the call, so the detail reads
+  `every use is Name(...).method(...): a function`. Any other mention of the
+  name anywhere in the tree (an instance kept in a field or a module variable,
+  one returned, passed or called twice, an annotation, a base class) means the
+  class is not this shape. Names are matched bare, so two classes of one name
+  share their uses. A function and its helpers: the class is used that same
+  way, with or without a constructor; its other methods all have private
+  names; it holds at most one field (declared in the class body or assigned
+  in the constructor); and no method changes a field. A method changes a field
+  when it assigns or deletes `self.<field>` or an item of it, or calls a
+  method of it and drops the result, as in `self._seen.add(x)`. The field is
+  the argument the function and its helpers share, and the detail reads
+  `every use is Name(...).method(...) and no method changes a field: a
+  function and its helpers`. A class whose methods change a field keeps
+  working state, and one with two or more fields saves each helper those
+  arguments; neither is reported. A stored call: the class has no other
+  method,
+  the method takes no argument and its body is one call on a `self.<field>`
+  collaborator, as in `return self._gauge.measure(self._target)`; the detail
+  names the field. A class beside its own work: the class has no other
+  method, and the method calls at least two
+  functions defined at the top level of the class's module; the detail lists
+  them. A second public method, a special method such as `__len__`, or a
+  public method that is a property, a static method or a class method means
+  the class is not reported. Neither is a value or type
+  declaration, a `Protocol`/ABC or a class with a base. A class whose method
+  name an abstract class anywhere in the tree declares implements that
+  interface (the match is by name, as for the stateless rules, so a method
+  that only shares a port's method name is skipped too) and is reported only
+  as the first two shapes, where nothing holds it as that interface. The rule
+  applies in every ring. It does not report a stateless class holding one static method
+  in the `adapters` or `entry` ring: that is `stateless-single-method`, which
+  those rings exempt.
+- `private-bundle` (D10): a top-level class with a private name (`_Name`), no
+  base, no method and one to three annotated fields, when exactly one other
+  top-level statement of the module names it, that statement is a class, and
+  the class declares a field annotated with the bundle
+  (`_settings: _Settings`). The fields are that class's own state under
+  another name. A bundle that a module function or a second class names, that
+  the class only passes around or keeps in a container (`list[_Row]`), or
+  that is public, is not reported. A quoted annotation is not read. Keyed on
+  the bundle; the detail names the holding class.
 - `size-cap`: modules over 400 code lines, classes over 25 methods, signatures
   over five parameters, or complexity over ten. Code lines and complexity use
   existing ratchet measures; parameter counting excludes receivers and variadics.
@@ -320,6 +369,9 @@ method, the raw labels and the table):
 
 `layer-import`, `unlayered-module`, `thick-entry`, `size-cap` and
 `stateless-single-method` (`Rules.GATE_CAPABLE` in `core/domain/findings.py`).
+`hollow-class` and `private-bundle` are gate-capable too, and are not in that
+measurement: each states a fact about the code (how the tree uses the class,
+or what the class holds), so `design check` exits 1 on a change that adds one.
 The first four state a fact about the code, rechecked by an independent count;
 their precision is relative to the declared layer table and the stated ceilings.
 The other rules stay advisory; their measured precision is in the same record.
@@ -327,7 +379,7 @@ The other rules stay advisory; their measured precision is in the same record.
 ## Design Evals
 
 **Design evals.** `evals/design/` seeds library-loan bad/good pairs, one directory per case (including `protocol-envy`: a
-concrete-class parameter is reported, a Protocol-typed one is not) with
+concrete-class parameter is reported, a Protocol-typed one is not; and `hollow-class` and `private-bundle`, one per sub-scale rule) with
 shared behavior checks and stable `(rule, path, symbol)` keys in `expected.toml`.
 `tests/design/test_design_evals.py` checks recall, precision and ordering for every seeded
 rule. Known false positives remain strict xfails, never fixture workarounds.
@@ -335,3 +387,12 @@ rule. Known false positives remain strict xfails, never fixture workarounds.
 self-ratchets still scan only `src/oo_ratchet/`. The `layers.toml` of the
 decoys, domain-ring, layer-leak and ring-precision pairs is consumed by the
 scanner with `--layers` (and by the eval harness).
+
+**Replay cases.** `evals/replay/cases.toml` lists real classes from this
+repository's history, each judged by a person as `sub-scale`, `sound` or
+`disputed`. `tests/design/test_replay_cases.py` scans each at its commit: a
+sub-scale class must be reported and a sound one must not. `hollow-class`
+reports `GoalCheck`, `ModuleCouplingMetrics` and `ClassRules`;
+`private-bundle` reports `_Settings`. `DesignInput`, a stateless class with
+one static method in the `adapters` ring, stays a strict expected failure:
+the ring exemption of `stateless-single-method` covers it.

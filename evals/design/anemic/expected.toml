@@ -1,9 +1,11 @@
+# hollow-class: the fixture builds the class and calls its one method once.
 # Keys are relative to the variant's loans/ package, never line numbers.
 [bad]
 findings = [
   {rule = "envied-data", path = "loan.py", symbol = "Loan"},
   {rule = "feature-envy", path = "service.py", symbol = "LoanService.fee"},
   {rule = "getter-heavy", path = "loan.py", symbol = "LoanView"},
+  {rule = "hollow-class", path = "service.py", symbol = "LoanService"},
 ]
 
 [good]

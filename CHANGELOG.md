@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### Added
+
+- `design` reports two new rules for classes that do not carry their weight,
+  and `design check` exits 1 on a change that adds either. `hollow-class`: a
+  class with a constructor and one other method that is one function. It
+  reports when every use of the class in the scanned tree builds it and calls
+  the method once (`Name(...).method(...)`, or a local built and called once),
+  when the method takes no argument and only forwards one call to a field, or
+  when the method hands its work to at least two functions of its own module.
+  `private-bundle`: a private fields-only class of at most three fields that
+  one class of the same module keeps as a field. Both count toward the
+  `design` goal, so a repository that has such classes sees `goal show` print
+  NOT MET for `design` until they are folded or its allowance is set
+  (PL-2446).
+- `hollow-class` also reports a function and its helpers: a class with one
+  public method and private helper methods, holding at most one field that no
+  method changes, where every use builds it and calls the public method once.
+  A class whose methods change a field, or that holds two or more fields, is
+  not reported (PL-2450).
+
 ### Changed
 
 - The coupling gate's cohesion scores, `max_lcom` (target 0.8) and `avg_lcom`

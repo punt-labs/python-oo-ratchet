@@ -62,11 +62,14 @@ class Rules(StrEnum):
     TAG_SWITCH = "tag-switch"
     MIDDLE_MAN = "middle-man"
     SPLIT_COHESION = "split-cohesion"
+    HOLLOW_CLASS = "hollow-class"
+    PRIVATE_BUNDLE = "private-bundle"
     SIZE_CAP = "size-cap"
 
     # Rules measured right at least 90% of the time on vox, quarry, lux and
     # z-spec (docs/architecture/b4-design-precision.md). ``design check`` blocks on
-    # an added key of these rules and no others.
+    # an added key of these rules and no others. ``hollow-class`` and
+    # ``private-bundle`` are not in that record: each states a fact about the code.
     GATE_CAPABLE = nonmember(
         frozenset(
             {
@@ -75,6 +78,8 @@ class Rules(StrEnum):
                 "thick-entry",
                 "unlayered-module",
                 "stateless-single-method",
+                "hollow-class",
+                "private-bundle",
             }
         )
     )
@@ -116,5 +121,7 @@ _DESCRIPTIONS: dict[str, str] = {
     "tag-switch": "three or more arms dispatch on the same tag",
     "middle-man": "public methods only forward to one collaborator",
     "split-cohesion": "instance methods form disconnected LCOM4 components",
+    "hollow-class": "the one method forwards to a field or to module functions",
+    "private-bundle": "small private field bundle held by one class of its module",
     "size-cap": "symbol exceeds a Tier 0 size or complexity ceiling",
 }

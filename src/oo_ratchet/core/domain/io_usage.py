@@ -6,7 +6,7 @@ import ast
 from collections.abc import Iterator
 from typing import ClassVar, Self, TypeGuard
 
-from .builtin_open import BuiltinOpen
+from .builtin_open import builtin_open_calls
 
 _SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
 
@@ -60,7 +60,7 @@ class IoUsage:
     @staticmethod
     def bare_opens(tree: ast.Module) -> list[ast.Call]:
         """Return the unbound bare ``open`` calls of ``tree``."""
-        return BuiltinOpen(tree).calls()
+        return builtin_open_calls(tree)
 
     def counts(self, node: ast.Import | ast.ImportFrom, name: str) -> bool:
         """Return whether the IO import ``name`` made by ``node`` is file IO.

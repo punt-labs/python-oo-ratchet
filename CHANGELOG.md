@@ -24,16 +24,18 @@
 
 ### Changed
 
-- `avg_complexity` leaves out a `__new__` or `__init__` of complexity 1, a
-  constructor that only stores its arguments. Counting it gave a class a lower
-  average than the same logic written as a function (2.5 against 4.0 in the
-  test), so the `oo` gate refused turning a class the `hollow-class` rule
-  reports into a function. Scores can only rise. Across vox, lux, punt-kit,
-  quarry and this repository 34 files go over the limit of 5. A file whose
-  recorded average is lower than its new one reads as regressed the next time
-  it is touched; run `oo-ratchet oo rebaseline --reason "avg_complexity leaves
-  out storing constructors"` once per repository (vox, quarry, lux, z-spec)
-  after upgrading (PL-2472).
+- `avg_complexity` leaves out a `__new__` or `__init__` of complexity 1: one
+  with no branch, such as a constructor that only stores its arguments.
+  Counting it gave a class a lower average than the same logic written as a
+  function (4.5 against 8.0 for one method of complexity 8), so the `oo` gate
+  called it a regression when a class the `hollow-class` rule reports was
+  turned into a function that scored over 5. Scores rise, except that a file
+  whose only functions are such constructors goes to 0. Across vox, lux,
+  punt-kit, quarry and this repository 34 files go over the limit of 5. A file
+  whose new average is over 5 and higher than its recorded one reads as
+  regressed the next time it is touched; run `oo-ratchet oo rebaseline
+  --reason "avg_complexity leaves out constructors without a branch"` once
+  per repository (vox, quarry, lux, z-spec) after upgrading (PL-2472).
 - The cohesion score (`max_lcom`, `avg_lcom`) follows calls inside a class. A
   method now uses the fields of every method of its own class that it reaches
   through `self.X`, so a public method that works only through private helpers

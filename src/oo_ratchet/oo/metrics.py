@@ -186,9 +186,9 @@ class ModuleMetrics:
         """Return the complexity ``node`` adds to the average, or 0 for none.
 
         A node that is not a function adds none. Neither does a ``__new__`` or
-        ``__init__`` of complexity 1, which only stores its arguments:
-        counting it would give a class a lower average than the same logic
-        written as a function.
+        ``__init__`` of complexity 1, one with no branch, such as one that only
+        stores its arguments: counting it would give a class a lower average
+        than the same logic written as a function.
         """
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             return 0

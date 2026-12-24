@@ -5,6 +5,11 @@ target and is bad only above it. A correct layering fix usually makes an outer
 module import one more inner one, so comparing the count value by value
 would reject it. Direction is the ``layers`` gate's job.
 
+``max_lcom`` and ``avg_lcom`` are ceilings too: a cohesion score at or under
+its target is good enough, so lowering it further earns nothing and a class
+that gains a method within the target is not refused. Comparing the score
+value by value paid for splitting classes that already met the target.
+
 A comparison honours a file's cap only as far as the comparison base's
 ``pyproject.toml`` grants it, so a change cannot raise its own limit.
 """
@@ -23,7 +28,7 @@ COUPLING_METRICS = MetricSet.from_table(
         "max_lcom": ("<=", 0.8),
         "avg_lcom": ("<=", 0.5),
     },
-    ceilings=("efferent_coupling",),
+    ceilings=("efferent_coupling", "max_lcom", "avg_lcom"),
 )
 
 _MAIN_MODULE = "__main__.py"

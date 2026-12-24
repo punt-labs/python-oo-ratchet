@@ -24,6 +24,20 @@
 
 ### Changed
 
+- The coupling gate's cohesion scores, `max_lcom` (target 0.8) and `avg_lcom`
+  (target 0.5), are ceilings, as `efferent_coupling` already is. A score that
+  moves at or under its limit is neither a regression nor an improvement: a
+  cohesive class may gain a method, and splitting a class that already meets
+  the target earns nothing. A rise across the limit, or any rise over it,
+  still fails `coupling check`, and a fall over the limit still improves. The
+  limit is the default target or the file's `caps` value, held to what the
+  comparison base grants. A scoped `coupling rebaseline --file` records such a
+  move under `within_limit` in the audit line. The baseline and audit file
+  formats are unchanged.
+- `coupling update` no longer counts a file as improved when its only change
+  is a ceiling metric (`efferent_coupling`, `max_lcom`, `avg_lcom`) moving at
+  or under its limit. The summary line and the audit `files_improved` count new
+  rows and rows with a strictly better metric. The move is still in `deltas`.
 - `design`: `misplaced-function` no longer reports a function that only passes its first parameter on, or whose first parameter is an interface (a `Protocol`, an `ABC`, or a class with an `@abstractmethod`). It reported the function that `hollow-class` told the reader to write (PL-2453).
 - The fixed advice of `goal show` names the fix that leaves less code first.
   A forbidden import: pass in what the importer needs or move the code, and

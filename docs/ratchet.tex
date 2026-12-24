@@ -209,7 +209,8 @@ dist : METRIC \cross \num \fun \nat
 \end{axdef}
 
 A \emph{ceiling} metric (\texttt{module\_size}, \texttt{avg\_params},
-\texttt{avg\_complexity}, \texttt{efferent\_coupling}) is bad only above its
+\texttt{avg\_complexity}, \texttt{efferent\_coupling}, \texttt{max\_lcom},
+\texttt{avg\_lcom}) is bad only above its
 limit, so every value under the limit ranks the same. \texttt{eff} is the value
 a comparison sees. (For a capped file the code holds the limit to the lower of
 the target and what the base commit grants; the model's target is that limit.)
@@ -626,8 +627,11 @@ out! = fail
 
 \subsection{The comparison}
 
-\texttt{efferent\_coupling} is a ceiling metric (\texttt{eff}); every other
-coupling metric is compared value by value.
+\texttt{efferent\_coupling}, \texttt{max\_lcom} and \texttt{avg\_lcom} are
+ceiling metrics (\texttt{eff}): a cohesion score that moves at or under its
+limit is neither a regression nor an improvement, so splitting a class to lower
+a score that already meets its target earns nothing. \texttt{public\_names}
+and \texttt{circular\_imports} are compared value by value.
 
 The comparison runs when the base baseline is non-empty, or empty without
 \texttt{-{}-require-base} (in which case every file is new and passes). A

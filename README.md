@@ -127,7 +127,7 @@ is the folder that holds `__init__.py`; without one, a gate uses the configured
 | Gate | What it does | Verbs |
 |------|--------------|-------|
 | `oo` | Must-improve: no metric regresses on a touched file and at least one improves, unless every touched file already meets every target | `show [--per-file]`, `check`, `update`, `reconcile`, `audit`, `relax --file F --justify T`, `rebaseline [--file F]... --reason T`, `log` |
-| `coupling` | Regression-only: cycles and cohesion must not get worse, nor an import count past its limit | `show [--per-file]`, `check`, `update`, `relax --file F --justify T`, `rebaseline [--file F]... --reason T`, `log` |
+| `coupling` | Regression-only: cycles and public names must not get worse, nor an import count or a cohesion score past its limit | `show [--per-file]`, `check`, `update`, `relax --file F --justify T`, `rebaseline [--file F]... --reason T`, `log` |
 | `suppressions` | Regression-only: the total of lint and type-ignore comments must not rise | `show [--per-file]`, `check`, `update`, `rebaseline --reason T`, `relax --file F --justify T`, `log` |
 | `layers` | A baseline of imports that break the layer rules; it shrinks, except through a reviewed `--allow-config-change` | `show`, `check`, `update`, `suggest` |
 | `design` | Advisory report of design smells; only `check` exits 1 | `list`, `diff --base-ref REF`, `check --base-ref REF`, each with `--layers FILE` |

@@ -6,9 +6,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.checkoutselection import CheckoutSelection
-from oo_ratchet.core.adapters.stablepaths import ScratchStandings
 
-from .gateinput import GaugeSet
+from .gaugeset import GaugeSet
 
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.goalspec import GoalSpec
@@ -38,5 +37,4 @@ class TreeMeasure:
         commit, a path leaves the checkout, or the commit has no pyproject.
         """
         selection = CheckoutSelection(self._selection, self._repo).at(sha, checkout)
-        gauges = GaugeSet(self._spec, selection).gauges()
-        return ScratchStandings(gauges, checkout).standings()
+        return GaugeSet(self._spec, selection).standings_in(checkout)

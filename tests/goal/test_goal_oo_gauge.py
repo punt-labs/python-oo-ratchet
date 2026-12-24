@@ -10,9 +10,9 @@ import pytest
 
 from oo_ratchet.__main__ import main as dispatch
 from oo_ratchet.core.domain.goalspec import GoalSpec
-from oo_ratchet.goal.gateinput import GaugeSet
+from oo_ratchet.goal.gaugeset import GaugeSet
 from oo_ratchet.goal.metricgauge import CouplingGauge, OoGauge
-from oo_ratchet.goal.metricscan import SourceRoot
+from oo_ratchet.goal.metricscan import ScannedSources
 from oo_ratchet.source_set import SourceSelection
 from tests.conftest import GitSandbox
 
@@ -320,7 +320,7 @@ class TestMonorepoRoot:
         self, scratch: Scratch
     ) -> None:
         src = self._monorepo(scratch)
-        assert SourceRoot.of(SourceSelection(src)) == scratch.root
+        assert ScannedSources(SourceSelection(src)).root() == scratch.root
 
 
 class TestCouplingGauge:

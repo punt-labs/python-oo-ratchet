@@ -19,53 +19,54 @@ if TYPE_CHECKING:
     from oo_ratchet.source_set import SourceSelection
 
 
-class MetricGauges:
-    """The gauges of the declared ``oo`` and ``coupling`` targets.
+class ScannedSources:
+    """The selected sources as the goal gauges need them: complete, one root.
 
-    Nothing is looked up, and no git process starts, unless one is declared.
+    The goal table comes from the nearest ``pyproject.toml`` above the source,
+    and the root is never below it, so the count and the allowance come from
+    one project. A git checkout above that file (a nested package) widens the
+    root to the checkout, as the gates do. A nested checkout with no pyproject
+    of its own (a submodule) takes the root of the project above it.
     """
-
-    _oo: Target | None
-    _coupling: Target | None
-    _selection: SourceSelection
-
-    def __new__(
-        cls, oo: Target | None, coupling: Target | None, selection: SourceSelection
-    ) -> Self:
-        """Bind the declared ``oo`` and ``coupling`` targets; either may be ``None``."""
-        self = super().__new__(cls)
-        self._oo = oo
-        self._coupling = coupling
-        self._selection = selection
-        return self
-
-    def gauges(self) -> tuple[tuple[Target, Gauge], ...]:
-        """Return each declared metric target with its gauge.
-
-        Raises ``UnscannableSourceError`` when the selection holds no Python
-        file or a directory of it cannot be listed.
-        """
-        declared = [(self._oo, OoGauge), (self._coupling, CouplingGauge)]
-        wanted = [(t, g) for t, g in declared if t is not None]
-        if not wanted:
-            return ()
-        ScanCompleteness(self._selection).require()
-        root = SourceRoot.of(self._selection)
-        return tuple((t, gauge(self._selection, root)) for t, gauge in wanted)
-
-
-class ScanCompleteness:
-    """Refuse a selection a scan would only half see."""
 
     _selection: SourceSelection
 
     def __new__(cls, selection: SourceSelection) -> Self:
-        """Bind the selection to check for completeness."""
+        """Bind the selection the gauges scan."""
         self = super().__new__(cls)
         self._selection = selection
         return self
 
-    def require(self) -> None:
+    def metric_gauges(
+        self, oo: Target | None, coupling: Target | None
+    ) -> tuple[tuple[Target, Gauge], ...]:
+        """Return each declared metric target with its gauge.
+
+        ``oo`` and ``coupling`` are the declared targets; either may be
+        ``None``. Nothing is looked up, and no git process starts, unless one
+        is declared. Raises ``UnscannableSourceError`` when the selection holds
+        no Python file or a directory of it cannot be listed.
+        """
+        declared = [(oo, OoGauge), (coupling, CouplingGauge)]
+        wanted = [(t, g) for t, g in declared if t is not None]
+        if not wanted:
+            return ()
+        self.require_complete()
+        root = self.root()
+        return tuple((t, gauge(self._selection, root)) for t, gauge in wanted)
+
+    def root(self) -> Path:
+        """Return the shallower of the source's git top level and its goal project."""
+        pyproject = self._selection.layer_settings(parse=False).path
+        anchor = self._selection.anchor
+        found = (
+            GitRepo.stateless(anchor).root,
+            pyproject.parent if pyproject else None,
+        )
+        candidates = [c for c in found if c is not None]
+        return min(candidates, key=lambda c: len(c.parts), default=anchor)
+
+    def require_complete(self) -> None:
         """Raise ``UnscannableSourceError`` for an unlistable directory or no file."""
         unlistable: list[str] = []
         for root in self._selection.roots:
@@ -83,26 +84,14 @@ class ScanCompleteness:
             msg = f"no Python files under {self._selection}"
             raise UnscannableSourceError(msg)
 
+    def require_tokenizable(self) -> None:
+        """Raise ``UnscannableSourceError`` naming every file that does not tokenize.
 
-class TokenizableSources:
-    """Refuse a selection holding a file the suppression scan cannot tokenize.
-
-    ``oo-ratchet suppressions`` over-counts such a file so its total can only
-    rise; the goal is stricter and gives no answer, because an allowance
-    compared with a guessed count proves nothing.
-    """
-
-    _selection: SourceSelection
-
-    def __new__(cls, selection: SourceSelection) -> Self:
-        """Bind the selection whose files are tokenized."""
-        self = super().__new__(cls)
-        self._selection = selection
-        return self
-
-    def require(self) -> None:
-        """Raise ``UnscannableSourceError`` naming every file that does not tokenize."""
-        broken = sorted(str(p) for p in self._selection.files() if not self._ok(p))
+        ``oo-ratchet suppressions`` over-counts such a file so its total can
+        only rise; the goal is stricter and gives no answer, because an
+        allowance compared with a guessed count proves nothing.
+        """
+        broken = sorted(str(p) for p in self._selection.files() if not _tokenizes(p))
         if broken:
             msg = (
                 f"cannot tokenize {', '.join(broken)}: "
@@ -110,40 +99,16 @@ class TokenizableSources:
             )
             raise UnscannableSourceError(msg)
 
-    @staticmethod
-    def _ok(path: Path) -> bool:
+
+def _tokenizes(path: Path) -> bool:
+    """Return whether the suppression scan can tokenize the file at ``path``."""
+    try:
         try:
-            try:
-                with tokenize.open(path) as f:
-                    text = f.read()
-            except SyntaxError:
-                text = path.read_text(encoding="utf-8")
-            list(tokenize.generate_tokens(io.StringIO(text).readline))
-        except (tokenize.TokenError, SyntaxError, UnicodeDecodeError):
-            return False
-        return True
-
-
-class SourceRoot:
-    """The one project root of a selected source, shared by every goal gauge.
-
-    The goal table comes from the nearest ``pyproject.toml`` above the source,
-    and the root is never below it, so the count and the allowance come from
-    one project. A git checkout above that file (a nested package) widens the
-    root to the checkout, as the gates do. A nested checkout with no pyproject
-    of its own (a submodule) takes the root of the project above it.
-    """
-
-    @staticmethod
-    def of(selection: SourceSelection) -> Path:
-        """Return the shallower of the source's git top level and its goal project."""
-        pyproject = selection.layer_settings(parse=False).path
-        candidates = [
-            c
-            for c in (
-                GitRepo.stateless(selection.anchor).root,
-                pyproject.parent if pyproject else None,
-            )
-            if c is not None
-        ]
-        return min(candidates, key=lambda c: len(c.parts), default=selection.anchor)
+            with tokenize.open(path) as f:
+                text = f.read()
+        except SyntaxError:
+            text = path.read_text(encoding="utf-8")
+        list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, SyntaxError, UnicodeDecodeError):
+        return False
+    return True

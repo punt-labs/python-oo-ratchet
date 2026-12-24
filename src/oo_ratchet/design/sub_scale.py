@@ -46,7 +46,7 @@ class SubScaleRules:
         for owner in self._inventory.declarations():
             found = (
                 (Rules.HOLLOW_CLASS, self._hollow(owner).detail()),
-                (Rules.PRIVATE_BUNDLE, PrivateBundle(owner).detail()),
+                (Rules.PRIVATE_BUNDLE, _private_bundle(owner)),
             )
             findings.extend(owner.finding(rule, why) for rule, why in found if why)
         return findings
@@ -163,68 +163,59 @@ class HollowClass:
         return sorted(functions & called)
 
 
-class PrivateBundle:
-    """A small private class of fields only, held as a field by one other class.
+_BUNDLE_LIMIT = 3
 
-    The bundle is a top-level class with a private name, no base, no method and
-    at most ``LIMIT`` annotated fields. It is reported when one class of its
-    module, and nothing else in the module, names it, and that class keeps it
-    as a field: the fields are that class's own state under another name.
+
+def _private_bundle(owner: Declaration) -> str:
+    """Return what holds the bundle ``owner``, or "" when the class is not one.
+
+    A private bundle is a small private class of fields only, held as a field
+    by one other class. The bundle is a top-level class with a private name,
+    no base, no method and at most ``_BUNDLE_LIMIT`` annotated fields. It is
+    reported when one class of its module, and nothing else in the module,
+    names it, and that class keeps it as a field: the fields are that class's
+    own state under another name.
     """
+    node = owner.node
+    if not isinstance(node, ast.ClassDef) or "." in owner.symbol:
+        return ""
+    count = _fields(node)
+    users = _users(owner, node) if 0 < count <= _BUNDLE_LIMIT else []
+    if len(users) != 1 or not isinstance(users[0], ast.ClassDef):
+        return ""
+    holder = users[0]
+    if not _holds(holder, node.name):
+        return ""
+    return f"{count} fields held only by {holder.name}"
 
-    LIMIT: ClassVar[int] = 3
 
-    _owner: Declaration
+def _fields(node: ast.ClassDef) -> int:
+    """Return the field count of a private fields-only class, else 0."""
+    private = node.name.startswith("_") and not node.name.startswith("__")
+    nested = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+    if not private or node.bases or any(isinstance(n, nested) for n in node.body):
+        return 0
+    return sum(
+        isinstance(n, ast.AnnAssign) and not is_classvar(n.annotation)
+        for n in node.body
+    )
 
-    def __new__(cls, owner: Declaration) -> Self:
-        """Bind the class declaration ``owner``."""
-        self = super().__new__(cls)
-        self._owner = owner
-        return self
 
-    def detail(self) -> str:
-        """Return what holds the bundle, or "" when the class is not one."""
-        node = self._owner.node
-        if not isinstance(node, ast.ClassDef) or "." in self._owner.symbol:
-            return ""
-        count = self._fields(node)
-        users = self._users(node) if 0 < count <= self.LIMIT else []
-        if len(users) != 1 or not isinstance(users[0], ast.ClassDef):
-            return ""
-        holder = users[0]
-        if not self._holds(holder, node.name):
-            return ""
-        return f"{count} fields held only by {holder.name}"
+def _users(owner: Declaration, node: ast.ClassDef) -> list[ast.stmt]:
+    """Return the other top-level statements of the module that name ``node``."""
+    return [
+        stmt
+        for stmt in owner.module.tree.body
+        if stmt is not node
+        and any(isinstance(n, ast.Name) and n.id == node.name for n in ast.walk(stmt))
+    ]
 
-    @staticmethod
-    def _fields(node: ast.ClassDef) -> int:
-        """Return the field count of a private fields-only class, else 0."""
-        private = node.name.startswith("_") and not node.name.startswith("__")
-        nested = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
-        if not private or node.bases or any(isinstance(n, nested) for n in node.body):
-            return 0
-        return sum(
-            isinstance(n, ast.AnnAssign) and not is_classvar(n.annotation)
-            for n in node.body
-        )
 
-    def _users(self, node: ast.ClassDef) -> list[ast.stmt]:
-        """Return the other top-level statements of the module that name ``node``."""
-        return [
-            stmt
-            for stmt in self._owner.module.tree.body
-            if stmt is not node
-            and any(
-                isinstance(n, ast.Name) and n.id == node.name for n in ast.walk(stmt)
-            )
-        ]
-
-    @staticmethod
-    def _holds(holder: ast.ClassDef, name: str) -> bool:
-        """Return whether ``holder`` declares a field annotated ``name``."""
-        return any(
-            isinstance(n, ast.AnnAssign)
-            and isinstance(n.annotation, ast.Name)
-            and n.annotation.id == name
-            for n in holder.body
-        )
+def _holds(holder: ast.ClassDef, name: str) -> bool:
+    """Return whether ``holder`` declares a field annotated ``name``."""
+    return any(
+        isinstance(n, ast.AnnAssign)
+        and isinstance(n.annotation, ast.Name)
+        and n.annotation.id == name
+        for n in holder.body
+    )

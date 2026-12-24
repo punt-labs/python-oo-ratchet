@@ -11,6 +11,7 @@ from oo_ratchet.core.domain.astnames import Method, is_static_or_class
 from .bundles import FieldBundles
 from .class_state import ClassState
 from .imports import ImportResolver
+from .receivers import binds_own_self
 
 _TYPE_BASES = frozenset({"Protocol", "TypedDict", "BaseModel"})
 
@@ -145,7 +146,9 @@ def _instance_method_attrs(
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
     ]
     stored = _stored_fields(cls_node, defs)
-    held = bundles.held_by(cls_node)
+    held = bundles.held_by(
+        cls_node, [item for item in defs if not is_static_or_class(item)]
+    )
     own = [_method_self_attrs(item, stored, bundles.uses(item, held)) for item in defs]
     targets = _reach_targets(defs)
     uses = [_sibling_uses(item, targets, stored) for item in defs]
@@ -188,7 +191,7 @@ def _sibling_uses(method: Method, targets: _Targets, stored: set[str]) -> set[in
     pending: list[ast.AST] = list(ast.iter_child_nodes(method))
     while pending:
         node = pending.pop()
-        if _other_receiver(node):
+        if binds_own_self(node):
             continue
         pending.extend(ast.iter_child_nodes(node))
         for key in _access_keys(node, stored):
@@ -361,7 +364,7 @@ def _own_stores(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
     pending: list[ast.AST] = list(ast.iter_child_nodes(method))
     while pending:
         node = pending.pop()
-        if _other_receiver(node) or (
+        if binds_own_self(node) or (
             isinstance(node, ast.AnnAssign) and node.value is None
         ):
             continue
@@ -370,18 +373,6 @@ def _own_stores(method: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
             stores.add(name)
         pending.extend(ast.iter_child_nodes(node))
     return stores
-
-
-def _other_receiver(node: ast.AST) -> bool:
-    """Return whether ``node`` binds its own ``self`` (a class, or a ``self`` arg)."""
-    if isinstance(node, ast.ClassDef):
-        return True
-    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-        return False
-    args = node.args
-    return any(
-        a.arg == "self" for a in [*args.posonlyargs, *args.args, *args.kwonlyargs]
-    )
 
 
 def _self_store_name(node: ast.AST) -> str | None:

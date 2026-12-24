@@ -1080,9 +1080,16 @@ def test_misplaced_function_circle_is_read_as_python_reads_the_import(
         ("from . import rules", "rules = x.b\n return rules + x.a"),
         ("from .rules import check", "return sum(check for check in (x.a, x.b))"),
         ("import pkg.rules\nimport pkg.other", "return pkg.other.go(x.a)"),
+        ("import pkg.rules\nimport pkg.rules2", "return pkg.rules2.go(x.a)"),
         ("import logging", "logging.info(x.a)\n return x.b"),
     ],
-    ids=["a local of the same name", "a loop name", "another dotted import", "stdlib"],
+    ids=[
+        "a local of the same name",
+        "a loop name",
+        "another dotted import",
+        "a longer name",
+        "stdlib",
+    ],
 )
 def test_misplaced_function_import_it_does_not_use_makes_no_circle(
     tmp_path: Path, imports: str, body: str
@@ -1093,6 +1100,7 @@ def test_misplaced_function_import_it_does_not_use_makes_no_circle(
         "rules.py": RULES_PY,
         "logging.py": RULES_PY,
         "other.py": "def go(n): return n\n",
+        "rules2.py": "def go(n): return n\n",
         "consumer.py": _consumer(imports, body),
     }
     assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}
@@ -1211,6 +1219,8 @@ def test_misplaced_function_import_cap_is_matched_by_its_whole_path(
             set(),
         ),
         ("import pkg.rules", "return str(pkg) + str(x.a)", set()),
+        ("import pkg.rules", "return pkg.rules.check(x) + x.a", set()),
+        ("import pkg.rules as r", "return r.check(x) + x.a", set()),
     ],
 )
 def test_misplaced_function_reads_a_name_in_the_scope_python_gives_it(

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ast
+from collections import Counter
+from collections.abc import Iterable
 
 from .parsed import is_list
 
@@ -27,6 +29,11 @@ def bound_names(node: ast.AST) -> list[str]:
         return node.names
     single = _single(node)
     return [single] if single else _imports(node)
+
+
+def binding_counts(nodes: Iterable[ast.AST]) -> Counter[str]:
+    """Return how many times ``nodes`` bind each name; above 1 is ambiguous."""
+    return Counter(name for node in nodes for name in bound_names(node))
 
 
 def module_nodes(tree: ast.Module) -> list[ast.AST]:

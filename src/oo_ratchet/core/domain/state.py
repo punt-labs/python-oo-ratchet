@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 from typing import Self
 
-from .astnames import Method, is_classvar
+from .astnames import Method, is_classvar, slot_elements, slot_values
 
 
 class StateProbe:
@@ -24,7 +24,11 @@ class StateProbe:
     def __new__(cls, node: ast.ClassDef, methods: tuple[Method, ...]) -> Self:
         """Probe the class ``node`` and its ``methods`` for instance state."""
         self = super().__new__(cls)
-        self._found = cls._body_declares(node) or cls.writes_any(methods)
+        self._found = (
+            cls._declares_field(node)
+            or cls.declares_slots(node)
+            or cls.writes_any(methods)
+        )
         return self
 
     @property
@@ -35,37 +39,25 @@ class StateProbe:
     @classmethod
     def declares_slots(cls, node: ast.ClassDef) -> bool:
         """Return whether the class body declares a non-empty ``__slots__``."""
-        return any(
-            isinstance(item, ast.Assign) and cls._non_empty_slots(item)
-            for item in node.body
-        )
+        return any(cls._names_a_slot(value) for value in slot_values(node))
 
     @classmethod
     def writes_any(cls, methods: tuple[Method, ...]) -> bool:
         """Return whether any of ``methods`` writes an instance attribute."""
         return any(cls._writes_instance(m) for m in methods)
 
-    @classmethod
-    def _body_declares(cls, node: ast.ClassDef) -> bool:
-        for item in node.body:
-            if isinstance(item, ast.AnnAssign) and not is_classvar(item.annotation):
-                return True
-            if isinstance(item, ast.Assign) and cls._non_empty_slots(item):
-                return True
-        return False
+    @staticmethod
+    def _declares_field(node: ast.ClassDef) -> bool:
+        return any(
+            isinstance(item, ast.AnnAssign) and not is_classvar(item.annotation)
+            for item in node.body
+        )
 
     @staticmethod
-    def _non_empty_slots(node: ast.Assign) -> bool:
-        named = any(
-            isinstance(t, ast.Name) and t.id == "__slots__" for t in node.targets
-        )
-        value = node.value
-        empty = (
-            (isinstance(value, (ast.Tuple, ast.List)) and not value.elts)
-            or (isinstance(value, ast.Dict) and not value.keys)
-            or (isinstance(value, ast.Constant) and value.value == "")
-        )
-        return named and not empty
+    def _names_a_slot(value: ast.expr) -> bool:
+        if isinstance(value, ast.Constant):
+            return value.value != ""
+        return bool(slot_elements(value))
 
     @classmethod
     def _writes_instance(cls, method: Method) -> bool:
@@ -129,30 +121,27 @@ class StateProbe:
             return any(StateProbe._is_own_attr(t, receiver) for t in target.elts)
         if isinstance(target, ast.Subscript):
             return StateProbe._is_own_attr(target.value, receiver)
-        return (
-            isinstance(target, ast.Attribute)
-            and isinstance(target.value, ast.Name)
-            and target.value.id == receiver
+        return isinstance(target, ast.Attribute) and StateProbe._is_name(
+            target.value, receiver
         )
 
     @classmethod
     def _is_setattr(cls, node: ast.Call, receiver: str) -> bool:
         func = node.func
-        first = node.args[0] if node.args else None
-        passes_receiver = isinstance(first, ast.Name) and first.id == receiver
+        passes_receiver = any(cls._is_name(a, receiver) for a in node.args[:1])
         if isinstance(func, ast.Name):
             return func.id == "setattr" and passes_receiver
         if isinstance(func, ast.Attribute) and func.attr == "__setattr__":
             return passes_receiver or cls._bound_to(func.value, receiver)
         return False
 
-    @staticmethod
-    def _bound_to(owner: ast.expr, receiver: str) -> bool:
+    @classmethod
+    def _bound_to(cls, owner: ast.expr, receiver: str) -> bool:
         """Return whether ``owner.__setattr__`` is bound to the instance."""
-        if isinstance(owner, ast.Name):
-            return owner.id == receiver
-        return (
-            isinstance(owner, ast.Call)
-            and isinstance(owner.func, ast.Name)
-            and owner.func.id == "super"
-        )
+        if isinstance(owner, ast.Call):
+            return cls._is_name(owner.func, "super")
+        return cls._is_name(owner, receiver)
+
+    @staticmethod
+    def _is_name(node: ast.expr, name: str) -> bool:
+        return isinstance(node, ast.Name) and node.id == name

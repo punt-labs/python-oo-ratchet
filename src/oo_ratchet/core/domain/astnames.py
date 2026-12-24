@@ -35,20 +35,13 @@ def is_setter(method: Method) -> bool:
     )
 
 
-def receiver_of(kind: str, node: ast.AST) -> ast.arg | None:
-    """Return the ``self``/``cls`` parameter of a non-static method, else None.
-
-    ``kind`` is the declaration kind; only ``"method"`` has a receiver.
-    """
-    if kind != "method" or not isinstance(
-        node, (ast.FunctionDef, ast.AsyncFunctionDef)
-    ):
+def receiver_of(method: Method) -> ast.arg | None:
+    """Return the ``self``/``cls`` parameter of a non-static method, else None."""
+    positional = method.args.posonlyargs + method.args.args
+    if not positional or positional[0].arg not in {"self", "cls"}:
         return None
-    positional = node.args.posonlyargs + node.args.args
-    named = bool(positional) and positional[0].arg in {"self", "cls"}
-    if named and not any(name_of(d) == "staticmethod" for d in node.decorator_list):
-        return positional[0]
-    return None
+    static = any(name_of(d) == "staticmethod" for d in method.decorator_list)
+    return None if static else positional[0]
 
 
 def is_static_or_class(item: Method) -> bool:
@@ -75,28 +68,27 @@ def is_classvar(annotation: ast.expr) -> bool:
 
 def slot_names(node: ast.ClassDef) -> set[str] | None:
     """Return the literal ``__slots__`` names, or None if not literal."""
-    value = _slots_value(node)
-    if value is None:
+    values = slot_values(node)
+    if not values:
         return None
-    elts = _slot_elements(value)
-    names = [e.value for e in elts if isinstance(e, ast.Constant)]
-    strings = {n for n in names if isinstance(n, str)}
+    elts = slot_elements(values[0])
+    constants = [e.value for e in elts if isinstance(e, ast.Constant)]
+    strings = {c for c in constants if isinstance(c, str)}
     return strings if len(strings) == len(elts) else None
 
 
-def _slots_value(node: ast.ClassDef) -> ast.expr | None:
-    assigns = (item for item in node.body if isinstance(item, ast.Assign))
-    return next(
-        (
-            a.value
-            for a in assigns
-            if any(isinstance(t, ast.Name) and t.id == "__slots__" for t in a.targets)
-        ),
-        None,
-    )
+def slot_values(node: ast.ClassDef) -> list[ast.expr]:
+    """Return every value the class body assigns to ``__slots__``, in order."""
+    assigns = [item for item in node.body if isinstance(item, ast.Assign)]
+    return [a.value for a in assigns if _assigns_slots(a)]
 
 
-def _slot_elements(value: ast.expr) -> list[ast.expr | None]:
+def _assigns_slots(node: ast.Assign) -> bool:
+    return any(isinstance(t, ast.Name) and t.id == "__slots__" for t in node.targets)
+
+
+def slot_elements(value: ast.expr) -> list[ast.expr | None]:
+    """Return the entries of a ``__slots__`` value; a lone expression is one."""
     if isinstance(value, (ast.Tuple, ast.List, ast.Set)):
         return list(value.elts)
     if isinstance(value, ast.Dict):

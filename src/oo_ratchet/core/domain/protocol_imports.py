@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import ast
-from collections import Counter
 from typing import ClassVar, Self
 
 from .modules import Module
-from .scopes import bound_names, module_nodes
+from .scopes import binding_counts, module_nodes
 
 
 class ProtocolImports:
@@ -33,7 +32,7 @@ class ProtocolImports:
         not such an import makes the name ambiguous.
         """
         nodes = module_nodes(self._module.tree)
-        counts = Counter(name for n in nodes for name in bound_names(n))
+        counts = binding_counts(nodes)
         sources: dict[tuple[str, str], list[str]] = {}
         for n in nodes:
             for bound, ref, source in self._imports(n):

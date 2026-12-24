@@ -35,4 +35,6 @@ class Declaration:
     @property
     def receiver(self) -> ast.arg | None:
         """Return the ``self``/``cls`` parameter of a non-static method, else None."""
-        return receiver_of(self.kind, self.node)
+        if self.kind != "method" or isinstance(self.node, ast.ClassDef):
+            return None
+        return receiver_of(self.node)

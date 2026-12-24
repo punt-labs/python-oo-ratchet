@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterator
 from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method, is_classvar
@@ -42,10 +43,7 @@ class FieldBundles:
         local variable of a method is no field.
         """
         declared = [pair for item in holder.body for pair in _annotated(item)]
-        methods = [item for item in holder.body if isinstance(item, _DEFS)]
-        built = [
-            pair for item in methods for node in ast.walk(item) for pair in _built(node)
-        ]
+        built = [pair for node in _method_nodes(holder) for pair in _built(node)]
         return {
             field: self._fields[bundle]
             for field, bundle in [*declared, *built]
@@ -61,17 +59,19 @@ class FieldBundles:
         """
         if not held:
             return {}
-        one = {
-            id(node.value): node.attr
-            for node in ast.walk(method)
-            if isinstance(node, ast.Attribute)
-        }
+        read = _attribute_read(method)
         fields = ((node, _self_field(node)) for node in ast.walk(method))
         return {
-            id(node): _used(name, held[name], one.get(id(node), ""))
+            id(node): _used(name, held[name], read.get(id(node), ""))
             for node, name in fields
             if name in held
         }
+
+
+def _attribute_read(method: Method) -> dict[int, str]:
+    """Return, by the id of each expression, the attribute ``method`` reads of it."""
+    nodes = (node for node in ast.walk(method) if isinstance(node, ast.Attribute))
+    return {id(node.value): node.attr for node in nodes}
 
 
 def _used(field: str, fields: tuple[str, ...], attr: str) -> set[str]:
@@ -89,30 +89,27 @@ def _field_names(node: ast.ClassDef) -> tuple[str, ...]:
 
 def _is_fields_only(node: ast.ClassDef) -> bool:
     """Return whether ``node`` has a private name, no base, method or class."""
-    private = node.name.startswith("_") and not node.name.startswith("__")
-    plain = not node.bases and not any(isinstance(n, _NESTED) for n in node.body)
-    return private and plain
+    if not node.name.startswith("_") or node.name.startswith("__"):
+        return False
+    return not node.bases and not any(isinstance(n, _NESTED) for n in node.body)
 
 
 def _fields_of(item: ast.stmt) -> list[str]:
     """Return the fields a class-body statement declares: ``x: T`` or ``x = v``."""
-    targets: list[ast.expr] = []
-    if isinstance(item, ast.AnnAssign) and not is_classvar(item.annotation):
-        targets = [item.target]
-    if isinstance(item, ast.Assign):
-        targets = item.targets
-    names = (t.id for t in targets if isinstance(t, ast.Name))
-    return [name for name in names if not name.startswith("__")]
+    if isinstance(item, ast.AnnAssign) and is_classvar(item.annotation):
+        return []
+    return [name for name in _names(_targets(item)) if not name.startswith("__")]
 
 
 def _annotated(item: ast.stmt) -> list[tuple[str, str]]:
     """Return the (field, class name) pair of a class-body ``F: B``, if any."""
     if not isinstance(item, ast.AnnAssign):
         return []
-    target, bundle = item.target, item.annotation
-    if isinstance(target, ast.Name) and isinstance(bundle, ast.Name):
-        return [(target.id, bundle.id)]
-    return []
+    return [
+        (field, bundle)
+        for field in _names([item.target])
+        for bundle in _names([item.annotation])
+    ]
 
 
 def _built(node: ast.AST) -> list[tuple[str, str]]:
@@ -120,17 +117,28 @@ def _built(node: ast.AST) -> list[tuple[str, str]]:
 
     The annotated form ``self.F: B = B(...)`` counts too.
     """
-    targets: list[ast.expr] = []
-    if isinstance(node, ast.Assign):
-        targets = node.targets
-    if isinstance(node, ast.AnnAssign):
-        targets = [node.target]
     value = getattr(node, "value", None)
-    func = value.func if isinstance(value, ast.Call) else None
-    if not isinstance(func, ast.Name):
-        return []
-    fields = (_self_field(target) for target in targets)
-    return [(field, func.id) for field in fields if field]
+    called = _names([value.func]) if isinstance(value, ast.Call) else []
+    fields = [field for target in _targets(node) if (field := _self_field(target))]
+    return [(field, bundle) for field in fields for bundle in called]
+
+
+def _method_nodes(holder: ast.ClassDef) -> Iterator[ast.AST]:
+    """Yield every node inside the methods of ``holder``."""
+    methods = (item for item in holder.body if isinstance(item, _DEFS))
+    return (node for method in methods for node in ast.walk(method))
+
+
+def _targets(node: ast.AST) -> list[ast.expr]:
+    """Return what an assignment, plain or annotated, stores to; else nothing."""
+    if isinstance(node, ast.Assign):
+        return node.targets
+    return [node.target] if isinstance(node, ast.AnnAssign) else []
+
+
+def _names(nodes: list[ast.expr]) -> list[str]:
+    """Return the identifiers among ``nodes`` that are bare names."""
+    return [node.id for node in nodes if isinstance(node, ast.Name)]
 
 
 def _self_field(node: ast.AST) -> str:

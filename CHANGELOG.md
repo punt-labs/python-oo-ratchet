@@ -38,7 +38,9 @@
   check, though Python reads it as the standard library. In a package (a root
   `__init__.py`, or a declared namespace) only relative imports and absolute
   imports that start with the package's name count. A flat folder of scripts
-  with neither is read as before: a bare `import sibling` is the sibling. A
+  with neither reads a bare `import sibling` as the sibling, as before, and
+  now reads `import sub.c` as `sub/c.py`; that import was left out, so a
+  circle through a subfolder passed, and such a folder's count can rise. A
   package with no `__init__.py` is read as such a folder until its namespace
   is declared (`--namespace`, or `namespace` in `[tool.oo-ratchet]`). A
   count falls where a bare import was miscounted. It rises where a package

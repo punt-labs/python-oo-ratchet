@@ -89,3 +89,25 @@ def test_a_namespace_s_bare_import_is_python_s_module(show: Show) -> None:
     code, scores = show.run(files, "--namespace", "ns", "src/ns")
     assert scores["src/ns/user.py"] == (0, 0)
     assert code == 0
+
+
+def test_a_flat_folder_s_import_reaches_into_its_subfolders(show: Show) -> None:
+    """``import sub.c`` next to a script loads ``sub/c.py``.
+
+    The subfolder may have an ``__init__.py`` or not. ``from reg import f``
+    loads both ``reg/__init__.py`` and ``reg/f.py``, so ``a.py`` imports five.
+    """
+    lines = ["import sub.c", "from sub import d", "import reg.e", "from reg import f"]
+    files = {
+        "flat/a.py": "\n".join(lines) + "\n",
+        "flat/sub/c.py": "import a\n",
+        "flat/sub/d.py": "import a\n",
+        "flat/reg/__init__.py": "",
+        "flat/reg/e.py": "import a\n",
+        "flat/reg/f.py": "import a\n",
+    }
+    code, scores = show.run(files, "flat")
+    assert scores["flat/a.py"] == (5, 1)
+    assert scores["flat/sub/c.py"] == (1, 1)
+    assert scores["flat/reg/e.py"] == (1, 1)
+    assert code == 1

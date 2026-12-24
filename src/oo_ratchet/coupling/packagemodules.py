@@ -43,13 +43,15 @@ class PackageModules:
 
         In a package only a name that starts with the package's own name is
         one: a bare ``logging`` is Python's module, not the package's
-        ``logging.py``. In a flat folder a bare name is the sibling script.
+        ``logging.py``. In a flat folder a bare name is the sibling script,
+        and a dotted one reaches into the folder's subfolders.
         """
-        top = parts[0]
-        if self._flat and top in self._modules and top != own:
-            return top
-        if top != self._name:
-            return None
-        inner = parts[1:]
-        keys = (".".join(inner[:i]) for i in range(len(inner), 0, -1))
+        found = self._longest(parts, own) if self._flat else None
+        if found is None and parts[0] == self._name:
+            found = self._longest(parts[1:], own)
+        return found
+
+    def _longest(self, parts: list[str], own: str) -> str | None:
+        """Return the module with the longest dotted prefix of ``parts``."""
+        keys = (".".join(parts[:i]) for i in range(len(parts), 0, -1))
         return next((key for key in keys if key in self._modules and key != own), None)

@@ -95,54 +95,41 @@ class FixRequest:
             raise GoalConfigError(msg)
 
 
-class FixList:
-    """The ranked fixes, owed or allowed, as the numbered list of the prompt."""
+def fix_lines(steps: tuple[Step, ...], shown: int | None, cap: int) -> list[str]:
+    """Return the ranked fixes, owed or allowed, as the numbered list of the prompt.
 
-    _steps: tuple[Step, ...]
-    _shown: int | None
-    _trade_cap: int
+    The lines are the fix list, what is left unshown, and the working rules.
+    ``steps`` are the ranked steps and ``shown`` is how many to list (None for
+    all). ``cap`` is the trade cap the working rules quote.
+    """
+    listed = steps[:shown]
+    rest = len(steps) - len(listed)
+    out = ["", "Fix these next, in this order:"]
+    for number, step in enumerate(listed, 1):
+        out += _item(number, step)
+    if rest:
+        more = _plural(rest, "more cause is", "more causes are")
+        out.append(f"{more} not shown; run with --all to list them.")
+    rules = textwrap.wrap(RULES.format(cap=cap), WIDTH)
+    return [*out, "", *rules]
 
-    def __new__(cls, steps: tuple[Step, ...], shown: int | None, cap: int) -> Self:
-        """Bind the ranked ``steps`` and how many to list (None for all).
 
-        ``cap`` is the trade cap the working rules quote.
-        """
-        self = super().__new__(cls)
-        self._steps = steps
-        self._shown = shown
-        self._trade_cap = cap
-        return self
-
-    def lines(self) -> list[str]:
-        """Return the fix list, what is left unshown, and the working rules."""
-        shown = self._steps[: self._shown]
-        rest = len(self._steps) - len(shown)
-        out = ["", "Fix these next, in this order:"]
-        for number, step in enumerate(shown, 1):
-            out += self._item(number, step)
-        if rest:
-            more = _plural(rest, "more cause is", "more causes are")
-            out.append(f"{more} not shown; run with --all to list them.")
-        rules = textwrap.wrap(RULES.format(cap=self._trade_cap), WIDTH)
-        return [*out, "", *rules]
-
-    @staticmethod
-    def _item(number: int, step: Step) -> list[str]:
-        cause = step.cause
-        clears = _plural(cause.clears, "gap", "gaps")
-        if cause.modules > 1:
-            clears += f" in {cause.modules} modules"
-        text = f"{number}. {step.why} {step.advice} Clears {clears}."
-        atomic = re.sub(r"`[^`]*`", lambda m: m[0].replace(" ", GLUE), text)
-        wrapped = textwrap.wrap(
-            atomic,
-            WIDTH,
-            subsequent_indent="   ",
-            break_on_hyphens=False,
-            break_long_words=False,
-        )
-        lines = [line.replace(GLUE, " ") for line in wrapped]
-        return [*lines, f"   (cause: {cause.id})"]
+def _item(number: int, step: Step) -> list[str]:
+    cause = step.cause
+    clears = _plural(cause.clears, "gap", "gaps")
+    if cause.modules > 1:
+        clears += f" in {cause.modules} modules"
+    text = f"{number}. {step.why} {step.advice} Clears {clears}."
+    atomic = re.sub(r"`[^`]*`", lambda m: m[0].replace(" ", GLUE), text)
+    wrapped = textwrap.wrap(
+        atomic,
+        WIDTH,
+        subsequent_indent="   ",
+        break_on_hyphens=False,
+        break_long_words=False,
+    )
+    lines = [line.replace(GLUE, " ") for line in wrapped]
+    return [*lines, f"   (cause: {cause.id})"]
 
 
 def _cause_status(cause_id: str, step: Step | None, gone: str | None) -> list[str]:
@@ -204,7 +191,7 @@ class GoalAnswer:
             return [json.dumps(document, sort_keys=True)], self._standings.exit_code
         lines = view.lines()
         if steps:
-            lines += FixList(steps, shown, self._trade_cap).lines()
+            lines += fix_lines(steps, shown, self._trade_cap)
         return lines, self._standings.exit_code
 
     def _planner(self) -> DefaultPlanner:

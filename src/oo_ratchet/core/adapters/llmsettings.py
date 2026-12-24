@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.core.domain.llmspec import LlmConfigError, LlmSpec
 
-from .pyprojectconfig import PyprojectConfig
+from .pyprojectconfig import pyproject_table
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -21,7 +21,7 @@ def llm_spec(path: Path | None) -> LlmSpec:
     """
     if path is None:
         return LlmSpec()
-    goal = PyprojectConfig(path).table("tool", "oo-ratchet", "goal")
+    goal = pyproject_table(path, "tool", "oo-ratchet", "goal")
     try:
         return LlmSpec.from_table(goal["llm"]) if "llm" in goal else LlmSpec()
     except LlmConfigError as exc:

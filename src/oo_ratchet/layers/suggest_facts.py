@@ -15,7 +15,7 @@ from oo_ratchet.core.domain.modules import Module, ModuleIndex
 from oo_ratchet.core.domain.parsed import is_table
 from oo_ratchet.core.domain.targets import ImportTargets
 
-from .io_sites import IoSites
+from .io_sites import io_names
 from .package_edges import PackageEdges
 from .suggest_values import ModuleFacts
 
@@ -148,7 +148,7 @@ class PackageFacts:
         return ModuleFacts(name, (), (), (), why)
 
     def _of(self, name: str, module: Module, bad: set[str]) -> ModuleFacts:
-        io = IoSites(module, self._index.package_name).names()
+        io = io_names(module, self._index.package_name)
         imports = {t for _, _, t in self._edges.targets(module)} - {name}
         unresolvable = (
             "unresolvable relative import climbs above the package root"

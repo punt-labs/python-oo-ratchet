@@ -9,7 +9,7 @@ from typing import Self
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.function_shape import FunctionShape
 from oo_ratchet.core.domain.project_types import ProjectTypes
-from oo_ratchet.core.domain.receiver_bindings import ReceiverBindings
+from oo_ratchet.core.domain.receiver_bindings import receiver_binding_counts
 
 
 class ReceiverTypes:
@@ -32,7 +32,7 @@ class ReceiverTypes:
 
     def known(self) -> dict[str, Declaration]:
         """Return explicit receiver types only, with no ordering or propagation."""
-        writes = ReceiverBindings(self._owner).counts()
+        writes = receiver_binding_counts(self._owner)
         candidates = self._candidates(writes)
         return {
             name: owner

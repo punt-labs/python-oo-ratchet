@@ -4,36 +4,29 @@ from __future__ import annotations
 
 import ast
 from collections import Counter
-from typing import Self
 
 from .declaration import Declaration
 from .function_shape import FunctionShape
 from .scopes import bound_names, scope_children
 
 
-class ReceiverBindings:
-    """Count local bindings and declarations without entering nested bodies."""
+def receiver_binding_counts(owner: Declaration) -> Counter[str]:
+    """Count the local bindings and declarations of the function ``owner`` declares.
 
-    _owner: Declaration
+    Parameters, writes, captures, declarations and deletions count alike,
+    without entering nested bodies.
+    """
+    writes = Counter(a.arg for a in FunctionShape(owner).parameters())
+    for node in _nodes(owner):
+        writes.update(bound_names(node))
+    return writes
 
-    def __new__(cls, owner: Declaration) -> Self:
-        """Wrap the function that ``owner`` declares."""
-        self = super().__new__(cls)
-        self._owner = owner
-        return self
 
-    def counts(self) -> Counter[str]:
-        """Count parameters, writes, captures, declarations and deletions alike."""
-        writes = Counter(a.arg for a in FunctionShape(self._owner).parameters())
-        for node in self._nodes():
-            writes.update(bound_names(node))
-        return writes
-
-    def _nodes(self) -> list[ast.AST]:
-        pending: list[ast.AST] = list(reversed(self._owner.node.body))
-        out: list[ast.AST] = []
-        while pending:
-            node = pending.pop()
-            out.append(node)
-            pending.extend(reversed(scope_children(node)))
-        return out
+def _nodes(owner: Declaration) -> list[ast.AST]:
+    pending: list[ast.AST] = list(reversed(owner.node.body))
+    out: list[ast.AST] = []
+    while pending:
+        node = pending.pop()
+        out.append(node)
+        pending.extend(reversed(scope_children(node)))
+    return out

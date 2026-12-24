@@ -11,7 +11,7 @@ from oo_ratchet.core.domain.project_types import ProjectTypes
 
 from .clump_rules import clump_findings
 from .data_inventory import DataInventory
-from .envy_rules import EnvyRules
+from .envy_rules import envy_findings
 from .misplaced_rule import MisplacedRule
 from .placement import Placement
 from .shape_rules import ShapeRules
@@ -54,7 +54,7 @@ class DataRules:
         """
         places = Placement(self._types, self._index, self._layers, limits or {})
         return (
-            EnvyRules(self._inventory, self._types).findings()
+            envy_findings(self._inventory.declarations(), self._types)
             + clump_findings(self._inventory.declarations())
             + MisplacedRule(self._inventory, self._types, places).findings()
             + self._shapes.findings()

@@ -574,6 +574,37 @@ def test_misplaced_function_is_not_placed_in_a_layer_that_may_not_import_what_it
     assert symbols(scan(tmp_path, sources, config), "misplaced-function") == expected
 
 
+@pytest.mark.parametrize(
+    "consumer",
+    [
+        (
+            "from .model import Item\n"
+            "def f(x: Item):\n from .rules import Rule\n"
+            " return Rule().check(x) + x.a\n"
+        ),
+        (
+            "from .model import Item\nfrom .rules import Rule\n"
+            "def f(x: Item, r: Rule): return r.check(x) + x.a\n"
+        ),
+    ],
+    ids=["import inside the function", "annotation only"],
+)
+def test_misplaced_function_layer_check_counts_every_import_the_move_adds(
+    tmp_path: Path, consumer: str
+) -> None:
+    config = (
+        "[tool.oo-ratchet.layers]\n"
+        'domain = ["pkg.model"]\n'
+        'application = ["pkg.rules", "pkg.consumer"]\n'
+    )
+    sources = {
+        "model.py": MODEL,
+        "rules.py": "class Rule:\n def check(self, x): return 1\n",
+        "consumer.py": consumer,
+    }
+    assert symbols(scan(tmp_path, sources, config), "misplaced-function") == set()
+
+
 @pytest.mark.parametrize("layer", ["entry", "adapters"])
 def test_layers_skip_data_rules(tmp_path: Path, layer: str) -> None:
     config = f'[tool.oo-ratchet.layers]\n{layer} = ["pkg.*"]'

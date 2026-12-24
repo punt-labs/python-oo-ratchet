@@ -57,13 +57,22 @@ def _run_time_names(function: ast.AST) -> list[ast.expr]:
     return [n for n in nodes if isinstance(n, (ast.Name, ast.Attribute))]
 
 
-def _loaded(imports: LayerImports, module: Module) -> set[str]:
-    """Return the dotted names the imports of ``module`` load when it is imported.
+def _names(node: ast.AST) -> list[ast.expr]:
+    """Return every name under ``node``, annotations included."""
+    return [n for n in ast.walk(node) if isinstance(n, (ast.Name, ast.Attribute))]
 
+
+def _loaded(imports: LayerImports, module: Module, root: ast.AST) -> set[str]:
+    """Return the dotted names the imports under ``root``, a part of ``module``, load.
+
+    With the module's tree as ``root``, these are the imports that run when
+    the module is imported; with a function, the imports written inside it.
     ``from a import b`` gives both ``a`` and ``a.b``: ``b`` may be a module.
     """
+    whole = root is module.tree
+    nodes = _walk([root], _not_at_import) if whole else list(ast.walk(root))
     names: set[str] = set()
-    for node in _walk([module.tree], _not_at_import):
+    for node in nodes:
         if isinstance(node, ast.Import):
             names.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
@@ -102,25 +111,40 @@ class Placement:
         """Return whether the function ``owner`` could move to the module of ``target``.
 
         The move adds, to the module of ``target``, an import of every
-        project class of another module that the function uses at run time.
-        It is not allowed when the layer of ``target`` may not import one of
-        those modules, or when importing one loads the module of ``target``,
-        directly or through the modules it imports, which makes an import
-        circle. A name used only in an annotation, an import under
-        ``if TYPE_CHECKING:`` and an import inside a function make no circle.
+        project class of another module that the function names. It is not
+        allowed when the layer of ``target`` may not import one of those
+        modules, or a module the function imports in its own body: the
+        layer table counts annotations and imports inside functions. It is
+        not allowed either when importing a module whose class the function
+        uses at run time loads the module of ``target``, directly or through
+        the modules it imports, which makes an import circle. A name used
+        only in an annotation, an import under ``if TYPE_CHECKING:`` and an
+        import inside a function make no circle.
         A function already in the module of ``target`` adds no import.
         A class beside the function could move with it, so it is not counted.
         """
         if owner.module.key == target.module.key:
             return True
-        names = _run_time_names(owner.node)
-        used = (self._types.resolve(owner.module, name) for name in names)
-        modules = {d.module.key: d.module for d in used if d is not None}
-        modules.pop(target.module.key, None)
-        modules.pop(owner.module.key, None)
-        needed = list(modules.values())
         home = self._imports.canonical_name(target.module)
-        return not (self._forbidden(needed, home) or self._reaches(needed, home))
+        skipped = {owner.module.key, target.module.key}
+        local = _loaded(self._imports, owner.module, owner.node) & self._named.keys()
+        named = self._classes(owner, _names(owner.node))
+        named.update({self._named[name].key: self._named[name] for name in local})
+        at_run_time = self._classes(owner, _run_time_names(owner.node))
+        return not (
+            self._forbidden(self._others(named, skipped), home)
+            or self._reaches(self._others(at_run_time, skipped), home)
+        )
+
+    def _classes(self, owner: Declaration, names: list[ast.expr]) -> dict[str, Module]:
+        """Return, by key, the modules of the project classes ``names`` resolve to."""
+        used = (self._types.resolve(owner.module, name) for name in names)
+        return {d.module.key: d.module for d in used if d is not None}
+
+    @staticmethod
+    def _others(modules: dict[str, Module], skipped: set[str]) -> list[Module]:
+        """Return ``modules`` without those whose key is in ``skipped``."""
+        return [module for key, module in modules.items() if key not in skipped]
 
     def _forbidden(self, needed: list[Module], home: str) -> bool:
         """Return whether the layer of the module ``home`` may not import ``needed``.
@@ -145,7 +169,7 @@ class Placement:
             if module.key in seen:
                 continue
             seen.add(module.key)
-            loaded = _loaded(self._imports, module)
+            loaded = _loaded(self._imports, module, module.tree)
             if any(name == home or name.startswith(f"{home}.") for name in loaded):
                 return True
             pending.extend(self._named[name] for name in loaded & self._named.keys())

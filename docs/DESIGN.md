@@ -200,9 +200,13 @@ domain and unlayered modules remain eligible:
   it could move with it. A function already in the class's own module is
   reported: the move adds no import.
   A function is also not reported when the layer table forbids the move: it
-  uses, at run time, a project class of a module that the layer of the class's
-  module may not import. Either form of the table decides this; a module in no
-  layer forbids nothing and is forbidden to no layer.
+  names a project class of a module that the layer of the class's module may
+  not import, or imports such a module in its own body. A name in an
+  annotation counts here, as it does for the `layers` gate. A class defined
+  beside the function does not count: it could move with it. Either form of
+  the table decides this; a module in no layer forbids nothing and is
+  forbidden to no layer. A project function or a standard-library IO call
+  that the layer forbids does not exempt the function.
   `create_*` functions are exempt.
 
 These are syntactic checks, not type or flow analysis. Receivers are typed only

@@ -240,7 +240,8 @@ Additional advisory shape checks run with the same syntactic project-class index
   class: the class has a constructor, and every use of its name in the scanned
   tree builds it and calls the method once, either `Name(...).method(...)` or
   `x = Name(...)` where the only later mention of `x` in that function is one
-  `x.method(...)`. No object outlives the call, so the detail reads
+  `x.method(...)` outside any loop, comprehension or nested function. A call
+  of any other method on the new object is another use. No object outlives the call, so the detail reads
   `every use is Name(...).method(...): a function`. Any other mention of the
   name anywhere in the tree (an instance kept in a field or a module variable,
   one returned, passed or called twice, an annotation, a base class) means the

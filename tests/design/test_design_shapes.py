@@ -774,6 +774,29 @@ ONE_CALL = (
             set(),
         ),
         ("def bill(items):\n p = Price(items)\n p.total(2)\n return p\n", set()),
+        (
+            (
+                "def bill(items):\n p = Price(items)\n"
+                " for tax in (1, 2):\n  p.total(tax)\n"
+            ),
+            set(),
+        ),
+        (
+            "def bill(items):\n p = Price(items)\n return lambda: p.total(2)\n",
+            set(),
+        ),
+        ("def bill(items): return Price(items).__str__()\n", set()),
+        (
+            (
+                "def bill(items): return Price(items).total(2)\n\n"
+                "def text(items): return Price(items).__str__()\n"
+            ),
+            set(),
+        ),
+        (
+            "def bill(rows): return [Price(items).total(2) for items in rows]\n",
+            {"Price"},
+        ),
         ("def bill(items): return Price(items)\n", set()),
         (
             (

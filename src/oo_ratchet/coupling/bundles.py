@@ -6,7 +6,7 @@ import ast
 from collections.abc import Iterator
 from typing import Self
 
-from oo_ratchet.core.domain.astnames import Method, is_classvar
+from oo_ratchet.core.domain.astnames import Method
 
 _DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _NESTED = (*_DEFS, ast.ClassDef)
@@ -15,8 +15,8 @@ _NESTED = (*_DEFS, ast.ClassDef)
 class FieldBundles:
     """The bundles of one module: top-level private classes of fields only.
 
-    A bundle has a private name, no base, no method and at least one annotated
-    field. A class that keeps one in a field keeps the bundle's fields under
+    A bundle has a private name, no base, no method and at least one name bound
+    in its body. A class that keeps one in a field keeps the bundle's fields under
     another name, so cohesion reads ``self._b.x`` as a use of the field ``x``
     of ``_b``, not of ``_b`` whole. The score is then the same whether the
     fields sit on the class or in the bundle.
@@ -95,9 +95,11 @@ def _is_fields_only(node: ast.ClassDef) -> bool:
 
 
 def _fields_of(item: ast.stmt) -> list[str]:
-    """Return the fields a class-body statement declares: ``x: T`` or ``x = v``."""
-    if isinstance(item, ast.AnnAssign) and is_classvar(item.annotation):
-        return []
+    """Return the names a class-body statement binds: ``x: T`` or ``x = v``.
+
+    A ``ClassVar`` or a constant counts: on the class that holds the bundle,
+    ``self.x`` is a use of ``x`` whatever binds it.
+    """
     return [name for name in _names(_targets(item)) if not name.startswith("__")]
 
 

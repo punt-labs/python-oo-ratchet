@@ -456,7 +456,8 @@ to 3 places. It measures shared data only:
   functions, lambdas and comprehensions included.
 - A field that holds a bundle is read as the bundle's fields. A bundle is a
   top-level class of the same module with a private name, no base, no method
-  and at least one annotated field; a field holds one when the class body
+  and at least one name bound in its body (`x: T` or `x = v`, a `ClassVar`
+  included); a field holds one when the class body
   annotates it with the bundle's name or a method assigns `self.F = _Bundle(...)`.
   `self.F.x` is a use of the one field `F.x`; any other `self.F` uses every
   field of the bundle. The score is the same whether the fields sit on the

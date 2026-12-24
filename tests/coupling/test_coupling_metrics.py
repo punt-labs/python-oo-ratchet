@@ -975,3 +975,19 @@ def test_a_bundle_field_without_an_annotation_is_a_field_of_it() -> None:
     """``path = ""`` in the bundle is a field: reading it is not reading ``config``."""
     source = _PACKED.replace("        path: str\n", '        path = ""\n')
     assert _score(source)["max_lcom"] == 0.5
+
+
+def test_a_class_level_name_of_a_bundle_is_a_field_of_it() -> None:
+    """A ``ClassVar`` or a constant in the bundle is read as its own name.
+
+    On the unpacked class ``self.path`` is a use of ``path`` whatever binds
+    it, so reading it through the bundle is not a use of ``config``.
+    """
+    classvar = _PACKED.replace(
+        "        path: str\n", '        path: ClassVar[str] = ""\n'
+    )
+    constants = _PACKED.replace("        path: str\n", '        path = ""\n').replace(
+        "        config: str\n", '        config = ""\n'
+    )
+    assert _score(classvar)["max_lcom"] == 0.5
+    assert _score(constants)["max_lcom"] == 0.5

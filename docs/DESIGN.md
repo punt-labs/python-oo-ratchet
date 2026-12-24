@@ -239,9 +239,10 @@ Additional advisory shape checks run with the same syntactic project-class index
   calls a method of the class, LCOM4 is 1. A call that connects nothing (a
   method calling itself, or calling `__init__`) still counts as a call there,
   so three field-free methods with such a call score 3. The coupling
-  gate's LCOM differs: it measures shared data only, so a call never joins
-  two methods there, and it scores the share of method pairs that share no
-  field. A class whose methods share no field but all call one helper method
+  gate's LCOM differs: it measures shared data only, so a call joins two
+  methods there only through the fields the called method uses, and it scores
+  the share of method pairs that share no field. A class whose methods share
+  no field but all call one helper method that uses no field
   has LCOM4 1 and coupling LCOM 1.0. [Targets and Counting Rules](REFERENCE.md#targets-and-counting-rules) has the
   side-by-side rules for predicting both numbers.
 - `hollow-class` (D9): a class with at most a constructor (`__init__`,

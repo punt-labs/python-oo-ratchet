@@ -6,7 +6,7 @@ import ast
 from itertools import combinations
 from typing import Self
 
-from oo_ratchet.core.domain.astnames import is_static_or_class
+from oo_ratchet.core.domain.astnames import Method, is_static_or_class
 
 from .class_state import ClassState
 from .imports import ImportResolver
@@ -127,18 +127,108 @@ def _class_lcom(cls_node: ast.ClassDef) -> float | None:
 
 
 def _instance_method_attrs(cls_node: ast.ClassDef) -> list[set[str]]:
-    """Return the ``self`` fields each instance method of the class uses."""
+    """Return the ``self`` fields each instance method of the class uses.
+
+    A method uses the fields it names and the fields of every method of the
+    same class it reaches through ``self.<method>``, however many calls deep.
+    A public method that works only through private helpers shares their data.
+    """
     defs = [
         item
         for item in ast.iter_child_nodes(cls_node)
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
     ]
     stored = _stored_fields(cls_node, defs)
+    own = [_method_self_attrs(item, stored) for item in defs]
+    targets = _reach_targets(defs)
+    uses = [_sibling_uses(item, targets, stored) for item in defs]
     return [
-        _method_self_attrs(item, stored)
-        for item in defs
+        _reached_fields(index, own, uses)
+        for index, item in enumerate(defs)
         if not is_static_or_class(item)
     ]
+
+
+_Targets = dict[tuple[str, str], int]
+"""The instance method a ``self.X`` access runs: (name, accessor) to its position."""
+
+_ACCESSOR: dict[type[ast.expr_context], str] = {ast.Store: "setter", ast.Del: "deleter"}
+"""The property accessor a ``self.X`` store or delete runs; a read runs the getter."""
+
+
+def _reach_targets(defs: list[Method]) -> _Targets:
+    """Return the instance methods of the class by (name, accessor); the last wins.
+
+    A static or class method is left out: its fields, if it names any, belong
+    to an object it builds, not to its caller.
+    """
+    return {
+        (item.name, _accessor(item)): index
+        for index, item in enumerate(defs)
+        if not is_static_or_class(item)
+    }
+
+
+def _sibling_uses(method: Method, targets: _Targets, stored: set[str]) -> set[int]:
+    """Return the positions of the methods ``method`` reaches through ``self.X``.
+
+    A read or call runs the plain method or property getter, a store
+    ``@X.setter``, a ``del`` ``@X.deleter``, and ``self.X += 1`` the getter and
+    the setter. A name the class stores as data reaches none, and neither does
+    an access under a nested class, function or lambda with its own ``self``.
+    """
+    reached: set[int] = set()
+    pending: list[ast.AST] = list(ast.iter_child_nodes(method))
+    while pending:
+        node = pending.pop()
+        if _other_receiver(node):
+            continue
+        pending.extend(ast.iter_child_nodes(node))
+        for key in _access_keys(node, stored):
+            if key in targets:
+                reached.add(targets[key])
+    return reached
+
+
+def _access_keys(node: ast.AST, stored: set[str]) -> list[tuple[str, str]]:
+    """Return the (name, accessor) pairs ``node`` runs on ``self``, if any."""
+    if isinstance(node, ast.AugAssign):
+        name = _self_attr_name(node.target, stored)
+        return [(name, "")] if name else []
+    name = _self_attr_name(node, stored)
+    if not name or not isinstance(node, ast.Attribute):
+        return []
+    return [(name, _ACCESSOR.get(type(node.ctx), ""))]
+
+
+def _self_attr_name(node: ast.AST, stored: set[str]) -> str:
+    """Return X when ``node`` is ``self.X`` and X is not stored data, else ""."""
+    if not isinstance(node, ast.Attribute) or node.attr in stored:
+        return ""
+    owner = node.value
+    return node.attr if isinstance(owner, ast.Name) and owner.id == "self" else ""
+
+
+def _accessor(method: Method) -> str:
+    """Return "setter" or "deleter" for such a property accessor, else ""."""
+    kinds = {d.attr for d in method.decorator_list if isinstance(d, ast.Attribute)}
+    kinds &= {"setter", "deleter"}
+    return min(kinds) if kinds else ""
+
+
+def _reached_fields(start: int, own: list[set[str]], uses: list[set[int]]) -> set[str]:
+    """Return the fields of method ``start`` and of every sibling it reaches."""
+    fields: set[str] = set()
+    seen: set[int] = set()
+    pending = [start]
+    while pending:
+        index = pending.pop()
+        if index in seen:
+            continue
+        seen.add(index)
+        fields |= own[index]
+        pending.extend(uses[index])
+    return fields
 
 
 def _stored_fields(

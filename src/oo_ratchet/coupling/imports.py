@@ -59,27 +59,36 @@ class ImportResolver:
         return out
 
     def _from(self, node: ast.ImportFrom) -> set[str]:
-        if node.level == 0:
-            if node.module is None:
-                return set()
-            parts = node.module.split(".")
-            found = {self._package.absolute(parts, self._own_key)}
-            # ``from pkg import mod`` imports a module named by the alias.
-            found.update(
-                self._package.absolute([*parts, alias.name], self._own_key)
-                for alias in node.names
-                if alias.name != "*"
-            )
-            return {m for m in found if m is not None}
-        if node.module is not None:
-            match = self._relative_module(node.module, node.level)
-            return {match} if match is not None else set()
-        return self._relative_names(node.names, node.level)
+        found = self._relative(node) if node.level else self._absolute(node)
+        return {key for key in found if key is not None}
 
-    def _relative_module(self, module: str, level: int) -> str | None:
-        parent = _parent(self._own_key, level, nested=self._nested())
-        resolved = f"{parent}.{module}" if parent else module
-        return self._other(resolved)
+    def _absolute(self, node: ast.ImportFrom) -> set[str | None]:
+        if node.module is None:
+            return set()
+        parts = node.module.split(".")
+        root = self._other("__init__") if self._package.is_root(parts) else None
+        found = {self._package.absolute(parts, self._own_key)}
+        for alias in node.names:
+            # ``from pkg import mod`` imports a module named by the alias; any
+            # other name is read from the package's initializer.
+            named = self._package.absolute([*parts, alias.name], self._own_key)
+            found.add(named if named is not None else root)
+        return found
+
+    def _relative(self, node: ast.ImportFrom) -> set[str | None]:
+        """Return what ``from .pkg import name`` imports.
+
+        A name that is a module of the package is that module. Any other name
+        is read from the package's ``__init__``, so the import is of that.
+        """
+        parent = _parent(self._own_key, node.level, nested=self._nested())
+        package = ".".join(part for part in (parent, node.module) if part)
+        initializer = self._other(package or "__init__")
+        found = {initializer} if node.module else set[str | None]()
+        for alias in node.names:
+            key = f"{package}.{alias.name}" if package else alias.name
+            found.add(self._other(key) or initializer)
+        return found
 
     def _other(self, key: str) -> str | None:
         """Return ``key`` when it is a module of the package other than this one.
@@ -88,16 +97,6 @@ class ImportResolver:
         in ``pkg/sub`` is never the root ``pkg/types.py``.
         """
         return key if key != self._own_key and key in self._package else None
-
-    def _relative_names(self, names: list[ast.alias], level: int) -> set[str]:
-        parent = _parent(self._own_key, level, nested=self._nested())
-        out: set[str] = set()
-        for alias in names:
-            resolved = f"{parent}.{alias.name}" if parent else alias.name
-            match = self._other(resolved)
-            if match is not None:
-                out.add(match)
-        return out
 
     def _nested(self) -> bool:
         # A package ``__init__`` is keyed by the package itself, so ``.`` is it.

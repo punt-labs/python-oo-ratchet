@@ -60,6 +60,14 @@
   14 files in quarry, where `import quarry.extractors` fails in a fresh
   interpreter, 6 in lux, none in vox, punt-kit, z-spec or this repository
   (PL-2481).
+- `coupling` reads three more import forms as Python does. Each hid a circle
+  that fails with "partially initialized module". `from . import NAME` and
+  `from pkg import NAME`, where `NAME` is not a module, import the package's
+  `__init__.py`, which defines the name. `from .sub import mod` imports
+  `sub/mod.py` as well as `sub`, as `from pkg.sub import mod` already did.
+  These count in `efferent_coupling` too. Measured: the count rises by one in
+  two files each of vox, punt-kit, z-spec and this repository, none over the
+  limit of 10, and no file joins a circle (PL-2481).
 - `avg_complexity` leaves out a `__new__` or `__init__` of complexity 1: one
   with no branch, such as a constructor that only stores its arguments.
   Counting it gave a class a lower average than the same logic written as a

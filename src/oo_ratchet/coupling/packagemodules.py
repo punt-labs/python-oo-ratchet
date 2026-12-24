@@ -38,6 +38,10 @@ class PackageModules:
         """Return whether ``key`` is the key of one of the package's modules."""
         return key in self._modules
 
+    def is_root(self, parts: list[str]) -> bool:
+        """Return whether the dotted name ``parts`` is the package itself."""
+        return parts == [self._name]
+
     def absolute(self, parts: list[str], own: str) -> str | None:
         """Return the module, other than ``own``, an absolute dotted name imports.
 

@@ -6,7 +6,7 @@ import ast
 from collections import Counter
 from typing import TYPE_CHECKING, ClassVar, Self
 
-from oo_ratchet.core.domain.astnames import Method, is_classvar
+from oo_ratchet.core.domain.astnames import Method
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.modules import ModuleIndex
@@ -14,7 +14,9 @@ from oo_ratchet.core.domain.shape import ClassShape
 
 from .class_uses import ClassUses
 from .class_work import ClassWork
+from .data_fields import field_annotations
 from .middle_man import MiddleMan
+from .syntax_nodes import functions_in, of_kind
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -157,15 +159,22 @@ class _HollowClass:
         """Return the detail when ``method``, the only one, hands its work on."""
         if not work.is_one_method() or method.name in self._declared:
             return ""
+        return self._stored_call(method) or self._beside_functions(work, method)
+
+    def _stored_call(self, method: Method) -> str:
+        """Return the detail when ``method`` only forwards one call to a field."""
         field = MiddleMan.collaborator(method)
-        if field and self._takes_nothing(method):
-            return f"{method.name} only forwards one call to self.{field}"
+        if not field or not self._takes_nothing(method):
+            return ""
+        return f"{method.name} only forwards one call to self.{field}"
+
+    def _beside_functions(self, work: ClassWork, method: Method) -> str:
+        """Return the detail when ``method`` calls ``HELPERS`` functions beside it."""
         helpers = self._helpers(self._owner.module.tree, method)
         if len(helpers) < self.HELPERS or not work.fits_functions():
             return ""
-        return f"{method.name} hands its work to module functions: " + ", ".join(
-            helpers
-        )
+        named = ", ".join(helpers)
+        return f"{method.name} hands its work to module functions: {named}"
 
     @staticmethod
     def _takes_nothing(method: Method) -> bool:
@@ -182,17 +191,9 @@ class _HollowClass:
     @staticmethod
     def _helpers(tree: ast.Module, method: Method) -> list[str]:
         """Return the top-level functions of ``tree`` that ``method`` calls."""
-        functions = {
-            n.name
-            for n in tree.body
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-        }
-        called = {
-            n.func.id
-            for n in ast.walk(method)
-            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
-        }
-        return sorted(functions & called)
+        functions = {n.name for n in functions_in(tree.body)}
+        callees = [n.func for n in of_kind(ast.walk(method), ast.Call)]
+        return sorted(functions & {n.id for n in of_kind(callees, ast.Name)})
 
 
 _BUNDLE_LIMIT = 3
@@ -212,13 +213,8 @@ def _private_bundle(owner: Declaration) -> str:
     if not isinstance(node, ast.ClassDef) or "." in owner.symbol:
         return ""
     count = _fields(node)
-    users = _users(owner, node) if 0 < count <= _BUNDLE_LIMIT else []
-    if len(users) != 1 or not isinstance(users[0], ast.ClassDef):
-        return ""
-    holder = users[0]
-    if not _holds(holder, node.name):
-        return ""
-    return f"{count} fields held only by {holder.name}"
+    holder = _holder(owner, node) if 0 < count <= _BUNDLE_LIMIT else None
+    return "" if holder is None else f"{count} fields held only by {holder.name}"
 
 
 def _fields(node: ast.ClassDef) -> int:
@@ -227,10 +223,14 @@ def _fields(node: ast.ClassDef) -> int:
     nested = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
     if not private or node.bases or any(isinstance(n, nested) for n in node.body):
         return 0
-    return sum(
-        isinstance(n, ast.AnnAssign) and not is_classvar(n.annotation)
-        for n in node.body
-    )
+    return len(field_annotations(node))
+
+
+def _holder(owner: Declaration, node: ast.ClassDef) -> ast.ClassDef | None:
+    """Return the class that keeps ``node`` as a field, when nothing else names it."""
+    users = _users(owner, node)
+    holders = [c for c in of_kind(users, ast.ClassDef) if _holds(c, node.name)]
+    return holders[0] if len(users) == 1 and holders else None
 
 
 def _users(owner: Declaration, node: ast.ClassDef) -> list[ast.stmt]:
@@ -239,15 +239,11 @@ def _users(owner: Declaration, node: ast.ClassDef) -> list[ast.stmt]:
         stmt
         for stmt in owner.module.tree.body
         if stmt is not node
-        and any(isinstance(n, ast.Name) and n.id == node.name for n in ast.walk(stmt))
+        and any(n.id == node.name for n in of_kind(ast.walk(stmt), ast.Name))
     ]
 
 
 def _holds(holder: ast.ClassDef, name: str) -> bool:
     """Return whether ``holder`` declares a field annotated ``name``."""
-    return any(
-        isinstance(n, ast.AnnAssign)
-        and isinstance(n.annotation, ast.Name)
-        and n.annotation.id == name
-        for n in holder.body
-    )
+    annotations = [n.annotation for n in of_kind(holder.body, ast.AnnAssign)]
+    return any(n.id == name for n in of_kind(annotations, ast.Name))

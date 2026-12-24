@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import ast
-from typing import ClassVar, Self
+from collections import Counter
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from oo_ratchet.core.domain.astnames import Method, is_classvar
 from oo_ratchet.core.domain.declaration import Declaration
@@ -15,6 +16,9 @@ from .class_uses import ClassUses
 from .class_work import ClassWork
 from .data_inventory import DataInventory
 from .middle_man import MiddleMan
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 __all__ = ["SubScaleRules"]
 
@@ -43,9 +47,10 @@ class SubScaleRules:
     def findings(self) -> list[Finding]:
         """Return class-keyed hollow-class (D9) and private-bundle (D10) findings."""
         findings: list[Finding] = []
+        spots = self._spots()
         for owner in self._inventory.declarations():
             found = (
-                (Rules.HOLLOW_CLASS, self._hollow(owner).detail()),
+                (Rules.HOLLOW_CLASS, self._hollow(owner).detail(spots)),
                 (Rules.PRIVATE_BUNDLE, _private_bundle(owner)),
             )
             findings.extend(owner.finding(rule, why) for rule, why in found if why)
@@ -53,6 +58,22 @@ class SubScaleRules:
 
     def _hollow(self, owner: Declaration) -> HollowClass:
         return HollowClass(owner, self._declared, self._uses)
+
+    def _spots(self) -> dict[str, str]:
+        """Return each class that is only built and called on the spot, with its method.
+
+        A class kept in a field of such a class is one too, so the classes are
+        read again until a round adds none. A name two classes share is left out.
+        """
+        classes = list(map(self._hollow, self._inventory.declarations()))
+        spots: dict[str, str] = {}
+        while True:
+            found = Counter(filter(all, (c.spot(spots) for c in classes)))
+            names = Counter(name for name, _ in found.elements())
+            grown = {name: via for name, via in found if names[name] == 1}
+            if grown == spots:
+                return spots
+            spots = grown
 
 
 class HollowClass:
@@ -102,24 +123,47 @@ class HollowClass:
         self._uses = uses
         return self
 
-    def detail(self) -> str:
-        """Return why the class is hollow, or "" when it is not."""
+    def detail(self, spots: Mapping[str, str]) -> str:
+        """Return why the class is hollow, or "" when it is not.
+
+        ``spots`` maps each class that is only built and called on the spot
+        to the method its users call.
+        """
+        entry = self._entry()
+        if entry is None:
+            return ""
+        return self._on_the_spot(*entry, spots) or self._hands_on(*entry)
+
+    def spot(self, spots: Mapping[str, str]) -> tuple[str, str]:
+        """Return the class name and its method when every use is on the spot.
+
+        Two empty strings otherwise. ``spots`` is as for ``detail``.
+        """
+        entry = self._entry()
+        if entry is None or not self._on_the_spot(*entry, spots):
+            return "", ""
+        return self._owner.node.name, entry[1].name
+
+    def _entry(self) -> tuple[ClassWork, Method] | None:
+        """Return the work of the class and its one public method, when it has one."""
         node = self._owner.node
         if not isinstance(node, ast.ClassDef) or self._skipped(node):
-            return ""
+            return None
         work = ClassWork(node)
         method = work.entry()
-        if method is None:
-            return ""
-        return self._on_the_spot(work, method) or self._hands_on(work, method)
+        return None if method is None else (work, method)
 
-    def _on_the_spot(self, work: ClassWork, method: Method) -> str:
+    def _on_the_spot(
+        self, work: ClassWork, method: Method, spots: Mapping[str, str]
+    ) -> str:
         """Return the detail when every use builds the class to call ``method``."""
         name = self._owner.node.name
-        if self._uses.sole_method(name) != method.name:
-            return ""
         kind = work.as_function()
-        return f"every use is {name}(...).{method.name}(...){kind}" if kind else ""
+        if not kind or self._uses.sole_method(name, spots) != method.name:
+            return ""
+        keepers = ", ".join(self._uses.keepers(name))
+        kept = f", counting the one kept in a field of hollow {keepers}" * bool(keepers)
+        return f"every use is {name}(...).{method.name}(...){kept}{kind}"
 
     def _hands_on(self, work: ClassWork, method: Method) -> str:
         """Return the detail when ``method``, the only one, hands its work on."""

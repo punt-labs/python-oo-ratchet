@@ -7,8 +7,9 @@ from collections import Counter
 from typing import TYPE_CHECKING, Self
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Iterable, Iterator, Mapping
 
+    from oo_ratchet.core.domain.astnames import Method
     from oo_ratchet.core.domain.modules import Module
 
 __all__ = ["ClassUses"]
@@ -17,6 +18,20 @@ __all__ = ["ClassUses"]
 _CONSTRUCTORS = ("__new__", "__init__")
 _TYPE_CHECKS = ("isinstance", "issubclass")
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+_REPEATS = (
+    ast.For,
+    ast.AsyncFor,
+    ast.While,
+    ast.Lambda,
+    ast.FunctionDef,
+    ast.AsyncFunctionDef,
+    ast.ListComp,
+    ast.SetComp,
+    ast.DictComp,
+    ast.GeneratorExp,
+)
+
+type _Kept = tuple[str, str, str]
 
 
 def _keeps_nothing(node: ast.ClassDef) -> set[int]:
@@ -64,6 +79,99 @@ def _type_checked(inside: list[ast.AST]) -> list[ast.expr]:
     return [a for n in checks for a in n.args]
 
 
+def _straight(scope: ast.AST) -> Iterator[ast.AST]:
+    """Yield the nodes of ``scope`` that run once per run of it.
+
+    Nothing inside a loop, a comprehension or a nested function is yielded.
+    """
+    stack = list(ast.iter_child_nodes(scope))
+    while stack:
+        node = stack.pop()
+        yield node
+        if not isinstance(node, _REPEATS):
+            stack.extend(ast.iter_child_nodes(node))
+
+
+def _kept(holder: ast.ClassDef) -> Iterator[tuple[ast.expr, _Kept]]:
+    """Yield each callee a constructor of ``holder`` builds into a field called once.
+
+    The field qualifies when the class body stores it once, in ``self.f =
+    callee(...)`` in a constructor, and reads it once, as the receiver of
+    ``self.f.method(...)`` in another method, outside any loop, comprehension
+    or nested function. With the callee come the name of ``holder``, the method
+    that makes the call (``_root``) and the method called. The class-level
+    annotation of the field is yielded the same way.
+    """
+    defs = [n for n in holder.body if isinstance(n, _FUNCTIONS)]
+    methods = [n for n in defs if n.name not in _CONSTRUCTORS]
+    named = [n for n in ast.walk(holder) if isinstance(n, ast.Attribute)]
+    touched = Counter((n.attr, type(n.ctx)) for n in named)
+    calls = _field_calls(methods, touched)
+    builders = [n for n in defs if n.name in _CONSTRUCTORS]
+    bound = [_field_binding(n) for b in builders for n in ast.walk(b)]
+    for field, callee in [*bound, *map(_annotated, holder.body)]:
+        once = (touched[field, ast.Store], touched[field, ast.Load]) == (1, 1)
+        if callee is not None and once and field in calls:
+            yield callee, (holder.name, *calls[field])
+
+
+def _field_calls(
+    methods: list[Method], touched: Counter[tuple[str, type]]
+) -> dict[str, tuple[str, str]]:
+    """Return each field a method calls once per run, with the caller and the callee.
+
+    ``self.f.method(...)`` gives ``{"f": (<root of the method it is in>,
+    "method")}``. ``touched`` counts the stores and loads of each attribute
+    name in the class.
+    """
+    calls = [(m.name, f) for m in methods for f in map(_called, _straight(m)) if f]
+    names = {m.name for m in methods}
+    callers = {f.attr: m for m, f in calls if f.attr in names}
+    return {
+        f.value.attr: (_root(m, callers, touched), f.attr)
+        for m, f in calls
+        if isinstance(f.value, ast.Attribute)
+    }
+
+
+def _called(node: ast.AST) -> ast.Attribute | None:
+    """Return the ``x.method`` of the call ``x.method(...)``, else None."""
+    func = node.func if isinstance(node, ast.Call) else None
+    return func if isinstance(func, ast.Attribute) else None
+
+
+def _root(
+    method: str, callers: dict[str, str], touched: Counter[tuple[str, type]]
+) -> str:
+    """Return the method each run of which runs ``method`` once.
+
+    ``method`` itself, unless the class names it once, in a call that runs
+    once per run of another method: then the root of that method.
+    """
+    seen = {method}
+    while touched[method, ast.Load] == 1 and callers.get(method, method) not in seen:
+        method = callers[method]
+        seen.add(method)
+    return method
+
+
+def _field_binding(node: ast.AST) -> tuple[str, ast.expr | None]:
+    """Return ``(f, callee)`` when ``node`` is ``x.f = callee(...)``."""
+    if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Call):
+        return "", None
+    target = node.targets[0]
+    if len(node.targets) != 1 or not isinstance(target, ast.Attribute):
+        return "", None
+    return target.attr, node.value.func
+
+
+def _annotated(node: ast.stmt) -> tuple[str, ast.expr | None]:
+    """Return ``(f, annotation)`` when ``node`` is the declaration ``f: annotation``."""
+    if not isinstance(node, ast.AnnAssign) or not isinstance(node.target, ast.Name):
+        return "", None
+    return node.target.id, node.annotation
+
+
 class ClassUses:
     """Record the uses of every name in a tree, by kind.
 
@@ -74,44 +182,48 @@ class ClassUses:
     object does not outlive the call. Every other mention of the name (a kept
     instance, an annotation, an argument, a base class) is another use, except
     three mentions of a class's own name inside its own body, which keep no
-    instance (``_keeps_nothing``). Names are
+    instance (``_keeps_nothing``). A use is kept when a constructor of another
+    class builds the name into a field that the class calls once (``_kept``):
+    it is on the spot when that class is itself only built and called on the
+    spot through the method that makes the call, and another use otherwise.
+    Names are
     bare, so two classes of one name share their uses: a mention of either
     keeps both from reading as used only on the spot.
     """
 
     _SCOPES = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)
-    _REPEATS = (
-        ast.For,
-        ast.AsyncFor,
-        ast.While,
-        ast.Lambda,
-        ast.FunctionDef,
-        ast.AsyncFunctionDef,
-        ast.ListComp,
-        ast.SetComp,
-        ast.DictComp,
-        ast.GeneratorExp,
-    )
 
     _spot: dict[str, set[str]]
+    _kept: dict[str, list[_Kept]]
     _other: Counter[str]
 
     def __new__(cls, modules: Iterable[Module]) -> Self:
         """Record the uses in ``modules``, the modules of one scan."""
         self = super().__new__(cls)
         self._spot = {}
+        self._kept = {}
         self._other = Counter()
         for module in modules:
             self._read(module.tree)
         return self
 
-    def sole_method(self, name: str) -> str:
+    def sole_method(self, name: str, spots: Mapping[str, str]) -> str:
         """Return the one method every use of ``name`` builds it to call once.
 
-        Empty when ``name`` has another use, or its uses call different methods.
+        ``spots`` maps each class known to be only built and called on the
+        spot to the method its users call. A use kept in a field of such a
+        class, called from that method, is on the spot. Empty when ``name``
+        has another use, or its uses call different methods.
         """
-        methods = self._spot.get(name, set())
-        return min(methods) if len(methods) == 1 and not self._other[name] else ""
+        kept = self._kept.get(name, [])
+        if self._other[name] or any(spots.get(k) != via for k, via, _ in kept):
+            return ""
+        methods = self._spot.get(name, set()).union(m for _, _, m in kept)
+        return min(methods) if len(methods) == 1 else ""
+
+    def keepers(self, name: str) -> list[str]:
+        """Return the classes that keep ``name`` in a field they call once."""
+        return sorted({keeper for keeper, _, _ in self._kept.get(name, [])})
 
     def _read(self, tree: ast.Module) -> None:
         nodes = list(ast.walk(tree))
@@ -120,10 +232,14 @@ class ClassUses:
             if isinstance(scope, self._SCOPES):
                 built.update(self._bound_once(scope))
         own = self._own(nodes)
+        classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
+        kept = {id(callee): use for c in classes for callee, use in _kept(c)}
         for node in nodes:
             name = self._name(node)
             if id(node) in built:
                 self._spot.setdefault(name, set()).add(built[id(node)])
+            elif name and id(node) in kept:
+                self._kept.setdefault(name, []).append(kept[id(node)])
             elif name and id(node) not in own:
                 self._other[name] += 1
 
@@ -151,7 +267,7 @@ class ClassUses:
         of a method call that runs once per run of ``scope``. Each callee maps
         to that method's name.
         """
-        straight = list(cls._straight(scope))
+        straight = list(_straight(scope))
         once = cls._called_once(scope, straight)
         bound = map(cls._binding, straight)
         return {id(callee): once[x] for x, callee in bound if x in once}
@@ -164,19 +280,6 @@ class ClassUses:
         called = Counter(x for x, _ in calls)
         mentions = Counter(names)
         return {x: m for x, m in calls if (called[x], mentions[x]) == (1, 2)}
-
-    @classmethod
-    def _straight(cls, scope: ast.AST) -> Iterator[ast.AST]:
-        """Yield the nodes of ``scope`` that run once per run of it.
-
-        Nothing inside a loop, a comprehension or a nested function is yielded.
-        """
-        stack = list(ast.iter_child_nodes(scope))
-        while stack:
-            node = stack.pop()
-            yield node
-            if not isinstance(node, cls._REPEATS):
-                stack.extend(ast.iter_child_nodes(node))
 
     @staticmethod
     def _receiver(node: ast.AST) -> tuple[str, str]:

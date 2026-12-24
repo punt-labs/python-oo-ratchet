@@ -5,18 +5,14 @@ from __future__ import annotations
 import ast
 from typing import ClassVar, Self
 
-from oo_ratchet.core.domain.astnames import (
-    Method,
-    is_classvar,
-    is_property,
-    is_static_or_class,
-)
+from oo_ratchet.core.domain.astnames import Method, is_classvar
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.modules import ModuleIndex
 from oo_ratchet.core.domain.shape import ClassShape
 
 from .class_uses import ClassUses
+from .class_work import ClassWork
 from .data_inventory import DataInventory
 from .middle_man import MiddleMan
 
@@ -84,9 +80,6 @@ class HollowClass:
 
     HELPERS: ClassVar[int] = 2
     FIELDS: ClassVar[int] = 1
-    _BUILDERS: ClassVar[frozenset[str]] = frozenset(
-        {"__init__", "__new__", "__post_init__"}
-    )
 
     _owner: Declaration
     _declared: frozenset[str]
@@ -108,100 +101,36 @@ class HollowClass:
 
     def detail(self) -> str:
         """Return why the class is hollow, or "" when it is not."""
-        method = self._entry()
+        node = self._owner.node
+        if not isinstance(node, ast.ClassDef) or self._skipped(node):
+            return ""
+        work = ClassWork(node)
+        method = work.entry()
         if method is None:
             return ""
-        return self._on_the_spot(method) or self._hands_on(method)
+        return self._on_the_spot(work, method) or self._hands_on(work, method)
 
-    def _on_the_spot(self, method: Method) -> str:
+    def _on_the_spot(self, work: ClassWork, method: Method) -> str:
         """Return the detail when every use builds the class to call ``method``."""
         name = self._owner.node.name
         if self._uses.sole_method(name) != method.name:
             return ""
-        use = f"every use is {name}(...).{method.name}(...)"
-        if len(self._methods()) == 1:
-            return f"{use}: a function" if self._has_builder() else ""
-        if len(self._fields()) > self.FIELDS or self._keeps_state():
-            return ""
-        return f"{use} and no method changes a field: a function and its helpers"
+        kind = work.as_function(self.FIELDS)
+        return f"every use is {name}(...).{method.name}(...){kind}" if kind else ""
 
-    def _hands_on(self, method: Method) -> str:
+    def _hands_on(self, work: ClassWork, method: Method) -> str:
         """Return the detail when ``method``, the only one, hands its work on."""
-        if len(self._methods()) != 1 or method.name in self._declared:
+        if not work.is_one_method() or method.name in self._declared:
             return ""
         field = MiddleMan.collaborator(method)
         if field and self._takes_nothing(method):
             return f"{method.name} only forwards one call to self.{field}"
-        helpers = self._helpers(method)
+        helpers = self._helpers(self._owner.module.tree, method)
         if len(helpers) < self.HELPERS:
             return ""
         return f"{method.name} hands its work to module functions: " + ", ".join(
             helpers
         )
-
-    def _methods(self) -> list[Method]:
-        """Return the methods of the class other than its constructor."""
-        node = self._owner.node
-        if not isinstance(node, ast.ClassDef) or self._skipped(node):
-            return []
-        return [
-            n
-            for n in node.body
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and n.name not in self._BUILDERS
-        ]
-
-    def _entry(self) -> Method | None:
-        """Return the one public instance method, when every other is private."""
-        methods = self._methods()
-        public = [m for m in methods if not m.name.startswith("_")]
-        if len(public) != 1 or any(m.name.startswith("__") for m in methods):
-            return None
-        only = public[0]
-        return None if is_property(only) or is_static_or_class(only) else only
-
-    def _fields(self) -> set[str]:
-        """Return the fields the class declares or its constructor assigns."""
-        body = getattr(self._owner.node, "body", [])
-        declared = {
-            n.target.id
-            for n in body
-            if isinstance(n, ast.AnnAssign)
-            and isinstance(n.target, ast.Name)
-            and not is_classvar(n.annotation)
-        }
-        builders = [n for n in body if getattr(n, "name", "") in self._BUILDERS]
-        nodes = [n for builder in builders for n in ast.walk(builder)]
-        stored = [n for n in nodes if isinstance(n, ast.Attribute)]
-        return declared | {n.attr for n in stored if self._changes(n)}
-
-    def _keeps_state(self) -> bool:
-        """Return whether a method other than the constructor changes a field."""
-        return any(self._changes(n) for m in self._methods() for n in ast.walk(m))
-
-    @classmethod
-    def _changes(cls, node: ast.AST) -> bool:
-        """Return whether ``node`` assigns, deletes or calls into a field.
-
-        A call counts when its result is dropped: ``self._seen.add(x)``.
-        """
-        if isinstance(node, ast.Expr):
-            func = getattr(node.value, "func", None)
-            return cls._is_field(getattr(func, "value", None))
-        stored = isinstance(getattr(node, "ctx", None), (ast.Store, ast.Del))
-        target = node.value if isinstance(node, ast.Subscript) else node
-        return stored and cls._is_field(target)
-
-    @staticmethod
-    def _is_field(node: object) -> bool:
-        """Return whether ``node`` is ``self.<name>``."""
-        owner = node.value if isinstance(node, ast.Attribute) else None
-        return isinstance(owner, ast.Name) and owner.id == "self"
-
-    def _has_builder(self) -> bool:
-        """Return whether the class defines a constructor, so it holds state."""
-        body = getattr(self._owner.node, "body", [])
-        return any(getattr(n, "name", "") in self._BUILDERS for n in body)
 
     @staticmethod
     def _takes_nothing(method: Method) -> bool:
@@ -215,11 +144,12 @@ class HollowClass:
         shape = ClassShape(node)
         return shape.is_exempt or shape.is_abstract or shape.is_subclass
 
-    def _helpers(self, method: Method) -> list[str]:
-        """Return the functions of the class's module that ``method`` calls."""
+    @staticmethod
+    def _helpers(tree: ast.Module, method: Method) -> list[str]:
+        """Return the top-level functions of ``tree`` that ``method`` calls."""
         functions = {
             n.name
-            for n in self._owner.module.tree.body
+            for n in tree.body
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
         }
         called = {

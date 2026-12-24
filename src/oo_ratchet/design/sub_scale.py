@@ -103,7 +103,7 @@ class HollowClass:
         if method is None:
             return ""
         name = self._owner.node.name
-        if self._has_builder() and self._uses.only_on_the_spot(name, method.name):
+        if self._has_builder() and self._uses.sole_method(name) == method.name:
             return f"every use is {name}(...).{method.name}(...): a function"
         if method.name in self._declared:
             return ""

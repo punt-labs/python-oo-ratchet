@@ -53,9 +53,13 @@ class ClassUses:
             self._read(module.tree)
         return self
 
-    def only_on_the_spot(self, name: str, method: str) -> bool:
-        """Return whether every use of ``name`` builds it and calls ``method`` once."""
-        return self._spot.get(name) == {method} and not self._other[name]
+    def sole_method(self, name: str) -> str:
+        """Return the one method every use of ``name`` builds it to call once.
+
+        Empty when ``name`` has another use, or its uses call different methods.
+        """
+        methods = self._spot.get(name, set())
+        return min(methods) if len(methods) == 1 and not self._other[name] else ""
 
     def _read(self, tree: ast.Module) -> None:
         nodes = list(ast.walk(tree))
@@ -86,13 +90,19 @@ class ClassUses:
         of a method call that runs once per run of ``scope``. Each callee maps
         to that method's name.
         """
-        mentions = Counter(n.id for n in ast.walk(scope) if isinstance(n, ast.Name))
         straight = list(cls._straight(scope))
-        calls = [call for call in map(cls._receiver, straight) if call[0]]
-        called = Counter(x for x, _ in calls)
-        once = {x: m for x, m in calls if called[x] == 1 and mentions[x] == 2}
+        once = cls._called_once(scope, straight)
         bound = map(cls._binding, straight)
         return {id(callee): once[x] for x, callee in bound if x in once}
+
+    @classmethod
+    def _called_once(cls, scope: ast.AST, straight: list[ast.AST]) -> dict[str, str]:
+        """Return each name ``scope`` mentions twice and calls once, with the method."""
+        names = [n.id for n in ast.walk(scope) if isinstance(n, ast.Name)]
+        calls = list(filter(all, map(cls._receiver, straight)))
+        called = Counter(x for x, _ in calls)
+        mentions = Counter(names)
+        return {x: m for x, m in calls if (called[x], mentions[x]) == (1, 2)}
 
     @classmethod
     def _straight(cls, scope: ast.AST) -> Iterator[ast.AST]:

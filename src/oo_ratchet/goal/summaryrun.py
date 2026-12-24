@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Self
 
 from oo_ratchet.core.adapters.gitrepo import GitRepo
-from oo_ratchet.core.adapters.headgoal import HeadGoal
+from oo_ratchet.core.adapters.headgoal import head_goal
 from oo_ratchet.core.adapters.scratchtree import GitCommitPath, GitScratchTree
 from oo_ratchet.core.adapters.summaryview import SummaryView
 from oo_ratchet.core.application.goalsummary import goal_summary
@@ -86,7 +86,7 @@ class GoalSummaryRun:
             raise GoalInputError(msg)
         since = self._since(repo)
         tree = GitScratchTree(root)
-        spec = HeadGoal(tree, selection, root).spec()
+        spec = head_goal(tree, selection, root)
         commits = GitCommitPath(root).since(since)
         measure = TreeMeasure(spec, selection, root)
         summary = goal_summary(tree, measure.standings_at, commits)

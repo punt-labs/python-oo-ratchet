@@ -30,7 +30,6 @@ RINGS: dict[str, tuple[str, ...]] = {
     "application": (
         f"{CORE}.application.goalports",
         f"{CORE}.application.modelports",
-        f"{CORE}.application.goalcheck",
         f"{CORE}.application.goalplanner",
         f"{CORE}.application.prompts",
         f"{CORE}.application.modelplanner",

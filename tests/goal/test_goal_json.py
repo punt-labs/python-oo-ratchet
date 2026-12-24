@@ -167,9 +167,7 @@ class TestUnexpectedExceptionUnderJson:
         def boom(*_: object) -> None:
             raise RuntimeError("injected failure")
 
-        monkeypatch.setattr(
-            "oo_ratchet.core.application.goalcheck.GoalCheck.standing", boom
-        )
+        monkeypatch.setattr("oo_ratchet.goal.gaugeset.GaugeSet.gauges", boom)
         code, out, err = goal.show("--json")
         assert code == 2
         says = "failed unexpectedly: RuntimeError: injected failure"

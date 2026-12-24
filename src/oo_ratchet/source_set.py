@@ -84,6 +84,11 @@ class SourceSelection:
         return self._target.project if isinstance(self._target, Sources) else None
 
     @property
+    def configured(self) -> bool:
+        """Return whether a command run here with no source selects the same."""
+        return isinstance(self._target, Sources) and self._target.configured
+
+    @property
     def config_anchor(self) -> Path:
         """Return where ancestor configuration discovery starts."""
         return self.project or self.anchor
@@ -115,11 +120,6 @@ class SourceSelection:
     def files(self) -> list[Path]:
         """Return each selected Python file once in stable physical-path order."""
         return Sources.files(self._target)
-
-    @staticmethod
-    def text(path: Path) -> str:
-        """Return the source of one listed file; an unreadable file stops the scan."""
-        return Sources.text(path)
 
     def relative_path(self, path: Path) -> Path:
         """Return a path relative to its owning source portion."""

@@ -94,22 +94,22 @@ class OoGauge(MetricGauge):
     """The oo check as gaps: each (file, metric) missing its absolute target."""
 
     CHECK = "oo"
-    BRANCHES = frozenset({"complexity_excess", "max_complexity"})
+    BRANCHES = "complexity_excess"
+    """The metric whose gap names functions; one over `max_complexity` misses it too."""
 
-    _root: Path
+    _scorer: Scorer
 
     def __new__(cls, src: Source, root: Path) -> Self:
         """Measure ``src`` under ``root`` against the absolute ``oo`` targets."""
-        measured = OoTree(root, Scorer(src, root), OO_METRICS.names).measure()
+        scorer = Scorer(src, root)
+        measured = OoTree(root, scorer, OO_METRICS.names).measure()
         self = super().__new__(cls, cls.CHECK, measured, GatePolicy(OO_METRICS.items))
-        self._root = root
+        self._scorer = scorer
         return self
 
     def _where(self, path: str, metric: str) -> str:
         """Return the functions of ``path`` with the most branches, "" otherwise."""
-        if metric not in self.BRANCHES:
-            return ""
-        return Scorer.branches(self._root / path)
+        return self._scorer.branches(path) if metric == self.BRANCHES else ""
 
 
 class CouplingGauge(MetricGauge):

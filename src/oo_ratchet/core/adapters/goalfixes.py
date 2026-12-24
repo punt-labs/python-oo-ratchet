@@ -7,6 +7,7 @@ import re
 import shlex
 import textwrap
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
 from oo_ratchet.core.adapters.goalfixjson import FixDocument
@@ -17,29 +18,28 @@ from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.core.domain.remedies import Remedies
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from oo_ratchet.core.application.goalplanner import Step
     from oo_ratchet.core.domain.standings import Standings
 
 DEFAULT_NEXT = 3
 WIDTH = 76
 GLUE = "\ue000"  # holds a command together while the prose around it wraps
-RULES = (
-    "Work on number 1. When it is done, run the repository's checks and run "
-    "this command again. Work from the large structure down to the details. "
-    "Keep the change only if cause number 1 is cleared (or it is a trade), the "
-    "highest level whose count changed went down, the new gaps it added at "
-    "lower levels, counted in every case, are no more than the trade cap "
-    "({cap} here), no check that was within its allow is over it, and the "
-    "repository's checks pass. When a check ends below "
-    "its allowance, counted over every source the repository's gates scan, "
-    "lower its allow in pyproject.toml to that count in the same commit; "
-    "never raise one. If it traded, say so in "
-    "the commit message. Do not open a pull request. If the same fix fails "
-    "three times, stop and ask a person. Also stop and ask if the only fix "
-    "makes a higher-priority count worse."
-)
+RULES = """\
+Work on number 1 only. When it is done, run the repository's checks and this \
+command again.
+Keep the change when all of these are true:
+- Number 1 is gone from the list, or a gap of a lower tier number is.
+- Of the tier counts above, the first one that changed went down.
+- It added no more than the trade cap ({cap} here) of new gaps in the tiers \
+after that one.
+- No check that was within its allowance is now over it.
+- The repository's checks pass.
+Otherwise undo it and try another way. After three failed tries, or when the \
+only fix raises the count of a lower tier number, stop and ask a person.
+If the change added gaps, say which in the commit message. When a check ends \
+below its allowance, set its allow in pyproject.toml to the new count in the \
+same commit; count every source the repository's gates scan. Never raise an \
+allow. Do not open a pull request."""
 
 
 def _missing(module: str | None, known: frozenset[str]) -> bool:
@@ -59,12 +59,19 @@ class FixRequest:
     all: bool = False
     cause: str | None = None
     json: bool = False
-    source: str = ""
+    source: str = "<src>"
 
     @staticmethod
     def arguments(roots: tuple[Path, ...], namespace: str | None) -> str:
-        """Return shell-ready source arguments that select exactly ``roots``."""
-        parts = [shlex.quote(str(root)) for root in roots]
+        """Return shell-ready source arguments that select exactly ``roots``.
+
+        A root under the working directory is written relative to it.
+        """
+        here = Path.cwd()
+        parts = [
+            shlex.quote(str(r.relative_to(here) if r.is_relative_to(here) else r))
+            for r in roots
+        ]
         if namespace is not None:
             parts += ["--namespace", shlex.quote(namespace)]
         return " ".join(parts)
@@ -110,8 +117,17 @@ def fix_lines(steps: tuple[Step, ...], shown: int | None, cap: int) -> list[str]
     if rest:
         more = _plural(rest, "more cause is", "more causes are")
         out.append(f"{more} not shown; run with --all to list them.")
-    rules = textwrap.wrap(RULES.format(cap=cap), WIDTH)
-    return [*out, "", *rules]
+    return [
+        *out,
+        "",
+        *(line for rule in RULES.splitlines() for line in _rule(rule, cap)),
+    ]
+
+
+def _rule(rule: str, cap: int) -> list[str]:
+    """Return one working rule wrapped, a list item indented under its dash."""
+    indent = "  " if rule.startswith("- ") else ""
+    return textwrap.wrap(rule.format(cap=cap), WIDTH, subsequent_indent=indent)
 
 
 def _item(number: int, step: Step) -> list[str]:
@@ -119,7 +135,8 @@ def _item(number: int, step: Step) -> list[str]:
     clears = _plural(cause.clears, "gap", "gaps")
     if cause.modules > 1:
         clears += f" in {cause.modules} modules"
-    text = f"{number}. {step.why} {step.advice} Clears {clears}. Size {cause.size:g}."
+    size = f"Size {cause.shown_size:g}, priority {cause.shown_priority:g}."
+    text = f"{number}. {step.why} {step.advice} Clears {clears}. {size}"
     atomic = re.sub(r"`[^`]*`", lambda m: m[0].replace(" ", GLUE), text)
     wrapped = textwrap.wrap(
         atomic,
@@ -150,7 +167,7 @@ def _cause_status(cause_id: str, step: Step | None, gone: str | None) -> list[st
     return [
         f"Cause {cause_id}: {step.why}",
         step.advice,
-        f"It has {gaps} in {modules} (tier {cause.tier}, size {cause.size:g}):",
+        f"It has {gaps} in {modules} (tier {cause.tier}, size {cause.shown_size:g}):",
         *(f"  {g.module} {g.symbol}".rstrip() for g in cause.gaps),
     ]
 
@@ -195,8 +212,7 @@ class GoalAnswer:
         return lines, self._standings.exit_code
 
     def _planner(self) -> DefaultPlanner:
-        source = self._request.source
-        return DefaultPlanner(Remedies(source=source) if source else Remedies())
+        return DefaultPlanner(Remedies(source=self._request.source))
 
     def _base(self) -> dict[str, Any]:
         """Return the report of the targets themselves, as a JSON-ready dictionary."""

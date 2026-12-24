@@ -110,7 +110,7 @@ class Metric:
         if self.meets(value):
             return 0.0
         miss = abs(value - self.target)
-        return round(miss / self.target if self.target > 0 else miss, 2)
+        return miss / self.target if self.target > 0 else miss
 
     def describe(self) -> str:
         """Return the ``op target`` label."""

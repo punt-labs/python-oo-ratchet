@@ -50,8 +50,8 @@ class TestSizedGoal:
     ) -> None:
         out = " ".join(_report(repo, capsys).split())
         assert "complexity_excess is 18; the target is <= 5" in out
-        assert "Size 2.6." in out
-        assert "Size 0.2." in out
+        assert "Size 2.6, priority 2.6." in out
+        assert "Size 0.2, priority 0.2." in out
 
     def test_the_advice_names_the_move_and_not_a_command_to_run(
         self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
@@ -78,8 +78,8 @@ class TestSizedGoal:
         self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
     ) -> None:
         out = " ".join(_report(repo, capsys).split())
-        assert "tier 1 a design problem in a class" in out
-        assert "A lower tier comes first" in out
+        assert "tier 1 (weight 2), a design problem in a class" in out
+        assert "Fixes are listed by priority, largest first" in out
 
 
 class TestOver:

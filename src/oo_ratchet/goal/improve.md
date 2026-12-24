@@ -100,7 +100,7 @@ RULES
 
 STOP AND ASK A PERSON WHEN
 - the same cause has failed three times,
-- the only fix makes a higher-priority count worse, or
+- the only fix raises the count of a lower tier number, or
 - the target itself looks wrong.
 
 IF A COMMAND FAILS

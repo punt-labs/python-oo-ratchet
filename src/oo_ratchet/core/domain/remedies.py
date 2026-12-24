@@ -75,12 +75,12 @@ METRIC_ADVICE = {
         "Add `from __future__ import annotations` as the module's first import."
     ),
     "efferent_coupling": (
-        "The module imports more than 10 modules of its own package. Pass in "
+        "The module imports too many modules of its own package. Pass in "
         "the value it needs in place of importing what makes it, or move the "
         "code that uses a group of those imports to the module that owns them."
     ),
     "public_names": (
-        "The module exposes more than 15 public names. Make private what only "
+        "The module exposes too many public names. Make private what only "
         "this module uses, then move one group of names that are used together "
         "into its own module."
     ),
@@ -215,7 +215,11 @@ class Remedies:
         """Return the sentence naming the command that reports this check."""
         noun = check.removesuffix("-advisory")
         verb = _VIEWS.get(noun, "show")
-        return f"Run `oo-ratchet {noun} {verb} {self.source}` to see it."
+        return f"Run {self.command(f'{noun} {verb}')} to see it."
+
+    def command(self, verb: str) -> str:
+        """Return the backticked command for ``verb`` ("oo show") on this source."""
+        return f"`{' '.join(p for p in ('oo-ratchet', verb, self.source) if p)}`"
 
     def _by_rule(self, cause: Cause) -> list[tuple[str, list[Gap]]]:
         rules: dict[str, list[Gap]] = {}
@@ -278,7 +282,8 @@ class Remedies:
         rule = gaps[0].rule
         if len(names) == 1:
             return f"{len(gaps)} {rule} gap(s) in {names[0]}{_named(gaps)}."
-        return f"{len(gaps)} {rule} gaps in {len(names)} modules: {', '.join(names)}."
+        where = f"{len(names)} modules: {', '.join(names)}"
+        return f"{len(gaps)} {rule} gaps in {where}{_named(gaps)}."
 
 
 def _named(gaps: list[Gap]) -> str:

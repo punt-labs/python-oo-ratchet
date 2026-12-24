@@ -312,9 +312,14 @@ oo-ratchet oo check src/shop
 oo-ratchet oo check packages/tools/src/shop_tools
 ```
 
-- The baselines are shared. Every package writes its rows to the same files in
-  `.punt-labs/oo-ratchet/` at the repository root, keyed by repository-relative
-  path, so the runs do not overwrite each other.
+- The `oo` and `coupling` baselines are shared. Every package writes its rows
+  to the same files in `.punt-labs/oo-ratchet/` at the repository root, keyed by
+  repository-relative path, so the runs do not overwrite each other.
+- `suppressions` keeps one total, not a row per file. Run
+  `suppressions check --base-ref origin/main` once for each package: it counts
+  that package at the base again, so every package is guarded. Run
+  `suppressions update` for the main package only; a second package would
+  replace the total or be refused.
 - `[tool.oo-ratchet]` holds one `namespace` and `roots`. Use it for the main
   package and name the others on the command line.
 - A package with its own `pyproject.toml` can hold its own goal tables:
@@ -371,6 +376,18 @@ allow = 0
 
 An allowance only tightens. `goal show --base-ref REF` warns when a change
 raised one (see [Goal Guard](#goal-guard-goal-show---base-ref-ref)).
+
+`goal show` lists fixes by priority, enforced checks first. A problem's size is
+how far over its limit it is, as a share of the limit.
+File measures, oversized code and entry functions are sized so; every other
+problem has size 1.
+Priority is the size times the weight of the problem's tier:
+
+| Tier | Weight | Problems |
+|------|--------|----------|
+| 0 | 4 | A forbidden import between layers; an oversized module, class or function |
+| 1 | 2 | A design problem in a class |
+| 2 | 1 | A measure of one file, a suppression comment |
 
 ### Accepting a Per-File Ignore
 

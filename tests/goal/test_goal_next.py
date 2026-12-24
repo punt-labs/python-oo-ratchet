@@ -87,7 +87,7 @@ class TestNext:
     ) -> None:
         _, out, _ = show(broken, capsys)
         text = " ".join(out.split())
-        assert "counted over every source the repository's gates scan" in text
+        assert "count every source the repository's gates scan" in text
         guide = resources.files("oo_ratchet.goal").joinpath("improve.md")
         steps = " ".join(guide.read_text(encoding="utf-8").split())
         assert "If SOURCE_DIR is narrower than that, lower nothing" in steps
@@ -96,7 +96,7 @@ class TestNext:
         self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
     ) -> None:
         _, out, _ = show(broken, capsys)
-        rule = "no check that was within its allow"
+        rule = "o check that was within its allow"
         assert rule in " ".join(out.split())
         guide = resources.files("oo_ratchet.goal").joinpath("improve.md")
         assert rule in " ".join(guide.read_text(encoding="utf-8").split())
@@ -105,7 +105,7 @@ class TestNext:
         self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]
     ) -> None:
         _, out, _ = show(broken, capsys)
-        assert "in the commit message. Do not open" in " ".join(out.split())
+        assert "Never raise an allow. Do not open" in " ".join(out.split())
 
     def test_footer_names_the_configured_trade_cap(
         self, broken: LayersRepo, capsys: pytest.CaptureFixture[str]

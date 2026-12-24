@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum, nonmember
 from typing import TYPE_CHECKING
 
@@ -19,6 +19,8 @@ class Finding:
     line: int
     symbol: str
     detail: str
+    size: float = 1.0
+    """How far over its limit it is, as a share of it; 1 when unsized."""
 
     @dataclass(frozen=True, slots=True)
     class Site:
@@ -31,6 +33,10 @@ class Finding:
     def at(cls, rule: Rules, path: Path, site: Finding.Site, detail: str) -> Finding:
         """Return the ``rule`` finding at ``site`` of the file at ``path``."""
         return cls(rule, str(path), site.line, site.symbol, detail)
+
+    def sized(self, size: float) -> Finding:
+        """Return this finding with the size its measured limit gives it."""
+        return replace(self, size=size)
 
     def as_dict(self) -> dict[str, str | int]:
         """Return the finding as a JSON-serializable row."""

@@ -9,7 +9,7 @@ import os
 import re
 import tomllib
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
@@ -44,8 +44,9 @@ class _RootPattern:
         The part of a pattern that is the ``project`` directory is a path, not a
         pattern: a project in ``p[1]`` must not match its neighbor ``p1``.
         """
-        under = project is not None and pattern.is_relative_to(project)
-        start = project if project and under else Path(pattern.anchor)
+        start = Path(pattern.anchor)
+        if project is not None and pattern.is_relative_to(project):
+            start = project
         found = [start]
         for part in pattern.relative_to(start).parts:
             found = [
@@ -207,6 +208,8 @@ class Sources:
     namespace: str
     project: Path | None = None
     patterns: tuple[Path, ...] = ()
+    configured: bool = field(default=False, compare=False)
+    """Whether the settings selected it: a command run here needs no source."""
 
     def __post_init__(self) -> None:
         if not self.namespace.isidentifier() or keyword.iskeyword(self.namespace):
@@ -327,6 +330,7 @@ class Sources:
         """Resolve command-line or configured roots to a legacy Path or Sources."""
         if len(roots) == 1 and namespace is None:
             return Path(roots[0])
+        named = bool(roots) or namespace is not None
         config, base = cls._config()
         roots = roots or cls._configured(config, base)
         if cls._unselected(roots, namespace, config):
@@ -338,6 +342,7 @@ class Sources:
             selected,
             cls._project(base, paths),
             tuple(Path(root).resolve() for root in roots),
+            configured=not named,
         )
 
     @staticmethod

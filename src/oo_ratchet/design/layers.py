@@ -11,6 +11,7 @@ from oo_ratchet.core.domain.domain_io import DomainIO
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_violations import LayerViolations
+from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.core.domain.modules import Module, ModuleIndex
 
 
@@ -161,12 +162,16 @@ class LayerCheck:
         return out
 
 
+_ENTRY = Metric("entry_complexity", "<=", 4)
+
+
 def _thick(
     module: Module, node: ast.FunctionDef | ast.AsyncFunctionDef, name: str
 ) -> list[Finding]:
     complexity = cyclomatic_complexity(node)
-    if complexity <= 4:
+    if _ENTRY.meets(complexity):
         return []
     site = Finding.Site(node.lineno, name[:-1])
-    detail = f"entry complexity {complexity} > 4"
-    return [module.finding(Rules.THICK_ENTRY, site, detail)]
+    detail = f"entry complexity {complexity} > {_ENTRY.target}"
+    finding = module.finding(Rules.THICK_ENTRY, site, detail)
+    return [finding.sized(_ENTRY.over(complexity))]

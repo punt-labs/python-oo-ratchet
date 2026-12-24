@@ -132,10 +132,14 @@ Rulings that bind this design:
 - R29. The goalpost guard is added in the last unit (Unit 15) as a warning, not
   a failure, so an agent that loosens `allow` is visible. It needs a merge base,
   so it is optional. Cost to reverse: low.
-- R30. The ranking order is enforce-mode causes first, then tier, then gaps
-  cleared, then fewest modules touched (the base-commit verdict is tier-ordered,
-  `DESIGN.md` 256-264). Rejected: tier first regardless of mode. Cost to
-  reverse: low.
+- R30. The ranking order is enforce-mode causes first, then priority, then
+  tier, then gaps cleared, then fewest modules touched. Priority is the sum of
+  each gap's size (how far over its limit, as a share of it; 1 with no limit)
+  times its tier's weight: 4, 2, 1 for tiers 0, 1, 2. Rejected: tier before
+  size, because on punt-kit the first ten fixes then held 9% of the total
+  problem size against 43% with the weights, and the fifth largest problem was
+  listed 43rd against 9th; size with no weight, because a forbidden import then
+  counts no more than a file measure. Cost to reverse: low.
 
 Read:
 
@@ -577,17 +581,21 @@ Fix these next, in this order:
    (cause: design:thick-entry:oo_ratchet.gate_options)
 2 more causes are not shown; run with --all to list them.
 
-Work on number 1. When it is done, run the repository's checks and run this
-command again. Work from the large structure down to the details. Keep the
-change only if cause number 1 is cleared (or it is a trade), the highest level
-whose count changed went down, the new gaps it added at lower levels, counted
-in every case, are no more than the trade cap (5 here), no check that was
-within its allow is over it, and the repository's checks pass. When a check ends
-below its allowance, counted over every source the repository's gates scan,
-lower its allow in pyproject.toml to that count in the same commit; never raise
-one. If it traded, say so in the commit message. Do not open a pull request. If
-the same fix fails three times, stop and ask a person. Also stop and ask if the
-only fix makes a higher-priority count worse.
+Work on number 1 only. When it is done, run the repository's checks and this
+command again.
+Keep the change when all of these are true:
+- Number 1 is gone from the list, or a gap of a lower tier number is.
+- Of the tier counts above, the first one that changed went down.
+- It added no more than the trade cap (5 here) of new gaps in the tiers
+  after that one.
+- No check that was within its allowance is now over it.
+- The repository's checks pass.
+Otherwise undo it and try another way. After three failed tries, or when the
+only fix raises the count of a lower tier number, stop and ask a person.
+If the change added gaps, say which in the commit message. When a check ends
+below its allowance, set its allow in pyproject.toml to the new count in the
+same commit; count every source the repository's gates scan. Never raise an
+allow. Do not open a pull request.
 ```
 
 The trade cap in the text is the configured `trade-cap`, not a literal 5. When
@@ -761,7 +769,7 @@ RULES
 
 STOP AND ASK A PERSON WHEN
 - the same cause has failed three times,
-- the only fix makes a higher-priority count worse, or
+- the only fix raises the count of a lower tier number, or
 - the target itself looks wrong.
 
 IF A COMMAND FAILS

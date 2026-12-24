@@ -20,6 +20,8 @@ class Scorer(Scoring):
     regardless of how the target path was spelled on the command line.
     """
 
+    _branches: dict[str, str]
+
     def __new__(cls, target: Source, repo_root: Path | None = None) -> Self:
         """Score every file of ``target``.
 
@@ -28,18 +30,25 @@ class Scorer(Scoring):
         error row; an unreadable file raises.
         """
         root = repo_root if repo_root is not None else Path.cwd()
-        return super().__new__(
-            cls, [cls._score_or_error(p, root) for p in SourceSelection(target).files()]
-        )
+        branches: dict[str, str] = {}
+        rows = [
+            cls._score_or_error(p, root, branches)
+            for p in SourceSelection(target).files()
+        ]
+        self = super().__new__(cls, rows)
+        self._branches = branches
+        return self
 
-    @staticmethod
-    def branches(path: Path) -> str:
-        """Return the functions of the module at ``path`` with the most branches.
+    def branches(self, file: str) -> str:
+        """Return the functions of the scored ``file`` with the most branches.
 
         The text ends a sentence about the module: "" when no function is
-        above 5.
+        above 5. It was read from the tree the scores came from.
         """
-        tree = ast.parse(SourceSelection.text(path))
+        return self._branches[file]
+
+    @staticmethod
+    def _most(tree: ast.Module) -> str:
         named = ", ".join(
             f"`{name}` (line {line}) has {held}"
             for name, line, held in branchiest(tree)
@@ -55,12 +64,15 @@ class Scorer(Scoring):
             return path.as_posix()
 
     @classmethod
-    def _score_or_error(cls, path: Path, root: Path) -> dict[str, float | int | str]:
+    def _score_or_error(
+        cls, path: Path, root: Path, branches: dict[str, str]
+    ) -> dict[str, float | int | str]:
         """Score one module; a syntax error is a row, an unreadable file stops."""
         key = cls._normalize(path, root)
-        source = SourceSelection.text(path)
+        source = SourceSelection.read_source(path)
         try:
             tree = ast.parse(source, filename=key)
+            branches[key] = cls._most(tree)
             return {"file": key, **module_metrics(source, tree)}
         except SyntaxError as exc:
             return {"file": key, "error": str(exc)}

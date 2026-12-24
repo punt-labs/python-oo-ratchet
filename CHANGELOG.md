@@ -28,14 +28,19 @@
 
 ### Changed
 
-- `goal show` sizes every problem and lists the largest first. A gap's size is
-  how far over its limit it is, as a share of the limit: a module holding 18
-  against a complexity limit of 5 is 2.6, and one twice its size limit is 1. A
-  problem with no limit (a design finding, a forbidden import, a suppression)
-  is 1. Within a tier, causes are ordered by their total size; before, every
-  file-metric problem counted as 1 and they were listed by file name. Each
-  listed fix prints its size, and `--json` carries a `size` field on each
-  cause (PL-2493).
+- `goal show` lists fixes by priority, largest first, enforced checks before
+  advisory ones. Priority is a problem's size times the weight of its tier (4,
+  2 and 1 for tiers 0, 1 and 2). Size is how far over its limit it is, as a
+  share of the limit: a module holding 18 against a complexity limit of 5 is
+  2.6. A problem with no limit is 1. Before, a tier always came first and every
+  problem counted as 1, so on one repository the fifth largest problem was
+  listed 43rd; it is now 9th. Each fix prints its size and priority, and
+  `--json` carries both on every cause (PL-2493).
+- The working rules `goal show` ends with are a short list in place of one
+  paragraph (PL-2493).
+- The commands `goal show` prints name no source when `[tool.oo-ratchet]`
+  already selects it, and otherwise name it relative to the working directory
+  (PL-2493).
 - `goal show` says what is wrong and what to do about it. A file-metric
   problem prints the value and the limit, a complexity problem names the three
   functions with the most branches and their lines, and a design finding names

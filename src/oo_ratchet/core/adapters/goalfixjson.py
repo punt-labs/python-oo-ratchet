@@ -45,7 +45,8 @@ class FixDocument:
             "check": cause.check,
             "tier": cause.tier,
             "clears": cause.clears,
-            "size": cause.size,
+            "size": cause.shown_size,
+            "priority": cause.shown_priority,
             "modules": cause.modules,
             "why": step.why,
             "advice": step.advice,
@@ -59,6 +60,8 @@ class FixDocument:
             "id": cause.id,
             "check": cause.check,
             "tier": cause.tier,
+            "size": cause.shown_size,
+            "priority": cause.shown_priority,
             "gaps": [
                 {"rule": g.rule, "module": g.module, "symbol": g.symbol}
                 for g in cause.gaps

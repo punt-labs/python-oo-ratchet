@@ -68,7 +68,7 @@ class TreeScan:
         for py_file in sorted(source.files()):
             key = source.key_for(py_file)
             try:
-                tree = ast.parse(source.text(py_file), filename=str(py_file))
+                tree = ast.parse(source.read_source(py_file), filename=str(py_file))
             except SyntaxError:
                 # An unparseable module is omitted from the import graph; the
                 # scorer records it as an error row, which fails the run.
@@ -81,7 +81,7 @@ class TreeScan:
         name = self._tree.source.key_for(init)
         if not init.exists():
             return PackageInit(name, None)
-        return PackageInit(name, self._tree.source.text(init))
+        return PackageInit(name, self._tree.source.read_source(init))
 
     def _safe_score(
         self, py_file: Path, cycle: frozenset[str]
@@ -89,7 +89,7 @@ class TreeScan:
         key = self._normalize(py_file)
         source = self._tree.source
         try:
-            tree = ast.parse(source.text(py_file), filename=str(py_file))
+            tree = ast.parse(source.read_source(py_file), filename=str(py_file))
         except SyntaxError as exc:
             return {"file": key, "error": str(exc)}
         mod_key = source.key_for(py_file)

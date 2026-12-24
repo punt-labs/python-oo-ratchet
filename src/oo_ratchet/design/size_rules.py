@@ -7,11 +7,17 @@ import ast
 from oo_ratchet.core.domain.complexity import cyclomatic_complexity
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
+from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.core.domain.modules import Module
 from oo_ratchet.core.domain.shape import ClassShape
 from oo_ratchet.oo.code_lines import CodeLines
 
-_CAPS = {"methods": 25, "params": 5, "complexity": 10}
+_MODULE = Metric("module_size", "<=", 400)
+_CAPS = {
+    "methods": Metric("methods", "<=", 25),
+    "params": Metric("params", "<=", 5),
+    "complexity": Metric("complexity", "<=", 10),
+}
 
 
 def size_findings(
@@ -30,14 +36,14 @@ def size_findings(
 
 def _module(module: Module) -> list[Finding]:
     count = _lines(module)
-    if count <= 400:
+    if _MODULE.meets(count):
         return []
     return [
         module.finding(
             Rules.SIZE_CAP,
             Finding.Site(1, "<module>"),
-            f"module_size={count} > 400",
-        )
+            f"module_size={count} > {_MODULE.target}",
+        ).sized(_MODULE.over(count))
     ]
 
 
@@ -50,13 +56,12 @@ def _lines(module: Module) -> int:
 
 
 def _declaration(owner: Declaration) -> list[Finding]:
-    measures = _measures(owner)
-    details = [
-        f"{name}={value} > {_CAPS[name]}"
-        for name, value in measures.items()
-        if value > _CAPS[name]
-    ]
-    return [owner.finding(Rules.SIZE_CAP, "; ".join(details))] if details else []
+    over = {n: v for n, v in _measures(owner).items() if not _CAPS[n].meets(v)}
+    if not over:
+        return []
+    detail = "; ".join(f"{n}={v} > {_CAPS[n].target}" for n, v in over.items())
+    size = sum(_CAPS[n].over(v) for n, v in over.items())
+    return [owner.finding(Rules.SIZE_CAP, detail).sized(size)]
 
 
 def _measures(owner: Declaration) -> dict[str, int]:

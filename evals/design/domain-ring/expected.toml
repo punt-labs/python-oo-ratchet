@@ -1,4 +1,6 @@
 # hollow-class: the fixture builds the class and calls its one method once.
+# A class that such a class builds in its constructor, keeps in one field and
+# calls once is reported too: it is used on the spot through its keeper.
 # Keys are relative to the variant's loans/ package, never line numbers.
 # Both variants import a concrete class across top-level packages of one ring.
 # domain -> domain (domain/policy.py imports rates.Tariff) and adapters ->
@@ -11,12 +13,17 @@ findings = [
   {rule = "concrete-cross-package-import", path = "service/quote.py", symbol = "Discount"},
   {rule = "hollow-class", path = "adapters/store.py", symbol = "FeeStore"},
   {rule = "hollow-class", path = "domain/policy.py", symbol = "Policy"},
+  {rule = "hollow-class", path = "pricing/discount.py", symbol = "Discount"},
+  {rule = "hollow-class", path = "rates/tariff.py", symbol = "Tariff"},
   {rule = "hollow-class", path = "service/quote.py", symbol = "Quoter"},
+  {rule = "hollow-class", path = "storage/source.py", symbol = "FlatSource"},
 ]
 
 [good]
 findings = [
   {rule = "hollow-class", path = "adapters/store.py", symbol = "FeeStore"},
   {rule = "hollow-class", path = "domain/policy.py", symbol = "Policy"},
+  {rule = "hollow-class", path = "rates/tariff.py", symbol = "Tariff"},
   {rule = "hollow-class", path = "service/quote.py", symbol = "Quoter"},
+  {rule = "hollow-class", path = "storage/source.py", symbol = "FlatSource"},
 ]

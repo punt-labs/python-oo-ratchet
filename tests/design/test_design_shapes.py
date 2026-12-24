@@ -21,6 +21,13 @@ RULES = {
 }
 
 
+def scan_at(root: Path, source: str) -> list[dict[str, object]]:
+    """Scan the package at ``root`` after writing ``source`` as its ``model.py``."""
+    (root / "model.py").write_text(source)
+    doc = json.loads(design_json(root))
+    return [row for row in doc["findings"] if row["rule"] in RULES]
+
+
 def scan(tmp_path: Path, source: str, layer: str = "") -> list[dict[str, object]]:
     root = tmp_path / "pkg"
     root.mkdir()
@@ -1231,3 +1238,172 @@ def test_hollow_class_that_builds_itself_is_kept(tmp_path: Path) -> None:
         " def total(self, tax): return Price(self._items[1:])\n"
     )
     assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")
+
+
+KEPT = "class Bill:\n _price: Price\n def __init__(self, items):\n"
+BUILT = "  self._price = Price(items)\n"
+DUE = " def due(self, tax): return self._price.total(tax)\n"
+PAY = "def pay(items): return Bill(items).due(2)\n"
+
+
+@pytest.mark.parametrize(
+    ("holder", "tail", "expected"),
+    [
+        (KEPT + BUILT + DUE, PAY, {"Price", "Bill"}),
+        (KEPT + BUILT + DUE, PAY + SPOT, {"Price", "Bill"}),
+        (KEPT + BUILT + DUE, "def pay(items): return Bill(items)\n", set()),
+        (KEPT + BUILT + DUE, PAY + "def keep(p: Price): return p\n", {"Bill"}),
+        (
+            KEPT + BUILT + DUE,
+            PAY + "def text(items): return Price(items).__str__()\n",
+            {"Bill"},
+        ),
+        (
+            KEPT + BUILT + " def due(self, tax):\n"
+            "  return self._price.total(tax) + self._price.total(0)\n",
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + BUILT + " def due(self, taxes):\n"
+            "  return [self._price.total(t) for t in taxes]\n",
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + BUILT + " def due(self, tax): return str(self._price)\n",
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + BUILT + " def due(self, tax): return self._net(tax)\n"
+            " def _net(self, tax): return self._price.total(tax)\n",
+            PAY,
+            {"Price", "Bill"},
+        ),
+        (
+            KEPT + BUILT + " def due(self, taxes):\n"
+            "  return [self._net(t) for t in taxes]\n"
+            " def _net(self, tax): return self._price.total(tax)\n",
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + BUILT + " def due(self, tax):\n"
+            "  return self._net(tax) + self._net(0)\n"
+            " def _net(self, tax): return self._price.total(tax)\n",
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + "  self._items = items\n"
+            " def due(self, tax):\n  self._price = Price(self._items)\n"
+            "  return self._price.total(tax)\n",
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + BUILT + DUE + "class Desk:\n def __init__(self, items):\n"
+            "  self._bill = Bill(items)\n"
+            " def pay(self, tax): return self._bill.due(tax)\n",
+            "def pay(items): return Desk(items).pay(2)\n",
+            {"Price", "Bill", "Desk"},
+        ),
+        (
+            KEPT + BUILT + "  self._peer = items\n"
+            " def due(self, tax): return self._peer._price.total(tax)\n",
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + BUILT + " def due(self, peer): return peer._price.total(1)\n",
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + "  for item in items:\n   self._price = Price(item)\n" + DUE,
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + "  items._price = Price(items)\n" + DUE,
+            PAY,
+            {"Bill"},
+        ),
+        (
+            KEPT + BUILT + " @staticmethod\n"
+            " def due(peer): return peer._price.total(1)\n",
+            PAY,
+            set(),
+        ),
+        (
+            KEPT + BUILT + " def due(self, peer): return peer._net(1)\n"
+            " def _net(self, tax): return self._price.total(tax)\n",
+            PAY,
+            {"Bill"},
+        ),
+    ],
+)
+def test_hollow_class_kept_in_a_field_of_a_hollow_class(
+    tmp_path: Path, holder: str, tail: str, expected: set[str]
+) -> None:
+    """A class a hollow class keeps to call once is used on the spot too (PL-2484)."""
+    rows = scan(tmp_path, ONE_CALL + holder + tail)
+    assert symbols(rows, "hollow-class") == expected
+
+
+def test_hollow_class_is_sheltered_by_a_keeper_name_two_classes_share(
+    tmp_path: Path,
+) -> None:
+    """One hollow Bill does not make a class kept by another Bill hollow (PL-2484)."""
+    root = tmp_path / "pkg"
+    root.mkdir()
+    (root / "other.py").write_text(
+        "class Bill:\n def __init__(self, items):\n  self._price = Price(items)\n"
+        " def due(self, tax): return self._price.total(tax)\n"
+        " def owed(self): return 0\n"
+        "def pay2(items): return Bill(items).due(2)\n"
+    )
+    plain = "class Bill:\n def __init__(self, items): self._items = items\n"
+    rows = scan_at(root, ONE_CALL + plain + " def due(self, tax): return tax\n" + PAY)
+    assert "Price" not in symbols(rows, "hollow-class")
+
+
+def test_hollow_class_names_the_class_that_keeps_it(tmp_path: Path) -> None:
+    rows = scan(tmp_path, ONE_CALL + KEPT + BUILT + DUE + PAY)
+    details = {r["symbol"]: r["detail"] for r in rows if r["rule"] == "hollow-class"}
+    assert details == {
+        "Bill": "every use is Bill(...).due(...): a function",
+        "Price": "every use is Price(...).total(...), counting the one kept in a"
+        " field of hollow Bill: a function",
+    }
+
+
+def test_hollow_class_kept_by_a_stored_call_is_not_on_the_spot(tmp_path: Path) -> None:
+    source = (
+        "class Price:\n def __init__(self, items):\n  self._items = items\n"
+        " def total(self): return sum(self._items)\n"
+        "class Bill:\n def __init__(self, items):\n  self._price = Price(items)\n"
+        " def due(self): return self._price.total()\n"
+        "def pay(items): return Bill(items)\n"
+    )
+    assert symbols(scan(tmp_path, source), "hollow-class") == {"Bill"}
+
+
+@pytest.mark.parametrize(
+    ("built", "expected"),
+    [("Price(items)", {"Bill", "Price"}), ("make_service(items)", {"Bill"})],
+)
+def test_hollow_class_named_only_in_a_field_annotation_is_not_kept(
+    tmp_path: Path, built: str, expected: set[str]
+) -> None:
+    """A field's annotation is a kept use only of the class the field is built from."""
+    source = (
+        "class Price:\n def __init__(self, items=()):\n  self._items = items\n"
+        " def quote(self): return sum(self._items)\n"
+        "class Bill:\n price: Price\n def __init__(self, items):\n"
+        f"  self.price = {built}\n"
+        " def due(self, tax): return self.price.quote() + tax\n"
+        "def pay(items): return Bill(items).due(1)\n"
+    )
+    assert symbols(scan(tmp_path, source), "hollow-class") == expected

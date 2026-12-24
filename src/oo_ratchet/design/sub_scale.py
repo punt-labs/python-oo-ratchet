@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import ast
-from typing import ClassVar, Self
+from collections import Counter
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from oo_ratchet.core.domain.astnames import Method, is_classvar
 from oo_ratchet.core.domain.declaration import Declaration
@@ -13,46 +14,54 @@ from oo_ratchet.core.domain.shape import ClassShape
 
 from .class_uses import ClassUses
 from .class_work import ClassWork
-from .data_inventory import DataInventory
 from .middle_man import MiddleMan
 
-__all__ = ["SubScaleRules"]
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+__all__ = ["sub_scale_findings"]
 
 
-class SubScaleRules:
-    """Report the classes of an inventory that do not carry their weight."""
+def sub_scale_findings(
+    declarations: list[Declaration], index: ModuleIndex
+) -> list[Finding]:
+    """Return class-keyed hollow-class (D9) and private-bundle (D10) findings.
 
-    _inventory: DataInventory
-    _declared: frozenset[str]
-    _uses: ClassUses
+    These are the classes among ``declarations`` that do not carry their weight.
+    ``index`` holds the scanned modules. It gives the method names the
+    tree's abstract classes declare, and how the tree uses each class
+    name: a class whose one method is among those names is not hollow
+    unless it is only ever built and called on the spot.
+    """
+    declared = frozenset[str]().union(*index.interface_methods())
+    uses = ClassUses(index.modules())
+    classes = [HollowClass(owner, declared, uses) for owner in declarations]
+    named = Counter(o.node.name for o in declarations if o.kind == "class")
+    spots = _spots(classes, named)
+    findings: list[Finding] = []
+    for owner, hollow in zip(declarations, classes, strict=True):
+        found = (
+            (Rules.HOLLOW_CLASS, hollow.detail(spots)),
+            (Rules.PRIVATE_BUNDLE, _private_bundle(owner)),
+        )
+        findings.extend(owner.finding(rule, why) for rule, why in found if why)
+    return findings
 
-    def __new__(cls, inventory: DataInventory, index: ModuleIndex) -> Self:
-        """Bind the ``inventory`` whose classes ``findings`` checks.
 
-        ``index`` holds the scanned modules. It gives the method names the
-        tree's abstract classes declare, and how the tree uses each class
-        name: a class whose one method is among those names is not hollow
-        unless it is only ever built and called on the spot.
-        """
-        self = super().__new__(cls)
-        self._inventory = inventory
-        self._declared = frozenset[str]().union(*index.interface_methods())
-        self._uses = ClassUses(index.modules())
-        return self
+def _spots(classes: list[HollowClass], named: Counter[str]) -> dict[str, str]:
+    """Return each class that is only built and called on the spot, with its method.
 
-    def findings(self) -> list[Finding]:
-        """Return class-keyed hollow-class (D9) and private-bundle (D10) findings."""
-        findings: list[Finding] = []
-        for owner in self._inventory.declarations():
-            found = (
-                (Rules.HOLLOW_CLASS, self._hollow(owner).detail()),
-                (Rules.PRIVATE_BUNDLE, _private_bundle(owner)),
-            )
-            findings.extend(owner.finding(rule, why) for rule, why in found if why)
-        return findings
-
-    def _hollow(self, owner: Declaration) -> HollowClass:
-        return HollowClass(owner, self._declared, self._uses)
+    A class kept in a field of such a class is one too, so the classes are
+    read again until a round adds none. ``named`` counts the declarations of
+    each name: a name two classes share is left out, whichever is hollow.
+    """
+    spots: dict[str, str] = {}
+    while True:
+        found = filter(all, (c.spot(spots) for c in classes))
+        grown = {name: via for name, via in found if named[name] == 1}
+        if grown == spots:
+            return spots
+        spots = grown
 
 
 class HollowClass:
@@ -102,24 +111,47 @@ class HollowClass:
         self._uses = uses
         return self
 
-    def detail(self) -> str:
-        """Return why the class is hollow, or "" when it is not."""
+    def detail(self, spots: Mapping[str, str]) -> str:
+        """Return why the class is hollow, or "" when it is not.
+
+        ``spots`` maps each class that is only built and called on the spot
+        to the method its users call.
+        """
+        entry = self._entry()
+        if entry is None:
+            return ""
+        return self._on_the_spot(*entry, spots) or self._hands_on(*entry)
+
+    def spot(self, spots: Mapping[str, str]) -> tuple[str, str]:
+        """Return the class name and its method when every use is on the spot.
+
+        Two empty strings otherwise. ``spots`` is as for ``detail``.
+        """
+        entry = self._entry()
+        if entry is None or not self._on_the_spot(*entry, spots):
+            return "", ""
+        return self._owner.node.name, entry[1].name
+
+    def _entry(self) -> tuple[ClassWork, Method] | None:
+        """Return the work of the class and its one public method, when it has one."""
         node = self._owner.node
         if not isinstance(node, ast.ClassDef) or self._skipped(node):
-            return ""
+            return None
         work = ClassWork(node)
         method = work.entry()
-        if method is None:
-            return ""
-        return self._on_the_spot(work, method) or self._hands_on(work, method)
+        return None if method is None else (work, method)
 
-    def _on_the_spot(self, work: ClassWork, method: Method) -> str:
+    def _on_the_spot(
+        self, work: ClassWork, method: Method, spots: Mapping[str, str]
+    ) -> str:
         """Return the detail when every use builds the class to call ``method``."""
         name = self._owner.node.name
-        if self._uses.sole_method(name) != method.name:
-            return ""
         kind = work.as_function()
-        return f"every use is {name}(...).{method.name}(...){kind}" if kind else ""
+        if not kind or self._uses.sole_method(name, spots) != method.name:
+            return ""
+        keepers = ", ".join(self._uses.keepers(name))
+        kept = f", counting the one kept in a field of hollow {keepers}" * bool(keepers)
+        return f"every use is {name}(...).{method.name}(...){kept}{kind}"
 
     def _hands_on(self, work: ClassWork, method: Method) -> str:
         """Return the detail when ``method``, the only one, hands its work on."""

@@ -3,82 +3,67 @@
 from __future__ import annotations
 
 import ast
-from typing import Self
 
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.function_shape import FunctionShape
 from oo_ratchet.core.domain.type_reference import type_name
 
-from .data_inventory import DataInventory
 from .tag_switch import has_tag_switch
 
 
-class SignatureRules:
-    """Keep domain-only primitive checks separate from adapter-exempt switches."""
+def signature_findings(
+    declarations: list[Declaration], layers: dict[str, str | None]
+) -> list[Finding]:
+    """Return at most one finding per rule and function of ``declarations``.
 
-    _inventory: DataInventory
-    _layers: dict[str, str | None]
+    ``layers`` holds the layer of each module key. The primitive check covers
+    the domain only; the tag switch check exempts the adapters.
+    """
+    return [
+        finding
+        for owner in declarations
+        if owner.kind != "class"
+        for finding in _function(owner, layers)
+    ]
 
-    def __new__(cls, inventory: DataInventory, layers: dict[str, str | None]) -> Self:
-        """Hold the data inventory and the layer of each module key."""
-        self = super().__new__(cls)
-        self._inventory = inventory
-        self._layers = layers
-        return self
 
-    def findings(self) -> list[Finding]:
-        """Return at most one finding per rule and function."""
-        return [
-            finding
-            for owner in self._inventory.declarations()
-            if owner.kind != "class"
-            for finding in self._function(owner, self._layers)
-        ]
-
-    @classmethod
-    def _function(
-        cls, owner: Declaration, layers: dict[str, str | None]
-    ) -> list[Finding]:
-        findings: list[Finding] = []
-        layer = layers.get(owner.module.key)
-        if cls._public(owner) and (not layers or layer == "domain"):
-            count = sum(cls._primitive(a.annotation) for a in cls._parameters(owner))
-            if count >= 2:
-                findings.append(
-                    owner.finding(
-                        Rules.PRIMITIVE_PARAMS, f"primitive parameters={count}"
-                    )
-                )
-        if layer != "adapters" and has_tag_switch(owner):
+def _function(owner: Declaration, layers: dict[str, str | None]) -> list[Finding]:
+    findings: list[Finding] = []
+    layer = layers.get(owner.module.key)
+    if _public(owner) and (not layers or layer == "domain"):
+        count = sum(_primitive(a.annotation) for a in _parameters(owner))
+        if count >= 2:
             findings.append(
-                owner.finding(
-                    Rules.TAG_SWITCH, "three or more arms dispatch on one tag"
-                )
+                owner.finding(Rules.PRIMITIVE_PARAMS, f"primitive parameters={count}")
             )
-        return findings
-
-    @staticmethod
-    def _public(owner: Declaration) -> bool:
-        return owner.kind in {"function", "method"} and not any(
-            part.startswith("_") for part in owner.symbol.split(".")
+    if layer != "adapters" and has_tag_switch(owner):
+        findings.append(
+            owner.finding(Rules.TAG_SWITCH, "three or more arms dispatch on one tag")
         )
+    return findings
 
-    @classmethod
-    def _parameters(cls, owner: Declaration) -> list[ast.arg]:
-        parameters = FunctionShape(owner).parameters()
-        receiver = owner.receiver
-        return [parameter for parameter in parameters if parameter is not receiver]
 
-    @classmethod
-    def _primitive(cls, annotation: ast.expr | None) -> bool:
-        if annotation is None:
-            return True
-        if isinstance(annotation, ast.Constant) and isinstance(annotation.value, str):
-            try:
-                return cls._primitive(ast.parse(annotation.value, mode="eval").body)
-            except SyntaxError:
-                return False
-        if isinstance(annotation, ast.Subscript):
-            annotation = annotation.value
-        return type_name(annotation) in {"str", "int", "float", "bool", "dict"}
+def _public(owner: Declaration) -> bool:
+    return owner.kind in {"function", "method"} and not any(
+        part.startswith("_") for part in owner.symbol.split(".")
+    )
+
+
+def _parameters(owner: Declaration) -> list[ast.arg]:
+    parameters = FunctionShape(owner).parameters()
+    receiver = owner.receiver
+    return [parameter for parameter in parameters if parameter is not receiver]
+
+
+def _primitive(annotation: ast.expr | None) -> bool:
+    if annotation is None:
+        return True
+    if isinstance(annotation, ast.Constant) and isinstance(annotation.value, str):
+        try:
+            return _primitive(ast.parse(annotation.value, mode="eval").body)
+        except SyntaxError:
+            return False
+    if isinstance(annotation, ast.Subscript):
+        annotation = annotation.value
+    return type_name(annotation) in {"str", "int", "float", "bool", "dict"}

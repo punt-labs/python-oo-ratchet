@@ -10,7 +10,7 @@ from .config import CouplingConfig
 from .graph import ImportGraph
 from .metrics import ModuleCouplingMetrics
 from .packageinit import PackageInit
-from .packages import PackageMetrics, PackageScorer
+from .packages import PackageMetrics, score_packages
 from .scorer import CouplingScorer
 from .tree import CouplingTree
 
@@ -59,7 +59,7 @@ class TreeScan:
             return ()
         source = self._tree.source
         inits = tuple(self._package_init(d) for d in source.package_dirs())
-        return tuple(PackageScorer(inits, self._graph).score())
+        return tuple(score_packages(inits, self._graph))
 
     def _read_edges(self) -> dict[str, set[str]]:
         """Parse every module of the selection into its internal import edges."""

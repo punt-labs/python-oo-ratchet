@@ -712,3 +712,5 @@
 {"ts":"2026-12-24T09:44:19Z","commit":"4a0b01f","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-24T09:45:18Z","commit":"3b30a6d","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-24T09:46:50Z","commit":"14bc536","source":null,"files_scored":309,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-24T09:48:16Z","commit":"9168b7a","source":null,"files_scored":309,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}
+{"ts":"2026-12-24T09:48:42Z","commit":"9168b7a","source":null,"files_scored":309,"files_improved":0,"files_regressed":1,"verdict":"fail","reason":null,"deltas":{}}

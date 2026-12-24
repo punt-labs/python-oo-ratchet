@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Self
 
 from .config import CouplingConfig
 from .graph import ImportGraph
-from .metrics import ModuleCouplingMetrics
+from .metrics import module_coupling_metrics
 from .packageinit import PackageInit
 from .packages import PackageMetrics, score_packages
 from .scorer import CouplingScorer
@@ -93,9 +93,9 @@ class TreeScan:
         except SyntaxError as exc:
             return {"file": key, "error": str(exc)}
         mod_key = source.key_for(py_file)
-        metrics = ModuleCouplingMetrics(
+        metrics = module_coupling_metrics(
             key, tree, self._tree.resolver(py_file), self._config.stateless_values
-        ).compute()
+        )
         metrics["circular_imports"] = 1 if mod_key in cycle else 0
         return metrics
 

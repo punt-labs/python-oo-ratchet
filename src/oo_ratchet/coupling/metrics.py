@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import ast
 from itertools import combinations
-from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method, is_static_or_class
 
@@ -16,51 +15,34 @@ from .receivers import binds_own_self
 _TYPE_BASES = frozenset({"Protocol", "TypedDict", "BaseModel"})
 
 
-class ModuleCouplingMetrics:
+def module_coupling_metrics(
+    path: str,
+    tree: ast.Module,
+    resolver: ImportResolver,
+    stateless_values: str = "dataclass",
+) -> dict[str, float | int | str]:
     """Compute one module's efferent coupling, interface width, and LCOM.
+
+    Return every per-module metric of the parsed module ``tree`` stored at
+    ``path`` as a JSON-serializable dict. ``resolver`` finds its internal
+    imports. ``stateless_values`` ("any" or "dataclass") picks which stateless
+    classes the interface width exempts.
 
     ``circular_imports`` is left at 0 here and filled in by the scorer once the
     whole-package import graph is known -- a single module cannot see a cycle it
     only participates in.
     """
-
-    _path: str
-    _tree: ast.Module
-    _resolver: ImportResolver
-    _stateless_values: str
-
-    def __new__(
-        cls,
-        path: str,
-        tree: ast.Module,
-        resolver: ImportResolver,
-        stateless_values: str = "dataclass",
-    ) -> Self:
-        """Bind the parsed module ``tree`` stored at ``path``.
-
-        ``resolver`` finds its internal imports. ``stateless_values`` ("any" or
-        "dataclass") picks which stateless classes the interface width exempts.
-        """
-        self = super().__new__(cls)
-        self._path = path
-        self._tree = tree
-        self._resolver = resolver
-        self._stateless_values = stateless_values
-        return self
-
-    def compute(self) -> dict[str, float | int | str]:
-        """Return every per-module metric as a JSON-serializable dict."""
-        lcom_values = _lcom_values(self._tree, self._stateless_values)
-        return {
-            "file": self._path,
-            "efferent_coupling": len(self._resolver.internal_imports(self._tree)),
-            "public_names": _public_names(self._tree),
-            "circular_imports": 0,  # filled by the scorer after graph analysis
-            "max_lcom": max(lcom_values) if lcom_values else 0.0,
-            "avg_lcom": (
-                round(sum(lcom_values) / len(lcom_values), 3) if lcom_values else 0.0
-            ),
-        }
+    lcom_values = _lcom_values(tree, stateless_values)
+    return {
+        "file": path,
+        "efferent_coupling": len(resolver.internal_imports(tree)),
+        "public_names": _public_names(tree),
+        "circular_imports": 0,  # filled by the scorer after graph analysis
+        "max_lcom": max(lcom_values) if lcom_values else 0.0,
+        "avg_lcom": (
+            round(sum(lcom_values) / len(lcom_values), 3) if lcom_values else 0.0
+        ),
+    }
 
 
 # ---- public interface width ----

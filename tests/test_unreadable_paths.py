@@ -26,7 +26,7 @@ from oo_ratchet.core.adapters.oostore import OoBaselineStore
 from oo_ratchet.core.adapters.ootree import OoTree
 from oo_ratchet.core.adapters.packagetrees import PackageTree
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
-from oo_ratchet.core.adapters.pyprojectconfig import PyprojectConfig
+from oo_ratchet.core.adapters.pyprojectconfig import pyproject_table
 from oo_ratchet.core.adapters.scoredtree import ScoredTree
 from oo_ratchet.core.adapters.statefiles import OO_BASELINE, StateMigration
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
@@ -93,7 +93,7 @@ class TestConfigReaders:
         path = deny(_file(tmp_path / "pyproject.toml", "[tool.oo-ratchet.oo]\n"))
 
         with pytest.raises(StateError, match="Permission denied"):
-            PyprojectConfig(path)
+            pyproject_table(path)
 
     def test_per_file_ignores_count(self, tmp_path: Path, deny: Deny) -> None:
         text = '[tool.ruff.lint.per-file-ignores]\n"a.py" = ["E501"]\n'

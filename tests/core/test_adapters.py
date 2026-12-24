@@ -9,7 +9,7 @@ import pytest
 from oo_ratchet.core.adapters.formats import AuditFormat, BaselineFormat
 from oo_ratchet.core.adapters.gatecli import GateCli
 from oo_ratchet.core.adapters.jsonstore import AuditFile, JsonBaselineStore
-from oo_ratchet.core.adapters.pyprojectconfig import PyprojectConfig
+from oo_ratchet.core.adapters.pyprojectconfig import pyproject_table
 from oo_ratchet.core.adapters.scoredtree import ScoredTree
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.records import AuditRecord
@@ -210,15 +210,14 @@ def test_store_rejects_a_corrupt_file(tmp_path: Path) -> None:
 def test_pyproject_table(tmp_path: Path) -> None:
     path = tmp_path / "pyproject.toml"
     path.write_text('[tool.oo-ratchet.layers]\nentry = ["x"]\n[tool]\nbad = 1\n')
-    cfg = PyprojectConfig(path)
-    assert cfg.table("tool", "oo-ratchet", "layers") == {"entry": ["x"]}
-    assert cfg.table("tool", "ruff") == {}
+    assert pyproject_table(path, "tool", "oo-ratchet", "layers") == {"entry": ["x"]}
+    assert pyproject_table(path, "tool", "ruff") == {}
     with pytest.raises(StateError):
-        cfg.table("tool", "bad")
-    assert PyprojectConfig(tmp_path / "none.toml").table("tool") == {}
+        pyproject_table(path, "tool", "bad")
+    assert pyproject_table(tmp_path / "none.toml", "tool") == {}
     path.write_text("[")
     with pytest.raises(StateError):
-        PyprojectConfig(path)
+        pyproject_table(path)
 
 
 def test_scored_tree_keys_and_existence(tmp_path: Path) -> None:

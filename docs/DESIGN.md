@@ -310,7 +310,8 @@ Additional advisory shape checks run with the same syntactic project-class index
   instance (bare, through `cast` or as a branch of a conditional) hand nothing
   out; `return register(self)` passes it on. In `__new__` the instance is
   every name bound to a value that holds a `__new__` call on `cls`, and every
-  bare name returned. A nested function with a parameter of the same name
+  bare name returned that is no parameter; a new instance stored without a
+  name (`cls._one = super().__new__(cls)`) is handed out. A nested function with a parameter of the same name
   reads its own in its body, and the method's in its defaults. Three mentions of the class's own name inside its own body
   are not such a mention, because they keep no instance: the return annotation
   of its constructor, the name as the owner of an attribute that is not a

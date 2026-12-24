@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-24
+
 ### Added
 
 - `design` records which modules and packages use each class, and reports three

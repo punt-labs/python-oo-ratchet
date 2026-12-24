@@ -195,7 +195,8 @@ domain and unlayered modules remain eligible:
   of the class the function would move onto (any `import` or `from ... import`
   of that module or of a name in it, star imports included). A name used only
   in an annotation, an import under `if TYPE_CHECKING:` and an import inside a
-  function make no circle. A function already in the class's own module is
+  function make no circle. Neither does a class defined beside the function:
+  it could move with it. A function already in the class's own module is
   reported: the move adds no import.
   `create_*` functions are exempt.
 

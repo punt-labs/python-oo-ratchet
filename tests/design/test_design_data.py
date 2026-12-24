@@ -518,6 +518,16 @@ def test_misplaced_function_circle_is_decided_by_the_module_an_import_loads(
     assert symbols(scan(tmp_path, sources), "misplaced-function") == expected
 
 
+def test_misplaced_function_using_a_class_beside_it_is_reported(tmp_path: Path) -> None:
+    consumer = (
+        "from .model import Item\n"
+        "class Helper:\n def run(self, n): return n\n"
+        "def f(x: Item): return Helper().run(x.a)\n"
+    )
+    rows = scan(tmp_path, {"model.py": MODEL, "consumer.py": consumer})
+    assert symbols(rows, "misplaced-function") == {"f"}
+
+
 def test_misplaced_function_in_the_class_module_makes_no_new_circle(
     tmp_path: Path,
 ) -> None:

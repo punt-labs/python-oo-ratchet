@@ -48,6 +48,13 @@ def _annotations(node: ast.AST) -> list[ast.AST]:
     return [expr for expr in held if isinstance(expr, ast.AST)]
 
 
+def _typing_only(node: ast.AST) -> bool:
+    """Return whether ``node`` is an ``if TYPE_CHECKING:`` block."""
+    test = node.test if isinstance(node, ast.If) else None
+    name = test.attr if isinstance(test, ast.Attribute) else getattr(test, "id", "")
+    return name == "TYPE_CHECKING"
+
+
 def _not_at_import(node: ast.AST) -> list[ast.AST]:
     """Return the parts of ``node`` that do not run when its module is imported.
 
@@ -56,11 +63,7 @@ def _not_at_import(node: ast.AST) -> list[ast.AST]:
     """
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
         return list(ast.iter_child_nodes(node))
-    if not isinstance(node, ast.If):
-        return []
-    test = node.test
-    name = test.attr if isinstance(test, ast.Attribute) else getattr(test, "id", "")
-    return list(node.body) if name == "TYPE_CHECKING" else []
+    return list(node.body) if isinstance(node, ast.If) and _typing_only(node) else []
 
 
 def _run_time_names(function: ast.AST) -> list[ast.expr]:
@@ -164,6 +167,7 @@ class MisplacedRule:
         that imports it. A name used only in an annotation, an import under
         ``if TYPE_CHECKING:`` and an import inside a function make no circle.
         A function already in the module of ``target`` adds no import.
+        A class beside the function could move with it, so it makes no circle.
         """
         if owner.module.key == target.module.key:
             return False
@@ -171,6 +175,7 @@ class MisplacedRule:
         used = (self._types.resolve(owner.module, name) for name in names)
         modules = {d.module.key: d.module for d in used if d is not None}
         modules.pop(target.module.key, None)
+        modules.pop(owner.module.key, None)
         home = self._imports.canonical_name(target.module)
         return any(
             name == home or name.startswith(f"{home}.")

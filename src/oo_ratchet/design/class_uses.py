@@ -22,8 +22,10 @@ class ClassUses:
     ``x = Name(...)`` where the one later mention of ``x`` in that function is
     ``x.method(...)``, outside any loop, comprehension or nested function. The
     object does not outlive the call. Every other mention of the name (a kept
-    instance, an annotation, an argument, a base class) is another use. Names
-    are bare, so two classes of one name share their uses: a mention of either
+    instance, an annotation, an argument, a base class) is another use, except
+    a class's own name inside its own body where it is not called: an
+    annotation or a class constant read there keeps no instance. Names are
+    bare, so two classes of one name share their uses: a mention of either
     keeps both from reading as used only on the spot.
     """
 
@@ -67,12 +69,21 @@ class ClassUses:
         for scope in nodes:
             if isinstance(scope, self._SCOPES):
                 built.update(self._bound_once(scope))
+        own = self._own(nodes)
         for node in nodes:
             name = self._name(node)
             if id(node) in built:
                 self._spot.setdefault(name, set()).add(built[id(node)])
-            elif name:
+            elif name and id(node) not in own:
                 self._other[name] += 1
+
+    @classmethod
+    def _own(cls, nodes: list[ast.AST]) -> set[int]:
+        """Return the mentions of a class's name in its own body that do not call it."""
+        callees = {id(n.func) for n in nodes if isinstance(n, ast.Call)}
+        classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
+        inside = [(c.name, n) for c in classes for n in ast.walk(c)]
+        return {id(n) for name, n in inside if cls._name(n) == name} - callees
 
     @staticmethod
     def _built(node: ast.AST) -> tuple[int, str] | None:

@@ -969,3 +969,28 @@ def test_hollow_class_reads_its_uses_across_modules(
 
 def test_sub_scale_rules_fail_the_design_check() -> None:
     assert {Rules.HOLLOW_CLASS, Rules.PRIVATE_BUNDLE} <= Rules.GATE_CAPABLE
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        "class Price:\n def __new__(cls, items) -> Price:\n"
+        "  self = super().__new__(cls)\n  self._items = items\n  return self\n",
+        "class Price:\n LIMIT = 3\n"
+        " def __init__(self, items): self._items = items[: Price.LIMIT]\n",
+    ],
+    ids=["an annotation", "a class constant"],
+)
+def test_hollow_class_names_itself_in_its_own_body(tmp_path: Path, head: str) -> None:
+    """A class's own name inside its body is not a use that keeps an instance."""
+    source = head + " def total(self, tax): return sum(self._items) + tax\n"
+    assert symbols(scan(tmp_path, source + SPOT), "hollow-class") == {"Price"}
+
+
+def test_hollow_class_that_builds_itself_is_kept(tmp_path: Path) -> None:
+    """A class that makes another of itself has an instance outlive the call."""
+    source = (
+        "class Price:\n def __init__(self, items): self._items = items\n"
+        " def total(self, tax): return Price(self._items[1:])\n"
+    )
+    assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")

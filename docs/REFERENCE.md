@@ -454,6 +454,13 @@ to 3 places. It measures shared data only:
   yields no class score.
 - A method's set holds X for every `self.X` anywhere in its body, nested
   functions, lambdas and comprehensions included.
+- A field that holds a bundle is read as the bundle's fields. A bundle is a
+  top-level class of the same module with a private name, no base, no method
+  and at least one annotated field; a field holds one when the class body
+  annotates it with the bundle's name or a method assigns `self.F = _Bundle(...)`.
+  `self.F.x` is a use of the one field `F.x`; any other `self.F` uses every
+  field of the bundle. The score is the same whether the fields sit on the
+  class or in the bundle.
 - A call `self.X(...)` is a use of field X only when the class stores X:
   X is assigned on `self` in some method (a closure included; a nested class,
   or a nested function or lambda with a `self` parameter of its own, has

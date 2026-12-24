@@ -860,3 +860,76 @@ def test_a_class_body_alias_of_a_method_is_not_followed() -> None:
         """
     )
     assert metrics["max_lcom"] == 1.0
+
+
+_UNPACKED = """
+    class Scan:
+        _config: str
+        _path: str
+        _rows: list[str]
+
+        def __new__(cls, config: str, path: str) -> "Scan":
+            self = super().__new__(cls)
+            self._config = config
+            self._path = path
+            self._rows = []
+            return self
+
+        def where(self) -> str:
+            return self._path
+
+        def what(self) -> str:
+            return self._config
+
+        def count(self) -> int:
+            return len(self._rows)
+    """
+
+_PACKED = """
+    from dataclasses import dataclass
+
+    @dataclass(frozen=True, slots=True)
+    class _Settings:
+        config: str
+        path: str
+
+    class Scan:
+        _settings: _Settings
+        _rows: list[str]
+
+        def __new__(cls, config: str, path: str) -> "Scan":
+            self = super().__new__(cls)
+            self._settings = _Settings(config, path)
+            self._rows = []
+            return self
+
+        def where(self) -> str:
+            return self._settings.path
+
+        def what(self) -> str:
+            return self._settings.config
+
+        def count(self) -> int:
+            return len(self._rows)
+    """
+
+
+def test_fields_packed_into_a_private_bundle_score_as_the_fields() -> None:
+    """Packing two fields into a private fields-only class hides nothing.
+
+    ``where`` reads only the path and ``what`` only the config: they share no
+    data, whether the two fields sit on the class or in ``_Settings``.
+    """
+    unpacked = _score(_UNPACKED)
+    packed = _score(_PACKED)
+    assert unpacked["max_lcom"] == 0.5
+    assert packed["max_lcom"] == unpacked["max_lcom"]
+    assert packed["avg_lcom"] == unpacked["avg_lcom"]
+
+
+def test_a_bundle_used_whole_is_a_use_of_every_field_of_it() -> None:
+    """A method that passes the bundle on shares data with each reader of it."""
+    source = _PACKED.replace(
+        "return len(self._rows)", "return len(str(self._settings))"
+    )
+    assert _score(source)["max_lcom"] == 0.167

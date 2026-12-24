@@ -34,7 +34,7 @@ from punt_observe.telemetry import SchemaRegistry, TelemetryConfig
 
 from oo_ratchet.__main__ import main
 from oo_ratchet.commands import COMMANDS
-from oo_ratchet.logging_config import DiagnosticLog
+from oo_ratchet.logging_config import configure_diagnostic_log
 from oo_ratchet.usage import SCHEMA_VERSION, Usage
 
 if TYPE_CHECKING:
@@ -342,7 +342,7 @@ def test_unstarted_usage_opens_no_store(private_home: Path) -> None:
 
 @pytest.mark.usefixtures("private_home")
 def test_log_records_are_redacted_and_single_line() -> None:
-    path = DiagnosticLog().configure()
+    path = configure_diagnostic_log()
 
     logging.getLogger("oo_ratchet.test").warning(
         "git failed: %s", "https://u:SECRET@host/p?token=SECRET\nforged [INFO] x"

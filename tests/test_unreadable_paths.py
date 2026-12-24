@@ -36,7 +36,7 @@ from oo_ratchet.core.domain.scores import Measurement
 from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
 from oo_ratchet.sources import Sources
 from oo_ratchet.suppression.pyproject import PerFileIgnoresCounter, PyprojectError
-from oo_ratchet.telemetry_settings import TelemetrySettings
+from oo_ratchet.telemetry_settings import telemetry_config
 from tests.conftest import GitSandbox
 
 type Deny = Callable[[Path], Path]
@@ -265,12 +265,12 @@ class TestTelemetry:
     def test_settings_file(self, tmp_path: Path, deny: Deny) -> None:
         deny(_file(tmp_path / "pyproject.toml", TELEMETRY_ON))
 
-        assert TelemetrySettings(tmp_path).config().enabled is False
+        assert telemetry_config(tmp_path).enabled is False
 
     def test_repository_marker(self, tmp_path: Path, deny: Deny) -> None:
         deny(tmp_path / ".git")
 
-        assert TelemetrySettings(tmp_path).config().enabled is False
+        assert telemetry_config(tmp_path).enabled is False
 
 
 class TestPresence:

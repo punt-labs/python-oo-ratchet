@@ -38,7 +38,7 @@ def _never(*_args: object) -> NoReturn:
 def test_help_and_version_open_no_log_and_no_usage_event(
     argv: list[str], code: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(cli_run, "DiagnosticLog", _never)
+    monkeypatch.setattr(cli_run, "configure_diagnostic_log", _never)
     monkeypatch.setattr(cli_run, "Usage", _never)
 
     assert main(argv) == code
@@ -173,16 +173,12 @@ def test_help_given_as_an_option_value_records_one_event(
 def test_help_exits_0_when_the_diagnostic_log_cannot_open(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    class _BrokenLog:
-        def __init__(self, *_args: object) -> None:
-            """Take the level, as ``DiagnosticLog`` does."""
+    def _broken_log(*_args: object) -> NoReturn:
+        """Take the level and fail as an unwritable log directory does."""
+        msg = "read-only"
+        raise LoggingSetupError(msg)
 
-        def configure(self) -> None:
-            """Fail as an unwritable log directory does."""
-            msg = "read-only"
-            raise LoggingSetupError(msg)
-
-    monkeypatch.setattr(cli_run, "DiagnosticLog", _BrokenLog)
+    monkeypatch.setattr(cli_run, "configure_diagnostic_log", _broken_log)
     assert main(["oo", "show", "-h"]) == 0
     assert "Usage: oo-ratchet oo show" in capsys.readouterr().out
 
@@ -192,16 +188,12 @@ def test_a_help_flag_a_verb_took_as_a_value_reports_a_broken_log_once(
 ) -> None:
     """The verb ran and refused; the ``-h`` it took as a value is not help."""
 
-    class _BrokenLog:
-        def __init__(self, *_args: object) -> None:
-            """Take the level, as ``DiagnosticLog`` does."""
+    def _broken_log(*_args: object) -> NoReturn:
+        """Take the level and fail as an unwritable log directory does."""
+        msg = "read-only"
+        raise LoggingSetupError(msg)
 
-        def configure(self) -> None:
-            """Fail as an unwritable log directory does."""
-            msg = "read-only"
-            raise LoggingSetupError(msg)
-
-    monkeypatch.setattr(cli_run, "DiagnosticLog", _BrokenLog)
+    monkeypatch.setattr(cli_run, "configure_diagnostic_log", _broken_log)
     assert main(["oo", "show", "--namespace", "-h", "nowhere"]) == 2
     assert capsys.readouterr().err.count("cannot open the diagnostic log") == 1
 

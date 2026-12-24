@@ -1259,7 +1259,7 @@ is used only by `goal summary`.
 
 Logging follows `logging.md` and `python-logging.md`. The module logger is
 `logging.getLogger(__name__)` (PY-LOG-2); the diagnostic file and redaction are
-the existing `DiagnosticLog` and `punt-observe`.
+the existing `configure_diagnostic_log` and `punt-observe`.
 
 | Standard | What the adapter does |
 |----------|-----------------------|

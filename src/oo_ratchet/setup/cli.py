@@ -10,7 +10,7 @@ import typer
 
 from oo_ratchet.cli_verbs import Verb, option
 
-from .plugin import PluginInstall, PluginUninstall
+from .plugin import PluginInstall, uninstall_plugin
 from .process import SystemShell
 
 if TYPE_CHECKING:
@@ -52,7 +52,7 @@ def _install(call: Call) -> int:
 
 
 def _uninstall(call: Call) -> int:
-    return _print(call, "uninstall", PluginUninstall(SystemShell()).run())
+    return _print(call, "uninstall", uninstall_plugin(SystemShell()))
 
 
 INSTALL = Verb(

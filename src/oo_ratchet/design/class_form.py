@@ -89,7 +89,8 @@ def _table_form(table: ast.AST, own: str, local: frozenset[str]) -> Form:
     """Return the form of ``table``: its entries that call a function, each once.
 
     Every other entry is data, ``Spec("leaf", LeafCodec)`` too. So tables of
-    ``re.compile(...)`` read the same whatever their patterns and their length.
+    ``re.compile(...)`` read the same whatever their patterns and their length,
+    unless their flags differ.
     """
     entries = ast.iter_child_nodes(table)
     code = {_form(e, own, local) for e in entries if any(map(_runs, ast.walk(e)))}
@@ -100,7 +101,7 @@ def _runs(node: ast.AST) -> bool:
     """Return whether ``node`` calls what is written as a function, not a class.
 
     ``build()`` and ``os.getcwd()`` are; ``Spec()``, ``codecs.Leaf()`` and
-    ``Tree.spec()`` are a class or come from one.
+    ``Tree.spec()`` are a class or come from one. ``Spec().up()`` is a method.
     """
     if not isinstance(node, ast.Call):
         return False
@@ -108,5 +109,5 @@ def _runs(node: ast.AST) -> bool:
     names = [called.attr] if isinstance(called, ast.Attribute) else []
     while isinstance(called, ast.Attribute):
         called = called.value
-    names += [called.id] if isinstance(called, ast.Name) else ["Made"]
-    return all(name.lstrip("_")[:1].islower() for name in names)
+    names += [called.id] if isinstance(called, ast.Name) else []
+    return bool(names) and all(name.lstrip("_")[:1].islower() for name in names)

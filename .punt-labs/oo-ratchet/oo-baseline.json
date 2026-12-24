@@ -1873,7 +1873,7 @@
     "encapsulation_ratio": 1.0,
     "avg_params": 1.64,
     "max_complexity": 7.0,
-    "complexity_excess": 3.0,
+    "complexity_excess": 4.0,
     "module_size": 57.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,

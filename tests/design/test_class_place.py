@@ -376,8 +376,9 @@ class TestNearCopy:
             ("[send()]", "[launch(), 1]", "[stop()]"),
             ("[os.getcwd()]", "[time.time()]", "[shutil.which('x')]"),
             ("[now().year]", "[now().month]", "[now().isoweekday()]"),
+            ("[Spec('a').up()]", "[Spec('a').down()]", "[Spec('a').left()]"),
         ],
-        ids=["calls", "fields", "functions", "library", "results"],
+        ids=["calls", "fields", "functions", "library", "results", "methods"],
     )
     def test_code_in_a_collection_is_not_data(
         self, tmp_path: Path, bodies: tuple[str, ...]

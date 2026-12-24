@@ -22,6 +22,13 @@
   A class whose methods change a field, or that holds two or more fields, is
   not reported (PL-2450).
 
+### Fixed
+
+- `oo log`, `coupling log` and `suppressions log` print the audit history
+  oldest first by timestamp. They printed the file's order, and a merge puts
+  one branch's rows after the other's whatever their times. The audit file
+  itself is not rewritten (PL-2486).
+
 ### Changed
 
 - `misplaced-function` no longer reports two moves the other gates refuse. A

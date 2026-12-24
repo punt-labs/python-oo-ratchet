@@ -37,8 +37,9 @@ class AuditView:
         except (OSError, UnicodeDecodeError) as exc:
             msg = f"unreadable {self._label} audit log {self._path}: {exc}"
             raise StateError(msg) from exc
-        rows = [self._row(self._entry(raw)) for raw in text.splitlines() if raw.strip()]
-        return [self.HEAD, "-" * 74, *rows]
+        entries = [self._entry(raw) for raw in text.splitlines() if raw.strip()]
+        entries.sort(key=self._stamp)
+        return [self.HEAD, "-" * 74, *map(self._row, entries)]
 
     HEAD = (
         f"\n{'Timestamp':<22} {'Commit':<10} {'Scored':>7} "
@@ -58,6 +59,17 @@ class AuditView:
             )
             raise StateError(msg)
         return entry
+
+    @staticmethod
+    def _stamp(entry: dict[str, object]) -> str:
+        """Return the entry's time as a sort key; an entry without one sorts first.
+
+        Every timestamp the gates write is UTC in one fixed form, so text order
+        is time order. A merge joins two branches' rows end to end, so the
+        file's order is not.
+        """
+        ts = entry.get("ts")
+        return ts if isinstance(ts, str) else ""
 
     @staticmethod
     def _row(entry: dict[str, object]) -> str:

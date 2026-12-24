@@ -249,7 +249,7 @@ Each verb's table below lists which of these it takes.
 | `audit` | | Exit 1 if a scored file is missing from the baseline |
 | `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file` |
 | `relax` | `--file PATH` (required), `--justify TEXT` (required), `--allow-ci-write`, `--source` | Record a justified waiver for one file's scores, audited |
-| `log` | | Print the audit history |
+| `log` | | Print the audit history, oldest first by timestamp; a row without one comes first |
 
 ### `coupling`
 
@@ -260,7 +260,7 @@ Each verb's table below lists which of these it takes.
 | `update` | `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Record the touched files' scores in the baseline after a passing check |
 | `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file`. `--base-ref` names the commit whose committed caps it reads. A `--base-ref` that does not resolve, or `--require-base` with no base, writes nothing and exits 1 |
 | `relax` | `--file PATH` (required), `--justify TEXT` (required), `--base-ref`, `--allow-ci-write`, `--source` | Record a justified waiver for one file's scores, audited. `--base-ref` names the commit whose committed caps it compares with |
-| `log` | | Print the audit history |
+| `log` | | Print the audit history, oldest first by timestamp; a row without one comes first |
 
 ### `suppressions`
 
@@ -271,7 +271,7 @@ Each verb's table below lists which of these it takes.
 | `update` | `--allow-ci-write` | Record the counts in the baseline, never loosening it |
 | `rebaseline` | `--reason TEXT` (required), `--allow-ci-write`, `--source` | Reset the baseline to the current counts, audited; it may rise |
 | `relax` | `--file PATH` (required), `--justify TEXT` (required), `--base-ref`, `--allow-ci-write` | Waive one file's rise for this change, justified and audited |
-| `log` | | Print the audit history |
+| `log` | | Print the audit history, oldest first by timestamp; a row without one comes first |
 
 ### `layers`
 

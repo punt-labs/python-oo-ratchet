@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+
 from oo_ratchet.oo.metrics import module_metrics
 
 BODY = """
@@ -27,8 +29,13 @@ AS_CLASS = (
 )
 
 
+def _scores(source: str) -> dict[str, float | int]:
+    """Parse ``source`` and score it, as the scorer does for a file."""
+    return module_metrics(source, ast.parse(source))
+
+
 def _average(source: str) -> float:
-    return float(module_metrics("m.py", source)["avg_complexity"])
+    return float(_scores(source)["avg_complexity"])
 
 
 def test_a_storing_constructor_does_not_lower_the_average() -> None:

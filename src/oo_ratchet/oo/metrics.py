@@ -12,17 +12,13 @@ from oo_ratchet.oo.code_lines import CodeLines
 _CONSTRUCTORS = ("__new__", "__init__")
 
 
-def module_metrics(path: str, source: str) -> dict[str, float | int | str]:
+def module_metrics(source: str, tree: ast.Module) -> dict[str, float | int]:
     """Compute OO quality metrics for one module: return its full metric dict.
 
-    Parse ``source`` and count its code lines.
-
-    Raises:
-        SyntaxError: ``source`` is not valid Python.
+    ``tree`` is ``source`` parsed; ``source`` gives the code lines. The caller
+    names the row: the module's path is not part of its scores.
     """
-    tree = ast.parse(source, filename=path)
     return {
-        "file": path,
         "module_size": CodeLines(source, tree).count,
         "classes_per_module": ClassKinds(tree).count,
         "top_level_functions": _count_top_level_functions(tree),

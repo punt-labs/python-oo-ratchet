@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import textwrap
 
 import pytest
@@ -63,16 +64,21 @@ def f(x: object) -> int:
 """
 
 
+def _scores(source: str) -> dict[str, float | int]:
+    """Parse ``source`` and score it, as the scorer does for a file."""
+    return module_metrics(source, ast.parse(source))
+
+
 def _complexity(source: str) -> int:
     """Return the max_complexity the ratchet records for a one-function module."""
-    score = module_metrics("m.py", textwrap.dedent(source))["max_complexity"]
+    score = _scores(textwrap.dedent(source))["max_complexity"]
     assert isinstance(score, int)
     return score
 
 
 def _max_and_avg(source: str) -> tuple[int, float]:
     """Return the (max_complexity, avg_complexity) pair the ratchet records."""
-    scores = module_metrics("m.py", textwrap.dedent(source))
+    scores = _scores(textwrap.dedent(source))
     highest, mean = scores["max_complexity"], scores["avg_complexity"]
     assert isinstance(highest, int)
     assert isinstance(mean, float)

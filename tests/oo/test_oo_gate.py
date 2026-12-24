@@ -9,6 +9,7 @@ raises ``StateError`` rather than fail-open).
 
 from __future__ import annotations
 
+import ast
 from typing import TYPE_CHECKING
 
 import pytest
@@ -26,6 +27,11 @@ from tests.gate_runs import Ratchet, Scored
 
 if TYPE_CHECKING:
     from tests.conftest import GitSandbox
+
+
+def _scores(source: str) -> dict[str, float | int]:
+    """Parse ``source`` and score it, as the scorer does for a file."""
+    return module_metrics(source, ast.parse(source))
 
 
 def test_cli_main_is_callable() -> None:
@@ -138,8 +144,8 @@ class TestThresholds:
 class TestModuleMetrics:
     """Golden per-module metric values on a known source."""
 
-    def _metrics(self) -> dict[str, float | int | str]:
-        return module_metrics("widget.py", _WIDGET_SOURCE)
+    def _metrics(self) -> dict[str, float | int]:
+        return _scores(_WIDGET_SOURCE)
 
     def test_structural_metrics(self) -> None:
         m = self._metrics()

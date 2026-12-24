@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 from typing import Self
 
@@ -45,6 +46,7 @@ class Scorer(Scoring):
         key = cls._normalize(path, root)
         source = SourceSelection.text(path)
         try:
-            return module_metrics(key, source)
+            tree = ast.parse(source, filename=key)
         except SyntaxError as exc:
             return {"file": key, "error": str(exc)}
+        return {"file": key, **module_metrics(source, tree)}

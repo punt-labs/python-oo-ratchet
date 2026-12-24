@@ -8,6 +8,11 @@ from oo_ratchet.oo.class_kinds import ClassKinds
 from oo_ratchet.oo.metrics import module_metrics
 
 
+def _scores(source: str) -> dict[str, float | int]:
+    """Parse ``source`` and score it, as the scorer does for a file."""
+    return module_metrics(source, ast.parse(source))
+
+
 def _count(source: str) -> int:
     return ClassKinds(ast.parse(source)).count
 
@@ -51,7 +56,7 @@ class TestClassKinds:
 
     def test_class_to_func_ratio_still_sees_every_class(self) -> None:
         source = "@dataclass\nclass A: ...\ndef f() -> None: ...\n"
-        metrics = module_metrics("a.py", source)
+        metrics = _scores(source)
         assert metrics["classes_per_module"] == 0
         assert metrics["class_to_func_ratio"] == 0.5
 

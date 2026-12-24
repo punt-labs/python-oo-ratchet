@@ -171,12 +171,20 @@ class SourceSelection:
             for path in Sources.portions(self._target)
         )
 
+    @property
+    def flat(self) -> bool:
+        """Return whether the selection is a folder of scripts, not a package.
+
+        A root ``__init__.py`` or a declared namespace makes it a package.
+        Only in a flat folder does Python find a bare ``import sibling`` next
+        to the script that writes it.
+        """
+        target = self._target
+        return isinstance(target, Path) and not (target / "__init__.py").is_file()
+
     def require_package(self, error: type[Exception]) -> None:
         """Require legacy initializers, but allow PEP 420 namespace portions."""
-        if (
-            isinstance(self._target, Path)
-            and not (self._target / "__init__.py").is_file()
-        ):
+        if self.flat:
             raise error(
                 f"{self._target} is not a package: no __init__.py (pass src/<package>)"
             )

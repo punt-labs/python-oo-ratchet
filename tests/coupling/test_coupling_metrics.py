@@ -5,13 +5,15 @@ from __future__ import annotations
 import ast
 import textwrap
 
-from oo_ratchet.coupling.imports import ImportResolver
+from oo_ratchet.coupling.imports import ImportResolver, PackageModules
 from oo_ratchet.coupling.metrics import ModuleCouplingMetrics
 
 
 def _score(source: str) -> dict[str, float | int | str]:
     tree = ast.parse(textwrap.dedent(source))
-    resolver = ImportResolver("mod", frozenset({"mod"}), "pkg", flat=False)
+    resolver = ImportResolver(
+        "mod", PackageModules(frozenset({"mod"}), "pkg", flat=False)
+    )
     return ModuleCouplingMetrics("mod.py", tree, resolver).compute()
 
 

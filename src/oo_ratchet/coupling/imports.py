@@ -6,56 +6,49 @@ import ast
 from typing import Self
 
 
-class _Matcher:
-    """Say which package module, other than this one, a written name is."""
+class PackageModules:
+    """The modules of one scanned package, and which of them a written name is."""
 
     _modules: frozenset[str]
-    _own_key: str
-    _pkg_name: str
+    _name: str
     _flat: bool
 
-    def __new__(
-        cls, modules: frozenset[str], own_key: str, pkg_name: str, *, flat: bool
-    ) -> Self:
-        """Match against ``modules``, never ``own_key``, under package ``pkg_name``.
+    def __new__(cls, modules: frozenset[str], name: str, *, flat: bool) -> Self:
+        """Hold the module keys ``modules`` of the package ``name``.
 
-        ``flat`` says the modules are a folder of scripts, not a package.
+        ``flat`` is true when the modules are a folder of scripts with no
+        root ``__init__.py`` and no declared namespace: there Python finds a
+        bare ``import sibling`` next to the script.
         """
         self = super().__new__(cls)
-        self._flat = flat
         self._modules = modules
-        self._own_key = own_key
-        self._pkg_name = pkg_name
+        self._name = name
+        self._flat = flat
         return self
 
-    def absolute(self, parts: list[str]) -> str | None:
-        """Return the package module an absolute dotted name imports.
+    def absolute(self, parts: list[str], own: str) -> str | None:
+        """Return the module, other than ``own``, an absolute dotted name imports.
 
         In a package only a name that starts with the package's own name is
         one: a bare ``logging`` is Python's module, not the package's
         ``logging.py``. In a flat folder a bare name is the sibling script.
         """
         top = parts[0]
-        if self._flat and top in self._modules and top != self._own_key:
+        if self._flat and self.other(top, own):
             return top
-        if top == self._pkg_name and len(parts) > 1:
-            return self._inner(parts[1:])
-        return None
+        if top != self._name:
+            return None
+        inner = parts[1:]
+        keys = (".".join(inner[:i]) for i in range(len(inner), 0, -1))
+        return next((key for key in keys if self.other(key, own)), None)
 
-    def other(self, key: str) -> str | None:
-        """Return ``key`` when it is another package module.
+    def other(self, key: str, own: str) -> str | None:
+        """Return ``key`` when it is a module of the package other than ``own``.
 
         A relative name is the module its dots reach and no other: ``.types``
         in ``pkg/sub`` is never the root ``pkg/types.py``.
         """
-        return key if key in self._modules and key != self._own_key else None
-
-    def _inner(self, inner: list[str]) -> str | None:
-        for i in range(len(inner), 0, -1):
-            candidate = ".".join(inner[:i])
-            if candidate in self._modules and candidate != self._own_key:
-                return candidate
-        return None
+        return key if key in self._modules and key != own else None
 
 
 class ImportResolver:
@@ -71,31 +64,22 @@ class ImportResolver:
     """
 
     _own_key: str
-    _match: _Matcher
+    _package: PackageModules
     _is_package: bool
 
     def __new__(
-        cls,
-        own_key: str,
-        pkg_modules: frozenset[str],
-        pkg_name: str,
-        *,
-        is_package: bool = False,
-        flat: bool,
+        cls, own_key: str, package: PackageModules, *, is_package: bool = False
     ) -> Self:
-        """Resolve imports made by the module ``own_key`` of package ``pkg_name``.
+        """Resolve imports made by the module ``own_key`` of ``package``.
 
         ``is_package`` is true for a sub-package ``__init__``, keyed by the
         package itself, so a leading ``.`` names that package. The root
         ``__init__`` is keyed "__init__" and is treated like any module.
-        ``flat`` is true when the modules are a folder of scripts with no
-        root ``__init__.py`` and no declared namespace: there Python finds a
-        bare ``import sibling`` next to the script.
         """
         self = super().__new__(cls)
         self._is_package = is_package
         self._own_key = own_key
-        self._match = _Matcher(pkg_modules, own_key, pkg_name, flat=flat)
+        self._package = package
         return self
 
     def internal_imports(self, tree: ast.Module) -> set[str]:
@@ -111,7 +95,7 @@ class ImportResolver:
     def _plain(self, node: ast.Import) -> set[str]:
         out: set[str] = set()
         for alias in node.names:
-            match = self._match.absolute(alias.name.split("."))
+            match = self._package.absolute(alias.name.split("."), self._own_key)
             if match is not None:
                 out.add(match)
         return out
@@ -121,10 +105,10 @@ class ImportResolver:
             if node.module is None:
                 return set()
             parts = node.module.split(".")
-            found = {self._match.absolute(parts)}
+            found = {self._package.absolute(parts, self._own_key)}
             # ``from pkg import mod`` imports a module named by the alias.
             found.update(
-                self._match.absolute([*parts, alias.name])
+                self._package.absolute([*parts, alias.name], self._own_key)
                 for alias in node.names
                 if alias.name != "*"
             )
@@ -137,14 +121,14 @@ class ImportResolver:
     def _relative_module(self, module: str, level: int) -> str | None:
         parent = _parent(self._own_key, level, nested=self._nested())
         resolved = f"{parent}.{module}" if parent else module
-        return self._match.other(resolved)
+        return self._package.other(resolved, self._own_key)
 
     def _relative_names(self, names: list[ast.alias], level: int) -> set[str]:
         parent = _parent(self._own_key, level, nested=self._nested())
         out: set[str] = set()
         for alias in names:
             resolved = f"{parent}.{alias.name}" if parent else alias.name
-            match = self._match.other(resolved)
+            match = self._package.other(resolved, self._own_key)
             if match is not None:
                 out.add(match)
         return out

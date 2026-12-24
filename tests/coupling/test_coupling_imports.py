@@ -6,13 +6,13 @@ import ast
 
 import pytest
 
-from oo_ratchet.coupling.imports import ImportResolver
+from oo_ratchet.coupling.imports import ImportResolver, PackageModules
 
 _MODULES = frozenset({"logging", "types", "other", "sub", "sub.logging"})
 
 
 def _imports(source: str, own: str = "other", *, flat: bool = False) -> set[str]:
-    resolver = ImportResolver(own, _MODULES, "pkg", flat=flat)
+    resolver = ImportResolver(own, PackageModules(_MODULES, "pkg", flat=flat))
     return resolver.internal_imports(ast.parse(source))
 
 

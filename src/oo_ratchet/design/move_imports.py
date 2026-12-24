@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.layer_imports import LayerImports
-from oo_ratchet.coupling.imports import ImportResolver
+from oo_ratchet.coupling.imports import ImportResolver, PackageModules
 from oo_ratchet.coupling.thresholds import CouplingTargets
 
 if TYPE_CHECKING:
@@ -172,7 +172,7 @@ class MoveImports:
     """Find the imports a function needs and what they cost the module it moves to."""
 
     _index: ModuleIndex
-    _keys: frozenset[str]
+    _package: PackageModules
     _caps: dict[str, float]
     _resolved: LayerImports
     _named: dict[str, Module]
@@ -186,7 +186,8 @@ class MoveImports:
         self = super().__new__(cls)
         self._index = index
         self._caps = caps
-        self._keys = frozenset(module.key for module in index.modules())
+        keys = frozenset(module.key for module in index.modules())
+        self._package = PackageModules(keys, index.package_name, flat=index.source.flat)
         self._resolved = LayerImports(index)
         self._named = {
             self._resolved.canonical_name(module): module for module in index.modules()
@@ -288,9 +289,4 @@ class MoveImports:
         return next(caps, default)
 
     def _resolver(self, module: Module) -> ImportResolver:
-        return ImportResolver(
-            module.key,
-            self._keys,
-            self._index.package_name,
-            is_package=module.is_package,
-        )
+        return ImportResolver(module.key, self._package, is_package=module.is_package)

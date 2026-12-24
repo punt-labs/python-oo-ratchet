@@ -63,12 +63,14 @@ class HollowClass:
     the method once, so no object outlives the call, and it has no other
     method: a function written as a class (a class without a constructor is
     left to ``stateless-single-method``). Or it is used that way, with or
-    without a constructor, its other
-    methods are private, it holds at most ``FIELDS`` field and no method
-    changes it: a function and its helpers, with the field as their argument.
-    A class whose methods change a field keeps working state, and one whose
-    methods share several fields saves each of them those arguments; neither
-    is hollow. Or, with no other method,
+    without a constructor, its other methods are private and no method
+    changes a field: a function and its helpers. In both cases the class is
+    rewritten on paper: the public method as a function takes its own
+    parameters and the constructor's, and each helper its own and the fields
+    it reads. When a function of that rewrite would take more parameters than
+    the ``avg_params`` target allows, the class saves its callers and helpers
+    those arguments and is not hollow. A class whose methods change a field
+    keeps working state and is not hollow either. Or, with no other method,
     the method takes no argument and only forwards one call to a field (the
     object is a stored call). Or, with no other method, the method calls at
     least ``HELPERS`` functions of its own module. Value and type
@@ -79,7 +81,6 @@ class HollowClass:
     """
 
     HELPERS: ClassVar[int] = 2
-    FIELDS: ClassVar[int] = 1
 
     _owner: Declaration
     _declared: frozenset[str]
@@ -115,7 +116,7 @@ class HollowClass:
         name = self._owner.node.name
         if self._uses.sole_method(name) != method.name:
             return ""
-        kind = work.as_function(self.FIELDS)
+        kind = work.as_function()
         return f"every use is {name}(...).{method.name}(...){kind}" if kind else ""
 
     def _hands_on(self, work: ClassWork, method: Method) -> str:

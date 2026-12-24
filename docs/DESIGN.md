@@ -271,15 +271,22 @@ Additional advisory shape checks run with the same syntactic project-class index
   class is not this shape. Names are matched bare, so two classes of one name
   share their uses. A function and its helpers: the class is used that same
   way, with or without a constructor; its other methods all have private
-  names; it holds at most one field (declared in the class body or assigned
-  in the constructor); and no method changes a field. A method changes a field
+  names; and no method changes a field. A method changes a field
   when it assigns or deletes `self.<field>` or an item of it, or calls a
-  method of it and drops the result, as in `self._seen.add(x)`. The field is
-  the argument the function and its helpers share, and the detail reads
+  method of it and drops the result, as in `self._seen.add(x)`. The detail reads
   `every use is Name(...).method(...) and no method changes a field: a
   function and its helpers`. A class whose methods change a field keeps
-  working state, and one with two or more fields saves each helper those
-  arguments; neither is reported. A stored call: the class has no other
+  working state and is not reported. Both shapes are judged by the rewrite
+  they ask for. The public method as a function takes its own parameters and
+  the constructor's. Each private method as a function takes its own
+  parameters and one for each field it reads, itself or through a method of
+  the class it calls (fields are those declared in the class body or assigned
+  in the constructor; a method that passes `self` on reads them all). When any
+  of those functions would take more than 4 parameters, the `avg_params`
+  target, the class saves its callers and helpers those arguments and is not
+  reported: the `oo` gate would refuse the rewrite. So pulling a private
+  helper out of a one-method class does not change whether it is reported.
+  A stored call: the class has no other
   method,
   the method takes no argument and its body is one call on a `self.<field>`
   collaborator, as in `return self._gauge.measure(self._target)`; the detail

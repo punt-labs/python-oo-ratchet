@@ -11,6 +11,7 @@ from oo_ratchet.core.domain.astnames import (
     is_property,
     is_static_or_class,
 )
+from oo_ratchet.oo.thresholds import OO_METRICS
 
 from .field_changes import changes_a_field
 
@@ -43,6 +44,25 @@ def _declared(node: ast.ClassDef) -> set[str]:
     annotated = [n for n in node.body if isinstance(n, ast.AnnAssign)]
     fields = [n for n in annotated if not is_classvar(n.annotation)]
     return {n.target.id for n in fields if isinstance(n.target, ast.Name)}
+
+
+def _params(function: Method) -> int:
+    """Return the parameters of ``function`` as ``avg_params`` counts them."""
+    args = function.args
+    leading = args.posonlyargs or args.args
+    receiver = bool(leading) and leading[0].arg in ("self", "cls")
+    return len(args.args) + len(args.posonlyargs) + len(args.kwonlyargs) - receiver
+
+
+def _on_self(method: Method) -> tuple[set[str], bool]:
+    """Return the ``self.<name>`` names in ``method``, and whether it hands on ``self``.
+
+    ``self`` is handed on when it is named other than as ``self.<name>``.
+    """
+    nodes = list(ast.walk(method))
+    named = [n for n in nodes if isinstance(n, ast.Name) and n.id == "self"]
+    owned = [n for n in nodes if isinstance(n, ast.Attribute) and n.value in named]
+    return {n.attr for n in owned}, len(named) > len(owned)
 
 
 class ClassWork:
@@ -89,18 +109,53 @@ class ClassWork:
         """Return whether the class has one method besides its constructors."""
         return len(self._methods) == 1
 
-    def as_function(self, fields: int) -> str:
+    def as_function(self) -> str:
         """Return what the class is when every use builds it for one call.
 
-        ": a function" for a constructor and one method. For one public method
-        with private helpers, a clause that says so, when the class holds at
-        most ``fields`` fields and no method changes one. Otherwise "".
+        The class is rewritten on paper as functions (``_rewritten``). ": a
+        function" for a constructor and one method; for one public method with
+        private helpers, a clause that says so, when no method changes a field.
+        "" otherwise, and when a function of the rewrite would take more
+        parameters than the ``avg_params`` target allows: the class saves its
+        callers and helpers those arguments.
         """
+        if not all(map(OO_METRICS.metric("avg_params").meets, self._rewritten())):
+            return ""
         if len(self._methods) == 1:
             return ": a function" if self._builders else ""
-        if len(self._fields()) > fields or self._keeps_state():
+        if self._keeps_state():
             return ""
         return " and no method changes a field: a function and its helpers"
+
+    def _rewritten(self) -> list[int]:
+        """Return the parameter count of each function the class would become.
+
+        The public method takes its own parameters and the constructor's. Each
+        private method takes its own and one for each field it needs.
+        """
+        built = max(map(_params, self._builders), default=0)
+        needs = self._needs()
+        return [
+            _params(m) + (len(needs[m.name]) if m.name.startswith("_") else built)
+            for m in self._methods
+        ]
+
+    def _needs(self) -> dict[str, set[str]]:
+        """Return the fields each method reads, itself or through a method it calls.
+
+        A method that hands ``self`` on needs every field.
+        """
+        fields = self._fields()
+        named = {m.name: _on_self(m) for m in self._methods}
+        needs = {
+            k: fields if whole else names & fields
+            for k, (names, whole) in named.items()
+        }
+        for _ in named:
+            for method, (names, _whole) in named.items():
+                called = [needs[n] for n in names if n in needs]
+                needs[method] = needs[method].union(*called)
+        return needs
 
     def _fields(self) -> set[str]:
         """Return the fields the class declares or its constructors assign."""

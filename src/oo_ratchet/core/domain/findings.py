@@ -121,7 +121,7 @@ _DESCRIPTIONS: dict[str, str] = {
     "tag-switch": "three or more arms dispatch on the same tag",
     "middle-man": "public methods only forward to one collaborator",
     "split-cohesion": "instance methods form disconnected LCOM4 components",
-    "hollow-class": "the one method forwards to a field or to module functions",
+    "hollow-class": "a class that is one function: built for one call, or only handing its work on",
     "private-bundle": "small private field bundle held by one class of its module",
     "size-cap": "symbol exceeds a Tier 0 size or complexity ceiling",
 }

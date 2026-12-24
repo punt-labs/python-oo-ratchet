@@ -891,38 +891,89 @@ def test_hollow_class_with_helpers_and_more_to_say(tmp_path: Path, extra: str) -
     assert not symbols(scan(tmp_path, HELPED + extra + SPOT), "hollow-class")
 
 
-def test_hollow_class_with_helpers_that_share_two_fields(tmp_path: Path) -> None:
-    source = (
-        "class Price:\n _items: list[int]\n _rate: int\n"
-        " def __new__(cls, items, rate):\n  self = super().__new__(cls)\n"
-        "  self._items = items\n  self._rate = rate\n  return self\n"
-        " def total(self, tax): return self._net() * self._rate + tax\n"
-        " def _net(self): return sum(self._items)\n"
-    )
-    assert not symbols(scan(tmp_path, source + SPOT), "hollow-class")
+WIDE = (
+    "class Price:\n"
+    " def __new__(cls, items, rate, fee, cap):\n  self = super().__new__(cls)\n"
+    "  self._items = items\n  self._rate = rate\n"
+    "  self._fee = fee\n  self._cap = cap\n  return self\n"
+)
+WIDE_SPOT = "def bill(items): return Price(items, 2, 3, 4).total(2)\n"
+TWO = (
+    "class Price:\n _items: list[int]\n _rate: int\n"
+    " def __new__(cls, items, rate):\n  self = super().__new__(cls)\n"
+    "  self._items = items\n  self._rate = rate\n  return self\n"
+)
+TWO_SPOT = "def bill(items): return Price(items, 3).total(2)\n"
 
 
 @pytest.mark.parametrize(
-    "head",
+    "body",
     [
+        " def total(self, tax): return sum(self._items) * self._rate + tax\n",
         (
-            "class Price:\n def __new__(cls, items, rate):\n"
-            "  obj = super().__new__(cls)\n"
-            "  obj._items = items\n  obj._rate = rate\n  return obj\n"
+            " def total(self, tax): return self._net() * self._rate + tax\n"
+            " def _net(self): return sum(self._items)\n"
         ),
         (
-            "class Price:\n __slots__ = ('_items', '_rate')\n"
-            " def __new__(cls, items): return super().__new__(cls)\n"
+            " def total(self, tax): return self._net() + tax\n"
+            " def _net(self): return sum(self._items) * self._rate\n"
         ),
     ],
+    ids=["one method", "a helper reads one field", "a helper reads both fields"],
 )
-def test_hollow_class_counts_fields_however_they_are_set(
-    tmp_path: Path, head: str
+def test_hollow_class_is_the_same_with_a_helper_pulled_out(
+    tmp_path: Path, body: str
 ) -> None:
-    body = (
-        " def total(self, tax): return self._net() + tax\n def _net(self): return 1\n"
+    """Rewritten as functions, none takes over 4 parameters: each is reported."""
+    assert symbols(scan(tmp_path, TWO + body + TWO_SPOT), "hollow-class") == {"Price"}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        " def total(self, tax): return sum(self._items) + tax\n",
+        (
+            " def total(self, tax): return self._net(tax, 1)\n"
+            " def _net(self, tax, more): return sum(self._items) + tax + more\n"
+        ),
+    ],
+    ids=["one method", "with a helper"],
+)
+def test_hollow_class_is_kept_when_its_function_would_take_five_parameters(
+    tmp_path: Path, body: str
+) -> None:
+    """``total`` as a function takes its own parameter and the constructor's four."""
+    assert not symbols(scan(tmp_path, WIDE + body + WIDE_SPOT), "hollow-class")
+
+
+@pytest.mark.parametrize(
+    ("helper", "expected"),
+    [
+        (
+            " def _net(self, tax, more): return self._items[0] + self._rate + tax\n",
+            {"Price"},
+        ),
+        (
+            (
+                " def _net(self, tax, more): return self._sum() + self._fee + tax\n"
+                " def _sum(self): return self._items[0] + self._rate\n"
+            ),
+            set(),
+        ),
+        (" def _net(self, tax, more): return use(self) + tax\n", set()),
+    ],
+    ids=["two fields and two of its own", "three fields through a call", "all of self"],
+)
+def test_hollow_class_counts_the_fields_a_helper_would_take(
+    tmp_path: Path, helper: str, expected: set[str]
+) -> None:
+    """A helper as a function takes its own parameters and each field it reads."""
+    head = (
+        "class Price:\n def __new__(cls, items):\n  self = super().__new__(cls)\n"
+        "  self._items = items\n  self._rate = 1\n  self._fee = 2\n  return self\n"
+        " def total(self, tax): return self._net(tax, 1)\n"
     )
-    assert not symbols(scan(tmp_path, head + body + SPOT), "hollow-class")
+    assert symbols(scan(tmp_path, head + helper + SPOT), "hollow-class") == expected
 
 
 def test_hollow_class_reads_a_field_through_a_local(tmp_path: Path) -> None:

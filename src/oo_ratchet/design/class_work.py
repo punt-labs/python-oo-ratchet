@@ -7,13 +7,14 @@ from typing import ClassVar, Self
 
 from oo_ratchet.core.domain.astnames import (
     Method,
-    is_classvar,
     is_property,
     is_static_or_class,
 )
 from oo_ratchet.oo.thresholds import OO_METRICS
 
+from .data_fields import annotated_fields
 from .field_changes import changes_a_field
+from .syntax_nodes import functions_in, of_kind, parameters, self_attributes
 
 __all__ = ["ClassWork"]
 
@@ -26,9 +27,9 @@ def _assigned(builder: Method) -> set[str]:
 
     An attribute set on another parameter of ``builder`` is not one.
     """
-    given = {a.arg for a in ast.walk(builder.args) if isinstance(a, ast.arg)}
-    stored = [n for n in ast.walk(builder) if isinstance(n, ast.Attribute)]
-    named = [n for n in stored if _on_own_object(n.value, given - {"self"})]
+    given = parameters(builder.args) - {"self"}
+    owned = of_kind(ast.walk(builder), ast.Attribute)
+    named = [n for n in owned if _on_own_object(n.value, given)]
     return {n.attr for n in named if isinstance(n.ctx, ast.Store)}
 
 
@@ -39,7 +40,7 @@ def _on_own_object(owner: ast.expr, given: set[str]) -> bool:
 
 def _slots(node: ast.ClassDef) -> set[str]:
     """Return the names a literal ``__slots__`` of ``node`` lists."""
-    assigns = [n for n in node.body if isinstance(n, ast.Assign)]
+    assigns = of_kind(node.body, ast.Assign)
     slots = [n.value for n in assigns if "__slots__" in ast.unparse(n.targets[0])]
     names: set[str] = set()
     return names.union(*map(_strings, slots))
@@ -47,16 +48,13 @@ def _slots(node: ast.ClassDef) -> set[str]:
 
 def _strings(value: ast.expr) -> set[str]:
     """Return the string constants in ``value``."""
-    constants = [c for c in ast.walk(value) if isinstance(c, ast.Constant)]
+    constants = of_kind(ast.walk(value), ast.Constant)
     return {c.value for c in constants if isinstance(c.value, str)}
 
 
 def _declared(node: ast.ClassDef) -> set[str]:
     """Return the fields the body of ``node`` annotates, class variables aside."""
-    annotated = [n for n in node.body if isinstance(n, ast.AnnAssign)]
-    fields = [n for n in annotated if not is_classvar(n.annotation)]
-    names = {n.target.id for n in fields if isinstance(n.target, ast.Name)}
-    return {n for n in names if not n.startswith("__")}
+    return {n for n in annotated_fields(node) if not n.startswith("__")}
 
 
 def _constants(node: ast.ClassDef) -> set[str]:
@@ -92,8 +90,8 @@ def _on_self(method: Method) -> tuple[set[str], bool]:
     ``self`` is handed on when it is named other than as ``self.<name>``.
     """
     nodes = list(ast.walk(method))
-    named = [n for n in nodes if isinstance(n, ast.Name) and n.id == "self"]
-    owned = [n for n in nodes if isinstance(n, ast.Attribute) and n.value in named]
+    named = [n for n in of_kind(nodes, ast.Name) if n.id == "self"]
+    owned = self_attributes(nodes)
     return {n.attr for n in owned}, len(named) > len(owned)
 
 
@@ -127,7 +125,7 @@ class ClassWork:
     def __new__(cls, node: ast.ClassDef) -> Self:
         """Read the methods and declared fields of the class ``node``."""
         self = super().__new__(cls)
-        defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
+        defs = functions_in(node.body)
         self._builders = [n for n in defs if n.name in cls.BUILDERS]
         self._methods = [n for n in defs if n.name not in cls.BUILDERS]
         self._declared = _declared(node) | _slots(node)

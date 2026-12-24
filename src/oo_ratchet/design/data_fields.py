@@ -17,6 +17,23 @@ from oo_ratchet.core.domain.function_shape import FunctionShape
 from oo_ratchet.core.domain.interface_class import InterfaceClass
 from oo_ratchet.core.domain.state import StateProbe
 
+from .syntax_nodes import functions_in, of_kind, self_attributes
+
+
+def field_annotations(node: ast.ClassDef) -> list[ast.AnnAssign]:
+    """Return the annotations in the body of ``node`` that declare a field.
+
+    One marked ``ClassVar`` or ``Final`` declares a class variable or a constant.
+    """
+    annotated = of_kind(node.body, ast.AnnAssign)
+    return [n for n in annotated if not is_classvar(n.annotation)]
+
+
+def annotated_fields(node: ast.ClassDef) -> set[str]:
+    """Return the names of the fields the body of ``node`` annotates."""
+    targets = [n.target for n in field_annotations(node)]
+    return {t.id for t in of_kind(targets, ast.Name)}
+
 
 class DataFields:
     """Collect annotations, literal slots and direct instance-field writes."""
@@ -34,42 +51,21 @@ class DataFields:
     def names(self) -> frozenset[str]:
         """Return concrete field names, excluding ClassVar and Final constants."""
         return frozenset(
-            self._annotations()
+            annotated_fields(self._node)
             | (slot_names(self._node) or set())
             | self._attrs_fields()
             | self._instance_fields()
         )
 
-    def _annotations(self) -> set[str]:
-        return {
-            n.target.id
-            for n in self._node.body
-            if isinstance(n, ast.AnnAssign)
-            and isinstance(n.target, ast.Name)
-            and not is_classvar(n.annotation)
-        }
-
     def _instance_fields(self) -> set[str]:
-        methods = [
-            n
-            for n in self._node.body
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-        ]
         nodes = [
             n
-            for method in methods
+            for method in functions_in(self._node.body)
             for n in FunctionShape(
                 Declaration(self._owner.module, method, method.name, "method")
             ).nodes()
         ]
-        return {
-            n.attr
-            for n in nodes
-            if isinstance(n, ast.Attribute)
-            and isinstance(n.ctx, ast.Store)
-            and isinstance(n.value, ast.Name)
-            and n.value.id == "self"
-        }
+        return {n.attr for n in self_attributes(nodes) if isinstance(n.ctx, ast.Store)}
 
     def interface(self) -> bool:
         """Return whether the class is a Protocol or ABC, which cannot take behavior."""
@@ -101,10 +97,8 @@ class DataFields:
     def _attrs_fields(self) -> set[str]:
         return {
             target.id
-            for n in self._node.body
-            if isinstance(n, ast.Assign)
-            and isinstance(n.value, ast.Call)
+            for n in of_kind(self._node.body, ast.Assign)
+            if isinstance(n.value, ast.Call)
             and name_of(n.value.func) in {"field", "ib", "attrib"}
-            for target in n.targets
-            if isinstance(target, ast.Name)
+            for target in of_kind(n.targets, ast.Name)
         }

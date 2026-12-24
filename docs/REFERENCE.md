@@ -407,7 +407,7 @@ Coupling defaults come from
 |-------------------------|----------------|-------------|
 | `efferent_coupling` | <= 10, ceiling | Distinct internal modules resolved from top-level imports: relative imports and absolute imports that start with the package's name. In a package (a root `__init__.py`, or a declared namespace) a bare `import logging` is Python's module, not the package's own `logging.py`; in a flat folder of scripts with neither, a bare `import sibling` is the sibling and `import sub.c` is `sub/c.py`. A package that has no `__init__.py` is read as a flat folder until its namespace is declared (`--namespace`, or `namespace` in `[tool.oo-ratchet]`) |
 | `public_names` | <= 15 | Literal list/tuple `__all__` length, else public top-level definitions and simple assignment targets |
-| `circular_imports` | == 0 | 1 for a module in an internal import cycle, otherwise 0 |
+| `circular_imports` | == 0 | 1 for a module in an internal import cycle, otherwise 0. For cycles an import of `pkg.sub.mod` also reaches `pkg/sub/__init__.py`, which Python runs first; the packages the importing module is itself in are left out. These initializers do not count in `efferent_coupling` |
 | `max_lcom` | <= 0.8, ceiling | Maximum eligible class LCOM; 0 if none |
 | `avg_lcom` | <= 0.5, ceiling | Mean eligible class LCOM, rounded to 3 places; 0 if none |
 

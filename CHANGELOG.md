@@ -48,6 +48,18 @@
   every `import pkg.x`. A relative import is the module its dots reach:
   `from . import types` in `pkg/sub` is no longer counted as the root
   `pkg/types.py`. Run `coupling update` once to record the scores (PL-2480).
+- `coupling` reports an import circle that runs through a sub-package's
+  `__init__.py`. `import pkg.sub.c` runs `pkg/sub/__init__.py` first, and when
+  that file imports the importing module back Python can fail with "partially
+  initialized module"; the gate passed it. For `circular_imports` an import
+  now also reaches the initializers above the imported module, except the
+  packages the importing module is itself in, so a re-exporting `__init__.py`
+  is no circle. `efferent_coupling` and every other score are unchanged. A
+  file that joins a circle fails `coupling check` until the circle is broken
+  or recorded with `coupling rebaseline --file PATH --reason TEXT`. Measured:
+  14 files in quarry, where `import quarry.extractors` fails in a fresh
+  interpreter, 6 in lux, none in vox, punt-kit, z-spec or this repository
+  (PL-2481).
 - `avg_complexity` leaves out a `__new__` or `__init__` of complexity 1: one
   with no branch, such as a constructor that only stores its arguments.
   Counting it gave a class a lower average than the same logic written as a

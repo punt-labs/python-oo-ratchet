@@ -111,3 +111,38 @@ def test_a_flat_folder_s_import_reaches_into_its_subfolders(show: Show) -> None:
     assert scores["flat/sub/c.py"] == (1, 1)
     assert scores["flat/reg/e.py"] == (1, 1)
     assert code == 1
+
+
+def test_an_import_runs_the_initializers_above_the_module(show: Show) -> None:
+    """``import pkg.sub.c`` runs ``pkg/sub/__init__.py``, which imports back.
+
+    The initializer joins the circle check and not the import count.
+    """
+    files = {
+        "pkg/__init__.py": "",
+        "pkg/a.py": "import pkg.sub.c\n",
+        "pkg/sub/__init__.py": "import pkg.a\n",
+        "pkg/sub/c.py": "x = 1\n",
+    }
+    code, scores = show.run(files, "pkg")
+    assert scores["pkg/a.py"] == (1, 1)
+    assert scores["pkg/sub/__init__.py"] == (1, 1)
+    assert scores["pkg/sub/c.py"] == (0, 0)
+    assert code == 1
+
+
+def test_a_module_s_own_packages_are_not_imported_again(show: Show) -> None:
+    """An initializer that re-exports its modules makes no circle.
+
+    Python has already started ``pkg/sub/__init__.py`` when ``c.py`` runs.
+    """
+    files = {
+        "pkg/__init__.py": "",
+        "pkg/a.py": "import pkg.sub.c\n",
+        "pkg/sub/__init__.py": "from .c import x\n",
+        "pkg/sub/c.py": "from .d import x\n",
+        "pkg/sub/d.py": "x = 1\n",
+    }
+    code, scores = show.run(files, "pkg")
+    assert {score[1] for score in scores.values()} == {0}
+    assert code == 0

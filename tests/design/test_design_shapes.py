@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 from pathlib import Path
 
@@ -1020,31 +1021,6 @@ def test_hollow_class_does_not_count_a_class_constant_as_a_field(
     assert symbols(scan(tmp_path, source + SPOT), "hollow-class") == {"Price"}
 
 
-@pytest.mark.parametrize(
-    "head",
-    [
-        (
-            "class Price:\n def __init__(self, items):\n  self._items = items\n"
-            "  items.a = 1\n  items.b = 2\n  items.c = 3\n  items.d = 4\n"
-        ),
-        (
-            "class Price:\n __slots__: tuple[str, ...] = ('_a', '_b', '_c', '_d')\n"
-            " def __init__(self, items): self._a = items\n"
-        ),
-    ],
-    ids=["attributes set on a parameter", "annotated slots"],
-)
-def test_hollow_class_counts_only_its_own_fields_when_self_is_handed_on(
-    tmp_path: Path, head: str
-) -> None:
-    """A helper that hands ``self`` on takes every field: at most four here."""
-    body = (
-        " def total(self, tax): return self._net() + tax\n"
-        " def _net(self): return use(self)\n"
-    )
-    assert symbols(scan(tmp_path, head + body + SPOT), "hollow-class") == {"Price"}
-
-
 def test_hollow_class_beside_its_functions_is_kept_when_too_wide(
     tmp_path: Path,
 ) -> None:
@@ -1388,3 +1364,37 @@ def test_hollow_class_kept_by_a_stored_call_is_not_on_the_spot(tmp_path: Path) -
         "def pay(items): return Bill(items)\n"
     )
     assert symbols(scan(tmp_path, source), "hollow-class") == {"Bill"}
+
+
+NEW_PRICE = (
+    "class Price:\n _items: list\n def __new__(cls, items):\n"
+    "  self = super().__new__(cls)\n  self._items = items\n  return self\n"
+    " def total(self, tax): return sum(self._items) + tax\n"
+)
+STORED = "  self._items = items\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        (ONE_CALL.replace(STORED, STORED + "  LOG.append(self)\n"), set()),
+        (ONE_CALL.replace(STORED, STORED + "  LOG['last'] = self\n"), set()),
+        (ONE_CALL.replace(STORED, STORED + "  register(self)\n"), set()),
+        (ONE_CALL + " def _me(self): return self\n", set()),
+        (ONE_CALL + " def _again(self): return [self]\n", set()),
+        (ONE_CALL + " def _net(self): return use(self)\n", set()),
+        (NEW_PRICE.replace(STORED, STORED + "  LOG.append(self)\n"), set()),
+        (ONE_CALL + " def _kind(self): return type(self).__name__\n", {"Price"}),
+        (ONE_CALL + " def _is(self): return isinstance(self, Price)\n", {"Price"}),
+        (ONE_CALL + " def _n(self): return len(self._items)\n", {"Price"}),
+        (NEW_PRICE, {"Price"}),
+    ],
+)
+def test_hollow_class_that_hands_its_instance_out_is_not_short_lived(
+    tmp_path: Path, source: str, expected: set[str]
+) -> None:
+    """A class whose method stores, passes or returns its instance is kept (PL-2487)."""
+    rows = scan(tmp_path, source + SPOT)
+    assert not symbols(rows, "parse-error")
+    assert ast.parse(source)
+    assert symbols(rows, "hollow-class") == expected

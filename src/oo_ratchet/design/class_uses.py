@@ -6,6 +6,8 @@ import ast
 from collections import Counter
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.design.own_instance import arguments, handed_out, instance
+
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
 
@@ -74,9 +76,7 @@ def _decorators(node: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
 
 def _type_checked(inside: list[ast.AST]) -> list[ast.expr]:
     """Return the arguments of each ``isinstance`` and ``issubclass`` call."""
-    calls = [n for n in inside if isinstance(n, ast.Call)]
-    checks = [n for n in calls if ast.unparse(n.func) in _TYPE_CHECKS]
-    return [a for n in checks for a in n.args]
+    return arguments(inside, _TYPE_CHECKS)
 
 
 def _straight(scope: ast.AST) -> Iterator[ast.AST]:
@@ -176,18 +176,8 @@ def _receiver(func: ast.Attribute) -> ast.expr:
 
 
 def _owns(method: Method, node: ast.expr) -> bool:
-    """Return whether ``node`` names the instance ``method`` runs on.
-
-    The first parameter; in ``__new__``, any name that is not a parameter,
-    which is the instance it builds.
-    """
-    if not isinstance(node, ast.Name):
-        return False
-    spec = method.args
-    params = [a.arg for a in (*spec.posonlyargs, *spec.args, *spec.kwonlyargs)]
-    if method.name == "__new__":
-        return node.id not in params
-    return node.id in params[:1]
+    """Return whether ``node`` names the instance ``method`` runs on."""
+    return isinstance(node, ast.Name) and node.id == instance(method)
 
 
 def _called(node: ast.AST) -> ast.Attribute | None:
@@ -247,6 +237,8 @@ class ClassUses:
     class builds the name into a field that the class calls once (``_kept``):
     it is on the spot when that class is itself only built and called on the
     spot through the method that makes the call, and another use otherwise.
+    A class one of whose methods stores, passes or returns its own instance
+    (``handed_out``) has another use: the instance can outlive the call.
     Names are
     bare, so two classes of one name share their uses: a mention of either
     keeps both from reading as used only on the spot.
@@ -266,6 +258,7 @@ class ClassUses:
         self._other = Counter()
         for module in modules:
             self._read(module.tree)
+            self._other.update(handed_out(module.tree))
         return self
 
     def sole_method(self, name: str, spots: Mapping[str, str]) -> str:

@@ -5,8 +5,9 @@ from __future__ import annotations
 import ast
 import textwrap
 
-from oo_ratchet.coupling.imports import ImportResolver, PackageModules
+from oo_ratchet.coupling.imports import ImportResolver
 from oo_ratchet.coupling.metrics import ModuleCouplingMetrics
+from oo_ratchet.coupling.packagemodules import PackageModules
 
 
 def _score(source: str) -> dict[str, float | int | str]:

@@ -23,7 +23,8 @@ from oo_ratchet.core.adapters.statefiles import (
 from oo_ratchet.core.adapters.tallyrepo import TallyRepo
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.core.domain.tallies import Tally
-from oo_ratchet.coupling.imports import ImportResolver, PackageModules
+from oo_ratchet.coupling.imports import ImportResolver
+from oo_ratchet.coupling.packagemodules import PackageModules
 from oo_ratchet.oo.tree import Scorer
 from oo_ratchet.source_set import Source
 from oo_ratchet.suppression.gateinput import Scanner

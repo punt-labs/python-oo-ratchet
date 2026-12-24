@@ -9,8 +9,9 @@ import pytest
 
 from oo_ratchet.__main__ import main
 from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
-from oo_ratchet.coupling.imports import ImportResolver, PackageModules
+from oo_ratchet.coupling.imports import ImportResolver
 from oo_ratchet.coupling.metrics import ModuleCouplingMetrics
+from oo_ratchet.coupling.packagemodules import PackageModules
 from oo_ratchet.coupling.report import CouplingReport
 from oo_ratchet.coupling.thresholds import CouplingTargets
 from oo_ratchet.coupling.trees import score_path

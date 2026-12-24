@@ -6,7 +6,8 @@ import ast
 
 import pytest
 
-from oo_ratchet.coupling.imports import ImportResolver, PackageModules
+from oo_ratchet.coupling.imports import ImportResolver
+from oo_ratchet.coupling.packagemodules import PackageModules
 
 _MODULES = frozenset({"logging", "types", "other", "sub", "sub.logging"})
 

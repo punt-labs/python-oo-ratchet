@@ -6,7 +6,8 @@ from functools import cached_property
 from pathlib import Path
 from typing import Self
 
-from oo_ratchet.coupling.imports import ImportResolver, PackageModules
+from oo_ratchet.coupling.imports import ImportResolver
+from oo_ratchet.coupling.packagemodules import PackageModules
 from oo_ratchet.source_set import Source, SourceSelection
 
 

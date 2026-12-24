@@ -9,6 +9,7 @@ from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.function_shape import FunctionShape
 from oo_ratchet.core.domain.project_types import ProjectTypes
+from oo_ratchet.core.domain.shape import ClassShape
 
 from .data_fields import DataFields
 from .data_inventory import DataInventory
@@ -16,7 +17,11 @@ from .receiver_types import ReceiverTypes
 
 
 class MisplacedRule:
-    """Recognize class-centric signatures, excluding explicitly named factories."""
+    """Recognize class-centric signatures, excluding explicitly named factories.
+
+    A first parameter places a function on its class only when the function
+    uses a member of it and the class is not an interface.
+    """
 
     _inventory: DataInventory
     _types: ProjectTypes
@@ -49,7 +54,7 @@ class MisplacedRule:
         if not isinstance(owner.node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             return False
         positional = owner.node.args.posonlyargs + owner.node.args.args
-        if positional and self._types.resolve(owner.module, positional[0].annotation):
+        if positional and self._owns(owner, positional[0]):
             return True
         result = self._types.resolve(owner.module, owner.node.returns)
         if result is None:
@@ -59,3 +64,19 @@ class MisplacedRule:
             target == result and DataFields(result).names() & reads.get(name, set())
             for name, target in ReceiverTypes(owner, self._types).known().items()
         )
+
+    def _owns(self, owner: Declaration, first: ast.arg) -> bool:
+        """Return whether the class of the parameter ``first`` could hold ``owner``.
+
+        It could when it is a project class that is not an interface and the
+        function reads a field or calls a method of the parameter. A function
+        that only passes the parameter on has nothing the class would own.
+        """
+        target = self._types.resolve(owner.module, first.annotation)
+        if target is None or not isinstance(target.node, ast.ClassDef):
+            return False
+        if ClassShape(target.node).is_abstract:
+            return False
+        members = [n for n in ast.walk(owner.node) if isinstance(n, ast.Attribute)]
+        names = [n.value.id for n in members if isinstance(n.value, ast.Name)]
+        return first.arg in names

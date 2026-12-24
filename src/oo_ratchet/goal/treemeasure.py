@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.checkoutselection import CheckoutSelection
 
-from .gateinput import GaugeSet
+from .gaugeset import GaugeSet
 
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.goalspec import GoalSpec

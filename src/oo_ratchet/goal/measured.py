@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .failures import GoalInputError
-from .gateinput import GaugeSet
+from .gaugeset import GaugeSet
 
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.goalspec import GoalSpec

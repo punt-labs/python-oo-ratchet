@@ -10,7 +10,7 @@ import pytest
 
 from oo_ratchet.__main__ import main as dispatch
 from oo_ratchet.core.domain.goalspec import GoalSpec
-from oo_ratchet.goal.gateinput import GaugeSet
+from oo_ratchet.goal.gaugeset import GaugeSet
 from oo_ratchet.goal.metricgauge import CouplingGauge, OoGauge
 from oo_ratchet.goal.metricscan import ScannedSources
 from oo_ratchet.source_set import SourceSelection

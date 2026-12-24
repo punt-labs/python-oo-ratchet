@@ -2281,20 +2281,20 @@
   },
   "src/oo_ratchet/design/shape_rules.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 4.0,
-    "max_complexity": 3.0,
-    "avg_complexity": 3.0,
-    "module_size": 29.0,
+    "avg_params": 3.0,
+    "max_complexity": 7.0,
+    "avg_complexity": 5.0,
+    "module_size": 41.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/design/signature_rules.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.4,
-    "max_complexity": 8.0,
-    "avg_complexity": 4.8,
-    "module_size": 49.0,
+    "avg_params": 1.8,
+    "max_complexity": 9.0,
+    "avg_complexity": 5.0,
+    "module_size": 53.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

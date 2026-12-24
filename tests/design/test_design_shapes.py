@@ -1331,3 +1331,43 @@ def test_hollow_class_kept_by_a_stored_call_is_not_on_the_spot(tmp_path: Path) -
         "def pay(items): return Bill(items)\n"
     )
     assert symbols(scan(tmp_path, source), "hollow-class") == {"Bill"}
+
+
+HOLLOW_SCORER = (
+    "class Scorer:\n"
+    " def {ctor}(self, path: str, source: str):\n"
+    "  self._path = path\n  self._source = source\n"
+    " def score(self): return len(self._path) + len(self._source)\n"
+)
+SCORED_ON_THE_SPOT = "def run(a): return Scorer('p', a.text).score()\n"
+SCORER_KEPT = "def run(a):\n s = Scorer('p', a.text)\n return s, s.score()\n"
+
+
+@pytest.mark.parametrize("ctor", ["__init__", "__new__"])
+@pytest.mark.parametrize(
+    ("use", "expected"),
+    [(SCORED_ON_THE_SPOT, {"Scorer.{ctor}"}), (SCORER_KEPT, set[str]())],
+)
+def test_primitive_params_counts_the_constructor_of_a_hollow_class(
+    tmp_path: Path, ctor: str, use: str, expected: set[str]
+) -> None:
+    """A hollow class is a function: its constructor's parameters are the function's.
+
+    A class that is kept as an object is not hollow: its constructor may take
+    primitives, as the small type that holds them must.
+    """
+    rows = scan(tmp_path, HOLLOW_SCORER.format(ctor=ctor) + use)
+    assert bool(symbols(rows, "hollow-class")) is bool(expected)
+    assert symbols(rows, "primitive-params") == {s.format(ctor=ctor) for s in expected}
+
+
+def test_primitive_params_skips_the_constructor_of_a_private_hollow_class(
+    tmp_path: Path,
+) -> None:
+    """A private hollow class is a private function, which the check does not read."""
+    source = (HOLLOW_SCORER.format(ctor="__init__") + SCORED_ON_THE_SPOT).replace(
+        "Scorer", "_Scorer"
+    )
+    rows = scan(tmp_path, source)
+    assert symbols(rows, "hollow-class") == {"_Scorer"}
+    assert symbols(rows, "primitive-params") == set()

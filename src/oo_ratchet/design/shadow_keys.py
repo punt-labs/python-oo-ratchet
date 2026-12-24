@@ -36,10 +36,7 @@ def _worst_each(added: list[DesignKey]) -> tuple[DesignKey, ...]:
 
 
 class KeyChanges:
-    """Compare finding multiplicities, matching no renamed module but one.
-
-    A misplaced class is still the same one when its module got a new name.
-    """
+    """Compare finding multiplicities without matching renamed modules."""
 
     TIER0: ClassVar[frozenset[str]] = Rules.TIER0
     _added: tuple[DesignKey, ...]
@@ -53,22 +50,21 @@ class KeyChanges:
     ) -> Self:
         """Compare the finding keys of the base and current trees as multisets.
 
-        ``classes`` holds the module and name of every class of the base tree.
-        One of them that is misplaced now was not added by the change: its user
-        got room for it, or another user went away. Nor was a class that was
-        misplaced in a module the change renamed. A class the change makes worse
-        by several small-class rules is added once, by the rule reported first.
+        ``classes`` holds the module and name, in the current tree, of every
+        class of the base tree. One of them that is misplaced now was not added
+        by the change: its user got room for it, or another user went away. A
+        class the change makes worse by several small-class rules is added once,
+        by the rule reported first.
         """
         self = super().__new__(cls)
         before, after = Counter(base), Counter(current)
         self._removed = tuple(sorted((before - after).elements()))
-        left = {k.symbol for k in self._removed if k.rule == Rules.MISPLACED_CLASS}
         self._added = _worst_each(
             [
                 k
                 for k in sorted((after - before).elements())
                 if k.rule != Rules.MISPLACED_CLASS
-                or not ((k.module, k.symbol) in classes or k.symbol in left)
+                or (k.module, k.symbol) not in classes
             ]
         )
         return self

@@ -91,6 +91,16 @@ def _reads(node: ast.AST, local: frozenset[str]) -> bool:
 
 
 def _runs(node: ast.AST) -> bool:
-    """Return whether ``node`` calls what is written as a function, not a class."""
-    called = node.func if isinstance(node, ast.Call) else None
-    return isinstance(called, ast.Name) and called.id.lstrip("_")[:1].islower()
+    """Return whether ``node`` calls what is written as a function, not a class.
+
+    ``build()`` and ``os.getcwd()`` are; ``Spec()``, ``codecs.Leaf()`` and
+    ``Tree.spec()`` are a class or come from one.
+    """
+    if not isinstance(node, ast.Call):
+        return False
+    called = node.func
+    names = [called.attr] if isinstance(called, ast.Attribute) else []
+    while isinstance(called, ast.Attribute):
+        called = called.value
+    names += [called.id] if isinstance(called, ast.Name) else ["Made"]
+    return all(name.lstrip("_")[:1].islower() for name in names)

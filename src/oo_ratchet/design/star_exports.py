@@ -9,6 +9,8 @@ from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.core.domain.scopes import bound_names, module_nodes
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from oo_ratchet.core.domain.declaration import Declaration
     from oo_ratchet.core.domain.modules import Module, ModuleIndex
     from oo_ratchet.core.domain.project_types import ProjectTypes
@@ -18,22 +20,85 @@ __all__ = ["StarExports"]
 _ALL = "__all__"
 
 
+def _written(node: ast.stmt) -> ast.AST | None:
+    """Return what ``node`` writes to, or the call it makes."""
+    if isinstance(node, ast.Assign):
+        return node.targets[0]
+    if isinstance(node, (ast.AnnAssign, ast.AugAssign)):
+        return node.target
+    return node.value if isinstance(node, ast.Expr) else None
+
+
+def _names_all(node: ast.AST | None) -> bool:
+    """Return whether ``node`` names ``__all__``."""
+    parts = ast.walk(node) if node is not None else ()
+    return any(isinstance(part, ast.Name) and part.id == _ALL for part in parts)
+
+
+def _all_parts(tree: ast.Module) -> list[ast.AST]:
+    """Return the nodes of the values ``tree`` gives ``__all__``."""
+    lists = [node for node in tree.body if _names_all(_written(node))]
+    values = [getattr(node, "value", None) or node for node in lists]
+    return [part for value in values for part in ast.walk(value)]
+
+
 def _listed(tree: ast.Module) -> set[str] | None:
     """Return the names ``__all__`` lists, None when it is absent or computed."""
-    written = [stmt for stmt in tree.body if ast.unparse(stmt).startswith(_ALL)]
-    parts = [part for stmt in written for part in ast.walk(stmt)]
-    names = {part.id for part in parts if isinstance(part, ast.Name)}
-    return _strings(parts) if names == {_ALL} else None
-
-
-def _strings(nodes: list[ast.AST]) -> set[str]:
-    values = [node.value for node in nodes if isinstance(node, ast.Constant)]
-    return {value for value in values if isinstance(value, str)}
+    parts = _all_parts(tree)
+    if not parts or any(isinstance(part, ast.Name) for part in parts):
+        return None
+    return {str(part.value) for part in parts if isinstance(part, ast.Constant)}
 
 
 def _is_given(name: str, listed: set[str] | None) -> bool:
     """Return whether a star import gives ``name``: all but private ones by default."""
     return not name.startswith("_") if listed is None else name in listed
+
+
+def _starred(names: LayerImports, module: Module) -> list[str]:
+    """Return the names of the modules ``module`` star-imports."""
+    nodes = module_nodes(module.tree)
+    imports = [node for node in nodes if isinstance(node, ast.ImportFrom)]
+    return [names.base(module, n) for n in imports if n.names[0].name == "*"]
+
+
+class _Starred:
+    """One module that a star import names, and the classes it gives."""
+
+    _bases: list[str]
+    _listed: set[str] | None
+    _held: dict[str, Declaration]
+
+    def __new__(
+        cls, module: Module, imports: LayerImports, types: ProjectTypes
+    ) -> Self:
+        """Hold the classes ``module`` gives that it defines or imports by name."""
+        self = super().__new__(cls)
+        self._bases = _starred(imports, module)
+        self._listed = _listed(module.tree)
+        self._held = {}
+        names = {n for node in module_nodes(module.tree) for n in bound_names(node)}
+        self._take({name: types.resolve(module, ast.Name(name)) for name in names})
+        return self
+
+    def classes(self) -> list[Declaration]:
+        """Return the classes the module gives."""
+        return list(self._held.values())
+
+    def extend(self, every: dict[str, _Starred]) -> int:
+        """Add what its own star imports give; return how many classes are new."""
+        bases = [every[name] for name in self._bases if name in every]
+        return sum(self._take(dict(base._held)) for base in bases)
+
+    def _take(self, given: Mapping[str, Declaration | None]) -> int:
+        """Add the classes of ``given`` the module gives on; return how many."""
+        new = {
+            name: owner
+            for name, owner in given.items()
+            if owner and name not in self._held and _is_given(name, self._listed)
+        }
+        self._held.update(new)
+        return len(new)
 
 
 class StarExports:
@@ -44,48 +109,25 @@ class StarExports:
     name.
     """
 
-    _types: ProjectTypes
-    _names: LayerImports
-    _sources: dict[str, Module]
-    """The modules by the dotted name an import gives them."""
+    _modules: dict[str, _Starred]
+    """Each module a star import names, by its dotted name."""
 
     def __new__(cls, index: ModuleIndex, types: ProjectTypes) -> Self:
         """Read the modules of ``index``; ``types`` finds the class a name means."""
         self = super().__new__(cls)
-        self._types = types
-        self._names = LayerImports(index)
-        self._sources = {self._names.canonical_name(m): m for m in index.modules()}
+        imports = LayerImports(index)
+        every = {imports.canonical_name(m): m for m in index.modules()}
+        named = {name for m in index.modules() for name in _starred(imports, m)}
+        self._modules = {
+            name: _Starred(every[name], imports, types)
+            for name in sorted(named & every.keys())
+        }
+        grew = 1
+        while grew:
+            grew = sum(m.extend(self._modules) for m in self._modules.values())
         return self
 
-    def of(
-        self, name: str, seen: frozenset[str] = frozenset()
-    ) -> dict[str, Declaration]:
-        """Return the classes ``from name import *`` gives, by the name each gets.
-
-        ``seen`` holds the modules whose star imports led here.
-        """
-        module = self._sources.get(name)
-        if module is None or name in seen:
-            return {}
-        found: dict[str, Declaration] = {}
-        for base in self._starred(module):
-            found.update(self.of(base, seen | {name}))
-        found.update(self._bound(module))
-        listed = _listed(module.tree)
-        return {bound: o for bound, o in found.items() if _is_given(bound, listed)}
-
-    def _bound(self, module: Module) -> dict[str, Declaration]:
-        """Return the classes ``module`` defines or imports by name."""
-        names = {n for node in module_nodes(module.tree) for n in bound_names(node)}
-        found = {n: self._types.resolve(module, ast.Name(n)) for n in names}
-        return {name: owner for name, owner in found.items() if owner is not None}
-
-    def _starred(self, module: Module) -> list[str]:
-        """Return the names of the modules ``module`` star-imports."""
-        nodes = module_nodes(module.tree)
-        imports = [node for node in nodes if isinstance(node, ast.ImportFrom)]
-        return [
-            self._names.base(module, node)
-            for node in imports
-            if node.names[0].name == "*"
-        ]
+    def of(self, name: str) -> list[Declaration]:
+        """Return the classes ``from name import *`` gives."""
+        found = self._modules.get(name)
+        return found.classes() if found else []

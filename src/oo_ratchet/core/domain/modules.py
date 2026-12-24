@@ -19,8 +19,10 @@ if TYPE_CHECKING:
 
 def _is_script_part(stmt: ast.stmt) -> bool:
     """Return whether ``stmt`` is an ``if __name__ == "__main__":`` block."""
-    held = ast.walk(stmt.test) if isinstance(stmt, ast.If) else ()
-    return any(isinstance(n, ast.Name) and n.id == "__name__" for n in held)
+    held = list(ast.walk(stmt.test)) if isinstance(stmt, ast.If) else []
+    words = {n.id for n in held if isinstance(n, ast.Name)}
+    words |= {str(n.value) for n in held if isinstance(n, ast.Constant)}
+    return words == {"__name__", "__main__"}
 
 
 @dataclass(frozen=True, slots=True)

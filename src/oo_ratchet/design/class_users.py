@@ -126,7 +126,7 @@ class ClassUsers:
         base = self._names.base(module, node)
         for alias in node.names:
             if alias.name == "*":
-                yield from self._stars.of(base).values()
+                yield from self._stars.of(base)
                 continue
             owner = self._types.resolve(module, ast.Constant(f"{base}.{alias.name}"))
             if owner is not None:

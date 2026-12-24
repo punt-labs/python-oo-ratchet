@@ -388,8 +388,8 @@ Additional advisory shape checks run with the same syntactic project-class index
   imports the class's module, both are in the same layer, the two together stay
   within the module size and complexity excess targets, and the move makes no
   forbidden import or import cycle. Nor is it reported when the user imports
-  the module only inside a function or a `try`, when the two define one name
-  differently, or when either runs as a script. An interface, a class that implements one,
+  the module only inside a function, a `try` or an `if`, when a name one of the
+  two defines means something else in the other, or when either runs as a script. An interface, a class that implements one,
   an exception, a subclass and a class that the `__init__` of a package imports
   stay where they are. So does a class whose only user is an `__init__.py` or a
   `__main__.py`.
@@ -506,7 +506,7 @@ or what the class holds), so `design check` exits 1 on a change that adds one.
 and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
 right. A change is refused for a misplaced class only when it adds that class:
 `diff` and `check` leave out a class of the base tree that becomes misplaced,
-and one that was misplaced before its module got a new name,
+and one that was misplaced, unchanged, before its module got a new name,
 and `design list` and `goal show` still report it. `too-visible` was right 13
 times of 13 there and stays advisory.
 The first four state a fact about the code, rechecked by an independent count;

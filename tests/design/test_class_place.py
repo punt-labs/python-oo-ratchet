@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -162,8 +163,14 @@ class TestMisplacedClass:
         [
             "def bill(amount):\n    from .rate import Rate\n    return Rate(5)\n",
             "try:\n    from .rate import Rate\nexcept ImportError:\n    Rate = None\n",
+            (
+                "from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n"
+                "    from .rate import Rate\n\n\ndef bill() -> Rate:\n"
+                "    from .rate import Rate\n    return Rate(5)\n"
+            ),
+            "import sys\n\nif sys.flags.dev_mode:\n    from .rate import Rate\n",
         ],
-        ids=["in-function", "in-try"],
+        ids=["in-function", "in-try", "typed", "in-if"],
     )
     def test_a_class_its_user_loads_on_demand_is_in_place(
         self, tmp_path: Path, bill: str
@@ -186,6 +193,52 @@ class TestMisplacedClass:
         rate = f"{head}{one}\n\n{RATE}"
         bill = f"{head}{one}    from pathlib import Path\n\n{BILL}"
         assert scan(tmp_path, rate=rate, bill=bill) == MISPLACED
+
+    def test_a_comprehension_variable_is_no_clash(self, tmp_path: Path) -> None:
+        rate = f"_A = [x for x in (1, 2)]\n\n\n{RATE}"
+        bill = f"{BILL}\n\n_B = [x for x in (3, 4)]\n"
+        assert scan(tmp_path, rate=rate, bill=bill) == MISPLACED
+
+    def test_a_very_long_expression_is_read(self, tmp_path: Path) -> None:
+        long = "LONG = " + " + ".join(["1"] * 700) + "\n"
+        found = scan(
+            tmp_path,
+            rate=RATE,
+            bill=f"{BILL}\n\n{long}",
+            table=long,
+            user="from .table import *\n",
+        )
+        assert found == MISPLACED
+
+    def test_another_condition_on_the_name_is_no_script(self, tmp_path: Path) -> None:
+        rate = f'{RATE}\n\nif __name__ == "pkg.rate":\n    _LOUD = True\n'
+        assert scan(tmp_path, rate=rate, bill=BILL) == MISPLACED
+
+    def test_a_class_its_user_only_names_in_hints_is_misplaced(
+        self, tmp_path: Path
+    ) -> None:
+        bill = (
+            "from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n"
+            "    from .rate import Rate\n\n\n"
+            "def bill(rate: 'Rate'):\n    return rate.of(5)\n"
+        )
+        assert scan(tmp_path, rate=RATE, bill=bill) == MISPLACED
+
+    def test_a_class_that_names_its_user_in_a_hint_can_move(
+        self, tmp_path: Path
+    ) -> None:
+        hint = "from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n"
+        rate = f"{hint}    from .bill import Bill\n\n\n{RATE}"
+        bill = f"{BILL}\n\nclass Bill:\n    pass\n"
+        assert ("misplaced-class", "Rate") in scan(tmp_path, rate=rate, bill=bill)
+
+    def test_a_name_one_defines_and_the_other_imports_blocks_the_move(
+        self, tmp_path: Path
+    ) -> None:
+        rate = f"{RATE}\n\ndef _scale(n):\n    return n + 1\n"
+        bill = f"from .other import _scale\n{BILL}"
+        other = "def _scale(n):\n    return n * 100\n"
+        assert not scan(tmp_path, rate=rate, bill=bill, other=other)
 
     def test_a_module_run_as_a_script_keeps_its_class(self, tmp_path: Path) -> None:
         rate = RATE + '\n\nif __name__ == "__main__":\n    print(Rate(1))\n'
@@ -276,8 +329,9 @@ class TestNearCopy:
             ("[up(self)]", "[down(self), 1]", "[self.go()]"),
             ('{"a": self.a}', '{"b": self.b}', '{"c": self.c}'),
             ("[send()]", "[launch(), 1]", "[stop()]"),
+            ("[os.getcwd()]", "[time.time()]", "[shutil.which('x')]"),
         ],
-        ids=["calls", "fields", "functions"],
+        ids=["calls", "fields", "functions", "library"],
     )
     def test_code_in_a_collection_is_not_data(
         self, tmp_path: Path, bodies: tuple[str, ...]
@@ -415,6 +469,18 @@ class TestTooVisible:
         text = HELD + "\n\ndef get():\n    return Cache().a()\n"
         offer = "from .api import *\n"
         assert scan(tmp_path, __init__=offer, cache=text, api=api) == found
+
+    def test_modules_that_star_import_each_other_are_read_once(
+        self, tmp_path: Path
+    ) -> None:
+        count = 9
+        stars = "".join(f"from .m{n} import *\n" for n in range(count))
+        held = HELD + "\n\ndef get():\n    return Cache().a()\n"
+        modules = {f"m{n}": stars for n in range(count)}
+        start = time.monotonic()
+        found = scan(tmp_path, __init__=stars, **{**modules, "m0": stars + held})
+        assert not found
+        assert time.monotonic() - start < 10
 
     def test_a_star_import_does_not_offer_what_all_leaves_out(
         self, tmp_path: Path

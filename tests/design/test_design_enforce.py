@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from textwrap import indent
 
@@ -146,6 +147,43 @@ def test_renaming_the_module_of_a_misplaced_class_is_not_refused(repo: Path) -> 
     shop = SHOP.format(name="Shop").replace("stock import", "store import")
     write(repo, {"shop.py": shop})
     assert run(repo, "check") == 0
+
+
+def test_a_new_misplaced_class_is_not_excused_by_one_that_went_away(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    shop = SHOP.format(name="Shop")
+    seed(repo, {"stock.py": STOCK, "shop.py": shop})
+    (repo / "pkg" / "stock.py").unlink()
+    local = shop.replace("from pkg.stock import Stock\n", "").replace("Stock", "_Stock")
+    other = STOCK.replace("append", "extend")
+    depot = SHOP.format(name="Depot").replace("pkg.stock", "pkg.store")
+    own = STOCK.replace("Stock", "_Stock")
+    write(repo, {"shop.py": own + local, "store.py": other, "depot.py": depot})
+    assert run(repo, "check") == 1
+    assert "(misplaced-class, pkg.store, Stock)" in capsys.readouterr().err
+
+
+def test_a_very_long_expression_does_not_stop_the_check(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seed(repo, {"model.py": PRIMITIVE})
+    total = " + ".join(["1"] * 900)
+    stock = STOCK + f"    def most(self):\n        return {total}\n"
+    write(repo, {"stock.py": stock, "shop.py": SHOP.format(name="Shop")})
+    limit = sys.getrecursionlimit()
+    assert run(repo, "check") == 1
+    assert "(misplaced-class, pkg.stock, Stock)" in capsys.readouterr().err
+    assert sys.getrecursionlimit() == limit
+
+
+def test_one_renamed_module_excuses_one_class(repo: Path) -> None:
+    seed(repo, {"stock.py": STOCK, "shop.py": SHOP.format(name="Shop")})
+    (repo / "pkg" / "stock.py").unlink()
+    for new, user in (("store", "Shop"), ("shelf", "Depot")):
+        text = SHOP.format(name=user).replace("pkg.stock", f"pkg.{new}")
+        write(repo, {f"{new}.py": STOCK, f"{user.lower()}.py": text})
+    assert run(repo, "check") == 1
 
 
 def test_a_new_copy_is_refused_by_one_rule_only(

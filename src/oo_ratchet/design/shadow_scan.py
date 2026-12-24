@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.layer_config import LayerConfigError
 
 from .scan import DesignScanner
@@ -19,7 +21,7 @@ class ShadowScan:
 
     _keys: tuple[DesignKey, ...]
     _metrics: dict[str, dict[str, float]]
-    _classes: frozenset[tuple[str, str]]
+    _classes: dict[tuple[str, str], str]
 
     def __new__(
         cls,
@@ -48,15 +50,40 @@ class ShadowScan:
             )
             for f in scanner.findings
         )
-        self._classes = frozenset(
-            (cls._module(key, package), name) for key, name in scanner.classes()
-        )
+        self._classes = {
+            (cls._module(key, package), name): text
+            for (key, name), text in scanner.classes().items()
+        }
         self._metrics = scorer.rows
         return self
 
     def changes_to(self, after: ShadowScan) -> KeyChanges:
         """Return how the findings of ``after`` differ from those of this scan."""
-        return KeyChanges(self._keys, after._keys, self._classes)
+        existing = self._classes.keys() | self._renamed(after)
+        return KeyChanges(self._keys, after._keys, frozenset(existing))
+
+    def _renamed(self, after: ShadowScan) -> set[tuple[str, str]]:
+        """Return the misplaced classes of ``after`` whose module got a new name.
+
+        Such a class was misplaced here, its text is the same, and it is gone
+        from its old module. One that went away accounts for one that is new.
+        """
+        gone = Counter(
+            (name, self._classes[module, name])
+            for module, name in self._misplaced() - after._classes.keys()
+        )
+        found: set[tuple[str, str]] = set()
+        for key in sorted(after._misplaced() - self._classes.keys()):
+            same = (key[1], after._classes[key])
+            if gone[same]:
+                gone[same] -= 1
+                found.add(key)
+        return found
+
+    def _misplaced(self) -> set[tuple[str, str]]:
+        """Return the module and name of each misplaced class."""
+        rule = Rules.MISPLACED_CLASS
+        return {(k.module, k.symbol) for k in self._keys if k.rule == rule}
 
     @property
     def metrics(self) -> dict[str, dict[str, float]]:

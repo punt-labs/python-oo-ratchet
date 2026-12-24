@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.design_result import DesignResult
@@ -77,13 +78,13 @@ class DesignScanner:
         """
         return self._findings
 
-    def classes(self) -> list[tuple[str, str]]:
-        """Return the module key and name of every class outside a class or def."""
-        return [
-            owner.key
+    def classes(self) -> dict[tuple[str, str], str]:
+        """Return the text of every class outside a class or def, by module and name."""
+        return {
+            owner.key: ast.get_source_segment(owner.module.text, owner.node) or ""
             for owner in DataInventory(self._index, None).declarations()
             if owner.kind == "class" and "." not in owner.symbol
-        ]
+        }
 
     def module_key(self, path: Path) -> str:
         """Return the same unique file identity used by the rule inventories."""

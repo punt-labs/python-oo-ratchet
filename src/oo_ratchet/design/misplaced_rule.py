@@ -14,7 +14,7 @@ from oo_ratchet.core.domain.shape import ClassShape
 from .data_fields import DataFields
 from .data_inventory import DataInventory
 from .placement import Placement
-from .receiver_types import ReceiverTypes
+from .receiver_types import known_receivers
 
 
 def _uses(function: ast.AST, name: str) -> bool:
@@ -77,7 +77,7 @@ class MisplacedRule:
         reads = FunctionShape(owner).reads()
         placed = any(
             target == result and DataFields(result).names() & reads.get(name, set())
-            for name, target in ReceiverTypes(owner, self._types).known().items()
+            for name, target in known_receivers(owner, self._types).items()
         )
         return placed and self._places.allows(owner, result)
 

@@ -11,7 +11,7 @@ from oo_ratchet.core.domain.project_types import ProjectTypes
 
 from .data_fields import DataFields
 from .data_inventory import DataInventory
-from .receiver_types import ReceiverTypes
+from .receiver_types import known_receivers
 
 
 class EnvyRules:
@@ -37,7 +37,7 @@ class EnvyRules:
         for owner in self._inventory.declarations():
             if owner.kind == "class" or not owner.eligible:
                 continue
-            known = ReceiverTypes(owner, self._types).known()
+            known = known_receivers(owner, self._types)
             for target in self._envied(owner, known):
                 envied[target.module.key, target.symbol] = target.finding(
                     Rules.ENVIED_DATA, "two or more fields read in another module"

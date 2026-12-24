@@ -147,14 +147,32 @@ def _field_calls(
     "method")}``. ``touched`` counts the stores and loads of each attribute
     name in the class.
     """
-    calls = [(m, f) for m in methods for f in map(_called, _straight(m)) if f]
+    calls = _own_calls(methods)
     names = {m.name for m in methods}
-    callers = {f.attr: m.name for m, f in calls if f.attr in names}
+    helpers = [(m, f) for m, f in calls if isinstance(f.value, ast.Name)]
+    callers = {f.attr: m for m, f in helpers if f.attr in names}
     return {
-        f.value.attr: (_root(m.name, callers, touched), f.attr)
+        f.value.attr: (_root(m, callers, touched), f.attr)
         for m, f in calls
-        if isinstance(f.value, ast.Attribute) and _owns(m, f.value.value)
+        if isinstance(f.value, ast.Attribute)
     }
+
+
+def _own_calls(methods: list[Method]) -> list[tuple[str, ast.Attribute]]:
+    """Return the calls each method makes once per run on its own instance.
+
+    ``self.method(...)`` and ``self.f.method(...)`` each give the name of the
+    method that makes the call and the ``x.method`` called. A call on another
+    object, or on a field of one, is left out.
+    """
+    calls = [(m, f) for m in methods for f in map(_called, _straight(m)) if f]
+    return [(m.name, f) for m, f in calls if _owns(m, _receiver(f))]
+
+
+def _receiver(func: ast.Attribute) -> ast.expr:
+    """Return ``x`` of ``x.method`` and of ``x.f.method``."""
+    owner = func.value
+    return owner.value if isinstance(owner, ast.Attribute) else owner
 
 
 def _owns(method: Method, node: ast.expr) -> bool:

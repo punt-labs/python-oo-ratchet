@@ -1323,6 +1323,18 @@ PAY = "def pay(items): return Bill(items).due(2)\n"
             PAY,
             {"Bill"},
         ),
+        (
+            KEPT + BUILT + " @staticmethod\n"
+            " def due(peer): return peer._price.total(1)\n",
+            PAY,
+            set(),
+        ),
+        (
+            KEPT + BUILT + " def due(self, peer): return peer._net(1)\n"
+            " def _net(self, tax): return self._price.total(tax)\n",
+            PAY,
+            {"Bill"},
+        ),
     ],
 )
 def test_hollow_class_kept_in_a_field_of_a_hollow_class(

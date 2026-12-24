@@ -17,11 +17,12 @@ class TestThresholds:
     """Direction-aware comparison for <=, >=, and == metrics."""
 
     def test_le_metric_lower_is_better(self) -> None:
+        # Over its limit of 10, max_complexity is compared value by value.
         assert OO_METRICS.metric("max_complexity").strictly_better(
-            Metric.Change(1.0, 3.0)
+            Metric.Change(11.0, 13.0)
         )
         assert not OO_METRICS.metric("max_complexity").strictly_better(
-            Metric.Change(3.0, 1.0)
+            Metric.Change(13.0, 11.0)
         )
 
     def test_ge_metric_higher_is_better(self) -> None:
@@ -78,16 +79,35 @@ class TestThresholds:
             Metric.Change(4.5, 4.2)
         )
 
+    def test_max_complexity_inside_its_limit_is_neither_worse_nor_better(self) -> None:
+        # Moving a method onto the class that owns its data can take a file's
+        # most complex function from 1 to 4. At or under 10 that is no defect.
+        metric = OO_METRICS.metric("max_complexity")
+        assert metric.better_or_equal(Metric.Change(4.0, 1.0))
+        assert metric.better_or_equal(Metric.Change(10.0, 0.0))
+        assert not metric.strictly_better(Metric.Change(1.0, 4.0))
+
+    def test_max_complexity_over_its_limit_still_ratchets(self) -> None:
+        metric = OO_METRICS.metric("max_complexity")
+        assert not metric.better_or_equal(Metric.Change(11.0, 10.0))
+        assert not metric.better_or_equal(Metric.Change(13.0, 12.0))
+        assert metric.strictly_better(Metric.Change(11.0, 12.0))
+        assert metric.strictly_better(Metric.Change(9.0, 12.0))
+
 
 class TestFileReviewTracked:
-    """A file present in the base baseline compares metric-by-metric."""
+    """A file present in the base baseline compares metric-by-metric.
+
+    The values are over max_complexity's limit of 10, where it is compared
+    value by value.
+    """
 
     def test_improvement_is_detected(self) -> None:
         review = POLICY.review(
             "sub/w.py",
-            {"max_complexity": 1.0},
-            {"max_complexity": 3.0},
-            {"max_complexity": 1.0},
+            {"max_complexity": 11.0},
+            {"max_complexity": 13.0},
+            {"max_complexity": 11.0},
             _NONE,
         )
         assert review.improved
@@ -96,9 +116,9 @@ class TestFileReviewTracked:
     def test_regression_is_detected(self) -> None:
         review = POLICY.review(
             "sub/w.py",
-            {"max_complexity": 3.0},
-            {"max_complexity": 1.0},
-            {"max_complexity": 3.0},
+            {"max_complexity": 13.0},
+            {"max_complexity": 11.0},
+            {"max_complexity": 13.0},
             _NONE,
         )
         assert review.regressed == ("max_complexity",)
@@ -107,9 +127,9 @@ class TestFileReviewTracked:
     def test_regression_waived_when_locked_and_relaxed(self) -> None:
         review = POLICY.review(
             "sub/w.py",
-            {"max_complexity": 3.0},
-            {"max_complexity": 1.0},
-            {"max_complexity": 3.0},  # in-tree baseline locks the current value
+            {"max_complexity": 13.0},
+            {"max_complexity": 11.0},
+            {"max_complexity": 13.0},  # in-tree baseline locks the current value
             _WAIVE_W,  # relaxation belongs to the current change
         )
         assert review.waived == ("max_complexity",)
@@ -118,9 +138,9 @@ class TestFileReviewTracked:
     def test_no_waiver_without_lock(self) -> None:
         review = POLICY.review(
             "sub/w.py",
-            {"max_complexity": 4.0},
-            {"max_complexity": 1.0},
-            {"max_complexity": 3.0},  # in-tree baseline != current -> not locked
+            {"max_complexity": 14.0},
+            {"max_complexity": 11.0},
+            {"max_complexity": 13.0},  # in-tree baseline != current -> not locked
             _WAIVE_W,
         )
         assert review.regressed == ("max_complexity",)
@@ -130,9 +150,9 @@ class TestFileReviewTracked:
         # Locked to a worse value, but no relaxation scoped to this change.
         review = POLICY.review(
             "sub/w.py",
-            {"max_complexity": 3.0},
-            {"max_complexity": 1.0},
-            {"max_complexity": 3.0},
+            {"max_complexity": 13.0},
+            {"max_complexity": 11.0},
+            {"max_complexity": 13.0},
             _NONE,
         )
         assert review.regressed == ("max_complexity",)
@@ -168,7 +188,7 @@ AT_TARGET = {
 
 
 def _tracked(path: str, *, improved: bool, value: float = 1.0) -> FileReview:
-    base = {**AT_TARGET, "max_complexity": 3.0 if improved else value}
+    base = {**AT_TARGET, "max_complexity": 13.0 if improved else value}
     current = {**AT_TARGET, "max_complexity": 1.0 if improved else value}
     return POLICY.review(path, current, base, current, _NONE)
 
@@ -209,9 +229,9 @@ class TestReviewGate:
     def test_waiver_exempts_gate(self) -> None:
         waived = POLICY.review(
             "sub/a.py",
-            {"max_complexity": 3.0},
-            {"max_complexity": 1.0},
-            {"max_complexity": 3.0},
+            {"max_complexity": 13.0},
+            {"max_complexity": 11.0},
+            {"max_complexity": 13.0},
             _WAIVE_A,
         )
         review = Review((waived,))

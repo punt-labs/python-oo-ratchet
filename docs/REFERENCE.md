@@ -312,25 +312,28 @@ The OO targets are fixed in
 These are absolute targets for new files, not permission to regress an
 existing file that is already below a cap. Existing debt may remain unchanged
 or improve; `update` never loosens a recorded metric, even within a cap,
-except the ceiling metrics `module_size`, `avg_params` and `avg_complexity` under their targets (below).
+except the ceiling metrics `module_size`, `avg_params`, `avg_complexity` and `max_complexity` under their targets (below).
 
 | OO baseline field | Target | Computation |
 |-------------------|--------|-------------|
 | `encapsulation_ratio` | >= 1.0 | Private `self` attribute assignments / all such assignments; 1 if none |
 | `avg_params` | <= 4.0, ceiling | Mean parameter count over every `def` / `async def` |
-| `max_complexity` | <= 10 | Maximum function cyclomatic complexity; 0 if no functions |
+| `max_complexity` | <= 10, ceiling | Maximum function cyclomatic complexity; 0 if no functions |
 | `avg_complexity` | <= 5.0, ceiling | Mean function cyclomatic complexity; 0 if no functions |
 | `module_size` | <= 400, ceiling | Physical lines carrying code tokens, excluding docstrings |
 | `init_violations` | == 0 | Explicit synchronous `__init__` methods on non-dataclass classes |
 | `public_attr_violations` | == 0 | Assignments to `self` attributes not starting with `_` |
 | `future_annotations` | == 1 | Presence of `from __future__ import annotations` |
 
-`module_size`, `avg_params` and `avg_complexity` are ceilings, not ratcheted
-values. Under its target (400 code lines, 4.0 parameters, 5.0 complexity), a
+`module_size`, `avg_params`, `avg_complexity` and `max_complexity` are
+ceilings, not ratcheted values. Under its target (400 code lines, 4.0
+parameters, 5.0 average complexity, 10 for the most complex function), a
 metric may rise without a regression and falling is not an improvement; over
 its target, any rise regresses and any fall improves. Comparing module size
 file by file rewarded splitting cohesive code into tiny modules; comparing the
-averages punished deleting trivial functions or adding real decisions.
+averages punished deleting trivial functions or adding real decisions;
+comparing the most complex function refused a method moved onto the class that
+owns its data, when that took a file from 1 to 2.
 
 Module shape is not gated. `oo show --json` still reports `method_ratio`,
 `class_to_func_ratio` and `classes_per_module` per file, but no target applies
@@ -676,7 +679,7 @@ write. Their fields are:
 | `commit` | Short HEAD SHA, or null when unavailable |
 | `source` | Optional caller reference, otherwise null |
 | `files_scored` | Number of parse-clean files scored |
-| `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`) that stays under its target); coupling updates count changed accepted rows, including new rows, not backfills |
+| `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`, `max_complexity`) that stays under its target); coupling updates count changed accepted rows, including new rows, not backfills |
 | `files_regressed` | Writer's refused/regressed file count; not necessarily zero for an intentional bless |
 | `verdict` | Operation/result: `pass`, `fail`, `relaxed`, `rebaseline-files` (written by `rebaseline --file`), `rebaseline` |
 | `reason` | Human justification; always present for `relaxed`, `rebaseline-files`, and `rebaseline` (audit files written before 0.11 may hold a first `rebaseline` with it absent for OO, null for coupling); otherwise OO omits it and coupling writes null |

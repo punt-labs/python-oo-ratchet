@@ -89,11 +89,15 @@ class TestThresholds:
 
     def test_better_or_equal_le(self) -> None:
         assert (
-            OO_METRICS.metric("max_complexity").better_or_equal(Metric.Change(3.0, 3.0))
+            OO_METRICS.metric("max_complexity").better_or_equal(
+                Metric.Change(13.0, 13.0)
+            )
             is True
         )
         assert (
-            OO_METRICS.metric("max_complexity").better_or_equal(Metric.Change(3.5, 3.0))
+            OO_METRICS.metric("max_complexity").better_or_equal(
+                Metric.Change(13.5, 13.0)
+            )
             is False
         )
 
@@ -122,11 +126,11 @@ class TestThresholds:
 
     def test_strictly_better(self) -> None:
         assert (
-            OO_METRICS.metric("max_complexity").strictly_better(Metric.Change(5, 6))
+            OO_METRICS.metric("max_complexity").strictly_better(Metric.Change(11, 12))
             is True
         )
         assert (
-            OO_METRICS.metric("max_complexity").strictly_better(Metric.Change(6, 6))
+            OO_METRICS.metric("max_complexity").strictly_better(Metric.Change(12, 12))
             is False
         )
 
@@ -159,7 +163,7 @@ class TestModuleMetrics:
 
 # --- merge-base check: real git tree, scored against the base-commit blob ---
 
-_BASE_SOURCE = '''\
+_CALC_HEAD = '''\
 """Calc."""
 
 from __future__ import annotations
@@ -178,12 +182,21 @@ class Calc:
         return self
 
     def classify(self, n: int) -> str:
-        if n > 0:
-            if n > 10:
-                return "big"
-            return "small"
-        return "neg"
 '''
+
+
+def _calc(branches: int) -> str:
+    """Return the Calc module whose ``classify`` has complexity ``branches + 1``."""
+    ifs = "".join(
+        f'        if n > {i}:\n            return "over {i}"\n' for i in range(branches)
+    )
+    return f'{_CALC_HEAD}{ifs}        return "neg"\n'
+
+
+# classify has complexity 12: over the limit of 10, where max_complexity is
+# compared value by value. At or under the limit a move is neither a regression
+# nor an improvement.
+_BASE_SOURCE = _calc(11)
 
 # Extract-method style win: classify loses its branches, max_complexity drops.
 _GOOD_SOURCE = '''\
@@ -208,36 +221,8 @@ class Calc:
         return "unknown"
 '''
 
-# max_complexity regresses (3 -> 5) via added branches.
-_BAD_COMPLEXITY_SOURCE = '''\
-"""Calc."""
-
-from __future__ import annotations
-
-from typing import Self
-
-
-class Calc:
-    """A calculator."""
-
-    _value: int
-
-    def __new__(cls, value: int) -> Self:
-        self = super().__new__(cls)
-        self._value = value
-        return self
-
-    def classify(self, n: int) -> str:
-        if n > 0:
-            if n > 10:
-                if n > 20:
-                    if n > 30:
-                        return "huge"
-                    return "big"
-                return "med"
-            return "small"
-        return "neg"
-'''
+# max_complexity regresses (12 -> 14) via added branches.
+_BAD_COMPLEXITY_SOURCE = _calc(13)
 
 # public_attr_violations 0 -> 1, encapsulation_ratio 1.0 -> 0.0.
 _BAD_PUBLIC_ATTR_SOURCE = _BASE_SOURCE.replace("self._value", "self.value")

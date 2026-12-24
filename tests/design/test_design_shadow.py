@@ -55,6 +55,17 @@ def seed(repo: Path, files: dict[str, str]) -> None:
     git(repo, "tag", "base")
 
 
+def branchy(ifs: int) -> str:
+    """Return a module whose one function has complexity ``ifs + 1``.
+
+    With eleven or more branches the function is over max_complexity's limit of
+    10, where a rise is an OO regression and a fall an improvement. At or under
+    the limit a move is neither.
+    """
+    arms = "".join(f" if a == {i}:\n  return {i}\n" for i in range(ifs))
+    return f"def _f(a):\n{arms} return -1\n"
+
+
 def scan(repo: Path, capsys: pytest.CaptureFixture[str], *args: str) -> str:
     assert main(["design", "diff", str(repo / "pkg"), "--base-ref", "base", *args]) == 0
     output = capsys.readouterr()
@@ -211,16 +222,8 @@ def test_existing_clump_key_multiplicity_changes(
         ("def _f(): return 1\n", "x=0\n" * 401, "would-fail: tier0"),
         ("def f(a: V,b: V): return a\n", "def f(a,b): return a\n", "would-fail: tier1"),
         ("def f(a,b): return a\n", "def f(a: V,b: V): return a\n", "good-deed: trade"),
-        (
-            "def _f(): return 1\n",
-            "def _f():\n x=1\n if x:\n  return x\n return 0\n",
-            "would-fail: tier2",
-        ),
-        (
-            "def _f(a):\n if a:\n  return a\n return 0\n",
-            "def _f(a): return a\n",
-            "good-deed",
-        ),
+        (branchy(11), branchy(12), "would-fail: tier2"),
+        (branchy(12), branchy(11), "good-deed"),
         ("def _f(): return 1\n", "def _f(): return 1\n", "neutral"),
         ("", "", "neutral"),
     ],
@@ -248,15 +251,10 @@ def test_verdict_branches(
 def test_trade_is_repo_wide_and_accepts_oo_regressions(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    seed(
-        repo, {"debt.py": "def f(a,b): return a\n", "other.py": "def _f(): return 1\n"}
-    )
+    seed(repo, {"debt.py": "def f(a,b): return a\n", "other.py": branchy(11)})
     write(
         repo,
-        {
-            "debt.py": "def f(a: V,b: V): return a\n",
-            "other.py": "def _f():\n x=1\n if x:\n  return x\n return 0\n",
-        },
+        {"debt.py": "def f(a: V,b: V): return a\n", "other.py": branchy(12)},
     )
     payload = json.loads(scan(repo, capsys, "--json"))
     assert payload["verdict"] == "good-deed: trade"
@@ -284,9 +282,8 @@ def test_new_design_keys_cannot_be_paid_for_by_removals(
 def test_oo_improvement_does_not_cancel_oo_regression(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    branchy = "def _f(a):\n if a:\n  return a\n return 0\n"
-    seed(repo, {"model.py": "def _f(a): return a\n", "other.py": branchy})
-    write(repo, {"model.py": branchy, "other.py": "def _f(a): return a\n"})
+    seed(repo, {"model.py": branchy(11), "other.py": branchy(12)})
+    write(repo, {"model.py": branchy(12), "other.py": branchy(11)})
     payload = json.loads(scan(repo, capsys, "--json"))
     assert payload["tier2"]["improved"] and payload["tier2"]["regressed"]
     assert payload["verdict"] == "would-fail: tier2"

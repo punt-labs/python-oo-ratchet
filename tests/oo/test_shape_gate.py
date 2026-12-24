@@ -125,25 +125,25 @@ class TestUpdateRecords:
         assert POLICY.regressed(small, {"avg_params": 2.0}) == []
 
     def test_refused_only_when_worse_than_every_comparison_row(self) -> None:
-        entry = {"max_complexity": 2.0}
-        assert POLICY.refusals(entry, [{"max_complexity": 1.0}]) == ["max_complexity"]
+        entry = {"max_complexity": 12.0}
+        assert POLICY.refusals(entry, [{"max_complexity": 11.0}]) == ["max_complexity"]
         # Worse than the merge base but no worse than the in-tree (relaxed) row.
-        rows = [{"max_complexity": 1.0}, {"max_complexity": 3.0}]
+        rows = [{"max_complexity": 11.0}, {"max_complexity": 13.0}]
         assert POLICY.refusals(entry, rows) == []
         assert POLICY.refusals(entry, []) == []
 
     def test_a_renamed_file_already_moved_keeps_its_credit(self) -> None:
         # A prior run already moved the row to the new path and dropped the old.
         world = World()
-        world.store.data = {"sub/new.py": {"max_complexity": 3.0}}
+        world.store.data = {"sub/new.py": {"max_complexity": 13.0}}
         applier = PlanApplier(*world.args(POLICY))
         plan = UpdatePlan({}, frozenset(), renames={"sub/new.py": "sub/old.py"})
-        deltas = {"sub/new.py": {"max_complexity": [3.0, 2.0]}}
+        deltas = {"sub/new.py": {"max_complexity": [13.0, 12.0]}}
         assert applier._improved(plan, world.store.rows(), deltas) == 1
 
     def test_a_real_improvement_is_counted(self) -> None:
         deltas = {
-            "sub/w.py": {"module_size": [9.0, 10.0], "max_complexity": [3.0, 2.0]}
+            "sub/w.py": {"module_size": [9.0, 10.0], "max_complexity": [13.0, 12.0]}
         }
         assert POLICY.improved_count(deltas) == 1
 

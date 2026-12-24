@@ -24,6 +24,14 @@
 
 ### Changed
 
+- The OO gate's `max_complexity` (target 10) is a ceiling, as `module_size`,
+  `avg_params` and `avg_complexity` already are. A file whose most complex
+  function moves at or under 10 has neither regressed nor improved: a method
+  moved onto the class that owns its data may take a file from 1 to 2. A rise
+  across 10, or any rise over it, still fails `oo check`, and a fall over 10
+  still improves. `oo rebaseline --file` on such a file records no waiver,
+  because none is needed. The baseline and audit file formats are unchanged
+  (PL-2454).
 - `design`: `misplaced-function` no longer reports a function that only passes its first parameter on, or whose first parameter is an interface (a `Protocol`, an `ABC`, or a class with an `@abstractmethod`). It reported the function that `hollow-class` told the reader to write (PL-2453).
 - The fixed advice of `goal show` names the fix that leaves less code first.
   A forbidden import: pass in what the importer needs or move the code, and

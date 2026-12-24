@@ -209,7 +209,8 @@ dist : METRIC \cross \num \fun \nat
 \end{axdef}
 
 A \emph{ceiling} metric (\texttt{module\_size}, \texttt{avg\_params},
-\texttt{avg\_complexity}, \texttt{efferent\_coupling}) is bad only above its
+\texttt{avg\_complexity}, \texttt{max\_complexity},
+\texttt{efferent\_coupling}) is bad only above its
 limit, so every value under the limit ranks the same. \texttt{eff} is the value
 a comparison sees. (For a capped file the code holds the limit to the lower of
 the target and what the base commit grants; the model's target is that limit.)

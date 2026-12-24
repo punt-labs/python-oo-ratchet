@@ -8,7 +8,7 @@ from collections import Counter
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.function_shape import FunctionShape
 from oo_ratchet.core.domain.project_types import ProjectTypes
-from oo_ratchet.core.domain.receiver_bindings import ReceiverBindings
+from oo_ratchet.core.domain.receiver_bindings import receiver_binding_counts
 
 
 def known_receivers(owner: Declaration, types: ProjectTypes) -> dict[str, Declaration]:
@@ -18,7 +18,7 @@ def known_receivers(owner: Declaration, types: ProjectTypes) -> dict[str, Declar
     project ``types``. Return explicit receiver types only, with no ordering
     or propagation.
     """
-    writes = ReceiverBindings(owner).counts()
+    writes = receiver_binding_counts(owner)
     candidates = _candidates(owner, types, writes)
     return {
         name: target

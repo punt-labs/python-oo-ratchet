@@ -10,7 +10,7 @@ from typing import ClassVar, Self
 class PathTypes:
     """Syntactic evidence that a name, attribute or expression is a ``Path``.
 
-    The evidence is whole-module and name-based, like ``BuiltinOpen``: a name
+    The evidence is whole-module and name-based, like ``builtin_open_calls``: a name
     counts as a path when it is annotated ``Path`` (a parameter, a variable, a
     class attribute or ``self.x``) or assigned a path expression anywhere in the
     module. A path expression is a call of ``Path`` (or ``pathlib.Path``), a

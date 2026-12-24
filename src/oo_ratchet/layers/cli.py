@@ -14,7 +14,7 @@ from oo_ratchet.source_set import SourceSelection
 from .failures import FAILURES
 from .report import LayersReport
 from .scan import LayerScan
-from .suggest import Suggestion
+from .suggest import suggest_rings
 
 if TYPE_CHECKING:
     from oo_ratchet.core.adapters.gitrepo import GitRepo
@@ -61,7 +61,7 @@ class LayersRun:
     def _suggest(self) -> Outcome:
         """Print the suggestion; it reads no git state, so no repository is needed."""
         try:
-            return Suggestion(self._opts.src).outcome()
+            return suggest_rings(self._opts.src)
         except FAILURES as exc:
             OutcomeLog.unreadable(exc)
             raise NoVerdictError(f"FAIL: {exc}") from exc

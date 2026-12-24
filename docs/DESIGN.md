@@ -194,6 +194,7 @@ domain and unlayered modules remain eligible:
   project class of another module, and that module imports the class the
   function would move onto, or that class's module, at run time. A name used
   only in an annotation and an import under `if TYPE_CHECKING:` make no circle.
+  A star import (`from m import *`) is not followed.
   `create_*` functions are exempt.
 
 These are syntactic checks, not type or flow analysis. Receivers are typed only

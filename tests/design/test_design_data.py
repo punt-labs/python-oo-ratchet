@@ -481,6 +481,21 @@ def test_misplaced_function_circle_through_a_module_import_or_a_return_type(
     assert symbols(rows, "misplaced-function") == {"returned"}
 
 
+def test_misplaced_function_reads_a_star_import_without_failing(tmp_path: Path) -> None:
+    sources = {
+        "model.py": MODEL,
+        "rules.py": (
+            "from .model import *\nclass Rule:\n def check(self, n): return n\n"
+        ),
+        "consumer.py": (
+            "from .model import Item\nfrom .rules import Rule\n"
+            "def starred(x: Item): return Rule().check(x.a)\n"
+        ),
+    }
+    rows = scan(tmp_path, sources)
+    assert symbols(rows, "misplaced-function") == {"starred"}
+
+
 @pytest.mark.parametrize("layer", ["entry", "adapters"])
 def test_layers_skip_data_rules(tmp_path: Path, layer: str) -> None:
     config = f'[tool.oo-ratchet.layers]\n{layer} = ["pkg.*"]'

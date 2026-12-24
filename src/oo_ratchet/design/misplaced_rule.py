@@ -66,11 +66,15 @@ def _run_time_imports(tree: ast.Module, symbol: str) -> list[ast.expr]:
 
     Imports under ``if TYPE_CHECKING:`` are left out. An imported name may be
     the class itself or the module that holds it, so both spellings are given.
+    A star import binds no name this can spell, so it is not followed.
     """
     nodes = _walk([tree], _typing_only)
     imports = [n for n in nodes if isinstance(n, (ast.Import, ast.ImportFrom))]
     bound = [
-        (node, alias.asname or alias.name) for node in imports for alias in node.names
+        (node, alias.asname or alias.name)
+        for node in imports
+        for alias in node.names
+        if alias.name != "*"
     ]
     spellings = [f"{name}.{symbol}" for _, name in bound]
     spellings += [name for node, name in bound if isinstance(node, ast.ImportFrom)]

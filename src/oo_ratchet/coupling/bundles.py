@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import ast
 from collections import Counter
+from itertools import product
 from typing import Self
 
-from oo_ratchet.core.domain.astnames import Method
+from oo_ratchet.core.domain.astnames import Method, is_static_or_class
 
 from .receivers import own_nodes
 
@@ -33,11 +34,7 @@ class FieldBundles:
     def __new__(cls, tree: ast.Module) -> Self:
         """Find the bundles among the top-level classes of ``tree``."""
         self = super().__new__(cls)
-        bound = Counter(name for item in tree.body for name in _binds(item))
-        classes = (node for node in tree.body if isinstance(node, ast.ClassDef))
-        once = (node for node in classes if bound[node.name] == 1)
-        found = {node.name: _declared(node) for node in once if _is_bundle(node)}
-        own = {name: declared for name, declared in found.items() if declared}
+        own = _bundles(tree)
         self._fields = {n: tuple(_paths(n, own, frozenset())) for n in own}
         return self
 
@@ -47,18 +44,15 @@ class FieldBundles:
         """Return the fields of ``holder`` that hold a bundle, with its fields.
 
         A field holds a bundle when the class body annotates it with the
-        bundle's name, alone or inside a type such as ``_B | None``, or one of
-        ``methods`` assigns a call of the bundle to it on its own ``self``. A
-        field that holds several bundles holds the fields of each.
+        bundle's name, alone or inside a type such as ``_B | None``, or an
+        instance method among ``methods`` assigns a call of the bundle to it
+        on its own ``self``. A field that holds several bundles holds the
+        fields of each.
         """
-        declared = _declared(holder).items()
-        pairs = [(field, name) for field, names in declared for name in sorted(names)]
-        pairs += [p for method in methods for n in own_nodes(method) for p in _built(n)]
         held: dict[str, dict[str, None]] = {}
-        for field, bundle in pairs:
-            held.setdefault(field, {}).update(
-                dict.fromkeys(self._fields.get(bundle, ()))
-            )
+        for field, bundle in [*_annotated(holder), *_stored(methods)]:
+            paths = self._fields.get(bundle, ())
+            held.setdefault(field, {}).update(dict.fromkeys(paths))
         return {field: tuple(paths) for field, paths in held.items() if paths}
 
     @staticmethod
@@ -77,6 +71,30 @@ class FieldBundles:
             for node, name in fields
             if name in held
         }
+
+
+def _annotated(holder: ast.ClassDef) -> list[tuple[str, str]]:
+    """Return a (field, name) pair for each name a field's annotation mentions."""
+    declared = _declared(holder).items()
+    return [(field, name) for field, names in declared for name in sorted(names)]
+
+
+def _stored(methods: list[Method]) -> list[tuple[str, str]]:
+    """Return the (field, class name) pairs instance methods store on ``self``."""
+    instance = (method for method in methods if not is_static_or_class(method))
+    return [p for method in instance for n in own_nodes(method) for p in _built(n)]
+
+
+def _built(node: ast.AST) -> list[tuple[str, str]]:
+    """Return the (field, class name) pairs of a ``self.F = B(...)`` store.
+
+    An annotated store ``self.F: B = value`` holds ``B`` whatever the value.
+    """
+    value = getattr(node, "value", None)
+    called = _names([value.func]) if isinstance(value, ast.Call) else []
+    named = [*called, *sorted(_annotation_names(node))]
+    fields = filter(None, map(_self_field, _targets(node)))
+    return list(product(fields, named))
 
 
 def _readers(method: Method) -> dict[int, ast.Attribute]:
@@ -99,36 +117,31 @@ def _used(field: str, paths: tuple[str, ...], chain: list[str]) -> set[str]:
     """Return the bundle fields an access ``self.<field>.<chain>`` uses.
 
     The chain narrows the paths while it names one or a group of them; what
-    it reads past that is not a field of the bundle.
+    it reads past that is not a field of the bundle and narrows nothing.
     """
     prefix = ""
     for attr in chain:
         prefix += f"{attr}."
-        narrowed = tuple(path for path in paths if f"{path}.".startswith(prefix))
-        if not narrowed:
-            break
-        paths = narrowed
+        paths = _under(paths, prefix) or paths
     return {f"{field}.{path}" for path in paths}
 
 
-def _paths(name: str, own: dict[str, _Declared], above: frozenset[str]) -> list[str]:
-    """Return the field paths of bundle ``name``, the bundles it holds opened."""
-    paths: list[str] = []
-    for field, names in own[name].items():
-        inner = sorted(n for n in names if n in own and n not in above | {name})
-        nested = (_paths(bundle, own, above | {name}) for bundle in inner)
-        opened = [f"{field}.{path}" for group in nested for path in group]
-        paths.extend(opened or [field])
-    return paths
+def _under(paths: tuple[str, ...], prefix: str) -> tuple[str, ...]:
+    """Return the paths that are ``prefix`` or lie under it."""
+    return tuple(path for path in paths if f"{path}.".startswith(prefix))
 
 
-def _is_bundle(node: ast.ClassDef) -> bool:
-    """Return whether ``node`` has a private name, no base, method or class."""
-    if not node.name.startswith("_") or node.name.startswith("__"):
-        return False
-    if node.bases or node.keywords:
-        return False
-    return not any(isinstance(n, _NESTED) for n in node.body)
+def _bundles(tree: ast.Module) -> dict[str, _Declared]:
+    """Return each bundle of the module with the names its body binds."""
+    found = {node.name: _fields_of(node) for node in _bound_once(tree)}
+    return {name: fields for name, fields in found.items() if fields}
+
+
+def _bound_once(tree: ast.Module) -> list[ast.ClassDef]:
+    """Return the top-level classes whose name the module binds only once."""
+    bound = Counter(name for item in tree.body for name in _binds(item))
+    classes = (node for node in tree.body if isinstance(node, ast.ClassDef))
+    return [node for node in classes if bound[node.name] == 1]
 
 
 def _binds(item: ast.stmt) -> list[str]:
@@ -138,6 +151,35 @@ def _binds(item: ast.stmt) -> list[str]:
     if isinstance(item, (ast.Import, ast.ImportFrom)):
         return [(alias.asname or alias.name).partition(".")[0] for alias in item.names]
     return _names(_targets(item))
+
+
+def _fields_of(node: ast.ClassDef) -> _Declared:
+    """Return the names a bundle binds; nothing when ``node`` is no bundle.
+
+    A bundle has a private name and no base, metaclass, method or class.
+    """
+    name = node.name
+    if not name.startswith("_") or name.startswith("__"):
+        return {}
+    plain = not (node.bases or node.keywords)
+    return _declared(node) if plain and not _has_nested(node) else {}
+
+
+def _has_nested(node: ast.ClassDef) -> bool:
+    """Return whether the class body holds a method or a class."""
+    return any(isinstance(item, _NESTED) for item in node.body)
+
+
+def _paths(name: str, own: dict[str, _Declared], above: frozenset[str]) -> list[str]:
+    """Return the field paths of bundle ``name``, the bundles it holds opened."""
+    inside = above | {name}
+    paths: list[str] = []
+    for field, names in own[name].items():
+        inner = sorted(names & own.keys() - inside)
+        nested = (_paths(bundle, own, inside) for bundle in inner)
+        opened = [f"{field}.{path}" for group in nested for path in group]
+        paths.extend(opened or [field])
+    return paths
 
 
 def _declared(node: ast.ClassDef) -> _Declared:
@@ -157,23 +199,16 @@ def _declared(node: ast.ClassDef) -> _Declared:
 def _annotation_names(item: ast.AST) -> set[str]:
     """Return the names the annotation of ``item`` mentions, quoted ones too."""
     annotation = getattr(item, "annotation", None)
-    if annotation is None:
-        return set()
-    nodes = list(ast.walk(annotation))
-    quoted = {n.value for n in nodes if isinstance(n, ast.Constant)}
-    return {*_names(nodes), *(text for text in quoted if isinstance(text, str))}
+    nodes = ast.walk(annotation) if annotation is not None else ()
+    return {_name_of(node) for node in nodes} - {""}
 
 
-def _built(node: ast.AST) -> list[tuple[str, str]]:
-    """Return the (field, class name) pairs of a ``self.F = B(...)`` store.
-
-    An annotated store ``self.F: B = value`` holds ``B`` whatever the value.
-    """
-    value = getattr(node, "value", None)
-    called = _names([value.func]) if isinstance(value, ast.Call) else []
-    named = [*called, *sorted(_annotation_names(node))]
-    fields = [field for target in _targets(node) if (field := _self_field(target))]
-    return [(field, bundle) for field in fields for bundle in named]
+def _name_of(node: ast.AST) -> str:
+    """Return the name ``node`` spells, bare or quoted, else ""."""
+    if isinstance(node, ast.Name):
+        return node.id
+    text = getattr(node, "value", "")
+    return text if isinstance(node, ast.Constant) and isinstance(text, str) else ""
 
 
 def _targets(node: ast.AST) -> list[ast.expr]:
@@ -183,7 +218,7 @@ def _targets(node: ast.AST) -> list[ast.expr]:
     return [node.target] if isinstance(node, ast.AnnAssign) else []
 
 
-def _names(nodes: list[ast.AST] | list[ast.expr]) -> list[str]:
+def _names(nodes: list[ast.expr]) -> list[str]:
     """Return the identifiers among ``nodes`` that are bare names."""
     return [node.id for node in nodes if isinstance(node, ast.Name)]
 

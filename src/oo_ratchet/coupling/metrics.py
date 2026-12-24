@@ -146,9 +146,7 @@ def _instance_method_attrs(
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
     ]
     stored = _stored_fields(cls_node, defs)
-    held = bundles.held_by(
-        cls_node, [item for item in defs if not is_static_or_class(item)]
-    )
+    held = bundles.held_by(cls_node, defs)
     own = [_method_self_attrs(item, stored, bundles.uses(item, held)) for item in defs]
     targets = _reach_targets(defs)
     uses = [_sibling_uses(item, targets, stored) for item in defs]

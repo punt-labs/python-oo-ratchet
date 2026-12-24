@@ -1771,10 +1771,10 @@
   },
   "src/oo_ratchet/coupling/bundles.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.21,
+    "avg_params": 1.36,
     "max_complexity": 7.0,
-    "avg_complexity": 4.36,
-    "module_size": 80.0,
+    "avg_complexity": 3.95,
+    "module_size": 123.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1851,10 +1851,10 @@
   },
   "src/oo_ratchet/coupling/metrics.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.65,
+    "avg_params": 1.67,
     "max_complexity": 8.0,
-    "avg_complexity": 4.64,
-    "module_size": 304.0,
+    "avg_complexity": 4.66,
+    "module_size": 296.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1885,6 +1885,16 @@
     "max_complexity": 7.0,
     "avg_complexity": 3.86,
     "module_size": 76.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/coupling/receivers.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.0,
+    "max_complexity": 4.0,
+    "avg_complexity": 3.5,
+    "module_size": 22.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

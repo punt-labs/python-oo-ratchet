@@ -32,6 +32,22 @@
   modules of the classes it names: a function that calls a plain function of a
   module importing the class's module was reported before. No finding changes
   in vox, lux, punt-kit, quarry or this repository (PL-2478).
+- `coupling` no longer counts a bare absolute import as the package's own
+  module of the same name. `import collections` in a package that has its own
+  `collections/` was counted in `efferent_coupling` and fed the import-circle
+  check, though Python reads it as the standard library. In a package (a root
+  `__init__.py`, or a declared namespace) only relative imports and absolute
+  imports that start with the package's name count. A flat folder of scripts
+  with neither reads a bare `import sibling` as the sibling, as before, and
+  now reads `import sub.c` as `sub/c.py`; that import was left out, so a
+  circle through a subfolder passed, and such a folder's count can rise. A
+  package with no `__init__.py` is read as such a folder until its namespace
+  is declared (`--namespace`, or `namespace` in `[tool.oo-ratchet]`). A
+  count falls where a bare import was miscounted. It rises where a package
+  holds a module of its own name (`pkg/pkg.py`), which took the place of
+  every `import pkg.x`. A relative import is the module its dots reach:
+  `from . import types` in `pkg/sub` is no longer counted as the root
+  `pkg/types.py`. Run `coupling update` once to record the scores (PL-2480).
 - `avg_complexity` leaves out a `__new__` or `__init__` of complexity 1: one
   with no branch, such as a constructor that only stores its arguments.
   Counting it gave a class a lower average than the same logic written as a

@@ -58,7 +58,7 @@ class Suggestion:
 
     @staticmethod
     def _index(src: Source) -> ModuleIndex:
-        SourceSelection(src).require_package(LayersScanError)
+        LayersScanError.require_package(SourceSelection(src))
         index = ModuleIndex(SourceSelection(src))
         if index.skipped:
             names = ", ".join(sorted(str(p) for p in index.skipped))

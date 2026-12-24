@@ -16,6 +16,11 @@ class ModuleSource(Protocol):
         """Return the name that pairs with a key to form a dotted import name."""
         ...
 
+    @property
+    def flat(self) -> bool:
+        """Return whether the files are a folder of scripts, not a package."""
+        ...
+
     def files(self) -> list[Path]:
         """Return each selected Python file once."""
         ...

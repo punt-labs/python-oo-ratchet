@@ -7,11 +7,14 @@ import textwrap
 
 from oo_ratchet.coupling.imports import ImportResolver
 from oo_ratchet.coupling.metrics import ModuleCouplingMetrics
+from oo_ratchet.coupling.packagemodules import PackageModules
 
 
 def _score(source: str) -> dict[str, float | int | str]:
     tree = ast.parse(textwrap.dedent(source))
-    resolver = ImportResolver("mod", frozenset({"mod"}), "pkg")
+    resolver = ImportResolver(
+        "mod", PackageModules(frozenset({"mod"}), "pkg", flat=False)
+    )
     return ModuleCouplingMetrics("mod.py", tree, resolver).compute()
 
 

@@ -6,6 +6,8 @@ from functools import cached_property
 from pathlib import Path
 from typing import Self
 
+from oo_ratchet.coupling.imports import ImportResolver
+from oo_ratchet.coupling.packagemodules import PackageModules
 from oo_ratchet.source_set import Source, SourceSelection
 
 
@@ -37,6 +39,20 @@ class CouplingTree:
     def modules(self) -> frozenset[str]:
         """Return every namespace-relative module key."""
         return frozenset(map(self._source.key_for, self._source.files()))
+
+    @cached_property
+    def package(self) -> PackageModules:
+        """Return the scanned modules as the package imports are resolved in."""
+        source = self._source
+        return PackageModules(self.modules, source.package_name, flat=source.flat)
+
+    def resolver(self, py_file: Path) -> ImportResolver:
+        """Return what resolves the imports written in ``py_file``."""
+        return ImportResolver(
+            self._source.key_for(py_file),
+            self.package,
+            is_package=py_file.name == "__init__.py",
+        )
 
     @property
     def files(self) -> list[Path]:

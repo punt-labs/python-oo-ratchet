@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.coupling.imports import ImportResolver
+from oo_ratchet.coupling.packagemodules import PackageModules
 from oo_ratchet.coupling.thresholds import CouplingTargets
 
 if TYPE_CHECKING:
@@ -171,8 +172,7 @@ def _leads(chain: str, dotted: tuple[str, ...]) -> bool:
 class MoveImports:
     """Find the imports a function needs and what they cost the module it moves to."""
 
-    _index: ModuleIndex
-    _keys: frozenset[str]
+    _package: PackageModules
     _caps: dict[str, float]
     _resolved: LayerImports
     _named: dict[str, Module]
@@ -184,19 +184,13 @@ class MoveImports:
         coupling settings grant it.
         """
         self = super().__new__(cls)
-        self._index = index
         self._caps = caps
-        self._keys = frozenset(module.key for module in index.modules())
+        self._package = PackageModules.from_index(index)
         self._resolved = LayerImports(index)
         self._named = {
             self._resolved.canonical_name(module): module for module in index.modules()
         }
         return self
-
-    @property
-    def index(self) -> ModuleIndex:
-        """Return the modules imports are resolved against."""
-        return self._index
 
     def needed(
         self, owner: Declaration, names: list[ast.expr], *, typing: bool
@@ -288,9 +282,4 @@ class MoveImports:
         return next(caps, default)
 
     def _resolver(self, module: Module) -> ImportResolver:
-        return ImportResolver(
-            module.key,
-            self._keys,
-            self._index.package_name,
-            is_package=module.is_package,
-        )
+        return ImportResolver(module.key, self._package, is_package=module.is_package)

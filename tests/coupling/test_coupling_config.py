@@ -11,6 +11,7 @@ from oo_ratchet.__main__ import main
 from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
 from oo_ratchet.coupling.imports import ImportResolver
 from oo_ratchet.coupling.metrics import ModuleCouplingMetrics
+from oo_ratchet.coupling.packagemodules import PackageModules
 from oo_ratchet.coupling.report import CouplingReport
 from oo_ratchet.coupling.thresholds import CouplingTargets
 from oo_ratchet.coupling.trees import score_path
@@ -187,7 +188,7 @@ def _frozen(write: str) -> str:
 
 
 def _max_lcom(source: str, mode: str) -> float:
-    resolver = ImportResolver("m", frozenset({"m"}), "pkg", is_package=False)
+    resolver = ImportResolver("m", PackageModules(frozenset({"m"}), "pkg", flat=False))
     metrics = ModuleCouplingMetrics("m.py", ast.parse(source), resolver, mode)
     return float(metrics.compute()["max_lcom"])
 

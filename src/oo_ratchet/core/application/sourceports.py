@@ -60,10 +60,6 @@ class SourceTree(ModuleSource, Protocol):
         """
         ...
 
-    def require_package(self, error: type[Exception]) -> None:
-        """Raise ``error`` when the selection is not a package."""
-        ...
-
 
 class RowScorer(Protocol):
     """The per-file metric rows of a tree, and the files that did not parse."""

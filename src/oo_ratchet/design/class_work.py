@@ -63,7 +63,7 @@ def _constants(node: ast.ClassDef) -> set[str]:
     ``__slots__``.
     """
     nodes = [n for stmt in node.body for n in ast.walk(stmt)]
-    return set(filter(None, map(_bound, nodes))) - _declared(node)
+    return set(map(_bound, nodes)) - _declared(node) - {""}
 
 
 def _bound(node: ast.AST) -> str:
@@ -90,6 +90,21 @@ def _on_self(method: Method) -> tuple[set[str], bool]:
     named = [n for n in nodes if isinstance(n, ast.Name) and n.id == "self"]
     owned = [n for n in nodes if isinstance(n, ast.Attribute) and n.value in named]
     return {n.attr for n in owned}, len(named) > len(owned)
+
+
+def _reached(
+    needs: dict[str, set[str]], uses: dict[str, set[str]]
+) -> dict[str, set[str]]:
+    """Return ``needs`` with each method given the fields of the methods it uses.
+
+    ``uses`` maps each method to the ``self.<name>`` names in it. The fields
+    pass along every chain of calls.
+    """
+    for _ in needs:
+        for method, names in uses.items():
+            called = [needs[n] for n in names if n in needs]
+            needs[method] = needs[method].union(*called)
+    return needs
 
 
 class ClassWork:
@@ -181,23 +196,21 @@ class ClassWork:
     def _needs(self) -> dict[str, set[str]]:
         """Return the fields each method reads, itself or through a method it calls.
 
-        A field is any ``self.<name>`` that is not a method, a class constant
-        or a special name, however it was set. A method that hands ``self`` on
-        needs every field.
+        A method that hands ``self`` on needs every field.
         """
         named = {m.name: _on_self(m) for m in self._methods}
-        other = self._constants.union(named)
-        read = {
-            k: {n for n in names - other if not n.startswith("__")}
-            for k, (names, _) in named.items()
-        }
+        read = {k: self._read(names - set(named)) for k, (names, _) in named.items()}
         every = self._fields().union(*read.values())
         needs = {k: every if whole else read[k] for k, (_, whole) in named.items()}
-        for _ in named:
-            for method, (names, _whole) in named.items():
-                called = [needs[n] for n in names if n in needs]
-                needs[method] = needs[method].union(*called)
-        return needs
+        return _reached(needs, {k: names for k, (names, _) in named.items()})
+
+    def _read(self, names: set[str]) -> set[str]:
+        """Return the fields among ``names``, the ``self.<name>`` a method uses.
+
+        A field is any that is not a class constant or a special name, however
+        it was set.
+        """
+        return {n for n in names - self._constants if not n.startswith("__")}
 
     def _fields(self) -> set[str]:
         """Return the fields the class declares or its constructors assign."""

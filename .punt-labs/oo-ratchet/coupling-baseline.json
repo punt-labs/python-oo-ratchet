@@ -1379,11 +1379,11 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/design/class_work.py": {
-    "efferent_coupling": 2.0,
+    "efferent_coupling": 3.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.19,
-    "avg_lcom": 0.19
+    "max_lcom": 0.164,
+    "avg_lcom": 0.164
   },
   "src/oo_ratchet/design/cli.py": {
     "efferent_coupling": 2.0,

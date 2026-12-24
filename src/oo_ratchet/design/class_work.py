@@ -11,17 +11,30 @@ from oo_ratchet.core.domain.astnames import (
     is_property,
     is_static_or_class,
 )
+from oo_ratchet.oo.thresholds import OO_METRICS
 
 from .field_changes import changes_a_field
 
 __all__ = ["ClassWork"]
 
 
+_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
 def _assigned(builder: Method) -> set[str]:
-    """Return the attributes ``builder`` assigns on ``self`` or the new object."""
+    """Return the attributes ``builder`` assigns on ``self`` or the new object.
+
+    An attribute set on another parameter of ``builder`` is not one.
+    """
+    given = {a.arg for a in ast.walk(builder.args) if isinstance(a, ast.arg)}
     stored = [n for n in ast.walk(builder) if isinstance(n, ast.Attribute)]
-    named = [n for n in stored if isinstance(n.value, ast.Name)]
+    named = [n for n in stored if _on_own_object(n.value, given - {"self"})]
     return {n.attr for n in named if isinstance(n.ctx, ast.Store)}
+
+
+def _on_own_object(owner: ast.expr, given: set[str]) -> bool:
+    """Return whether ``owner`` is a name that is not one of the ``given``."""
+    return isinstance(owner, ast.Name) and owner.id not in given
 
 
 def _slots(node: ast.ClassDef) -> set[str]:
@@ -42,7 +55,61 @@ def _declared(node: ast.ClassDef) -> set[str]:
     """Return the fields the body of ``node`` annotates, class variables aside."""
     annotated = [n for n in node.body if isinstance(n, ast.AnnAssign)]
     fields = [n for n in annotated if not is_classvar(n.annotation)]
-    return {n.target.id for n in fields if isinstance(n.target, ast.Name)}
+    names = {n.target.id for n in fields if isinstance(n.target, ast.Name)}
+    return {n for n in names if not n.startswith("__")}
+
+
+def _constants(node: ast.ClassDef) -> set[str]:
+    """Return the names the body of ``node`` binds that are not fields.
+
+    Class constants, class variables, nested classes and special names such as
+    ``__slots__``. A name bound inside a method is a local of that method, not
+    one of these.
+    """
+    outside = [s for s in node.body if not isinstance(s, _FUNCTIONS)]
+    nodes = [n for stmt in outside for n in ast.walk(stmt)]
+    return set(map(_bound, nodes)) - _declared(node) - {""}
+
+
+def _bound(node: ast.AST) -> str:
+    """Return the name ``node`` binds, a stored name or a nested class, or ""."""
+    if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+        return node.id
+    return node.name if isinstance(node, ast.ClassDef) else ""
+
+
+def _params(function: Method) -> int:
+    """Return the parameters of ``function`` as ``avg_params`` counts them."""
+    args = function.args
+    leading = args.posonlyargs or args.args
+    receiver = bool(leading) and leading[0].arg in ("self", "cls")
+    return len(args.args) + len(args.posonlyargs) + len(args.kwonlyargs) - receiver
+
+
+def _on_self(method: Method) -> tuple[set[str], bool]:
+    """Return the ``self.<name>`` names in ``method``, and whether it hands on ``self``.
+
+    ``self`` is handed on when it is named other than as ``self.<name>``.
+    """
+    nodes = list(ast.walk(method))
+    named = [n for n in nodes if isinstance(n, ast.Name) and n.id == "self"]
+    owned = [n for n in nodes if isinstance(n, ast.Attribute) and n.value in named]
+    return {n.attr for n in owned}, len(named) > len(owned)
+
+
+def _reached(
+    needs: dict[str, set[str]], uses: dict[str, set[str]]
+) -> dict[str, set[str]]:
+    """Return ``needs`` with each method given the fields of the methods it uses.
+
+    ``uses`` maps each method to the ``self.<name>`` names in it. The fields
+    pass along every chain of calls.
+    """
+    for _ in needs:
+        for method, names in uses.items():
+            called = [needs[n] for n in names if n in needs]
+            needs[method] = needs[method].union(*called)
+    return needs
 
 
 class ClassWork:
@@ -55,18 +122,16 @@ class ClassWork:
     _builders: list[Method]
     _methods: list[Method]
     _declared: set[str]
+    _constants: set[str]
 
     def __new__(cls, node: ast.ClassDef) -> Self:
         """Read the methods and declared fields of the class ``node``."""
         self = super().__new__(cls)
-        defs = [
-            n
-            for n in node.body
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-        ]
+        defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
         self._builders = [n for n in defs if n.name in cls.BUILDERS]
         self._methods = [n for n in defs if n.name not in cls.BUILDERS]
         self._declared = _declared(node) | _slots(node)
+        self._constants = _constants(node).difference(*map(_assigned, self._builders))
         return self
 
     def entry(self) -> Method | None:
@@ -89,18 +154,68 @@ class ClassWork:
         """Return whether the class has one method besides its constructors."""
         return len(self._methods) == 1
 
-    def as_function(self, fields: int) -> str:
+    def as_function(self) -> str:
         """Return what the class is when every use builds it for one call.
 
-        ": a function" for a constructor and one method. For one public method
-        with private helpers, a clause that says so, when the class holds at
-        most ``fields`` fields and no method changes one. Otherwise "".
+        The class is rewritten on paper as functions (``_rewritten``). ": a
+        function" for a constructor and one method; for one public method with
+        private helpers, a clause that says so, when no method changes a field.
+        "" otherwise, and when a function of the rewrite would take more
+        parameters than the ``avg_params`` target allows: the class saves its
+        callers and helpers those arguments.
         """
+        if not self.fits_functions():
+            return ""
         if len(self._methods) == 1:
             return ": a function" if self._builders else ""
-        if len(self._fields()) > fields or self._keeps_state():
+        if self._keeps_state():
             return ""
         return " and no method changes a field: a function and its helpers"
+
+    def fits_functions(self) -> bool:
+        """Return whether the class rewritten as functions meets ``avg_params``.
+
+        False when a function of the rewrite (``_rewritten``) would take more
+        parameters than the target allows.
+        """
+        return all(map(OO_METRICS.metric("avg_params").meets, self._rewritten()))
+
+    def _rewritten(self) -> list[int]:
+        """Return the parameter count of each function the class would become.
+
+        The public method takes its own parameters and the constructor's: with
+        no ``__init__`` or ``__new__`` in the class body, one for each declared
+        field. ``__post_init__`` is called by the constructor, not by the
+        class's users, so its parameters are not counted. Each private method
+        takes its own and one for each field it needs.
+        """
+        called = [b for b in self._builders if b.name != "__post_init__"]
+        built = max(map(_params, called), default=len(self._declared))
+        needs = self._needs()
+        return [
+            _params(m) + (len(needs[m.name]) if m.name.startswith("_") else built)
+            for m in self._methods
+        ]
+
+    def _needs(self) -> dict[str, set[str]]:
+        """Return the fields each method reads, itself or through a method it calls.
+
+        A method that hands ``self`` on needs every field.
+        """
+        named = {m.name: _on_self(m) for m in self._methods}
+        read = {k: self._read(names - set(named)) for k, (names, _) in named.items()}
+        every = self._fields().union(*read.values())
+        needs = {k: every if whole else read[k] for k, (_, whole) in named.items()}
+        return _reached(needs, {k: names for k, (names, _) in named.items()})
+
+    def _read(self, names: set[str]) -> set[str]:
+        """Return the fields among ``names``, the ``self.<name>`` a method uses.
+
+        A field is any that is not a class constant or a special name, however
+        it was set. A name a constructor assigns is a field even when the class
+        body also binds it.
+        """
+        return {n for n in names - self._constants if not n.startswith("__")}
 
     def _fields(self) -> set[str]:
         """Return the fields the class declares or its constructors assign."""

@@ -11,7 +11,9 @@ improvement; over the ceiling, smaller is better. Module size is a ceiling:
 comparing it file by file would reward splitting cohesive code into many tiny
 modules. The two averages, parameters and complexity, are ceilings too:
 deleting a trivial function raises a mean while it stays under target, and that
-is a good move, not a regression.
+is a good move, not a regression. The most complex function is a ceiling as
+well: a method moved onto the class that owns its data can take a file from 1
+to 2, and at or under 10 that is no defect.
 """
 
 from __future__ import annotations
@@ -29,5 +31,5 @@ OO_METRICS = MetricSet.from_table(
         "public_attr_violations": ("==", 0),
         "future_annotations": ("==", 1),
     },
-    ceilings=("module_size", "avg_params", "avg_complexity"),
+    ceilings=("module_size", "avg_params", "avg_complexity", "max_complexity"),
 )

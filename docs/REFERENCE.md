@@ -312,25 +312,28 @@ The OO targets are fixed in
 These are absolute targets for new files, not permission to regress an
 existing file that is already below a cap. Existing debt may remain unchanged
 or improve; `update` never loosens a recorded metric, even within a cap,
-except the ceiling metrics `module_size`, `avg_params` and `avg_complexity` under their targets (below).
+except the ceiling metrics `module_size`, `avg_params`, `avg_complexity` and `max_complexity` under their targets (below).
 
 | OO baseline field | Target | Computation |
 |-------------------|--------|-------------|
 | `encapsulation_ratio` | >= 1.0 | Private `self` attribute assignments / all such assignments; 1 if none |
 | `avg_params` | <= 4.0, ceiling | Mean parameter count over every `def` / `async def` |
-| `max_complexity` | <= 10 | Maximum function cyclomatic complexity; 0 if no functions |
+| `max_complexity` | <= 10, ceiling | Maximum function cyclomatic complexity; 0 if no functions |
 | `avg_complexity` | <= 5.0, ceiling | Mean function cyclomatic complexity; 0 if no functions |
 | `module_size` | <= 400, ceiling | Physical lines carrying code tokens, excluding docstrings |
 | `init_violations` | == 0 | Explicit synchronous `__init__` methods on non-dataclass classes |
 | `public_attr_violations` | == 0 | Assignments to `self` attributes not starting with `_` |
 | `future_annotations` | == 1 | Presence of `from __future__ import annotations` |
 
-`module_size`, `avg_params` and `avg_complexity` are ceilings, not ratcheted
-values. Under its target (400 code lines, 4.0 parameters, 5.0 complexity), a
+`module_size`, `avg_params`, `avg_complexity` and `max_complexity` are
+ceilings, not ratcheted values. Under its target (400 code lines, 4.0
+parameters, 5.0 average complexity, 10 for the most complex function), a
 metric may rise without a regression and falling is not an improvement; over
 its target, any rise regresses and any fall improves. Comparing module size
 file by file rewarded splitting cohesive code into tiny modules; comparing the
-averages punished deleting trivial functions or adding real decisions.
+averages punished deleting trivial functions or adding real decisions;
+comparing the most complex function refused a method moved onto the class that
+owns its data, when that took a file from 1 to 2.
 
 Module shape is not gated. `oo show --json` still reports `method_ratio`,
 `class_to_func_ratio` and `classes_per_module` per file, but no target applies
@@ -599,7 +602,7 @@ touched files. A gated metric missing from a file's base row is judged by its
 target and never counts as an improvement. If all files are new, passing
 their targets suffices. If every touched file already in the base meets all
 eight targets and nothing regressed, the requirement
-is met, even though `max_complexity` could still fall, and the gate prints `PASS: all touched files at target, no
+is met, because at target no metric can improve further, and the gate prints `PASS: all touched files at target, no
 regressions`. One touched file off target on any metric restores the
 requirement: some existing file must improve. With no touched scored Python files, `check`
 passes once every row the branch rewrote matches the code: a file improved
@@ -691,7 +694,7 @@ write. Their fields are:
 | `commit` | Short HEAD SHA, or null when unavailable |
 | `source` | Optional caller reference, otherwise null |
 | `files_scored` | Number of parse-clean files scored |
-| `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`) that stays under its target); coupling updates count new rows and rows with a metric strictly better than before, not backfills and not a row whose only change is a ceiling metric (`efferent_coupling`, `max_lcom`, `avg_lcom`) moving at or under its limit |
+| `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `avg_complexity`, `max_complexity`) that stays under its target); coupling updates count new rows and rows with a metric strictly better than before, not backfills and not a row whose only change is a ceiling metric (`efferent_coupling`, `max_lcom`, `avg_lcom`) moving at or under its limit |
 | `files_regressed` | Writer's refused/regressed file count; not necessarily zero for an intentional bless |
 | `verdict` | Operation/result: `pass`, `fail`, `relaxed`, `rebaseline-files` (written by `rebaseline --file`), `rebaseline` |
 | `reason` | Human justification; always present for `relaxed`, `rebaseline-files`, and `rebaseline` (audit files written before 0.11 may hold a first `rebaseline` with it absent for OO, null for coupling); otherwise OO omits it and coupling writes null |
@@ -704,13 +707,13 @@ write. Their fields are:
 Example OO relax audit line (illustrative values):
 
 ```json
-{"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":0,"files_regressed":1,"verdict":"relaxed","reason":"Required API change","deltas":{"src/pkg/model.py":{"max_complexity":[3.0,5.0]}},"removed":[]}
+{"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":0,"files_regressed":1,"verdict":"relaxed","reason":"Required API change","deltas":{"src/pkg/model.py":{"max_complexity":[12.0,14.0]}},"removed":[]}
 ```
 
 Example OO rebaseline audit line (illustrative values):
 
 ```json
-{"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":1,"files_regressed":1,"verdict":"rebaseline","reason":"Adopt the new scorer","deltas":{"src/pkg/model.py":{"max_complexity":[3.0,5.0]},"src/pkg/view.py":{"avg_params":[2.0,1.5]}},"removed":["src/pkg/old.py"]}
+{"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":1,"files_regressed":1,"verdict":"rebaseline","reason":"Adopt the new scorer","deltas":{"src/pkg/model.py":{"max_complexity":[12.0,14.0]},"src/pkg/view.py":{"avg_params":[6.0,5.5]}},"removed":["src/pkg/old.py"]}
 ```
 
 `.punt-labs/oo-ratchet/suppression-baseline.json` has `total` (sum of categories), `by_category`

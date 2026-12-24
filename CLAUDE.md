@@ -138,8 +138,8 @@ tabled in `docs/REFERENCE.md` under "Targets and Counting Rules"): encapsulation
 >= 1.0, average params <= 4, max complexity <= 10, average complexity <= 5,
 at most 400 code lines per module, no explicit `__init__` on non-dataclass
 classes, no public `self.x` assignments, and `from __future__ import
-annotations` in every module. Module size, average params and average
-complexity are ceilings: a move that stays at or under the target is neither a
+annotations` in every module. Module size, average params, average
+complexity and max complexity are ceilings: a move that stays at or under the target is neither a
 regression nor an improvement. Module shape (classes per module,
 methods versus functions) is not gated; keep cohesive code together rather
 than splitting it to shrink files. Classes here construct in `__new__` with
@@ -198,7 +198,7 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   client.
 - Each gate subpackage holds its `cli.py` and what measures the tree: `oo/`
   (`thresholds.py` holds the targets), `coupling/`, `suppression/`. A ceiling
-  metric (`module_size`, `avg_params`, `avg_complexity`,
+  metric (`module_size`, `avg_params`, `avg_complexity`, `max_complexity`,
   `efferent_coupling`, `max_lcom`, `avg_lcom`) ranks every value under its
   target the same.
   `backfill.py` (top level) adds missing baseline rows on a scoped `update`.

@@ -40,11 +40,12 @@ class TestOoMetrics:
             "future_annotations",
         )
 
-    def test_ceilings_are_the_two_means_and_size(self) -> None:
+    def test_ceilings_are_the_two_means_the_size_and_the_max_complexity(self) -> None:
         assert set(OO_METRICS.ceilings) == {
             "module_size",
             "avg_params",
             "avg_complexity",
+            "max_complexity",
         }
 
     def test_each_metric_knows_its_direction(self) -> None:

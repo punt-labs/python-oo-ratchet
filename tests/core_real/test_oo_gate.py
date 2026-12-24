@@ -25,6 +25,8 @@ from tests.oo.test_oo_ratchet import (
     BROKEN,
     GOOD,
     GOOD_VARIANT,
+    MODEST,
+    NEARLY_WORSE,
     OFF_TARGET,
     OFF_TARGET_VARIANT,
     WORSE,
@@ -207,9 +209,9 @@ def test_check_new_file_with_row_is_judged_by_target(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
     base = start(fx, GOOD)
-    fx.write("sub/new.py", WORSE)
+    fx.write("sub/new.py", MODEST)
     fx.snapshot("sub")
-    fx.commit("add a failing file")
+    fx.commit("add a file inside every target")
     both(fx, capsys, check(base), code=0)
     fx.write("sub/third.py", GOOD)
     fx.snapshot("sub")
@@ -269,7 +271,8 @@ def test_check_reverted_file_keeps_rewritten_row(
 def test_check_rename_carries_the_base_row(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    base = start(fx, GOOD)
+    # NEARLY_WORSE to WORSE: git still pairs the paths, and 11 -> 12 is worse.
+    base = start(fx, NEARLY_WORSE)
     fx.move("sub/w.py", "sub/w2.py")
     fx.write("sub/w2.py", WORSE)
     fx.snapshot("sub")
@@ -544,7 +547,7 @@ def test_update_carries_a_rename_and_drops_deleted_rows(
 def test_update_refuses_a_worsened_rename(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    base = start(fx, GOOD)
+    base = start(fx, NEARLY_WORSE)
     fx.move("sub/w.py", "sub/w2.py")
     fx.write("sub/w2.py", WORSE)
     fx.commit("rename and worsen")
@@ -635,10 +638,11 @@ def test_reconcile_prunes_and_refuses(
 def test_reconcile_with_a_base_and_a_rename(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # WORSE to NEARLY_WORSE: git still pairs the paths, and 12 -> 11 is better.
     tip = start(fx, WORSE)
     fx.set_origin_main(tip)
     fx.move("sub/w.py", "sub/w2.py")
-    fx.write("sub/w2.py", GOOD)
+    fx.write("sub/w2.py", NEARLY_WORSE)
     fx.commit("rename and improve")
     both(fx, capsys, ["oo", "reconcile", "sub"], code=0, has="files improved: 1")
 
@@ -735,7 +739,7 @@ def test_bless_accepts_and_audits(
     fx: GitFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
     start(fx, GOOD)
-    fx.write("sub/w.py", WORSE)
+    fx.write("sub/w.py", MODEST)
     both(
         fx,
         capsys,

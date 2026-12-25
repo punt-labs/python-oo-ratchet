@@ -21,7 +21,7 @@ from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.gate_options import GateOptions
 from oo_ratchet.source_history import SourceHistory
 from oo_ratchet.source_set import Source, SourceSelection
-from oo_ratchet.suppression.gateinput import Scanner
+from oo_ratchet.suppression.gateinput import suppression_report
 from tests.conftest import GitSandbox
 from tests.test_namespace_sources import CONFIG, HEADER
 
@@ -31,7 +31,7 @@ def rescan(root: Path, ref: str, source: Source) -> Tally | None:
     git = GitRepo(root, SUPPRESSION_BASELINE, SUPPRESSION_AUDIT)
 
     def scan(target: Source, project: Path) -> Tally:
-        report = Scanner(target, project).report
+        report = suppression_report(target, project)
         return Tally(report.by_category, report.by_file)
 
     return TallyRepo(git, source, root, scan, SUPPRESSION_RELAX).tally_at(ref)
@@ -447,7 +447,7 @@ def test_nested_namespace_history_keeps_repository_ruff_ignores(
     base = repo.commit("nested namespace with root Ruff configuration")
     monkeypatch.chdir(repo.root / "nested")
     source = GateOptions.select(["src/app"], "app")
-    current = Scanner(source, repo.root).report
+    current = suppression_report(source, repo.root)
     before = rescan(repo.root, base, source)
     assert before is not None
     assert before.total == current.total == 1

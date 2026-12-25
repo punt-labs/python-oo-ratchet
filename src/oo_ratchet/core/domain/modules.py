@@ -6,7 +6,7 @@ import ast
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
-from .code_lines import CodeLines
+from .code_lines import code_lines
 from .findings import Finding, Rules
 from .shape import ClassShape
 from .smallclasses import package_of
@@ -64,7 +64,7 @@ class Module:
 
     def code_lines(self) -> int:
         """Return how many lines of the file carry code."""
-        return CodeLines(self.text, self.tree).count
+        return code_lines(self.text, self.tree)
 
     def used_inside(self) -> set[str]:
         """Return the classes of the module it names outside their own bodies."""

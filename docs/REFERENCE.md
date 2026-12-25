@@ -397,7 +397,7 @@ destructuring or reflective assignments. The `__init__` exemption recognizes
 `@module.dataclass(...)`: a decorator whose last name is `dataclass`, called
 or not.
 
-[`CodeLines`](../src/oo_ratchet/core/domain/code_lines.py) excludes blank lines,
+[`code_lines`](../src/oo_ratchet/core/domain/code_lines.py) excludes blank lines,
 comment-only lines, and module/class/function/async-function docstrings.
 Trailing comments do not remove the code line. Non-docstring strings count,
 including nonblank lines spanned by multiline strings; a docstring sharing a

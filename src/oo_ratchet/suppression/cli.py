@@ -10,7 +10,7 @@ from oo_ratchet.core.adapters.tallygate import TallyGate
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.gate_command import NoVerdictError, Report
 
-from .gateinput import Scanner
+from .gateinput import suppression_report
 from .pyproject import PyprojectError
 
 if TYPE_CHECKING:
@@ -26,7 +26,7 @@ __all__ = ["SuppressionLog", "SuppressionRun", "app"]
 def _tally_gate(options: GateOptions) -> TallyGate:
     """Return the suppression ratchet over the selected source."""
     return TallyGate.suppressions(
-        options.src, lambda target, root: Scanner(target, root).report.tally
+        options.src, lambda target, root: suppression_report(target, root).tally
     )
 
 
@@ -78,7 +78,7 @@ class SuppressionRun:
             # right pyproject.toml and baseline. A corrupt baseline or ledger
             # is a clean FAIL; an unreadable .py file raises
             # IncompleteScanError, which the entry point turns into exit 2.
-            report = Scanner(self._opts.src, self._gate.root).report
+            report = suppression_report(self._opts.src, self._gate.root)
             self._gate.prepare()
             return self._dispatch(report)
         except (StateError, PyprojectError) as exc:

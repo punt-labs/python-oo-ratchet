@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- `design` reports `empty-subclass`: a subclass of a class of the scanned tree
+  whose body is only a docstring, `pass` or `...`. Use the base class and delete
+  it. An exception, an enum, a `Protocol`, a `TypedDict`, a `NamedTuple` and an
+  abstract class may have empty subclasses, and so may a class the tree tells
+  apart by name (`isinstance`, `except`, `match`, a comparison, a dictionary
+  key) or that a package offers. `design check` exits 1 on a change that adds
+  one.
+
 ## [0.13.0] - 2026-12-24
 
 ### Added

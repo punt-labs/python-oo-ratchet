@@ -10,6 +10,7 @@ from oo_ratchet.core.domain.modules import ModuleIndex
 from oo_ratchet.core.domain.project_types import ProjectTypes
 
 from .class_shape_rules import class_shape_findings
+from .empty_subclass import empty_subclass_findings
 from .signature_rules import signature_findings
 from .size_rules import size_findings
 from .sub_scale import sub_scale_findings
@@ -21,9 +22,9 @@ def shape_findings(
     index: ModuleIndex,
     config: LayerConfig | None,
 ) -> list[Finding]:
-    """Collect D5-D10, near-copies and all Tier 0 cap findings.
+    """Collect D5-D10, near-copies, empty subclasses and all Tier 0 cap findings.
 
-    The signature, class-shape, sub-scale and size rules check
+    The signature, class-shape, sub-scale, empty-subclass and size rules check
     ``declarations`` and reuse the project classes of ``types`` without
     introducing scope or flow inference.
     """
@@ -38,6 +39,7 @@ def shape_findings(
         signature_findings(declarations, layers, _constructors(declarations, sub_scale))
         + class_shape_findings(declarations, types)
         + sub_scale
+        + empty_subclass_findings(declarations, index, types)
         + size_findings(index.modules(), declarations)
     )
 

@@ -263,5 +263,6 @@ def test_gate_capable_rules_are_documented_design_rules() -> None:
         Rules.HOLLOW_CLASS,
         Rules.PRIVATE_BUNDLE,
         Rules.NEAR_COPY,
+        Rules.EMPTY_SUBCLASS,
         Rules.MISPLACED_CLASS,
     } == Rules.GATE_CAPABLE

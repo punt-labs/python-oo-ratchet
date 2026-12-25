@@ -847,7 +847,9 @@ a class that is one function, or a private class that only carries another
 class's fields, exits 1. So do `near-copy` and `misplaced-class`: a third small
 class that differs from two others only in its data, or a class in a module of
 its own that one other module uses. An existing class that becomes misplaced
-does not fail the change. Every other rule stays advisory. The
+does not fail the change. `empty-subclass` gates too: a change that adds a
+subclass with an empty body, of a class of the tree, exits 1. Every other rule
+stays advisory. The
 design gate matches findings by rule, module and symbol, so it is looser than
 the `layers` gate on imports. The two gates are meant to run together.
 

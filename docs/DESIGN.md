@@ -385,6 +385,25 @@ Additional advisory shape checks run with the same syntactic project-class index
   with fields of its own are not reported: each gives its data a meaning. The
   detail names three of the other copies and counts the rest. Make them one
   class that takes the data, or one table.
+- `empty-subclass`: a top-level class with exactly one base, a class of the
+  scanned tree, and a body of nothing but a docstring, `pass` or `...`. It adds
+  nothing to its base: use the base class and delete it (Collapse Hierarchy).
+  A second base, a keyword in the class statement (`metaclass=`, or one that
+  `__init_subclass__` takes), a decorator, a type parameter, an annotation, an
+  assignment and a method each add something, and so does a base with a type
+  argument (`Box[int]`). The class is not reported when its base, or any class
+  of the tree above the base, is an exception (an empty exception subclass is
+  a named error type), an enum, a `Protocol`, a `TypedDict`, a `NamedTuple` or
+  a class with an abstract method. Nor is it reported when the tree tells it
+  apart from its base by name: the name is inside the arguments of
+  `isinstance` or `issubclass` or the type of an `except` clause, is a class
+  pattern of `match`, an operand of a comparison, a key of a dictionary
+  literal, an entry of a set or tuple literal, or a base of another class.
+  A class that the `__init__` of a package imports, or that an `__all__`
+  lists, is not reported either: code outside the tree may rely on the name.
+  Names are matched bare, so a class is left alone when two classes of the
+  tree share its name or its base's, and when its base is defined outside the
+  tree. The detail names the base (`adds nothing to Reader`).
 - `misplaced-class`: a class that is the one public definition of its module,
   when one other module is all that uses it. Move it beside its user. It is
   reported only when the move can be made: that module is the only one that
@@ -410,9 +429,10 @@ Additional advisory shape checks run with the same syntactic project-class index
   share of the class that is wrapping rather than work, so a tiny class weighs
   more than one with real methods.
 
-  A class is reported by at most one of the six small-class rules, the first
-  that finds it: `near-copy`, `hollow-class`, `stateless-single-method`,
-  `private-bundle`, `misplaced-class`, `too-visible`. `goal show` reports all
+  A class is reported by at most one of the seven small-class rules, the first
+  that finds it: `near-copy`, `empty-subclass`, `hollow-class`,
+  `stateless-single-method`, `private-bundle`, `misplaced-class`,
+  `too-visible`. `goal show` reports all
   such classes of one package as one problem whose size is the sum of theirs.
   `design check` compares the findings of every rule, so a class that gains a
   second problem is refused, and prints the first rule for each class.
@@ -505,6 +525,8 @@ method, the raw labels and the table):
 `hollow-class` and `private-bundle` are gate-capable too, and are not in that
 measurement: each states a fact about the code (how the tree uses the class,
 or what the class holds), so `design check` exits 1 on a change that adds one.
+`empty-subclass` is gate-capable on the same ground: it states what the class
+holds and how the tree names it.
 `near-copy` and `misplaced-class` are gate-capable as well. Read by hand on lux
 and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
 right. A change is refused for a misplaced class only when it adds that class:

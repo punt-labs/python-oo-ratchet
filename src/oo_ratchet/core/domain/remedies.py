@@ -108,6 +108,10 @@ DESIGN_ADVICE = {
         "Classes that differ only in their data are one class: keep one and "
         "pass the data in, or keep the data in one table."
     ),
+    "empty-subclass": (
+        "A subclass that adds nothing is its base class under a second name. "
+        "Use the base class where the subclass is named, and delete it."
+    ),
     "misplaced-class": (
         "A class with one user belongs in its user's module. A class of a few "
         "fields that one class keeps becomes fields of that class."

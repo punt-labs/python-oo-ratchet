@@ -512,7 +512,15 @@ Additional advisory shape checks run with the same syntactic project-class index
   An interface in an inner layer with its implementation further out is a
   port and its adapter, and is not reported; neither is an interface that a
   module of another package or layer names, that the `__init__` of a package
-  imports, or that an `__all__` lists. Names are matched bare, so an interface
+  imports, or that an `__all__` lists. Nor is an interface that a module below
+  its implementation names: a module the implementation's module imports,
+  directly or through other modules, cannot import the implementation in
+  turn, so the interface is what keeps the two apart. A module that already
+  imports the implementation's module does not count: naming the
+  implementation adds no import there. Every import statement
+  counts, one inside a function or under `TYPE_CHECKING` too, and the
+  interface's own module counts when it names the interface outside the
+  class itself. Names are matched bare, so an interface
   is left alone when two classes of the tree share its name. The detail names
   the implementation (`only DiskStore implements it, in the same package: one
   class`). Always advice: a fake in the tests is a second implementation the

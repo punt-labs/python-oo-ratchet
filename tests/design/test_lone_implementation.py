@@ -177,3 +177,50 @@ def test_interface_name_two_classes_share_is_left_alone(tmp_path: Path) -> None:
     files = {"store.py": ABC + DISK, "other.py": ABC}
 
     assert lone(tmp_path, files) == {}
+
+
+def test_interface_its_own_module_uses_below_the_implementation_is_left_alone(
+    tmp_path: Path,
+) -> None:
+    # console cannot name DiskStore: disk imports console.
+    files = {
+        "console.py": ABC + USE,
+        "disk.py": "from .console import Store\n\n" + DISK,
+    }
+
+    assert lone(tmp_path, files) == {}
+
+
+def test_interface_named_where_the_implementation_imports_is_left_alone(
+    tmp_path: Path,
+) -> None:
+    files = {
+        "ports.py": ABC,
+        "shared.py": "from .ports import Store\n\n" + USE,
+        "middle.py": "from . import shared\n",
+        "disk.py": "from . import middle\nfrom .ports import Store\n\n" + DISK,
+    }
+
+    assert lone(tmp_path, files) == {}
+
+
+def test_interface_named_above_the_implementation_is_reported(tmp_path: Path) -> None:
+    files = {
+        "ports.py": ABC,
+        "disk.py": "from .ports import Store\n\n" + DISK,
+        "use.py": "from .disk import DiskStore\nfrom .ports import Store\n\n" + USE,
+    }
+
+    assert lone(tmp_path, files) == FOUND
+
+
+def test_interface_named_by_a_module_that_imports_its_implementation_is_reported(
+    tmp_path: Path,
+) -> None:
+    # use and disk import each other already: naming DiskStore adds no import.
+    files = {
+        "disk.py": "from . import use\n" + ABC + DISK,
+        "use.py": "from .disk import Store\n\n" + USE,
+    }
+
+    assert lone(tmp_path, files) == FOUND

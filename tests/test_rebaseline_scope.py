@@ -206,6 +206,34 @@ class TestRowsOutsideTheSourceAreKept:
         assert "pkg/c.py" in rows
         assert "svc/c.py" not in rows
 
+    def test_a_reset_that_only_removes_rows_reports_them(
+        self, fx: GitFixture, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Every file of the source is gone: the rows go, and the report says so."""
+        _two_packages(fx, "oo")
+        (fx.root / "svc/c.py").unlink()
+        (fx.root / "svc/__init__.py").unlink()
+        capsys.readouterr()
+        assert main(["oo", "rebaseline", "svc", "--reason", "x"]) == 0
+        out = capsys.readouterr().out
+        assert "rows removed: 2" in out
+        assert "no row was reset" not in out
+        assert not [key for key in _rows(fx, OO_STATE) if key.startswith("svc/")]
+
+    @pytest.mark.parametrize("verb", [["reconcile"], ["rebaseline", "--reason", "x"]])
+    def test_a_second_spelling_of_a_scored_file_is_not_kept(
+        self, fx: GitFixture, verb: list[str]
+    ) -> None:
+        """A row keyed ``./pkg/a.py`` names a file the run scored as ``pkg/a.py``."""
+        fx.set_origin_main(_two_packages(fx, "oo"))
+        state = fx.root / OO_STATE
+        data = json.loads(state.read_text())
+        rows = data.get("files", data)
+        rows["./pkg/a.py"] = dict(rows["pkg/a.py"])
+        state.write_text(json.dumps(data))
+        assert main(["oo", verb[0], "pkg", *verb[1:]]) == 0
+        assert "./pkg/a.py" not in _rows(fx, OO_STATE)
+
     def test_coupling_reset_of_part_of_a_package_is_refused(
         self, fx: GitFixture, capsys: pytest.CaptureFixture[str]
     ) -> None:

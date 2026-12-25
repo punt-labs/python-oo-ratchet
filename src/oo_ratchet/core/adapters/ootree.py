@@ -69,8 +69,11 @@ class OoTree:
 
         It does when the repo-relative ``path`` lies outside the scanned
         source (the roots the gate was given; with none, the repository), or
-        is still on disk.
+        is still on disk. A second spelling of a scored file (``./pkg/a.py``)
+        is not left: the file has its row.
         """
+        if self.key(path) != path:
+            return False
         return not self._scope.covers(path) or self.exists(path)
 
     def key(self, requested: str) -> str:

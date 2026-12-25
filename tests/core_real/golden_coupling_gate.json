@@ -1979,7 +1979,8 @@
    "out": [
     "",
     "Baseline reset: <root>/.punt-labs/oo-ratchet/coupling-baseline.json",
-    "  files scored: 3"
+    "  files scored: 3",
+    "  rows removed: 1"
    ],
    "err": [],
    "state": {

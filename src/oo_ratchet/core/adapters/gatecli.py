@@ -133,14 +133,18 @@ class GateCli:
         """Return the report of a reset that wrote ``baseline``.
 
         A reset writes the rows of its source. The recorded rows of files
-        outside it stay as they were, and the report counts them. A source in
-        which no file was scored reset nothing, and the report says so.
+        outside it stay as they were, and the report counts them, as it
+        counts the rows of deleted files that it removed. A source in which no
+        file was scored and no row removed reset nothing, and the report says
+        so.
         """
         lines = [
             f"\nBaseline reset: {baseline}",
             f"  files scored: {len(verdict.written)}",
         ]
-        if not verdict.written:
+        if verdict.removed:
+            lines.append(f"  rows removed: {len(verdict.removed)}")
+        elif not verdict.written:
             lines.append("  no file was scored in this source; no row was reset")
         return lines + GateCli.kept(verdict)
 

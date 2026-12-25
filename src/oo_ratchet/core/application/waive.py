@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Self
 
 from oo_ratchet.core.application.policy import GatePolicy
@@ -174,7 +174,7 @@ class Waive(Operation):
         coverage = Coverage(stored, measured, self._source)
         kept = coverage.kept()
         rows = coverage.with_kept(stored, current)
-        removed = stored.keys() - rows.keys()
+        removed = tuple(sorted(stored.keys() - rows.keys()))
         changes = _RowChanges(self._policy, stored, current)
         AuditedWrite(self._store, self._audit).save(
             rows,
@@ -184,13 +184,14 @@ class Waive(Operation):
                 files_scored=len(current),
                 files_improved=changes.gained,
                 files_regressed=changes.lost,
-                removed=tuple(sorted(removed)),
+                removed=removed,
                 reason=reason.strip() or None,
                 source=source,
                 commit=self._history.head(),
             ),
         )
-        return Verdict.ok("baseline reset", written=tuple(sorted(current)), kept=kept)
+        done = Verdict.ok("baseline reset", written=tuple(sorted(current)), kept=kept)
+        return replace(done, removed=removed)
 
 
 class RebaselineFiles(Operation):

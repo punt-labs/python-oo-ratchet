@@ -90,10 +90,16 @@ def _straight(scope: ast.AST) -> list[ast.AST]:
 
 def _attribute_reads(nodes: list[ast.AST]) -> list[tuple[str, str]]:
     """Return ``(x, attr)`` for each ``x.attr`` in ``nodes`` that is not called."""
+    return [
+        (n.value.id, n.attr) for n in _reads(nodes) if isinstance(n.value, ast.Name)
+    ]
+
+
+def _reads(nodes: list[ast.AST]) -> list[ast.Attribute]:
+    """Return each attribute among ``nodes`` that is read and is no call's callee."""
     called = {id(n.func) for n in of_kind(nodes, ast.Call)}
-    reads = [n for n in of_kind(nodes, ast.Attribute) if id(n) not in called]
-    loads = [n for n in reads if isinstance(n.ctx, ast.Load)]
-    return [(n.value.id, n.attr) for n in loads if isinstance(n.value, ast.Name)]
+    loads = [n for n in of_kind(nodes, ast.Attribute) if isinstance(n.ctx, ast.Load)]
+    return [n for n in loads if id(n) not in called]
 
 
 def _kept(holder: ast.ClassDef) -> Iterator[tuple[ast.expr, _Kept]]:
@@ -334,11 +340,13 @@ class ClassUses:
     @staticmethod
     def _built(node: ast.AST) -> tuple[int, str] | None:
         """Return the callee and use of ``callee(...).method(...)``."""
-        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+        func = getattr(node, "func", None) if isinstance(node, ast.Call) else None
+        inner = (
+            getattr(func, "value", None) if isinstance(func, ast.Attribute) else None
+        )
+        if not isinstance(func, ast.Attribute) or not isinstance(inner, ast.Call):
             return None
-        inner = node.func.value
-        use = f"{node.func.attr}(...)"
-        return (id(inner.func), use) if isinstance(inner, ast.Call) else None
+        return id(inner.func), f"{func.attr}(...)"
 
     @staticmethod
     def _read_built(node: ast.AST) -> tuple[int, str] | None:
@@ -346,9 +354,12 @@ class ClassUses:
 
         The attribute of a call is read here too; ``_built`` names that use.
         """
-        if not isinstance(node, ast.Attribute) or not isinstance(node.value, ast.Call):
+        inner = (
+            getattr(node, "value", None) if isinstance(node, ast.Attribute) else None
+        )
+        if not isinstance(node, ast.Attribute) or not isinstance(inner, ast.Call):
             return None
-        return id(node.value.func), node.attr
+        return id(inner.func), node.attr
 
     @classmethod
     def _bound_once(cls, scope: ast.AST) -> dict[int, str]:
@@ -364,6 +375,12 @@ class ClassUses:
         return {id(callee): once[x] for x, callee in bound if x in once}
 
     @classmethod
+    def _calls(cls, straight: list[ast.AST]) -> list[tuple[str, str]]:
+        """Return ``(x, "method(...)")`` for each ``x.method(...)`` in ``straight``."""
+        calls = filter(all, map(cls._receiver, straight))
+        return [(x, f"{m}(...)") for x, m in calls]
+
+    @classmethod
     def _called_once(cls, scope: ast.AST, straight: list[ast.AST]) -> dict[str, str]:
         """Return each name ``scope`` mentions twice and uses once, with the use.
 
@@ -371,8 +388,7 @@ class ClassUses:
         read of one of its attributes.
         """
         names = [n.id for n in of_kind(ast.walk(scope), ast.Name)]
-        calls = list(filter(all, map(cls._receiver, straight)))
-        uses = [*((x, f"{m}(...)") for x, m in calls), *_attribute_reads(straight)]
+        uses = [*cls._calls(straight), *_attribute_reads(straight)]
         used = Counter(x for x, _ in uses)
         mentions = Counter(names)
         return {x: use for x, use in uses if (used[x], mentions[x]) == (1, 2)}

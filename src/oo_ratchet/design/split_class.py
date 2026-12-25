@@ -7,7 +7,6 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.astnames import is_property, name_of
-from oo_ratchet.core.domain.code_lines import code_lines
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.shape import ClassShape
 from oo_ratchet.oo.thresholds import OO_METRICS
@@ -121,18 +120,9 @@ def _fits(base: Declaration, members: list[_Class]) -> bool:
     target. Members already in that module add nothing.
     """
     away = [(o, node) for o, node in members if o.module.key != base.module.key]
-    moved = sum(_code_lines(owner, node) for owner, node in away)
+    moved = sum(owner.module.class_lines(node) for owner, node in away)
     size = OO_METRICS.metric("module_size")
     return not moved or size.meets(base.module.code_lines() + moved)
-
-
-def _code_lines(owner: Declaration, node: ast.ClassDef) -> int:
-    """Return how many lines of the class ``node`` carry code, decorators included."""
-    first = min([node.lineno, *(d.lineno for d in node.decorator_list)])
-    lines = owner.module.text.splitlines()[first - 1 : node.end_lineno]
-    nested = bool(node.col_offset)
-    text = "if 1:\n" * nested + "\n".join(lines)
-    return code_lines(text, ast.parse(text)) - nested
 
 
 def _detail(name: str, members: list[_Class], base: str) -> str:

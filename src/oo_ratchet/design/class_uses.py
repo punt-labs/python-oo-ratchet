@@ -88,6 +88,12 @@ def _straight(scope: ast.AST) -> list[ast.AST]:
     return reach(scope, _REPEATS)
 
 
+def _shared(scope: ast.AST) -> set[str]:
+    """Return the names ``scope`` declares ``global`` or ``nonlocal``."""
+    declared = [n for n in ast.walk(scope) if isinstance(n, ast.Global | ast.Nonlocal)]
+    return {name for n in declared for name in n.names}
+
+
 def _attribute_reads(nodes: list[ast.AST]) -> list[tuple[str, str]]:
     """Return ``(x, attr)`` for each ``x.attr`` in ``nodes`` that is not called."""
     return [
@@ -254,7 +260,9 @@ class ClassUses:
     called once and nothing else is done with it: ``Name(...).method(...)``, or
     ``x = Name(...)`` where the one later mention of ``x`` in that function is
     ``x.method(...)``, outside any loop, comprehension or nested function. The
-    object does not outlive the call. Every other mention of the name (a kept
+    object does not outlive the call. A name bound at module level, in a class
+    body, or declared ``global`` or ``nonlocal`` is within reach of other code,
+    so a binding to one is another use. Every other mention of the name (a kept
     instance, an annotation, an argument, a base class) is another use, except
     three mentions of a class's own name inside its own body, which keep no
     instance (``_keeps_nothing``). A use is kept when a constructor of another
@@ -269,7 +277,7 @@ class ClassUses:
     in the base list of a class are counted too (``is_only_a_base``).
     """
 
-    _SCOPES = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)
+    _SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef)
 
     _spot: dict[str, set[str]]
     _kept: dict[str, list[_Kept]]
@@ -386,14 +394,16 @@ class ClassUses:
     def _bound_once(cls, scope: ast.AST) -> dict[int, str]:
         """Return the callees of ``x = callee(...)`` whose ``x`` is called once.
 
-        ``x`` qualifies when ``scope`` mentions it once more, as the receiver
-        of a method call that runs once per run of ``scope``. Each callee maps
-        to that method's name.
+        ``scope`` is a function. ``x`` qualifies when it is a local of
+        ``scope`` that ``scope`` mentions once more, as the receiver of a
+        method call that runs once per run of ``scope``. Each callee maps to
+        that method's name.
         """
         straight = _straight(scope)
         once = cls._called_once(scope, straight)
+        shared = _shared(scope)
         bound = filter(None, map(cls._binding, straight))
-        return {id(callee): once[x] for x, callee in bound if x in once}
+        return {id(callee): once[x] for x, callee in bound if x in once.keys() - shared}
 
     @classmethod
     def _calls(cls, straight: list[ast.AST]) -> list[tuple[str, str]]:

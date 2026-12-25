@@ -88,6 +88,14 @@ def _straight(scope: ast.AST) -> list[ast.AST]:
     return reach(scope, _REPEATS)
 
 
+def _attribute_reads(nodes: list[ast.AST]) -> list[tuple[str, str]]:
+    """Return ``(x, attr)`` for each ``x.attr`` in ``nodes`` that is not called."""
+    called = {id(n.func) for n in of_kind(nodes, ast.Call)}
+    reads = [n for n in of_kind(nodes, ast.Attribute) if id(n) not in called]
+    loads = [n for n in reads if isinstance(n.ctx, ast.Load)]
+    return [(n.value.id, n.attr) for n in loads if isinstance(n.value, ast.Name)]
+
+
 def _kept(holder: ast.ClassDef) -> Iterator[tuple[ast.expr, _Kept]]:
     """Yield each callee a constructor of ``holder`` builds into a field called once.
 
@@ -272,7 +280,9 @@ class ClassUses:
         return self
 
     def sole_method(self, name: str, spots: Mapping[str, str]) -> str:
-        """Return the one method every use of ``name`` builds it to call once.
+        """Return the one use every mention of ``name`` builds it for, once.
+
+        ``method(...)`` for a call and ``name`` for a read of an attribute.
 
         ``spots`` maps each class known to be only built and called on the
         spot to the method its users call. A use kept in a field of such a
@@ -282,8 +292,8 @@ class ClassUses:
         kept = self._kept.get(name, [])
         if self._other[name] or any(spots.get(k) != via for k, via, _ in kept):
             return ""
-        methods = self._spot.get(name, set()).union(m for _, _, m in kept)
-        return min(methods) if len(methods) == 1 else ""
+        uses = self._spot.get(name, set()).union(f"{m}(...)" for _, _, m in kept)
+        return min(uses) if len(uses) == 1 else ""
 
     def keepers(self, name: str) -> list[str]:
         """Return the classes that keep ``name`` in a field they call once."""
@@ -306,7 +316,8 @@ class ClassUses:
     @classmethod
     def _built_uses(cls, nodes: list[ast.AST]) -> dict[int, str]:
         """Return each callee among ``nodes`` built on the spot, with its method."""
-        built = dict(filter(None, map(cls._built, nodes)))
+        built = dict(filter(None, map(cls._read_built, nodes)))
+        built.update(filter(None, map(cls._built, nodes)))
         for scope in nodes:
             if isinstance(scope, cls._SCOPES):
                 built.update(cls._bound_once(scope))
@@ -322,11 +333,22 @@ class ClassUses:
 
     @staticmethod
     def _built(node: ast.AST) -> tuple[int, str] | None:
-        """Return the callee and method of ``callee(...).method(...)``."""
+        """Return the callee and use of ``callee(...).method(...)``."""
         if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
             return None
         inner = node.func.value
-        return (id(inner.func), node.func.attr) if isinstance(inner, ast.Call) else None
+        use = f"{node.func.attr}(...)"
+        return (id(inner.func), use) if isinstance(inner, ast.Call) else None
+
+    @staticmethod
+    def _read_built(node: ast.AST) -> tuple[int, str] | None:
+        """Return the callee and attribute of ``callee(...).name``.
+
+        The attribute of a call is read here too; ``_built`` names that use.
+        """
+        if not isinstance(node, ast.Attribute) or not isinstance(node.value, ast.Call):
+            return None
+        return id(node.value.func), node.attr
 
     @classmethod
     def _bound_once(cls, scope: ast.AST) -> dict[int, str]:
@@ -343,12 +365,17 @@ class ClassUses:
 
     @classmethod
     def _called_once(cls, scope: ast.AST, straight: list[ast.AST]) -> dict[str, str]:
-        """Return each name ``scope`` mentions twice and calls once, with the method."""
+        """Return each name ``scope`` mentions twice and uses once, with the use.
+
+        The use is ``method(...)`` for a call on the name and ``attr`` for a
+        read of one of its attributes.
+        """
         names = [n.id for n in of_kind(ast.walk(scope), ast.Name)]
         calls = list(filter(all, map(cls._receiver, straight)))
-        called = Counter(x for x, _ in calls)
+        uses = [*((x, f"{m}(...)") for x, m in calls), *_attribute_reads(straight)]
+        used = Counter(x for x, _ in uses)
         mentions = Counter(names)
-        return {x: m for x, m in calls if (called[x], mentions[x]) == (1, 2)}
+        return {x: use for x, use in uses if (used[x], mentions[x]) == (1, 2)}
 
     @staticmethod
     def _receiver(node: ast.AST) -> tuple[str, str]:

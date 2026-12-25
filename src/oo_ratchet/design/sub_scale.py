@@ -6,7 +6,7 @@ import ast
 from collections import Counter
 from typing import TYPE_CHECKING, ClassVar, Self
 
-from oo_ratchet.core.domain.astnames import Method
+from oo_ratchet.core.domain.astnames import Method, is_property
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.modules import ModuleIndex
@@ -149,15 +149,18 @@ class _HollowClass:
         """Return the detail when every use builds the class to call ``method``."""
         name = self._owner.node.name
         kind = work.as_function()
-        if not kind or self._uses.sole_method(name, spots) != method.name:
+        use = method.name if is_property(method) else f"{method.name}(...)"
+        if not kind or self._uses.sole_method(name, spots) != use:
             return ""
         keepers = ", ".join(self._uses.keepers(name))
         kept = f", counting the one kept in a field of hollow {keepers}" * bool(keepers)
-        return f"every use is {name}(...).{method.name}(...){kept}{kind}"
+        return f"every use is {name}(...).{use}{kept}{kind}"
 
     def _hands_on(self, work: ClassWork, method: Method) -> str:
         """Return the detail when ``method``, the only one, hands its work on."""
         if not work.is_one_method() or method.name in self._declared:
+            return ""
+        if is_property(method):
             return ""
         return self._stored_call(method) or self._beside_functions(work, method)
 

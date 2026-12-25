@@ -22,7 +22,7 @@ class Reconcile(Operation):
         """Sweep the tree; a regression is refused, as in an update.
 
         A source that leaves out a recorded file still on disk refuses, as
-        ``Rebaseline`` does: its row would be pruned as a deletion.
+        ``Waive.rebaseline`` does: its row would be pruned as a deletion.
         """
         measured = self._source.measure().complete()
         renames = self._renames()

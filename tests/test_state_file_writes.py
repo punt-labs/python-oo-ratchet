@@ -27,12 +27,10 @@ from oo_ratchet.core.adapters.tallyfiles import (
 )
 from oo_ratchet.core.application.auditedwrite import AuditedWrite
 from oo_ratchet.core.application.tallyops import (
-    TallyRebaseline,
-    TallyRelax,
-    TallyUpdate,
+    TallyOperation,
 )
 from oo_ratchet.core.application.tallyports import TallyPorts
-from oo_ratchet.core.application.waive import Rebaseline
+from oo_ratchet.core.application.waive import Waive
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.tallies import Tally, TallyRecord
 from tests.core.doubles import World
@@ -75,7 +73,7 @@ class TestSuppressionWritesAreAudited:
         JsonTallyStore(baseline).save(_tally(5))
         before = baseline.read_bytes()
         with pytest.raises(OSError, match="No space"):
-            TallyUpdate(_ports(baseline, ledger, _RaisingAudit())).run(_tally(3))
+            TallyOperation(_ports(baseline, ledger, _RaisingAudit())).update(_tally(3))
         assert baseline.read_bytes() == before
 
     def test_rebaseline_reloads_the_cached_counts(
@@ -86,7 +84,7 @@ class TestSuppressionWritesAreAudited:
         before = baseline.read_bytes()
         ports = _ports(baseline, ledger, _RaisingAudit())
         with pytest.raises(OSError, match="No space"):
-            TallyRebaseline(ports).run(_tally(9), reason="grow", source=None)
+            TallyOperation(ports).rebaseline(_tally(9), reason="grow", source=None)
         assert baseline.read_bytes() == before
         assert ports.store.total() == 1
 
@@ -97,7 +95,7 @@ class TestSuppressionWritesAreAudited:
         before = ledger.read_bytes()
         ports = _ports(baseline, ledger, _RaisingAudit())
         with pytest.raises(OSError, match="No space"):
-            TallyRelax(ports).run(
+            TallyOperation(ports).relax(
                 _tally(3), target="pkg", base_ref=None, file="a.py", justify="why"
             )
         assert ledger.read_bytes() == before
@@ -243,7 +241,7 @@ def test_a_retired_metric_in_the_baseline_does_not_crash_a_reset() -> None:
     w = World()
     w.source.scores = {"a.py": {"efferent": 8.0}}
     w.store.data = {"a.py": {"efferent": 8.0, "retired": 3.0}}
-    verdict = Rebaseline(*w.args(policy())).run(reason="r", source=None)
+    verdict = Waive(*w.args(policy())).rebaseline(reason="r", source=None)
     assert verdict.passed
     record = w.audit.log[-1]
     assert record.deltas == {"a.py": {"retired": [3.0, 0.0]}}

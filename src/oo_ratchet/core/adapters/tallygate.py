@@ -9,10 +9,7 @@ from typing import TYPE_CHECKING, ClassVar, Self
 from oo_ratchet.core.adapters.gatecli import GateCli
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
 from oo_ratchet.core.application.tallyops import (
-    TallyCheck,
-    TallyRebaseline,
-    TallyRelax,
-    TallyUpdate,
+    TallyOperation,
 )
 from oo_ratchet.core.application.tallyports import TallyPorts
 from oo_ratchet.core.domain.tallyverdicts import TallyVerdict
@@ -303,9 +300,8 @@ class TallyGate:
         advise: bool = False,
     ) -> Report:
         """Compare ``tally`` with the source at the base."""
-        check = TallyCheck(self._open())
         return self._report(
-            check.run(
+            TallyOperation(self._open()).check(
                 tally, base_ref=base_ref, require_base=require_base, tripwire=tripwire
             ),
             advise=advise,
@@ -324,7 +320,7 @@ class TallyGate:
         blocked = self._blocked(allow_ci_write=allow_ci_write)
         if blocked is not None:
             return blocked
-        return self._report(TallyUpdate(self._open()).run(tally))
+        return self._report(TallyOperation(self._open()).update(tally))
 
     def rebaseline(
         self,
@@ -338,8 +334,10 @@ class TallyGate:
         blocked = self._blocked(allow_ci_write=allow_ci_write)
         if blocked is not None:
             return blocked
-        rebaseline = TallyRebaseline(self._open())
-        return self._report(rebaseline.run(tally, reason=reason, source=source))
+        reset = TallyOperation(self._open()).rebaseline(
+            tally, reason=reason, source=source
+        )
+        return self._report(reset)
 
     def relax(
         self,
@@ -354,8 +352,7 @@ class TallyGate:
         blocked = self._blocked(allow_ci_write=allow_ci_write)
         if blocked is not None:
             return blocked
-        relax = TallyRelax(self._open())
-        verdict = relax.run(
+        verdict = TallyOperation(self._open()).relax(
             tally,
             target=str(self._session.target),
             base_ref=base_ref,

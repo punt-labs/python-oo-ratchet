@@ -9,10 +9,7 @@ import pytest
 
 from oo_ratchet.core.adapters.tallyformats import TallyAuditFormat
 from oo_ratchet.core.application.tallyops import (
-    TallyCheck,
-    TallyRebaseline,
-    TallyRelax,
-    TallyUpdate,
+    TallyOperation,
 )
 from oo_ratchet.core.application.tallyports import TallyPorts
 from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
@@ -137,7 +134,7 @@ class World:
 def check(
     w: World, now: Tally, *, tripwire: bool = False, require: bool = True
 ) -> TallyVerdict:
-    return TallyCheck(w.ports).run(
+    return TallyOperation(w.ports).check(
         now, base_ref=None, require_base=require, tripwire=tripwire
     )
 
@@ -203,24 +200,24 @@ def test_base_without_the_source_tree() -> None:
 
 def test_update_never_loosens_and_audits_what_it_writes() -> None:
     w = World()
-    update = TallyUpdate(w.ports)
-    first = update.run(tally(a_py=5))  # first adoption bootstraps
+    operation = TallyOperation(w.ports)
+    first = operation.update(tally(a_py=5))  # first adoption bootstraps
     assert first.passed and first.verdict.written == ("baseline.json",)
-    refused = update.run(tally(a_py=6))
+    refused = operation.update(tally(a_py=6))
     assert [f.kind for f in refused.failures] == ["raise-refused"]
     assert refused.totals == TotalReview(5, 6)
     assert w.store.saved == tally(a_py=5)
-    assert update.run(tally(a_py=4)).passed
+    assert operation.update(tally(a_py=4)).passed
     assert [r.kind for r in w.audit.records] == ["update", "update"]
 
 
 def test_relax_needs_a_justification_a_base_and_a_rise() -> None:
     w = World()
     w.history.tallies[BASE] = tally(a_py=1)
-    relax = TallyRelax(w.ports)
+    operation = TallyOperation(w.ports)
 
     def run(now: Tally, justify: str = "why", file: str = "a.py") -> list[str]:
-        verdict = relax.run(
+        verdict = operation.relax(
             now, target="pkg", base_ref=None, file=file, justify=justify
         )
         return [f.kind for f in verdict.failures]
@@ -238,7 +235,7 @@ def test_relax_needs_a_justification_a_base_and_a_rise() -> None:
 def test_relax_writes_the_ceiling_and_the_audit_record() -> None:
     w = World()
     w.history.tallies[BASE] = tally(a_py=1)
-    verdict = TallyRelax(w.ports).run(
+    verdict = TallyOperation(w.ports).relax(
         tally(a_py=3), target="pkg", base_ref=None, file="a.py", justify="why"
     )
     assert verdict.verdict.written == ("ledger.json",)
@@ -252,12 +249,12 @@ def test_relax_writes_the_ceiling_and_the_audit_record() -> None:
 
 def test_rebaseline_raises_the_baseline_with_a_reason() -> None:
     w = World()
-    rebaseline = TallyRebaseline(w.ports)
-    assert rebaseline.run(tally(a_py=1), reason="r", source="PL-1").passed
+    operation = TallyOperation(w.ports)
+    assert operation.rebaseline(tally(a_py=1), reason="r", source="PL-1").passed
     assert [
-        f.kind for f in rebaseline.run(tally(), reason=" ", source=None).failures
+        f.kind for f in operation.rebaseline(tally(), reason=" ", source=None).failures
     ] == ["blank-reason"]
-    assert rebaseline.run(tally(a_py=9), reason="grow", source=None).passed
+    assert operation.rebaseline(tally(a_py=9), reason="grow", source=None).passed
     first, second = w.audit.records
     assert (first.before, first.total, first.source) == (None, 1, "PL-1")
     assert (second.before, second.total) == (1, 9)
@@ -305,10 +302,14 @@ class _RaisingAudit:
 
 def test_a_failed_audit_restores_the_suppression_baseline() -> None:
     w = World()
-    assert TallyRebaseline(w.ports).run(tally(a_py=1), reason="r", source=None).passed
+    assert (
+        TallyOperation(w.ports)
+        .rebaseline(tally(a_py=1), reason="r", source=None)
+        .passed
+    )
     w.audit = _RaisingAudit()  # type: ignore[assignment]
     with pytest.raises(OSError, match="disk full"):
-        TallyRebaseline(w.ports).run(tally(a_py=9), reason="grow", source=None)
+        TallyOperation(w.ports).rebaseline(tally(a_py=9), reason="grow", source=None)
     assert w.store.recorded == 1
 
 
@@ -316,5 +317,5 @@ def test_a_failed_audit_removes_a_first_suppression_baseline() -> None:
     w = World()
     w.audit = _RaisingAudit()  # type: ignore[assignment]
     with pytest.raises(OSError, match="disk full"):
-        TallyRebaseline(w.ports).run(tally(a_py=9), reason="", source=None)
+        TallyOperation(w.ports).rebaseline(tally(a_py=9), reason="", source=None)
     assert not w.store.exists()

@@ -17,6 +17,7 @@ from .syntax_nodes import functions_in
 
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.declaration import Declaration
+    from oo_ratchet.core.domain.project_types import ProjectTypes
 
 __all__ = ["split_class_findings"]
 
@@ -30,7 +31,7 @@ type _Class = tuple[Declaration, ast.ClassDef]
 
 
 def split_class_findings(
-    declarations: list[Declaration], uses: ClassUses
+    declarations: list[Declaration], uses: ClassUses, types: ProjectTypes
 ) -> list[Finding]:
     """Return a split-class finding for each subclass that is one method of its base.
 
@@ -43,13 +44,14 @@ def split_class_findings(
     defines any other method (it holds work of its own), or that overrides a
     method of the base, is not counted. Nothing is reported when
     the base module could not take the subclasses of other modules within the
-    ``module_size`` target. Names are bare: a class whose name another class
-    of the tree shares is neither a base nor a subclass here.
+    ``module_size`` target. ``types`` resolves the base of a subclass through
+    the imports of its module. A class whose name another class of the tree
+    shares is neither a base nor a subclass here.
     """
     classes = _classes(declarations)
     families: dict[str, list[_Class]] = {}
     for sub in classes.values():
-        base = classes.get(_base_name(sub[1]))
+        base = _base(sub, classes, types)
         if base is not None and _is_one_call(sub[1], base[1], uses):
             families.setdefault(base[1].name, []).append(sub)
     return [
@@ -65,6 +67,20 @@ def _classes(declarations: list[Declaration]) -> dict[str, _Class]:
     found = [(o, o.node) for o in declarations if isinstance(o.node, ast.ClassDef)]
     named = Counter(node.name for _, node in found)
     return {node.name: (o, node) for o, node in found if named[node.name] == 1}
+
+
+def _base(
+    sub: _Class, classes: dict[str, _Class], types: ProjectTypes
+) -> _Class | None:
+    """Return the class of ``classes`` that is the one base of ``sub``, or None.
+
+    None when ``types`` resolves the base to no class of the tree or to
+    another one: a class from outside the tree may have the same name.
+    """
+    owner, node = sub
+    base = classes.get(_base_name(node))
+    named = types.resolve(owner.module, node.bases[0]) if base else None
+    return base if base is not None and named is base[0] else None
 
 
 def _base_name(node: ast.ClassDef) -> str:

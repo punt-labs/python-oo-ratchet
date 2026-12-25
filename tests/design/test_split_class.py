@@ -285,3 +285,24 @@ def test_split_class_counts_lines_as_the_parser_does(tmp_path: Path, mark: str) 
     away = f"from .model import Operation\n\f\nX = '{mark}'\n" + CHECK + UPDATE
     found = split(scan(tmp_path, BASE + USE_CHECK + USE_UPDATE, away=away))
     assert sorted(found) == ["Check", "Update"]
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        "import thirdparty\n\n"
+        + (CHECK + UPDATE).replace("(Operation)", "(thirdparty.Operation)"),
+        "from thirdparty import Operation\n\n" + CHECK + UPDATE,
+    ],
+)
+def test_split_class_leaves_subclasses_of_an_outside_base_of_the_same_name(
+    tmp_path: Path, other: str
+) -> None:
+    rows = scan(tmp_path, BASE, other=other + USE_CHECK + USE_UPDATE)
+    assert split(rows) == {}
+
+
+def test_split_class_follows_a_base_imported_from_the_tree(tmp_path: Path) -> None:
+    other = "from .model import Operation\n\n" + CHECK + UPDATE
+    rows = scan(tmp_path, BASE, other=other + USE_CHECK + USE_UPDATE)
+    assert sorted(split(rows)) == ["Check", "Update"]

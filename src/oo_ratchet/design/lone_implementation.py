@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 __all__ = ["lone_implementation_findings"]
 
-type _Classes = Mapping[str, list[Declaration]]
+type _Classes = Mapping[tuple[str, str], list[Declaration]]
 type _Layers = Mapping[str, str | None]
 type _Imports = Mapping[str, set[str]]
 type _Pair = tuple[Declaration, Declaration]
@@ -46,7 +46,7 @@ def lone_implementation_findings(
     finds the class an import names.
     """
     classes = [d for d in declarations if isinstance(d.node, ast.ClassDef)]
-    pairs = _unmatched(list(_pairs(classes)), classes)
+    pairs = _unmatched(list(_pairs(classes, types)), classes)
     if not pairs:
         return []
     users = ClassUsers(index, declarations, types)
@@ -64,25 +64,33 @@ def lone_implementation_findings(
     ]
 
 
-def _pairs(classes: list[Declaration]) -> Iterator[tuple[Declaration, Declaration]]:
+def _pairs(classes: list[Declaration], types: ProjectTypes) -> Iterator[_Pair]:
     """Yield each interface among ``classes`` with its one implementation.
 
     Both are top-level classes, and no other class has the interface's name.
+    ``types`` resolves the bases of each class.
     """
     names = Counter(map(_name, classes))
-    below = _below(classes)
+    below = _below(classes, types)
     for owner in filter(_top, classes):
         only = _implementation(owner, below) if names[owner.symbol] == 1 else None
         if only is not None and _top(only):
             yield owner, only
 
 
-def _below(classes: list[Declaration]) -> dict[str, list[Declaration]]:
-    """Return ``classes`` by the bare name of each of their bases."""
-    below: dict[str, list[Declaration]] = {}
+def _below(
+    classes: list[Declaration], types: ProjectTypes
+) -> dict[tuple[str, str], list[Declaration]]:
+    """Return ``classes`` by the key of each base that is a class of the tree.
+
+    ``types`` resolves a base through the imports of the module. A base it
+    does not resolve is a class from outside the tree, whatever its name.
+    """
+    below: dict[tuple[str, str], list[Declaration]] = {}
     for owner in classes:
-        for base in _bases(owner):
-            below.setdefault(base, []).append(owner)
+        found = (types.resolve(owner.module, base) for base in _plain_bases(owner))
+        for base in filter(None, found):
+            below.setdefault(base.key, []).append(owner)
     return below
 
 
@@ -96,7 +104,7 @@ def _implementation(interface: Declaration, below: _Classes) -> Declaration | No
 
     None when ``interface`` declares no interface, and when no class or more
     than one implements it. The classes that implement it are those below it
-    in ``below``, the classes of the tree by the name of each base. A class
+    in ``below``, the classes of the tree by the key of each base. A class
     that only has the methods of a ``Protocol`` does not count as its one
     implementation: its module does not know the ``Protocol``, which is how a
     caller names what it needs of a class it must not import, and how the
@@ -136,12 +144,12 @@ def _fitting(interface: Declaration, classes: list[Declaration]) -> list[Declara
 def _line(interface: Declaration, below: _Classes) -> list[Declaration]:
     """Return every class below ``interface``, at any depth."""
     found: dict[tuple[str, str], Declaration] = {}
-    queue = list(below.get(_name(interface), []))
+    queue = list(below.get(interface.key, []))
     while queue:
         owner = queue.pop()
         if owner.key not in found and owner is not interface:
             found[owner.key] = owner
-            queue.extend(below.get(_name(owner), []))
+            queue.extend(below.get(owner.key, []))
     return list(found.values())
 
 
@@ -239,7 +247,10 @@ def _name(owner: Declaration) -> str:
 
 def _bases(owner: Declaration) -> set[str]:
     """Return the bare name of each base of ``owner``; ``Box[int]`` is ``Box``."""
-    plain = (
-        b.value if isinstance(b, ast.Subscript) else b for b in _class(owner).bases
-    )
-    return set(filter(None, map(name_of, plain)))
+    return set(filter(None, map(name_of, _plain_bases(owner))))
+
+
+def _plain_bases(owner: Declaration) -> list[ast.expr]:
+    """Return each base of ``owner`` without its type arguments."""
+    bases = _class(owner).bases
+    return [b.value if isinstance(b, ast.Subscript) else b for b in bases]

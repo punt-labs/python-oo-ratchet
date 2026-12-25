@@ -42,7 +42,7 @@ def small_class_findings(
     uses = ClassUses(index.modules())
     return (
         sub_scale_findings(declarations, index, uses)
-        + split_class_findings(declarations, uses)
+        + split_class_findings(declarations, uses, types)
         + empty_subclass_findings(declarations, index, types)
         + thin_wrapper_findings(declarations, index, types)
         + lone_implementation_findings(declarations, index, types, layers)

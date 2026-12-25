@@ -303,3 +303,15 @@ def test_a_name_two_classes_share_is_left_alone(tmp_path: Path, extra: str) -> N
 def test_a_nested_class_is_left_alone(tmp_path: Path) -> None:
     nested = "class Outer:\n    @dataclass\n    class Strength:\n        value: int\n\n"
     assert thin(scan(tmp_path, HEAD + nested + PERSON)) == {}
+
+
+def test_a_holder_of_an_outside_class_of_the_same_name_is_no_holder(
+    tmp_path: Path,
+) -> None:
+    other = HEAD + "from thirdparty import Strength\n\n" + PERSON
+    assert thin(scan(tmp_path, HEAD + STRENGTH, other=other)) == {}
+
+
+def test_a_holder_that_imports_the_class_from_the_tree_holds_it(tmp_path: Path) -> None:
+    other = HEAD + "from .model import Strength\n\n" + PERSON
+    assert thin(scan(tmp_path, HEAD + STRENGTH, other=other)) == FOUND

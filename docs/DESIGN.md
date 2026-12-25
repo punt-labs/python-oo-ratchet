@@ -511,8 +511,10 @@ Additional advisory shape checks run with the same syntactic project-class index
   `hollow-class`. Nor is anything reported when the merge cannot be made
   within the limits: the code lines of the base's module plus those of the
   qualifying subclasses in other modules would exceed the `module_size`
-  target of 400. Subclasses already in the base's module add nothing. Names
-  are matched bare: a class whose name another class of the tree shares is
+  target of 400. Subclasses already in the base's module add nothing. The
+  base a subclass names is resolved through the imports of its module: a
+  class from outside the tree (`thirdparty.Operation`) is not the tree's
+  class of that name. A class whose name another class of the tree shares is
   neither a base nor a counted subclass. Merge the subclasses into one class
   with a method each.
 - `private-bundle` (D10): a top-level class with a private name (`_Name`), no
@@ -561,9 +563,10 @@ Additional advisory shape checks run with the same syntactic project-class index
   literal, an entry of a set or tuple literal, or a base of another class.
   A class that the `__init__` of a package imports, or that an `__all__`
   lists, is not reported either: code outside the tree may rely on the name.
-  Names are matched bare, so a class is left alone when two classes of the
-  tree share its name or its base's, and when its base is defined outside the
-  tree. The detail names the base (`adds nothing to Reader`).
+  The base is resolved through the imports of the module, so a class is left
+  alone when its base is defined outside the tree, even when a class of the
+  tree has the same name (`class Child(thirdparty.Base)`), and when two
+  classes of the tree share its name or its base's. The detail names the base (`adds nothing to Reader`).
 - `thin-wrapper`: a top-level class that wraps one value and adds nothing,
   held by one class only. Keep the value in the class that holds it and delete
   the wrapper (Inline Class). The class has exactly one field and no
@@ -587,8 +590,11 @@ Additional advisory shape checks run with the same syntactic project-class index
   as an expression and is no docstring (a quoted annotation, an `__all__`). The return
   annotation of the class's own constructor is no mention. A class that the
   `__init__` of a package imports, or that a module other than the holder's
-  imports, is not reported. Names are matched bare, so a class is left alone
-  when two classes of the tree share its name or its holder's. The detail
+  imports, is not reported. The holder's annotation must resolve to the class
+  through the imports of the holder's module: a field annotated with a class
+  from outside the tree that has the same name holds another class. A class
+  is left alone when two classes of the tree share its name or its holder's.
+  The detail
   names the holder (`one field and no behaviour, held only by Person`).
   `private-bundle` reports a private class of one to three fields and no
   method that one class of its module holds; a class both rules find is
@@ -620,7 +626,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   implementation adds no import there. Every import statement
   counts, one inside a function or under `TYPE_CHECKING` too, and the
   interface's own module counts when it names the interface outside the
-  class itself. Names are matched bare, so an interface
+  class itself. Each base is resolved through the imports of its module, so
+  a class under a base from outside the tree is no implementation of an
+  interface of the same name. An interface
   is left alone when two classes of the tree share its name. The detail names
   the implementation (`only DiskStore implements it, in the same package: one
   class`). Always advice: a fake in the tests is a second implementation the

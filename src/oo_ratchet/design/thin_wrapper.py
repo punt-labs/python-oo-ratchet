@@ -40,8 +40,9 @@ def thin_wrapper_findings(
     (``_holder``). A class whose name another signature, annotation or check
     uses is a type of its own and is left alone. So is one that a package
     offers: ``types`` finds the class an import of an ``__init__`` names.
-    Names are matched bare: a class or a holder whose name two classes of the
-    tree share is left alone.
+    The holder's annotation must resolve to the class through the imports of
+    its module (``_is_named_in``). A class or a holder whose name two classes
+    of the tree share is left alone.
     """
     wrappers = _wrappers(declarations)
     sites = _sites(index.modules() if wrappers else [], wrappers)
@@ -57,7 +58,22 @@ def thin_wrapper_findings(
         )
         for owner, holder, module in held
         if _only_used_in(users, owner, module)
+        and _is_named_in(index.get(module), owner, types)
     ]
+
+
+def _is_named_in(
+    module: Module | None, owner: Declaration, types: ProjectTypes
+) -> bool:
+    """Return whether an annotation in ``module`` resolves to the class ``owner``.
+
+    ``types`` resolves a name through the imports of ``module``. When none
+    does, the holder there holds a class from outside the tree that has the
+    same name.
+    """
+    nodes = ast.walk(module.tree) if module else ()
+    fields = of_kind(nodes, ast.AnnAssign)
+    return any(types.resolve(module, f.annotation) is owner for f in fields if module)
 
 
 def _only_used_in(users: ClassUsers, owner: Declaration, module: str) -> bool:

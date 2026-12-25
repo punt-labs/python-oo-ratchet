@@ -241,3 +241,16 @@ def test_abstract_class_another_class_resembles_is_still_reported(
     files = {"store.py": ABC + DISK + MEMORY.replace("(Store)", "") + USE}
 
     assert lone(tmp_path, files) == FOUND
+
+
+@pytest.mark.parametrize(
+    "disk",
+    [
+        "import thirdparty\n\n" + DISK.replace("(Store)", "(thirdparty.Store)"),
+        "from thirdparty import Store\n\n" + DISK,
+    ],
+)
+def test_a_class_under_an_outside_base_of_the_same_name_is_no_implementation(
+    tmp_path: Path, disk: str
+) -> None:
+    assert lone(tmp_path, {"ports.py": ABC + USE, "disk.py": disk}) == {}

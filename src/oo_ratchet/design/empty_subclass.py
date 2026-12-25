@@ -67,9 +67,10 @@ def empty_subclass_findings(
     caught somewhere in the tree (``_thrown``), when the tree tells it apart
     from its base by name (``_told_apart``) or raises it, and when a package
     offers it: its ``__init__`` imports it or an ``__all__`` lists it, so code
-    outside the tree may rely on the name. Names are matched bare: a base or
-    a subclass whose name two classes of the tree share is left alone.
-    ``types`` finds the class an import of an ``__init__`` names.
+    outside the tree may rely on the name. ``types`` resolves the base
+    through the imports of the module (``_inherits``), and finds the class an
+    import of an ``__init__`` names. A base or a subclass whose name two
+    classes of the tree share is left alone.
     """
     classes = _by_name(declarations)
     thrown = _thrown(index.modules())
@@ -77,7 +78,8 @@ def empty_subclass_findings(
     empty = [
         (owner, base)
         for owner, base in _empty(declarations, classes, needed)
-        if thrown.isdisjoint(above.name for above in _line(classes[base][0], classes))
+        if _inherits(owner, classes[base][0], types)
+        and thrown.isdisjoint(above.name for above in _line(classes[base][0], classes))
     ]
     if not empty:
         return []
@@ -87,6 +89,18 @@ def empty_subclass_findings(
         for owner, base in empty
         if not users.of(owner).offered
     ]
+
+
+def _inherits(owner: Declaration, base: ast.ClassDef, types: ProjectTypes) -> bool:
+    """Return whether the one base the class ``owner`` names is ``base``.
+
+    ``types`` resolves the name through the imports of the module. A name
+    that resolves to no class of the tree is a class from outside it, even
+    when a class of the tree has the same name.
+    """
+    bases: list[ast.expr] = getattr(owner.node, "bases", [])
+    found = [types.resolve(owner.module, expr) for expr in bases]
+    return [above.node for above in found if above] == [base]
 
 
 def _thrown(modules: Iterable[Module]) -> set[str]:

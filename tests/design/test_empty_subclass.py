@@ -293,3 +293,27 @@ def test_a_base_that_acts_on_subclassing_is_left_alone(
     tmp_path: Path, source: str
 ) -> None:
     assert empty(scan(tmp_path, source)) == {}
+
+
+OUTSIDE = [
+    "import thirdparty\n\n" + FAST.replace("(Reader)", "(thirdparty.Reader)"),
+    "from thirdparty import Reader\n\n" + FAST,
+]
+INSIDE = [
+    "from .model import Reader\n\n" + FAST,
+    "from . import model\n\n" + FAST.replace("(Reader)", "(model.Reader)"),
+]
+
+
+@pytest.mark.parametrize("other", OUTSIDE)
+def test_a_base_of_the_same_name_from_outside_the_tree_is_no_base(
+    tmp_path: Path, other: str
+) -> None:
+    assert empty(scan(tmp_path, READER, other=other)) == {}
+
+
+@pytest.mark.parametrize("other", INSIDE)
+def test_a_base_imported_from_the_tree_is_still_the_base(
+    tmp_path: Path, other: str
+) -> None:
+    assert empty(scan(tmp_path, READER, other=other)) == FOUND

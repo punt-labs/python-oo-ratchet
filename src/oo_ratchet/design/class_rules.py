@@ -27,8 +27,8 @@ def class_findings(
 
     ``interface_methods`` holds the interface method sets and ``skips`` is the
     per-rule module skip test. A module's skip covers only a class the tree
-    uses as a value (``held_as_values``): one that is only ever called as
-    ``Name.method(...)`` is reported whatever its module.
+    uses as a value (``held_as_values``): one that the tree names only to
+    call ``Name.method(...)`` is reported whatever its module.
     Return the class-rule findings, module by module.
     """
     held = held_as_values(modules)

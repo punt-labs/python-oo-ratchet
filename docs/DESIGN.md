@@ -125,19 +125,22 @@ With the fixed four-ring table, two class and import rules are scoped by ring
 - `stateless-single-method` and `stateless-function-bag` are not reported for
   a class in an `adapters` or `entry` module that the tree uses as a value: a
   stateless codec or wiring class handed around as an object at the boundary
-  is not a function-object strategy. The tree uses a class as a value when it
-  mentions the class name in any way but two. The two are a mention inside the
-  class's own body, and `Name.method(...)` where `method` is a static or class
-  method of the class. The name passed as an argument, assigned, returned,
+  is not a function-object strategy. A class is reported in every ring when
+  the tree shows it is no value: the tree mentions the class name outside the
+  class's own body, and every such mention is `Name.method(...)` where
+  `method` is a static or class method of the class. Any other mention makes
+  the class a value: the name passed as an argument, assigned, returned,
   stored, named in an annotation (`Name`, `type[Name]`), used as a base class
-  or called (`Name()`), and `Name.method` read without being called, each make
-  the class a value. So does a method of the class decorated with anything but
-  `staticmethod`, `classmethod`, `property` or `override`: the decorator
-  registers it (a Typer `@app.command()`). A class with neither, one that is
-  only called as `Name.method(...)` or never named, is reported in every ring.
-  Names are matched bare across the scanned tree, so a name two classes share
-  counts as used as a value. The rules still fire in `domain`, `application`
-  and unlayered modules whatever the use.
+  or called (`Name()`), and `Name.method` read without being called. A name
+  in a string counts when the string reads as an expression: a quoted
+  annotation (`codec: "Name"`) or an entry of `__all__`. A method of the class
+  decorated with anything but `staticmethod`, `classmethod`, `property` or
+  `override` makes it a value too: the decorator registers it (a Typer
+  `@app.command()`). A class the tree names nowhere outside its own body
+  keeps the exemption: nothing shows how it is used, and code outside the
+  tree may hold it. Names are matched bare across the scanned tree, so a name
+  two classes share counts as used as a value. The rules still fire in
+  `domain`, `application` and unlayered modules whatever the use.
 - `concrete-cross-package-import` is not reported for imports made by an `entry`
   module: the entry ring is the composition root and wires concrete adapters.
   It is also not reported when the import points at a strictly inner ring
@@ -534,10 +537,7 @@ The other rules stay advisory; their measured precision is in the same record.
 concrete-class parameter is reported, a Protocol-typed one is not; and `hollow-class` and `private-bundle`, one per sub-scale rule) with
 shared behavior checks and stable `(rule, path, symbol)` keys in `expected.toml`.
 `tests/design/test_design_evals.py` checks recall, precision and ordering for every seeded
-rule. Known false positives remain strict xfails, never fixture workarounds:
-the `decoys` pair holds `Codec`, called only as `Codec.from_wire(...)`, and
-`Gateway`, which nothing names, as sound boundary classes, and the stateless
-rules report both (`KNOWN_FALSE` in the test).
+rule. Known false positives remain strict xfails, never fixture workarounds.
 `make check` lints and type-checks the fixtures and runs the harness, but the
 self-ratchets still scan only `src/oo_ratchet/`. The `layers.toml` of the
 decoys, domain-ring, layer-leak and ring-precision pairs is consumed by the

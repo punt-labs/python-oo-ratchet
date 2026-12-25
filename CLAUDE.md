@@ -104,7 +104,7 @@ Consequences for any change under `src/oo_ratchet/`:
 - `check-design` runs `design check --base-ref <base>` and exits 1 when
   the change adds a finding of `layer-import`, `unlayered-module`,
   `thick-entry`, `size-cap`, `stateless-single-method` (which the adapters
-  and entry rings exempt only for a class the tree uses as a value), `hollow-class`, `private-bundle`,
+  and entry rings exempt unless the tree names the class only to call `Name.method(...)`), `hollow-class`, `private-bundle`,
   `near-copy` or `misplaced-class`.
   Existing findings do not fail, nor does an existing class that becomes
   misplaced. The

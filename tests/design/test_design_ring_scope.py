@@ -35,8 +35,6 @@ STORE = (
     "    def get(self):\n        return self._d\n"
 )
 WIRE = "from .adapters.store import Store\n\n\ndef make():\n    return Store()\n"
-BUILT = "\n\ndef codec():\n    return Codec()\n"
-"""A use of ``Codec`` as a value: the boundary rings exempt only such a class."""
 
 
 def tree(tmp_path: Path, files: dict[str, str], config: str | None) -> Path:
@@ -65,12 +63,12 @@ def reported(root: Path, rule: str) -> set[str]:
 
 @pytest.mark.parametrize("source", [STATELESS, BAG], ids=["single", "bag"])
 @pytest.mark.parametrize("ring", ["adapters", "entry"])
-def test_stateless_class_built_in_boundary_ring_is_not_reported(
+def test_stateless_class_in_boundary_ring_is_not_reported(
     tmp_path: Path, source: str, ring: str
 ) -> None:
     module = "adapters/codec.py" if ring == "adapters" else "entry.py"
     rule = Rules.STATELESS_SINGLE if source == STATELESS else Rules.STATELESS_BAG
-    assert reported(tree(tmp_path, {module: source + BUILT}, RINGS), rule) == set()
+    assert reported(tree(tmp_path, {module: source}, RINGS), rule) == set()
 
 
 @pytest.mark.parametrize("module", ["domain/codec.py", "application.py"])

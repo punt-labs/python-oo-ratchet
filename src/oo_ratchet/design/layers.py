@@ -111,10 +111,10 @@ class LayerCheck:
 
         Adapters and the entry ring translate and wire: a stateless codec class
         handed around as an object there is boundary code, not a function-object
-        strategy (the class rules apply this only to a class the tree uses as
-        a value), and the entry ring is the composition root, where importing a
-        concrete adapter is the wiring. Only the fixed four-ring form has rings
-        to exempt.
+        strategy (the class rules leave out a class the tree names only to
+        call ``Name.method(...)``), and the entry ring is the composition
+        root, where importing a concrete adapter is the wiring. Only the fixed
+        four-ring form has rings to exempt.
         """
         if not self._config.ORDERED:
             return False

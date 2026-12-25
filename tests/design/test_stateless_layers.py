@@ -55,12 +55,33 @@ def scan(tmp_path: Path, files: dict[str, str]) -> dict[str, set[str]]:
 
 
 @pytest.mark.parametrize("module", ["adapters/tax.py", "entry.py"])
-@pytest.mark.parametrize("tail", [CALLED, ""], ids=["only-called", "never-named"])
-def test_class_never_used_as_a_value_is_reported_in_a_boundary_layer(
-    tmp_path: Path, module: str, tail: str
+def test_class_only_called_is_reported_in_a_boundary_layer(
+    tmp_path: Path, module: str
 ) -> None:
-    found = scan(tmp_path, {module: TAX + tail})
+    found = scan(tmp_path, {module: TAX + CALLED})
     assert found == {SINGLE: {f"{module}:Tax"}, BAG: set()}
+
+
+@pytest.mark.parametrize("module", ["adapters/tax.py", "entry.py"])
+@pytest.mark.parametrize("source", [TAX, OWN, RATES], ids=["plain", "own", "bag"])
+def test_class_named_nowhere_outside_its_body_keeps_the_exemption(
+    tmp_path: Path, module: str, source: str
+) -> None:
+    assert scan(tmp_path, {module: source}) == {SINGLE: set(), BAG: set()}
+
+
+def test_a_quoted_mention_inside_its_own_body_is_not_a_use_as_a_value(
+    tmp_path: Path,
+) -> None:
+    source = TAX + ' @classmethod\n def _made(cls) -> "type[Tax]": return cls\n'
+    found = scan(tmp_path, {"adapters/tax.py": source + CALLED})
+    assert found[SINGLE] == {"adapters/tax.py:Tax"}
+
+
+def test_a_string_that_is_no_expression_is_not_a_mention(tmp_path: Path) -> None:
+    tail = CALLED + 'NOTE = "Tax is a fifth of the amount"\n'
+    found = scan(tmp_path, {"adapters/tax.py": TAX + tail})
+    assert found[SINGLE] == {"adapters/tax.py:Tax"}
 
 
 def test_function_bag_never_used_as_a_value_is_reported(tmp_path: Path) -> None:
@@ -93,6 +114,9 @@ def test_a_mention_inside_its_own_body_is_not_a_use_as_a_value(tmp_path: Path) -
         "def bill(amount): return Tax().due(amount)\n",
         "def rule(): return Tax.due\n",
         CALLED + "def rule(): return Tax.due\n",
+        CALLED + 'def charge(codec: "Tax", amount): return codec.due(amount)\n',
+        CALLED + 'def charge(codec: "type[Tax]", amount): return codec.due(amount)\n',
+        CALLED + '__all__ = ["Tax", "bill"]\n',
     ],
     ids=[
         "default",
@@ -106,6 +130,9 @@ def test_a_mention_inside_its_own_body_is_not_a_use_as_a_value(tmp_path: Path) -
         "instantiated",
         "method-read",
         "called-and-method-read",
+        "quoted-annotation",
+        "quoted-type-annotation",
+        "listed-in-all",
     ],
 )
 def test_class_used_as_a_value_keeps_the_exemption(tmp_path: Path, tail: str) -> None:

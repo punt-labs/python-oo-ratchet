@@ -6,7 +6,7 @@ import ast
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from .syntax_nodes import functions_in, of_kind
+from .syntax_nodes import functions_in, of_kind, quoted_names
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -22,26 +22,28 @@ _PLAIN = _UNBOUND | {"property", "override"}
 def held_as_values(modules: Iterable[Module]) -> frozenset[str]:
     """Return the class names ``modules``, the modules of one scan, use as a value.
 
-    A class is used as a value when something can hold it or an instance of
-    it: its name is passed, assigned, returned, stored, named in an
-    annotation, used as a base class or called, or one of its methods is
-    read without being called. Two mentions hold nothing: the name inside the
-    class's own body, and ``Name.method(...)`` where ``method`` is a static
-    or class method of the class. A class with those mentions alone, or with
-    none, is a set of functions under one name.
+    Every class is taken to be used as a value unless the tree shows the
+    opposite: it mentions the class name outside the class's own body, and
+    each such mention is ``Name.method(...)`` where ``method`` is a static or
+    class method of the class. Such a class is a set of functions under one
+    name. Any other mention can hold the class or an instance of it: the name
+    passed, assigned, returned, stored, named in an annotation, used as a
+    base class or called, or one of its methods read without being called. A
+    name in a string counts when the string reads as an expression: a quoted
+    annotation (``codec: "Name"``) or an entry of ``__all__``. A class the
+    tree names nowhere outside its own body is used as a value too: nothing
+    shows how it is used, and code outside the tree may hold it.
 
     A class one of whose methods has a decorator other than ``staticmethod``,
-    ``classmethod``, ``property`` and ``override`` is used as a value too:
-    the decorator registers the method with whatever calls it
+    ``classmethod``, ``property`` and ``override`` is used as a value: the
+    decorator registers the method with whatever calls it
     (``@app.command()``). Names are bare, as in the other class rules, so a
     name two classes of the tree share counts as used as a value.
     """
     nodes = [node for module in modules for node in ast.walk(module.tree)]
     classes = of_kind(nodes, ast.ClassDef)
-    sole = _sole(classes)
     names = {c.name for c in classes}
-    shared = names - {c.name for c in sole}
-    return frozenset(shared | names & (_mentioned(nodes, sole) | _registered(sole)))
+    return frozenset(names - _only_called(nodes, _sole(classes)))
 
 
 def _sole(classes: list[ast.ClassDef]) -> list[ast.ClassDef]:
@@ -50,14 +52,35 @@ def _sole(classes: list[ast.ClassDef]) -> list[ast.ClassDef]:
     return [c for c in classes if declared[c.name] == 1]
 
 
-def _mentioned(nodes: list[ast.AST], classes: list[ast.ClassDef]) -> set[str]:
-    """Return each name ``nodes`` mention in a way that can hold what it names.
+def _only_called(nodes: list[ast.AST], classes: list[ast.ClassDef]) -> set[str]:
+    """Return the names of those of ``classes`` that ``nodes`` only call.
 
-    A mention of one of ``classes`` in its own body, or as the owner of a
-    call of its own static or class method, is left out.
+    The class is named outside its own body, each time as the owner of a call
+    of its own static or class method, and no decorator registers a method of
+    it.
     """
-    quiet = {id(n) for n in (*_own(classes), *_called(nodes, classes))}
+    own = set(map(id, _own(classes)))
+    calls = [n for n in _called(nodes, classes) if id(n) not in own]
+    quiet = own.union(map(id, calls))
+    held = _mentioned(nodes, quiet) | _quoted(nodes, classes) | _registered(classes)
+    return set(map(_name, calls)) - held
+
+
+def _mentioned(nodes: list[ast.AST], quiet: set[int]) -> set[str]:
+    """Return each name ``nodes`` mention, but for the mentions in ``quiet``."""
     return {_name(n) for n in nodes if id(n) not in quiet}
+
+
+def _quoted(nodes: list[ast.AST], classes: list[ast.ClassDef]) -> set[str]:
+    """Return each name a string among ``nodes`` mentions when read as an expression.
+
+    A string in the body of one of ``classes`` does not mention that class.
+    """
+    strings = [(id(n), n.value) for n in of_kind(nodes, ast.Constant)]
+    texts = [(at, text) for at, text in strings if isinstance(text, str)]
+    inside = {id(n): c.name for c in classes for n in ast.walk(c)}
+    found = {(_name(q), at) for at, text in texts for q in quoted_names(text)}
+    return {name for name, at in found if inside.get(at) != name}
 
 
 def _registered(classes: list[ast.ClassDef]) -> set[str]:

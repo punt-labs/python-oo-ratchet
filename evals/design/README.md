@@ -20,11 +20,9 @@ fire, because `concrete-cross-package-import` is scoped by ring. `adapters/gatew
 variants is a three-method class with no fields: `split-cohesion` does not fire on a
 class whose methods touch no field and call no other method (B4 measured 14 of 30
 sampled findings of that shape). The rings exempt a stateless class in `adapters`
-only when the tree uses it as a value. `Codec` in `adapters/wire.py` is called only
-as `Codec.from_wire(...)` and nothing names `Gateway`, so `stateless-single-method`
-reports `Codec` and `stateless-function-bag` reports `Gateway` in both variants. The
-pair holds both as sound, so each is a strict expected failure (`KNOWN_FALSE` in the
-test). One known misfire is open and not seeded: the
+unless the tree names it only to call `Name.method(...)`. `Codec` in
+`adapters/wire.py` is handed to `api.quote` as an object (`codec: type[Codec] = Codec`)
+and nothing names `Gateway`, so neither stateless rule fires on them. One known misfire is open and not seeded: the
 stateless rules read a class whose only data is a mutated `ClassVar` as stateless.
 
 The domain-ring pair declares rings in `layers.toml`: a domain module importing a

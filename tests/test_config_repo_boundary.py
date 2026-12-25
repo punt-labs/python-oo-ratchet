@@ -24,8 +24,7 @@ from typing import Self
 
 import pytest
 
-from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
-from oo_ratchet.core.adapters.layertablefile import LayerTableFile
+from oo_ratchet.core.adapters import checkoutroot, layertablefile
 from oo_ratchet.core.domain.errors import BoundaryError
 from oo_ratchet.telemetry_settings import telemetry_config
 from tests.conftest import GitSandbox
@@ -305,7 +304,7 @@ def broken(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Path]:
 def test_an_unclassifiable_git_entry_fails_closed(broken: Path) -> None:
     marker = str(broken / ".git")
     with pytest.raises(BoundaryError, match=re.escape(marker)):
-        LayerTableFile.nearest(broken / "pkg")
+        layertablefile.nearest(broken / "pkg")
     # The run's own error line names the entry. The telemetry warning before it
     # names it too, but shortens a path under the home directory to `~`, so a
     # match anywhere in stderr would pass or fail by where the test runs.
@@ -371,7 +370,7 @@ def test_git_keeps_config_variables_and_drops_repository_redirects(
         monkeypatch.setenv(name, value)
     recorder = _Recorder()
     monkeypatch.setattr(subprocess, "run", recorder)
-    assert CheckoutRoot.ends_search(separate) is False
+    assert checkoutroot.ends_search(separate) is False
     [(args, env)] = recorder.calls
     for kept in ("GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0"):
         assert kept in env
@@ -397,4 +396,4 @@ def test_a_linked_worktree_is_a_root_without_git(
     empty = tmp_path / "no-git-here"
     empty.mkdir()
     monkeypatch.setenv("PATH", str(empty))
-    assert CheckoutRoot.ends_search(worktree) is True
+    assert checkoutroot.ends_search(worktree) is True

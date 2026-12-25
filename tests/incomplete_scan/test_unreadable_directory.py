@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
-from oo_ratchet.sources import _RootPattern
+from oo_ratchet.sources import _expand_root_pattern
 from tests.incomplete_scan.scan_cli import CLEAN, commit, run
 
 if TYPE_CHECKING:
@@ -143,7 +143,7 @@ def test_glob_root_matches_with_the_platforms_case_rule(
     ``parts/*/App*`` matches ``parts/x/app``, as ``Path.glob`` did."""
     (tmp_path / "parts" / "x" / "app").mkdir(parents=True)
     monkeypatch.setattr(os.path, "normcase", str.lower)
-    found = _RootPattern.expand(tmp_path / "parts" / "*" / "App*")
+    found = _expand_root_pattern(tmp_path / "parts" / "*" / "App*")
     monkeypatch.undo()
     assert found == [tmp_path / "parts" / "x" / "app"]
 

@@ -365,9 +365,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   those rings exempt.
 - `split-class`: one class cut into several. A base class of the scanned tree
   has two or more direct subclasses that are each built for one call: the
-  subclass has one public instance method besides its constructors and private
-  methods, and every use of its name in the tree builds it and calls that
-  method once, on the spot, as `hollow-class` reads a use (`Check(ledger)
+  body of the subclass defines one method and no other, a public instance
+  method (a docstring, annotations and constants beside it are fine), and
+  every use of its name in the tree builds it and calls that method once, on the spot, as `hollow-class` reads a use (`Check(ledger)
   .run(limit)`, or a local built and called once; a property read once counts
   as the call). Nothing uses the base as a type: the tree names it only in the
   base list of a class, so nothing can hold a subclass as the base. Those
@@ -377,8 +377,10 @@ Additional advisory shape checks run with the same syntactic project-class index
   three, sorted, and counts the rest (`and 2 more`). A subclass that does not
   qualify is not counted, and the others are still reported when two or more
   qualify: one kept in a field, passed on, returned, called twice or
-  subclassed itself, one with two public methods or a special method, one that
-  names a second base or a class keyword, a value or type declaration, and one
+  subclassed itself, one whose body defines any other method (a constructor,
+  a private helper, a property, a static or class method, a second public
+  method: it holds work of its own, and merging it would make one class do
+  unrelated jobs), one that names a second base or a class keyword, a value or type declaration, and one
   that defines a method the base also defines, constructors aside (the base
   then calls into the subclass: a template method). Nothing is reported when
   the base is named anywhere else (an annotation, `isinstance`, a call that

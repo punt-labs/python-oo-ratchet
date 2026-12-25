@@ -230,3 +230,50 @@ def test_split_class_is_gate_capable_and_follows_hollow_class() -> None:
     assert Rules.SPLIT_CLASS.description == (
         "one class cut into several subclasses, each built for one call"
     )
+
+
+HELPED = (
+    "class Check(Operation):\n"
+    " def run(self, limit): return self._sum() <= limit\n"
+    " def _sum(self): return sum(self._ledger)\n"
+)
+
+
+def test_split_class_is_quiet_when_a_helper_leaves_one_sibling(tmp_path: Path) -> None:
+    source = BASE + HELPED + UPDATE + USE_CHECK + USE_UPDATE
+    assert split(scan(tmp_path, source)) == {}
+
+
+def test_split_class_names_only_the_siblings_that_qualify(tmp_path: Path) -> None:
+    assert split(scan(tmp_path, BASE + HELPED + UPDATE + RESET + USES)) == {
+        "Update": "built for one call, as is Reset" + UNDER,
+        "Reset": "built for one call, as is Update" + UNDER,
+    }
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        " def __init__(self, ledger): self._ledger = list(ledger)\n",
+        " @property\n def _size(self): return len(self._ledger)\n",
+        " @staticmethod\n def _zero(): return 0\n",
+        " @classmethod\n def _make(cls): return 0\n",
+    ],
+)
+def test_split_class_does_not_count_a_subclass_with_a_second_method(
+    tmp_path: Path, extra: str
+) -> None:
+    source = BASE + CHECK + extra + UPDATE + RESET + USES
+    assert sorted(split(scan(tmp_path, source))) == ["Reset", "Update"]
+
+
+def test_split_class_counts_a_subclass_with_fields_and_constants(
+    tmp_path: Path,
+) -> None:
+    check = (
+        'class Check(Operation):\n """Check the ledger."""\n'
+        " LIMIT = 3\n _seen: int\n"
+        " def run(self, limit): return sum(self._ledger) <= limit\n"
+    )
+    source = BASE + check + UPDATE + RESET + USES
+    assert sorted(split(scan(tmp_path, source))) == ["Check", "Reset", "Update"]

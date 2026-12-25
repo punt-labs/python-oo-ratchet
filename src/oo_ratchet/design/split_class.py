@@ -37,12 +37,13 @@ def split_class_findings(
     """Return a split-class finding for each subclass that is one method of its base.
 
     A base class among ``declarations`` has at least ``SIBLINGS`` direct
-    subclasses that each have one public instance method, and every use of
-    each in the modules of ``index`` builds it and calls that method once, on
-    the spot. Nothing names the base but the class statements that inherit
-    from it, so nothing holds a subclass as the base type: the subclasses are
-    the methods of one class. A subclass that is used another way, or that
-    overrides a method of the base, is not counted. Nothing is reported when
+    subclasses whose body defines one method, a public instance method, and
+    every use of each in the modules of ``index`` builds it and calls that
+    method once, on the spot. Nothing names the base but the class statements
+    that inherit from it, so nothing holds a subclass as the base type: the subclasses are
+    the methods of one class. A subclass that is used another way, that
+    defines any other method (it holds work of its own), or that overrides a
+    method of the base, is not counted. Nothing is reported when
     the base module could not take the subclasses of other modules within the
     ``module_size`` target. Names are bare: a class whose name another class
     of the tree shares is neither a base nor a subclass here.
@@ -80,12 +81,15 @@ def _is_one_call(node: ast.ClassDef, base: ast.ClassDef, uses: ClassUses) -> boo
     """Return whether every use of ``node`` builds it to call its one method.
 
     ``node`` is a subclass of ``base``. A value or type declaration, an
-    interface, a class without exactly one public instance method and one
-    that overrides a method of ``base`` (the base then calls into it) are not.
+    interface, a class whose body defines anything but one public instance
+    method (a constructor, a private helper, a second method of any kind) and
+    one that overrides a method of ``base`` (the base then calls into it) are
+    not.
     """
     shape = ClassShape(node)
     method = ClassWork(node).entry()
-    if method is None or shape.is_exempt or shape.is_abstract:
+    alone = len(functions_in(node.body)) == 1
+    if method is None or not alone or shape.is_exempt or shape.is_abstract:
         return False
     use = method.name if is_property(method) else f"{method.name}(...)"
     return not _overrides(node, base) and uses.sole_method(node.name, {}) == use

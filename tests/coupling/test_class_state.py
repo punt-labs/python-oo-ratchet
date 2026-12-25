@@ -1,4 +1,4 @@
-"""ClassState holds the class it reads; the old function-bag class is gone."""
+"""_ClassState holds the class it reads; the old function-bag class is gone."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import importlib
 
 import pytest
 
-from oo_ratchet.coupling.class_state import ClassState
+from oo_ratchet.coupling.metrics import _ClassState
 
 
 def _cls(source: str) -> ast.ClassDef:
@@ -29,7 +29,7 @@ def _cls(source: str) -> ast.ClassDef:
 )
 def test_stores_none_reads_the_held_class(body: str, *, stores_none: bool) -> None:
     node = _cls(f"class A:\n    {body}\n")
-    assert ClassState(node).stores_none() is stores_none
+    assert _ClassState(node).stores_none() is stores_none
 
 
 @pytest.mark.parametrize(
@@ -44,12 +44,12 @@ def test_stores_nothing_reads_the_held_class(
     body: str, *, stores_nothing: bool
 ) -> None:
     node = _cls(f"class A:\n    {body}\n")
-    assert ClassState(node).stores_nothing() is stores_nothing
+    assert _ClassState(node).stores_nothing() is stores_nothing
 
 
 def test_nested_class_stores_do_not_count() -> None:
     node = _cls("class A:\n    class B:\n        def f(self): self._x = 1\n")
-    assert ClassState(node).stores_none()
+    assert _ClassState(node).stores_none()
 
 
 def test_the_function_bag_class_is_gone() -> None:

@@ -1,4 +1,4 @@
-"""Every form of instance-state write ``ClassState`` tells apart."""
+"""Every form of instance-state write ``_ClassState`` tells apart."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import ast
 
 import pytest
 
-from oo_ratchet.coupling.class_state import ClassState
+from oo_ratchet.coupling.metrics import _ClassState
 
 # (statement in a method, writes private state, writes any instance state)
 _FORMS = [
@@ -63,5 +63,5 @@ _FORMS = [
 def test_write_form(body: str, *, private: bool, stored: bool) -> None:
     node = ast.parse(f"class A:\n    def f(self): {body}\n").body[0]
     assert isinstance(node, ast.ClassDef)
-    state = ClassState(node)
+    state = _ClassState(node)
     assert (not state.stores_none(), not state.stores_nothing()) == (private, stored)

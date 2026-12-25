@@ -69,6 +69,7 @@ class Rules(StrEnum):
     MIDDLE_MAN = "middle-man"
     SPLIT_COHESION = "split-cohesion"
     HOLLOW_CLASS = "hollow-class"
+    SPLIT_CLASS = "split-class"
     PRIVATE_BUNDLE = "private-bundle"
     NEAR_COPY = "near-copy"
     MISPLACED_CLASS = "misplaced-class"
@@ -78,8 +79,8 @@ class Rules(StrEnum):
     # Rules measured right at least 90% of the time on vox, quarry, lux and
     # z-spec (docs/architecture/b4-design-precision.md). ``design check`` blocks on
     # an added key of these rules and no others. ``hollow-class``,
-    # ``private-bundle``, ``near-copy`` and ``misplaced-class`` are not in that
-    # record: each states a fact about the code.
+    # ``split-class``, ``private-bundle``, ``near-copy`` and ``misplaced-class``
+    # are not in that record: each states a fact about the code.
     GATE_CAPABLE = nonmember(
         frozenset(
             {
@@ -89,6 +90,7 @@ class Rules(StrEnum):
                 "unlayered-module",
                 "stateless-single-method",
                 "hollow-class",
+                "split-class",
                 "private-bundle",
                 "near-copy",
                 "misplaced-class",
@@ -134,6 +136,7 @@ _DESCRIPTIONS: dict[str, str] = {
     "middle-man": "public methods only forward to one collaborator",
     "split-cohesion": "instance methods form disconnected LCOM4 components",
     "hollow-class": "a function written as a class, or one that only hands on work",
+    "split-class": "one class cut into several subclasses, each built for one call",
     "private-bundle": "small private field bundle held by one class of its module",
     "near-copy": "one of several classes in a package that differ only in their data",
     "misplaced-class": "class alone in its module that one other module uses",

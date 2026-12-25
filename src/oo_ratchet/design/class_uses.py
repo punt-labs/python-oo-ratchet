@@ -259,7 +259,8 @@ class ClassUses:
     (``handed_out``) has another use: the instance can outlive the call.
     Names are
     bare, so two classes of one name share their uses: a mention of either
-    keeps both from reading as used only on the spot.
+    keeps both from reading as used only on the spot. The mentions of a name
+    in the base list of a class are counted too (``is_only_a_base``).
     """
 
     _SCOPES = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)
@@ -267,6 +268,7 @@ class ClassUses:
     _spot: dict[str, set[str]]
     _kept: dict[str, list[_Kept]]
     _other: Counter[str]
+    _inherited: Counter[str]
 
     def __new__(cls, modules: Iterable[Module]) -> Self:
         """Record the uses in ``modules``, the modules of one scan."""
@@ -274,6 +276,7 @@ class ClassUses:
         self._spot = {}
         self._kept = {}
         self._other = Counter()
+        self._inherited = Counter()
         for module in modules:
             self._read(module.tree)
             self._other.update(handed_out(module.tree))
@@ -295,6 +298,16 @@ class ClassUses:
         uses = self._spot.get(name, set()).union(f"{m}(...)" for _, _, m in kept)
         return min(uses) if len(uses) == 1 else ""
 
+    def is_only_a_base(self, name: str) -> bool:
+        """Return whether the tree names ``name`` only as a base of a class.
+
+        Nothing builds it, holds it or passes it on, so nothing can hold a
+        subclass as a ``name``. The mentions of a class's own name in its own
+        body that keep nothing are no use.
+        """
+        built = self._spot.get(name) or self._kept.get(name)
+        return not built and self._other[name] == self._inherited[name]
+
     def keepers(self, name: str) -> list[str]:
         """Return the classes that keep ``name`` in a field they call once."""
         return sorted({keeper for keeper, _, _ in self._kept.get(name, [])})
@@ -304,6 +317,7 @@ class ClassUses:
         built = self._built_uses(nodes)
         own = self._own(nodes)
         kept = _kept_uses(nodes)
+        self._inherited.update(self._base_names(nodes))
         for node in filter(self._name, nodes):
             name = self._name(node)
             if id(node) in built:
@@ -312,6 +326,13 @@ class ClassUses:
                 self._kept.setdefault(name, []).append(kept[id(node)])
             elif id(node) not in own:
                 self._other[name] += 1
+
+    @classmethod
+    def _base_names(cls, nodes: list[ast.AST]) -> list[str]:
+        """Return each name in the base list of a class among ``nodes``."""
+        bases = [b for c in of_kind(nodes, ast.ClassDef) for b in c.bases]
+        named = [cls._name(n) for b in bases for n in ast.walk(b)]
+        return list(filter(None, named))
 
     @classmethod
     def _built_uses(cls, nodes: list[ast.AST]) -> dict[int, str]:

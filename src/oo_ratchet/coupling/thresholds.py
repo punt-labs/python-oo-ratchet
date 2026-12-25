@@ -20,9 +20,12 @@ A comparison honours a file's cap only as far as the comparison base's
 
 from __future__ import annotations
 
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.metrics import Metric, MetricSet
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 COUPLING_METRICS = MetricSet.from_table(
     {
@@ -116,6 +119,13 @@ class CouplingTargets:
                 self._judged(m, capped, relaxed=relaxed) for m in COUPLING_METRICS.items
             )
         )
+
+    def all_meet(self, name: str, scores: Iterable[tuple[str, float]]) -> bool:
+        """Return whether every score of the metric ``name`` meets its target.
+
+        ``scores`` pairs a path with its value; each is judged as that path is.
+        """
+        return all(self.for_path(f).metric(name).meets(v) for f, v in scores)
 
     @staticmethod
     def _judged(strict: Metric, capped: dict[str, float], *, relaxed: bool) -> Metric:

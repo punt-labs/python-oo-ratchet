@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
-from oo_ratchet.core.domain.findings import Finding
-from oo_ratchet.core.domain.layer_config import LayerConfig
-from oo_ratchet.core.domain.modules import ModuleIndex
+from typing import TYPE_CHECKING
+
 from oo_ratchet.core.domain.project_types import ProjectTypes
 
 from .clump_rules import clump_findings
 from .data_inventory import DataInventory
 from .envy_rules import envy_findings
+from .message_chain import message_chain_findings
 from .place_rules import place_findings
 from .placement import Placement
 from .shape_rules import shape_findings
+
+if TYPE_CHECKING:
+    from oo_ratchet.core.domain.findings import Finding
+    from oo_ratchet.core.domain.layer_config import LayerConfig
+    from oo_ratchet.core.domain.modules import ModuleIndex
 
 
 def data_findings(
@@ -35,6 +40,7 @@ def data_findings(
     places = Placement(types, index, layers, limits)
     return (
         envy_findings(declarations, types)
+        + message_chain_findings(declarations, types)
         + clump_findings(declarations)
         + place_findings(index, declarations, types, places)
         + shape_findings(declarations, types, index, config)

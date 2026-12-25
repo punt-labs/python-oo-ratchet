@@ -82,6 +82,10 @@ class LedgerStore(Protocol):
         """Return the recorded ceilings."""
         ...
 
+    def surviving(self, base: Ledger | None) -> Ledger:
+        """Return the recorded ceilings the ``base`` ledger does not carry unchanged."""
+        ...
+
     def with_ceiling(self, file: str, ceiling: int, justify: str) -> Ledger:
         """Return the ledger with ``file``'s ceiling set; nothing is written."""
         ...

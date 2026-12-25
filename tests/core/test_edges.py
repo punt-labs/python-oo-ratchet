@@ -133,6 +133,9 @@ class Store:
     def book(self) -> EdgeBook:
         return self.held or EdgeBook()
 
+    def scoped(self, package: str) -> frozenset[Edge]:
+        return self.book().scoped(package)
+
     def save(self, book: EdgeBook) -> None:
         self.saves.append(book)
         self.held = book

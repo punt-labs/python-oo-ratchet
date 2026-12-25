@@ -147,6 +147,10 @@ class EdgeStore(Protocol):
         """Return the recorded edges."""
         ...
 
+    def scoped(self, package: str) -> frozenset[Edge]:
+        """Return the recorded edges whose source is in ``package``."""
+        ...
+
     def save(self, book: EdgeBook) -> None:
         """Replace the recorded edges."""
         ...

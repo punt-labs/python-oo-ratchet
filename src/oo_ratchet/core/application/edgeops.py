@@ -94,7 +94,7 @@ class EdgeCheck(EdgeOperation):
         compare: bool = False,
         allow_config_change: bool,
     ) -> EdgeVerdict:
-        recorded = self._ports.store.book().scoped(scan.package)
+        recorded = self._ports.store.scoped(scan.package)
         wanted = self._wanted(
             scan, recorded, base_edges, allow_config_change=allow_config_change
         )
@@ -198,7 +198,7 @@ class EdgeUpdate(EdgeOperation):
         two in step because an ``EdgeAudit`` append that raises adds no line.
         """
         store = self._ports.store
-        known = store.book().scoped(scan.package)
+        known = store.scoped(scan.package)
         base = self._ports.history.resolve(None) if config_change else None
         wanted = self._added(scan, known, config_change=config_change)
         rows, notes = self._ports.tighten(scan, base, wanted)
@@ -269,7 +269,7 @@ class EdgeUpdate(EdgeOperation):
     def _refusal(
         self, scan: Survey, permitted: frozenset[Edge], notes: tuple[str, ...]
     ) -> EdgeVerdict | None:
-        known = self._ports.store.book().scoped(scan.package)
+        known = self._ports.store.scoped(scan.package)
         added = (
             [str(e) for e in sorted(scan.edges - known - permitted)] if known else []
         )

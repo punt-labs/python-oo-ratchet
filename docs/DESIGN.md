@@ -204,6 +204,24 @@ domain and unlayered modules remain eligible:
   since a relative import is not followed; and a name with another binding
   (`else: Protocol = object`). `feature-envy` stays advisory; it is not
   gate-capable, so `design check` never fails on it.
+- `message-chain`: a function reaches through one object into those behind it,
+  as in `order.customer.address.city`. A chain starts at a parameter whose
+  annotation names a class of the scanned tree, or at a field or property of
+  `self` that does; each further attribute read or method call is a step. The
+  class of a step is read from the tree: an annotated field, a property's or a
+  called method's return annotation, `Self`, and the same on the class's bases
+  in the tree. The function is reported when one chain takes a step on at
+  least two classes of the tree other than the one it started at. One finding
+  per function names its longest chain and the classes it reaches through:
+  `reaches order.customer.address.city through Customer and Address`. Ask the
+  first object for what you need: give its class a method that returns the
+  answer. Left alone: a step on an object of the same class as the one it was
+  read from (a fluent chain such as `query.where(...).limit(...)`); a step on
+  an object of the function's own class; and any step whose class the tree does
+  not say, so a value from outside the tree, a missing annotation, an
+  annotation that is a union or a container, a module path (`os.path.sep`) and
+  an enum member end the chain there. `message-chain` stays advisory; it is not
+  gate-capable, so `design check` never fails on it.
 - `data-clump` (D3): at least four field/parameter names are shared by at least
   three class/signature owners. Names occurring in fewer than three owners are
   pruned before pairwise intersections, retaining maximal sets for each identical

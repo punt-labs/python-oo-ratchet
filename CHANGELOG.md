@@ -23,6 +23,14 @@
   reads, that a method sets back to `None`, or that a dunder method, an
   opener (`setUp`, `asyncSetUp`) or a plain setter sets. Advisory: `design
   check` never fails on it.
+- `design` reports a new advisory rule, `message-chain`: a function reaches
+  through one object into those behind it (`order.customer.address.city`). A
+  chain starts at a parameter or a field of `self` typed as a class of the
+  scanned tree, and is reported when it takes a step on at least two other
+  classes of the tree. The finding names the chain and those classes; give the
+  first object's class a method that returns the answer. A fluent chain on one
+  class, a chain inside the function's own class, and a step whose class the
+  tree does not say are left alone. `design check` never fails on it.
 - `design` reports a new rule, `split-class`: one class cut into several. Two
   or more direct subclasses of one base each have one public method, every use
   of each builds it and calls that method once, and nothing uses the base as a

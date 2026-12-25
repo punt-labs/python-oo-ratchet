@@ -152,7 +152,12 @@ With the fixed four-ring table, two class and import rules are scoped by ring
   annotation (`codec: "Name"`) or an entry of `__all__`. A method of the class
   decorated with anything but `staticmethod`, `classmethod`, `property` or
   `override` makes it a value too: the decorator registers it (a Typer
-  `@app.command()`). A class the tree names nowhere outside its own body
+  `@app.command()`). So does a decorator on the class itself, other than
+  `dataclass`, `final`, `runtime_checkable`, `dataclass_transform` and
+  `deprecated`: it is handed the class (`@register`). A class imported under
+  another name (`from .a import Codec as C`) is a value when the tree
+  mentions that other name, however it is mentioned, a call `C.method(...)`
+  included. A class the tree names nowhere outside its own body
   keeps the exemption: nothing shows how it is used, and code outside the
   tree may hold it. Names are matched bare across the scanned tree, so a name
   two classes share counts as used as a value. The rules still fire in
@@ -583,7 +588,11 @@ Additional advisory shape checks run with the same syntactic project-class index
   not abstract. Only a class that names the interface as a base counts: a
   class that merely has the methods of a `Protocol` does not, because a
   caller writes such a `Protocol` to name what it needs of a class it must not
-  import, and the tests hand it another. The tests are not scanned, so the
+  import, and the tests hand it another. A `Protocol` is not reported at all
+  when a third class of the tree has every method it declares: that class
+  can be passed where the `Protocol` is asked for, so the `Protocol` is the
+  only type it shares with the implementation. Methods are matched by name
+  alone. The tests are not scanned, so the
   rule reports only where nothing shows that a second implementation is
   meant: the interface, its implementation and every module that names the
   interface are in the same package and the same layer of the layer table.

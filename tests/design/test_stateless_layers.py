@@ -170,3 +170,56 @@ def test_class_outside_the_boundary_layers_is_reported_as_before(
 ) -> None:
     found = scan(tmp_path, {module: TAX + tail})
     assert found == {SINGLE: {f"{module}:Tax"}, BAG: set()}
+
+
+@pytest.mark.parametrize(
+    "decorator",
+    ["@register", "@registry.add('tax')", "@final\n@plugins.hook"],
+    ids=["name", "call", "second"],
+)
+def test_class_a_decorator_takes_is_used_as_a_value(
+    tmp_path: Path, decorator: str
+) -> None:
+    source = f"{decorator}\n{TAX}{CALLED}"
+    assert scan(tmp_path, {"adapters/tax.py": source})[SINGLE] == set()
+
+
+@pytest.mark.parametrize(
+    "decorator",
+    ["@final", "@typing.final", "@runtime_checkable"],
+    ids=["final", "typing-final", "runtime-checkable"],
+)
+def test_class_decorator_that_only_marks_it_is_no_use_as_a_value(
+    tmp_path: Path, decorator: str
+) -> None:
+    source = f"{decorator}\n{TAX}{CALLED}"
+    found = scan(tmp_path, {"adapters/tax.py": source})
+    assert found[SINGLE] == {"adapters/tax.py:Tax"}
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        "from .tax import Tax as T\n\n\ndef rate(): return charge(T, 5)\n",
+        "from pkg.adapters.tax import Tax as T\n\n\nCODEC = T\n",
+    ],
+    ids=["passed", "assigned"],
+)
+def test_class_held_under_an_import_alias_is_used_as_a_value(
+    tmp_path: Path, use: str
+) -> None:
+    files = {
+        "adapters/tax.py": TAX,
+        "adapters/bill.py": IMPORT + CALLED,
+        "adapters/rate.py": use,
+    }
+    assert scan(tmp_path, files)[SINGLE] == set()
+
+
+def test_an_import_alias_nothing_mentions_is_no_use_as_a_value(tmp_path: Path) -> None:
+    files = {
+        "adapters/tax.py": TAX,
+        "adapters/bill.py": IMPORT + CALLED,
+        "adapters/rate.py": "from .tax import Tax as T\n",
+    }
+    assert scan(tmp_path, files)[SINGLE] == {"adapters/tax.py:Tax"}

@@ -17,6 +17,9 @@ __all__ = ["held_as_values"]
 
 _UNBOUND = frozenset({"staticmethod", "classmethod"})
 _PLAIN = _UNBOUND | {"property", "override"}
+_MARKS = frozenset(
+    {"dataclass", "final", "runtime_checkable", "dataclass_transform", "deprecated"}
+)
 
 
 def held_as_values(modules: Iterable[Module]) -> frozenset[str]:
@@ -37,8 +40,13 @@ def held_as_values(modules: Iterable[Module]) -> frozenset[str]:
     A class one of whose methods has a decorator other than ``staticmethod``,
     ``classmethod``, ``property`` and ``override`` is used as a value: the
     decorator registers the method with whatever calls it
-    (``@app.command()``). Names are bare, as in the other class rules, so a
-    name two classes of the tree share counts as used as a value.
+    (``@app.command()``). So is a class with a decorator of its own other
+    than ``dataclass``, ``final``, ``runtime_checkable``,
+    ``dataclass_transform`` and ``deprecated``: the decorator is handed the
+    class (``@register``). A class imported under another name (``from .a
+    import Codec as C``) is used as a value when the tree mentions that other
+    name, however it is mentioned. Names are bare, as in the other class
+    rules, so a name two classes of the tree share counts as used as a value.
     """
     nodes = [node for module in modules for node in ast.walk(module.tree)]
     classes = of_kind(nodes, ast.ClassDef)
@@ -63,12 +71,24 @@ def _only_called(nodes: list[ast.AST], classes: list[ast.ClassDef]) -> set[str]:
     calls = [n for n in _called(nodes, classes) if id(n) not in own]
     quiet = own.union(map(id, calls))
     held = _mentioned(nodes, quiet) | _quoted(nodes, classes) | _registered(classes)
-    return set(map(_name, calls)) - held
+    return set(map(_name, calls)) - held - _aliased(nodes)
 
 
 def _mentioned(nodes: list[ast.AST], quiet: set[int]) -> set[str]:
     """Return each name ``nodes`` mention, but for the mentions in ``quiet``."""
     return {_name(n) for n in nodes if id(n) not in quiet}
+
+
+def _aliased(nodes: list[ast.AST]) -> set[str]:
+    """Return each name imported under another name that ``nodes`` then mention."""
+    renamed = _renamed(nodes)
+    return {renamed[n.id] for n in of_kind(nodes, ast.Name) if n.id in renamed}
+
+
+def _renamed(nodes: list[ast.AST]) -> dict[str, str]:
+    """Return the imported name behind each ``from ... import name as other``."""
+    imports = of_kind(nodes, ast.ImportFrom)
+    return {a.asname: a.name for node in imports for a in node.names if a.asname}
 
 
 def _quoted(nodes: list[ast.AST], classes: list[ast.ClassDef]) -> set[str]:
@@ -84,8 +104,20 @@ def _quoted(nodes: list[ast.AST], classes: list[ast.ClassDef]) -> set[str]:
 
 
 def _registered(classes: list[ast.ClassDef]) -> set[str]:
-    """Return the names of those of ``classes`` with a method a decorator registers."""
-    return {c.name for c in classes if _registers(c)}
+    """Return the names of those of ``classes`` a decorator registers.
+
+    The decorator is on one of its methods, or on the class itself.
+    """
+    return {c.name for c in classes if _registers(c) or _taken(c)}
+
+
+def _taken(node: ast.ClassDef) -> bool:
+    """Return whether a decorator of the class ``node`` is handed the class.
+
+    Every decorator is, but for those that only mark the class (``_MARKS``).
+    """
+    plain = (d.func if isinstance(d, ast.Call) else d for d in node.decorator_list)
+    return bool(set(map(_name, plain)) - _MARKS)
 
 
 def _own(classes: list[ast.ClassDef]) -> list[ast.AST]:

@@ -7,7 +7,7 @@ from collections import Counter
 from itertools import chain
 from typing import TYPE_CHECKING
 
-from oo_ratchet.core.domain.astnames import Method, name_of, receiver_of
+from oo_ratchet.core.domain.astnames import Method, is_property, name_of, receiver_of
 from oo_ratchet.core.domain.findings import Finding, Rules
 
 from .syntax_nodes import bare_name, functions_in, of_kind
@@ -26,7 +26,18 @@ METHODS = 4
 READERS = 2
 """How many methods may read a field that is still temporary."""
 
-_BUILDERS = frozenset({"__new__", "__init__", "__post_init__"})
+_BUILDERS = frozenset(
+    {
+        "__new__",
+        "__init__",
+        "__post_init__",
+        "__enter__",
+        "__aenter__",
+        "setUp",
+        "asyncSetUp",
+    }
+)
+"""The methods that make an object ready: its constructors and what opens it."""
 _CACHING = frozenset({"property", "cached_property", "cache", "lru_cache"})
 _CACHES = ("cache", "memo")
 
@@ -41,12 +52,13 @@ def temporary_field_findings(
     """Return a finding for each field one method sets and few methods read.
 
     The class among ``declarations`` has at least ``METHODS`` methods beside
-    its constructors. Construction gives the field no value but ``None``,
-    one other method gives it one, and one or two other methods name it:
+    its constructors and openers (``_BUILDERS``). Those give the field no
+    value but ``None``, one other method gives it one, and one or two name it:
     at most ``READERS``, and fewer than half the methods. Nothing in
     ``modules`` names an attribute of that name outside the class, so no
     subclass, base or caller uses it. A value computed once and kept
-    (``_is_kept``) is no finding. The symbol is ``Class.field``.
+    (``_is_kept``) is no finding, nor is a field a property reads: the
+    property hands it to callers. The symbol is ``Class.field``.
     """
     named = _attributes(module.tree for module in modules)
     return list(chain.from_iterable(_of(owner, named) for owner in declarations))
@@ -136,7 +148,8 @@ def _found(work: list[Method], name: str) -> _Found | None:
     if setter is None:
         return None
     readers = sorted(_users(work, name) - {setter.name})
-    if not _are_few(len(readers), len(work)):
+    handed = any(is_property(m) for m in work if m.name in readers)
+    if handed or not _are_few(len(readers), len(work)):
         return None
     detail = f"set only by {setter.name}, read only by {' and '.join(readers)}"
     return name, _sets(setter)[name], detail
@@ -211,12 +224,24 @@ def _is_kept(setter: Method, name: str) -> bool:
 
 
 def _is_lazy(nodes: list[ast.AST], name: str) -> bool:
-    """Return whether ``nodes`` test the field ``name`` against ``None`` and return it.
+    """Return whether ``nodes`` test the field ``name`` and return it.
 
-    It is returned as it is or inside a call.
+    The test is against ``None`` or for truth (``if not self.x``), and the
+    field is returned as it is or inside a call.
     """
-    tests = [t for t in of_kind(nodes, ast.Compare) if bare_name(t.left) == name]
-    guarded = any(isinstance(t.ops[0], (ast.Is, ast.IsNot)) for t in tests)
     results = [r.value for r in of_kind(nodes, ast.Return) if r.value]
     returned = name in map(bare_name, chain.from_iterable(map(ast.walk, results)))
-    return guarded and returned
+    return returned and name in _tested(nodes)
+
+
+def _tested(nodes: list[ast.AST]) -> set[str]:
+    """Return the names and attributes ``nodes`` test against ``None`` or for truth."""
+    compared = [t for t in of_kind(nodes, ast.Compare) if _is_identity(t.ops[0])]
+    negated = [n for n in of_kind(nodes, ast.UnaryOp) if isinstance(n.op, ast.Not)]
+    sides = [t.left for t in compared] + [n.operand for n in negated]
+    return set(map(bare_name, [*sides, *(n.test for n in of_kind(nodes, ast.If))]))
+
+
+def _is_identity(op: ast.cmpop) -> bool:
+    """Return whether ``op`` is ``is`` or ``is not``."""
+    return isinstance(op, (ast.Is, ast.IsNot))

@@ -183,6 +183,29 @@ def test_a_lazy_value_returned_inside_a_call_is_not_reported(tmp_path: Path) -> 
     assert temporary(scan(tmp_path, HEAD + BLANK + lazy + TOTAL + REST)) == {}
 
 
+def test_a_lazy_value_tested_for_truth_is_not_reported(tmp_path: Path) -> None:
+    lazy = (
+        "    def summed(self):\n"
+        "        if not self._total:\n"
+        "            self._total = sum(self._rows)\n"
+        "        return self._total\n"
+    )
+    assert temporary(scan(tmp_path, HEAD + BLANK + lazy + TOTAL + REST)) == {}
+
+
+@pytest.mark.parametrize("opener", ["__enter__", "__aenter__", "setUp", "asyncSetUp"])
+def test_a_field_set_where_the_object_is_opened_is_not_reported(
+    tmp_path: Path, opener: str
+) -> None:
+    opened = f"    def {opener}(self):\n        self._total = sum(self._rows)\n"
+    assert temporary(scan(tmp_path, HEAD + opened + TOTAL + REST)) == {}
+
+
+def test_a_field_a_property_hands_out_is_not_reported(tmp_path: Path) -> None:
+    handed = "    @property\n" + TOTAL
+    assert temporary(scan(tmp_path, TEXTBOOK.replace(TOTAL, handed))) == {}
+
+
 @pytest.mark.parametrize("mark", ["property", "cached_property", "functools.cache"])
 def test_a_field_a_cached_property_sets_is_not_reported(
     tmp_path: Path, mark: str

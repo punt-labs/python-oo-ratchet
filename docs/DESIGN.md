@@ -294,9 +294,11 @@ Additional advisory shape checks run with the same syntactic project-class index
   the same `self.<field>` collaborator. Explicit Protocol subclasses are exempt.
 - `temporary-field`: a field of a class that construction leaves unset and
   only a small part of the class uses (Fowler's Temporary Field). All of these
-  hold. The class has at least four methods beside `__new__`, `__init__` and
-  `__post_init__`. Construction gives the field no value, or `None`: no
-  constructor stores another value, and the class body does not declare it
+  hold. The class has at least four methods beside `__new__`, `__init__`,
+  `__post_init__` and the methods that open an object (`__enter__`,
+  `__aenter__`, `setUp`, `asyncSetUp`), all of which count as construction.
+  Construction gives the field no value, or `None`: none of those methods
+  stores another value, and the class body does not declare it
   with one (a dataclass field declared `X | None = None` counts as unset; a
   field a decorated class declares without a value comes from the caller and
   is set). Exactly one other method gives it a value that is not `None`. One
@@ -306,7 +308,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   or caller relies on it. A value computed once and kept is not reported: the
   method that sets it is a property, a `cached_property` or is decorated
   `cache` or `lru_cache`; the field's name holds `cache` or `memo`; or that
-  method tests the field against `None` and returns it. A class method's
+  method tests the field against `None` or for truth (`if not self.x`) and
+  returns it. A field a property reads is not reported either: the property
+  hands it to callers. A class method's
   stores are the state of the class and are not read. The finding is at the
   line that sets the field, its symbol is `Class.field`, and its detail reads
   `set only by parse, read only by total`. Pass the value as an argument, or

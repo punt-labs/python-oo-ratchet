@@ -1,4 +1,4 @@
-"""Relax, RebaselineFiles and Rebaseline: the audited ways to loosen a baseline."""
+"""Waive and RebaselineFiles: the audited ways to loosen a baseline."""
 
 from __future__ import annotations
 
@@ -115,11 +115,14 @@ class _Bless:
         return {"improved": self.gains, **within}
 
 
-class Relax(Operation):
-    """Write one file's current metrics even if looser, with a justification."""
+class Waive(Operation):
+    """Loosen the baseline with a stated reason: one file, or the whole tree."""
 
-    def run(self, path: str, *, justify: str, source: str | None) -> Verdict:
-        """Record ``path``'s scores and a waiver for each metric they loosen."""
+    def relax(self, path: str, *, justify: str, source: str | None) -> Verdict:
+        """Record ``path``'s scores and a waiver for each metric they loosen.
+
+        Write one file's current metrics even if looser, with a justification.
+        """
         if not justify.strip():
             return Verdict.refused(Failure("blank-justification"))
         measured = self._source.measure().complete()
@@ -149,21 +152,17 @@ class Relax(Operation):
         )
         return Verdict.ok(f"relaxed {path}", written=(path,))
 
-
-class Rebaseline(Operation):
-    """Reset the baseline to the current scores of the whole source tree."""
-
-    def run(self, *, reason: str, source: str | None) -> Verdict:
+    def rebaseline(self, *, reason: str, source: str | None) -> Verdict:
         """Replace every row; the audit names the reason and what changed.
 
-        A blank ``reason`` refuses once a baseline exists: the reason
-        justifies what the reset discards, and a first baseline discards
-        nothing. So does a scan that would lose a recorded
-        row (see ``Coverage``): a file outside the source, or one that fails
-        to parse. A row whose file is gone from disk is dropped. The
-        audit carries each changed metric as ``[old, new]``, the files that
-        gained and the files that lost, the rows that left, and the stripped
-        ``reason``.
+        Reset the baseline to the current scores of the whole source tree. A
+        blank ``reason`` refuses once a baseline exists: the reason justifies
+        what the reset discards, and a first baseline discards nothing. So
+        does a scan that would lose a recorded row (see ``Coverage``): a file
+        outside the source, or one that fails to parse. A row whose file is
+        gone from disk is dropped. The audit carries each changed metric as
+        ``[old, new]``, the files that gained and the files that lost, the
+        rows that left, and the stripped ``reason``.
         """
         if self._store.exists() and not reason.strip():
             return Verdict.refused(Failure("blank-reason"))

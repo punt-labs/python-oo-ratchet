@@ -12,7 +12,7 @@ from oo_ratchet.core.application.oowaive import OoRebaselineFiles
 from oo_ratchet.core.application.operation import Ports
 from oo_ratchet.core.application.reconcile import Reconcile
 from oo_ratchet.core.application.update import Update
-from oo_ratchet.core.application.waive import Rebaseline, Relax
+from oo_ratchet.core.application.waive import Waive
 
 from .gatecli import GateCli
 from .oocli import OoCli
@@ -140,7 +140,7 @@ class OoGate:
     def _relax(self, ports: Ports) -> Report:
         req = self._req
         file = req.relax or ""
-        verdict = Relax(self._policy, ports).run(
+        verdict = Waive(self._policy, ports).relax(
             file, justify=req.justify, source=req.source
         )
         return self._views.relax(verdict, file, req.justify), self._views.exit_code(
@@ -156,7 +156,7 @@ class OoGate:
 
     def _rebaseline(self, ports: Ports) -> Report:
         req = self._req
-        verdict = Rebaseline(self._policy, ports).run(
+        verdict = Waive(self._policy, ports).rebaseline(
             reason=req.reason, source=req.source
         )
         return self._views.rebaseline(verdict), self._views.exit_code(verdict)

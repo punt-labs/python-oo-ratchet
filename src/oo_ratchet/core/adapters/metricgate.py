@@ -10,7 +10,7 @@ from oo_ratchet.core.application.blessbase import BlessBase
 from oo_ratchet.core.application.check import Check
 from oo_ratchet.core.application.operation import Ports
 from oo_ratchet.core.application.update import Update
-from oo_ratchet.core.application.waive import Rebaseline, RebaselineFiles, Relax
+from oo_ratchet.core.application.waive import RebaselineFiles, Waive
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .couplingview import CouplingView
@@ -148,8 +148,8 @@ class MetricGate:
                 ports.history, request.base_ref, require_base=False
             )
             if verdict is None:
-                waiver = Relax(policy, ports)
-                verdict = waiver.run(file, justify=justify, source=request.source)
+                waiver = Waive(policy, ports)
+                verdict = waiver.relax(file, justify=justify, source=request.source)
         return self._view.relax(verdict, file, justify), self._code(verdict)
 
     def rebaseline(self, request: MetricGate.ResetRequest) -> Report:
@@ -166,8 +166,8 @@ class MetricGate:
                 ports.history, request.base_ref, require_base=request.require_base
             )
             if verdict is None:
-                reset = Rebaseline(policy, ports)
-                verdict = reset.run(reason=request.reason, source=request.source)
+                reset = Waive(policy, ports)
+                verdict = reset.rebaseline(reason=request.reason, source=request.source)
         return self._view.rebaseline(verdict), self._code(verdict)
 
     def bless(self, request: MetricGate.BlessRequest) -> Report:

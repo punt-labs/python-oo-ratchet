@@ -91,6 +91,9 @@ class FakeLedger:
     def ledger(self) -> Ledger:
         return self.held
 
+    def surviving(self, base: Ledger | None) -> Ledger:
+        return self.held.surviving(base)
+
     def add(self, file: str, ceiling: int, justify: str) -> None:
         self.held = self.with_ceiling(file, ceiling, justify)
 

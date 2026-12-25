@@ -5,12 +5,15 @@ from __future__ import annotations
 import datetime
 import logging
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord
 
 from .atomicfile import AtomicFile
 from .edgeformats import decode_edges, encode_edge_audit, encode_edges
+
+if TYPE_CHECKING:
+    from oo_ratchet.core.domain.layer_edges import Edge
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +52,10 @@ class JsonEdgeStore:
     def book(self) -> EdgeBook:
         """Return the recorded edges."""
         return self._book
+
+    def scoped(self, package: str) -> frozenset[Edge]:
+        """Return the recorded edges whose source is in ``package``."""
+        return self._book.scoped(package)
 
     def snapshot(self) -> str | None:
         """Return the file text, or ``None`` when there is no file."""

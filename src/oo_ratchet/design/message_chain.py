@@ -104,7 +104,8 @@ class _Chains:
 
     def longest(self) -> _Reach | None:
         """Return the chain through the most classes, None when none is long."""
-        chains = filter(None, map(self._reach, FunctionShape(self._owner).nodes()))
+        steps = (self._reach(n) for n in FunctionShape(self._owner).nodes())
+        chains = filter(None, steps)
         best = max(chains, key=_Reach.reached, default=None)
         return best if best is not None and best.reached() >= THROUGH else None
 

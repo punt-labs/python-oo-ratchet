@@ -49,7 +49,7 @@ class TallyOperation:
         base_tally = history.tally_at(base)
         if base_tally is None:
             return TallyVerdict(bases.undocumented(tripwire=tripwire))
-        ledger = self._ports.ledger.ledger().surviving(history.ledger_at(base))
+        ledger = self._ports.ledger.surviving(history.ledger_at(base))
         review = TotalReview.of(base_tally, tally, ledger)
         failures = (Failure("suppression-increase"),) if review.increased else ()
         return TallyVerdict(Verdict(failures=failures), totals=review)

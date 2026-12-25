@@ -99,7 +99,7 @@ def _passes(metric: str, scores: _Scores, caps: dict[str, dict[str, float]]) -> 
     """Return whether ``metric`` passes, judging capped files against their caps."""
     targets = CouplingTargets(caps)
     if metric in MAX_AGGREGATED:
-        return _all_meet(targets, metric, scores)
+        return targets.all_meet(metric, scores)
     judged: _Scores = []
     rest: _Scores = []
     for path, value in scores:
@@ -108,12 +108,7 @@ def _passes(metric: str, scores: _Scores, caps: dict[str, dict[str, float]]) -> 
     if rest:
         # The mean belongs to no file, so it answers to the strict table.
         judged.append(("", _aggregated(metric, rest)))
-    return _all_meet(targets, metric, judged)
-
-
-def _all_meet(targets: CouplingTargets, metric: str, scores: _Scores) -> bool:
-    """Return whether every score meets the target its path is judged by."""
-    return all(targets.for_path(f).metric(metric).meets(v) for f, v in scores)
+    return targets.all_meet(metric, judged)
 
 
 def _aggregate(results: _Rows) -> dict[str, float]:

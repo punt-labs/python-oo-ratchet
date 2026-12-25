@@ -118,6 +118,10 @@ class JsonLedger:
         """Return the recorded ceilings."""
         return self._ledger
 
+    def surviving(self, base: Ledger | None) -> Ledger:
+        """Return the recorded ceilings the ``base`` ledger does not carry unchanged."""
+        return self._ledger.surviving(base)
+
     def with_ceiling(self, file: str, ceiling: int, justify: str) -> Ledger:
         """Return the ledger with ``file``'s ceiling set now; nothing is written."""
         stamp = _now("%Y-%m-%dT%H:%M:%S.%fZ")

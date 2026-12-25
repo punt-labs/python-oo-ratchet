@@ -647,7 +647,12 @@ Additional advisory shape checks run with the same syntactic project-class index
   its base defines too, the base's body does work, and the override's body is
   nothing but a docstring, `pass`, `...`, a `raise`, `return` or
   `return None`. A base method that itself only raises or passes is a hook to
-  fill in, and overriding it refuses nothing.
+  fill in, and overriding it refuses nothing. `__call__`, `__iter__`,
+  `__len__`, `__getitem__`, `__contains__` and `__enter__` count as public
+  methods; every other name with a leading underscore does not. The last
+  definition of a name is the method: a stub decorated `overload` is skipped,
+  in the class and in its base. A class under an `if TYPE_CHECKING:` is not
+  read.
 
   `uses nothing of <Base>`: the class has at least two methods, and its base
   at least two public methods that do work (properties are not counted). The

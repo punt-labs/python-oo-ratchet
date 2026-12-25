@@ -65,7 +65,10 @@
   nor the tree uses anything of the base (`uses nothing of <Base>`). Hold an
   object of the base instead of inheriting from it. Exceptions, enums,
   abstract classes and `Protocol`s, classes of several bases and bases from
-  outside the tree are left alone. `design check` does not fail on it.
+  outside the tree are left alone, and so are `@overload` stubs and classes
+  under `if TYPE_CHECKING:`. `__call__`, `__iter__`, `__len__`, `__getitem__`,
+  `__contains__` and `__enter__` count as public methods. `design check` does
+  not fail on it.
 
 ### Fixed
 

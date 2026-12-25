@@ -34,13 +34,22 @@ _ENUMS = frozenset({"Enum", "IntEnum", "StrEnum", "Flag", "IntFlag", "ReprEnum"}
 _TYPE_CHECKS = ("isinstance", "issubclass")
 _RECEIVERS = frozenset({"self", "cls"})
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+_STUB_MARK = "overload"
+_TYPING_ONLY = "TYPE_CHECKING"
+_DUNDERS = frozenset(
+    {"__call__", "__iter__", "__len__", "__getitem__", "__contains__", "__enter__"}
+)
+"""The dunder methods callers use through syntax: public, as a named method is."""
 _FEWEST = 2
 """How many methods the subclass, and working public methods the base, must have."""
 
 type _Reads = tuple[set[str], set[str]]
 """The names one module mentions, and the attributes it reads off other objects."""
-type _Facts = tuple[set[str], set[str], list[_Reads]]
-"""The names the tree uses as a type, those it uses as a base, each module's reads."""
+type _Facts = tuple[set[str], set[str], list[_Reads], set[ast.AST]]
+"""The names the tree uses as a type, those it uses as a base, each module's reads.
+
+Last, the nodes under an ``if TYPE_CHECKING:``, which only a type checker reads.
+"""
 
 
 def refused_bequest_findings(
@@ -52,7 +61,8 @@ def refused_bequest_findings(
     is reported when it overrides a working public method of that base with a
     body that only refuses (``_refused``), or when it and the tree use
     nothing of the base (``_uses_nothing``). Exceptions, enums and abstract
-    classes, as the class or anywhere above it in the tree, are left alone.
+    classes, as the class or anywhere above it in the tree, are left alone, and
+    so is a class under an ``if TYPE_CHECKING:``.
     """
     pairs = [(owner, base) for owner in declarations for base in _base(owner, types)]
     if not pairs:
@@ -66,7 +76,14 @@ def _facts(index: ModuleIndex) -> _Facts:
     """Return how the modules of ``index`` use class names and attributes."""
     modules = [list(ast.walk(module.tree)) for module in index.modules()]
     every = list(chain.from_iterable(modules))
-    return _typed(every), _parents(every), list(map(_reads, modules))
+    return _typed(every), _parents(every), list(map(_reads, modules)), _unread(every)
+
+
+def _unread(nodes: list[ast.AST]) -> set[ast.AST]:
+    """Return the nodes under an ``if TYPE_CHECKING:`` among ``nodes``."""
+    blocks = [n for n in of_kind(nodes, ast.If) if bare_name(n.test) == _TYPING_ONLY]
+    bodies = chain.from_iterable(block.body for block in blocks)
+    return set(chain.from_iterable(map(ast.walk, bodies)))
 
 
 def _base(owner: Declaration, types: ProjectTypes) -> list[Declaration]:
@@ -98,7 +115,9 @@ def _detail(
     """Return how the class ``owner`` rejects ``base``, or "" when it does not."""
     node = owner.node
     line, closed = _line(base, types)
-    if not isinstance(node, ast.ClassDef) or any(map(_is_type, [node, *line])):
+    if not isinstance(node, ast.ClassDef) or node in facts[3]:
+        return ""
+    if any(map(_is_type, [node, *line])):
         return ""
     return _refused(node, line[0]) or _unused(node, line, facts, closed=closed)
 
@@ -154,21 +173,33 @@ def _refused(node: ast.ClassDef, base: ast.ClassDef) -> str:
     ``base`` does work. "" when there is none.
     """
     inherited = _methods(base)
-    pairs = [(m, inherited.get(m.name)) for m in functions_in(node.body)]
+    pairs = [(m, inherited.get(m.name)) for m in _methods(node).values()]
     names = [m.name for m, above in pairs if _is_refusal(m, above)]
     return f"overrides {names[0]} to refuse it" if names else ""
 
 
 def _methods(node: ast.ClassDef) -> dict[str, Method]:
-    """Return the methods the body of ``node`` defines, by name."""
-    return {m.name: m for m in functions_in(node.body)}
+    """Return the methods the body of ``node`` defines, by name.
+
+    The last definition of a name is the method. An ``@overload`` stub is
+    none: it tells a type checker a signature.
+    """
+    return {m.name: m for m in functions_in(node.body) if not _is_stub(m)}
+
+
+def _is_stub(method: Method) -> bool:
+    """Return whether ``method`` is decorated ``overload``, however it is named."""
+    return _STUB_MARK in map(bare_name, method.decorator_list)
 
 
 def _is_refusal(method: Method, above: Method | None) -> bool:
-    """Return whether the public ``method`` refuses the work ``above`` does."""
-    if above is None or method.name.startswith("_"):
-        return False
-    return _refuses(method) and not _refuses(above)
+    """Return whether the public ``method`` refuses the work ``above`` does.
+
+    A method is public when its name has no leading underscore or is one of
+    ``_DUNDERS``.
+    """
+    public = method.name in _DUNDERS or not method.name.startswith("_")
+    return public and above is not None and _refuses(method) and not _refuses(above)
 
 
 def _refuses(method: Method) -> bool:
@@ -209,7 +240,7 @@ def _uses_nothing(node: ast.ClassDef, line: list[ast.ClassDef], facts: _Facts) -
 
 def _named_as_base(node: ast.ClassDef, base: ast.ClassDef, facts: _Facts) -> bool:
     """Return whether the tree uses ``base`` as a type or ``node`` as a base."""
-    typed, parents, _ = facts
+    typed, parents = facts[:2]
     return base.name in typed or node.name in parents
 
 
@@ -223,7 +254,7 @@ def _big_enough(node: ast.ClassDef, base: ast.ClassDef) -> bool:
     public = set(ClassShape(base).public_methods())
     methods = functions_in(base.body)
     working = [m for m in methods if m.name in public and not _refuses(m)]
-    return min(len(functions_in(node.body)), len(working)) >= _FEWEST
+    return min(len(_methods(node)), len(working)) >= _FEWEST
 
 
 def _members(node: ast.ClassDef) -> set[str]:

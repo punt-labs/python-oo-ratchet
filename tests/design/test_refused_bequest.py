@@ -261,3 +261,107 @@ def test_refused_bequest_is_advisory_and_has_its_move_and_advice() -> None:
         "hold an object of its base instead of inheriting from it"
     )
     assert "refused-bequest" in DESIGN_ADVICE
+
+
+STORE = (
+    "class Store:\n"
+    "    def __init__(self): self._rows = {}\n"
+    "    def get(self, k): return self._rows[k]\n"
+    "    def put(self, k, v): self._rows[k] = v\n"
+    "    def __len__(self): return len(self._rows)\n"
+    "    def __repr__(self): return repr(self._rows)\n\n"
+)
+TYPED = (
+    "class Typed(Store):\n"
+    "    def put(self, k, v): super().put(str(k), v)\n"
+    "    {mark}\n    def get(self, k: int) -> int: ...\n"
+    "    {mark}\n    def get(self, k: str) -> str: ...\n"
+    "    def get(self, k): return super().get(k)\n\n"
+)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from typing import overload\n\n" + STORE + TYPED.format(mark="@overload"),
+        "import typing\n\n" + STORE + TYPED.format(mark="@typing.overload"),
+        (
+            "import typing_extensions\n\n"
+            + STORE
+            + TYPED.format(mark="@typing_extensions.overload")
+        ),
+        (
+            STORE + "class Typed(Store):\n"
+            "    def put(self, k, v): super().put(str(k), v)\n"
+            "    def get(self, k): ...\n"
+            "    def get(self, k): return super().get(k)\n\n"
+        ),
+        (
+            "from typing import TYPE_CHECKING\n\n" + STORE + "if TYPE_CHECKING:\n"
+            "    class Typed(Store):\n"
+            "        def get(self, k: int) -> int: ...\n\n"
+        ),
+        (
+            "import typing\n\n" + STORE + "if typing.TYPE_CHECKING:\n"
+            "    class Typed(Store):\n"
+            "        def __len__(self) -> int: ...\n\n"
+        ),
+    ],
+    ids=[
+        "overload",
+        "typing-overload",
+        "typing-extensions-overload",
+        "defined-again",
+        "class-for-the-type-checker",
+        "dunder-for-the-type-checker",
+    ],
+)
+def test_a_stub_for_the_type_checker_is_no_refusal(tmp_path: Path, source: str) -> None:
+    assert refused(scan(tmp_path, source)) == {}
+
+
+def test_an_overload_stub_is_not_the_work_of_the_base(tmp_path: Path) -> None:
+    base = (
+        "from typing import overload\n\n"
+        "class Store:\n"
+        "    def size(self): return 1\n"
+        "    @overload\n    def get(self, k: int) -> int: ...\n"
+        "    def get(self, k): return k\n\n"
+    )
+    sub = "class Typed(Store):\n    def size(self): return super().size()\n"
+    refuses = sub + "    def get(self, k): raise NotImplementedError\n"
+    found = refused(scan(tmp_path, base + refuses))
+    assert found == {"Typed": "overrides get to refuse it"}
+
+
+ROWS = "class Store:\n    def rows(self): return []\n"
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["__call__", "__iter__", "__len__", "__getitem__", "__contains__", "__enter__"],
+)
+def test_a_dunder_callers_use_counts_as_a_public_method(
+    tmp_path: Path, name: str
+) -> None:
+    base = ROWS + f"    def {name}(self): return 1\n\n"
+    sub = (
+        "class Closed(Store):\n"
+        "    def rows(self): return super().rows()\n"
+        f"    def {name}(self): raise TypeError\n"
+    )
+    found = refused(scan(tmp_path, base + sub))
+    assert found == {"Closed": f"overrides {name} to refuse it"}
+
+
+@pytest.mark.parametrize(
+    "name", ["__init__", "__new__", "__repr__", "__eq__", "__hash__", "__exit__"]
+)
+def test_any_other_dunder_is_left_alone(tmp_path: Path, name: str) -> None:
+    base = ROWS + f"    def {name}(self): return 1\n\n"
+    sub = (
+        "class Closed(Store):\n"
+        "    def rows(self): return super().rows()\n"
+        f"    def {name}(self): pass\n"
+    )
+    assert refused(scan(tmp_path, base + sub)) == {}

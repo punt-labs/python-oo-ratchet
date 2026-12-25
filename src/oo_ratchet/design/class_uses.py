@@ -88,6 +88,26 @@ def _straight(scope: ast.AST) -> list[ast.AST]:
     return reach(scope, _REPEATS)
 
 
+def _shared(scope: ast.AST) -> set[str]:
+    """Return the names ``scope`` declares ``global`` or ``nonlocal``."""
+    declared = [n for n in ast.walk(scope) if isinstance(n, ast.Global | ast.Nonlocal)]
+    return {name for n in declared for name in n.names}
+
+
+def _attribute_reads(nodes: list[ast.AST]) -> list[tuple[str, str]]:
+    """Return ``(x, attr)`` for each ``x.attr`` in ``nodes`` that is not called."""
+    return [
+        (n.value.id, n.attr) for n in _reads(nodes) if isinstance(n.value, ast.Name)
+    ]
+
+
+def _reads(nodes: list[ast.AST]) -> list[ast.Attribute]:
+    """Return each attribute among ``nodes`` that is read and is no call's callee."""
+    called = {id(n.func) for n in of_kind(nodes, ast.Call)}
+    loads = [n for n in of_kind(nodes, ast.Attribute) if isinstance(n.ctx, ast.Load)]
+    return [n for n in loads if id(n) not in called]
+
+
 def _kept(holder: ast.ClassDef) -> Iterator[tuple[ast.expr, _Kept]]:
     """Yield each callee a constructor of ``holder`` builds into a field called once.
 
@@ -240,7 +260,9 @@ class ClassUses:
     called once and nothing else is done with it: ``Name(...).method(...)``, or
     ``x = Name(...)`` where the one later mention of ``x`` in that function is
     ``x.method(...)``, outside any loop, comprehension or nested function. The
-    object does not outlive the call. Every other mention of the name (a kept
+    object does not outlive the call. A name bound at module level, in a class
+    body, or declared ``global`` or ``nonlocal`` is within reach of other code,
+    so a binding to one is another use. Every other mention of the name (a kept
     instance, an annotation, an argument, a base class) is another use, except
     three mentions of a class's own name inside its own body, which keep no
     instance (``_keeps_nothing``). A use is kept when a constructor of another
@@ -251,14 +273,16 @@ class ClassUses:
     (``handed_out``) has another use: the instance can outlive the call.
     Names are
     bare, so two classes of one name share their uses: a mention of either
-    keeps both from reading as used only on the spot.
+    keeps both from reading as used only on the spot. The mentions of a name
+    in the base list of a class are counted too (``is_only_a_base``).
     """
 
-    _SCOPES = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)
+    _SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef)
 
     _spot: dict[str, set[str]]
     _kept: dict[str, list[_Kept]]
     _other: Counter[str]
+    _inherited: Counter[str]
 
     def __new__(cls, modules: Iterable[Module]) -> Self:
         """Record the uses in ``modules``, the modules of one scan."""
@@ -266,13 +290,16 @@ class ClassUses:
         self._spot = {}
         self._kept = {}
         self._other = Counter()
+        self._inherited = Counter()
         for module in modules:
             self._read(module.tree)
             self._other.update(handed_out(module.tree))
         return self
 
     def sole_method(self, name: str, spots: Mapping[str, str]) -> str:
-        """Return the one method every use of ``name`` builds it to call once.
+        """Return the one use every mention of ``name`` builds it for, once.
+
+        ``method(...)`` for a call and ``name`` for a read of an attribute.
 
         ``spots`` maps each class known to be only built and called on the
         spot to the method its users call. A use kept in a field of such a
@@ -282,8 +309,18 @@ class ClassUses:
         kept = self._kept.get(name, [])
         if self._other[name] or any(spots.get(k) != via for k, via, _ in kept):
             return ""
-        methods = self._spot.get(name, set()).union(m for _, _, m in kept)
-        return min(methods) if len(methods) == 1 else ""
+        uses = self._spot.get(name, set()).union(f"{m}(...)" for _, _, m in kept)
+        return min(uses) if len(uses) == 1 else ""
+
+    def is_only_a_base(self, name: str) -> bool:
+        """Return whether the tree names ``name`` only as a base of a class.
+
+        Nothing builds it, holds it or passes it on, so nothing can hold a
+        subclass as a ``name``. The mentions of a class's own name in its own
+        body that keep nothing are no use.
+        """
+        built = self._spot.get(name) or self._kept.get(name)
+        return not built and self._other[name] == self._inherited[name]
 
     def keepers(self, name: str) -> list[str]:
         """Return the classes that keep ``name`` in a field they call once."""
@@ -294,6 +331,7 @@ class ClassUses:
         built = self._built_uses(nodes)
         own = self._own(nodes)
         kept = _kept_uses(nodes)
+        self._inherited.update(self._base_names(nodes))
         for node in filter(self._name, nodes):
             name = self._name(node)
             if id(node) in built:
@@ -304,9 +342,17 @@ class ClassUses:
                 self._other[name] += 1
 
     @classmethod
+    def _base_names(cls, nodes: list[ast.AST]) -> list[str]:
+        """Return each name in the base list of a class among ``nodes``."""
+        bases = [b for c in of_kind(nodes, ast.ClassDef) for b in c.bases]
+        named = [cls._name(n) for b in bases for n in ast.walk(b)]
+        return list(filter(None, named))
+
+    @classmethod
     def _built_uses(cls, nodes: list[ast.AST]) -> dict[int, str]:
         """Return each callee among ``nodes`` built on the spot, with its method."""
-        built = dict(filter(None, map(cls._built, nodes)))
+        built = dict(filter(None, map(cls._read_built, nodes)))
+        built.update(filter(None, map(cls._built, nodes)))
         for scope in nodes:
             if isinstance(scope, cls._SCOPES):
                 built.update(cls._bound_once(scope))
@@ -322,33 +368,61 @@ class ClassUses:
 
     @staticmethod
     def _built(node: ast.AST) -> tuple[int, str] | None:
-        """Return the callee and method of ``callee(...).method(...)``."""
-        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+        """Return the callee and use of ``callee(...).method(...)``."""
+        func = getattr(node, "func", None) if isinstance(node, ast.Call) else None
+        inner = (
+            getattr(func, "value", None) if isinstance(func, ast.Attribute) else None
+        )
+        if not isinstance(func, ast.Attribute) or not isinstance(inner, ast.Call):
             return None
-        inner = node.func.value
-        return (id(inner.func), node.func.attr) if isinstance(inner, ast.Call) else None
+        return id(inner.func), f"{func.attr}(...)"
+
+    @staticmethod
+    def _read_built(node: ast.AST) -> tuple[int, str] | None:
+        """Return the callee and attribute of ``callee(...).name``.
+
+        The attribute of a call is read here too; ``_built`` names that use.
+        """
+        inner = (
+            getattr(node, "value", None) if isinstance(node, ast.Attribute) else None
+        )
+        if not isinstance(node, ast.Attribute) or not isinstance(inner, ast.Call):
+            return None
+        return id(inner.func), node.attr
 
     @classmethod
     def _bound_once(cls, scope: ast.AST) -> dict[int, str]:
         """Return the callees of ``x = callee(...)`` whose ``x`` is called once.
 
-        ``x`` qualifies when ``scope`` mentions it once more, as the receiver
-        of a method call that runs once per run of ``scope``. Each callee maps
-        to that method's name.
+        ``scope`` is a function. ``x`` qualifies when it is a local of
+        ``scope`` that ``scope`` mentions once more, as the receiver of a
+        method call that runs once per run of ``scope``. Each callee maps to
+        that method's name.
         """
         straight = _straight(scope)
         once = cls._called_once(scope, straight)
+        shared = _shared(scope)
         bound = filter(None, map(cls._binding, straight))
-        return {id(callee): once[x] for x, callee in bound if x in once}
+        return {id(callee): once[x] for x, callee in bound if x in once.keys() - shared}
+
+    @classmethod
+    def _calls(cls, straight: list[ast.AST]) -> list[tuple[str, str]]:
+        """Return ``(x, "method(...)")`` for each ``x.method(...)`` in ``straight``."""
+        calls = filter(all, map(cls._receiver, straight))
+        return [(x, f"{m}(...)") for x, m in calls]
 
     @classmethod
     def _called_once(cls, scope: ast.AST, straight: list[ast.AST]) -> dict[str, str]:
-        """Return each name ``scope`` mentions twice and calls once, with the method."""
+        """Return each name ``scope`` mentions twice and uses once, with the use.
+
+        The use is ``method(...)`` for a call on the name and ``attr`` for a
+        read of one of its attributes.
+        """
         names = [n.id for n in of_kind(ast.walk(scope), ast.Name)]
-        calls = list(filter(all, map(cls._receiver, straight)))
-        called = Counter(x for x, _ in calls)
+        uses = [*cls._calls(straight), *_attribute_reads(straight)]
+        used = Counter(x for x, _ in uses)
         mentions = Counter(names)
-        return {x: m for x, m in calls if (called[x], mentions[x]) == (1, 2)}
+        return {x: use for x, use in uses if (used[x], mentions[x]) == (1, 2)}
 
     @staticmethod
     def _receiver(node: ast.AST) -> tuple[str, str]:

@@ -5,11 +5,7 @@ from __future__ import annotations
 import ast
 from typing import ClassVar, Self
 
-from oo_ratchet.core.domain.astnames import (
-    Method,
-    is_property,
-    is_static_or_class,
-)
+from oo_ratchet.core.domain.astnames import Method, is_static_or_class
 from oo_ratchet.oo.thresholds import OO_METRICS
 
 from .data_fields import annotated_fields
@@ -135,14 +131,15 @@ class ClassWork:
     def entry(self) -> Method | None:
         """Return the one public instance method, when every other is private.
 
+        A property is one: its users read it where they would call a method.
         None when the class has a special method, no public method or several,
-        or when the public one is a property, a static or a class method.
+        or when the public one is a static or a class method.
         """
         public = [m for m in self._methods if not m.name.startswith("_")]
         if len(public) != 1 or self._has_special():
             return None
         only = public[0]
-        return None if is_property(only) or is_static_or_class(only) else only
+        return None if is_static_or_class(only) else only
 
     def _has_special(self) -> bool:
         """Return whether a method besides the constructors is a special one."""

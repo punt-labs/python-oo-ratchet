@@ -20,8 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from oo_ratchet.core.adapters.edgeformats import EdgeFormat
-from oo_ratchet.core.adapters.formats import AuditFormat, BaselineFormat
+from oo_ratchet.core.adapters.edgeformats import decode_edges
+from oo_ratchet.core.adapters.formats import AuditFormat, decode_baseline
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.goalpost import GoalPost
 from oo_ratchet.core.adapters.goalsettings import GoalSettings
@@ -38,7 +38,11 @@ from oo_ratchet.core.adapters.statefiles import (
     StateFile,
     StateMigration,
 )
-from oo_ratchet.core.adapters.tallyformats import LedgerFormat, TallyFormat
+from oo_ratchet.core.adapters.tallyformats import (
+    decode_ledger,
+    decode_tally,
+    tally_total,
+)
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.parsed import is_table
 from oo_ratchet.goal.measured import standings_of
@@ -59,17 +63,17 @@ def _action(verdict: object) -> str:
 
 def _rows(text: str, label: str) -> int:
     """Return the row count of a per-file baseline, as the oo gate decodes it."""
-    return len(BaselineFormat.decode(text, label))
+    return len(decode_baseline(text, label))
 
 
 def _total(text: str, label: str) -> int:
     """Return the suppressions baseline's total, as the suppressions gate reads it."""
-    return TallyFormat.total(TallyFormat.decode(text, label))
+    return tally_total(decode_tally(text, label))
 
 
 def _edges(text: str, label: str) -> int:
     """Return the layers baseline's edge count, as the layers gate decodes it."""
-    return len(EdgeFormat.decode(text, label).edges)
+    return len(decode_edges(text, label).edges)
 
 
 _Entry = tuple[object, object]
@@ -124,7 +128,7 @@ def _object(raw: str) -> dict[str, object]:
 
 def _ledger(text: str, label: str) -> object:
     """Decode the suppressions relax ledger as the suppressions gate loads it."""
-    return LedgerFormat.decode(text, label)
+    return decode_ledger(text, label)
 
 
 def _cwd_root(_selection: SourceSelection) -> Path | None:

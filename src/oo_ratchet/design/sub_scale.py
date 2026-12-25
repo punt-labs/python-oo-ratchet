@@ -6,7 +6,7 @@ import ast
 from collections import Counter
 from typing import TYPE_CHECKING, ClassVar, Self
 
-from oo_ratchet.core.domain.astnames import Method
+from oo_ratchet.core.domain.astnames import Method, is_property
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.modules import ModuleIndex
@@ -25,18 +25,17 @@ __all__ = ["sub_scale_findings"]
 
 
 def sub_scale_findings(
-    declarations: list[Declaration], index: ModuleIndex
+    declarations: list[Declaration], index: ModuleIndex, uses: ClassUses
 ) -> list[Finding]:
     """Return class-keyed hollow-class (D9) and private-bundle (D10) findings.
 
     These are the classes among ``declarations`` that do not carry their weight.
     ``index`` holds the scanned modules. It gives the method names the
-    tree's abstract classes declare, and how the tree uses each class
+    tree's abstract classes declare, and ``uses`` how the tree uses each class
     name: a class whose one method is among those names is not hollow
     unless it is only ever built and called on the spot.
     """
     declared = frozenset[str]().union(*index.interface_methods())
-    uses = ClassUses(index.modules())
     classes = [_HollowClass(owner, declared, uses) for owner in declarations]
     named = Counter(o.node.name for o in declarations if o.kind == "class")
     spots = _spots(classes, named)
@@ -149,15 +148,18 @@ class _HollowClass:
         """Return the detail when every use builds the class to call ``method``."""
         name = self._owner.node.name
         kind = work.as_function()
-        if not kind or self._uses.sole_method(name, spots) != method.name:
+        use = method.name if is_property(method) else f"{method.name}(...)"
+        if not kind or self._uses.sole_method(name, spots) != use:
             return ""
         keepers = ", ".join(self._uses.keepers(name))
         kept = f", counting the one kept in a field of hollow {keepers}" * bool(keepers)
-        return f"every use is {name}(...).{method.name}(...){kept}{kind}"
+        return f"every use is {name}(...).{use}{kept}{kind}"
 
     def _hands_on(self, work: ClassWork, method: Method) -> str:
         """Return the detail when ``method``, the only one, hands its work on."""
         if not work.is_one_method() or method.name in self._declared:
+            return ""
+        if is_property(method):
             return ""
         return self._stored_call(method) or self._beside_functions(work, method)
 

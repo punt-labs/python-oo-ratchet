@@ -18,11 +18,11 @@ from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import SUPPRESSION_AUDIT, SUPPRESSION_BASELINE
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
-from oo_ratchet.core.adapters.tallyformats import TallyFormat
+from oo_ratchet.core.adapters.tallyformats import tally_total
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
 from oo_ratchet.core.domain.tallies import Tally
-from oo_ratchet.suppression.gateinput import Scanner
+from oo_ratchet.suppression.gateinput import suppression_report
 from oo_ratchet.suppression.patterns import FileSuppressions
 from oo_ratchet.suppression.pyproject import PerFileIgnoresCounter, PyprojectError
 from oo_ratchet.suppression.report import SuppressionReport
@@ -66,7 +66,7 @@ class TestScanner:
     def test_scans_directory(self, tmp_path: Path) -> None:
         (tmp_path / "pkg").mkdir()
         (tmp_path / "pkg" / "a.py").write_text(WITH_SUPPRESSIONS)
-        report = Scanner(tmp_path / "pkg", tmp_path).report
+        report = suppression_report(tmp_path / "pkg", tmp_path)
         assert report.by_category["noqa"] == 1
         assert report.by_category["type_ignore"] == 1
         assert report.total >= 2
@@ -78,7 +78,7 @@ class TestSuppressionReportTally:
     def test_counts_are_a_tally(self, tmp_path: Path) -> None:
         (tmp_path / "pkg").mkdir()
         (tmp_path / "pkg" / "a.py").write_text(WITH_SUPPRESSIONS)
-        report = Scanner(tmp_path / "pkg", tmp_path).report
+        report = suppression_report(tmp_path / "pkg", tmp_path)
         assert isinstance(report.tally, Tally)
         assert report.tally.by_category == report.by_category
         assert report.tally.by_file == report.by_file
@@ -641,16 +641,16 @@ class TestSuppressionFailClosed:
 
     def test_as_int_coerces_nan_and_inf_to_zero(self) -> None:
         for bad in (float("nan"), float("inf"), float("-inf"), "x"):
-            assert TallyFormat.total({"total": bad}) == 0
-        assert TallyFormat.total({"total": 5}) == 5
-        assert TallyFormat.total({}) == 0
+            assert tally_total({"total": bad}) == 0
+        assert tally_total({"total": 5}) == 5
+        assert tally_total({}) == 0
 
     def test_as_int_rejects_bool(self) -> None:
         # bool is an int subclass; a bool count is invalid data -> 0, never
         # coerced to 1 (which would INFLATE the baseline, a fail-open). This
         # coercion still guards ``update()``'s in-tree ``_refuse_increase`` read.
-        assert TallyFormat.total({"total": True}) == 0
-        assert TallyFormat.total({"total": False}) == 0
+        assert tally_total({"total": True}) == 0
+        assert tally_total({"total": False}) == 0
 
     def test_non_utf8_baseline_raises_typed_error(self, gfx: GitFixture) -> None:
         # A non-UTF8 baseline file raises UnicodeDecodeError on read_text; _load
@@ -681,7 +681,7 @@ class TestSuppressionFailClosed:
         gfx.write_source("x = 1\n")
         (gfx.root / "pkg" / "isdir.py").mkdir()
         with pytest.raises(IncompleteScanError, match=r"isdir\.py"):
-            Scanner(gfx.root / "pkg", gfx.root)
+            suppression_report(gfx.root / "pkg", gfx.root)
 
     def test_unreadable_file_is_controlled_nonzero_via_cli(
         self, gfx: GitFixture, capsys: pytest.CaptureFixture[str]

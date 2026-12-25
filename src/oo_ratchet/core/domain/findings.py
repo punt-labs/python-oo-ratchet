@@ -62,15 +62,23 @@ class Rules(StrEnum):
     THICK_ENTRY = "thick-entry"
     ENVIED_DATA = "envied-data"
     FEATURE_ENVY = "feature-envy"
+    MESSAGE_CHAIN = "message-chain"
     DATA_CLUMP = "data-clump"
     MISPLACED_FUNCTION = "misplaced-function"
     PRIMITIVE_PARAMS = "primitive-params"
     TAG_SWITCH = "tag-switch"
     MIDDLE_MAN = "middle-man"
     SPLIT_COHESION = "split-cohesion"
+    TEMPORARY_FIELD = "temporary-field"
+    GLOBAL_STATE = "global-state"
     HOLLOW_CLASS = "hollow-class"
+    SPLIT_CLASS = "split-class"
     PRIVATE_BUNDLE = "private-bundle"
     NEAR_COPY = "near-copy"
+    EMPTY_SUBCLASS = "empty-subclass"
+    THIN_WRAPPER = "thin-wrapper"
+    LONE_IMPLEMENTATION = "lone-implementation"
+    REFUSED_BEQUEST = "refused-bequest"
     MISPLACED_CLASS = "misplaced-class"
     TOO_VISIBLE = "too-visible"
     SIZE_CAP = "size-cap"
@@ -78,8 +86,9 @@ class Rules(StrEnum):
     # Rules measured right at least 90% of the time on vox, quarry, lux and
     # z-spec (docs/architecture/b4-design-precision.md). ``design check`` blocks on
     # an added key of these rules and no others. ``hollow-class``,
-    # ``private-bundle``, ``near-copy`` and ``misplaced-class`` are not in that
-    # record: each states a fact about the code.
+    # ``split-class``, ``private-bundle``, ``near-copy``, ``empty-subclass``,
+    # ``thin-wrapper`` and ``misplaced-class`` are not in that record: each
+    # states a fact about the code.
     GATE_CAPABLE = nonmember(
         frozenset(
             {
@@ -89,8 +98,11 @@ class Rules(StrEnum):
                 "unlayered-module",
                 "stateless-single-method",
                 "hollow-class",
+                "split-class",
                 "private-bundle",
                 "near-copy",
+                "empty-subclass",
+                "thin-wrapper",
                 "misplaced-class",
             }
         )
@@ -127,15 +139,23 @@ _DESCRIPTIONS: dict[str, str] = {
     "thick-entry": "entry function has cyclomatic complexity greater than four",
     "envied-data": "data class fields are read together in another module",
     "feature-envy": "a typed parameter's attributes dominate a function",
+    "message-chain": "a function reaches through one object into those behind it",
     "data-clump": "four or more names shared by at least three owners",
     "misplaced-function": "public function belongs on a project class",
     "primitive-params": "public signature has at least two primitive parameters",
     "tag-switch": "three or more arms dispatch on the same tag",
     "middle-man": "public methods only forward to one collaborator",
     "split-cohesion": "instance methods form disconnected LCOM4 components",
+    "temporary-field": "field one method sets and few methods of its class read",
+    "global-state": "module-level name that functions or methods change",
     "hollow-class": "a function written as a class, or one that only hands on work",
+    "split-class": "one class cut into several subclasses, each built for one call",
     "private-bundle": "small private field bundle held by one class of its module",
     "near-copy": "one of several classes in a package that differ only in their data",
+    "empty-subclass": "subclass that adds nothing to its base",
+    "thin-wrapper": "class that wraps one value and adds nothing, held by one class",
+    "lone-implementation": "interface with one implementation, in its own package",
+    "refused-bequest": "subclass that rejects what it inherits from its base",
     "misplaced-class": "class alone in its module that one other module uses",
     "too-visible": "public class that only its own module uses",
     "size-cap": "symbol exceeds a Tier 0 size or complexity ceiling",

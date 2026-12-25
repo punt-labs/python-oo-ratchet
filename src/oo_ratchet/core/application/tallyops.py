@@ -15,7 +15,11 @@ from .tallyports import TallyPorts
 
 
 class TallyOperation:
-    """An operation over a gate's ports; it is given the tree's measured count."""
+    """The operations over a gate's ports; each is given the tree's measured count.
+
+    ``check`` compares, ``update`` records without loosening, ``relax`` writes
+    an audited ceiling for one file and ``rebaseline`` resets the baseline.
+    """
 
     _ports: TallyPorts
 
@@ -25,27 +29,16 @@ class TallyOperation:
         self._ports = ports
         return self
 
-    @staticmethod
-    def _refused(kind: str, *subjects: str) -> TallyVerdict:
-        return TallyVerdict(Verdict.refused(Failure(kind, subjects)))
-
-    @staticmethod
-    def _written(path: str, record: TallyRecord) -> TallyVerdict:
-        return TallyVerdict(Verdict.ok(written=(path,)), record=record)
-
-
-class TallyCheck(TallyOperation):
-    """Compare the current total with a fresh count of the base source.
-
-    The base side is a rescan of the base commit's real source, never the
-    in-tree baseline file, so a stale file cannot turn an existing suppression
-    into a new one.
-    """
-
-    def run(
+    def check(
         self, tally: Tally, *, base_ref: str | None, require_base: bool, tripwire: bool
     ) -> TallyVerdict:
-        """Return the verdict for the change from the base to the work tree."""
+        """Return the verdict for the change from the base to the work tree.
+
+        Compare the current total with a fresh count of the base source. The
+        base side is a rescan of the base commit's real source, never the
+        in-tree baseline file, so a stale file cannot turn an existing
+        suppression into a new one.
+        """
         history = self._ports.history
         bases = Bases(history, self._ports.store)
         base = history.resolve(base_ref)
@@ -56,19 +49,16 @@ class TallyCheck(TallyOperation):
         base_tally = history.tally_at(base)
         if base_tally is None:
             return TallyVerdict(bases.undocumented(tripwire=tripwire))
-        ledger = self._ports.ledger.ledger().surviving(history.ledger_at(base))
+        ledger = self._ports.ledger.surviving(history.ledger_at(base))
         review = TotalReview.of(base_tally, tally, ledger)
         failures = (Failure("suppression-increase"),) if review.increased else ()
         return TallyVerdict(Verdict(failures=failures), totals=review)
 
-
-class TallyUpdate(TallyOperation):
-    """Record the current counts as the baseline; never loosen it."""
-
-    def run(self, tally: Tally) -> TallyVerdict:
+    def update(self, tally: Tally) -> TallyVerdict:
         """Write ``tally``; refuse a rise over the in-tree total.
 
-        First adoption (no in-tree baseline) bootstraps.
+        Record the current counts as the baseline; never loosen it. First
+        adoption (no in-tree baseline) bootstraps.
         """
         store = self._ports.store
         if store.exists() and tally.total > store.total():
@@ -80,11 +70,7 @@ class TallyUpdate(TallyOperation):
         AuditedWrite(store, self._ports.audit).save(tally, record)
         return self._written(store.path, record)
 
-
-class TallyRelax(TallyOperation):
-    """Record an audited ceiling for one file at its current count."""
-
-    def run(
+    def relax(
         self,
         tally: Tally,
         *,
@@ -95,7 +81,8 @@ class TallyRelax(TallyOperation):
     ) -> TallyVerdict:
         """Refuse without a justification, a base or a rise; else write the ceiling.
 
-        A write never bootstraps: an unresolvable or absent base is a failure.
+        Record an audited ceiling for one file at its current count. A write
+        never bootstraps: an unresolvable or absent base is a failure.
         """
         if not justify.strip():
             return self._refused("blank-justification")
@@ -123,14 +110,13 @@ class TallyRelax(TallyOperation):
         )
         return self._written(ledger.path, record)
 
-
-class TallyRebaseline(TallyOperation):
-    """Reset the baseline to the current counts: the one audited raise."""
-
-    def run(self, tally: Tally, *, reason: str, source: str | None) -> TallyVerdict:
+    def rebaseline(
+        self, tally: Tally, *, reason: str, source: str | None
+    ) -> TallyVerdict:
         """Write ``tally`` and audit it, whatever the old total.
 
-        Once a baseline exists a blank ``reason`` refuses; the first needs none.
+        Reset the baseline to the current counts: the one audited raise. Once
+        a baseline exists a blank ``reason`` refuses; the first needs none.
         """
         store = self._ports.store
         if store.exists() and not reason.strip():
@@ -147,3 +133,11 @@ class TallyRebaseline(TallyOperation):
         )
         AuditedWrite(store, self._ports.audit).save(tally, record)
         return self._written(store.path, record)
+
+    @staticmethod
+    def _refused(kind: str, *subjects: str) -> TallyVerdict:
+        return TallyVerdict(Verdict.refused(Failure(kind, subjects)))
+
+    @staticmethod
+    def _written(path: str, record: TallyRecord) -> TallyVerdict:
+        return TallyVerdict(Verdict.ok(written=(path,)), record=record)

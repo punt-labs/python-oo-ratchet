@@ -2,6 +2,97 @@
 
 ## [Unreleased]
 
+### Added
+
+- `design` reports `global-state`: a module-level name that a function or
+  method rebinds under `global` or changes in place (an item stored or
+  deleted, or a call of `append`, `add`, `update`, `pop`, `clear`,
+  `setdefault`, `extend`, `remove`, `discard` or `insert`). One finding per
+  name, naming the functions. Names changed only while the module is imported,
+  `__all__`, loggers, type variables and compiled patterns are not reported,
+  nor is a lazy value or cache that one function alone changes, tests and
+  returns.
+  Give the name to one class that owns it. Advisory: `design check` never
+  fails on it.
+- `design` reports `temporary-field`: a field that construction leaves unset
+  (or `None`), that exactly one method sets and one or two others read, in a
+  class of at least four methods, when nothing else in the tree uses an
+  attribute of that name. Pass the value as an argument, or move the field and
+  those methods into their own class. Lazy values, cached properties and
+  fields named as a cache are not reported, nor is a field that a property
+  reads, that a method sets back to `None`, or that a dunder method, an
+  opener (`setUp`, `asyncSetUp`) or a plain setter sets. Advisory: `design
+  check` never fails on it.
+- `design` reports a new advisory rule, `message-chain`: a function reaches
+  through one object into those behind it (`order.customer.address.city`). A
+  chain starts at a parameter or a field of `self` typed as a class of the
+  scanned tree, and is reported when it takes a step on at least two other
+  classes of the tree. The finding names the chain and those classes; give the
+  first object's class a method that returns the answer. A fluent chain on one
+  class, a chain inside the function's own class, and a step whose class the
+  tree does not say are left alone. `design check` never fails on it.
+- `design` reports a new rule, `split-class`: one class cut into several. Two
+  or more direct subclasses of one base each have one public method, every use
+  of each builds it and calls that method once, and nothing uses the base as a
+  type. Each subclass is reported with its siblings named; merge them into one
+  class with a method each. `design check` exits 1 on a change that adds one.
+- `design` reports `empty-subclass`: a subclass of a class of the scanned tree
+  whose body is only a docstring, `pass` or `...`. Use the base class and delete
+  it. An exception, an enum, a `Protocol`, a `TypedDict`, a `NamedTuple` and an
+  abstract class may have empty subclasses, and so may a class the tree tells
+  apart by name (`isinstance`, `except`, `match`, a comparison, a dictionary
+  key) or that a package offers. `design check` exits 1 on a change that adds
+  one.
+- `design` reports `thin-wrapper`: a class of one field and no behaviour that
+  one other class holds, when the tree names it nowhere else. Keep the value in
+  the holder and delete the class. A class that checks its value, has a method,
+  or is named in a signature, an annotation or a check is a type of its own and
+  is not reported. `design check` exits 1 on a change that adds one.
+- `design` reports `lone-implementation`: an abstract class or `Protocol` that
+  exactly one class of the scanned tree names as a base, when both are in the
+  same package and layer and no module outside it names the interface. Merge
+  the interface into that class. A port in an inner layer with its adapter
+  further out, an interface a package offers or an `__all__` lists, an
+  interface named by a module its implementation imports, and a
+  `Protocol` that no class names as a base are not reported. Advisory:
+  `design check` does not fail on one.
+
+- `design` reports a new advisory rule, `refused-bequest`: a subclass of a
+  class of the scanned tree that rejects what it inherits. Either it overrides
+  a working public method of its base with a body that only raises, passes or
+  returns nothing (`overrides <method> to refuse it`), or it has two methods
+  of its own, the base has two working public methods, and neither the class
+  nor the tree uses anything of the base (`uses nothing of <Base>`). Hold an
+  object of the base instead of inheriting from it. Exceptions, enums,
+  abstract classes and `Protocol`s, classes of several bases and bases from
+  outside the tree are left alone, and so are `@overload` stubs and classes
+  under `if TYPE_CHECKING:`. `__call__`, `__iter__`, `__len__`, `__getitem__`,
+  `__contains__` and `__enter__` count as public methods. `design check` does
+  not fail on it.
+
+### Fixed
+
+- `hollow-class` no longer reports a class whose instance is bound to a name
+  at module level, in a class body, or declared `global` or `nonlocal`
+  (`conf = Conf(1)` then `conf.value`). Other code can reach that object, so
+  it is not built for one call. Only a binding to a local of a function counts
+  as built and called on the spot.
+- `module_size` numbers lines as the parser does. A form feed anywhere, or
+  another character `str.splitlines` breaks at (`\x0b`, `\x1c` to `\x1e`,
+  `\x85`, `\u2028`, `\u2029`) in a comment or a string, shifted the count.
+  A file with `\r\n` or `\r` line ends is counted the same as one with `\n`.
+  A file that holds one of those characters may score a different
+  `module_size` than before.
+- `suppressions` counts a line once when the file does not tokenize. Its
+  fallback scan split lines with `str.splitlines`, so one line holding two
+  markers either side of a form feed or one of the characters above counted
+  twice.
+- `design` no longer reports `middle-man` for a class whose methods call a
+  field that is no collaborator: a field declared as a `str`, a list or
+  another builtin value, or as a class from outside the scanned tree. Calling
+  the methods of its own data is the class's work. A field declared as a class
+  of the tree, and a field with no declared type, are reported as before.
+
 ## [0.13.0] - 2026-12-24
 
 ### Added

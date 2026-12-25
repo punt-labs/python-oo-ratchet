@@ -6,7 +6,7 @@ import ast
 from collections.abc import Iterator
 from typing import ClassVar, Self
 
-from oo_ratchet.core.domain.code_lines import CodeLines
+from oo_ratchet.core.domain.code_lines import code_lines
 from oo_ratchet.core.domain.complexity import cyclomatic_complexity
 
 _PLAIN = 5
@@ -95,7 +95,7 @@ def module_metrics(source: str, tree: ast.Module) -> dict[str, float | int]:
     names the row: the module's path is not part of its scores.
     """
     return {
-        "module_size": CodeLines(source, tree).count,
+        "module_size": code_lines(source, tree),
         "classes_per_module": _ClassKinds(tree).count,
         "top_level_functions": _count_top_level_functions(tree),
         "top_level_statements": _count_top_level_statements(tree),

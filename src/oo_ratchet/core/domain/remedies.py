@@ -108,6 +108,29 @@ DESIGN_ADVICE = {
         "Classes that differ only in their data are one class: keep one and "
         "pass the data in, or keep the data in one table."
     ),
+    "empty-subclass": (
+        "A subclass that adds nothing is its base class under a second name. "
+        "Use the base class where the subclass is named, and delete it."
+    ),
+    "refused-bequest": (
+        "A subclass that refuses a method of its base, or uses nothing of it, "
+        "is not one of its kind. Hold an object of the base and call it, "
+        "instead of inheriting from it."
+    ),
+    "thin-wrapper": (
+        "A class of one field and no behaviour, kept by one class, is that "
+        "class's field under a second name. Keep the value itself in the "
+        "holder and delete the wrapper. Keep the class when it checks its "
+        "value or when signatures name it as a type."
+    ),
+    "lone-implementation": (
+        "An interface with one implementation in its own package, named "
+        "nowhere else, is that class under a second name. Name the class "
+        "where the interface is named, move what the interface documents "
+        "onto it, and delete the interface. Keep the interface when a second "
+        "implementation exists outside the scanned source, such as a fake in "
+        "the tests."
+    ),
     "misplaced-class": (
         "A class with one user belongs in its user's module. A class of a few "
         "fields that one class keeps becomes fields of that class."
@@ -121,6 +144,11 @@ DESIGN_ADVICE = {
         "Make it a module function that takes what the constructor took, and "
         "call that. Keep a class only when a caller keeps the instance and "
         "calls it more than once, or its methods change its fields."
+    ),
+    "split-class": (
+        "Subclasses that are each built for one call are the methods of one "
+        "class. Give their base one method for each, and have each caller "
+        "build that class and call its method."
     ),
     "private-bundle": (
         "Move the fields into the one class that holds this bundle, or give "
@@ -158,6 +186,10 @@ DESIGN_ADVICE = {
     "feature-envy": (
         "Move the function onto the class of the parameter it reads the most."
     ),
+    "message-chain": (
+        "Ask the first object for what you need: give its class a method that "
+        "returns the answer, so this function no longer knows what is behind it."
+    ),
     "data-clump": (
         "Make one value object of the shared names and pass it in their place."
     ),
@@ -175,6 +207,16 @@ DESIGN_ADVICE = {
     "middle-man": (
         "Have callers use the collaborator directly and delete the forwarding "
         "class, or move real work into it."
+    ),
+    "temporary-field": (
+        "A field one method sets for one or two others is an argument kept "
+        "on the object. Pass it as an argument, or move it and those methods "
+        "into their own class."
+    ),
+    "global-state": (
+        "A module-level name that functions change is state anyone can "
+        "change. Give it to one class that owns it: a field its own methods "
+        "change, built once and passed to the code that needs it."
     ),
     "split-cohesion": (
         "The methods form groups that share no field. Split the class along "

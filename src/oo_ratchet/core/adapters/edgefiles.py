@@ -5,12 +5,15 @@ from __future__ import annotations
 import datetime
 import logging
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.edges import EdgeBook, EdgeRecord
 
 from .atomicfile import AtomicFile
-from .edgeformats import EdgeAuditFormat, EdgeFormat
+from .edgeformats import decode_edges, encode_edge_audit, encode_edges
+
+if TYPE_CHECKING:
+    from oo_ratchet.core.domain.layer_edges import Edge
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +37,7 @@ class JsonEdgeStore:
         self = super().__new__(cls)
         self._file = AtomicFile(path, "layers baseline file")
         text = self.snapshot()
-        self._book = EdgeBook() if text is None else EdgeFormat.decode(text, str(path))
+        self._book = EdgeBook() if text is None else decode_edges(text, str(path))
         return self
 
     @property
@@ -50,20 +53,24 @@ class JsonEdgeStore:
         """Return the recorded edges."""
         return self._book
 
+    def scoped(self, package: str) -> frozenset[Edge]:
+        """Return the recorded edges whose source is in ``package``."""
+        return self._book.scoped(package)
+
     def snapshot(self) -> str | None:
         """Return the file text, or ``None`` when there is no file."""
         return self._file.text()
 
     def save(self, book: EdgeBook) -> None:
         """Write ``book`` sorted by source and refresh the in-memory view."""
-        self._file.write(EdgeFormat.encode(book))
+        self._file.write(encode_edges(book))
         self._book = book
         logger.info("Wrote layers baseline %s: %d edges", self.path, len(book.edges))
 
     def restore(self, text: str | None) -> None:
         """Put back what ``snapshot`` returned, deleting the file if there was none."""
         self._file.put(text)
-        self._book = EdgeBook() if text is None else EdgeFormat.decode(text, self.path)
+        self._book = EdgeBook() if text is None else decode_edges(text, self.path)
 
 
 class EdgeAuditFile:
@@ -86,7 +93,7 @@ class EdgeAuditFile:
         was added, which is what lets the caller put the previous baseline back.
         """
         now = datetime.datetime.now(datetime.UTC)
-        line = EdgeAuditFormat.encode(record, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        line = encode_edge_audit(record, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
         self._file.append(
             line.decode("utf-8"),
             lambda: logger.info(

@@ -14,6 +14,7 @@ from .boundaries import BoundaryCheck
 from .class_rules import class_findings
 from .data_inventory import DataInventory
 from .data_rules import data_findings
+from .global_state import global_state_findings
 from .layers import LayerCheck
 
 if TYPE_CHECKING:
@@ -57,6 +58,7 @@ class DesignScanner:
         ordered = LayerTable.ordered(config)
         findings.extend(data_findings(index, ordered, config, settings.import_caps()))
         findings.extend(LayerCheck.configured(index, config))
+        findings.extend(global_state_findings(index.modules()))
         self._findings = tuple(sorted(findings, key=lambda f: (f.rule, f.path, f.line)))
         return self
 

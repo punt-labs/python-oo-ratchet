@@ -19,6 +19,22 @@ stateful concrete classes imported across top-level subpackages instead of a
 Protocol/ABC. Findings exit 0 except under `design check --base-ref REF` (below); invalid
 input/configuration exits 2. It has no baseline file.
 
+A class is stateless when neither its instances nor the class itself holds a
+value that changes. An instance holds state when the class body annotates a
+field that is not a `ClassVar`, declares a non-empty `__slots__`, or a method
+writes an attribute of the instance (`self.x = ...`, `setattr(self, ...)`, the
+object a `__new__` builds). The class holds state when one of its own methods
+changes a value kept on it, reached as `cls` in a class method or by the
+class's own name: `cls.x = ...`, `cls.x += ...`, `del cls.x`,
+`setattr(cls, ...)`, a store into a subscript (`cls.x[k] = ...`), or a call of
+`append`, `add`, `update`, `pop`, `clear`, `setdefault`, `extend`, `remove`,
+`discard` or `insert` on one of its attributes (`cls.x.append(v)`). Such a
+class is the one holder of that value (a cached instance behind a lock, an
+installed pool), and writing it as module functions would make the value a
+module global, so no stateless rule reports it in any ring. A class constant
+that is only read (`_DIGITS = re.compile(...)`, `MAX_BYTES = 1`) is not
+state.
+
 Optional layers come from the **nearest** `pyproject.toml` above the scanned
 package, searched up to the root of the git repository or linked worktree that
 holds it and never past it; a submodule reads the project above it (the rule is
@@ -123,9 +139,29 @@ With the fixed four-ring table, two class and import rules are scoped by ring
 (no table, or the declared-layers form, changes nothing):
 
 - `stateless-single-method` and `stateless-function-bag` are not reported for
-  classes in `adapters` or `entry` modules: a stateless codec or wiring class at
-  the boundary is not a function-object strategy. They still fire in `domain`,
-  `application` and unlayered modules.
+  a class in an `adapters` or `entry` module that the tree uses as a value: a
+  stateless codec or wiring class handed around as an object at the boundary
+  is not a function-object strategy. A class is reported in every ring when
+  the tree shows it is no value: the tree mentions the class name outside the
+  class's own body, and every such mention is `Name.method(...)` where
+  `method` is a static or class method of the class. Any other mention makes
+  the class a value: the name passed as an argument, assigned, returned,
+  stored, named in an annotation (`Name`, `type[Name]`), used as a base class
+  or called (`Name()`), and `Name.method` read without being called. A name
+  in a string counts when the string reads as an expression: a quoted
+  annotation (`codec: "Name"`) or an entry of `__all__`. A method of the class
+  decorated with anything but `staticmethod`, `classmethod`, `property` or
+  `override` makes it a value too: the decorator registers it (a Typer
+  `@app.command()`). So does a decorator on the class itself, other than
+  `dataclass`, `final`, `runtime_checkable`, `dataclass_transform` and
+  `deprecated`: it is handed the class (`@register`). A class imported under
+  another name (`from .a import Codec as C`) is a value when the tree
+  mentions that other name, however it is mentioned, a call `C.method(...)`
+  included. A class the tree names nowhere outside its own body
+  keeps the exemption: nothing shows how it is used, and code outside the
+  tree may hold it. Names are matched bare across the scanned tree, so a name
+  two classes share counts as used as a value. The rules still fire in
+  `domain`, `application` and unlayered modules whatever the use.
 - `concrete-cross-package-import` is not reported for imports made by an `entry`
   module: the entry ring is the composition root and wires concrete adapters.
   It is also not reported when the import points at a strictly inner ring
@@ -172,6 +208,24 @@ domain and unlayered modules remain eligible:
   Protocol re-exported from a project module (`from .compat import Protocol`),
   since a relative import is not followed; and a name with another binding
   (`else: Protocol = object`). `feature-envy` stays advisory; it is not
+  gate-capable, so `design check` never fails on it.
+- `message-chain`: a function reaches through one object into those behind it,
+  as in `order.customer.address.city`. A chain starts at a parameter whose
+  annotation names a class of the scanned tree, or at a field or property of
+  `self` that does; each further attribute read or method call is a step. The
+  class of a step is read from the tree: an annotated field, a property's or a
+  called method's return annotation, `Self`, and the same on the class's bases
+  in the tree. The function is reported when one chain takes a step on at
+  least two classes of the tree other than the one it started at. One finding
+  per function names its longest chain and the classes it reaches through:
+  `reaches order.customer.address.city through Customer and Address`. Ask the
+  first object for what you need: give its class a method that returns the
+  answer. Left alone: a step on an object of the same class as the one it was
+  read from (a fluent chain such as `query.where(...).limit(...)`); a step on
+  an object of the function's own class; and any step whose class the tree does
+  not say, so a value from outside the tree, a missing annotation, an
+  annotation that is a union or a container, a module path (`os.path.sep`) and
+  an enum member end the chain there. `message-chain` stays advisory; it is not
   gate-capable, so `design check` never fails on it.
 - `data-clump` (D3): at least four field/parameter names are shared by at least
   three class/signature owners. Names occurring in fewer than three owners are
@@ -261,6 +315,71 @@ Additional advisory shape checks run with the same syntactic project-class index
   Qualified member spellings are syntactic; external enum values are not inferred.
 - `middle-man` (D7): at least two public methods, all single-call forwarding to
   the same `self.<field>` collaborator. Explicit Protocol subclasses are exempt.
+  The field must hold a collaborator. Its declared type is the annotation in
+  the class body, else the annotation where `__new__` or `__init__` assigns it,
+  else the annotation of the constructor parameter assigned to it. When that
+  type names a class of the scanned tree (`Worker`, `Worker | None`,
+  `Optional[Worker]`, `Box[int]` for a tree class `Box`, quoted or not), the
+  class is reported. When it names anything else (`str`, `list[Worker]`, a
+  class from outside the tree), the calls are the class's own work on its data
+  and it is not reported. A field with no declared type is reported: the scan
+  cannot tell what it holds.
+- `temporary-field`: a field of a class that construction leaves unset and
+  only a small part of the class uses (Fowler's Temporary Field). All of these
+  hold. The class has at least four methods beside `__new__`, `__init__`,
+  `__post_init__` and the methods that open an object (`__enter__`,
+  `__aenter__`, `setUp`, `asyncSetUp`), all of which count as construction.
+  So does a method one of them calls on the object (`self._reset()`), and a
+  method that one calls, however deep.
+  Construction gives the field no value, or `None`: none of those methods
+  stores another value, and the class body does not declare it
+  with one (a dataclass field declared `X | None = None` counts as unset; a
+  field a decorated class declares without a value comes from the caller and
+  is set). Exactly one other method gives it a value that is not `None`. One
+  or two other methods name it, and they are fewer than half the methods, so
+  a field most of the class reads is state and is not reported. No attribute
+  of that name is used anywhere else in the scanned tree, so no subclass, base
+  or caller relies on it. A value computed once and kept is not reported: the
+  method that sets it is a property, a `cached_property` or is decorated
+  `cache` or `lru_cache`; the field's name holds `cache` or `memo`; or that
+  method tests the field against `None` or for truth (`if not self.x`) and
+  returns it. A field a property reads is not reported either: the property
+  hands it to callers. Three more shapes are not reported. A method of the
+  class sets the field back to `None` or deletes it: the field is a value
+  held between a start step and its undo step. The method that sets it is a
+  dunder method, which the language or a framework calls. The method that
+  sets it is a plain setter: its body, after a docstring, is only assignments
+  of its own parameters. A class method's
+  stores are the state of the class and are not read. The finding is at the
+  line that sets the field, its symbol is `Class.field`, and its detail reads
+  `set only by parse, read only by total`. Pass the value as an argument, or
+  move the field and those methods into their own class. Advisory only.
+- `global-state`: a module-level name that functions or methods change
+  (Fowler's Global Data and Mutable Data). The name is bound by an assignment
+  at the top level of a module, or only by a `global` statement. A function or
+  method of that module changes it when it rebinds it under `global NAME`, or
+  changes it in place: it stores to or deletes one of its items
+  (`NAME[k] = v`, `NAME[k] += 1`, `del NAME[k]`, however deep), or calls
+  `append`, `add`, `update`, `pop`, `clear`, `setdefault`, `extend`, `remove`,
+  `discard` or `insert` on it or on one of its items. A nested function counts
+  for the function around it. Not reported: a name nothing changes; a name
+  changed at the top level only, such as a table built while the module is
+  imported; a parameter or local of the same name, however the function binds
+  it (an assignment, a `for`, `with` or comprehension target, a capture of a
+  `match` pattern, an `import` in the function, the name of an `except`
+  clause, a nested function or class); a name imported from
+  another module; `__all__`; and the result of `getLogger`, `get_logger`,
+  `TypeVar`, `ParamSpec`, `TypeVarTuple` or `compile` (a logger, a type
+  variable, a compiled pattern). A lazy value or cache with one owner is not
+  reported either: exactly one function changes the name, and that function
+  tests it (a comparison such as `is None` or `key in NAME`, `not NAME`,
+  `if NAME:`, or `NAME[key]` inside a `try` that catches `KeyError`) and
+  returns it or a value read from it. A name two or more functions change is
+  reported. There is one finding per name, at the line
+  that binds it; the symbol is the name and the detail names up to three of
+  the functions, `changed by clear_caches and get_backend`. Give the name to
+  one class that owns it. A class attribute that the class's own methods
+  change is that cure and is never reported. Advisory only.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,
   connected through shared `self` fields or direct calls to each other.
   Static/class methods, property/cached-property accessors (including setters
@@ -360,9 +479,44 @@ Additional advisory shape checks run with the same syntactic project-class index
   interface (the match is by name, as for the stateless rules, so a method
   that only shares a port's method name is skipped too) and is reported only
   as the first two shapes, where nothing holds it as that interface. The rule
-  applies in every ring. It does not report a stateless class holding one static method
-  in the `adapters` or `entry` ring: that is `stateless-single-method`, which
-  those rings exempt.
+  applies in every ring. It does not report a stateless class holding one static method:
+  that is `stateless-single-method`, which the `adapters` and `entry` rings
+  exempt only for a class the tree uses as a value.
+- `split-class`: one class cut into several. A base class of the scanned tree
+  has two or more direct subclasses that are each built for one call: the
+  body of the subclass defines one method and no other, a public instance
+  method (a docstring, annotations and constants beside it are fine), and
+  every use of its name in the tree builds it and calls that method once, on the spot, as `hollow-class` reads a use (`Check(ledger)
+  .run(limit)`, or a local built and called once; a property read once counts
+  as the call). Nothing uses the base as a type: the tree names it only in the
+  base list of a class, so nothing can hold a subclass as the base. Those
+  subclasses are the methods of one class. Each is reported, the base is not,
+  and the detail names the others: `built for one call, as are Reset and
+  Update under Operation: one class with a method each`. It names at most
+  three, sorted, and counts the rest (`and 2 more`). A subclass that does not
+  qualify is not counted, and the others are still reported when two or more
+  qualify: one kept in a field, passed on, returned, called twice or
+  subclassed itself, one whose body defines any other method (a constructor,
+  a private helper, a property, a static or class method, a second public
+  method: it holds work of its own, and merging it would make one class do
+  unrelated jobs), one that names a second base or a class keyword, a value or type declaration, and one
+  that defines a method the base also defines, constructors aside (the base
+  then calls into the subclass: a template method). Nothing is reported when
+  the base is named anywhere else (an annotation, `isinstance`, a call that
+  builds it, an argument, an assignment), when one of its methods stores,
+  passes or returns its own instance, or when the base is a `Protocol`, an
+  ABC, a class with an abstract method, an exception, an enum or another
+  value declaration, or is defined outside the scanned tree. Three mentions of
+  the base's name in its own body are not such a use, the same three as for
+  `hollow-class`. Nor is anything reported when the merge cannot be made
+  within the limits: the code lines of the base's module plus those of the
+  qualifying subclasses in other modules would exceed the `module_size`
+  target of 400. Subclasses already in the base's module add nothing. The
+  base a subclass names is resolved through the imports of its module: a
+  class from outside the tree (`thirdparty.Operation`) is not the tree's
+  class of that name. A class whose name another class of the tree shares is
+  neither a base nor a counted subclass. Merge the subclasses into one class
+  with a method each.
 - `private-bundle` (D10): a top-level class with a private name (`_Name`), no
   base, no method and one to three annotated fields, when exactly one other
   top-level statement of the module names it, that statement is a class, and
@@ -385,6 +539,100 @@ Additional advisory shape checks run with the same syntactic project-class index
   with fields of its own are not reported: each gives its data a meaning. The
   detail names three of the other copies and counts the rest. Make them one
   class that takes the data, or one table.
+- `empty-subclass`: a top-level class with exactly one base, a class of the
+  scanned tree, and a body of nothing but a docstring, `pass` or `...`. It adds
+  nothing to its base: use the base class and delete it (Collapse Hierarchy).
+  A second base, a keyword in the class statement (`metaclass=`, or one that
+  `__init_subclass__` takes), a decorator, a type parameter, an annotation, an
+  assignment and a method each add something, and so does a base with a type
+  argument (`Box[int]`). The class is not reported when its base, or any class
+  of the tree above the base, is an exception (an empty exception subclass is
+  a named error type), an enum, a `Protocol`, a `TypedDict`, a `NamedTuple` or
+  a class with an abstract method. A class is an exception when a base of it
+  is named `...Error`, `...Exception` or `...Warning`, or is `SystemExit`,
+  `KeyboardInterrupt`, `GeneratorExit`, `StopIteration`, `StopAsyncIteration`,
+  `BaseExceptionGroup` or `ExceptionGroup`, or when the tree raises it
+  (`raise Name`, `raise Name(...)`) or names it in an `except` clause; a class
+  the tree raises is not reported itself. Nor is the class reported when its
+  base, or a class of the tree above the base, acts on each subclass: it
+  defines `__init_subclass__` or is declared with `metaclass=`, so the empty
+  subclass is registered or built differently. Nor is it reported when the tree tells it
+  apart from its base by name: the name is inside the arguments of
+  `isinstance` or `issubclass` or the type of an `except` clause, is a class
+  pattern of `match`, an operand of a comparison, a key of a dictionary
+  literal, an entry of a set or tuple literal, or a base of another class.
+  A class that the `__init__` of a package imports, or that an `__all__`
+  lists, is not reported either: code outside the tree may rely on the name.
+  The base is resolved through the imports of the module, so a class is left
+  alone when its base is defined outside the tree, even when a class of the
+  tree has the same name (`class Child(thirdparty.Base)`), and when two
+  classes of the tree share its name or its base's. The detail names the base (`adds nothing to Reader`).
+- `thin-wrapper`: a top-level class that wraps one value and adds nothing,
+  held by one class only. Keep the value in the class that holds it and delete
+  the wrapper (Inline Class). The class has exactly one field and no
+  behaviour: it is a `@dataclass` with one annotated field, or its first
+  method is an `__init__` or `__new__` that only stores its one parameter in
+  one field, unchanged. Beside the field it may have a docstring, a
+  class-level declaration of the field, `__slots__` and one property that
+  only returns the field. It has no base, no class keyword, no type parameter
+  and no decorator but `dataclass`; `frozen=True` is not behaviour, `order=True`
+  and `unsafe_hash=True` are. A constructor that checks or converts the value,
+  raises, stores twice or has a computed default makes a value type that
+  guards its data, and any other method (`__eq__`, `__str__`,
+  `__post_init__`) is behaviour: neither is reported. The tree names the
+  class only as the whole annotation of a field in the body of exactly one
+  other class, its holder, and in calls that build it, and every such mention
+  is in the holder's module. Any other mention makes it a type of its own and
+  it is not reported: a parameter or return annotation (the holder's own
+  methods included), a field of a second class, a part of a larger annotation
+  (`list[Strength]`, `Strength | None`), `isinstance`, a base, a `match`
+  pattern, the class passed as a value, or the name in a string that reads
+  as an expression and is no docstring (a quoted annotation, an `__all__`). The return
+  annotation of the class's own constructor is no mention. A class that the
+  `__init__` of a package imports, or that a module other than the holder's
+  imports, is not reported. The holder's annotation must resolve to the class
+  through the imports of the holder's module: a field annotated with a class
+  from outside the tree that has the same name holds another class. A class
+  is left alone when two classes of the tree share its name or its holder's.
+  The detail
+  names the holder (`one field and no behaviour, held only by Person`).
+  `private-bundle` reports a private class of one to three fields and no
+  method that one class of its module holds; a class both rules find is
+  reported as `thin-wrapper`.
+- `lone-implementation`: an interface that one class implements, beside it
+  (Speculative Generality). Merge it into its one implementation: name the
+  class where the interface is named and delete the interface. The interface
+  is a top-level abstract class, or a `Protocol`, of the tree. Exactly one
+  class of the tree is below it, at any depth, and that class is top-level and
+  not abstract. Only a class that names the interface as a base counts: a
+  class that merely has the methods of a `Protocol` does not, because a
+  caller writes such a `Protocol` to name what it needs of a class it must not
+  import, and the tests hand it another. A `Protocol` is not reported at all
+  when a third class of the tree has every method it declares: that class
+  can be passed where the `Protocol` is asked for, so the `Protocol` is the
+  only type it shares with the implementation. Methods are matched by name
+  alone. The tests are not scanned, so the
+  rule reports only where nothing shows that a second implementation is
+  meant: the interface, its implementation and every module that names the
+  interface are in the same package and the same layer of the layer table.
+  An interface in an inner layer with its implementation further out is a
+  port and its adapter, and is not reported; neither is an interface that a
+  module of another package or layer names, that the `__init__` of a package
+  imports, or that an `__all__` lists. Nor is an interface that a module below
+  its implementation names: a module the implementation's module imports,
+  directly or through other modules, cannot import the implementation in
+  turn, so the interface is what keeps the two apart. A module that already
+  imports the implementation's module does not count: naming the
+  implementation adds no import there. Every import statement
+  counts, one inside a function or under `TYPE_CHECKING` too, and the
+  interface's own module counts when it names the interface outside the
+  class itself. Each base is resolved through the imports of its module, so
+  a class under a base from outside the tree is no implementation of an
+  interface of the same name. An interface
+  is left alone when two classes of the tree share its name. The detail names
+  the implementation (`only DiskStore implements it, in the same package: one
+  class`). Always advice: a fake in the tests is a second implementation the
+  scan cannot see.
 - `misplaced-class`: a class that is the one public definition of its module,
   when one other module is all that uses it. Move it beside its user. It is
   reported only when the move can be made: that module is the only one that
@@ -410,12 +658,53 @@ Additional advisory shape checks run with the same syntactic project-class index
   share of the class that is wrapping rather than work, so a tiny class weighs
   more than one with real methods.
 
-  A class is reported by at most one of the six small-class rules, the first
-  that finds it: `near-copy`, `hollow-class`, `stateless-single-method`,
-  `private-bundle`, `misplaced-class`, `too-visible`. `goal show` reports all
+  A class is reported by at most one of the eleven small-class rules, the first
+  that finds it: `near-copy`, `empty-subclass`, `thin-wrapper`, `hollow-class`,
+  `split-class`,
+  `stateless-single-method`, `private-bundle`, `lone-implementation`,
+  `refused-bequest`,
+  `misplaced-class`, `too-visible`. `goal show` reports all
   such classes of one package as one problem whose size is the sum of theirs.
   `design check` compares the findings of every rule, so a class that gains a
   second problem is refused, and prints the first rule for each class.
+- `refused-bequest`: a class with exactly one base, a class of the scanned
+  tree, that rejects what the base gives it (Refused Bequest). Hold an object
+  of the base and call it, instead of inheriting from it (Replace Inheritance
+  with Delegation). It is advisory: `design check` never fails on it. One of
+  two things is reported, the first that holds.
+
+  `overrides <method> to refuse it`: the class defines a public method that
+  its base defines too, the base's body does work, and the override's body is
+  nothing but a docstring, `pass`, `...`, a `raise`, `return` or
+  `return None`. A base method that itself only raises or passes is a hook to
+  fill in, and overriding it refuses nothing. `__call__`, `__iter__`,
+  `__len__`, `__getitem__`, `__contains__` and `__enter__` count as public
+  methods; every other name with a leading underscore does not. The last
+  definition of a name is the method: a stub decorated `overload` is skipped,
+  in the class and in its base. A class under an `if TYPE_CHECKING:` is not
+  read.
+
+  `uses nothing of <Base>`: the class has at least two methods, and its base
+  at least two public methods that do work (properties are not counted). The
+  class names none of the members of its base or of the classes of the tree
+  above it: it overrides no method, sets no class attribute the base
+  declares, reads or writes no `self` or `cls` attribute of theirs, and never
+  calls `super()` or builds itself with `cls(...)`. And the tree does not use
+  it as its base: the base's name is in no annotation (quoted or not) and in
+  no argument of `isinstance` or `issubclass`, the class is the base of no
+  other class, and no module that mentions the class reads one of those
+  members off an object other than `self` or `cls`. This half needs every
+  class above the base to be a class of the tree, `object` or `Generic`:
+  what a base from outside the tree gives is not known.
+
+  Neither is reported when the class, its base or a class of the tree above
+  the base is an exception or a warning, an enum, a `Protocol` or `ABC`
+  subclass, or has an abstract method. A class of several bases, or with a
+  keyword in its class statement (`metaclass=`), is left alone, and so is a
+  base that is not a class of the tree. A dataclass that only adds fields has
+  no method and is never reported. Names are matched syntactically, so the
+  second half is deliberately quiet: on this package, lux, vox, quarry and
+  punt-kit it reports nothing, of 159 subclasses of a tree class.
 - `size-cap`: modules over 400 code lines, classes over 25 methods, signatures
   over five parameters, or complexity over ten. Code lines and complexity use
   existing ratchet measures; parameter counting excludes receivers and variadics.
@@ -502,9 +791,14 @@ method, the raw labels and the table):
 
 `layer-import`, `unlayered-module`, `thick-entry`, `size-cap` and
 `stateless-single-method` (`Rules.GATE_CAPABLE` in `core/domain/findings.py`).
-`hollow-class` and `private-bundle` are gate-capable too, and are not in that
-measurement: each states a fact about the code (how the tree uses the class,
-or what the class holds), so `design check` exits 1 on a change that adds one.
+`hollow-class`, `split-class` and `private-bundle` are gate-capable too, and
+are not in that measurement: each states a fact about the code (how the tree
+uses the class, or what the class holds), so `design check` exits 1 on a
+change that adds one.
+`empty-subclass` and `thin-wrapper` are gate-capable on the same ground: each
+states what the class holds and how the tree names it.
+`refused-bequest` stays advisory: whether the tree uses a class as its base is
+read from names, and no measured precision record exists for it.
 `near-copy` and `misplaced-class` are gate-capable as well. Read by hand on lux
 and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
 right. A change is refused for a misplaced class only when it adds that class:
@@ -533,6 +827,7 @@ repository's history, each judged by a person as `sub-scale`, `sound` or
 `disputed`. `tests/design/test_replay_cases.py` scans each at its commit: a
 sub-scale class must be reported and a sound one must not. `hollow-class`
 reports `GoalCheck`, `ModuleCouplingMetrics` and `ClassRules`;
-`private-bundle` reports `_Settings`. `DesignInput`, a stateless class with
-one static method in the `adapters` ring, stays a strict expected failure:
-the ring exemption of `stateless-single-method` covers it.
+`private-bundle` reports `_Settings`. `stateless-single-method` reports
+`DesignInput`, a stateless class with one static method in the `adapters`
+ring: its one caller calls `DesignInput.report(...)` and nothing uses the
+class as a value, so the ring exemption does not cover it.

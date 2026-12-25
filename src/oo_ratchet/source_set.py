@@ -10,7 +10,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Self
 
-from .core.adapters.layertablefile import LayerRead, LayerTableFile
+from .core.adapters import layertablefile
+from .core.adapters.layertablefile import LayerRead
 from .sources import Sources
 
 type Source = Path | SourceSelection
@@ -56,7 +57,7 @@ class SourceSelection:
         With ``parse=False`` only the file is located; its table is empty.
         """
         anchor = self.project or Sources.path(self._target)
-        return LayerTableFile.read(anchor, override, parse=parse)
+        return layertablefile.read(anchor, override, parse=parse)
 
     @property
     def target(self) -> Path | Sources:

@@ -229,38 +229,21 @@ class PackageFacts:
         return value if named else None
 
 
-class SuggestNames:
-    """The ``[tool.oo-ratchet.suggest]`` table as written: names per ring.
+def suggest_names(pyproject: Path | None) -> dict[str, object]:
+    """Read the suggest table of ``pyproject``; none is read when it is ``None``.
 
+    This is the ``[tool.oo-ratchet.suggest]`` table as written: names per ring,
+    empty when none are configured.
     ``RingIntent`` checks the keys and values; this only finds the table.
+
+    Raises:
+        LayerConfigError: When the file cannot be read or the table is not a table.
     """
-
-    _table: dict[str, object]
-
-    def __new__(cls, pyproject: Path | None) -> Self:
-        """Read the suggest table of ``pyproject``; none is read when it is ``None``.
-
-        Raises:
-            LayerConfigError: When the file cannot be read or the table is not a table.
-        """
-        self = super().__new__(cls)
-        self._table = cls._read(pyproject)
-        return self
-
-    @property
-    def table(self) -> dict[str, object]:
-        """Return the configured names per ring; empty when none are configured."""
-        return self._table
-
-    @classmethod
-    def _read(cls, pyproject: Path | None) -> dict[str, object]:
-        node: object = _document(pyproject)
-        for key in ("tool", "oo-ratchet", "suggest"):
-            if not is_table(node) or key not in node:
-                return {}
-            node = node[key]
-        if not is_table(node):
-            raise LayerConfigError(
-                f"{pyproject}: [tool.oo-ratchet.suggest] is not a table"
-            )
-        return node
+    node: object = _document(pyproject)
+    for key in ("tool", "oo-ratchet", "suggest"):
+        if not is_table(node) or key not in node:
+            return {}
+        node = node[key]
+    if not is_table(node):
+        raise LayerConfigError(f"{pyproject}: [tool.oo-ratchet.suggest] is not a table")
+    return node

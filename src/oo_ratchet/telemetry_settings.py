@@ -22,7 +22,7 @@ from pathlib import Path
 
 from punt_observe.telemetry import TelemetryConfig
 
-from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
+from oo_ratchet.core.adapters import checkoutroot
 from oo_ratchet.core.adapters.presence import Presence
 from oo_ratchet.core.domain.parsed import is_table
 
@@ -69,11 +69,11 @@ def _read(file: Path) -> dict[str, object] | None:
 def _directories(start: Path) -> Iterator[Path]:
     """Yield ``start`` and its parents, ending at a checkout root.
 
-    A submodule is no root (``CheckoutRoot``): it belongs to the project above.
+    A submodule is no root (``checkoutroot``): it belongs to the project above.
     """
     for directory in (start, *start.parents):
         yield directory
-        if CheckoutRoot.ends_search(directory):
+        if checkoutroot.ends_search(directory):
             return
 
 

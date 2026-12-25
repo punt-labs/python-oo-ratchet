@@ -12,6 +12,8 @@ from oo_ratchet.core.domain.protocol_imports import ProtocolImports
 from oo_ratchet.core.domain.shape import ClassShape
 from oo_ratchet.core.domain.type_reference import type_name
 
+from .field_types import declared_type, direct_types
+
 
 class MiddleMan:
     """Require every public method to delegate, with explicit Protocol exemptions."""
@@ -30,15 +32,34 @@ class MiddleMan:
         return self
 
     def found(self) -> bool:
-        """Return whether this class is wholly a middle man."""
+        """Return whether this class is wholly a middle man.
+
+        Every public method forwards one call to the same field, and that
+        field holds a collaborator: its declared type is a class of the tree,
+        or it has none. A call on a field of any other declared type (a
+        ``str``, a list, a class from outside the tree) is the class's own
+        work on its data.
+        """
+        field = self._forwarded()
+        return bool(field) and self._holds_collaborator(field) and not self._protocol()
+
+    def _forwarded(self) -> str:
+        """Return the one field every public method forwards to, else ""."""
         methods = self._methods()
         fields = {self.collaborator(m) for m in methods}
-        return (
-            len(methods) >= 2
-            and len(fields) == 1
-            and "" not in fields
-            and not self._protocol()
-        )
+        return next(iter(fields)) if len(methods) >= 2 and len(fields) == 1 else ""
+
+    def _holds_collaborator(self, field: str) -> bool:
+        """Return whether ``field`` may hold an object of a class of the tree.
+
+        True when the field has no declared type: the rule cannot tell, and
+        reports as it did before it read types.
+        """
+        declared = declared_type(self._owner.node, field)
+        if declared is None:
+            return True
+        module = self._owner.module
+        return any(self._types.resolve(module, t) for t in direct_types(declared))
 
     def _methods(self) -> list[Method]:
         node = self._owner.node

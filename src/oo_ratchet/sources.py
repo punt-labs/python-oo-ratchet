@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
+from oo_ratchet.core.adapters import checkoutroot
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
 
 from .core.domain.errors import IncompleteScanError
@@ -29,80 +29,70 @@ _SEVERAL_ROOTS = (
 )
 
 
-class _RootPattern:
-    """Expand a configured source-root pattern, as ``Path.glob`` would.
+# Expand a configured source-root pattern, as ``Path.glob`` would.
+#
+# ``Path.glob`` skips a directory it cannot list, which would drop a
+# namespace portion from the scan without a word. Here a directory the
+# pattern needs to list raises ``IncompleteScanError`` instead.
+def _expand_root_pattern(pattern: Path, project: Path | None = None) -> list[Path]:
+    """Return every path one absolute root pattern matches.
 
-    ``Path.glob`` skips a directory it cannot list, which would drop a
-    namespace portion from the scan without a word. Here a directory the
-    pattern needs to list raises ``IncompleteScanError`` instead.
+    The part of a pattern that is the ``project`` directory is a path, not a
+    pattern: a project in ``p[1]`` must not match its neighbor ``p1``.
     """
+    start = Path(pattern.anchor)
+    if project is not None and pattern.is_relative_to(project):
+        start = project
+    found = [start]
+    for part in pattern.relative_to(start).parts:
+        found = [match for base in found for match in _pattern_step(base, part)]
+    return found
 
-    @staticmethod
-    def expand(pattern: Path, project: Path | None = None) -> list[Path]:
-        """Return every path one absolute root pattern matches.
 
-        The part of a pattern that is the ``project`` directory is a path, not a
-        pattern: a project in ``p[1]`` must not match its neighbor ``p1``.
-        """
-        start = Path(pattern.anchor)
-        if project is not None and pattern.is_relative_to(project):
-            start = project
-        found = [start]
-        for part in pattern.relative_to(start).parts:
-            found = [
-                match for base in found for match in _RootPattern._step(base, part)
-            ]
-        return found
+def _pattern_step(base: Path, part: str) -> list[Path]:
+    """Return the entries one pattern segment matches below ``base``."""
+    if part == "**":
+        return [base, *_directories_under(base)]
+    if not set("*?[") & set(part):
+        return _literal_entry(base / part)
+    return [base / name for name in _listing(base) if fnmatch.fnmatch(name, part)]
 
-    @staticmethod
-    def _step(base: Path, part: str) -> list[Path]:
-        """Return the entries one pattern segment matches below ``base``."""
-        if part == "**":
-            return [base, *_RootPattern._directories_under(base)]
-        if not set("*?[") & set(part):
-            return _RootPattern._literal(base / part)
-        return [
-            base / name
-            for name in _RootPattern.listing(base)
-            if fnmatch.fnmatch(name, part)
-        ]
 
-    @staticmethod
-    def _literal(path: Path) -> list[Path]:
-        try:
-            path.lstat()
-        except (FileNotFoundError, NotADirectoryError):
-            return []
-        except OSError as exc:
-            raise _RootPattern._cannot_list(str(path.parent), exc) from exc
-        return [path]
+def _literal_entry(path: Path) -> list[Path]:
+    try:
+        path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    except OSError as exc:
+        raise _cannot_list(str(path.parent), exc) from exc
+    return [path]
 
-    @staticmethod
-    def listing(directory: Path) -> list[str]:
-        try:
-            with os.scandir(directory) as entries:
-                return [entry.name for entry in entries]
-        except (FileNotFoundError, NotADirectoryError):
-            return []
-        except OSError as exc:
-            raise _RootPattern._cannot_list(str(directory), exc) from exc
 
-    @staticmethod
-    def _directories_under(root: Path) -> Iterator[Path]:
-        # Not ``root.is_dir()``: on 3.14 it is False when ``stat`` fails, so an
-        # unreadable root would be skipped. A non-directory is ``_unreadable``'s.
-        for directory, dirs, _ in root.walk(on_error=_RootPattern._unreadable):
-            yield from (directory / name for name in dirs)
+def _listing(directory: Path) -> list[str]:
+    try:
+        with os.scandir(directory) as entries:
+            return [entry.name for entry in entries]
+    except (FileNotFoundError, NotADirectoryError):
+        return []
+    except OSError as exc:
+        raise _cannot_list(str(directory), exc) from exc
 
-    @staticmethod
-    def _unreadable(exc: OSError) -> None:
-        if isinstance(exc, (FileNotFoundError, NotADirectoryError)):
-            return  # ``**`` below a file, or a directory gone: nothing to match
-        raise _RootPattern._cannot_list(str(exc.filename), exc) from exc
 
-    @staticmethod
-    def _cannot_list(name: str, exc: OSError) -> IncompleteScanError:
-        return IncompleteScanError(f"cannot read {name}: {exc.strerror or exc}")
+def _directories_under(root: Path) -> Iterator[Path]:
+    # Not ``root.is_dir()``: on 3.14 it is False when ``stat`` fails, so an
+    # unreadable root would be skipped. A non-directory is ``_unreadable``'s.
+    for directory, dirs, _ in root.walk(on_error=_unreadable):
+        yield from (directory / name for name in dirs)
+
+
+def _unreadable(exc: OSError) -> None:
+    if isinstance(exc, (FileNotFoundError, NotADirectoryError)):
+        return  # ``**`` below a file, or a directory gone: nothing to match
+    raise _cannot_list(str(exc.filename), exc) from exc
+
+
+def _cannot_list(name: str, exc: OSError) -> IncompleteScanError:
+    return IncompleteScanError(f"cannot read {name}: {exc.strerror or exc}")
 
 
 def _toml(file: Path) -> dict[str, object]:
@@ -137,7 +127,7 @@ def _discover_package(base: Path) -> Path:
     found = _chosen(code, _project_name(base))
     if not found.resolve().is_relative_to(base.resolve()):
         raise ValueError(f"{found} links outside the project checkout")
-    if CheckoutRoot.ends_search(found):
+    if checkoutroot.ends_search(found):
         raise ValueError(f"{found} is its own checkout: pass it as src")
     _LOG.warning("no source named; scanning %s", found)
     return found
@@ -186,7 +176,7 @@ def _code(base: Path) -> dict[str, Path]:
     src = base / "src"
     return {
         name.removesuffix(".py"): src / name
-        for name in _RootPattern.listing(src)
+        for name in _listing(src)
         if name.removesuffix(".py").isidentifier() and _holds_code(src / name)
     }
 
@@ -387,7 +377,7 @@ class Sources:
             return False
         rel = path.relative_to(base)
         below = (d for d in (rel, *rel.parents) if d.parts)
-        return not any(CheckoutRoot.ends_search(base / d) for d in below)
+        return not any(checkoutroot.ends_search(base / d) for d in below)
 
     @staticmethod
     def _configured(config: dict[str, object], base: Path) -> list[str]:
@@ -400,7 +390,7 @@ class Sources:
     def _paths(roots: list[str], project: Path) -> set[Path]:
         paths: set[Path] = set()
         for pattern in roots:
-            matches = _RootPattern.expand(Path(pattern).absolute(), project)
+            matches = _expand_root_pattern(Path(pattern).absolute(), project)
             if not matches:
                 raise ValueError(f"source root matches nothing: {pattern}")
             paths.update(p.resolve() for p in matches)
@@ -411,7 +401,7 @@ class Sources:
         for parent in (Path.cwd(), *Path.cwd().parents):
             if Presence(file := parent / "pyproject.toml").is_file():
                 return _settings(file), parent
-            if CheckoutRoot.ends_search(parent):
+            if checkoutroot.ends_search(parent):
                 break
         return {}, Path.cwd()
 

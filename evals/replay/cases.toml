@@ -47,7 +47,7 @@ path = "design/gateinput.py"
 symbol = "DesignInput"
 label = "sub-scale"
 shape = "no state, one static method, one caller"
-why = "A function in a class. The design scan reports nothing for it today."
+why = "A function in a class. Its one caller calls DesignInput.report(...); nothing holds the class."
 
 [[case]]
 tree = "b173106"

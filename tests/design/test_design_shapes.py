@@ -363,6 +363,98 @@ def test_middle_man_and_protocol_exemptions(
     )
 
 
+WORKER = (
+    "class Worker:\n"
+    "    def first(self, x): return [x]\n"
+    "    def second(self, x): return (x, x)\n\n"
+)
+FORWARDS = (
+    "    def first(self, x): return self._worker.first(x)\n"
+    "    def second(self, x): return self._worker.second(x)\n"
+)
+READS_TEXT = (
+    "    def lines(self): return self._text.splitlines()\n"
+    "    def words(self): return self._text.split()\n"
+)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "class Facade:\n    _text: str\n" + READS_TEXT,
+        "class Facade:\n    _text: 'str | None'\n" + READS_TEXT,
+        (
+            "class Facade:\n"
+            "    def __init__(self, text: str) -> None:\n        self._text = text\n"
+            + READS_TEXT
+        ),
+        (
+            "class Facade:\n"
+            "    def __init__(self, text) -> None:\n        self._text: str = text\n"
+            + READS_TEXT
+        ),
+        (
+            "class Facade:\n    _text: str\n"
+            "    def __new__(cls, text: str):\n"
+            "        self = super().__new__(cls)\n"
+            "        self._text = text\n"
+            "        return self\n" + READS_TEXT
+        ),
+        "from pathlib import Path\n\nclass Facade:\n    _worker: Path\n" + FORWARDS,
+        (
+            WORKER + "class Facade:\n    _worker: list[Worker]\n"
+            "    def first(self, x): return self._worker.append(x)\n"
+            "    def second(self, x): return self._worker.remove(x)\n"
+        ),
+    ],
+    ids=[
+        "class-annotation",
+        "quoted-optional",
+        "constructor-parameter",
+        "annotated-assignment",
+        "new-parameter",
+        "class-outside-the-tree",
+        "list-of-a-tree-class",
+    ],
+)
+def test_calls_on_a_field_that_is_no_class_of_the_tree_are_its_own_work(
+    tmp_path: Path, source: str
+) -> None:
+    assert symbols(scan(tmp_path, source), "middle-man") == set()
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "    _worker: Worker\n",
+        "    _worker: 'Worker'\n",
+        "    _worker: Worker | None\n",
+        "    _worker: Optional[Worker]\n",
+        "    _worker: type[Worker]\n",
+        "    _worker: 'Type[Worker] | None'\n",
+        "    def __init__(self, worker: Worker):\n        self._worker = worker\n",
+        "    def __init__(self, worker):\n        self._worker = worker\n",
+        "",
+    ],
+    ids=[
+        "class-annotation",
+        "quoted",
+        "union-with-none",
+        "optional",
+        "the-class-itself",
+        "the-class-itself-quoted",
+        "constructor-parameter",
+        "parameter-without-a-type",
+        "no-declaration",
+    ],
+)
+def test_forwarding_to_a_tree_class_or_an_untyped_field_is_a_middle_man(
+    tmp_path: Path, field: str
+) -> None:
+    source = WORKER + "class Facade:\n" + field + FORWARDS
+    assert symbols(scan(tmp_path, source), "middle-man") == {"Facade"}
+
+
 @pytest.mark.parametrize(
     "body,expected",
     [

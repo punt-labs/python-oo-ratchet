@@ -10,7 +10,7 @@ import pytest
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.layers.dynamic import DynamicImports
 from oo_ratchet.layers.ring_intent import RingIntent
-from oo_ratchet.layers.suggest_facts import ConsoleScripts, SuggestNames
+from oo_ratchet.layers.suggest_facts import ConsoleScripts, suggest_names
 from oo_ratchet.layers.suggest_values import Intent, ModuleFacts
 
 
@@ -68,7 +68,7 @@ def test_the_marker_and_the_layers_table_are_reconciled(
 def test_no_pyproject_names_no_script_and_no_ring() -> None:
     assert not ConsoleScripts(None).found
     assert ConsoleScripts(None).scripts("pkg.a") == []
-    assert SuggestNames(None).table == {}
+    assert suggest_names(None) == {}
 
 
 def test_a_broken_pyproject_is_refused_by_both_readers(tmp_path: Path) -> None:
@@ -77,4 +77,4 @@ def test_a_broken_pyproject_is_refused_by_both_readers(tmp_path: Path) -> None:
     with pytest.raises(LayerConfigError, match="cannot read"):
         ConsoleScripts(broken)
     with pytest.raises(LayerConfigError, match="cannot read"):
-        SuggestNames(broken)
+        suggest_names(broken)

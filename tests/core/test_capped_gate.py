@@ -17,7 +17,7 @@ from oo_ratchet.core.application.blessbase import BlessBase
 from oo_ratchet.core.application.pathtargets import PathTargets
 from oo_ratchet.core.application.policy import GatePolicy
 from oo_ratchet.core.application.update import Update
-from oo_ratchet.core.application.waive import Rebaseline, RebaselineFiles
+from oo_ratchet.core.application.waive import RebaselineFiles, Waive
 from oo_ratchet.core.domain.changes import Diff
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.metrics import Metric
@@ -166,7 +166,7 @@ def test_a_detailed_rebaseline_records_changes_gains_losses_and_the_reason() -> 
         "b.py": {"efferent": 4.0},
         "gone.py": {"efferent": 1.0},
     }
-    verdict = Rebaseline(*w.args(policy())).run(source="s", reason=" why ")
+    verdict = Waive(*w.args(policy())).rebaseline(source="s", reason=" why ")
     record = w.audit.log[-1]
     assert verdict.passed
     assert record.reason == "why"
@@ -182,7 +182,7 @@ def test_a_detailed_rebaseline_records_changes_gains_losses_and_the_reason() -> 
 def test_a_rebaseline_without_a_reason_writes_nothing() -> None:
     w = world(a_py={"efferent": 9.0})
     w.store.data = {"a.py": {"efferent": 8.0}}
-    verdict = Rebaseline(*w.args(policy())).run(reason="", source=None)
+    verdict = Waive(*w.args(policy())).rebaseline(reason="", source=None)
     assert [f.kind for f in verdict.failures] == ["blank-reason"]
     assert w.store.data == {"a.py": {"efferent": 8.0}}
     assert w.audit.log == []
@@ -261,5 +261,5 @@ def test_an_audit_entry_of_odd_shape_waives_nothing_and_does_not_crash() -> None
 def test_a_rebaseline_records_a_metric_the_scorer_stopped_emitting() -> None:
     w = world(a_py={"efferent": 8.0})
     w.store.data = {"a.py": {"efferent": 8.0, "names": 3.0}}
-    Rebaseline(*w.args(policy())).run(reason="r", source=None)
+    Waive(*w.args(policy())).rebaseline(reason="r", source=None)
     assert w.audit.log[-1].deltas == {"a.py": {"names": [3.0, 0.0]}}

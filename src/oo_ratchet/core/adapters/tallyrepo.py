@@ -15,7 +15,7 @@ from oo_ratchet.source_set import Source, SourceSelection
 from oo_ratchet.sources import Sources
 
 from .gitrepo import GitRepo
-from .tallyformats import LedgerFormat
+from .tallyformats import decode_ledger
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.ports import ArchiveRepo
@@ -170,7 +170,7 @@ class TallyRepo:
         text = self._ledger_file.committed_at(self._git, ref)
         if text is None:
             return None
-        return LedgerFormat.decode(text, str(self._ledger_file.path(self._root)))
+        return decode_ledger(text, str(self._ledger_file.path(self._root)))
 
     def tally_at(self, ref: str) -> Tally | None:
         """Return a fresh count of the target as it existed at ``ref``.

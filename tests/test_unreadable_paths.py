@@ -17,11 +17,11 @@ from typing import Any
 
 import pytest
 
+from oo_ratchet.core.adapters import layertablefile
 from oo_ratchet.core.adapters.auditview import AuditView
 from oo_ratchet.core.adapters.edgefiles import JsonEdgeStore
 from oo_ratchet.core.adapters.gatemode import GateMode
 from oo_ratchet.core.adapters.jsonstore import AuditFile, JsonBaselineStore
-from oo_ratchet.core.adapters.layertablefile import LayerTableFile
 from oo_ratchet.core.adapters.oostore import OoBaselineStore
 from oo_ratchet.core.adapters.ootree import OoTree
 from oo_ratchet.core.adapters.packagetrees import PackageTree
@@ -50,7 +50,7 @@ def deny(monkeypatch: pytest.MonkeyPatch) -> Iterator[Deny]:
     """Make ``os.stat`` and ``os.lstat`` refuse the paths a test names.
 
     A locked directory refuses both, so a reader that inspects an entry with
-    ``lstat`` (``CheckoutRoot`` does, to see a dangling ``.git`` link) is
+    ``lstat`` (``checkoutroot`` does, to see a dangling ``.git`` link) is
     refused as well.
     """
     denied: set[str] = set()
@@ -113,7 +113,7 @@ class TestConfigReaders:
         deny(_file(tmp_path / "pkg" / "pyproject.toml"))
 
         with pytest.raises(StateError, match="Permission denied"):
-            LayerTableFile.nearest(tmp_path / "pkg")
+            layertablefile.nearest(tmp_path / "pkg")
 
     def test_namespace_settings(
         self, tmp_path: Path, deny: Deny, monkeypatch: pytest.MonkeyPatch
@@ -135,7 +135,7 @@ class TestConfigReaders:
         deny(tmp_path / "repo" / ".git")
         monkeypatch.chdir(tmp_path / "repo")
 
-        # CheckoutRoot cannot place the checkout, so the search stops with an
+        # checkoutroot cannot place the checkout, so the search stops with an
         # error naming the marker (exit 2 at the gate), never reads the parent.
         with pytest.raises(BoundaryError, match="Permission denied"):
             Sources.select(["a/pkg", "b/pkg"], None)

@@ -11,7 +11,7 @@ import pytest
 
 from oo_ratchet.__main__ import main
 from oo_ratchet.__main__ import main as design_main
-from oo_ratchet.core.adapters.layertablefile import LayerTableFile
+from oo_ratchet.core.adapters import layertablefile
 from oo_ratchet.core.domain.layer_table import LayerTable
 from tests.conftest import GitSandbox
 from tests.layers.test_layers_suggest import (
@@ -35,7 +35,7 @@ def roundtrip(repo: LayersRepo) -> tuple[str, dict[str, object]]:
 
 
 def none_nearest(_src: object) -> None:
-    """Stand in for ``LayerTableFile.nearest`` when no pyproject exists."""
+    """Stand in for ``layertablefile.nearest`` when no pyproject exists."""
     return
 
 
@@ -227,7 +227,7 @@ class TestScriptsTable:
         self, repo: LayersRepo, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         start(repo)
-        monkeypatch.setattr(LayerTableFile, "nearest", staticmethod(none_nearest))
+        monkeypatch.setattr(layertablefile, "nearest", none_nearest)
         out = repo.run("suggest")[1]
         assert "console scripts were not read" in out
 

@@ -301,6 +301,57 @@ Additional advisory shape checks run with the same syntactic project-class index
   class from outside the tree), the calls are the class's own work on its data
   and it is not reported. A field with no declared type is reported: the scan
   cannot tell what it holds.
+- `temporary-field`: a field of a class that construction leaves unset and
+  only a small part of the class uses (Fowler's Temporary Field). All of these
+  hold. The class has at least four methods beside `__new__`, `__init__`,
+  `__post_init__` and the methods that open an object (`__enter__`,
+  `__aenter__`, `setUp`, `asyncSetUp`), all of which count as construction.
+  Construction gives the field no value, or `None`: none of those methods
+  stores another value, and the class body does not declare it
+  with one (a dataclass field declared `X | None = None` counts as unset; a
+  field a decorated class declares without a value comes from the caller and
+  is set). Exactly one other method gives it a value that is not `None`. One
+  or two other methods name it, and they are fewer than half the methods, so
+  a field most of the class reads is state and is not reported. No attribute
+  of that name is used anywhere else in the scanned tree, so no subclass, base
+  or caller relies on it. A value computed once and kept is not reported: the
+  method that sets it is a property, a `cached_property` or is decorated
+  `cache` or `lru_cache`; the field's name holds `cache` or `memo`; or that
+  method tests the field against `None` or for truth (`if not self.x`) and
+  returns it. A field a property reads is not reported either: the property
+  hands it to callers. Three more shapes are not reported. A method of the
+  class sets the field back to `None` or deletes it: the field is a value
+  held between a start step and its undo step. The method that sets it is a
+  dunder method, which the language or a framework calls. The method that
+  sets it is a plain setter: its body, after a docstring, is only assignments
+  of its own parameters. A class method's
+  stores are the state of the class and are not read. The finding is at the
+  line that sets the field, its symbol is `Class.field`, and its detail reads
+  `set only by parse, read only by total`. Pass the value as an argument, or
+  move the field and those methods into their own class. Advisory only.
+- `global-state`: a module-level name that functions or methods change
+  (Fowler's Global Data and Mutable Data). The name is bound by an assignment
+  at the top level of a module, or only by a `global` statement. A function or
+  method of that module changes it when it rebinds it under `global NAME`, or
+  changes it in place: it stores to or deletes one of its items
+  (`NAME[k] = v`, `NAME[k] += 1`, `del NAME[k]`, however deep), or calls
+  `append`, `add`, `update`, `pop`, `clear`, `setdefault`, `extend`, `remove`,
+  `discard` or `insert` on it or on one of its items. A nested function counts
+  for the function around it. Not reported: a name nothing changes; a name
+  changed at the top level only, such as a table built while the module is
+  imported; a parameter or local of the same name; a name imported from
+  another module; `__all__`; and the result of `getLogger`, `get_logger`,
+  `TypeVar`, `ParamSpec`, `TypeVarTuple` or `compile` (a logger, a type
+  variable, a compiled pattern). A lazy value or cache with one owner is not
+  reported either: exactly one function changes the name, and that function
+  tests it (a comparison such as `is None` or `key in NAME`, `not NAME`,
+  `if NAME:`, or `NAME[key]` inside a `try` that catches `KeyError`) and
+  returns it or a value read from it. A name two or more functions change is
+  reported. There is one finding per name, at the line
+  that binds it; the symbol is the name and the detail names up to three of
+  the functions, `changed by clear_caches and get_backend`. Give the name to
+  one class that owns it. A class attribute that the class's own methods
+  change is that cure and is never reported. Advisory only.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,
   connected through shared `self` fields or direct calls to each other.
   Static/class methods, property/cached-property accessors (including setters

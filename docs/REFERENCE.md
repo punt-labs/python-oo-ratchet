@@ -372,9 +372,11 @@ no behaviour that one class holds) are gate-capable too. Only a class the change
 refused as misplaced; an existing class that becomes misplaced, because another
 user went away or its user got room for it, is not. `too-visible` (a public class only its own
 module uses) stays advisory, and so do `lone-implementation` (an interface whose one
-implementing class is in its own package and layer, named nowhere else) and
+implementing class is in its own package and layer, named nowhere else),
 `refused-bequest` (a subclass that refuses a method of its base, or uses nothing
-of it). [Advisory Design Check](DESIGN.md#advisory-design-check)
+of it), `temporary-field` (a field construction leaves unset, one method sets
+and one or two others read) and `global-state` (a module-level name that
+functions or methods change). [Advisory Design Check](DESIGN.md#advisory-design-check)
 has their exact conditions.
 Three rules are scoped by evidence so they do not report what the architecture
 allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an

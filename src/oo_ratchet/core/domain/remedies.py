@@ -204,6 +204,16 @@ DESIGN_ADVICE = {
         "Have callers use the collaborator directly and delete the forwarding "
         "class, or move real work into it."
     ),
+    "temporary-field": (
+        "A field one method sets for one or two others is an argument kept "
+        "on the object. Pass it as an argument, or move it and those methods "
+        "into their own class."
+    ),
+    "global-state": (
+        "A module-level name that functions change is state anyone can "
+        "change. Give it to one class that owns it: a field its own methods "
+        "change, built once and passed to the code that needs it."
+    ),
     "split-cohesion": (
         "The methods form groups that share no field. Split the class along "
         "those groups."

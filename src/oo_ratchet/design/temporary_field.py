@@ -52,8 +52,9 @@ def temporary_field_findings(
     """Return a finding for each field one method sets and few methods read.
 
     The class among ``declarations`` has at least ``METHODS`` methods beside
-    its constructors and openers (``_BUILDERS``). Those give the field no
-    value but ``None``, one other method gives it one, and one or two name it:
+    its constructors and openers (``_BUILDERS``). Those, and the methods they
+    call on the object, however deep, give the field no value but ``None``.
+    One other method gives it one, and one or two name it:
     at most ``READERS``, and fewer than half the methods. Nothing in
     ``modules`` names an attribute of that name outside the class, so no
     subclass, base or caller uses it. A value computed once and kept
@@ -102,12 +103,37 @@ def _private(node: ast.ClassDef, named: Counter[str]) -> set[str]:
 def _built(node: ast.ClassDef, methods: list[Method]) -> set[str]:
     """Return the fields construction gives a value other than ``None``.
 
-    A constructor among ``methods`` stores it, or the body of the class
-    ``node`` declares it with a value (``_declared``).
+    A constructor among ``methods`` stores it, as does a method a constructor
+    calls (``_construction``), or the body of the class ``node`` declares it
+    with a value (``_declared``).
     """
-    builders = [m for m in methods if m.name in _BUILDERS]
-    made = _stores(chain.from_iterable(map(ast.walk, builders)))
+    made = _stores(chain.from_iterable(map(ast.walk, _construction(methods))))
     return {n.attr for n in made} | _declared(node)
+
+
+def _construction(methods: list[Method]) -> list[Method]:
+    """Return the ``_BUILDERS`` among ``methods`` and what they call, however deep.
+
+    A method a builder calls on its own object runs while the object is made
+    ready, so what it stores is stored at construction.
+    """
+    named = {m.name: m for m in methods}
+    found: dict[str, Method] = {}
+    queue = [named[name] for name in _BUILDERS & named.keys()]
+    while queue:
+        method = queue.pop()
+        if method.name not in found:
+            found[method.name] = method
+            queue.extend(named[name] for name in _called(method) & named.keys())
+    return list(found.values())
+
+
+def _called(method: Method) -> set[str]:
+    """Return the name of each method ``method`` calls on its own object."""
+    own = set(map(id, _own(method)))
+    calls = of_kind(ast.walk(method), ast.Call)
+    funcs = of_kind((call.func for call in calls), ast.Attribute)
+    return {func.attr for func in funcs if id(func) in own}
 
 
 def _declared(node: ast.ClassDef) -> set[str]:

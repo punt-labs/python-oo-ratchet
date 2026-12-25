@@ -6,7 +6,8 @@ import ast
 from collections import Counter
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.design.own_instance import arguments, handed_out, instances
+from .own_instance import handed_out, instances
+from .syntax_nodes import arguments, functions_in, of_kind, reach
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
@@ -19,7 +20,6 @@ __all__ = ["ClassUses"]
 
 _CONSTRUCTORS = ("__new__", "__init__")
 _TYPE_CHECKS = ("isinstance", "issubclass")
-_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _REPEATS = (
     ast.For,
     ast.AsyncFor,
@@ -34,6 +34,7 @@ _REPEATS = (
 )
 
 type _Kept = tuple[str, str, str]
+type _Bound = tuple[str, ast.expr]
 
 
 def _keeps_nothing(node: ast.ClassDef) -> set[int]:
@@ -52,20 +53,20 @@ def _keeps_nothing(node: ast.ClassDef) -> set[int]:
 
 def _built_type(node: ast.ClassDef) -> list[ast.expr | None]:
     """Return the return annotations of the constructors of ``node``."""
-    defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
+    defs = functions_in(node.body)
     return [n.returns for n in defs if n.name in _CONSTRUCTORS]
 
 
 def _owners(node: ast.ClassDef, inside: list[ast.AST]) -> list[ast.expr]:
     """Return the owner of each attribute that is not a builder of ``node``."""
     builders = _builders(node)
-    reads = [n for n in inside if isinstance(n, ast.Attribute)]
+    reads = of_kind(inside, ast.Attribute)
     return [n.value for n in reads if n.attr not in builders]
 
 
 def _builders(node: ast.ClassDef) -> set[str]:
     """Return the methods of ``node`` decorated with anything but ``@staticmethod``."""
-    defs = [n for n in node.body if isinstance(n, _FUNCTIONS)]
+    defs = functions_in(node.body)
     return {n.name for n in defs if _decorators(n) - {"staticmethod"}}
 
 
@@ -79,17 +80,12 @@ def _type_checked(inside: list[ast.AST]) -> list[ast.expr]:
     return arguments(inside, _TYPE_CHECKS)
 
 
-def _straight(scope: ast.AST) -> Iterator[ast.AST]:
-    """Yield the nodes of ``scope`` that run once per run of it.
+def _straight(scope: ast.AST) -> list[ast.AST]:
+    """Return the nodes of ``scope`` that run once per run of it.
 
-    Nothing inside a loop, a comprehension or a nested function is yielded.
+    Nothing inside a loop, a comprehension or a nested function is returned.
     """
-    stack = list(ast.iter_child_nodes(scope))
-    while stack:
-        node = stack.pop()
-        yield node
-        if not isinstance(node, _REPEATS):
-            stack.extend(ast.iter_child_nodes(node))
+    return reach(scope, _REPEATS)
 
 
 def _kept(holder: ast.ClassDef) -> Iterator[tuple[ast.expr, _Kept]]:
@@ -104,50 +100,47 @@ def _kept(holder: ast.ClassDef) -> Iterator[tuple[ast.expr, _Kept]]:
     (``_root``) and the method called. The class-level annotation of the
     field is yielded the same way.
     """
-    defs = [n for n in holder.body if isinstance(n, _FUNCTIONS)]
+    defs = functions_in(holder.body)
     touched = _touched(holder)
     calls = _field_calls([n for n in defs if n.name not in _CONSTRUCTORS], touched)
     for field, callee in _bindings(holder, defs):
         once = (touched[field, ast.Store], touched[field, ast.Load]) == (1, 1)
-        if callee is not None and once and field in calls:
+        if once and field in calls:
             yield callee, (holder.name, *calls[field])
 
 
 def _kept_uses(nodes: list[ast.AST]) -> dict[int, _Kept]:
     """Return the use of each callee a class among ``nodes`` keeps in a field."""
-    classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
+    classes = of_kind(nodes, ast.ClassDef)
     return {id(callee): use for c in classes for callee, use in _kept(c)}
 
 
 def _touched(holder: ast.ClassDef) -> Counter[tuple[str, type]]:
     """Count the stores and loads of each attribute name in ``holder``."""
-    named = [n for n in ast.walk(holder) if isinstance(n, ast.Attribute)]
+    named = of_kind(ast.walk(holder), ast.Attribute)
     return Counter((n.attr, type(n.ctx)) for n in named)
 
 
-def _bindings(
-    holder: ast.ClassDef, defs: list[Method]
-) -> list[tuple[str, ast.expr | None]]:
+def _bindings(holder: ast.ClassDef, defs: list[Method]) -> list[_Bound]:
     """Return each field of ``holder`` with what it is built from or annotated as.
 
     The constructors among ``defs``, the methods of ``holder``, give the
     ``self.f = callee(...)`` bindings; the class body gives the annotations.
     """
     builders = [n for n in defs if n.name in _CONSTRUCTORS]
-    bound = [_field_binding(n, b) for b in builders for n in _straight(b)]
+    found = [_field_binding(n, b) for b in builders for n in _straight(b)]
+    bound = list(filter(None, found))
     return [*bound, *_noted(holder, bound)]
 
 
-def _noted(
-    holder: ast.ClassDef, bound: list[tuple[str, ast.expr | None]]
-) -> list[tuple[str, ast.expr | None]]:
+def _noted(holder: ast.ClassDef, bound: list[_Bound]) -> list[_Bound]:
     """Return each annotation of ``holder`` that names what its field is built from.
 
     ``bound`` holds the ``(f, callee)`` bindings of the constructors. A field
     built from something else keeps no instance of the class it is annotated as.
     """
-    built = [(f, ast.unparse(c)) for f, c in bound if c is not None]
-    notes = [(f, a) for f, a in map(_annotated, holder.body) if a is not None]
+    built = [(f, ast.unparse(c)) for f, c in bound]
+    notes = filter(None, map(_annotated, holder.body))
     return [(f, a) for f, a in notes if (f, ast.unparse(a)) in built]
 
 
@@ -161,9 +154,7 @@ def _field_calls(
     name in the class.
     """
     calls = _own_calls(methods)
-    names = {m.name for m in methods}
-    helpers = [(m, f) for m, f in calls if isinstance(f.value, ast.Name)]
-    callers = {f.attr: m for m, f in helpers if f.attr in names}
+    callers = {f.attr: m for m, f in calls if isinstance(f.value, ast.Name)}
     return {
         f.value.attr: (_root(m, callers, touched), f.attr)
         for m, f in calls
@@ -178,7 +169,7 @@ def _own_calls(methods: list[Method]) -> list[tuple[str, ast.Attribute]]:
     method that makes the call and the ``x.method`` called. A call on another
     object, or on a field of one, is left out.
     """
-    calls = [(m, f) for m in methods for f in map(_called, _straight(m)) if f]
+    calls = [(m, f) for m in methods for f in filter(None, map(_called, _straight(m)))]
     return [(m.name, f) for m, f in calls if _owns(m, _receiver(f))]
 
 
@@ -214,25 +205,31 @@ def _root(
     return method
 
 
-def _field_binding(node: ast.AST, builder: Method) -> tuple[str, ast.expr | None]:
+def _built_into(node: ast.AST) -> tuple[ast.expr, ast.expr] | None:
+    """Return ``(target, callee)`` when ``node`` is ``target = callee(...)``.
+
+    ``a = b = callee(...)`` gives the object two names, and is None.
+    """
+    if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Call):
+        return None
+    return (node.targets[0], node.value.func) if len(node.targets) == 1 else None
+
+
+def _field_binding(node: ast.AST, builder: Method) -> _Bound | None:
     """Return ``(f, callee)`` when ``node`` is ``self.f = callee(...)``.
 
     ``self`` is the instance ``builder``, a constructor, runs on.
     """
-    if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Call):
-        return "", None
-    target = node.targets[0]
-    if len(node.targets) != 1 or not isinstance(target, ast.Attribute):
-        return "", None
-    if not _owns(builder, target.value):
-        return "", None
-    return target.attr, node.value.func
+    target, callee = _built_into(node) or (None, None)
+    if callee is None or not isinstance(target, ast.Attribute):
+        return None
+    return (target.attr, callee) if _owns(builder, target.value) else None
 
 
-def _annotated(node: ast.stmt) -> tuple[str, ast.expr | None]:
+def _annotated(node: ast.stmt) -> _Bound | None:
     """Return ``(f, annotation)`` when ``node`` is the declaration ``f: annotation``."""
     if not isinstance(node, ast.AnnAssign) or not isinstance(node.target, ast.Name):
-        return "", None
+        return None
     return node.target.id, node.annotation
 
 
@@ -297,13 +294,13 @@ class ClassUses:
         built = self._built_uses(nodes)
         own = self._own(nodes)
         kept = _kept_uses(nodes)
-        for node in nodes:
+        for node in filter(self._name, nodes):
             name = self._name(node)
             if id(node) in built:
                 self._spot.setdefault(name, set()).add(built[id(node)])
-            elif name and id(node) in kept:
+            elif id(node) in kept:
                 self._kept.setdefault(name, []).append(kept[id(node)])
-            elif name and id(node) not in own:
+            elif id(node) not in own:
                 self._other[name] += 1
 
     @classmethod
@@ -318,7 +315,7 @@ class ClassUses:
     @staticmethod
     def _own(nodes: list[ast.AST]) -> set[int]:
         """Return the mentions that keep nothing, for each class of a unique name."""
-        classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
+        classes = of_kind(nodes, ast.ClassDef)
         names = Counter(n.name for n in classes)
         own: set[int] = set()
         return own.union(*(_keeps_nothing(c) for c in classes if names[c.name] == 1))
@@ -339,15 +336,15 @@ class ClassUses:
         of a method call that runs once per run of ``scope``. Each callee maps
         to that method's name.
         """
-        straight = list(_straight(scope))
+        straight = _straight(scope)
         once = cls._called_once(scope, straight)
-        bound = map(cls._binding, straight)
+        bound = filter(None, map(cls._binding, straight))
         return {id(callee): once[x] for x, callee in bound if x in once}
 
     @classmethod
     def _called_once(cls, scope: ast.AST, straight: list[ast.AST]) -> dict[str, str]:
         """Return each name ``scope`` mentions twice and calls once, with the method."""
-        names = [n.id for n in ast.walk(scope) if isinstance(n, ast.Name)]
+        names = [n.id for n in of_kind(ast.walk(scope), ast.Name)]
         calls = list(filter(all, map(cls._receiver, straight)))
         called = Counter(x for x, _ in calls)
         mentions = Counter(names)
@@ -356,20 +353,18 @@ class ClassUses:
     @staticmethod
     def _receiver(node: ast.AST) -> tuple[str, str]:
         """Return ``(x, method)`` when ``node`` is the call ``x.method(...)``."""
-        func = node.func if isinstance(node, ast.Call) else None
-        if not isinstance(func, ast.Attribute) or not isinstance(func.value, ast.Name):
+        func = _called(node)
+        if func is None or not isinstance(func.value, ast.Name):
             return "", ""
         return func.value.id, func.attr
 
     @staticmethod
-    def _binding(node: ast.AST) -> tuple[str, ast.expr | None]:
+    def _binding(node: ast.AST) -> _Bound | None:
         """Return ``(x, callee)`` when ``node`` is ``x = callee(...)``."""
-        if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Call):
-            return "", None
-        target = node.targets[0]
-        if len(node.targets) != 1 or not isinstance(target, ast.Name):
-            return "", None
-        return target.id, node.value.func
+        target, callee = _built_into(node) or (None, None)
+        if callee is None or not isinstance(target, ast.Name):
+            return None
+        return target.id, callee
 
     @staticmethod
     def _name(node: ast.AST) -> str:

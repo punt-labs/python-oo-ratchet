@@ -9,7 +9,7 @@ from typing import ClassVar, Self
 from oo_ratchet.core.adapters.gatecli import GateCli
 from oo_ratchet.core.adapters.outcomelog import OutcomeLog
 from oo_ratchet.core.domain.records import AuditRecord
-from oo_ratchet.core.domain.verdicts import Failure, MetricRow, Verdict
+from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 HEADER = (
     f"\n{'File':<40} {'Metric':<26} {'Baseline':>10} "
@@ -118,7 +118,7 @@ class OoCli:
         lines: list[str] = []
         review = verdict.review
         if review is not None:
-            rows = [cls._row(r) for r in review.rows]
+            rows = [r.render() for r in review.rows]
             lines += [HEADER, "-" * 108, *rows]
             if not rows:
                 lines.append("  (all metrics unchanged)")
@@ -132,11 +132,7 @@ class OoCli:
         """Return the report of an update or a reconcile."""
         plain = [f for f in verdict.failures if f.kind not in self.REFUSALS]
         if plain:
-            return [
-                line
-                for f in plain
-                for line in GateCli.refusal(f, self._failure(f, self.UPDATE))
-            ]
+            return self._refused(plain, self.UPDATE)
         lines = [
             f"\nBaseline updated: {self._baseline}",
             f"  files improved: {verdict.improved}",
@@ -181,10 +177,7 @@ class OoCli:
         lines.append("  files:" if accepted else "  (none)")
         lines += [f"    {path}" for path in accepted]
         for failure in verdict.failures:
-            lines.append(
-                f"  REFUSED ({len(failure.subjects)} file(s), nothing written):"
-            )
-            lines += [f"    {s}" for s in failure.subjects]
+            lines += cls._unwritten(failure)
         return lines
 
     def rebaseline(self, verdict: Verdict) -> list[str]:
@@ -196,11 +189,7 @@ class OoCli:
                 ),
                 "parse-error": ("recorded file(s) fail to parse; nothing written"),
             }
-            return [
-                line
-                for f in verdict.failures
-                for line in GateCli.refusal(f, self._failure(f, messages))
-            ]
+            return self._refused(verdict.failures, messages)
         return [
             f"\nBaseline reset: {self._baseline}",
             f"  files scored: {len(verdict.written)}",
@@ -236,6 +225,26 @@ class OoCli:
             return f"PASS: {verdict.note}"
         return cls.BOOTSTRAPS.get(verdict.note, verdict.note)
 
+    @classmethod
+    def _refused(
+        cls, failures: Iterable[Failure], messages: dict[str, str]
+    ) -> list[str]:
+        """Return the report of a write that ``failures`` stopped entirely."""
+        return [
+            line
+            for f in failures
+            for line in GateCli.refusal(f, cls._failure(f, messages))
+        ]
+
+    @staticmethod
+    def _unwritten(failure: Failure) -> list[str]:
+        """Return the files a bless refused to write."""
+        subjects = failure.subjects
+        return [
+            f"  REFUSED ({len(subjects)} file(s), nothing written):",
+            *(f"    {s}" for s in subjects),
+        ]
+
     @staticmethod
     def _refusal(failure: Failure) -> list[str]:
         subjects = failure.subjects
@@ -249,10 +258,3 @@ class OoCli:
     def _failure(cls, failure: Failure, messages: dict[str, str]) -> str:
         what = messages.get(failure.kind) or cls.COMMON.get(failure.kind)
         return f"FAIL: {GateCli.phrase(what or failure.kind, failure)}"
-
-    @staticmethod
-    def _row(row: MetricRow) -> str:
-        return (
-            f"{row.path:<40} {row.metric:<26} {row.baseline:>10} "
-            f"{row.current:>10} {row.delta:>8} {row.status:>10}"
-        )

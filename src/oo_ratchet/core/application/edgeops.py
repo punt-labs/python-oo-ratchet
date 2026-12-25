@@ -55,26 +55,35 @@ class EdgeCheck(EdgeOperation):
         allow = allow_config_change
         if base is None:
             first = bases.unresolved(require_base=require_base, base_ref=base_ref)
-            if not first.passed:
-                return EdgeVerdict(first)
-            return self._review(scan, None, "", allow_config_change=allow)
+            return self._bootstrap(first, scan, "", allow_config_change=allow)
         if not history.adopted_at(base):
             first = bases.undocumented(tripwire=tripwire)
-            if not first.passed:
-                return EdgeVerdict(first)
-            return self._review(scan, None, base, allow_config_change=allow)
+            return self._bootstrap(first, scan, base, allow_config_change=allow)
         if not store.exists():
             return self._refused("tree-no-baseline")
-        at_base = history.edges_at(base)
-        scoped = frozenset[Edge]() if at_base is None else at_base.scoped(scan.package)
-        adopting = not scoped and not history.has_package(base, scan.package)
         return self._review(
             scan,
-            None if adopting else scoped,
+            self._base_edges(scan, base),
             base,
             compare=True,
             allow_config_change=allow,
         )
+
+    def _bootstrap(
+        self, first: Verdict, scan: Survey, base: str, *, allow_config_change: bool
+    ) -> EdgeVerdict:
+        """Review the tree with no base rows, unless ``first`` refused to."""
+        if not first.passed:
+            return EdgeVerdict(first)
+        return self._review(scan, None, base, allow_config_change=allow_config_change)
+
+    def _base_edges(self, scan: Survey, base: str) -> frozenset[Edge] | None:
+        """Return the package's rows at ``base``; ``None`` if it is new since then."""
+        history = self._ports.history
+        at_base = history.edges_at(base)
+        scoped = frozenset[Edge]() if at_base is None else at_base.scoped(scan.package)
+        adopting = not scoped and not history.has_package(base, scan.package)
+        return None if adopting else scoped
 
     def _review(
         self,

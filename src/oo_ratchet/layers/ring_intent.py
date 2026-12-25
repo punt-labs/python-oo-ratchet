@@ -102,11 +102,6 @@ class RingIntent:
     def _declared(self, fact: ModuleFacts) -> Intent | None:
         marker = fact.marker_intent()
         tabled = self._table.layer(fact.name) if self._table else None
-        if marker and marker.ring is None:
-            return marker
-        if marker and tabled and marker.ring != tabled:
-            why = f"declarations disagree: __ring__ {marker.ring}, "
-            return Intent(None, f"{why}[tool.oo-ratchet.layers] {tabled}")
         if marker:
-            return marker
+            return marker.checked_against(tabled)
         return Intent(tabled, "[tool.oo-ratchet.layers]") if tabled else None

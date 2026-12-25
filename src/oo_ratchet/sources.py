@@ -16,7 +16,7 @@ from oo_ratchet.core.adapters.checkoutroot import CheckoutRoot
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
 
 from .core.domain.errors import IncompleteScanError
-from .core.domain.parsed import is_list, is_table
+from .core.domain.parsed import as_strings, is_table
 
 _LOG = logging.getLogger(__name__)
 
@@ -111,6 +111,17 @@ def _toml(file: Path) -> dict[str, object]:
         return tomllib.loads(file.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as exc:
         raise ValueError(f"{file}: {exc}") from exc
+
+
+def _settings(file: Path) -> dict[str, object]:
+    """Return the ``[tool.oo-ratchet]`` table of one pyproject, empty if absent."""
+    tool = _toml(file).get("tool", {})
+    if not is_table(tool):
+        raise ValueError("[tool] must be a table")
+    config = tool.get("oo-ratchet", {})
+    if not is_table(config):
+        raise ValueError("[tool.oo-ratchet] must be a table")
+    return config
 
 
 def _discover_package(base: Path) -> Path:
@@ -380,12 +391,10 @@ class Sources:
 
     @staticmethod
     def _configured(config: dict[str, object], base: Path) -> list[str]:
-        configured = config.get("roots", [])
-        if not is_list(configured) or not all(
-            isinstance(p, str) and p for p in configured
-        ):
+        configured = as_strings(config.get("roots", []))
+        if configured is None or not all(configured):
             raise ValueError("roots must be a list of nonempty path/glob strings")
-        return [str(base / str(p)) for p in configured]
+        return [str(base / p) for p in configured]
 
     @staticmethod
     def _paths(roots: list[str], project: Path) -> set[Path]:
@@ -401,14 +410,7 @@ class Sources:
     def _config() -> tuple[dict[str, object], Path]:
         for parent in (Path.cwd(), *Path.cwd().parents):
             if Presence(file := parent / "pyproject.toml").is_file():
-                table = _toml(file)
-                tool = table.get("tool", {})
-                if not is_table(tool):
-                    raise ValueError("[tool] must be a table")
-                config = tool.get("oo-ratchet", {})
-                if not is_table(config):
-                    raise ValueError("[tool.oo-ratchet] must be a table")
-                return config, parent
+                return _settings(file), parent
             if CheckoutRoot.ends_search(parent):
                 break
         return {}, Path.cwd()

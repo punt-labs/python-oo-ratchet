@@ -1,0 +1,50 @@
+"""Which nodes of a syntax tree a rule reads: by kind, by reach or by role."""
+
+from __future__ import annotations
+
+import ast
+from collections.abc import Iterable
+
+from oo_ratchet.core.domain.astnames import Method
+
+
+def of_kind[N: ast.AST](nodes: Iterable[ast.AST], kind: type[N]) -> list[N]:
+    """Return those of ``nodes`` that are a ``kind``."""
+    return [n for n in nodes if isinstance(n, kind)]
+
+
+def functions_in(body: Iterable[ast.stmt]) -> list[Method]:
+    """Return the functions, async or not, that are statements of ``body``.
+
+    Of a class body these are its methods.
+    """
+    return [n for n in body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+
+
+def reach(root: ast.AST, closed: tuple[type[ast.AST], ...]) -> list[ast.AST]:
+    """Return the nodes under ``root``, leaving out the inside of a ``closed`` node."""
+    found: list[ast.AST] = []
+    stack = list(ast.iter_child_nodes(root))
+    while stack:
+        node = stack.pop()
+        found.append(node)
+        if not isinstance(node, closed):
+            stack.extend(ast.iter_child_nodes(node))
+    return found
+
+
+def arguments(inside: list[ast.AST], callees: tuple[str, ...]) -> list[ast.expr]:
+    """Return the arguments of each call among ``inside`` of one of ``callees``."""
+    calls = of_kind(inside, ast.Call)
+    return [a for n in calls if ast.unparse(n.func) in callees for a in n.args]
+
+
+def parameters(args: ast.arguments) -> set[str]:
+    """Return the parameter names of ``args``, those of a lambda in a default too."""
+    return {n.arg for n in of_kind(ast.walk(args), ast.arg)}
+
+
+def self_attributes(nodes: Iterable[ast.AST]) -> list[ast.Attribute]:
+    """Return each ``self.<name>`` among ``nodes``."""
+    owned = [(n, n.value) for n in of_kind(nodes, ast.Attribute)]
+    return [n for n, o in owned if isinstance(o, ast.Name) and o.id == "self"]

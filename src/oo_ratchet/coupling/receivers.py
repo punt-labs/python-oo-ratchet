@@ -10,6 +10,14 @@ from oo_ratchet.core.domain.astnames import Method
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
 
 
+def self_field(node: ast.AST) -> str:
+    """Return X when ``node`` is ``self.X``, else ""."""
+    if not isinstance(node, ast.Attribute):
+        return ""
+    owner = node.value
+    return node.attr if isinstance(owner, ast.Name) and owner.id == "self" else ""
+
+
 def binds_own_self(node: ast.AST) -> bool:
     """Return whether ``node`` binds its own ``self`` (a class, or a ``self`` arg)."""
     if isinstance(node, ast.ClassDef):

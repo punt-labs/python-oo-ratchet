@@ -55,20 +55,30 @@ class DynamicImports:
             return expr.id
         return expr.attr if isinstance(expr, ast.Attribute) else None
 
+    def _kind(self, expr: ast.expr) -> str | None:
+        """Return the helper ``expr`` names, directly or by a learned alias."""
+        return self._names.get(self._final(expr) or "")
+
     def _learn(self, node: ast.AST) -> None:
         """Remember names aliased to the helpers, in any scope."""
         if isinstance(node, ast.ImportFrom):
-            for alias in node.names:
-                if alias.asname and alias.name in (_HELPER, _BUILTIN):
-                    self._names[alias.asname] = alias.name
+            self._learn_import(node)
         elif isinstance(node, ast.Assign):
-            kind = self._names.get(self._final(node.value) or "")
-            for target in node.targets:
-                if kind and isinstance(target, ast.Name):
-                    self._names[target.id] = kind
+            self._learn_assignment(node)
+
+    def _learn_import(self, node: ast.ImportFrom) -> None:
+        for alias in node.names:
+            if alias.asname and alias.name in (_HELPER, _BUILTIN):
+                self._names[alias.asname] = alias.name
+
+    def _learn_assignment(self, node: ast.Assign) -> None:
+        kind = self._kind(node.value)
+        for target in node.targets:
+            if kind and isinstance(target, ast.Name):
+                self._names[target.id] = kind
 
     def _record(self, call: ast.Call) -> None:
-        kind = self._names.get(self._final(call.func) or "")
+        kind = self._kind(call.func)
         if kind is None:
             return
         name = self._helper(call) if kind == _HELPER else self._literal(call, 0, "name")

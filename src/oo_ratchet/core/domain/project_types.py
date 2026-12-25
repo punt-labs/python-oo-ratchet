@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import ast
-from collections import Counter
 from typing import Self
 
 from .declaration import Declaration
 from .layer_imports import LayerImports
 from .modules import Module, ModuleIndex
-from .scopes import bound_names, module_nodes
+from .scopes import binding_counts, bound_names, module_nodes
 from .type_reference import type_name
 
 
@@ -75,7 +74,7 @@ class ProjectTypes:
     def _imports(self, module: Module) -> None:
         prefix = self._names.name(module)
         nodes = module_nodes(module.tree)
-        counts = Counter(name for n in nodes for name in bound_names(n))
+        counts = binding_counts(nodes)
         self._ambiguous.update(
             f"{prefix}.{name}" for name, count in counts.items() if count > 1
         )
@@ -84,15 +83,12 @@ class ProjectTypes:
                 self._aliases.setdefault(f"{prefix}.{bound}", set()).add(target)
 
     def _import_targets(self, module: Module, node: ast.AST) -> list[tuple[str, str]]:
+        """Return each name an import binds with the full name it stands for."""
         if isinstance(node, ast.Import):
-            return [
-                (
-                    a.asname or a.name.split(".")[0],
-                    a.name if a.asname else a.name.split(".")[0],
-                )
-                for a in node.names
-            ]
-        if isinstance(node, ast.ImportFrom):
+            targets = [a.name if a.asname else a.name.split(".")[0] for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
             base = self._names.base(module, node)
-            return [(a.asname or a.name, f"{base}.{a.name}") for a in node.names]
-        return []
+            targets = [f"{base}.{a.name}" for a in node.names]
+        else:
+            return []
+        return list(zip(bound_names(node), targets, strict=True))

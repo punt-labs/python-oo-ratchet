@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import math
 import re
 import token
 import tokenize
@@ -129,25 +130,36 @@ class FileSuppressions:
         self, comments_by_line: dict[int, str], code_lines: set[int]
     ) -> None:
         """Count file-level directives anywhere, inline markers on code lines."""
-        first_code = min(code_lines) if code_lines else None
+        first_code: float = min(code_lines, default=math.inf)
         for lineno, comment_text in comments_by_line.items():
-            before_code = first_code is None or lineno < first_code
-            own_line = lineno not in code_lines
-            if self._is_file_level(comment_text, before_code=before_code) or (
-                own_line and _PYLINT_DISABLE_RE.search(comment_text)
+            on_code = lineno in code_lines
+            if self._is_file_level(
+                comment_text, before_code=lineno < first_code, own_line=not on_code
             ):
                 self._counts["file_level"] += 1
-            if lineno in code_lines:
-                for name, pattern in _INLINE_PATTERNS:
-                    if pattern.search(comment_text):
-                        self._counts[name] += 1
+            if on_code:
+                self._tally(_INLINE_PATTERNS, comment_text)
+
+    def _tally(
+        self, patterns: tuple[tuple[str, re.Pattern[str]], ...], text: str
+    ) -> None:
+        """Count ``text`` once in each category whose marker it bears."""
+        for name, pattern in patterns:
+            if pattern.search(text):
+                self._counts[name] += 1
 
     @staticmethod
-    def _is_file_level(comment_text: str, *, before_code: bool) -> bool:
-        """Return whether a comment silences a tool for the whole file."""
+    def _is_file_level(comment_text: str, *, before_code: bool, own_line: bool) -> bool:
+        """Return whether a comment silences a tool for the whole file.
+
+        A type-ignore marker does so above the first code line, and a pylint
+        one on any line of its own.
+        """
         if _FILE_LEVEL_RE.search(comment_text):
             return True
-        return before_code and _TYPE_IGNORE_RE.search(comment_text) is not None
+        if before_code and _TYPE_IGNORE_RE.search(comment_text):
+            return True
+        return own_line and _PYLINT_DISABLE_RE.search(comment_text) is not None
 
     def _fallback_scan(self, source: str) -> None:
         """Count every marker-bearing line when the source will not tokenize.
@@ -157,6 +169,4 @@ class FileSuppressions:
         hold on a tokenization failure, never fall — the fail-closed direction.
         """
         for line in source.splitlines():
-            for name, pattern in PATTERNS:
-                if pattern.search(line):
-                    self._counts[name] += 1
+            self._tally(PATTERNS, line)

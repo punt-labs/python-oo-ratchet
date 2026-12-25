@@ -9,7 +9,8 @@ from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method, is_static_or_class
 
-from .receivers import own_nodes
+from .class_body import bare_names
+from .receivers import own_nodes, self_field
 
 _NESTED = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 
@@ -65,7 +66,7 @@ class FieldBundles:
         if not held:
             return {}
         readers = _readers(method)
-        fields = ((node, _self_field(node)) for node in ast.walk(method))
+        fields = ((node, self_field(node)) for node in ast.walk(method))
         return {
             id(node): _used(name, held[name], _chain(node, readers))
             for node, name in fields
@@ -91,9 +92,9 @@ def _built(node: ast.AST) -> list[tuple[str, str]]:
     An annotated store ``self.F: B = value`` holds ``B`` whatever the value.
     """
     value = getattr(node, "value", None)
-    called = _names([value.func]) if isinstance(value, ast.Call) else []
+    called = bare_names([value.func]) if isinstance(value, ast.Call) else []
     named = [*called, *sorted(_annotation_names(node))]
-    fields = filter(None, map(_self_field, _targets(node)))
+    fields = filter(None, map(self_field, _targets(node)))
     return list(product(fields, named))
 
 
@@ -150,7 +151,7 @@ def _binds(item: ast.stmt) -> list[str]:
         return [item.name]
     if isinstance(item, (ast.Import, ast.ImportFrom)):
         return [(alias.asname or alias.name).partition(".")[0] for alias in item.names]
-    return _names(_targets(item))
+    return bare_names(_targets(item))
 
 
 def _fields_of(node: ast.ClassDef) -> _Declared:
@@ -188,7 +189,7 @@ def _declared(node: ast.ClassDef) -> _Declared:
     A ``ClassVar`` or a constant counts: on the class that holds the bundle,
     ``self.x`` is a use of ``x`` whatever binds it.
     """
-    bound = ((item, name) for item in node.body for name in _names(_targets(item)))
+    bound = ((item, name) for item in node.body for name in bare_names(_targets(item)))
     return {
         name: _annotation_names(item)
         for item, name in bound
@@ -216,16 +217,3 @@ def _targets(node: ast.AST) -> list[ast.expr]:
     if isinstance(node, ast.Assign):
         return node.targets
     return [node.target] if isinstance(node, ast.AnnAssign) else []
-
-
-def _names(nodes: list[ast.expr]) -> list[str]:
-    """Return the identifiers among ``nodes`` that are bare names."""
-    return [node.id for node in nodes if isinstance(node, ast.Name)]
-
-
-def _self_field(node: ast.AST) -> str:
-    """Return X when ``node`` is ``self.X``, else ""."""
-    if not isinstance(node, ast.Attribute):
-        return ""
-    owner = node.value
-    return node.attr if isinstance(owner, ast.Name) and owner.id == "self" else ""

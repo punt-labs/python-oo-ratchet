@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -214,6 +215,26 @@ def test_bad_config_table_is_a_cli_error(
     monkeypatch.chdir(tmp_path)
     write(tmp_path, "pyproject.toml", "tool = 1\n")
     assert main(["coupling", "show", "--namespace", "app", "missing/app"]) == 2
+
+
+@pytest.mark.parametrize(
+    ("config", "message"),
+    [
+        ("tool = 1\n", "[tool] must be a table"),
+        ("[tool]\noo-ratchet = 1\n", "[tool.oo-ratchet] must be a table"),
+        ('[tool.oo-ratchet]\nnamespace = "app"\nroots = "app"\n', "roots must be"),
+        ('[tool.oo-ratchet]\nnamespace = "app"\nroots = [1]\n', "roots must be"),
+        ('[tool.oo-ratchet]\nnamespace = "app"\nroots = [""]\n', "roots must be"),
+    ],
+)
+def test_malformed_settings_name_what_is_wrong(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, config: str, message: str
+) -> None:
+    write(tmp_path, "pyproject.toml", config)
+    write(tmp_path, "app/a.py", HEADER)
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match=re.escape(message)):
+        GateOptions.select([], None)
 
 
 def test_absent_historical_root_does_not_select_unrelated_namespace(

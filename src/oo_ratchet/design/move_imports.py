@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import ast
 import symtable
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.coupling.imports import ImportResolver
 from oo_ratchet.coupling.packagemodules import PackageModules
 from oo_ratchet.coupling.thresholds import CouplingTargets
+
+from .syntax_nodes import of_kind, reach
 
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.declaration import Declaration
@@ -46,16 +48,9 @@ def _alone(node: _Import, alias: ast.alias) -> ast.Module:
     return ast.Module([ast.ImportFrom(node.module, [alias], node.level)], [])
 
 
-def _reach(root: ast.AST, closed: _Kinds) -> list[ast.AST]:
-    """Return the nodes under ``root``, leaving out the inside of a ``closed`` node."""
-    found: list[ast.AST] = []
-    stack = list(ast.iter_child_nodes(root))
-    while stack:
-        node = stack.pop()
-        found.append(node)
-        if not isinstance(node, closed):
-            stack.extend(ast.iter_child_nodes(node))
-    return found
+def _imports(nodes: Iterable[ast.AST]) -> list[_Import]:
+    """Return those of ``nodes`` that are an import."""
+    return [n for n in nodes if isinstance(n, (ast.Import, ast.ImportFrom))]
 
 
 def _statements(tree: ast.Module, closed: _Kinds, *, typing: bool) -> list[_Import]:
@@ -110,20 +105,28 @@ def _symbols(table: symtable.SymbolTable, *, top: bool = True) -> Iterator[_Symb
         yield from _symbols(child, top=False)
 
 
-def _chains(function: ast.AST, names: list[ast.expr]) -> set[str]:
-    """Return the dotted names among ``names`` that ``function`` reads from its module.
+def _own_names(function: ast.AST) -> set[str]:
+    """Return the names ``function`` binds itself and never reads from its module.
 
-    Python's own symbol table decides. A parameter, a local, a comprehension
-    target or a nested class's attribute of the same name is not such a
-    read. A name the table does not hold at all is one: Python 3.14 leaves
-    out a name written only in a local's annotation, and the answer must not
-    change with the Python that runs the scan. Each is the longest dotted
-    name written: ``a.b.c`` is not also a use of ``a.b`` or of ``a``.
+    Python's own symbol table decides: a parameter, a local, a comprehension
+    target or a nested class's attribute.
     """
     table = symtable.symtable(ast.unparse(function), "<function>", "exec")
     symbols = list(_symbols(table))
-    held = {name for name, _ in symbols} - {name for name, read in symbols if read}
-    inner = {id(name.value) for name in names if isinstance(name, ast.Attribute)}
+    return {name for name, _ in symbols} - {name for name, read in symbols if read}
+
+
+def _chains(function: ast.AST, names: list[ast.expr]) -> set[str]:
+    """Return the dotted names among ``names`` that ``function`` reads from its module.
+
+    A name the function binds itself (``_own_names``) is not such a read. A name
+    the symbol table does not hold at all is one: Python 3.14 leaves out a
+    name written only in a local's annotation, and the answer must not
+    change with the Python that runs the scan. Each is the longest dotted
+    name written: ``a.b.c`` is not also a use of ``a.b`` or of ``a``.
+    """
+    held = _own_names(function)
+    inner = {id(name.value) for name in of_kind(names, ast.Attribute)}
     dotted = {_dotted(name) for name in names if id(name) not in inner} - {""}
     return {chain for chain in dotted if chain.split(".")[0] not in held}
 
@@ -142,7 +145,7 @@ def _top_names(tree: ast.Module) -> set[str]:
     These are what a star import of the module can give; ``__all__`` is not
     read, so a name it leaves out still counts.
     """
-    return {name for node in _reach(tree, _NAMESPACES) for name in _bound(node)}
+    return {name for node in reach(tree, _NAMESPACES) for name in _bound(node)}
 
 
 def _uses(use: _Use, chains: set[str]) -> bool:
@@ -153,20 +156,12 @@ def _uses(use: _Use, chains: set[str]) -> bool:
     scanned module is used by a name that module binds outside its
     functions and classes.
     """
-    node, alias, module = use
+    _, alias, module = use
     if alias.name == "*":
         return module is not None and bool(_top_names(module.tree) & chains)
-    plain = isinstance(node, ast.Import) and alias.asname is None
-    bound = alias.name if plain else alias.asname or alias.name
-    within = (f"{bound}.", *((bound,) if plain else ()))
-    return any(
-        c == bound or c.startswith(within[0]) or _leads(c, within[1:]) for c in chains
-    )
-
-
-def _leads(chain: str, dotted: tuple[str, ...]) -> bool:
-    """Return whether ``chain`` is a leading part of one of the ``dotted`` names."""
-    return any(name.startswith(f"{chain}.") for name in dotted)
+    bound = f"{alias.asname or alias.name}."
+    dotted = [f"{chain}." for chain in chains]
+    return any(c.startswith(bound) or bound.startswith(c) for c in dotted)
 
 
 def _code(owner: Declaration) -> ast.AST:
@@ -223,8 +218,7 @@ class MoveImports:
         The coupling gate counts the imports written directly in a module's
         body, by its own reading of each.
         """
-        body = (ast.Import, ast.ImportFrom)
-        nodes = [node for node in owner.module.tree.body if isinstance(node, body)]
+        nodes = _imports(owner.module.tree.body)
         resolver = self._resolver(owner.module)
         found: set[str] = set()
         for node, alias, _ in self._used(owner, names, nodes):
@@ -238,16 +232,11 @@ class MoveImports:
         imported; with a function as ``root``, the imports written inside it.
         ``from a import b`` gives both ``a`` and ``a.b``: ``b`` may be a module.
         """
-        kinds = (ast.Import, ast.ImportFrom)
-        inner = [n for n in ast.walk(root or module.tree) if isinstance(n, kinds)]
-        names: set[str] = set()
-        for node in inner if root else _statements(module.tree, _SCOPES, typing=False):
-            if isinstance(node, ast.Import):
-                names.update(alias.name for alias in node.names)
-            else:
-                base = self._resolved.base(module, node)
-                names.update({base, *(f"{base}.{a.name}" for a in node.names)})
-        return names
+        if root is None:
+            nodes = _statements(module.tree, _SCOPES, typing=False)
+        else:
+            nodes = _imports(ast.walk(root))
+        return set[str]().union(*(self._loads(module, node) for node in nodes))
 
     def exceeds(self, target: Module, added: set[str]) -> bool:
         """Return whether importing ``added`` takes ``target`` over its import limit.
@@ -281,6 +270,13 @@ class MoveImports:
             return self._named.get(alias.name)
         base = self._resolved.base(module, node)
         return self._named.get(f"{base}.{alias.name}") or self._named.get(base)
+
+    def _loads(self, module: Module, node: _Import) -> set[str]:
+        """Return the dotted names the import ``node`` of ``module`` loads."""
+        if isinstance(node, ast.Import):
+            return {alias.name for alias in node.names}
+        base = self._resolved.base(module, node)
+        return {base, *(f"{base}.{alias.name}" for alias in node.names)}
 
     def _limit(self, module: Module) -> float:
         """Return the most package modules the file of ``module`` may import."""

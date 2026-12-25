@@ -11,6 +11,11 @@
   apart by name (`isinstance`, `except`, `match`, a comparison, a dictionary
   key) or that a package offers. `design check` exits 1 on a change that adds
   one.
+- `design` reports `thin-wrapper`: a class of one field and no behaviour that
+  one other class holds, when the tree names it nowhere else. Keep the value in
+  the holder and delete the class. A class that checks its value, has a method,
+  or is named in a signature, an annotation or a check is a type of its own and
+  is not reported. `design check` exits 1 on a change that adds one.
 
 ## [0.13.0] - 2026-12-24
 

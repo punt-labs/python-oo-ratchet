@@ -404,6 +404,35 @@ Additional advisory shape checks run with the same syntactic project-class index
   Names are matched bare, so a class is left alone when two classes of the
   tree share its name or its base's, and when its base is defined outside the
   tree. The detail names the base (`adds nothing to Reader`).
+- `thin-wrapper`: a top-level class that wraps one value and adds nothing,
+  held by one class only. Keep the value in the class that holds it and delete
+  the wrapper (Inline Class). The class has exactly one field and no
+  behaviour: it is a `@dataclass` with one annotated field, or its first
+  method is an `__init__` or `__new__` that only stores its one parameter in
+  one field, unchanged. Beside the field it may have a docstring, a
+  class-level declaration of the field, `__slots__` and one property that
+  only returns the field. It has no base, no class keyword, no type parameter
+  and no decorator but `dataclass`; `frozen=True` is not behaviour, `order=True`
+  and `unsafe_hash=True` are. A constructor that checks or converts the value,
+  raises, stores twice or has a computed default makes a value type that
+  guards its data, and any other method (`__eq__`, `__str__`,
+  `__post_init__`) is behaviour: neither is reported. The tree names the
+  class only as the whole annotation of a field in the body of exactly one
+  other class, its holder, and in calls that build it, and every such mention
+  is in the holder's module. Any other mention makes it a type of its own and
+  it is not reported: a parameter or return annotation (the holder's own
+  methods included), a field of a second class, a part of a larger annotation
+  (`list[Strength]`, `Strength | None`), `isinstance`, a base, a `match`
+  pattern, the class passed as a value, or the name as a word in a string
+  that is no docstring (a quoted annotation, an `__all__`). The return
+  annotation of the class's own constructor is no mention. A class that the
+  `__init__` of a package imports, or that a module other than the holder's
+  imports, is not reported. Names are matched bare, so a class is left alone
+  when two classes of the tree share its name or its holder's. The detail
+  names the holder (`one field and no behaviour, held only by Person`).
+  `private-bundle` reports a private class of one to three fields and no
+  method that one class of its module holds; a class both rules find is
+  reported as `thin-wrapper`.
 - `misplaced-class`: a class that is the one public definition of its module,
   when one other module is all that uses it. Move it beside its user. It is
   reported only when the move can be made: that module is the only one that
@@ -429,8 +458,8 @@ Additional advisory shape checks run with the same syntactic project-class index
   share of the class that is wrapping rather than work, so a tiny class weighs
   more than one with real methods.
 
-  A class is reported by at most one of the seven small-class rules, the first
-  that finds it: `near-copy`, `empty-subclass`, `hollow-class`,
+  A class is reported by at most one of the eight small-class rules, the first
+  that finds it: `near-copy`, `empty-subclass`, `thin-wrapper`, `hollow-class`,
   `stateless-single-method`, `private-bundle`, `misplaced-class`,
   `too-visible`. `goal show` reports all
   such classes of one package as one problem whose size is the sum of theirs.
@@ -525,8 +554,8 @@ method, the raw labels and the table):
 `hollow-class` and `private-bundle` are gate-capable too, and are not in that
 measurement: each states a fact about the code (how the tree uses the class,
 or what the class holds), so `design check` exits 1 on a change that adds one.
-`empty-subclass` is gate-capable on the same ground: it states what the class
-holds and how the tree names it.
+`empty-subclass` and `thin-wrapper` are gate-capable on the same ground: each
+states what the class holds and how the tree names it.
 `near-copy` and `misplaced-class` are gate-capable as well. Read by hand on lux
 and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
 right. A change is refused for a misplaced class only when it adds that class:

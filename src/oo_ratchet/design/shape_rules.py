@@ -14,6 +14,7 @@ from .empty_subclass import empty_subclass_findings
 from .signature_rules import signature_findings
 from .size_rules import size_findings
 from .sub_scale import sub_scale_findings
+from .thin_wrapper import thin_wrapper_findings
 
 
 def shape_findings(
@@ -22,9 +23,10 @@ def shape_findings(
     index: ModuleIndex,
     config: LayerConfig | None,
 ) -> list[Finding]:
-    """Collect D5-D10, near-copies, empty subclasses and all Tier 0 cap findings.
+    """Collect D5-D10, near-copies, empty subclasses, thin wrappers and Tier 0 caps.
 
-    The signature, class-shape, sub-scale, empty-subclass and size rules check
+    The signature, class-shape, sub-scale, empty-subclass, thin-wrapper and size
+    rules check
     ``declarations`` and reuse the project classes of ``types`` without
     introducing scope or flow inference.
     """
@@ -40,6 +42,7 @@ def shape_findings(
         + class_shape_findings(declarations, types)
         + sub_scale
         + empty_subclass_findings(declarations, index, types)
+        + thin_wrapper_findings(declarations, index, types)
         + size_findings(index.modules(), declarations)
     )
 

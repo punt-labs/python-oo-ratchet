@@ -105,7 +105,7 @@ Consequences for any change under `src/oo_ratchet/`:
   the change adds a finding of `layer-import`, `unlayered-module`,
   `thick-entry`, `size-cap`, `stateless-single-method` (which fires only
   outside the adapters and entry rings), `hollow-class`, `private-bundle`,
-  `near-copy`, `empty-subclass` or `misplaced-class`.
+  `near-copy`, `empty-subclass`, `thin-wrapper` or `misplaced-class`.
   Existing findings do not fail, nor does an existing class that becomes
   misplaced. The
   default base is `origin/main`; CI uses the merge base on a PR and `HEAD~1`

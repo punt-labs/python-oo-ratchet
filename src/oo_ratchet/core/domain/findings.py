@@ -72,6 +72,7 @@ class Rules(StrEnum):
     PRIVATE_BUNDLE = "private-bundle"
     NEAR_COPY = "near-copy"
     EMPTY_SUBCLASS = "empty-subclass"
+    THIN_WRAPPER = "thin-wrapper"
     MISPLACED_CLASS = "misplaced-class"
     TOO_VISIBLE = "too-visible"
     SIZE_CAP = "size-cap"
@@ -79,8 +80,9 @@ class Rules(StrEnum):
     # Rules measured right at least 90% of the time on vox, quarry, lux and
     # z-spec (docs/architecture/b4-design-precision.md). ``design check`` blocks on
     # an added key of these rules and no others. ``hollow-class``,
-    # ``private-bundle``, ``near-copy``, ``empty-subclass`` and ``misplaced-class``
-    # are not in that record: each states a fact about the code.
+    # ``private-bundle``, ``near-copy``, ``empty-subclass``, ``thin-wrapper`` and
+    # ``misplaced-class`` are not in that record: each states a fact about the
+    # code.
     GATE_CAPABLE = nonmember(
         frozenset(
             {
@@ -93,6 +95,7 @@ class Rules(StrEnum):
                 "private-bundle",
                 "near-copy",
                 "empty-subclass",
+                "thin-wrapper",
                 "misplaced-class",
             }
         )
@@ -139,6 +142,7 @@ _DESCRIPTIONS: dict[str, str] = {
     "private-bundle": "small private field bundle held by one class of its module",
     "near-copy": "one of several classes in a package that differ only in their data",
     "empty-subclass": "subclass that adds nothing to its base",
+    "thin-wrapper": "class that wraps one value and adds nothing, held by one class",
     "misplaced-class": "class alone in its module that one other module uses",
     "too-visible": "public class that only its own module uses",
     "size-cap": "symbol exceeds a Tier 0 size or complexity ceiling",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from itertools import chain
 from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.astnames import name_of
@@ -10,10 +11,10 @@ from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.shape import ClassShape
 
 from .class_users import ClassUsers
-from .syntax_nodes import arguments, functions_in, of_kind
+from .syntax_nodes import arguments, bare_name, functions_in, of_kind, says_nothing
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable, Iterator, Mapping
 
     from oo_ratchet.core.domain.declaration import Declaration
     from oo_ratchet.core.domain.modules import Module, ModuleIndex
@@ -29,6 +30,13 @@ _TYPE_BASES = frozenset(
     }
 )  # fmt: skip
 _BINDINGS = (ast.Assign, ast.AnnAssign, ast.AugAssign)
+_PARTS: dict[str, tuple[type[ast.AST], ...]] = {
+    "bases": (ast.ClassDef,),
+    "comparators": (ast.Compare,),
+    "keys": (ast.Dict,),
+    "elts": (ast.Set, ast.Tuple),
+}
+"""The lists of expressions that tell classes apart, each with its kinds of node."""
 
 type _Classes = Mapping[str, list[ast.ClassDef]]
 
@@ -48,10 +56,7 @@ def empty_subclass_findings(
     ``types`` finds the class an import of an ``__init__`` names.
     """
     classes = _by_name(declarations)
-    needed = _needed(index.modules())
-    top = [owner for owner in declarations if "." not in owner.symbol]
-    based = [(owner, _base(owner, classes)) for owner in top]
-    empty = [(o, base) for o, base in based if base and o.symbol not in needed]
+    empty = list(_empty(declarations, classes, _needed(index.modules())))
     if not empty:
         return []
     users = ClassUsers(index, declarations, types)
@@ -60,6 +65,20 @@ def empty_subclass_findings(
         for owner, base in empty
         if not users.of(owner).offered
     ]
+
+
+def _empty(
+    declarations: list[Declaration], classes: _Classes, needed: set[str]
+) -> Iterator[tuple[Declaration, str]]:
+    """Yield each top-level class that adds nothing, with its base.
+
+    A class whose name is in ``needed`` is left out. ``classes`` are the
+    classes of the tree by name.
+    """
+    for owner in declarations:
+        base = _base(owner, classes)
+        if base and "." not in owner.symbol and owner.symbol not in needed:
+            yield owner, base
 
 
 def _by_name(declarations: list[Declaration]) -> dict[str, list[ast.ClassDef]]:
@@ -81,10 +100,26 @@ def _base(owner: Declaration, classes: _Classes) -> str:
     if not isinstance(node, ast.ClassDef) or not _adds_nothing(node):
         return ""
     name = _named_base(node.bases[0])
+    lone = _one(classes, node.name) is node
+    return name if lone and _collapses(node, _one(classes, name), classes) else ""
+
+
+def _one(classes: _Classes, name: str) -> ast.ClassDef | None:
+    """Return the class called ``name`` when ``classes`` hold one, else None."""
     found = classes.get(name, [])
-    if len(classes[node.name]) != 1 or len(found) != 1 or found[0] is node:
-        return ""
-    return "" if any(map(_declares_type, _line(found[0], classes))) else name
+    return found[0] if len(found) == 1 else None
+
+
+def _collapses(
+    node: ast.ClassDef, base: ast.ClassDef | None, classes: _Classes
+) -> bool:
+    """Return whether ``node`` could be replaced by ``base``, a class of the tree.
+
+    Not when ``base`` or a class above it is a type declaration.
+    """
+    if base is None or base is node:
+        return False
+    return not any(map(_declares_type, _line(base, classes)))
 
 
 def _adds_nothing(node: ast.ClassDef) -> bool:
@@ -96,13 +131,7 @@ def _adds_nothing(node: ast.ClassDef) -> bool:
     """
     extras = (node.keywords, node.decorator_list, node.type_params)
     plain = len(node.bases) == 1 and not any(extras)
-    return plain and all(map(_says_nothing, node.body))
-
-
-def _says_nothing(stmt: ast.stmt) -> bool:
-    """Return whether ``stmt`` is ``pass``, or a constant such as a docstring."""
-    constant = isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant)
-    return constant or isinstance(stmt, ast.Pass)
+    return plain and all(map(says_nothing, node.body))
 
 
 def _named_base(base: ast.expr) -> str:
@@ -139,9 +168,9 @@ def _declares_type(node: ast.ClassDef) -> bool:
     abstract method.
     """
     bases = set(map(name_of, node.bases))
-    marks = [d for m in functions_in(node.body) for d in m.decorator_list]
-    abstract = any(name_of(d) == "abstractmethod" for d in marks)
-    return abstract or ClassShape(node).is_error or bool(bases & _TYPE_BASES)
+    marks = {name_of(d) for m in functions_in(node.body) for d in m.decorator_list}
+    kind = ClassShape(node).is_error or bool(bases & _TYPE_BASES)
+    return kind or "abstractmethod" in marks
 
 
 def _needed(modules: Iterable[Module]) -> set[str]:
@@ -162,10 +191,9 @@ def _told_apart(nodes: list[ast.AST]) -> set[str]:
     literal or an entry of a set or tuple literal.
     """
     handled = [n.type for n in of_kind(nodes, ast.ExceptHandler)]
-    bases = [b for n in of_kind(nodes, ast.ClassDef) for b in n.bases]
-    within = [*arguments(nodes, _TYPE_CHECKS), *filter(None, handled), *bases]
-    inside = [part for expr in within for part in ast.walk(expr)]
-    return set(filter(None, map(_bare, [*inside, *_picked(nodes)])))
+    within = [*arguments(nodes, _TYPE_CHECKS), *filter(None, handled)]
+    inside = chain.from_iterable(map(ast.walk, [*within, *_each(nodes, "bases")]))
+    return set(filter(None, map(bare_name, [*inside, *_picked(nodes)])))
 
 
 def _picked(nodes: list[ast.AST]) -> list[ast.expr | None]:
@@ -173,33 +201,29 @@ def _picked(nodes: list[ast.AST]) -> list[ast.expr | None]:
 
     The last are the entries of set and tuple literals.
     """
-    sets, tuples = of_kind(nodes, ast.Set), of_kind(nodes, ast.Tuple)
-    compared = of_kind(nodes, ast.Compare)
     return [
         *(n.cls for n in of_kind(nodes, ast.MatchClass)),
-        *(side for n in compared for side in (n.left, *n.comparators)),
-        *(key for n in of_kind(nodes, ast.Dict) for key in n.keys),
-        *(entry for n in sets for entry in n.elts),
-        *(entry for n in tuples for entry in n.elts),
+        *(n.left for n in of_kind(nodes, ast.Compare)),
+        *_each(nodes, "comparators"),
+        *_each(nodes, "keys"),
+        *_each(nodes, "elts"),
     ]
 
 
-def _bare(node: ast.AST | None) -> str:
-    """Return the name ``node`` is, or the attribute it reads, else ""."""
-    if isinstance(node, ast.Name):
-        return node.id
-    return node.attr if isinstance(node, ast.Attribute) else ""
+def _each(nodes: list[ast.AST], part: str) -> list[ast.expr]:
+    """Return the expressions in the list ``part`` of each of ``nodes`` of its kind."""
+    kinds = _PARTS[part]
+    return [e for n in nodes if isinstance(n, kinds) for e in getattr(n, part)]
 
 
 def _listed(tree: ast.Module) -> set[str]:
     """Return every string in a top-level statement that sets ``__all__``."""
-    lists = [s for s in tree.body if isinstance(s, _BINDINGS) and _sets_all(s)]
-    parts = [part for stmt in lists for part in ast.walk(stmt)]
-    values = [part.value for part in of_kind(parts, ast.Constant)]
+    parts = chain.from_iterable(map(ast.walk, filter(_sets_all, tree.body)))
+    values = (part.value for part in of_kind(parts, ast.Constant))
     return {value for value in values if isinstance(value, str)}
 
 
 def _sets_all(stmt: ast.stmt) -> bool:
     """Return whether ``stmt`` gives ``__all__`` a value."""
-    names = of_kind(ast.walk(stmt), ast.Name)
+    names = of_kind(ast.walk(stmt), ast.Name) if isinstance(stmt, _BINDINGS) else []
     return any(n.id == "__all__" and isinstance(n.ctx, ast.Store) for n in names)

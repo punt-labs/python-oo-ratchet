@@ -112,6 +112,12 @@ DESIGN_ADVICE = {
         "A subclass that adds nothing is its base class under a second name. "
         "Use the base class where the subclass is named, and delete it."
     ),
+    "thin-wrapper": (
+        "A class of one field and no behaviour, kept by one class, is that "
+        "class's field under a second name. Keep the value itself in the "
+        "holder and delete the wrapper. Keep the class when it checks its "
+        "value or when signatures name it as a type."
+    ),
     "misplaced-class": (
         "A class with one user belongs in its user's module. A class of a few "
         "fields that one class keeps becomes fields of that class."

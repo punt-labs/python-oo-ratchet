@@ -48,3 +48,16 @@ def self_attributes(nodes: Iterable[ast.AST]) -> list[ast.Attribute]:
     """Return each ``self.<name>`` among ``nodes``."""
     owned = [(n, n.value) for n in of_kind(nodes, ast.Attribute)]
     return [n for n, o in owned if isinstance(o, ast.Name) and o.id == "self"]
+
+
+def bare_name(node: ast.AST | None) -> str:
+    """Return the name ``node`` is, or the attribute it reads, else ""."""
+    if isinstance(node, ast.Name):
+        return node.id
+    return node.attr if isinstance(node, ast.Attribute) else ""
+
+
+def says_nothing(stmt: ast.stmt) -> bool:
+    """Return whether ``stmt`` is ``pass``, or a constant such as a docstring."""
+    constant = isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant)
+    return constant or isinstance(stmt, ast.Pass)

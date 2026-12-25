@@ -31,6 +31,7 @@ SHOWN = 5
 MOVES: dict[str, str] = {
     Rules.NEAR_COPY: "make the copies one class or one table",
     Rules.EMPTY_SUBCLASS: "use its base class and delete it",
+    Rules.THIN_WRAPPER: "keep the value in the class that holds it and delete it",
     Rules.HOLLOW_CLASS: "make it a module function",
     Rules.STATELESS_SINGLE: "make it a module function",
     Rules.PRIVATE_BUNDLE: "move its fields into the class that holds it",

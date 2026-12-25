@@ -1,4 +1,4 @@
-"""Decide whether a class's instances carry data of their own."""
+"""Decide whether a class, or its instances, carry data of their own."""
 
 from __future__ import annotations
 
@@ -7,16 +7,34 @@ from typing import Self
 
 from .astnames import Method, is_classvar, slot_elements, slot_values
 
+# The calls that change the list, set or dict they are made on.
+_MUTATORS = frozenset(
+    {
+        "append",
+        "add",
+        "update",
+        "pop",
+        "clear",
+        "setdefault",
+        "extend",
+        "remove",
+        "discard",
+        "insert",
+    }
+)
+
 
 class StateProbe:
-    """Look for instance state in a class body and its methods.
+    """Look for state in a class body and its methods.
 
     State is a non-``ClassVar`` annotated field in the class body, a non-empty
     ``__slots__``, or any write to an attribute of the instance: ``self.x =`` or
     ``self.__dict__[k] =`` in a method, the local a ``__new__`` constructor
     binds to ``super().__new__(cls)``, or a
-    ``setattr``/``object.__setattr__`` call on it. Class-level constants are
-    shared configuration, not state.
+    ``setattr``/``object.__setattr__`` call on it. A value kept on the class
+    is state too when one of the class's own methods changes it
+    (``_changes_class``). Class-level constants that are only read are shared
+    configuration, not state.
     """
 
     _found: bool
@@ -28,12 +46,13 @@ class StateProbe:
             cls._declares_field(node)
             or cls.declares_slots(node)
             or cls.writes_any(methods)
+            or any(_changes_class(m, node.name) for m in methods)
         )
         return self
 
     @property
     def found(self) -> bool:
-        """Return whether the class holds instance state."""
+        """Return whether the class holds state, on its instances or itself."""
         return self._found
 
     @classmethod
@@ -110,17 +129,22 @@ class StateProbe:
     def _is_write(cls, node: ast.AST, receiver: str) -> bool:
         if isinstance(node, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            return any(cls._is_own_attr(t, receiver) for t in targets)
+            return any(cls.targets_attribute(t, receiver) for t in targets)
         if isinstance(node, ast.Call):
             return cls._is_setattr(node, receiver)
         return False
 
     @staticmethod
-    def _is_own_attr(target: ast.expr, receiver: str) -> bool:
+    def targets_attribute(target: ast.expr, receiver: str) -> bool:
+        """Return whether ``target`` is an attribute of ``receiver``, or inside one.
+
+        A tuple or list target counts when one of its elements does, and a
+        subscript counts when what it indexes does.
+        """
         if isinstance(target, (ast.Tuple, ast.List)):
-            return any(StateProbe._is_own_attr(t, receiver) for t in target.elts)
+            return any(StateProbe.targets_attribute(t, receiver) for t in target.elts)
         if isinstance(target, ast.Subscript):
-            return StateProbe._is_own_attr(target.value, receiver)
+            return StateProbe.targets_attribute(target.value, receiver)
         return isinstance(target, ast.Attribute) and StateProbe._is_name(
             target.value, receiver
         )
@@ -145,3 +169,67 @@ class StateProbe:
     @staticmethod
     def _is_name(node: ast.expr, name: str) -> bool:
         return isinstance(node, ast.Name) and node.id == name
+
+
+def _changes_class(method: Method, name: str) -> bool:
+    """Return whether ``method`` changes a value kept on the class ``name``.
+
+    The class is reached as ``name`` or as the first parameter of a class
+    method or of ``__new__``. A change is an assignment, augmented assignment
+    or ``del`` of one of its attributes, a store into a subscript of one
+    (``cls.x[k] = v``), a ``setattr`` on the class, or one of the ``_MUTATORS``
+    calls on one of its attributes (``cls.x.append(v)``). Reading an attribute
+    is no change.
+    """
+    owners = {name, *_class_parameter(method)}
+    return any(
+        any(_writes_class(node, owner) for owner in owners) for node in ast.walk(method)
+    )
+
+
+def _class_parameter(method: Method) -> list[str]:
+    """Return the parameter of ``method`` that is the class, if it has one."""
+    if method.name != "__new__" and not _is_classmethod(method):
+        return []
+    args = method.args.posonlyargs + method.args.args
+    return [arg.arg for arg in args[:1]]
+
+
+def _is_classmethod(method: Method) -> bool:
+    return any(_named(d, "classmethod") for d in method.decorator_list)
+
+
+def _named(node: ast.expr, name: str) -> bool:
+    return isinstance(node, ast.Name) and node.id == name
+
+
+def _writes_class(node: ast.AST, owner: str) -> bool:
+    """Return whether ``node`` changes an attribute of the class named ``owner``."""
+    if isinstance(node, ast.Call):
+        return _sets_attribute(node, owner) or _calls_mutator(node.func, owner)
+    return any(StateProbe.targets_attribute(t, owner) for t in _targets(node))
+
+
+def _targets(node: ast.AST) -> list[ast.expr]:
+    """Return what an assignment or ``del`` statement stores into or removes."""
+    if isinstance(node, (ast.Assign, ast.Delete)):
+        return node.targets
+    if isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+        return [node.target]
+    return []
+
+
+def _sets_attribute(call: ast.Call, owner: str) -> bool:
+    """Return whether ``call`` is ``setattr(owner, ...)``."""
+    return _named(call.func, "setattr") and any(
+        _named(arg, owner) for arg in call.args[:1]
+    )
+
+
+def _calls_mutator(func: ast.expr, owner: str) -> bool:
+    """Return whether ``func`` is a mutator of an attribute: ``owner.x.append``."""
+    return (
+        isinstance(func, ast.Attribute)
+        and func.attr in _MUTATORS
+        and StateProbe.targets_attribute(func.value, owner)
+    )

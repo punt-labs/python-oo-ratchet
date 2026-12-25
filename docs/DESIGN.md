@@ -19,6 +19,22 @@ stateful concrete classes imported across top-level subpackages instead of a
 Protocol/ABC. Findings exit 0 except under `design check --base-ref REF` (below); invalid
 input/configuration exits 2. It has no baseline file.
 
+A class is stateless when neither its instances nor the class itself holds a
+value that changes. An instance holds state when the class body annotates a
+field that is not a `ClassVar`, declares a non-empty `__slots__`, or a method
+writes an attribute of the instance (`self.x = ...`, `setattr(self, ...)`, the
+object a `__new__` builds). The class holds state when one of its own methods
+changes a value kept on it, reached as `cls` in a class method or by the
+class's own name: `cls.x = ...`, `cls.x += ...`, `del cls.x`,
+`setattr(cls, ...)`, a store into a subscript (`cls.x[k] = ...`), or a call of
+`append`, `add`, `update`, `pop`, `clear`, `setdefault`, `extend`, `remove`,
+`discard` or `insert` on one of its attributes (`cls.x.append(v)`). Such a
+class is the one holder of that value (a cached instance behind a lock, an
+installed pool), and writing it as module functions would make the value a
+module global, so no stateless rule reports it in any ring. A class constant
+that is only read (`_DIGITS = re.compile(...)`, `MAX_BYTES = 1`) is not
+state.
+
 Optional layers come from the **nearest** `pyproject.toml` above the scanned
 package, searched up to the root of the git repository or linked worktree that
 holds it and never past it; a submodule reads the project above it (the rule is

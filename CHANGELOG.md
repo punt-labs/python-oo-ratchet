@@ -4,6 +4,11 @@
 
 ### Added
 
+- `design` reports a new rule, `split-class`: one class cut into several. Two
+  or more direct subclasses of one base each have one public method, every use
+  of each builds it and calls that method once, and nothing uses the base as a
+  type. Each subclass is reported with its siblings named; merge them into one
+  class with a method each. `design check` exits 1 on a change that adds one.
 - `design` reports `empty-subclass`: a subclass of a class of the scanned tree
   whose body is only a docstring, `pass` or `...`. Use the base class and delete
   it. An exception, an enum, a `Protocol`, a `TypedDict`, a `NamedTuple` and an

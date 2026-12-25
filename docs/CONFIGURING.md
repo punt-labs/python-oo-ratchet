@@ -842,9 +842,9 @@ z-spec gate. The method and the raw labels are in
 The gate-capable rules are `layer-import`, `unlayered-module`, `thick-entry`,
 `size-cap` and `stateless-single-method`. The first four state a fact about the
 code, so their precision is relative to your layer table and the stated
-ceilings. `hollow-class` and `private-bundle` gate as well: a change that adds
-a class that is one function, or a private class that only carries another
-class's fields, exits 1. So do `near-copy` and `misplaced-class`: a third small
+ceilings. `hollow-class`, `split-class` and `private-bundle` gate as well: a change
+that adds a class that is one function, a subclass that is one method of its
+base, or a private class that only carries another class's fields, exits 1. So do `near-copy` and `misplaced-class`: a third small
 class that differs from two others only in its data, or a class in a module of
 its own that one other module uses. An existing class that becomes misplaced
 does not fail the change. `empty-subclass` gates too: a change that adds a

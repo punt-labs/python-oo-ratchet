@@ -120,56 +120,40 @@ class _ShadowTrees:
         )
 
 
-class _NamespaceShadow:
-    """Measure a joined namespace on both sides of the merge base."""
+def _namespace_shadow(
+    source: SourceSelection, layers: Path | None, ref: str
+) -> ShadowReport:
+    """Scan the namespace at the merge base with ``ref`` and in the working tree.
 
-    _report: ShadowReport
-
-    def __new__(cls, source: SourceSelection, layers: Path | None, ref: str) -> Self:
-        """Scan the namespace at the merge base with ``ref`` and in the working tree.
-
-        Raises:
-            GitError: the roots are not inside one git repository, ``ref`` has
-                no merge base with HEAD, or the base cannot be checked out.
-            IncompleteScanError: git refuses the repository (dubious
-                ownership, a broken ``.git``).
-            ValueError: a file in either tree is unreadable or unparseable.
-            LayerConfigError: the layer table is invalid.
-        """
-        self = super().__new__(cls)
-        git = _ShadowTree(source.anchor)
-        root = git.root_over(
-            list(source.roots),
-            "--base-ref namespace roots must be inside one git repository",
+    Raises:
+        GitError: the roots are not inside one git repository, ``ref`` has
+            no merge base with HEAD, or the base cannot be checked out.
+        IncompleteScanError: git refuses the repository (dubious
+            ownership, a broken ``.git``).
+        ValueError: a file in either tree is unreadable or unparseable.
+        LayerConfigError: the layer table is invalid.
+    """
+    git = _ShadowTree(source.anchor)
+    root = git.root_over(
+        list(source.roots),
+        "--base-ref namespace roots must be inside one git repository",
+    )
+    base = git.fork_point(ref)
+    renames = git.renames(base)
+    override = layers.resolve() if layers is not None else None
+    with git.checkout(base) as tree:
+        before = _ShadowTrees.scan(
+            SourceSelection(SourceHistory(source.target).at_base(root, tree, renames)),
+            tree,
+            override,
+            package_name=source.package_name,
         )
-        base = git.fork_point(ref)
-        renames = git.renames(base)
-        override = layers.resolve() if layers is not None else None
-        with git.checkout(base) as tree:
-            before = _ShadowTrees.scan(
-                SourceSelection(
-                    SourceHistory(source.target).at_base(root, tree, renames)
-                ),
-                tree,
-                override,
-                package_name=source.package_name,
-            )
-        after = _ShadowTrees.scan(
-            source, root, override, package_name=source.package_name
-        )
-        self._report = ShadowReport(
-            before.changes_to(after),
-            ShadowMetrics(
-                SourceHistory.metrics(before.metrics, renames), after.metrics
-            ),
-            base,
-        )
-        return self
-
-    @property
-    def report(self) -> ShadowReport:
-        """Return the measured namespace comparison."""
-        return self._report
+    after = _ShadowTrees.scan(source, root, override, package_name=source.package_name)
+    return ShadowReport(
+        before.changes_to(after),
+        ShadowMetrics(SourceHistory.metrics(before.metrics, renames), after.metrics),
+        base,
+    )
 
 
 class _DesignReport:
@@ -223,45 +207,33 @@ class _DesignReport:
         ]
 
 
-class _LegacyShadow:
-    """Use measured merge-base debt rather than a mutable baseline file."""
+def _legacy_shadow(source: Path, layers: Path | None, ref: str) -> ShadowReport:
+    """Scan ``source`` at the merge base with ``ref`` and in the working tree.
 
-    _report: ShadowReport
-
-    def __new__(cls, source: Path, layers: Path | None, ref: str) -> Self:
-        """Scan ``source`` at the merge base with ``ref`` and in the working tree.
-
-        Raises:
-            GitError: ``source`` is not in a git repository, ``ref`` has no
-                merge base with HEAD, or the base cannot be checked out.
-            IncompleteScanError: git refuses the repository (dubious
-                ownership, a broken ``.git``).
-            ValueError: a file in either tree is unreadable or unparseable.
-            LayerConfigError: the layer table is invalid.
-        """
-        self = super().__new__(cls)
-        source = Path(os.path.normpath(source.absolute()))
-        git = _ShadowTree(source)
-        root = git.root_over([], "--base-ref requires a git repository")
-        relative = source.resolve().relative_to(root)
-        base = git.fork_point(ref)
-        override = layers.resolve() if layers is not None else None
-        with git.checkout(base) as tree:
-            before = _ShadowTrees.scan(
-                tree / relative, tree, override, package_name=source.name
-            )
-        after = _ShadowTrees.scan(source, root, override, package_name=source.name)
-        self._report = ShadowReport(
-            before.changes_to(after),
-            ShadowMetrics(before.metrics, after.metrics),
-            base,
+    Raises:
+        GitError: ``source`` is not in a git repository, ``ref`` has no
+            merge base with HEAD, or the base cannot be checked out.
+        IncompleteScanError: git refuses the repository (dubious
+            ownership, a broken ``.git``).
+        ValueError: a file in either tree is unreadable or unparseable.
+        LayerConfigError: the layer table is invalid.
+    """
+    source = Path(os.path.normpath(source.absolute()))
+    git = _ShadowTree(source)
+    root = git.root_over([], "--base-ref requires a git repository")
+    relative = source.resolve().relative_to(root)
+    base = git.fork_point(ref)
+    override = layers.resolve() if layers is not None else None
+    with git.checkout(base) as tree:
+        before = _ShadowTrees.scan(
+            tree / relative, tree, override, package_name=source.name
         )
-        return self
-
-    @property
-    def report(self) -> ShadowReport:
-        """Return the measured, advisory comparison."""
-        return self._report
+    after = _ShadowTrees.scan(source, root, override, package_name=source.name)
+    return ShadowReport(
+        before.changes_to(after),
+        ShadowMetrics(before.metrics, after.metrics),
+        base,
+    )
 
 
 class _DesignInput:
@@ -276,8 +248,8 @@ class _DesignInput:
         if ref is None:
             return _DesignReport(DesignScanner(selection, layers).result)
         return selection.select(
-            lambda path: _LegacyShadow(path, layers, ref).report,
-            lambda _: _NamespaceShadow(selection, layers, ref).report,
+            lambda path: _legacy_shadow(path, layers, ref),
+            lambda _: _namespace_shadow(selection, layers, ref),
         )
 
 

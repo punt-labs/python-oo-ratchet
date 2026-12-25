@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ast
-import re
 from collections import Counter
 from itertools import chain
 from typing import TYPE_CHECKING
@@ -12,7 +11,7 @@ from oo_ratchet.core.domain.findings import Finding, Rules
 
 from .class_users import ClassUsers
 from .single_field import single_field
-from .syntax_nodes import bare_name, functions_in, of_kind
+from .syntax_nodes import bare_name, functions_in, of_kind, quoted_names
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
@@ -22,8 +21,6 @@ if TYPE_CHECKING:
     from oo_ratchet.core.domain.project_types import ProjectTypes
 
 __all__ = ["thin_wrapper_findings"]
-
-_WORD = re.compile(r"[A-Za-z_]\w*")
 
 type _Mention = tuple[str, ast.ClassDef | None, bool]
 """A name, the class that has a field of it here, and whether the use is allowed."""
@@ -102,7 +99,7 @@ def _sites(
     own = _own(wrappers.values())
     for module in modules:
         nodes = list(ast.walk(module.tree))
-        for name, holder, allowed in chain(_mentions(nodes, own), _words(nodes)):
+        for name, holder, allowed in chain(_mentions(nodes, own), _quoted(nodes)):
             if name in found:
                 found[name].append((module.key, holder, allowed))
     return found
@@ -136,17 +133,17 @@ def _field_types(nodes: list[ast.AST]) -> dict[int, ast.ClassDef]:
     }
 
 
-def _words(nodes: list[ast.AST]) -> list[_Mention]:
-    """Return every word in a string among ``nodes`` that is no docstring.
+def _quoted(nodes: list[ast.AST]) -> list[_Mention]:
+    """Return every name in a string among ``nodes`` that reads as an expression.
 
-    A quoted annotation and an ``__all__`` name a class this way; neither is
-    an allowed use.
+    A docstring is left out. A quoted annotation and an ``__all__`` name a
+    class this way; neither is an allowed use.
     """
     docs = {id(n.value) for n in of_kind(nodes, ast.Expr)}
     values = (n.value for n in of_kind(nodes, ast.Constant) if id(n) not in docs)
     texts = map(str, filter(lambda value: isinstance(value, str), values))
-    words = chain.from_iterable(map(_WORD.findall, texts))
-    return [(word, None, False) for word in words]
+    names = chain.from_iterable(map(quoted_names, texts))
+    return [(bare_name(name), None, False) for name in names]
 
 
 def _holder(

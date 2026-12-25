@@ -27,7 +27,7 @@ from oo_ratchet.coupling.imports import ImportResolver
 from oo_ratchet.coupling.packagemodules import PackageModules
 from oo_ratchet.oo.tree import Scorer
 from oo_ratchet.source_set import Source
-from oo_ratchet.suppression.gateinput import Scanner
+from oo_ratchet.suppression.gateinput import suppression_report
 from oo_ratchet.suppression.patterns import FileSuppressions
 
 if TYPE_CHECKING:
@@ -64,7 +64,7 @@ class TestImportResolution:
 def test_scanner_honors_a_coding_cookie(tmp_path: Path) -> None:
     src = tmp_path / "latin.py"
     src.write_bytes(b"# -*- coding: latin-1 -*-\nx = '\xe9'  # noqa\n")
-    assert Scanner(src, tmp_path).report.total == 1
+    assert suppression_report(src, tmp_path).total == 1
 
 
 @pytest.mark.parametrize(
@@ -178,14 +178,14 @@ def test_suppression_rescan_of_dot_target_keys_like_the_live_scan(
     base = git_sandbox.commit("base")
 
     def scan(target: Source, project: Path) -> Tally:
-        report = Scanner(target, project).report
+        report = suppression_report(target, project)
         return Tally(report.by_category, report.by_file)
 
     git = GitRepo(Path(), SUPPRESSION_BASELINE, SUPPRESSION_AUDIT)
     history = TallyRepo(git, Path(), Path(), scan, SUPPRESSION_RELAX)
     rescanned = history.tally_at(base)
     assert rescanned is not None
-    assert set(rescanned.by_file) == set(Scanner(Path(), Path()).report.by_file)
+    assert set(rescanned.by_file) == set(suppression_report(Path(), Path()).by_file)
 
 
 def test_root_init_relative_import_keeps_the_submodule_edge() -> None:
@@ -202,7 +202,7 @@ def test_scanner_counts_non_latin_cookie_files(tmp_path: Path) -> None:
     src.write_bytes(
         "# -*- coding: shift_jis -*-\nx = '\u8868'  # noqa\n".encode("shift_jis")
     )
-    counts = Scanner(src, tmp_path).report
+    counts = suppression_report(src, tmp_path)
     assert counts.total == 1
 
 

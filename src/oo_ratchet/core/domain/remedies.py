@@ -132,6 +132,11 @@ DESIGN_ADVICE = {
         "call that. Keep a class only when a caller keeps the instance and "
         "calls it more than once, or its methods change its fields."
     ),
+    "split-class": (
+        "Subclasses that are each built for one call are the methods of one "
+        "class. Give their base one method for each, and have each caller "
+        "build that class and call its method."
+    ),
     "private-bundle": (
         "Move the fields into the one class that holds this bundle, or give "
         "this class the methods that work on its fields."

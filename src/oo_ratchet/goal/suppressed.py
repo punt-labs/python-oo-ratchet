@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.goalspec import GoalConfigError
-from oo_ratchet.suppression.gateinput import Scanner
+from oo_ratchet.suppression.gateinput import suppression_report
 from oo_ratchet.suppression.pyproject import PerFileIgnoresCounter
 
 if TYPE_CHECKING:
@@ -22,7 +22,7 @@ def tally_of(selection: SourceSelection, target: Target, root: Path) -> Tally:
         GoalConfigError: an accepted ``(pattern, rule)`` pair is not an ignore
             in the root ``pyproject.toml``.
     """
-    tally = Scanner(selection, root).report.tally
+    tally = suppression_report(selection, root).tally
     if not target.accept:
         return tally
     codes = PerFileIgnoresCounter(root / "pyproject.toml").codes

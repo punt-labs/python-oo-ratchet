@@ -12,7 +12,7 @@ import pytest
 from oo_ratchet.__main__ import main as dispatch
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.goal.gateinput import SuppressionsGauge
-from oo_ratchet.suppression.gateinput import Scanner
+from oo_ratchet.suppression.gateinput import suppression_report
 from tests.conftest import GitSandbox
 from tests.layers_repo import PYPROJECT, LayersRepo
 from tests.programs import program
@@ -178,7 +178,7 @@ class TestGauge:
         code, out, _ = goal.show()
         assert code == 1
         assert "2 gaps remain" in out
-        tally = Scanner(repo.root / "src" / "app", repo.root).report.tally
+        tally = suppression_report(repo.root / "src" / "app", repo.root).tally
         keys = [g.key for g in SuppressionsGauge(tally).gaps()]
         assert keys == [("suppressions", "per_file_ignores", "tests/*", "")] * 2
 
@@ -228,7 +228,7 @@ class TestAcceptedIgnores:
     ) -> None:
         repo.edit("service", FIXED_KERNEL)
         goal.target(self.IGNORES + _suppressions(1) + self.ACCEPT, layers=False)
-        tally = Scanner(repo.root / "src" / "app", repo.root).report.tally
+        tally = suppression_report(repo.root / "src" / "app", repo.root).tally
         assert tally.total == 2
 
 

@@ -33,6 +33,7 @@ MOVES: dict[str, str] = {
     Rules.EMPTY_SUBCLASS: "use its base class and delete it",
     Rules.THIN_WRAPPER: "keep the value in the class that holds it and delete it",
     Rules.HOLLOW_CLASS: "make it a module function",
+    Rules.SPLIT_CLASS: "merge it and its siblings into one class, a method each",
     Rules.STATELESS_SINGLE: "make it a module function",
     Rules.PRIVATE_BUNDLE: "move its fields into the class that holds it",
     Rules.MISPLACED_CLASS: "move it beside its user and give it a private name",

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import ast
 
-from oo_ratchet.core.domain.code_lines import CodeLines
+from oo_ratchet.core.domain.code_lines import code_lines
 from oo_ratchet.oo.metrics import module_metrics
 
 
@@ -14,7 +14,7 @@ def _scores(source: str) -> dict[str, float | int]:
 
 
 def _count(source: str) -> int:
-    return CodeLines(source, ast.parse(source)).count
+    return code_lines(source, ast.parse(source))
 
 
 class TestCodeLines:

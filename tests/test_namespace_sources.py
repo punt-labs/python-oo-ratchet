@@ -17,7 +17,7 @@ from oo_ratchet.layers.scan import LayerScan
 from oo_ratchet.oo.tree import Scorer
 from oo_ratchet.source_history import SourceHistory
 from oo_ratchet.source_set import SourceSelection
-from oo_ratchet.suppression.gateinput import Scanner
+from oo_ratchet.suppression.gateinput import suppression_report
 from tests.design_runs import design_json
 
 HEADER = "from __future__ import annotations\n"
@@ -119,7 +119,9 @@ def test_sources_are_deduplicated_and_keep_physical_baseline_keys(
         str(p.relative_to(root)) for p in SourceSelection.files(source)
     )
     write(source.roots[0], "a/suppressed.py", HEADER + "x = 1  # noqa: F841\n")
-    assert "packages/a/src/app/a/suppressed.py" in Scanner(source, root).report.by_file
+    assert (
+        "packages/a/src/app/a/suppressed.py" in suppression_report(source, root).by_file
+    )
 
 
 def test_conflicting_namespace_portions_are_rejected(tmp_path: Path) -> None:

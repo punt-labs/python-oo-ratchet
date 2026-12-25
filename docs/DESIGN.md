@@ -123,9 +123,24 @@ With the fixed four-ring table, two class and import rules are scoped by ring
 (no table, or the declared-layers form, changes nothing):
 
 - `stateless-single-method` and `stateless-function-bag` are not reported for
-  classes in `adapters` or `entry` modules: a stateless codec or wiring class at
-  the boundary is not a function-object strategy. They still fire in `domain`,
-  `application` and unlayered modules.
+  a class in an `adapters` or `entry` module that the tree uses as a value: a
+  stateless codec or wiring class handed around as an object at the boundary
+  is not a function-object strategy. A class is reported in every ring when
+  the tree shows it is no value: the tree mentions the class name outside the
+  class's own body, and every such mention is `Name.method(...)` where
+  `method` is a static or class method of the class. Any other mention makes
+  the class a value: the name passed as an argument, assigned, returned,
+  stored, named in an annotation (`Name`, `type[Name]`), used as a base class
+  or called (`Name()`), and `Name.method` read without being called. A name
+  in a string counts when the string reads as an expression: a quoted
+  annotation (`codec: "Name"`) or an entry of `__all__`. A method of the class
+  decorated with anything but `staticmethod`, `classmethod`, `property` or
+  `override` makes it a value too: the decorator registers it (a Typer
+  `@app.command()`). A class the tree names nowhere outside its own body
+  keeps the exemption: nothing shows how it is used, and code outside the
+  tree may hold it. Names are matched bare across the scanned tree, so a name
+  two classes share counts as used as a value. The rules still fire in
+  `domain`, `application` and unlayered modules whatever the use.
 - `concrete-cross-package-import` is not reported for imports made by an `entry`
   module: the entry ring is the composition root and wires concrete adapters.
   It is also not reported when the import points at a strictly inner ring
@@ -360,9 +375,42 @@ Additional advisory shape checks run with the same syntactic project-class index
   interface (the match is by name, as for the stateless rules, so a method
   that only shares a port's method name is skipped too) and is reported only
   as the first two shapes, where nothing holds it as that interface. The rule
-  applies in every ring. It does not report a stateless class holding one static method
-  in the `adapters` or `entry` ring: that is `stateless-single-method`, which
-  those rings exempt.
+  applies in every ring. It does not report a stateless class holding one static method:
+  that is `stateless-single-method`, which the `adapters` and `entry` rings
+  exempt only for a class the tree uses as a value.
+- `split-class`: one class cut into several. A base class of the scanned tree
+  has two or more direct subclasses that are each built for one call: the
+  body of the subclass defines one method and no other, a public instance
+  method (a docstring, annotations and constants beside it are fine), and
+  every use of its name in the tree builds it and calls that method once, on the spot, as `hollow-class` reads a use (`Check(ledger)
+  .run(limit)`, or a local built and called once; a property read once counts
+  as the call). Nothing uses the base as a type: the tree names it only in the
+  base list of a class, so nothing can hold a subclass as the base. Those
+  subclasses are the methods of one class. Each is reported, the base is not,
+  and the detail names the others: `built for one call, as are Reset and
+  Update under Operation: one class with a method each`. It names at most
+  three, sorted, and counts the rest (`and 2 more`). A subclass that does not
+  qualify is not counted, and the others are still reported when two or more
+  qualify: one kept in a field, passed on, returned, called twice or
+  subclassed itself, one whose body defines any other method (a constructor,
+  a private helper, a property, a static or class method, a second public
+  method: it holds work of its own, and merging it would make one class do
+  unrelated jobs), one that names a second base or a class keyword, a value or type declaration, and one
+  that defines a method the base also defines, constructors aside (the base
+  then calls into the subclass: a template method). Nothing is reported when
+  the base is named anywhere else (an annotation, `isinstance`, a call that
+  builds it, an argument, an assignment), when one of its methods stores,
+  passes or returns its own instance, or when the base is a `Protocol`, an
+  ABC, a class with an abstract method, an exception, an enum or another
+  value declaration, or is defined outside the scanned tree. Three mentions of
+  the base's name in its own body are not such a use, the same three as for
+  `hollow-class`. Nor is anything reported when the merge cannot be made
+  within the limits: the code lines of the base's module plus those of the
+  qualifying subclasses in other modules would exceed the `module_size`
+  target of 400. Subclasses already in the base's module add nothing. Names
+  are matched bare: a class whose name another class of the tree shares is
+  neither a base nor a counted subclass. Merge the subclasses into one class
+  with a method each.
 - `private-bundle` (D10): a top-level class with a private name (`_Name`), no
   base, no method and one to three annotated fields, when exactly one other
   top-level statement of the module names it, that statement is a class, and
@@ -423,8 +471,8 @@ Additional advisory shape checks run with the same syntactic project-class index
   it is not reported: a parameter or return annotation (the holder's own
   methods included), a field of a second class, a part of a larger annotation
   (`list[Strength]`, `Strength | None`), `isinstance`, a base, a `match`
-  pattern, the class passed as a value, or the name as a word in a string
-  that is no docstring (a quoted annotation, an `__all__`). The return
+  pattern, the class passed as a value, or the name in a string that reads
+  as an expression and is no docstring (a quoted annotation, an `__all__`). The return
   annotation of the class's own constructor is no mention. A class that the
   `__init__` of a package imports, or that a module other than the holder's
   imports, is not reported. Names are matched bare, so a class is left alone
@@ -458,8 +506,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   share of the class that is wrapping rather than work, so a tiny class weighs
   more than one with real methods.
 
-  A class is reported by at most one of the eight small-class rules, the first
+  A class is reported by at most one of the nine small-class rules, the first
   that finds it: `near-copy`, `empty-subclass`, `thin-wrapper`, `hollow-class`,
+  `split-class`,
   `stateless-single-method`, `private-bundle`, `misplaced-class`,
   `too-visible`. `goal show` reports all
   such classes of one package as one problem whose size is the sum of theirs.
@@ -551,9 +600,10 @@ method, the raw labels and the table):
 
 `layer-import`, `unlayered-module`, `thick-entry`, `size-cap` and
 `stateless-single-method` (`Rules.GATE_CAPABLE` in `core/domain/findings.py`).
-`hollow-class` and `private-bundle` are gate-capable too, and are not in that
-measurement: each states a fact about the code (how the tree uses the class,
-or what the class holds), so `design check` exits 1 on a change that adds one.
+`hollow-class`, `split-class` and `private-bundle` are gate-capable too, and
+are not in that measurement: each states a fact about the code (how the tree
+uses the class, or what the class holds), so `design check` exits 1 on a
+change that adds one.
 `empty-subclass` and `thin-wrapper` are gate-capable on the same ground: each
 states what the class holds and how the tree names it.
 `near-copy` and `misplaced-class` are gate-capable as well. Read by hand on lux
@@ -584,6 +634,7 @@ repository's history, each judged by a person as `sub-scale`, `sound` or
 `disputed`. `tests/design/test_replay_cases.py` scans each at its commit: a
 sub-scale class must be reported and a sound one must not. `hollow-class`
 reports `GoalCheck`, `ModuleCouplingMetrics` and `ClassRules`;
-`private-bundle` reports `_Settings`. `DesignInput`, a stateless class with
-one static method in the `adapters` ring, stays a strict expected failure:
-the ring exemption of `stateless-single-method` covers it.
+`private-bundle` reports `_Settings`. `stateless-single-method` reports
+`DesignInput`, a stateless class with one static method in the `adapters`
+ring: its one caller calls `DesignInput.report(...)` and nothing uses the
+class as a value, so the ring exemption does not cover it.

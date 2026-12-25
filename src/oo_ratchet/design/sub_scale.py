@@ -25,18 +25,17 @@ __all__ = ["sub_scale_findings"]
 
 
 def sub_scale_findings(
-    declarations: list[Declaration], index: ModuleIndex
+    declarations: list[Declaration], index: ModuleIndex, uses: ClassUses
 ) -> list[Finding]:
     """Return class-keyed hollow-class (D9) and private-bundle (D10) findings.
 
     These are the classes among ``declarations`` that do not carry their weight.
     ``index`` holds the scanned modules. It gives the method names the
-    tree's abstract classes declare, and how the tree uses each class
+    tree's abstract classes declare, and ``uses`` how the tree uses each class
     name: a class whose one method is among those names is not hollow
     unless it is only ever built and called on the spot.
     """
     declared = frozenset[str]().union(*index.interface_methods())
-    uses = ClassUses(index.modules())
     classes = [_HollowClass(owner, declared, uses) for owner in declarations]
     named = Counter(o.node.name for o in declarations if o.kind == "class")
     spots = _spots(classes, named)

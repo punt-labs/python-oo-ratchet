@@ -49,7 +49,10 @@ class CouplingView(GateCli):
             "with `coupling update --base-ref REF`"
         ),
         "blank-justification": "relax requires a non-empty --justify",
-        "parse-error": "recorded file(s) fail to parse; nothing written",
+        "nested-source": (
+            "this source is part of a package, and coupling scores need the "
+            "whole package; run the reset on the package. Nothing written"
+        ),
         "blank-reason": (
             "rebaseline needs a non-blank --reason once a baseline exists"
         ),
@@ -153,10 +156,7 @@ class CouplingView(GateCli):
                 for f in verdict.failures
                 for line in self.refusal(f, self._fail(f, update=False))
             ]
-        return [
-            f"\nBaseline reset: {self._baseline}",
-            f"  files scored: {len(verdict.written)}",
-        ]
+        return self.reset(self._baseline, verdict)
 
     @classmethod
     def bless(cls, verdict: Verdict, reason: str) -> list[str]:
@@ -168,10 +168,7 @@ class CouplingView(GateCli):
         lines.append("  files:" if accepted else "  (none)")
         lines += [f"    {path}" for path in accepted]
         for failure in verdict.failures:
-            lines.append(
-                f"  REFUSED ({len(failure.subjects)} file(s), nothing written):"
-            )
-            lines += [f"    {why}" for why in failure.subjects]
+            lines += cls.unwritten(failure, "coupling")
         return lines
 
     @staticmethod

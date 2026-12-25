@@ -56,6 +56,11 @@ class GateOptions:
     dry_run_prompt: bool = False
 
     @property
+    def roots(self) -> tuple[Path, ...]:
+        """Return the directories or files of the selected source."""
+        return SourceSelection(self.src).roots
+
+    @property
     def anchor(self) -> Path:
         """Return the physical path of the selected source."""
         return SourceSelection.path(self.src)

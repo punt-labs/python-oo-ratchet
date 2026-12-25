@@ -130,7 +130,7 @@ class GateVerb:
     def _narrow(values: dict[str, Any]) -> None:
         """Turn ``rebaseline --file`` into a reset of those files only.
 
-        No ``--file`` resets the whole tree. Either reset needs a non-blank
+        No ``--file`` resets every row of the source. Either reset needs a non-blank
         reason, which the audit entry records.
         """
         if not values.get("files"):

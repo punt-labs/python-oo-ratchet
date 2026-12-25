@@ -50,7 +50,8 @@ class CouplingRun:
             scorer = score_path(self._opts.src, self._gate.root, config)
             committed = CouplingConfig.at_base(self._gate.root, self._opts.base_ref)
             gate_input = GateInput(config, scorer, committed)
-            self._gate.prepare(gate_input.policy, gate_input.measurement)
+            measured = gate_input.measurement
+            self._gate.prepare(gate_input.policy, measured, self._opts.roots)
             return self._dispatch(scorer)
         except (StateError, CouplingConfigError, OSError, UnicodeDecodeError) as exc:
             OutcomeLog.unreadable(exc)
@@ -157,7 +158,7 @@ NOUN = Noun(
         ),
         _VERBS.verb(
             "rebaseline",
-            "Reset the baseline, audited: the whole tree, or only each --file; "
+            "Reset the baseline, audited: the source's rows, or only each --file; "
             "--base-ref names the commit whose caps it reads.",
             (
                 Opt.REASON,

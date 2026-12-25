@@ -50,14 +50,6 @@ class GateCli:
         "no-row": "no baseline entry to relax",
         "nothing-to-relax": "nothing to relax: no metric is worse than its baseline",
     }
-    NARROWER: ClassVar[tuple[str, ...]] = (
-        "  to reset every row, run it on a source that covers these files;",
-        (
-            "  if this source is the whole gated tree, their rows stay and check "
-            "ignores them: write the files you changed with "
-            "rebaseline --file PATH --reason TEXT"
-        ),
-    )
     INLINE: ClassVar[frozenset[str]] = frozenset(
         {"base-ref-stale", "base-ref-unresolvable", "bless-bad-ref"}
     )
@@ -105,32 +97,59 @@ class GateCli:
         """Return the lines of a write refused before it wrote anything.
 
         ``head`` is the gate's own ``FAIL:`` line; the files it concerns follow.
-        A partial source has its own report.
         """
-        if failure.kind == "partial-source":
-            return cls.partial_source(failure)
         if failure.kind in cls.INLINE:
             return [head]
         return [head, *(f"  {path}" for path in failure.subjects)]
 
     @staticmethod
-    def partial_source(failure: Failure, *, shown: int = 10) -> list[str]:
-        """Return the refusal of a whole-tree write over part of the baseline.
+    def unwritten(failure: Failure, gate: str) -> list[str]:
+        """Return the files a ``rebaseline --file`` of ``gate`` refused to write.
 
-        It names the first ``shown`` recorded files the source leaves out and
-        the two ways forward.
+        A file refused for a score over its target is followed by the two
+        verbs that do record such a score.
         """
-        outside = failure.subjects
+        subjects = failure.subjects
         lines = [
-            (
-                f"FAIL: {len(outside)} file(s) the baseline records are on disk but "
-                "outside this source; nothing written:"
-            ),
-            *(f"  {path}" for path in outside[:shown]),
+            f"  REFUSED ({len(subjects)} file(s), nothing written):",
+            *(f"    {s}" for s in subjects),
         ]
-        if len(outside) > shown:
-            lines.append(f"  ... and {len(outside) - shown} more")
-        return [*lines, *GateCli.NARROWER]
+        if any("over cap and regressed" in s for s in subjects):
+            lines += [
+                (
+                    "  a score worse than the recorded one: waive it with "
+                    f"`{gate} relax --file PATH --justify TEXT`"
+                ),
+                (
+                    "  a score the recorded row lacks (an upgrade added the "
+                    f"metric): record every row with `{gate} rebaseline "
+                    "--reason TEXT`, without --file"
+                ),
+            ]
+        return lines
+
+    @staticmethod
+    def reset(baseline: object, verdict: Verdict) -> list[str]:
+        """Return the report of a reset that wrote ``baseline``.
+
+        A reset writes the rows of its source. The recorded rows of files
+        outside it stay as they were, and the report counts them. A source in
+        which no file was scored reset nothing, and the report says so.
+        """
+        lines = [
+            f"\nBaseline reset: {baseline}",
+            f"  files scored: {len(verdict.written)}",
+        ]
+        if not verdict.written:
+            lines.append("  no file was scored in this source; no row was reset")
+        return lines + GateCli.kept(verdict)
+
+    @staticmethod
+    def kept(verdict: Verdict) -> list[str]:
+        """Return the line counting the rows outside the source, if any."""
+        if not verdict.kept:
+            return []
+        return [f"  {len(verdict.kept)} row(s) outside this source kept"]
 
     @staticmethod
     def json(verdict: Verdict) -> str:

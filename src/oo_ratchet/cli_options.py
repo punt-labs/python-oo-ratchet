@@ -194,7 +194,7 @@ class Opt:
             typer.Option(
                 "--file",
                 metavar="PATH",
-                help="reset only this file; repeat for more (default: the whole tree)",
+                help="reset only this file; repeat for more (default: the source)",
                 parser=_path,
             ),
         ],

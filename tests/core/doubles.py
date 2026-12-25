@@ -128,6 +128,7 @@ class FakeSource:
     scores: dict[str, dict[str, float]] = field(default_factory=dict)
     broken: frozenset[str] = frozenset()
     disk: set[str] | None = None
+    scope: str = ""
 
     def measure(self) -> Measurement:
         """Return the configured scan."""
@@ -139,6 +140,10 @@ class FakeSource:
         """Return whether ``path`` is on disk."""
         on_disk = set(self.scores) | self.broken if self.disk is None else self.disk
         return path in on_disk
+
+    def retains(self, path: str) -> bool:
+        """Return whether ``path`` is outside ``scope``, the source, or on disk."""
+        return not path.startswith(self.scope) or self.exists(path)
 
     def key(self, requested: str) -> str:
         """Return the key for a spelling of a path."""

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Protocol
 
 from oo_ratchet.source_set import Source
@@ -16,6 +17,11 @@ class Requested(Protocol):
     @property
     def src(self) -> Source:
         """Return the source selection to scan."""
+        ...
+
+    @property
+    def roots(self) -> tuple[Path, ...]:
+        """Return the directories or files of the source selection."""
         ...
 
     @property

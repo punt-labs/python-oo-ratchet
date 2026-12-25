@@ -70,6 +70,31 @@
   `__contains__` and `__enter__` count as public methods. `design check` does
   not fail on it.
 
+### Changed
+
+- `oo rebaseline`, `coupling rebaseline` and `oo reconcile` write the rows of
+  the source they are given and keep every other row. Before, a baseline that
+  holds several packages could not be reset: each run refused with `N file(s)
+  the baseline records are on disk but outside this source`, naming the other
+  package's files, so the reset that the 0.12.0 notes ask for after an upgrade
+  could not run (lux, with `punt_lux` and `punt_service` in one baseline). Run
+  the reset once for each package; the report ends with `N row(s) outside this
+  source kept`. A row outside the source stays even when its file is gone
+  from disk, so a file renamed in another package keeps its history until
+  that package's own run carries it to the new name; a row inside the source
+  is dropped when its file is gone, as before. `oo rebaseline` on a narrower
+  source (a sub-package, one file) resets only its own rows. `coupling
+  rebaseline` on part of a package is refused (exit 2, `this source is part
+  of a package`): an import count and an import circle are scores of a module
+  in its whole package. The baseline and audit file formats are unchanged
+  (PL-2517).
+- A `rebaseline --file` that refuses a score over its target names the verbs
+  that record it: `relax --file PATH --justify TEXT` for a score worse than
+  the recorded one, and `rebaseline --reason TEXT` without `--file` for a
+  metric the recorded row lacks. The 0.12.0 note on import circles named
+  `coupling rebaseline --file` for a file that joins a circle; that call
+  refuses, and the note now names `coupling relax --file` (PL-2517).
+
 ### Fixed
 
 - `hollow-class` no longer reports a class whose instance is bound to a name
@@ -238,7 +263,7 @@
   packages the importing module is itself in, so a re-exporting `__init__.py`
   is no circle. `efferent_coupling` and every other score are unchanged. A
   file that joins a circle fails `coupling check` until the circle is broken
-  or recorded with `coupling rebaseline --file PATH --reason TEXT`. Measured:
+  or waived with `coupling relax --file PATH --justify TEXT`. Measured:
   14 files in quarry, where `import quarry.extractors` fails in a fresh
   interpreter, 6 in lux, none in vox, punt-kit, z-spec or this repository
   (PL-2481).

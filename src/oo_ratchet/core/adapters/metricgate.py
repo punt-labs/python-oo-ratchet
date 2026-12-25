@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
@@ -59,6 +60,7 @@ class MetricGate:
     _git: GitRepo
     _state: MetricState
     _run: tuple[GatePolicy, Ports] | None
+    _tree: ScoredTree | None
     _view: CouplingView
 
     def __new__(cls, files: MetricFiles) -> Self:
@@ -74,6 +76,7 @@ class MetricGate:
         self._git = MetricState.history(Path.cwd(), files)
         self._state = MetricState(self._git.root or Path.cwd(), files)
         self._run = None
+        self._tree = None
         self._view = CouplingView(self._state.baseline_path)
         return self
 
@@ -87,16 +90,23 @@ class MetricGate:
         """Return the repository root, the working directory outside a repo."""
         return self._state.root
 
-    def prepare(self, policy: GatePolicy, measurement: Measurement) -> None:
+    def prepare(
+        self,
+        policy: GatePolicy,
+        measurement: Measurement,
+        roots: Iterable[Path] = (),
+    ) -> None:
         """Bind the policy and the scored tree, and read the recorded rows.
 
-        A corrupt in-tree baseline fails here, whichever operation follows.
+        ``roots`` are the directories or files that were scanned; none means
+        the whole repository. A corrupt in-tree baseline fails here, whichever
+        operation follows.
         """
         store = self._state.baseline()
         store.rows()
         audit = self._state.audit()
-        tree = ScoredTree(self._state.root, measurement)
-        self._run = (policy, Ports(self._git, store, audit, tree))
+        self._tree = ScoredTree(self._state.root, measurement, roots)
+        self._run = (policy, Ports(self._git, store, audit, self._tree))
 
     def check(
         self,
@@ -153,13 +163,17 @@ class MetricGate:
         return self._view.relax(verdict, file, justify), self._code(verdict)
 
     def rebaseline(self, request: MetricGate.ResetRequest) -> Report:
-        """Reset the baseline to the current scores.
+        """Reset the rows of the scanned source to the current scores.
 
         A ``base_ref`` that does not resolve writes nothing, and nor does
         ``require_base`` with no base at all. A baseline at the base is not
-        needed: the reset replaces every row.
+        needed: the reset replaces every row of the source. A source inside a
+        package writes nothing either: an import count and an import circle
+        are scores of a module in its whole package, and a scan of part of it
+        reads the imports that leave that part as foreign.
         """
         verdict = GateCli.write_blocked(allow_ci_write=request.allow_ci_write)
+        verdict = verdict or self._nested()
         if verdict is None:
             policy, ports = self._bound()
             verdict = BlessBase.refusal(
@@ -169,6 +183,15 @@ class MetricGate:
                 reset = Waive(policy, ports)
                 verdict = reset.rebaseline(reason=request.reason, source=request.source)
         return self._view.rebaseline(verdict), self._code(verdict)
+
+    def _nested(self) -> Verdict | None:
+        """Return the refusal of a source that is part of a package, if it is one.
+
+        The package is one of this repository: a repository checked out inside
+        another's package is whole.
+        """
+        inside = self._tree.nested() if self._tree is not None else ()
+        return Verdict.refused(Failure("nested-source", inside)) if inside else None
 
     def bless(self, request: MetricGate.BlessRequest) -> Report:
         """Record the named files' scores where they clear their caps."""

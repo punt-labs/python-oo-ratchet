@@ -246,9 +246,9 @@ Each verb's table below lists which of these it takes.
 | `show` | `--per-file` | Print the OO scores against the targets; writes nothing. Exit 1 if a file misses a target. `--per-file` adds the per-file breakdown |
 | `check` | `--base-ref`, `--require-base`, `--tripwire`, `--allow-no-improvement` | Compare touched files with the base: exit 1 if a metric regressed or none improved. `--allow-no-improvement` waives the must-improve rule; regressions still fail |
 | `update` | `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Record the touched files' scores in the baseline after a passing check |
-| `reconcile` | `--allow-ci-write`, `--source` | Bring the baseline in line with the whole tree, never loosening a row |
+| `reconcile` | `--allow-ci-write`, `--source` | Bring the baseline in line with the source, never loosening a row |
 | `audit` | | Exit 1 if a scored file is missing from the baseline |
-| `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file` |
+| `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--allow-ci-write`, `--source` | Reset the baseline, audited: the source's rows, or only each `--file` |
 | `relax` | `--file PATH` (required), `--justify TEXT` (required), `--allow-ci-write`, `--source` | Record a justified waiver for one file's scores, audited |
 | `log` | | Print the audit history, oldest first by timestamp; a row without one comes first |
 
@@ -259,7 +259,7 @@ Each verb's table below lists which of these it takes.
 | `show` | `--per-file` | Print the coupling scores against the targets; writes nothing. Exit 1 if a file misses a target |
 | `check` | `--base-ref`, `--require-base`, `--tripwire` | Compare touched files with the base: exit 1 if a metric regressed |
 | `update` | `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Record the touched files' scores in the baseline after a passing check |
-| `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Reset the baseline, audited: the whole tree, or only each `--file`. `--base-ref` names the commit whose committed caps it reads. A `--base-ref` that does not resolve, or `--require-base` with no base, writes nothing and exits 1 |
+| `rebaseline` | `--reason TEXT` (required), `--file PATH` (repeatable), `--base-ref`, `--require-base`, `--allow-ci-write`, `--source` | Reset the baseline, audited: the source's rows, or only each `--file`. `--base-ref` names the commit whose committed caps it reads. A `--base-ref` that does not resolve, or `--require-base` with no base, writes nothing and exits 1 |
 | `relax` | `--file PATH` (required), `--justify TEXT` (required), `--base-ref`, `--allow-ci-write`, `--source` | Record a justified waiver for one file's scores, audited. `--base-ref` names the commit whose committed caps it compares with |
 | `log` | | Print the audit history, oldest first by timestamp; a row without one comes first |
 
@@ -613,22 +613,23 @@ Each command runs one verb. The write contracts, implemented in
 | Verb | Allowed / refused |
 |------|-------------------|
 | `update` | Scopes to the base diff, carries rename history, removes vanished rows, writes new/non-regressing rows; refuses any metric regression against the baseline at the merge base (the in-tree baseline when the base has none) and preserves refused rows. A later commit on a branch may give back part of an earlier commit's gain while it stays no worse than the base. A module anywhere in the scan that does not parse stops it before anything is written (exit 2). |
-| `reconcile` | Explicit whole-scored-tree never-loosening sweep, with rename carry and deletion pruning; not a reset. Refuses (exit 2, nothing written) when the source leaves out a baselined file that is still on disk, or when a module anywhere in the scan does not parse. |
+| `reconcile` | Explicit whole-scored-tree never-loosening sweep, with rename carry and deletion pruning; not a reset. It sweeps the source it is given: the row of a baselined file outside that source is kept as it is and counted in the report (`N row(s) outside this source kept`), whether or not the file is on disk, so a file renamed in another package keeps its row for that package's own run. Refuses (exit 2, nothing written) when a module anywhere in the scan does not parse. |
 | `relax --file FILE --justify TEXT` | Writes all current metrics for an already-baselined scored file, even over target. Refuses blank justification, unscored files, new files, or a file with no actual regression. Audits only loosened metrics as waiver deltas. |
-| `rebaseline --file PATH [--file PATH...] --reason TEXT` | Bounded bless of only the named scored files; refuses a blank reason (exit 2) or a blank `--file` (exit 2, `a blank path names no file`). A metric blocks its file only if both outside target and worse than its prior baseline. Unchanged/improved over-target debt carries; without a prior metric, outside target refuses. Accepted files are written even if others refuse (exit 1). |
-| `rebaseline --reason TEXT` | Reset of the whole source tree to the parse-clean current snapshot. Can loosen; audited with the reason and every changed metric, but unlike relax/bless does not itself grant a check-time regression waiver. `--reason` is a required option, and a blank one is refused before anything runs (exit 2, `oo-ratchet <gate> rebaseline: error: rebaseline requires a non-blank --reason TEXT` on stderr). Refuses (exit 2, nothing written) when the source leaves out a baselined file that is still on disk: run it on a source that covers those files, or name the changed files with `rebaseline --file PATH --reason TEXT`. Stops (exit 2, `incomplete scan`, nothing written) when a module anywhere in the scan does not parse. Rows of files deleted from disk are dropped and listed under `removed`. |
+| `rebaseline --file PATH [--file PATH...] --reason TEXT` | Bounded bless of only the named scored files; refuses a blank reason (exit 2) or a blank `--file` (exit 2, `a blank path names no file`). A metric blocks its file only if both outside target and worse than its prior baseline. Unchanged/improved over-target debt carries; without a prior metric, outside target refuses. Accepted files are written even if others refuse (exit 1). A refusal for a score over its target names the two verbs that record it: `relax --file` for a score worse than the recorded one, and `rebaseline --reason TEXT` without `--file` for a metric the recorded row lacks, as after an upgrade that adds a metric. |
+| `rebaseline --reason TEXT` | Reset of the rows of the source tree to the parse-clean current snapshot. Can loosen; audited with the reason and every changed metric, but unlike relax/bless does not itself grant a check-time regression waiver. `--reason` is a required option, and a blank one is refused before anything runs (exit 2, `oo-ratchet <gate> rebaseline: error: rebaseline requires a non-blank --reason TEXT` on stderr). The row of a baselined file outside the source is kept as it is, whether or not the file is on disk, and the report counts those rows (`N row(s) outside this source kept`), so a repository whose baseline holds several packages resets each with its own run. A source in which no file was scored resets nothing, and the report says `no file was scored in this source; no row was reset`. `coupling rebaseline` refuses a source that is part of a package (a directory or file with a directory above it, inside the repository, that holds an `__init__.py`; exit 2, `this source is part of a package`, nothing written), because an import count and an import circle are scores of a module in its whole package; `oo rebaseline` takes such a source and resets only its rows. Stops (exit 2, `incomplete scan`, nothing written) when a module anywhere in the scan does not parse. Rows of files inside the source that are deleted from disk are dropped and listed under `removed`, as is a row keyed outside the repository (an absolute or `../` key). |
 
-A write treats a baselined file as deleted, and drops its row, only when the
-file's exact name is missing from its directory (or the directory is
+A write treats a baselined file inside its source as deleted, and drops its
+row, only when the file's exact name is missing from its directory (or the directory is
 missing). Any other error asking about the file (a directory it cannot
 read, an I/O fault) fails the gate as unreadable state, writing nothing, so a
 write never drops a row it could not check; a file renamed only in case is
 deleted under its old name.
 
 Rows for files outside the gated source (for example after the gated source is
-narrowed in `[tool.oo-ratchet]`) are kept: `rebaseline` and `reconcile`
-refuse to drop them, and `check` ignores them, because it compares only the
-scored files a change touches.
+narrowed in `[tool.oo-ratchet]`, or the rows of another package that shares
+the baseline) are kept: `rebaseline` and `reconcile` write the rows of their
+source and leave these as they are, and `check` ignores them, because it
+compares only the scored files a change touches.
 
 All OO writes refuse when `GITHUB_ACTIONS=true` unless `--allow-ci-write` is
 passed. Every write of a baseline or ledger (OO, coupling and suppressions:

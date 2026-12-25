@@ -361,7 +361,9 @@
     "Baseline blessed for 0 file(s) (reason: r):",
     "  (none)",
     "  REFUSED (1 file(s), nothing written):",
-    "    pkg/hub.py: efferent_coupling=12 fails <= 10 (over cap and regressed)"
+    "    pkg/hub.py: efferent_coupling=12 fails <= 10 (over cap and regressed)",
+    "  a score worse than the recorded one: waive it with `coupling relax --file PATH --justify TEXT`",
+    "  a score the recorded row lacks (an upgrade added the metric): record every row with `coupling rebaseline --reason TEXT`, without --file"
    ],
    "err": [],
    "state": {
@@ -474,7 +476,9 @@
     "Baseline blessed for 0 file(s) (reason: r):",
     "  (none)",
     "  REFUSED (1 file(s), nothing written):",
-    "    pkg/hub.py: efferent_coupling=12 fails <= 10 (over cap and regressed)"
+    "    pkg/hub.py: efferent_coupling=12 fails <= 10 (over cap and regressed)",
+    "  a score worse than the recorded one: waive it with `coupling relax --file PATH --justify TEXT`",
+    "  a score the recorded row lacks (an upgrade added the metric): record every row with `coupling rebaseline --reason TEXT`, without --file"
    ],
    "err": [],
    "state": {
@@ -500,7 +504,9 @@
     "Baseline blessed for 0 file(s) (reason: r):",
     "  (none)",
     "  REFUSED (1 file(s), nothing written):",
-    "    pkg/hub.py: efferent_coupling=12 fails <= 10 (over cap and regressed)"
+    "    pkg/hub.py: efferent_coupling=12 fails <= 10 (over cap and regressed)",
+    "  a score worse than the recorded one: waive it with `coupling relax --file PATH --justify TEXT`",
+    "  a score the recorded row lacks (an upgrade added the metric): record every row with `coupling rebaseline --reason TEXT`, without --file"
    ],
    "err": [],
    "state": {
@@ -530,7 +536,9 @@
     "Baseline blessed for 0 file(s) (reason: r):",
     "  (none)",
     "  REFUSED (1 file(s), nothing written):",
-    "    pkg/hub.py: efferent_coupling=13 fails <= 12 (over cap and regressed)"
+    "    pkg/hub.py: efferent_coupling=13 fails <= 12 (over cap and regressed)",
+    "  a score worse than the recorded one: waive it with `coupling relax --file PATH --justify TEXT`",
+    "  a score the recorded row lacks (an upgrade added the metric): record every row with `coupling rebaseline --reason TEXT`, without --file"
    ],
    "err": [],
    "state": {
@@ -1831,7 +1839,9 @@
     "Baseline blessed for 0 file(s) (reason: r):",
     "  (none)",
     "  REFUSED (1 file(s), nothing written):",
-    "    pkg/__main__.py: public_names=101 fails <= 100 (over cap and regressed)"
+    "    pkg/__main__.py: public_names=101 fails <= 100 (over cap and regressed)",
+    "  a score worse than the recorded one: waive it with `coupling relax --file PATH --justify TEXT`",
+    "  a score the recorded row lacks (an upgrade added the metric): record every row with `coupling rebaseline --reason TEXT`, without --file"
    ],
    "err": [],
    "state": {

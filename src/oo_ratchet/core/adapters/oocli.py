@@ -141,7 +141,7 @@ class OoCli:
         for failure in verdict.failures:
             lines += self._refusal(failure)
         lines += [f"  backfilled: {path}" for path in verdict.written]
-        return lines
+        return lines + GateCli.kept(verdict)
 
     def relax(self, verdict: Verdict, file: str, justify: str) -> list[str]:
         """Return the report of a relax."""
@@ -177,7 +177,7 @@ class OoCli:
         lines.append("  files:" if accepted else "  (none)")
         lines += [f"    {path}" for path in accepted]
         for failure in verdict.failures:
-            lines += cls._unwritten(failure)
+            lines += GateCli.unwritten(failure, "oo")
         return lines
 
     def rebaseline(self, verdict: Verdict) -> list[str]:
@@ -187,13 +187,9 @@ class OoCli:
                 "blank-reason": (
                     "rebaseline needs a non-blank --reason once a baseline exists"
                 ),
-                "parse-error": ("recorded file(s) fail to parse; nothing written"),
             }
             return self._refused(verdict.failures, messages)
-        return [
-            f"\nBaseline reset: {self._baseline}",
-            f"  files scored: {len(verdict.written)}",
-        ]
+        return GateCli.reset(self._baseline, verdict)
 
     @staticmethod
     def log(records: tuple[AuditRecord, ...]) -> list[str]:
@@ -234,15 +230,6 @@ class OoCli:
             line
             for f in failures
             for line in GateCli.refusal(f, cls._failure(f, messages))
-        ]
-
-    @staticmethod
-    def _unwritten(failure: Failure) -> list[str]:
-        """Return the files a bless refused to write."""
-        subjects = failure.subjects
-        return [
-            f"  REFUSED ({len(subjects)} file(s), nothing written):",
-            *(f"    {s}" for s in subjects),
         ]
 
     @staticmethod

@@ -497,6 +497,26 @@ Additional advisory shape checks run with the same syntactic project-class index
   `private-bundle` reports a private class of one to three fields and no
   method that one class of its module holds; a class both rules find is
   reported as `thin-wrapper`.
+- `lone-implementation`: an interface that one class implements, beside it
+  (Speculative Generality). Merge it into its one implementation: name the
+  class where the interface is named and delete the interface. The interface
+  is a top-level abstract class, or a `Protocol`, of the tree. Exactly one
+  class of the tree is below it, at any depth, and that class is top-level and
+  not abstract. Only a class that names the interface as a base counts: a
+  class that merely has the methods of a `Protocol` does not, because a
+  caller writes such a `Protocol` to name what it needs of a class it must not
+  import, and the tests hand it another. The tests are not scanned, so the
+  rule reports only where nothing shows that a second implementation is
+  meant: the interface, its implementation and every module that names the
+  interface are in the same package and the same layer of the layer table.
+  An interface in an inner layer with its implementation further out is a
+  port and its adapter, and is not reported; neither is an interface that a
+  module of another package or layer names, that the `__init__` of a package
+  imports, or that an `__all__` lists. Names are matched bare, so an interface
+  is left alone when two classes of the tree share its name. The detail names
+  the implementation (`only DiskStore implements it, in the same package: one
+  class`). Always advice: a fake in the tests is a second implementation the
+  scan cannot see.
 - `misplaced-class`: a class that is the one public definition of its module,
   when one other module is all that uses it. Move it beside its user. It is
   reported only when the move can be made: that module is the only one that
@@ -522,11 +542,11 @@ Additional advisory shape checks run with the same syntactic project-class index
   share of the class that is wrapping rather than work, so a tiny class weighs
   more than one with real methods.
 
-  A class is reported by at most one of the nine small-class rules, the first
+  A class is reported by at most one of the ten small-class rules, the first
   that finds it: `near-copy`, `empty-subclass`, `thin-wrapper`, `hollow-class`,
   `split-class`,
-  `stateless-single-method`, `private-bundle`, `misplaced-class`,
-  `too-visible`. `goal show` reports all
+  `stateless-single-method`, `private-bundle`, `lone-implementation`,
+  `misplaced-class`, `too-visible`. `goal show` reports all
   such classes of one package as one problem whose size is the sum of theirs.
   `design check` compares the findings of every rule, so a class that gains a
   second problem is refused, and prints the first rule for each class.

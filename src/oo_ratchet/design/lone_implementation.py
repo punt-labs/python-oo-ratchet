@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from collections import Counter
 from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.astnames import name_of
@@ -46,46 +47,58 @@ def lone_implementation_findings(
         return []
     users = ClassUsers(index, declarations, types)
     listed = set[str]().union(*(listed_names(m.tree) for m in index.modules()))
+    kept = [pair for pair in pairs if pair[0].symbol not in listed]
     return [
         interface.finding(
             Rules.LONE_IMPLEMENTATION,
             f"only {only.symbol} implements it, in the same package: one class",
         )
-        for interface, only in pairs
-        if interface.symbol not in listed
-        and _beside(only.module, _namers(interface, users, index), layers)
+        for interface, only in kept
+        if _beside(only.module, _namers(interface, users, index), layers)
     ]
 
 
 def _pairs(classes: list[Declaration]) -> Iterator[tuple[Declaration, Declaration]]:
-    """Yield each interface among ``classes`` with its one implementation."""
-    named: dict[str, list[Declaration]] = {}
-    below: dict[str, list[Declaration]] = {}
-    for owner in classes:
-        named.setdefault(_name(owner), []).append(owner)
-        for base in _bases(owner):
-            below.setdefault(base, []).append(owner)
-    for owner in classes:
-        top = "." not in owner.symbol and len(named[owner.symbol]) == 1
-        only = _implementation(owner, classes, below) if top else None
-        if only is not None and "." not in only.symbol:
+    """Yield each interface among ``classes`` with its one implementation.
+
+    Both are top-level classes, and no other class has the interface's name.
+    """
+    names = Counter(map(_name, classes))
+    below = _below(classes)
+    for owner in filter(_top, classes):
+        only = _implementation(owner, below) if names[owner.symbol] == 1 else None
+        if only is not None and _top(only):
             yield owner, only
 
 
-def _implementation(
-    interface: Declaration, classes: list[Declaration], below: _Classes
-) -> Declaration | None:
+def _below(classes: list[Declaration]) -> dict[str, list[Declaration]]:
+    """Return ``classes`` by the bare name of each of their bases."""
+    below: dict[str, list[Declaration]] = {}
+    for owner in classes:
+        for base in _bases(owner):
+            below.setdefault(base, []).append(owner)
+    return below
+
+
+def _top(owner: Declaration) -> bool:
+    """Return whether the class ``owner`` is at the top level of its module."""
+    return "." not in owner.symbol
+
+
+def _implementation(interface: Declaration, below: _Classes) -> Declaration | None:
     """Return the one class that implements ``interface``, or None.
 
     None when ``interface`` declares no interface, and when no class or more
     than one implements it. The classes that implement it are those below it
-    in ``below``, the classes of the tree by the name of each base. A
-    ``Protocol`` with none below it is implemented by each of ``classes`` that
-    has all its methods. An implementation that is itself abstract is none.
+    in ``below``, the classes of the tree by the name of each base. A class
+    that only has the methods of a ``Protocol`` does not count: its module
+    does not know the ``Protocol``, which is how a caller names what it needs
+    of a class it must not import, and how the tests hand it another. An
+    implementation that is itself abstract is none.
     """
     if not _shape(interface).is_abstract:
         return None
-    found = _line(interface, below) or _fitting(interface, classes)
+    found = _line(interface, below)
     concrete = len(found) == 1 and not _shape(found[0]).is_abstract
     return found[0] if concrete else None
 
@@ -100,22 +113,6 @@ def _line(interface: Declaration, below: _Classes) -> list[Declaration]:
             found[owner.key] = owner
             queue.extend(below.get(_name(owner), []))
     return list(found.values())
-
-
-def _fitting(interface: Declaration, classes: list[Declaration]) -> list[Declaration]:
-    """Return each of ``classes`` that has every method of a ``Protocol``.
-
-    None when ``interface`` is no ``Protocol`` or declares no method: nothing
-    then tells which classes are meant.
-    """
-    methods = set(_shape(interface).method_names())
-    if "Protocol" not in _bases(interface) or not methods:
-        return []
-    return [
-        owner
-        for owner in classes
-        if owner is not interface and methods <= set(_shape(owner).method_names())
-    ]
 
 
 def _namers(

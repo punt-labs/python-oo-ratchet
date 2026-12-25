@@ -158,16 +158,13 @@ def test_exported_interface_is_left_alone(
     assert lone(tmp_path, offer) == {}
 
 
-def test_structural_protocol_two_classes_fit_is_left_alone(tmp_path: Path) -> None:
-    fits = (DISK + MEMORY).replace("(Store)", "")
+@pytest.mark.parametrize("fits", [DISK, DISK + MEMORY], ids=["one", "two"])
+def test_protocol_no_class_names_as_a_base_is_left_alone(
+    tmp_path: Path, fits: str
+) -> None:
+    files = {"store.py": PROTOCOL + fits.replace("(Store)", "") + USE}
 
-    assert lone(tmp_path, {"store.py": PROTOCOL + fits + USE}) == {}
-
-
-def test_structural_protocol_one_class_fits_is_reported(tmp_path: Path) -> None:
-    fits = DISK.replace("(Store)", "")
-
-    assert lone(tmp_path, {"store.py": PROTOCOL + fits + USE}) == FOUND
+    assert lone(tmp_path, files) == {}
 
 
 def test_abstract_implementation_is_left_alone(tmp_path: Path) -> None:

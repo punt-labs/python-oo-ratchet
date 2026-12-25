@@ -371,8 +371,10 @@ the tree that adds nothing to it) and `thin-wrapper` (a class of one field and
 no behaviour that one class holds) are gate-capable too. Only a class the change itself adds is
 refused as misplaced; an existing class that becomes misplaced, because another
 user went away or its user got room for it, is not. `too-visible` (a public class only its own
-module uses) stays advisory, and so does `refused-bequest` (a subclass that
-refuses a method of its base, or uses nothing of it). [Advisory Design Check](DESIGN.md#advisory-design-check)
+module uses) stays advisory, and so do `lone-implementation` (an interface whose one
+implementing class is in its own package and layer, named nowhere else) and
+`refused-bequest` (a subclass that refuses a method of its base, or uses nothing
+of it). [Advisory Design Check](DESIGN.md#advisory-design-check)
 has their exact conditions.
 Three rules are scoped by evidence so they do not report what the architecture
 allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an

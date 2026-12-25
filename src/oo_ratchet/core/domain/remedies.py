@@ -123,6 +123,14 @@ DESIGN_ADVICE = {
         "holder and delete the wrapper. Keep the class when it checks its "
         "value or when signatures name it as a type."
     ),
+    "lone-implementation": (
+        "An interface with one implementation in its own package, named "
+        "nowhere else, is that class under a second name. Name the class "
+        "where the interface is named, move what the interface documents "
+        "onto it, and delete the interface. Keep the interface when a second "
+        "implementation exists outside the scanned source, such as a fake in "
+        "the tests."
+    ),
     "misplaced-class": (
         "A class with one user belongs in its user's module. A class of a few "
         "fields that one class keeps becomes fields of that class."

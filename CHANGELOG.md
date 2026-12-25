@@ -21,6 +21,14 @@
   the holder and delete the class. A class that checks its value, has a method,
   or is named in a signature, an annotation or a check is a type of its own and
   is not reported. `design check` exits 1 on a change that adds one.
+- `design` reports `lone-implementation`: an abstract class or `Protocol` that
+  exactly one class of the scanned tree names as a base, when both are in the
+  same package and layer and no module outside it names the interface. Merge
+  the interface into that class. A port in an inner layer with its adapter
+  further out, an interface a package offers or an `__all__` lists, an
+  interface named by a module its implementation imports, and a
+  `Protocol` that no class names as a base are not reported. Advisory:
+  `design check` does not fail on one.
 
 - `design` reports a new advisory rule, `refused-bequest`: a subclass of a
   class of the scanned tree that rejects what it inherits. Either it overrides

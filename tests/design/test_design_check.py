@@ -388,7 +388,8 @@ def test_interfaces_value_types_and_implementations_are_exempt(
     tmp_path: Path,
 ) -> None:
     found = _findings(_tree(tmp_path, {"e.py": _EXEMPT}))
-    assert found == []
+    # ``lone-implementation`` reads the interfaces themselves, not this exemption.
+    assert [f for f in found if f.rule != Rules.LONE_IMPLEMENTATION] == []
 
 
 def test_getter_heavy_class_is_flagged(tmp_path: Path) -> None:

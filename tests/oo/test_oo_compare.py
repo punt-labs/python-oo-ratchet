@@ -201,6 +201,18 @@ class TestFileReviewNew:
         assert [r.status for r in review.rows] == ["INFO"]
         assert not review.regressed
         assert not review.new_passes
+        assert not review.at_target
+        whole = {**AT_TARGET, "max_complexity": 40.0}
+        full = policy.review("sub/n.py", whole, None, None, _NONE)
+        assert full.at_target
+        assert not full.new_passes
+
+    def test_a_complete_new_file_off_one_target_is_not_at_target(self) -> None:
+        whole = {**AT_TARGET, "max_complexity": 40.0}
+        review = POLICY.review("sub/n.py", whole, None, None, _NONE)
+        assert not review.at_target
+        assert not review.new_passes
+        assert POLICY.review("sub/n.py", AT_TARGET, None, None, _NONE).at_target
 
 
 class TestRefusals:

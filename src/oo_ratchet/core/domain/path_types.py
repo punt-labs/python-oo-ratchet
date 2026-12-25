@@ -50,34 +50,7 @@ class _PathAliases:
             return False
         if self.is_class(node):
             return True
-        return any(self.annotates(part) for part in self._parts(node))
-
-    @classmethod
-    def _parts(cls, node: ast.expr) -> list[ast.expr]:
-        """Return what a quoted, union, ``Optional`` or tuple annotation holds."""
-        if isinstance(node, ast.Constant):
-            return cls._quoted(node.value)
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
-            return [node.left, node.right]
-        if isinstance(node, ast.Subscript) and cls._optional(node.value):
-            return [node.slice]
-        return node.elts if isinstance(node, ast.Tuple) else []
-
-    @staticmethod
-    def _optional(node: ast.expr) -> bool:
-        """Return whether ``node`` names ``Optional`` or ``Union``."""
-        name = node.attr if isinstance(node, ast.Attribute) else getattr(node, "id", "")
-        return name in {"Optional", "Union"}
-
-    @staticmethod
-    def _quoted(value: object) -> list[ast.expr]:
-        """Return the expression a quoted annotation spells, if it is one."""
-        if not isinstance(value, str):
-            return []
-        try:
-            return [ast.parse(value, mode="eval").body]
-        except SyntaxError:
-            return []
+        return any(self.annotates(part) for part in _parts(node))
 
 
 class PathTypes:
@@ -198,3 +171,30 @@ class PathTypes:
             self._attrs.add(target.id)
         elif isinstance(target, ast.Attribute):
             self._attrs.add(target.attr)
+
+
+def _parts(node: ast.expr) -> list[ast.expr]:
+    """Return what a quoted, union, ``Optional`` or tuple annotation holds."""
+    if isinstance(node, ast.Constant):
+        return _quoted(node.value)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+        return [node.left, node.right]
+    if isinstance(node, ast.Subscript) and _optional(node.value):
+        return [node.slice]
+    return node.elts if isinstance(node, ast.Tuple) else []
+
+
+def _optional(node: ast.expr) -> bool:
+    """Return whether ``node`` names ``Optional`` or ``Union``."""
+    name = node.attr if isinstance(node, ast.Attribute) else getattr(node, "id", "")
+    return name in {"Optional", "Union"}
+
+
+def _quoted(value: object) -> list[ast.expr]:
+    """Return the expression a quoted annotation spells, if it is one."""
+    if not isinstance(value, str):
+        return []
+    try:
+        return [ast.parse(value, mode="eval").body]
+    except SyntaxError:
+        return []

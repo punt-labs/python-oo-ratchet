@@ -235,12 +235,13 @@ class GatePolicy:
             if status == "FAIL":
                 failed.append(m.name)
             rows.append(MetricRow(path, m.name, "NEW", f"{val:.3f}", "--", status))
+        at_target = len(rows) == len(self.metrics) and not failed
         return FileReview(
             path,
             tuple(rows),
             tuple(failed),
-            new_passes=self.absolute_targets and self._at_target(current),
-            at_target=self._new_at_target(current),
+            new_passes=self.absolute_targets and at_target,
+            at_target=at_target,
         )
 
     def _review_tracked(
@@ -271,11 +272,6 @@ class GatePolicy:
             base_present=True,
             at_target=self._at_target(current),
         )
-
-    def _new_at_target(self, current: Row) -> bool:
-        if not self.absolute_targets:
-            return all(m.name in current for m in self.metrics)
-        return self._at_target(current)
 
     def _at_target(self, current: Row) -> bool:
         return all(m.name in current and m.meets(current[m.name]) for m in self.metrics)

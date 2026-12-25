@@ -292,6 +292,15 @@ Additional advisory shape checks run with the same syntactic project-class index
   Qualified member spellings are syntactic; external enum values are not inferred.
 - `middle-man` (D7): at least two public methods, all single-call forwarding to
   the same `self.<field>` collaborator. Explicit Protocol subclasses are exempt.
+  The field must hold a collaborator. Its declared type is the annotation in
+  the class body, else the annotation where `__new__` or `__init__` assigns it,
+  else the annotation of the constructor parameter assigned to it. When that
+  type names a class of the scanned tree (`Worker`, `Worker | None`,
+  `Optional[Worker]`, `Box[int]` for a tree class `Box`, quoted or not), the
+  class is reported. When it names anything else (`str`, `list[Worker]`, a
+  class from outside the tree), the calls are the class's own work on its data
+  and it is not reported. A field with no declared type is reported: the scan
+  cannot tell what it holds.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,
   connected through shared `self` fields or direct calls to each other.
   Static/class methods, property/cached-property accessors (including setters

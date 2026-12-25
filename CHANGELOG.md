@@ -22,6 +22,14 @@
   or is named in a signature, an annotation or a check is a type of its own and
   is not reported. `design check` exits 1 on a change that adds one.
 
+### Fixed
+
+- `design` no longer reports `middle-man` for a class whose methods call a
+  field that is no collaborator: a field declared as a `str`, a list or
+  another builtin value, or as a class from outside the scanned tree. Calling
+  the methods of its own data is the class's work. A field declared as a class
+  of the tree, and a field with no declared type, are reported as before.
+
 ## [0.13.0] - 2026-12-24
 
 ### Added

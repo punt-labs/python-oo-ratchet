@@ -15,7 +15,8 @@ if TYPE_CHECKING:
 __all__ = ["declared_type", "direct_types"]
 
 _CONSTRUCTORS = frozenset({"__new__", "__init__"})
-_OPTIONAL = frozenset({"Optional", "Union"})
+_OPTIONAL = frozenset({"Optional", "Union", "type", "Type"})
+"""The subscripted names whose arguments say what the value is."""
 
 
 def declared_type(node: ast.AST, field: str) -> ast.expr | None:
@@ -39,9 +40,9 @@ def _constructors(body: list[ast.stmt]) -> list[ast.FunctionDef]:
 def direct_types(annotation: ast.expr) -> list[ast.expr]:
     """Return the class references ``annotation`` says the value itself may be.
 
-    ``X | None`` and ``Optional[X]`` give ``X``; ``Box[int]`` gives ``Box``; a
-    quoted annotation is read as written. ``list[X]`` gives ``list``, never
-    ``X``: the value is the list.
+    ``X | None`` and ``Optional[X]`` give ``X``, and so does ``type[X]``, the
+    class ``X`` itself; ``Box[int]`` gives ``Box``; a quoted annotation is read
+    as written. ``list[X]`` gives ``list``, never ``X``: the value is the list.
     """
     if isinstance(annotation, ast.Constant):
         return _quoted(annotation.value)

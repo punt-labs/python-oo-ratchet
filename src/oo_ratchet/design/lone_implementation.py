@@ -163,7 +163,7 @@ def _below_it(found: Users, pair: _Pair, imports: _Imports) -> bool:
     """
     interface, only = pair
     home = only.module.key
-    own = {interface.module.key} if found.within else set()
+    own: set[str] = {interface.module.key} if found.within else set()
     below = (found.modules | own) & _reached(home, imports)
     return any(home not in imports.get(key, ()) for key in below)
 

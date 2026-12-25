@@ -123,9 +123,24 @@ With the fixed four-ring table, two class and import rules are scoped by ring
 (no table, or the declared-layers form, changes nothing):
 
 - `stateless-single-method` and `stateless-function-bag` are not reported for
-  classes in `adapters` or `entry` modules: a stateless codec or wiring class at
-  the boundary is not a function-object strategy. They still fire in `domain`,
-  `application` and unlayered modules.
+  a class in an `adapters` or `entry` module that the tree uses as a value: a
+  stateless codec or wiring class handed around as an object at the boundary
+  is not a function-object strategy. A class is reported in every ring when
+  the tree shows it is no value: the tree mentions the class name outside the
+  class's own body, and every such mention is `Name.method(...)` where
+  `method` is a static or class method of the class. Any other mention makes
+  the class a value: the name passed as an argument, assigned, returned,
+  stored, named in an annotation (`Name`, `type[Name]`), used as a base class
+  or called (`Name()`), and `Name.method` read without being called. A name
+  in a string counts when the string reads as an expression: a quoted
+  annotation (`codec: "Name"`) or an entry of `__all__`. A method of the class
+  decorated with anything but `staticmethod`, `classmethod`, `property` or
+  `override` makes it a value too: the decorator registers it (a Typer
+  `@app.command()`). A class the tree names nowhere outside its own body
+  keeps the exemption: nothing shows how it is used, and code outside the
+  tree may hold it. Names are matched bare across the scanned tree, so a name
+  two classes share counts as used as a value. The rules still fire in
+  `domain`, `application` and unlayered modules whatever the use.
 - `concrete-cross-package-import` is not reported for imports made by an `entry`
   module: the entry ring is the composition root and wires concrete adapters.
   It is also not reported when the import points at a strictly inner ring
@@ -360,9 +375,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   interface (the match is by name, as for the stateless rules, so a method
   that only shares a port's method name is skipped too) and is reported only
   as the first two shapes, where nothing holds it as that interface. The rule
-  applies in every ring. It does not report a stateless class holding one static method
-  in the `adapters` or `entry` ring: that is `stateless-single-method`, which
-  those rings exempt.
+  applies in every ring. It does not report a stateless class holding one static method:
+  that is `stateless-single-method`, which the `adapters` and `entry` rings
+  exempt only for a class the tree uses as a value.
 - `split-class`: one class cut into several. A base class of the scanned tree
   has two or more direct subclasses that are each built for one call: the
   body of the subclass defines one method and no other, a public instance
@@ -568,6 +583,7 @@ repository's history, each judged by a person as `sub-scale`, `sound` or
 `disputed`. `tests/design/test_replay_cases.py` scans each at its commit: a
 sub-scale class must be reported and a sound one must not. `hollow-class`
 reports `GoalCheck`, `ModuleCouplingMetrics` and `ClassRules`;
-`private-bundle` reports `_Settings`. `DesignInput`, a stateless class with
-one static method in the `adapters` ring, stays a strict expected failure:
-the ring exemption of `stateless-single-method` covers it.
+`private-bundle` reports `_Settings`. `stateless-single-method` reports
+`DesignInput`, a stateless class with one static method in the `adapters`
+ring: its one caller calls `DesignInput.report(...)` and nothing uses the
+class as a value, so the ring exemption does not cover it.

@@ -15,12 +15,14 @@ The evals do not change production ratchet gates.
 Run `uv run pytest tests/design/test_design_evals.py`. All seeded rules are implemented;
 recall, precision and ordering include D1-D10, layer rules and Tier 0 size caps.
 Precision checks cover every seeded rule. The `decoys` pair declares its rings in
-`layers.toml`; with them, `Codec.from_wire` in `adapters/wire.py` and the `entry.py`
-wiring of `FeeStore` in layer-leak no longer fire, because `stateless-single-method`
-and `concrete-cross-package-import` are scoped by ring. `adapters/gateway.py` in both
+`layers.toml`; with them, the `entry.py` wiring of `FeeStore` in layer-leak does not
+fire, because `concrete-cross-package-import` is scoped by ring. `adapters/gateway.py` in both
 variants is a three-method class with no fields: `split-cohesion` does not fire on a
 class whose methods touch no field and call no other method (B4 measured 14 of 30
-sampled findings of that shape). One known misfire is open and not seeded: the
+sampled findings of that shape). The rings exempt a stateless class in `adapters`
+unless the tree names it only to call `Name.method(...)`. `Codec` in
+`adapters/wire.py` is handed to `api.quote` as an object (`codec: type[Codec] = Codec`)
+and nothing names `Gateway`, so neither stateless rule fires on them. One known misfire is open and not seeded: the
 stateless rules read a class whose only data is a mutated `ClassVar` as stateless.
 
 The domain-ring pair declares rings in `layers.toml`: a domain module importing a

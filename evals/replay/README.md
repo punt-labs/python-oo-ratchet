@@ -14,7 +14,7 @@ checks the label:
 - `disputed`: only that the class exists at that commit.
 
 A `sub-scale` case the scanner does not report yet is listed in `UNREPORTED` in
-the test and runs as a strict expected failure. A change that makes the scanner
+the test and runs as a strict expected failure; the list is empty. A change that makes the scanner
 report it removes it from that list. A change that makes the scanner report a
 `sound` class fails the test.
 

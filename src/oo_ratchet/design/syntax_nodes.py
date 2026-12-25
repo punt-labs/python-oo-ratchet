@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import ast
-from collections.abc import Iterable
+import warnings
+from collections.abc import Iterable, Iterator
 
 from oo_ratchet.core.domain.astnames import Method
+
+_LONGEST = 500
 
 
 def of_kind[N: ast.AST](nodes: Iterable[ast.AST], kind: type[N]) -> list[N]:
@@ -48,3 +51,21 @@ def self_attributes(nodes: Iterable[ast.AST]) -> list[ast.Attribute]:
     """Return each ``self.<name>`` among ``nodes``."""
     owned = [(n, n.value) for n in of_kind(nodes, ast.Attribute)]
     return [n for n, o in owned if isinstance(o, ast.Name) and o.id == "self"]
+
+
+def quoted_names(text: str) -> Iterator[ast.expr]:
+    """Yield the names in ``text`` when it is an expression.
+
+    A quoted annotation is one. Most strings are not. One that only looks
+    like code can make the parser warn, and one over ``_LONGEST`` can be
+    nested too deep to read.
+    """
+    if len(text) > _LONGEST:
+        return
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            body = ast.parse(text, mode="eval").body
+    except (SyntaxError, ValueError):
+        return
+    yield from (n for n in ast.walk(body) if isinstance(n, (ast.Name, ast.Attribute)))

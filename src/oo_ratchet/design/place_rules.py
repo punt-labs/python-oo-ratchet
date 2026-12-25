@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ast
-import warnings
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.findings import Finding, Rules
@@ -12,6 +11,7 @@ from oo_ratchet.core.domain.shape import ClassShape
 from .class_users import ClassUsers
 from .class_weight import ClassWeight
 from .misplaced_rule import misplaced_findings
+from .syntax_nodes import quoted_names
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -28,7 +28,6 @@ __all__ = ["place_findings"]
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _BUILDERS = ("__new__", "__init__")
 _BINDINGS = (ast.TypeAlias, ast.Assign, ast.AnnAssign, ast.AugAssign)
-_LONGEST = 500
 _DEFINITIONS = (ast.ClassDef, *_FUNCTIONS)
 
 
@@ -230,21 +229,4 @@ def _names(part: ast.expr) -> Iterator[ast.expr]:
         if isinstance(node, (ast.Name, ast.Attribute)):
             yield node
         elif isinstance(node, ast.Constant) and isinstance(node.value, str):
-            yield from _quoted(node.value)
-
-
-def _quoted(text: str) -> Iterator[ast.expr]:
-    """Yield the names in ``text`` when it is an expression.
-
-    Most strings are not. One that only looks like code can make the parser
-    warn, and one over ``_LONGEST`` can be nested too deep to read.
-    """
-    if len(text) > _LONGEST:
-        return
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            body = ast.parse(text, mode="eval").body
-    except (SyntaxError, ValueError):
-        return
-    yield from (n for n in ast.walk(body) if isinstance(n, (ast.Name, ast.Attribute)))
+            yield from quoted_names(node.value)

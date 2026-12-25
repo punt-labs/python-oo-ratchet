@@ -329,6 +329,8 @@ Additional advisory shape checks run with the same syntactic project-class index
   hold. The class has at least four methods beside `__new__`, `__init__`,
   `__post_init__` and the methods that open an object (`__enter__`,
   `__aenter__`, `setUp`, `asyncSetUp`), all of which count as construction.
+  So does a method one of them calls on the object (`self._reset()`), and a
+  method that one calls, however deep.
   Construction gives the field no value, or `None`: none of those methods
   stores another value, and the class body does not declare it
   with one (a dataclass field declared `X | None = None` counts as unset; a
@@ -362,7 +364,10 @@ Additional advisory shape checks run with the same syntactic project-class index
   `discard` or `insert` on it or on one of its items. A nested function counts
   for the function around it. Not reported: a name nothing changes; a name
   changed at the top level only, such as a table built while the module is
-  imported; a parameter or local of the same name; a name imported from
+  imported; a parameter or local of the same name, however the function binds
+  it (an assignment, a `for`, `with` or comprehension target, a capture of a
+  `match` pattern, an `import` in the function, the name of an `except`
+  clause, a nested function or class); a name imported from
   another module; `__all__`; and the result of `getLogger`, `get_logger`,
   `TypeVar`, `ParamSpec`, `TypeVarTuple` or `compile` (a logger, a type
   variable, a compiled pattern). A lazy value or cache with one owner is not
@@ -541,7 +546,15 @@ Additional advisory shape checks run with the same syntactic project-class index
   argument (`Box[int]`). The class is not reported when its base, or any class
   of the tree above the base, is an exception (an empty exception subclass is
   a named error type), an enum, a `Protocol`, a `TypedDict`, a `NamedTuple` or
-  a class with an abstract method. Nor is it reported when the tree tells it
+  a class with an abstract method. A class is an exception when a base of it
+  is named `...Error`, `...Exception` or `...Warning`, or is `SystemExit`,
+  `KeyboardInterrupt`, `GeneratorExit`, `StopIteration`, `StopAsyncIteration`,
+  `BaseExceptionGroup` or `ExceptionGroup`, or when the tree raises it
+  (`raise Name`, `raise Name(...)`) or names it in an `except` clause; a class
+  the tree raises is not reported itself. Nor is the class reported when its
+  base, or a class of the tree above the base, acts on each subclass: it
+  defines `__init_subclass__` or is declared with `metaclass=`, so the empty
+  subclass is registered or built differently. Nor is it reported when the tree tells it
   apart from its base by name: the name is inside the arguments of
   `isinstance` or `issubclass` or the type of an `except` clause, is a class
   pattern of `match`, an operand of a comparison, a key of a dictionary

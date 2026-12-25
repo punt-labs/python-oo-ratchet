@@ -227,3 +227,35 @@ def test_a_name_tested_but_not_returned_is_reported(tmp_path: Path) -> None:
     source = "_seen = {}\n\ndef note(key):\n    if key not in _seen:\n"
     source += "        _seen[key] = key\n"
     assert changed(scan(tmp_path, source)) == {"_seen": "changed by note"}
+
+
+STAR = "    match x:\n        case [a, *rest]:\n            rest.append(1)\n"
+ALIAS = "    match x:\n        case [a] as rest:\n            rest.append(1)\n"
+DOUBLE = "    match x:\n        case {'a': 1, **rest}:\n            rest.update(x)\n"
+CAUGHT = "    try:\n        x()\n    except ValueError as rest:\n        rest[0] = 1\n"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        STAR,
+        ALIAS,
+        DOUBLE,
+        CAUGHT,
+        "    from os import environ as rest\n    rest.update(x)\n",
+        "    from os import rest\n    rest.update(x)\n",
+        "    import os as rest\n    rest.update(x)\n",
+        "    import rest.path\n    rest.update(x)\n",
+        "    def rest(): pass\n    rest[0] = x\n",
+        "    async def rest(): pass\n    rest[0] = x\n",
+        "    class rest: pass\n    rest[0] = x\n",
+    ],
+)
+def test_a_name_the_function_binds_itself_is_a_local(tmp_path: Path, body: str) -> None:
+    assert changed(scan(tmp_path, "rest = []\n\ndef fill(x):\n" + body)) == {}
+
+
+def test_a_local_of_another_name_does_not_hide_the_change(tmp_path: Path) -> None:
+    body = "    match x:\n        case [a, *others]:\n            rest.append(1)\n"
+    source = "rest = []\n\ndef fill(x):\n" + body
+    assert changed(scan(tmp_path, source)) == {"rest": "changed by fill"}

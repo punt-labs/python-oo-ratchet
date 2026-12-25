@@ -271,3 +271,42 @@ def test_a_class_attribute_a_classmethod_sets_is_not_reported(tmp_path: Path) ->
         "        return 1\n"
     )
     assert temporary(scan(tmp_path, HEAD + parse + REST)) == {}
+
+
+CURSOR = (
+    "class Cursor:\n"
+    "    def __init__(self, text):\n"
+    "        self._text = text\n"
+    "        self.{first}()\n"
+    "    def _start(self):\n"
+    "        self._reset()\n"
+    "    def _reset(self):\n"
+    "        self._pos = 0\n"
+    "    def peek(self):\n"
+    "        return self._text[self._pos]\n"
+    "    def size(self):\n"
+    "        return len(self._text)\n"
+    "    def text(self):\n"
+    "        return self._text\n"
+    "    def lower(self):\n"
+    "        return self._text.lower()\n"
+)
+
+
+@pytest.mark.parametrize("first", ["_reset", "_start"])
+def test_a_field_set_by_a_method_the_constructor_calls_is_not_reported(
+    tmp_path: Path, first: str
+) -> None:
+    assert temporary(scan(tmp_path, CURSOR.format(first=first))) == {}
+
+
+def test_a_method_the_constructor_does_not_call_is_no_construction(
+    tmp_path: Path,
+) -> None:
+    found = {"Cursor._pos": "set only by _reset, read only by peek"}
+    assert temporary(scan(tmp_path, CURSOR.format(first="size"))) == found
+
+
+def test_a_method_an_opener_calls_counts_as_construction(tmp_path: Path) -> None:
+    source = CURSOR.replace("__init__(self, text)", "__enter__(self, text=0)")
+    assert temporary(scan(tmp_path, source.format(first="_start"))) == {}

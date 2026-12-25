@@ -218,3 +218,78 @@ def test_all_in_its_own_module_keeps_it(tmp_path: Path) -> None:
 def test_a_package_that_offers_only_the_base_still_reports_it(tmp_path: Path) -> None:
     init = "from .model import Reader\n"
     assert empty(scan(tmp_path, READER + FAST + READ, __init__=init)) == FOUND
+
+
+QUIT = "class Quit({base}):\n    pass\n\nclass HardQuit(Quit):\n    pass\n\n"
+RAISED = "def stop():\n    raise HardQuit(2)\n"
+BARE = "def stop():\n    raise HardQuit\n"
+ABOVE = "def stop():\n    raise Quit(2)\n"
+CAUGHT = "def stop(work):\n    try:\n        work()\n    except Quit:\n        pass\n"
+TYPER = "import typer\n\n" + QUIT.format(base="typer.Exit")
+
+
+@pytest.mark.parametrize(
+    "base",
+    [
+        "SystemExit",
+        "KeyboardInterrupt",
+        "GeneratorExit",
+        "StopIteration",
+        "StopAsyncIteration",
+        "BaseExceptionGroup",
+        "ExceptionGroup",
+    ],
+)
+def test_a_builtin_exception_without_the_suffix_is_an_exception(
+    tmp_path: Path, base: str
+) -> None:
+    assert empty(scan(tmp_path, QUIT.format(base=base))) == {}
+
+
+@pytest.mark.parametrize("use", [RAISED, BARE, ABOVE, CAUGHT])
+def test_a_class_the_tree_raises_or_catches_is_an_exception(
+    tmp_path: Path, use: str
+) -> None:
+    assert empty(scan(tmp_path, TYPER + use)) == {}
+
+
+def test_a_raise_in_another_module_counts(tmp_path: Path) -> None:
+    other = "from .model import Quit\n\n" + ABOVE
+    assert empty(scan(tmp_path, TYPER, other=other)) == {}
+
+
+def test_a_subclass_of_an_outside_class_nothing_raises_is_reported(
+    tmp_path: Path,
+) -> None:
+    assert empty(scan(tmp_path, TYPER)) == {"HardQuit": "adds nothing to Quit"}
+
+
+HOOK = (
+    "class Plugin:\n"
+    "    names = []\n\n"
+    "    def __init_subclass__(cls):\n"
+    "        Plugin.names.append(cls.__name__)\n\n"
+)
+META = (
+    "class Meta(type):\n"
+    "    pass\n\n"
+    "class Plugin(metaclass=Meta):\n"
+    "    def run(self): return 1\n\n"
+)
+MIDDLE = "class Step(Plugin):\n    def run(self): return 2\n\n"
+ALPHA = 'class Alpha({base}):\n    """The first plugin."""\n'
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        HOOK + ALPHA.format(base="Plugin"),
+        META + ALPHA.format(base="Plugin"),
+        HOOK + MIDDLE + ALPHA.format(base="Step"),
+        META + MIDDLE + ALPHA.format(base="Step"),
+    ],
+)
+def test_a_base_that_acts_on_subclassing_is_left_alone(
+    tmp_path: Path, source: str
+) -> None:
+    assert empty(scan(tmp_path, source)) == {}

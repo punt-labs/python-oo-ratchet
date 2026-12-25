@@ -44,6 +44,8 @@ _FIXED = frozenset(
 
 _SKIPPED = frozenset({"__all__"})
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+_NAMING = (ast.MatchAs, ast.MatchStar, ast.ExceptHandler, ast.ClassDef, *_FUNCTIONS)
+"""The nodes that bind the name they hold without a store."""
 
 type _Binding = ast.Assign | ast.AnnAssign
 type _Edit = tuple[str, str, int, list[ast.AST]]
@@ -217,8 +219,30 @@ def _global_names(nodes: Iterable[ast.AST]) -> set[str]:
 
 
 def _local(nodes: list[ast.AST], stores: list[ast.Name]) -> set[str]:
-    """Return the parameters among ``nodes`` and the names ``stores`` bind."""
-    return {n.id for n in stores} | {a.arg for a in of_kind(nodes, ast.arg)}
+    """Return every name the function of ``nodes`` binds itself.
+
+    Its parameters, the names ``stores`` bind (assignments and the targets
+    of ``for``, ``with`` and comprehensions) and the names a statement or a
+    pattern binds without a store (``_named``).
+    """
+    plain = {n.id for n in stores} | {a.arg for a in of_kind(nodes, ast.arg)}
+    return plain | _named(nodes) | set(map(_imported, of_kind(nodes, ast.alias)))
+
+
+def _named(nodes: list[ast.AST]) -> set[str]:
+    """Return each name a pattern, a handler or a definition in ``nodes`` binds.
+
+    A capture of ``match`` (``as name``, ``*name``, ``**name``), the name of
+    an ``except`` clause, and a nested function or class.
+    """
+    names = [n.name for n in nodes if isinstance(n, _NAMING)]
+    rests = [n.rest for n in of_kind(nodes, ast.MatchMapping)]
+    return set(filter(None, [*names, *rests]))
+
+
+def _imported(alias: ast.alias) -> str:
+    """Return the name the import ``alias`` binds: ``a`` for ``import a.b``."""
+    return alias.asname or alias.name.partition(".")[0]
 
 
 def _mutated(nodes: list[ast.AST]) -> list[_Change]:

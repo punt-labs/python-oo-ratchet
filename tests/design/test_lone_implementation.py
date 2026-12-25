@@ -224,3 +224,20 @@ def test_interface_named_by_a_module_that_imports_its_implementation_is_reported
     }
 
     assert lone(tmp_path, files) == FOUND
+
+
+def test_protocol_another_class_fits_without_naming_it_is_left_alone(
+    tmp_path: Path,
+) -> None:
+    # read(MemoryStore()) type-checks only against the Protocol.
+    files = {"store.py": PROTOCOL + DISK + MEMORY.replace("(Store)", "") + USE}
+
+    assert lone(tmp_path, files) == {}
+
+
+def test_abstract_class_another_class_resembles_is_still_reported(
+    tmp_path: Path,
+) -> None:
+    files = {"store.py": ABC + DISK + MEMORY.replace("(Store)", "") + USE}
+
+    assert lone(tmp_path, files) == FOUND

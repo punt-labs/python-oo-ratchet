@@ -46,7 +46,7 @@ def lone_implementation_findings(
     finds the class an import names.
     """
     classes = [d for d in declarations if isinstance(d.node, ast.ClassDef)]
-    pairs = list(_pairs(classes))
+    pairs = _unmatched(list(_pairs(classes)), classes)
     if not pairs:
         return []
     users = ClassUsers(index, declarations, types)
@@ -97,16 +97,40 @@ def _implementation(interface: Declaration, below: _Classes) -> Declaration | No
     None when ``interface`` declares no interface, and when no class or more
     than one implements it. The classes that implement it are those below it
     in ``below``, the classes of the tree by the name of each base. A class
-    that only has the methods of a ``Protocol`` does not count: its module
-    does not know the ``Protocol``, which is how a caller names what it needs
-    of a class it must not import, and how the tests hand it another. An
-    implementation that is itself abstract is none.
+    that only has the methods of a ``Protocol`` does not count as its one
+    implementation: its module does not know the ``Protocol``, which is how a
+    caller names what it needs of a class it must not import, and how the
+    tests hand it another. An implementation that is itself abstract is none.
     """
     if not _shape(interface).is_abstract:
         return None
     found = _line(interface, below)
     concrete = len(found) == 1 and not _shape(found[0]).is_abstract
     return found[0] if concrete else None
+
+
+def _unmatched(pairs: list[_Pair], classes: list[Declaration]) -> list[_Pair]:
+    """Return those of ``pairs`` whose interface no third class fits.
+
+    A class that has every method of a ``Protocol`` can stand in for it
+    without naming it. With such a class beside the one implementation, the
+    ``Protocol`` is the only type both have.
+    """
+    return [
+        (interface, only)
+        for interface, only in pairs
+        if not {c.key for c in _fitting(interface, classes)} - {interface.key, only.key}
+    ]
+
+
+def _fitting(interface: Declaration, classes: list[Declaration]) -> list[Declaration]:
+    """Return each of ``classes`` that has every method of the ``Protocol`` given.
+
+    None when ``interface`` is no ``Protocol`` or declares no method.
+    """
+    methods = set(_shape(interface).method_names())
+    wanted = methods if "Protocol" in _bases(interface) else set[str]()
+    return [c for c in classes if wanted and wanted <= set(_shape(c).method_names())]
 
 
 def _line(interface: Declaration, below: _Classes) -> list[Declaration]:

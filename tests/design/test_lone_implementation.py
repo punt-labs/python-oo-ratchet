@@ -254,3 +254,10 @@ def test_a_class_under_an_outside_base_of_the_same_name_is_no_implementation(
     tmp_path: Path, disk: str
 ) -> None:
     assert lone(tmp_path, {"ports.py": ABC + USE, "disk.py": disk}) == {}
+
+
+def test_a_class_under_the_interface_with_a_type_argument_implements_it(
+    tmp_path: Path,
+) -> None:
+    disk = "from .ports import Store\n\n" + DISK.replace("(Store)", "(Store[int])")
+    assert lone(tmp_path, {"ports.py": ABC, "disk.py": disk + USE}) == FOUND

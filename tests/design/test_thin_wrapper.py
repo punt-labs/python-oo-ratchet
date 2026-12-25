@@ -315,3 +315,11 @@ def test_a_holder_of_an_outside_class_of_the_same_name_is_no_holder(
 def test_a_holder_that_imports_the_class_from_the_tree_holds_it(tmp_path: Path) -> None:
     other = HEAD + "from .model import Strength\n\n" + PERSON
     assert thin(scan(tmp_path, HEAD + STRENGTH, other=other)) == FOUND
+
+
+@pytest.mark.parametrize("held", ["list[Strength]", "Strength | None"])
+def test_a_field_that_is_not_the_bare_class_is_no_holder(
+    tmp_path: Path, held: str
+) -> None:
+    person = PERSON.replace("strength: Strength\n", f"strength: {held}\n")
+    assert thin(scan(tmp_path, HEAD + STRENGTH + person)) == {}

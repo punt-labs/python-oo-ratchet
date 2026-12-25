@@ -306,3 +306,24 @@ def test_split_class_follows_a_base_imported_from_the_tree(tmp_path: Path) -> No
     other = "from .model import Operation\n\n" + CHECK + UPDATE
     rows = scan(tmp_path, BASE, other=other + USE_CHECK + USE_UPDATE)
     assert sorted(split(rows)) == ["Check", "Update"]
+
+
+GENERIC = "class Operation[T]:\n def __init__(self, ledger): self._ledger = ledger\n"
+
+
+@pytest.mark.parametrize(
+    ("base", "subclasses"),
+    [
+        (GENERIC, (CHECK + UPDATE).replace("(Operation)", "(Operation[int])")),
+        (BASE, (CHECK + UPDATE).replace("(Operation)", "(model.Operation[int])")),
+    ],
+    ids=["same-module", "another-module"],
+)
+def test_split_class_reports_subclasses_of_a_base_with_a_type_argument(
+    tmp_path: Path, base: str, subclasses: str
+) -> None:
+    uses = USE_CHECK + USE_UPDATE
+    here = "model.Operation" not in subclasses
+    source = base + subclasses + uses if here else base
+    other = "" if here else "from . import model\n\n" + subclasses + uses
+    assert sorted(split(scan(tmp_path, source, other=other))) == ["Check", "Update"]

@@ -317,3 +317,10 @@ def test_a_base_imported_from_the_tree_is_still_the_base(
     tmp_path: Path, other: str
 ) -> None:
     assert empty(scan(tmp_path, READER, other=other)) == FOUND
+
+
+@pytest.mark.parametrize("base", ["Reader[int]", "model.Reader[int]"])
+def test_a_base_with_a_type_argument_adds_something(tmp_path: Path, base: str) -> None:
+    other = "from . import model\nfrom .model import Reader\n\n"
+    other += FAST.replace("(Reader)", f"({base})")
+    assert empty(scan(tmp_path, READER, other=other)) == {}

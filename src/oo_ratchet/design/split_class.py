@@ -75,11 +75,14 @@ def _base(
     """Return the class of ``classes`` that is the one base of ``sub``, or None.
 
     None when ``types`` resolves the base to no class of the tree or to
-    another one: a class from outside the tree may have the same name.
+    another one: a class from outside the tree may have the same name. A
+    base with type arguments is resolved without them: ``Box[int]`` is ``Box``.
     """
     owner, node = sub
     base = classes.get(_base_name(node))
-    named = types.resolve(owner.module, node.bases[0]) if base else None
+    written = node.bases[0] if base else None
+    plain = written.value if isinstance(written, ast.Subscript) else written
+    named = types.resolve(owner.module, plain)
     return base if base is not None and named is base[0] else None
 
 

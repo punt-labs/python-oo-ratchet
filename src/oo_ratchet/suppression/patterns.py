@@ -9,6 +9,8 @@ import token
 import tokenize
 from typing import Self
 
+from oo_ratchet.core.domain.code_lines import source_lines
+
 _NOQA_RE = re.compile(r"#\s*noqa\b")
 _TYPE_IGNORE_RE = re.compile(r"#\s*type:\s*ignore\b")
 _PYLINT_DISABLE_RE = re.compile(r"#\s*pylint:\s*disable\b")
@@ -168,5 +170,5 @@ class FileSuppressions:
         counted too. This over-counts by design so the total can only rise or
         hold on a tokenization failure, never fall — the fail-closed direction.
         """
-        for line in source.splitlines():
+        for line in source_lines(source):
             self._tally(PATTERNS, line)

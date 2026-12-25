@@ -39,12 +39,12 @@ def class_code_lines(source: str, tree: ast.Module, node: ast.ClassDef) -> int:
 
 def _code(source: str, tree: ast.Module) -> set[int]:
     """Return the numbers of the lines of ``source`` that carry code."""
-    lines = _lines(source)
+    lines = source_lines(source)
     nonblank = {n for n, line in enumerate(lines, 1) if line.strip()}
     return _token_lines("\n".join(lines), _docstrings(tree, lines)) & nonblank
 
 
-def _lines(source: str) -> list[str]:
+def source_lines(source: str) -> list[str]:
     """Return the lines of ``source`` as the parser numbers them.
 
     The parser ends a line at ``\\n``, ``\\r\\n`` and ``\\r`` only.

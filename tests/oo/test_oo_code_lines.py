@@ -22,8 +22,13 @@ def _count(source: str) -> int:
 @pytest.mark.parametrize("mark", ["\f", "\x1c", "\x85", "\u2028"])
 def test_lines_are_numbered_as_the_parser_numbers_them(mark: str) -> None:
     # str.splitlines ends a line at each of these; the parser does not.
-    source = f'\f\n\nX = "{mark}"\ndef f():\n    """Doc {mark}."""\n    return 1\n'
+    # A blank line after the character is where the old numbering went wrong.
+    source = f'# a{mark}b\n\nX = "{mark}"\n\ndef f():\n    """Doc."""\n    return 1\n'
     assert _count(source) == 3
+
+
+def test_a_form_feed_line_does_not_shift_the_count() -> None:
+    assert _count("x = 1\n\f\ny = 2\n\nz = 3\n") == 3
 
 
 def test_carriage_returns_end_a_line_as_they_do_for_the_parser() -> None:

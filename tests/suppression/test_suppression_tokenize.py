@@ -9,6 +9,8 @@ the merge-base count delta driven end-to-end through a real git tree.
 
 from __future__ import annotations
 
+import pytest
+
 from oo_ratchet.__main__ import main as suppression_main
 from oo_ratchet.suppression.patterns import FileSuppressions
 
@@ -57,6 +59,20 @@ class TestTokenizeScan:
         fs = FileSuppressions("f.py", '"""open string never closes\nx = 1  # noqa\n')
         assert fs.count("noqa") >= 1
         assert fs.total >= 1
+
+    @pytest.mark.parametrize("mark", ["\f", "\x0b", "\x1c", "\x85", "\u2028"])
+    def test_fallback_counts_a_line_once_whatever_it_holds(self, mark: str) -> None:
+        """One line with two markers is one suppression in the fallback scan.
+
+        ``str.splitlines`` ends a line at each of these characters; a source
+        line does not end there, so the markers either side are on one line.
+        """
+        source = f'"""open string never closes\nx = 1  # noqa{mark}# noqa\n'
+        assert FileSuppressions("f.py", source).count("noqa") == 1
+
+    def test_fallback_counts_each_line_of_any_line_end(self) -> None:
+        source = '"""never closes\r\nx = 1  # noqa\ry = 2  # noqa\nz = 3  # noqa\n'
+        assert FileSuppressions("f.py", source).count("noqa") == 3
 
     # --- the four documented blind spots of the retired regex+AST heuristic ---
 

@@ -37,7 +37,7 @@ def shape_findings(
     small = small_class_findings(declarations, index, types)
     return (
         signature_findings(declarations, layers, _constructors(declarations, small))
-        + class_shape_findings(declarations, types)
+        + class_shape_findings(declarations, types, index.modules())
         + small
         + size_findings(index.modules(), declarations)
     )

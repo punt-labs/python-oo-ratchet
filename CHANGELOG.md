@@ -4,6 +4,13 @@
 
 ### Added
 
+- `design` reports `temporary-field`: a field that construction leaves unset
+  (or `None`), that exactly one method sets and one or two others read, in a
+  class of at least four methods, when nothing else in the tree uses an
+  attribute of that name. Pass the value as an argument, or move the field and
+  those methods into their own class. Lazy values, cached properties and
+  fields named as a cache are not reported. Advisory: `design check` never
+  fails on it.
 - `design` reports a new rule, `split-class`: one class cut into several. Two
   or more direct subclasses of one base each have one public method, every use
   of each builds it and calls that method once, and nothing uses the base as a

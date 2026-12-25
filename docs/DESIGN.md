@@ -292,6 +292,25 @@ Additional advisory shape checks run with the same syntactic project-class index
   Qualified member spellings are syntactic; external enum values are not inferred.
 - `middle-man` (D7): at least two public methods, all single-call forwarding to
   the same `self.<field>` collaborator. Explicit Protocol subclasses are exempt.
+- `temporary-field`: a field of a class that construction leaves unset and
+  only a small part of the class uses (Fowler's Temporary Field). All of these
+  hold. The class has at least four methods beside `__new__`, `__init__` and
+  `__post_init__`. Construction gives the field no value, or `None`: no
+  constructor stores another value, and the class body does not declare it
+  with one (a dataclass field declared `X | None = None` counts as unset; a
+  field a decorated class declares without a value comes from the caller and
+  is set). Exactly one other method gives it a value that is not `None`. One
+  or two other methods name it, and they are fewer than half the methods, so
+  a field most of the class reads is state and is not reported. No attribute
+  of that name is used anywhere else in the scanned tree, so no subclass, base
+  or caller relies on it. A value computed once and kept is not reported: the
+  method that sets it is a property, a `cached_property` or is decorated
+  `cache` or `lru_cache`; the field's name holds `cache` or `memo`; or that
+  method tests the field against `None` and returns it. A class method's
+  stores are the state of the class and are not read. The finding is at the
+  line that sets the field, its symbol is `Class.field`, and its detail reads
+  `set only by parse, read only by total`. Pass the value as an argument, or
+  move the field and those methods into their own class. Advisory only.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,
   connected through shared `self` fields or direct calls to each other.
   Static/class methods, property/cached-property accessors (including setters

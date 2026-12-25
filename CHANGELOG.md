@@ -83,6 +83,10 @@
   A file with `\r\n` or `\r` line ends is counted the same as one with `\n`.
   A file that holds one of those characters may score a different
   `module_size` than before.
+- `suppressions` counts a line once when the file does not tokenize. Its
+  fallback scan split lines with `str.splitlines`, so one line holding two
+  markers either side of a form feed or one of the characters above counted
+  twice.
 - `design` no longer reports `middle-man` for a class whose methods call a
   field that is no collaborator: a field declared as a `str`, a list or
   another builtin value, or as a class from outside the scanned tree. Calling

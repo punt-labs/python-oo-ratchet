@@ -5,10 +5,12 @@ from __future__ import annotations
 import ast
 import warnings
 from collections.abc import Iterable, Iterator
+from itertools import chain
 
 from oo_ratchet.core.domain.astnames import Method
 
 _LONGEST = 500
+_BINDINGS = (ast.Assign, ast.AnnAssign, ast.AugAssign)
 
 
 def of_kind[N: ast.AST](nodes: Iterable[ast.AST], kind: type[N]) -> list[N]:
@@ -82,3 +84,16 @@ def says_nothing(stmt: ast.stmt) -> bool:
     """Return whether ``stmt`` is ``pass``, or a constant such as a docstring."""
     constant = isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Constant)
     return constant or isinstance(stmt, ast.Pass)
+
+
+def listed_names(tree: ast.Module) -> set[str]:
+    """Return every string in a top-level statement that sets ``__all__``."""
+    parts = chain.from_iterable(map(ast.walk, filter(_sets_all, tree.body)))
+    values = (part.value for part in of_kind(parts, ast.Constant))
+    return {value for value in values if isinstance(value, str)}
+
+
+def _sets_all(stmt: ast.stmt) -> bool:
+    """Return whether ``stmt`` gives ``__all__`` a value."""
+    names = of_kind(ast.walk(stmt), ast.Name) if isinstance(stmt, _BINDINGS) else []
+    return any(n.id == "__all__" and isinstance(n.ctx, ast.Store) for n in names)

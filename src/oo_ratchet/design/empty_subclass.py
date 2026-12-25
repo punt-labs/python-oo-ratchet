@@ -11,7 +11,14 @@ from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.shape import ClassShape
 
 from .class_users import ClassUsers
-from .syntax_nodes import arguments, bare_name, functions_in, of_kind, says_nothing
+from .syntax_nodes import (
+    arguments,
+    bare_name,
+    functions_in,
+    listed_names,
+    of_kind,
+    says_nothing,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
@@ -29,7 +36,6 @@ _TYPE_BASES = frozenset(
         "NamedTuple", "TypedDict", "Protocol",
     }
 )  # fmt: skip
-_BINDINGS = (ast.Assign, ast.AnnAssign, ast.AugAssign)
 _PARTS: dict[str, tuple[type[ast.AST], ...]] = {
     "bases": (ast.ClassDef,),
     "comparators": (ast.Compare,),
@@ -178,7 +184,7 @@ def _needed(modules: Iterable[Module]) -> set[str]:
     needed: set[str] = set()
     for module in modules:
         nodes = list(ast.walk(module.tree))
-        needed |= _told_apart(nodes) | _listed(module.tree)
+        needed |= _told_apart(nodes) | listed_names(module.tree)
     return needed
 
 
@@ -214,16 +220,3 @@ def _each(nodes: list[ast.AST], part: str) -> list[ast.expr]:
     """Return the expressions in the list ``part`` of each of ``nodes`` of its kind."""
     kinds = _PARTS[part]
     return [e for n in nodes if isinstance(n, kinds) for e in getattr(n, part)]
-
-
-def _listed(tree: ast.Module) -> set[str]:
-    """Return every string in a top-level statement that sets ``__all__``."""
-    parts = chain.from_iterable(map(ast.walk, filter(_sets_all, tree.body)))
-    values = (part.value for part in of_kind(parts, ast.Constant))
-    return {value for value in values if isinstance(value, str)}
-
-
-def _sets_all(stmt: ast.stmt) -> bool:
-    """Return whether ``stmt`` gives ``__all__`` a value."""
-    names = of_kind(ast.walk(stmt), ast.Name) if isinstance(stmt, _BINDINGS) else []
-    return any(n.id == "__all__" and isinstance(n.ctx, ast.Store) for n in names)

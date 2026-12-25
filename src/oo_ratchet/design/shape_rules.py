@@ -24,7 +24,7 @@ def shape_findings(
     """Collect D5-D10, the other small-class rules, near-copies and Tier 0 caps.
 
     The signature, class-shape, small-class (sub-scale, split-class,
-    empty-subclass, thin-wrapper) and size rules check
+    empty-subclass, thin-wrapper, lone-implementation) and size rules check
     ``declarations`` and reuse the project classes of ``types`` without
     introducing scope or flow inference.
     """
@@ -34,7 +34,7 @@ def shape_findings(
         if config is not None
         else {}
     )
-    small = small_class_findings(declarations, index, types)
+    small = small_class_findings(declarations, index, types, layers)
     return (
         signature_findings(declarations, layers, _constructors(declarations, small))
         + class_shape_findings(declarations, types)

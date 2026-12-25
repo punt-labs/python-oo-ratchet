@@ -350,7 +350,9 @@ to them and baselines do not record them: requiring classes over functions and
 few classes per module pushed code into one-class modules and functions
 wrapped in stateless classes. The advisory `design` check reports those shapes
 directly (`stateless-single-method`, `stateless-function-bag`), along with
-responsibility problems such as `envied-data` and `feature-envy`. Those
+responsibility problems such as `envied-data`, `feature-envy` and
+`message-chain` (a function that reaches through one typed object into the
+classes behind it). Those
 findings measure design better than module size or shape does. Their precision
 on adopter repositories is measured (see [Base-ref Design Ratchet](DESIGN.md#base-ref-design-ratchet)): only
 `stateless-single-method` is gate-capable; `stateless-function-bag` stays advisory.

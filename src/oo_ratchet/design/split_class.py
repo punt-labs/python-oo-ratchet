@@ -40,8 +40,8 @@ def split_class_findings(
     subclasses whose body defines one method, a public instance method, and
     every use of each in the modules of ``index`` builds it and calls that
     method once, on the spot. Nothing names the base but the class statements
-    that inherit from it, so nothing holds a subclass as the base type: the subclasses are
-    the methods of one class. A subclass that is used another way, that
+    that inherit from it, so nothing holds a subclass as the base type: the
+    subclasses are the methods of one class. A subclass that is used another way, that
     defines any other method (it holds work of its own), or that overrides a
     method of the base, is not counted. Nothing is reported when
     the base module could not take the subclasses of other modules within the

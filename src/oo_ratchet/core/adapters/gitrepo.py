@@ -23,8 +23,8 @@ from oo_ratchet.core.domain.errors import (
 from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
-from .checkoutroot import CheckoutRoot
-from .formats import AuditFormat, BaselineFormat
+from . import checkoutroot
+from .formats import AuditFormat, decode_baseline
 from .gitprocess import run_bytes, run_text
 
 if TYPE_CHECKING:
@@ -217,7 +217,7 @@ class GitRepo:
         text = state.committed_at(self, ref)
         if text is None:
             return None
-        return BaselineFormat.decode(text, f"{ref}:{state.relative}")
+        return decode_baseline(text, f"{ref}:{state.relative}")
 
     def adopted_at(self, ref: str) -> bool:
         """Return whether a baseline file is committed at ``ref``."""
@@ -361,12 +361,12 @@ def _unplaced(where: Path) -> str | None:
 
     ``None`` when the search reaches a checkout root or the top first. Git's own
     refusal names the gitdir it could not use; this names the ``.git`` entry
-    that points there, as the policy search does (``CheckoutRoot``).
+    that points there, as the policy search does (``checkoutroot``).
     """
     here = where.absolute()  # a relative source would name a bare `.git`
     for directory in (here, *here.parents):
         try:
-            if CheckoutRoot.ends_search(directory):
+            if checkoutroot.ends_search(directory):
                 return None
         except BoundaryError as exc:
             return str(exc)

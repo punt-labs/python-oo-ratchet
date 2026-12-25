@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.errors import GitError
 
+from . import layertablefile
 from .checkoutselection import CheckoutError, CheckoutSelection
 from .gitrepo import GitRepo
 from .goalsettings import GoalSettings
-from .layertablefile import LayerTableFile
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.summaryports import ScratchTree
@@ -57,7 +57,7 @@ class BaseGoal:
         CheckoutError for a pyproject link that resolves outside the checkout.
         """
         start = CheckoutSelection(self._selection, self._repo).config_path(checkout)
-        found = LayerTableFile.read(start, None, parse=False).path
+        found = layertablefile.read(start, None, parse=False).path
         if found is None or found.resolve().is_relative_to(checkout.resolve()):
             return found
         lexical = Path(os.path.normpath(found.absolute()))

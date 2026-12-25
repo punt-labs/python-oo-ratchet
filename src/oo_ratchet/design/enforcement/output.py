@@ -102,22 +102,17 @@ class _ShadowTree:
             raise GitError("--base-ref cannot unregister the merge-base worktree")
 
 
-class _ShadowTrees:
-    """Build the shadow scan of a tree from the concrete source and scorer."""
-
-    @staticmethod
-    def scan(
-        source: Source,
-        repo: Path,
-        layers: Path | None,
-        *,
-        package_name: str | None = None,
-    ) -> ShadowScan:
-        """Return the scan of ``source`` inside ``repo``."""
-        tree = SourceSelection(source)
-        return ShadowScan(
-            tree, repo, layers, Scorer(tree, repo), package_name=package_name
-        )
+# Build the shadow scan of a tree from the concrete source and scorer.
+def _shadow_scan(
+    source: Source,
+    repo: Path,
+    layers: Path | None,
+    *,
+    package_name: str | None = None,
+) -> ShadowScan:
+    """Return the scan of ``source`` inside ``repo``."""
+    tree = SourceSelection(source)
+    return ShadowScan(tree, repo, layers, Scorer(tree, repo), package_name=package_name)
 
 
 def _namespace_shadow(
@@ -142,13 +137,13 @@ def _namespace_shadow(
     renames = git.renames(base)
     override = layers.resolve() if layers is not None else None
     with git.checkout(base) as tree:
-        before = _ShadowTrees.scan(
+        before = _shadow_scan(
             SourceSelection(SourceHistory(source.target).at_base(root, tree, renames)),
             tree,
             override,
             package_name=source.package_name,
         )
-    after = _ShadowTrees.scan(source, root, override, package_name=source.package_name)
+    after = _shadow_scan(source, root, override, package_name=source.package_name)
     return ShadowReport(
         before.changes_to(after),
         ShadowMetrics(SourceHistory.metrics(before.metrics, renames), after.metrics),
@@ -225,10 +220,8 @@ def _legacy_shadow(source: Path, layers: Path | None, ref: str) -> ShadowReport:
     base = git.fork_point(ref)
     override = layers.resolve() if layers is not None else None
     with git.checkout(base) as tree:
-        before = _ShadowTrees.scan(
-            tree / relative, tree, override, package_name=source.name
-        )
-    after = _ShadowTrees.scan(source, root, override, package_name=source.name)
+        before = _shadow_scan(tree / relative, tree, override, package_name=source.name)
+    after = _shadow_scan(source, root, override, package_name=source.name)
     return ShadowReport(
         before.changes_to(after),
         ShadowMetrics(before.metrics, after.metrics),
@@ -236,21 +229,18 @@ def _legacy_shadow(source: Path, layers: Path | None, ref: str) -> ShadowReport:
     )
 
 
-class _DesignInput:
-    """Hand the design gate the report of the scan its flags ask for."""
-
-    @staticmethod
-    def report(
-        source: Source, layers: Path | None, ref: str | None
-    ) -> _DesignReport | ShadowReport:
-        """Return the plain scan, or with ``ref`` the merge-base comparison."""
-        selection = SourceSelection(source)
-        if ref is None:
-            return _DesignReport(DesignScanner(selection, layers).result)
-        return selection.select(
-            lambda path: _legacy_shadow(path, layers, ref),
-            lambda _: _namespace_shadow(selection, layers, ref),
-        )
+# Hand the design gate the report of the scan its flags ask for.
+def _design_report(
+    source: Source, layers: Path | None, ref: str | None
+) -> _DesignReport | ShadowReport:
+    """Return the plain scan, or with ``ref`` the merge-base comparison."""
+    selection = SourceSelection(source)
+    if ref is None:
+        return _DesignReport(DesignScanner(selection, layers).result)
+    return selection.select(
+        lambda path: _legacy_shadow(path, layers, ref),
+        lambda _: _namespace_shadow(selection, layers, ref),
+    )
 
 
 class DesignRun:
@@ -283,9 +273,7 @@ class DesignRun:
             LayerConfigError: the layer table is invalid.
         """
         self = super().__new__(cls)
-        report = _DesignInput.report(
-            source, layers, cls._required(ref) if enforce else ref
-        )
+        report = _design_report(source, layers, cls._required(ref) if enforce else ref)
         self._text = report.to_text()
         self._json = report.to_json()
         self._blocking = cls._added(self._json) if enforce else []

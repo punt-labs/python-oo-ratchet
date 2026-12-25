@@ -11,7 +11,7 @@ from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.source_set import Source, SourceSelection
 
-from .edgeformats import EdgeFormat
+from .edgeformats import decode_edges
 from .edgetightening import BaseTightening
 from .gitrepo import GitRepo
 from .packagetrees import PackageTree
@@ -65,7 +65,7 @@ class EdgeRepo:
         text = self._baseline.committed_at(self._git, ref)
         if text is None:
             return None
-        return EdgeFormat.decode(text, f"{ref}:{self._baseline.relative}")
+        return decode_edges(text, f"{ref}:{self._baseline.relative}")
 
     def has_package(self, ref: str, package: str) -> bool:
         """Return whether the package shows any trace at ``ref``.

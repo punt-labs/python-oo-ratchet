@@ -11,42 +11,39 @@ from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
 
-class BaselineFormat:
-    """``{path: {metric: number}}``, sorted by path, two-space indented."""
+# ``{path: {metric: number}}``, sorted by path, two-space indented.
+def decode_baseline(text: str, origin: str) -> Rows:
+    """Parse a baseline, failing closed on anything that could fail open.
 
-    @classmethod
-    def decode(cls, text: str, origin: str) -> Rows:
-        """Parse a baseline, failing closed on anything that could fail open.
+    A non-dict row would make ``metric not in row`` a substring test, and a
+    bool would compare as 0 or 1: both would skip a regression.
+    """
+    try:
+        loaded = json.loads(text)
+    except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
+        raise StateError(f"unreadable baseline {origin}: {exc}") from exc
+    if not is_table(loaded):
+        raise StateError(f"non-dict baseline {origin}")
+    rows: Rows = {}
+    for path, row in loaded.items():
+        if not is_table(row):
+            raise StateError(f"non-dict entry in baseline {origin}")
+        rows[path] = _baseline_metrics(row, origin)
+    return rows
 
-        A non-dict row would make ``metric not in row`` a substring test, and a
-        bool would compare as 0 or 1: both would skip a regression.
-        """
-        try:
-            loaded = json.loads(text)
-        except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
-            raise StateError(f"unreadable baseline {origin}: {exc}") from exc
-        if not is_table(loaded):
-            raise StateError(f"non-dict baseline {origin}")
-        rows: Rows = {}
-        for path, row in loaded.items():
-            if not is_table(row):
-                raise StateError(f"non-dict entry in baseline {origin}")
-            rows[path] = cls._metrics(row, origin)
-        return rows
 
-    @staticmethod
-    def _metrics(row: dict[str, object], origin: str) -> dict[str, float]:
-        metrics: dict[str, float] = {}
-        for name, value in row.items():
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise StateError(f"non-numeric metric in baseline {origin}")
-            metrics[name] = value
-        return metrics
+def _baseline_metrics(row: dict[str, object], origin: str) -> dict[str, float]:
+    metrics: dict[str, float] = {}
+    for name, value in row.items():
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise StateError(f"non-numeric metric in baseline {origin}")
+        metrics[name] = value
+    return metrics
 
-    @staticmethod
-    def encode(rows: Rows) -> str:
-        """Return the file text for ``rows``."""
-        return json.dumps(dict(sorted(rows.items())), indent=2) + "\n"
+
+def encode_baseline(rows: Rows) -> str:
+    """Return the file text for ``rows``."""
+    return json.dumps(dict(sorted(rows.items())), indent=2) + "\n"
 
 
 class AuditFormat:

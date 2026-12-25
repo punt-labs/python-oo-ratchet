@@ -1,0 +1,30 @@
+name: engineering
+members:
+  - identity: jfreeman
+    role: ceo
+  - identity: claude
+    role: coo
+  - identity: rmh
+    role: python-specialist
+  - identity: gvr
+    role: python-language-design
+  - identity: mdm
+    role: cli-specialist
+  - identity: rop
+    role: cli-minimalist
+collaborations:
+  - from: coo
+    to: ceo
+    type: reports_to
+  - from: python-specialist
+    to: coo
+    type: reports_to
+  - from: python-language-design
+    to: coo
+    type: reports_to
+  - from: cli-specialist
+    to: coo
+    type: reports_to
+  - from: cli-minimalist
+    to: coo
+    type: reports_to

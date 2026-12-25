@@ -154,26 +154,23 @@ class _Secret:
     __str__ = __repr__
 
 
-class _SdkFailure:
-    """Map an SDK exception to a ModelError holding only a status and a token."""
+# Map an SDK exception to a ModelError holding only a status and a token.
+def _sdk_model_error(exc: openai.OpenAIError) -> ModelError:
+    """Return the ModelError for ``exc``; the SDK's message and body are dropped."""
+    if isinstance(exc, openai.APITimeoutError):
+        return ModelError("timeout")
+    if isinstance(exc, openai.APIConnectionError):
+        return ModelError("connection_error")
+    if isinstance(exc, openai.APIStatusError):
+        return ModelError(_sdk_failure_token(exc), exc.status_code)
+    return ModelError("sdk_error")
 
-    @staticmethod
-    def to_model_error(exc: openai.OpenAIError) -> ModelError:
-        """Return the ModelError for ``exc``; the SDK's message and body are dropped."""
-        if isinstance(exc, openai.APITimeoutError):
-            return ModelError("timeout")
-        if isinstance(exc, openai.APIConnectionError):
-            return ModelError("connection_error")
-        if isinstance(exc, openai.APIStatusError):
-            return ModelError(_SdkFailure._token(exc), exc.status_code)
-        return ModelError("sdk_error")
 
-    @staticmethod
-    def _token(exc: openai.APIStatusError) -> str:
-        token = getattr(exc, "type", None)
-        if isinstance(token, str) and _TOKEN.match(token):
-            return token
-        return "api_error"
+def _sdk_failure_token(exc: openai.APIStatusError) -> str:
+    token = getattr(exc, "type", None)
+    if isinstance(token, str) and _TOKEN.match(token):
+        return token
+    return "api_error"
 
 
 # openai 3 wraps only httpx2.RequestError (and ssl, anyio.EndOfStream) in
@@ -241,56 +238,47 @@ def _build_client(key: str, base_url: str, timeout: float) -> _Client:
     return cast("_Client", _sdk_client(key, base_url, timeout))
 
 
-class _BaseUrl:
-    """The one place the base URL is checked: https, or http to loopback."""
+# The one place the base URL is checked: https, or http to loopback.
+def _checked_base_url(url: str) -> str:
+    """Return ``url`` if it may carry the key; else raise ModelError."""
+    if not _base_url_allowed(url):
+        logger.warning("Base URL from %s was refused", BASE_URL_VARIABLE)
+        raise ModelError("base_url_refused")
+    return url
 
-    @staticmethod
-    def checked(url: str) -> str:
-        """Return ``url`` if it may carry the key; else raise ModelError."""
-        if not _BaseUrl._allowed(url):
-            logger.warning("Base URL from %s was refused", BASE_URL_VARIABLE)
-            raise ModelError("base_url_refused")
-        return url
 
-    @staticmethod
-    def _allowed(url: str) -> bool:
-        parts = _BaseUrl._split(url)
-        return (
-            parts is not None
-            and _BaseUrl._plain(parts)
-            and _BaseUrl._scheme_fits(parts)
-        )
+def _base_url_allowed(url: str) -> bool:
+    parts = _base_url_parts(url)
+    return parts is not None and _base_url_plain(parts) and _base_url_scheme_fits(parts)
 
-    @staticmethod
-    def _split(url: str) -> SplitResult | None:
-        try:
-            parts = urlsplit(url)
-            int(parts.port or 0)  # reading the port validates it
-        except ValueError:
-            return None
-        return parts
 
-    @staticmethod
-    def _plain(parts: SplitResult) -> bool:
-        """Report a named host and no credentials in the URL."""
-        return (
-            bool(parts.hostname) and parts.username is None and parts.password is None
-        )
+def _base_url_parts(url: str) -> SplitResult | None:
+    try:
+        parts = urlsplit(url)
+        int(parts.port or 0)  # reading the port validates it
+    except ValueError:
+        return None
+    return parts
 
-    @staticmethod
-    def _scheme_fits(parts: SplitResult) -> bool:
-        if parts.scheme == "https":
-            return True
-        return parts.scheme == "http" and _BaseUrl._loopback(parts.hostname or "")
 
-    @staticmethod
-    def _loopback(host: str) -> bool:
-        if host == "localhost":
-            return True
-        try:
-            return ipaddress.ip_address(host).is_loopback
-        except ValueError:
-            return False
+def _base_url_plain(parts: SplitResult) -> bool:
+    """Report a named host and no credentials in the URL."""
+    return bool(parts.hostname) and parts.username is None and parts.password is None
+
+
+def _base_url_scheme_fits(parts: SplitResult) -> bool:
+    if parts.scheme == "https":
+        return True
+    return parts.scheme == "http" and _loopback_host(parts.hostname or "")
+
+
+def _loopback_host(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 @dataclass(frozen=True)
@@ -340,7 +328,7 @@ class OpenAiText:
         self._timeout = settings.timeout_seconds
         self._max_reply_bytes = settings.max_reply_bytes
         key = cls._read_key(environment, settings.api_key_env)
-        base_url = _BaseUrl.checked(
+        base_url = _checked_base_url(
             environment.get(BASE_URL_VARIABLE) or DEFAULT_BASE_URL
         )
         _quiet_sdk_loggers()
@@ -358,7 +346,7 @@ class OpenAiText:
     @staticmethod
     def checked_base_url(url: str) -> str:
         """Return ``url`` if it may carry the key (https, or http to loopback)."""
-        return _BaseUrl.checked(url)
+        return _checked_base_url(url)
 
     @staticmethod
     def sdk_client(key: str, base_url: str, timeout: float) -> openai.OpenAI:
@@ -392,7 +380,7 @@ class OpenAiText:
         try:
             reply = client.responses.create(**request)
         except openai.OpenAIError as exc:
-            return _SdkFailure.to_model_error(exc)
+            return _sdk_model_error(exc)
         except (*_TRANSPORT, *_UNEXPECTED):
             return ModelError("sdk_error")
         try:

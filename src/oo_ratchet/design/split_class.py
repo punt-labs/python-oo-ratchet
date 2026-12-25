@@ -7,7 +7,7 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.astnames import is_property, name_of
-from oo_ratchet.core.domain.code_lines import CodeLines
+from oo_ratchet.core.domain.code_lines import code_lines
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.shape import ClassShape
 from oo_ratchet.oo.thresholds import OO_METRICS
@@ -134,7 +134,7 @@ def _code_lines(owner: Declaration, node: ast.ClassDef) -> int:
     lines = owner.module.text.splitlines()[first - 1 : node.end_lineno]
     nested = bool(node.col_offset)
     text = "if 1:\n" * nested + "\n".join(lines)
-    return CodeLines(text, ast.parse(text)).count - nested
+    return code_lines(text, ast.parse(text)) - nested
 
 
 def _detail(name: str, members: list[_Class], base: str) -> str:

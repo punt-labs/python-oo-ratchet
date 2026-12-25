@@ -1,56 +1,57 @@
-"""Whether one scan of a source covers every file a baseline records."""
+"""Which recorded rows a whole-source write keeps as they are."""
 
 from __future__ import annotations
 
 from collections.abc import Iterable
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.domain.verdicts import Failure
-
 if TYPE_CHECKING:
-    from oo_ratchet.core.domain.scores import Measurement
+    from oo_ratchet.core.domain.scores import Measurement, Rows
 
     from .ports import SourceReader
 
 
 class Coverage:
-    """The recorded files a whole-tree write over this scan would lose.
+    """The recorded rows a whole-source write over this scan leaves as they are.
 
-    A recorded file the scan neither scored nor failed to parse, but which is
-    still on disk, lies outside the source the caller named: writing would drop
-    its row and stop gating it. A recorded file that failed to parse has no
-    score to write, so a reset would drop its row too. A recorded file gone from
-    disk is a deletion; its row may go.
+    A recorded file outside the source the caller named keeps its row, on disk
+    or not: one baseline can hold several packages, each written by its own
+    run, and the row of a file renamed in another package stays for that
+    package's run to carry. A recorded file inside the source that the scan
+    did not score keeps its row while it is on disk; gone from disk it is a
+    deletion, and its row may go. A row keyed outside the repository (an
+    absolute path, or one through ``..``) is never kept. The scan is complete
+    (``Measurement.complete``): every file of the source parsed.
     """
 
     _outside: tuple[str, ...]
-    _unparsed: tuple[str, ...]
 
     def __new__(
         cls, recorded: Iterable[str], measured: Measurement, source: SourceReader
     ) -> Self:
-        """Classify each ``recorded`` path against the ``measured`` scan.
+        """Find the ``recorded`` paths a write over the ``measured`` scan keeps.
 
-        A path neither scored nor recorded as a parse error counts as outside
-        the source when ``source`` still has it on disk. Paths that failed to
-        parse are tracked separately as unparsed.
+        ``source`` says whether a path lies outside the scanned source or is
+        still on disk.
         """
         self = super().__new__(cls)
-        rows = set(recorded)
-        present = measured.paths | measured.parse_errors
-        self._outside = tuple(sorted(filter(source.exists, rows - present)))
-        self._unparsed = tuple(sorted(rows & measured.parse_errors))
+        unscored = sorted(set(recorded) - measured.paths)
+        self._outside = tuple(p for p in unscored if cls._keeps(source, p))
         return self
 
-    def gap(self) -> Failure | None:
-        """Return the refusal for recorded files outside the scanned source."""
-        if not self._outside:
-            return None
-        return Failure("partial-source", self._outside)
+    @staticmethod
+    def _keeps(source: SourceReader, path: str) -> bool:
+        """Return whether the unscored row of ``path`` stays."""
+        key = PurePosixPath(path)
+        if key.is_absolute() or ".." in key.parts:
+            return False
+        return source.retains(path)
 
-    def reset_refusal(self) -> Failure | None:
-        """Return the refusal a reset owes: a gap, else an unparseable row."""
-        gap = self.gap()
-        if gap is not None or not self._unparsed:
-            return gap
-        return Failure("parse-error", self._unparsed)
+    def kept(self) -> tuple[str, ...]:
+        """Return the recorded files whose rows the write keeps, sorted."""
+        return self._outside
+
+    def with_kept(self, stored: Rows, current: Rows) -> Rows:
+        """Return ``current`` plus the ``stored`` rows the write keeps."""
+        return {**{path: stored[path] for path in self._outside}, **current}

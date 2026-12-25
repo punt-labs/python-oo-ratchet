@@ -214,16 +214,42 @@ def test_rebaseline_resets_everything_and_audits_removed_rows() -> None:
     assert w.audit.log[-1].verdict == "rebaseline"
 
 
-def test_rebaseline_refuses_a_source_that_leaves_out_a_file_on_disk() -> None:
+def test_rebaseline_keeps_the_row_of_a_file_on_disk_outside_the_source() -> None:
     w = world(WORSE)
     w.store.data["other.py"] = dict(OLD)  # type: ignore[index]
     w.source.disk = {"a.py", "other.py"}
-    before = dict(w.store.data)  # type: ignore[arg-type]
     v = Waive(*w.args(oo_policy())).rebaseline(reason="r", source=None)
-    assert v.failures == (Failure("partial-source", ("other.py",)),)
-    assert Failure.exit_code(v.failures) == 2
-    assert w.store.data == before
-    assert w.audit.log == []
+    assert v.passed
+    assert v.written == ("a.py",)
+    assert v.kept == ("other.py",)
+    assert w.store.data == {"a.py": WORSE, "other.py": OLD}
+    assert w.audit.log[-1].removed == ()
+    assert set(w.audit.log[-1].deltas) == {"a.py"}
+
+
+def test_rebaseline_keeps_a_row_outside_the_source_whose_file_is_gone() -> None:
+    """A file renamed in another package: that package's run carries its row."""
+    w = world(WORSE)
+    w.source.scores = {"pkg/a.py": WORSE}
+    w.source.scope = "pkg/"
+    w.store.data = {"pkg/a.py": dict(OLD), "pkg/gone.py": dict(OLD)}
+    w.store.data["svc/renamed_away.py"] = dict(OLD)
+    v = Waive(*w.args(oo_policy())).rebaseline(reason="r", source=None)
+    assert v.kept == ("svc/renamed_away.py",)
+    assert w.store.data == {"pkg/a.py": WORSE, "svc/renamed_away.py": OLD}
+    assert w.audit.log[-1].removed == ("pkg/gone.py",)
+
+
+@pytest.mark.parametrize("key", ["../other/x.py", "/abs/x.py"])
+def test_rebaseline_drops_a_row_keyed_outside_the_repository(key: str) -> None:
+    w = world(WORSE)
+    w.source.scope = "pkg/"
+    w.source.disk = {"a.py", key}
+    w.store.data[key] = dict(OLD)  # type: ignore[index]
+    v = Waive(*w.args(oo_policy())).rebaseline(reason="r", source=None)
+    assert v.kept == ()
+    assert w.store.data == {"a.py": WORSE}
+    assert w.audit.log[-1].removed == (key,)
 
 
 def test_rebaseline_refuses_a_blank_reason() -> None:

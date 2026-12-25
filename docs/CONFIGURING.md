@@ -315,6 +315,9 @@ oo-ratchet oo check packages/tools/src/shop_tools
 - The `oo` and `coupling` baselines are shared. Every package writes its rows
   to the same files in `.punt-labs/oo-ratchet/` at the repository root, keyed by
   repository-relative path, so the runs do not overwrite each other.
+  `rebaseline --reason TEXT` and `oo reconcile` write the rows of the package
+  they are given and keep the others. When release notes ask for a reset
+  after an upgrade, run it once for each package.
 - `suppressions` keeps one total, not a row per file. Run
   `suppressions check --base-ref origin/main` once for each package: it counts
   that package at the base again, so every package is guarded. Run
@@ -1071,13 +1074,14 @@ repeat `--file` for more files. An OO number that meets its target is never
 worse than before, so `oo rebaseline --file` has no worse score to accept; a
 worse OO score is over its target and needs `oo relax`. `suppressions rebaseline` resets the
 suppression total, the one write that may raise it. `oo rebaseline` and
-`coupling rebaseline` without `--file` reset every row of the whole source
-tree. Every `rebaseline` takes `--reason`; leaving it out is a usage error
+`coupling rebaseline` without `--file` reset every row of the source tree
+they are given. Every `rebaseline` takes `--reason`; leaving it out is a usage error
 (exit 2), and a blank reason is refused with exit 2 (`rebaseline requires a
-non-blank --reason TEXT` on stderr). The OO
-and coupling resets of the whole tree refuse with exit 2, writing nothing,
-when the source you name leaves out a baselined file that is still on disk; to
-write some files only, use `rebaseline --file PATH --reason TEXT`. Writes
+non-blank --reason TEXT` on stderr). A baselined
+file outside the source you name keeps its row, and the report says how many
+rows it kept. `coupling rebaseline` takes a whole package, not part of one. `rebaseline --file` refuses a score that
+misses its target when the recorded row has no value for it, as after an
+upgrade that adds a metric: run the reset without `--file` for that. Writes
 refuse under `GITHUB_ACTIONS=true` without
 `--allow-ci-write`. The rules for each are in
 [Updating and Making Exceptions](REFERENCE.md#updating-and-making-exceptions).

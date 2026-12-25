@@ -48,7 +48,7 @@ NOUN = Noun(
         ),
         _VERBS.verb(
             "reconcile",
-            "Bring the baseline in line with the whole tree, never loosening a row.",
+            "Bring the baseline in line with the source, never loosening a row.",
             (Opt.ALLOW_CI_WRITE, Opt.SOURCE),
         ),
         _VERBS.verb(
@@ -56,7 +56,7 @@ NOUN = Noun(
         ),
         _VERBS.verb(
             "rebaseline",
-            "Reset the baseline, audited: the whole tree, or only each --file.",
+            "Reset the baseline, audited: the source's rows, or only each --file.",
             (Opt.REASON, Opt.FILES, Opt.ALLOW_CI_WRITE, Opt.SOURCE),
         ),
         _VERBS.verb(

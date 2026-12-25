@@ -96,6 +96,14 @@ class SourceReader(Protocol):
         """Return whether ``path`` is on disk."""
         ...
 
+    def retains(self, path: str) -> bool:
+        """Return whether a whole-source write leaves the row of ``path`` alone.
+
+        It does when ``path`` lies outside the source the scan was given, or
+        is still on disk.
+        """
+        ...
+
     def key(self, requested: str) -> str:
         """Return the scored-file key a caller's spelling of a path names."""
         ...

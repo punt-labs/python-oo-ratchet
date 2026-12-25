@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Self
 
 from oo_ratchet.core.application.policy import GatePolicy
@@ -153,42 +153,45 @@ class Waive(Operation):
         return Verdict.ok(f"relaxed {path}", written=(path,))
 
     def rebaseline(self, *, reason: str, source: str | None) -> Verdict:
-        """Replace every row; the audit names the reason and what changed.
+        """Replace the source's rows; the audit names the reason and what changed.
 
-        Reset the baseline to the current scores of the whole source tree. A
-        blank ``reason`` refuses once a baseline exists: the reason justifies
-        what the reset discards, and a first baseline discards nothing. So
-        does a scan that would lose a recorded row (see ``Coverage``): a file
-        outside the source, or one that fails to parse. A row whose file is
-        gone from disk is dropped. The audit carries each changed metric as
-        ``[old, new]``, the files that gained and the files that lost, the
-        rows that left, and the stripped ``reason``.
+        Reset the rows of the source tree to its current scores. A blank
+        ``reason`` refuses once a baseline exists: the reason justifies what
+        the reset discards, and a first baseline discards nothing. A module
+        that fails to parse stops the reset before anything is written
+        (``Measurement.complete``), so no row is lost to it. The row of a
+        recorded file that is on disk but outside the source is kept as it is
+        (see ``Coverage``); a row whose file is gone from disk is dropped. The
+        audit carries each changed metric as ``[old, new]``, the
+        files that gained and the files that lost, the rows that left, and the
+        stripped ``reason``.
         """
         if self._store.exists() and not reason.strip():
             return Verdict.refused(Failure("blank-reason"))
         measured = self._source.measure().complete()
         current = measured.metrics()
         stored = self._store.rows()
-        removed = stored.keys() - current.keys()
-        refusal = Coverage(stored, measured, self._source).reset_refusal()
-        if refusal is not None:
-            return Verdict.refused(refusal)
+        coverage = Coverage(stored, measured, self._source)
+        kept = coverage.kept()
+        rows = coverage.with_kept(stored, current)
+        removed = tuple(sorted(stored.keys() - rows.keys()))
         changes = _RowChanges(self._policy, stored, current)
         AuditedWrite(self._store, self._audit).save(
-            current,
+            rows,
             AuditRecord(
                 verdict="rebaseline",
                 deltas=changes.deltas,
                 files_scored=len(current),
                 files_improved=changes.gained,
                 files_regressed=changes.lost,
-                removed=tuple(sorted(removed)),
+                removed=removed,
                 reason=reason.strip() or None,
                 source=source,
                 commit=self._history.head(),
             ),
         )
-        return Verdict.ok("baseline reset", written=tuple(sorted(current)))
+        done = Verdict.ok("baseline reset", written=tuple(sorted(current)), kept=kept)
+        return replace(done, removed=removed)
 
 
 class RebaselineFiles(Operation):

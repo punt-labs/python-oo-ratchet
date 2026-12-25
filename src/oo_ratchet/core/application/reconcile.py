@@ -1,6 +1,8 @@
-"""Reconcile: sweep the whole tree, adding improvements and pruning deletions."""
+"""Reconcile: sweep the source, adding improvements and pruning deletions."""
 
 from __future__ import annotations
+
+from dataclasses import replace
 
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
@@ -19,20 +21,26 @@ class Reconcile(Operation):
     """
 
     def run(self, *, source: str | None) -> Verdict:
-        """Sweep the tree; a regression is refused, as in an update.
+        """Sweep the source; a regression is refused, as in an update.
 
-        A source that leaves out a recorded file still on disk refuses, as
-        ``Waive.rebaseline`` does: its row would be pruned as a deletion.
+        The row of a recorded file outside the source is kept, as
+        ``Waive.rebaseline`` keeps it, and the verdict names those rows. A
+        file that moved into the source from outside it is not one of them:
+        its old row is what the moved file is compared with, and then goes.
         """
         measured = self._source.measure().complete()
         renames = self._renames()
         if renames is None:
             return Verdict.refused(Failure("reconcile-no-base"))
-        gap = Coverage(self._store.rows(), measured, self._source).gap()
-        if gap is not None:
-            return Verdict.refused(gap)
-        plan = UpdatePlan.reconciling(measured, self._store.rows(), renames)
-        return PlanApplier(self._policy, self._ports).apply(plan, source)
+        stored = self._store.rows()
+        moved = {old for new, old in renames.items() if new in measured.paths}
+        kept = Coverage(stored, measured, self._source).kept()
+        outside = tuple(path for path in kept if path not in moved)
+        plan = UpdatePlan.reconciling(
+            measured, {p: r for p, r in stored.items() if p not in outside}, renames
+        )
+        verdict = PlanApplier(self._policy, self._ports).apply(plan, source)
+        return replace(verdict, kept=outside)
 
     def _renames(self) -> dict[str, str] | None:
         """Return the renames since the base, ``None`` when the base is needed."""

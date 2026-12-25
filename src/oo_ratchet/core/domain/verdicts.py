@@ -210,12 +210,12 @@ class Failure:
     refused write) means the gate did not learn the answer, so it always fails.
     """
 
-    USAGE: ClassVar[frozenset[str]] = frozenset({"partial-source", "blank-reason"})
+    USAGE: ClassVar[frozenset[str]] = frozenset({"nested-source", "blank-reason"})
     """The kinds that say the command line asked for the wrong thing: exit 2.
 
-    ``partial-source``: a whole-tree write named a source that leaves out
-    files the baseline records. ``blank-reason``: a write that discards or
-    waives recorded state was given no reason.
+    ``nested-source``: a reset whose scores need the whole package named a
+    source inside one. ``blank-reason``: a write that discards or waives
+    recorded state was given no reason.
     """
 
     ADVISED: ClassVar[str] = "advise mode: exit 0; enforce mode would exit 1"
@@ -259,6 +259,7 @@ class Verdict:
     improved: int = 0
     removed: tuple[str, ...] = ()
     written: tuple[str, ...] = ()
+    kept: tuple[str, ...] = ()
 
     @property
     def passed(self) -> bool:
@@ -266,9 +267,18 @@ class Verdict:
         return not self.failures
 
     @classmethod
-    def ok(cls, note: str = "", *, written: tuple[str, ...] = ()) -> Self:
-        """Return a passing verdict carrying ``note`` and the rows written."""
-        return cls(note=note, written=written)
+    def ok(
+        cls,
+        note: str = "",
+        *,
+        written: tuple[str, ...] = (),
+        kept: tuple[str, ...] = (),
+    ) -> Self:
+        """Return a passing verdict: its ``note``, the rows written, those kept.
+
+        ``kept`` names the recorded rows outside the source, left as they were.
+        """
+        return cls(note=note, written=written, kept=kept)
 
     @classmethod
     def refused(cls, failure: Failure) -> Self:

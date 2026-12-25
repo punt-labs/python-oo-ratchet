@@ -9,7 +9,7 @@
  },
  "test_bless_refuses_an_over_cap_regression#0": {
   "code": 1,
-  "out": "\nBaseline blessed for 1 file(s) (reason: needed):\n  files:\n    sub/z.py\n  REFUSED (2 file(s), nothing written):\n    sub/w.py: max_complexity=13 fails <= 10 (over cap and regressed); complexity_excess=15 fails <= 5 (over cap and regressed)\n    sub/absent.py: not found in scored tree\n",
+  "out": "\nBaseline blessed for 1 file(s) (reason: needed):\n  files:\n    sub/z.py\n  REFUSED (2 file(s), nothing written):\n    sub/w.py: max_complexity=13 fails <= 10 (over cap and regressed); complexity_excess=15 fails <= 5 (over cap and regressed)\n    sub/absent.py: not found in scored tree\n  a score worse than the recorded one: waive it with `oo relax --file PATH --justify TEXT`\n  a score the recorded row lacks (an upgrade added the metric): record every row with `oo rebaseline --reason TEXT`, without --file\n",
   "state": {
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"complexity_excess\": 0.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  },\n  \"sub/z.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.5,\n    \"max_complexity\": 1.0,\n    \"complexity_excess\": 0.0,\n    \"module_size\": 9.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n",
    ".punt-labs/oo-ratchet/oo-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"C\",\"source\":null,\"files_scored\":1,\"files_improved\":0,\"files_regressed\":0,\"verdict\":\"rebaseline-files\",\"reason\":\"needed\",\"deltas\":{},\"removed\":[],\"improved\":{}}\n"
@@ -289,7 +289,7 @@
  },
  "test_rebaseline_resets_the_baseline#0": {
   "code": 0,
-  "out": "\nBaseline reset: <root>/.punt-labs/oo-ratchet/oo-baseline.json\n  files scored: 1\n",
+  "out": "\nBaseline reset: <root>/.punt-labs/oo-ratchet/oo-baseline.json\n  files scored: 1\n  rows removed: 1\n",
   "state": {
    ".punt-labs/oo-ratchet/oo-baseline.json": "{\n  \"sub/w.py\": {\n    \"encapsulation_ratio\": 1.0,\n    \"avg_params\": 0.33,\n    \"max_complexity\": 12.0,\n    \"complexity_excess\": 7.0,\n    \"module_size\": 33.0,\n    \"init_violations\": 0.0,\n    \"public_attr_violations\": 0.0,\n    \"future_annotations\": 1.0\n  }\n}\n",
    ".punt-labs/oo-ratchet/oo-audit.jsonl": "{\"ts\":\"T\",\"commit\":\"C\",\"source\":\"PR-3\",\"files_scored\":1,\"files_improved\":0,\"files_regressed\":1,\"verdict\":\"rebaseline\",\"reason\":\"r\",\"deltas\":{\"sub/w.py\":{\"avg_params\":[0.5,0.33],\"max_complexity\":[1.0,12.0],\"complexity_excess\":[0.0,7.0],\"module_size\":[9.0,33.0]}},\"removed\":[\"sub/gone.py\"]}\n"

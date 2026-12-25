@@ -77,7 +77,7 @@ class OoGate:
             self._git,
             self._state.baseline(),
             self._state.audit(),
-            OoTree(self._state.root, scorer, self._policy.names),
+            OoTree(self._state.root, scorer, self._policy.names, self._req.roots),
         )
         ports.store.rows()  # a corrupt baseline fails every command, views included
         action = self._action(ports)

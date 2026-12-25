@@ -107,9 +107,14 @@ def test_rebaseline_reports_a_reset_or_every_refusal() -> None:
         "\nBaseline reset: base.json",
         "  files scored: 2",
     ]
-    failures = (Failure("parse-error", ("a.py",)), Failure("base-unresolvable"))
+    kept = Verdict(written=("a.py",), kept=("svc/b.py", "svc/c.py"))
+    assert CLI.rebaseline(kept) == [
+        "\nBaseline reset: base.json",
+        "  files scored: 1",
+        "  2 row(s) outside this source kept",
+    ]
+    failures = (Failure("blank-reason"), Failure("base-unresolvable"))
     assert CLI.rebaseline(Verdict(failures)) == [
-        "FAIL: recorded file(s) fail to parse; nothing written",
-        "  a.py",
+        "FAIL: rebaseline needs a non-blank --reason once a baseline exists",
         "FAIL: base ref unresolvable and --require-base is set",
     ]

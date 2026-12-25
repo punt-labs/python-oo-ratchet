@@ -53,6 +53,11 @@ class Request:
     advise: bool = False
 
     @property
+    def roots(self) -> tuple[Path, ...]:
+        """Return the roots of ``src``, as ``GateOptions.roots`` does."""
+        return SourceSelection(self.src).roots
+
+    @property
     def present(self) -> bool:
         """Return whether ``src`` is there, as ``GateOptions.present`` does."""
         return Sources.present(SourceSelection.path(self.src))

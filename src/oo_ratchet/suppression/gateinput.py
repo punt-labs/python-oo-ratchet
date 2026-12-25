@@ -9,7 +9,7 @@ from typing import Self
 from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.source_set import Source, SourceSelection
 
-from .census import SuppressionCensus
+from .census import suppression_census
 from .pyproject import PerFileIgnoresCounter
 from .report import SuppressionReport
 
@@ -26,7 +26,7 @@ class Scanner:
         """
         self = super().__new__(cls)
         root = project_root if project_root is not None else Path.cwd()
-        file_results = SuppressionCensus(self._read_all(target)).files
+        file_results = suppression_census(self._read_all(target))
         pfi = PerFileIgnoresCounter(root / "pyproject.toml")
         report = SuppressionReport.from_files(file_results, pfi.total, pfi.breakdown)
         # A namespace report keys files relative to the project root.

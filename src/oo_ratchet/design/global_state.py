@@ -46,6 +46,8 @@ _SKIPPED = frozenset({"__all__"})
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
 type _Binding = ast.Assign | ast.AnnAssign
+type _Edit = tuple[str, str, int, list[ast.AST]]
+"""A function's name, a name it changes, the line, and the function's nodes."""
 type _Change = tuple[str, int]
 """A name and the line that changes it."""
 
@@ -59,33 +61,81 @@ def global_state_findings(modules: Iterable[Module]) -> list[Finding]:
     ``_MUTATORS`` on it. A change at the top level only, while the module is
     imported, is none. A parameter or local of the same name is another
     name. ``__all__`` and the result of one of the ``_FIXED`` calls are left
-    alone. There is one finding per name, at the line that binds it.
+    alone, and so is a lazy value or cache one function owns (``_is_owned``).
+    There is one finding per name, at the line that binds it.
     """
     return list(chain.from_iterable(map(_in_module, modules)))
 
 
 def _in_module(module: Module) -> list[Finding]:
     """Return the findings on the module-level names of ``module``."""
-    bound = _bound(_bindings(module.tree))
-    declared = _global_names(ast.walk(module.tree))
-    known = (set(bound) | declared) - _fixed(_bindings(module.tree))
-    by: dict[str, list[tuple[str, int]]] = {}
-    for label, name, line in _changes(module.tree):
-        by.setdefault(name, []).append((label, line))
-    return [_finding(module, name, by[name], bound) for name in sorted(known & set(by))]
+    bindings = _bindings(module.tree)
+    bound = _bound(bindings)
+    known = (set(bound) | _global_names(ast.walk(module.tree))) - _fixed(bindings)
+    by: dict[str, list[_Edit]] = {}
+    for edit in _changes(module.tree):
+        by.setdefault(edit[1], []).append(edit)
+    names = sorted(name for name in known & set(by) if not _is_owned(name, by[name]))
+    return [_finding(module, name, by[name], bound) for name in names]
 
 
 def _finding(
-    module: Module, name: str, changes: list[tuple[str, int]], bound: dict[str, int]
+    module: Module, name: str, edits: list[_Edit], bound: dict[str, int]
 ) -> Finding:
-    """Return the finding on ``name``, which the functions of ``changes`` change.
+    """Return the finding on ``name``, which the functions of ``edits`` change.
 
     ``bound`` holds the line that binds it at the top level, when one does.
     """
-    labels = sorted({label for label, _ in changes})
-    line = bound.get(name, changes[0][1])
+    labels = sorted({edit[0] for edit in edits})
+    line = bound.get(name, edits[0][2])
     detail = f"changed by {_listed(labels)}"
     return module.finding(Rules.GLOBAL_STATE, Finding.Site(line, name), detail)
+
+
+def _is_owned(name: str, edits: list[_Edit]) -> bool:
+    """Return whether ``name`` is a lazy value or cache one function owns.
+
+    One function makes every one of ``edits``, and it tests the name and
+    returns it or a value read from it.
+    """
+    nodes = edits[0][3]
+    lone = len({edit[0] for edit in edits}) == 1
+    return lone and name in _tested(nodes) and name in _returned(nodes)
+
+
+def _tested(nodes: list[ast.AST]) -> set[str]:
+    """Return the names ``nodes`` test before using them.
+
+    A name compared (``is None``, ``in``), negated, the whole test of an
+    ``if``, or subscripted inside a ``try`` that catches ``KeyError``.
+    """
+    compares = of_kind(nodes, ast.Compare)
+    sides = chain.from_iterable([c.left, *c.comparators] for c in compares)
+    negated = [n.operand for n in of_kind(nodes, ast.UnaryOp)]
+    asked = [n.test for n in of_kind(nodes, ast.If)]
+    plain = of_kind([*sides, *negated, *asked], ast.Name)
+    return {n.id for n in plain} | set(map(_root, _guarded(nodes)))
+
+
+def _guarded(nodes: list[ast.AST]) -> list[ast.Subscript]:
+    """Return the subscripts ``nodes`` read in a ``try`` that catches ``KeyError``."""
+    tries = [t for t in of_kind(nodes, ast.Try) if _catches_key_error(t)]
+    bodies = chain.from_iterable(t.body for t in tries)
+    return of_kind(chain.from_iterable(map(ast.walk, bodies)), ast.Subscript)
+
+
+def _catches_key_error(stmt: ast.Try) -> bool:
+    """Return whether a handler of ``stmt`` names ``KeyError``."""
+    types = [h.type for h in stmt.handlers if h.type]
+    named = of_kind(chain.from_iterable(map(ast.walk, types)), ast.Name)
+    return "KeyError" in {n.id for n in named}
+
+
+def _returned(nodes: list[ast.AST]) -> set[str]:
+    """Return the names the values ``nodes`` return read."""
+    values = [r.value for r in of_kind(nodes, ast.Return) if r.value]
+    inside = chain.from_iterable(map(ast.walk, values))
+    return {n.id for n in of_kind(inside, ast.Name)}
 
 
 def _listed(labels: list[str]) -> str:
@@ -125,11 +175,12 @@ def _targets(stmt: _Binding) -> list[ast.expr]:
     return stmt.targets if isinstance(stmt, ast.Assign) else [stmt.target]
 
 
-def _changes(tree: ast.AST) -> Iterator[tuple[str, str, int]]:
-    """Yield each function of ``tree`` with a name it changes and the line."""
+def _changes(tree: ast.AST) -> Iterator[_Edit]:
+    """Yield each change a function of ``tree`` makes to a name outside it."""
     for label, scope in _functions(tree, ""):
-        for name, line in _changed(list(ast.walk(scope))):
-            yield label, name, line
+        nodes = list(ast.walk(scope))
+        for name, line in _changed(nodes):
+            yield label, name, line, nodes
 
 
 def _functions(node: ast.AST, prefix: str) -> Iterator[tuple[str, Method]]:

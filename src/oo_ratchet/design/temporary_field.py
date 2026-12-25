@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from oo_ratchet.core.domain.astnames import Method, is_property, name_of, receiver_of
 from oo_ratchet.core.domain.findings import Finding, Rules
 
-from .syntax_nodes import bare_name, functions_in, of_kind
+from .syntax_nodes import bare_name, functions_in, of_kind, says_nothing
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -58,10 +58,18 @@ def temporary_field_findings(
     ``modules`` names an attribute of that name outside the class, so no
     subclass, base or caller uses it. A value computed once and kept
     (``_is_kept``) is no finding, nor is a field a property reads: the
-    property hands it to callers. The symbol is ``Class.field``.
+    property hands it to callers. A field a method sets back to ``None``
+    or deletes, and one a dunder method or a plain setter sets, are no
+    findings either (``_setter``). The symbol is ``Class.field``.
     """
     named = _attributes(module.tree for module in modules)
-    return list(chain.from_iterable(_of(owner, named) for owner in declarations))
+    return [
+        owner.module.finding(
+            Rules.TEMPORARY_FIELD, Finding.Site(line, f"{owner.symbol}.{name}"), detail
+        )
+        for owner in declarations
+        for name, line, detail in _temporary(owner.node, named)
+    ]
 
 
 def _attributes(trees: Iterable[ast.AST]) -> Counter[str]:
@@ -70,24 +78,13 @@ def _attributes(trees: Iterable[ast.AST]) -> Counter[str]:
     return Counter(node.attr for node in of_kind(nodes, ast.Attribute))
 
 
-def _of(owner: Declaration, named: Counter[str]) -> list[Finding]:
-    """Return the findings on the fields of ``owner`` when it is a class."""
-    node = owner.node
-    if not isinstance(node, ast.ClassDef):
-        return []
-    return [
-        owner.module.finding(
-            Rules.TEMPORARY_FIELD, Finding.Site(line, f"{owner.symbol}.{name}"), detail
-        )
-        for name, line, detail in _temporary(node, named)
-    ]
-
-
-def _temporary(node: ast.ClassDef, named: Counter[str]) -> list[_Found]:
-    """Return each temporary field of the class ``node``.
+def _temporary(node: ast.AST, named: Counter[str]) -> list[_Found]:
+    """Return each temporary field of ``node``, none when it is no class.
 
     ``named`` counts the attributes of each name in the whole tree.
     """
+    if not isinstance(node, ast.ClassDef):
+        return []
     methods = functions_in(node.body)
     work = [m for m in methods if m.name not in _BUILDERS]
     if len(work) < METHODS:
@@ -156,10 +153,64 @@ def _found(work: list[Method], name: str) -> _Found | None:
 
 
 def _setter(work: list[Method], name: str) -> Method | None:
-    """Return the one of ``work`` that gives ``name`` a value, unless it keeps it."""
+    """Return the one of ``work`` that gives ``name`` a value, when it is a finding.
+
+    None when several do, when one of ``work`` sets the field back, and when
+    the one that sets it is no ordinary method (``_is_excused``).
+    """
     setters = [m for m in work if name in _sets(m)]
-    lone = len(setters) == 1 and not _is_kept(setters[0], name)
-    return setters[0] if lone else None
+    if len(setters) != 1 or _is_held(work, name):
+        return None
+    return None if _is_excused(setters[0], name) else setters[0]
+
+
+def _is_held(work: list[Method], name: str) -> bool:
+    """Return whether one of ``work`` sets the field ``name`` back."""
+    return any(_resets(m, name) for m in work)
+
+
+def _resets(method: Method, name: str) -> bool:
+    """Return whether ``method`` sets the field ``name`` to ``None`` or deletes it.
+
+    The field is then a value held between a start step and its undo step.
+    """
+    blank = set(map(id, chain.from_iterable(map(_cleared, ast.walk(method)))))
+    mine = [n for n in _own(method) if n.attr == name]
+    return any(id(n) in blank or isinstance(n.ctx, ast.Del) for n in mine)
+
+
+def _is_excused(setter: Method, name: str) -> bool:
+    """Return whether ``setter`` setting the field ``name`` is no finding.
+
+    It is a dunder method, which the language or a framework calls; a plain
+    setter, which stores what the caller chose; or it keeps a value it
+    computes once (``_is_kept``).
+    """
+    dunder = setter.name.startswith("__") and setter.name.endswith("__")
+    return dunder or _is_plain_setter(setter) or _is_kept(setter, name)
+
+
+def _is_plain_setter(method: Method) -> bool:
+    """Return whether ``method`` only assigns its own parameters.
+
+    Its body, after a docstring, is assignments whose values are parameters
+    of the method, alone or in a tuple.
+    """
+    body = [stmt for stmt in method.body if not says_nothing(stmt)]
+    stores = of_kind(body, ast.Assign)
+    return 0 < len(body) == len(stores) and _are_parameters(method, stores)
+
+
+def _are_parameters(method: Method, stores: list[ast.Assign]) -> bool:
+    """Return whether every value ``stores`` assign is a parameter of ``method``."""
+    values = chain.from_iterable(_parts(stmt.value) for stmt in stores)
+    own = {a.arg for a in of_kind(ast.walk(method.args), ast.arg)}
+    return {getattr(value, "id", "") for value in values} <= own
+
+
+def _parts(value: ast.expr) -> list[ast.expr]:
+    """Return the items of the tuple ``value``, or ``value`` alone."""
+    return value.elts if isinstance(value, ast.Tuple) else [value]
 
 
 def _users(work: list[Method], name: str) -> set[str]:
@@ -236,12 +287,13 @@ def _is_lazy(nodes: list[ast.AST], name: str) -> bool:
 
 def _tested(nodes: list[ast.AST]) -> set[str]:
     """Return the names and attributes ``nodes`` test against ``None`` or for truth."""
-    compared = [t for t in of_kind(nodes, ast.Compare) if _is_identity(t.ops[0])]
-    negated = [n for n in of_kind(nodes, ast.UnaryOp) if isinstance(n.op, ast.Not)]
-    sides = [t.left for t in compared] + [n.operand for n in negated]
-    return set(map(bare_name, [*sides, *(n.test for n in of_kind(nodes, ast.If))]))
+    nots = [n for n in of_kind(nodes, ast.UnaryOp) if isinstance(n.op, ast.Not)]
+    asked = [n.test for n in of_kind(nodes, ast.If)]
+    sides = [*_identities(nodes), *(n.operand for n in nots), *asked]
+    return set(map(bare_name, sides))
 
 
-def _is_identity(op: ast.cmpop) -> bool:
-    """Return whether ``op`` is ``is`` or ``is not``."""
-    return isinstance(op, (ast.Is, ast.IsNot))
+def _identities(nodes: list[ast.AST]) -> list[ast.expr]:
+    """Return what ``nodes`` compare with ``is`` or ``is not``."""
+    compares = of_kind(nodes, ast.Compare)
+    return [t.left for t in compares if isinstance(t.ops[0], (ast.Is, ast.IsNot))]

@@ -310,7 +310,12 @@ Additional advisory shape checks run with the same syntactic project-class index
   `cache` or `lru_cache`; the field's name holds `cache` or `memo`; or that
   method tests the field against `None` or for truth (`if not self.x`) and
   returns it. A field a property reads is not reported either: the property
-  hands it to callers. A class method's
+  hands it to callers. Three more shapes are not reported. A method of the
+  class sets the field back to `None` or deletes it: the field is a value
+  held between a start step and its undo step. The method that sets it is a
+  dunder method, which the language or a framework calls. The method that
+  sets it is a plain setter: its body, after a docstring, is only assignments
+  of its own parameters. A class method's
   stores are the state of the class and are not read. The finding is at the
   line that sets the field, its symbol is `Class.field`, and its detail reads
   `set only by parse, read only by total`. Pass the value as an argument, or
@@ -328,7 +333,12 @@ Additional advisory shape checks run with the same syntactic project-class index
   imported; a parameter or local of the same name; a name imported from
   another module; `__all__`; and the result of `getLogger`, `get_logger`,
   `TypeVar`, `ParamSpec`, `TypeVarTuple` or `compile` (a logger, a type
-  variable, a compiled pattern). There is one finding per name, at the line
+  variable, a compiled pattern). A lazy value or cache with one owner is not
+  reported either: exactly one function changes the name, and that function
+  tests it (a comparison such as `is None` or `key in NAME`, `not NAME`,
+  `if NAME:`, or `NAME[key]` inside a `try` that catches `KeyError`) and
+  returns it or a value read from it. A name two or more functions change is
+  reported. There is one finding per name, at the line
   that binds it; the symbol is the name and the detail names up to three of
   the functions, `changed by clear_caches and get_backend`. Give the name to
   one class that owns it. A class attribute that the class's own methods

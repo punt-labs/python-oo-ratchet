@@ -173,3 +173,57 @@ def test_a_class_attribute_its_methods_change_is_not_reported(tmp_path: Path) ->
         "        cls._all.append(key)\n"
     )
     assert changed(scan(tmp_path, source)) == {}
+
+
+LAZY = (
+    "_client = None\n\n"
+    "def client():\n"
+    "    global _client\n"
+    "    if _client is None:\n"
+    "        _client = object()\n"
+    "    return _client\n"
+)
+CACHE = (
+    "_seen = {}\n\n"
+    "def get(key):\n"
+    "    if key not in _seen:\n"
+    "        _seen[key] = key\n"
+    "    return _seen[key]\n"
+)
+GUARDED = (
+    "_seen = {}\n\n"
+    "def get(key):\n"
+    "    try:\n"
+    "        return _seen[key]\n"
+    "    except KeyError:\n"
+    "        _seen[key] = key\n"
+    "        return key\n"
+)
+CALLED = LAZY.replace("return _client", "return _client()")
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        LAZY,
+        CACHE,
+        LAZY.replace("_client is None", "not _client"),
+        GUARDED,
+        CALLED,
+    ],
+)
+def test_a_lazy_value_one_function_owns_is_not_reported(
+    tmp_path: Path, source: str
+) -> None:
+    assert changed(scan(tmp_path, source)) == {}
+
+
+def test_a_cache_two_functions_change_is_reported(tmp_path: Path) -> None:
+    source = CACHE + "\ndef forget():\n    _seen.clear()\n"
+    assert changed(scan(tmp_path, source)) == {"_seen": "changed by forget and get"}
+
+
+def test_a_name_tested_but_not_returned_is_reported(tmp_path: Path) -> None:
+    source = "_seen = {}\n\ndef note(key):\n    if key not in _seen:\n"
+    source += "        _seen[key] = key\n"
+    assert changed(scan(tmp_path, source)) == {"_seen": "changed by note"}

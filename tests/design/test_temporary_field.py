@@ -127,12 +127,43 @@ def test_a_field_two_methods_set_is_not_reported(tmp_path: Path) -> None:
     assert temporary(scan(tmp_path, TEXTBOOK + again)) == {}
 
 
-def test_a_method_that_only_clears_the_field_counts_as_a_reader(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    "undo",
+    [
+        "        self._total = None\n",
+        "        del self._total\n",
+        "        print(self._total)\n        self._total = None\n",
+    ],
+)
+def test_a_field_a_method_sets_back_is_not_reported(tmp_path: Path, undo: str) -> None:
+    clear = "    def clear(self):\n" + undo
+    assert temporary(scan(tmp_path, TEXTBOOK + clear)) == {}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "        self._total = total\n",
+        '        """Set the total."""\n        self._total = total\n',
+        "        self._total, self._rows = total, rows\n",
+    ],
+)
+def test_a_field_a_plain_setter_sets_is_not_reported(tmp_path: Path, body: str) -> None:
+    setter = "    def parse(self, total, rows=()):\n" + body
+    assert temporary(scan(tmp_path, HEAD + BLANK + setter + TOTAL + REST)) == {}
+
+
+def test_a_setter_that_computes_is_still_reported(tmp_path: Path) -> None:
+    setter = "    def parse(self, total):\n        self._total = total + 1\n"
+    assert temporary(scan(tmp_path, HEAD + BLANK + setter + TOTAL + REST)) == FOUND
+
+
+@pytest.mark.parametrize("name", ["__call__", "__asynccontextmanager__", "__exit__"])
+def test_a_field_a_dunder_method_sets_is_not_reported(
+    tmp_path: Path, name: str
 ) -> None:
-    clear = "    def clear(self):\n        self._total = None\n"
-    found = temporary(scan(tmp_path, TEXTBOOK + clear))
-    assert found == {"Report._total": "set only by parse, read only by clear and total"}
+    dunder = f"    def {name}(self):\n        self._total = sum(self._rows)\n"
+    assert temporary(scan(tmp_path, HEAD + BLANK + dunder + TOTAL + REST)) == {}
 
 
 def test_a_field_three_methods_read_is_not_reported(tmp_path: Path) -> None:

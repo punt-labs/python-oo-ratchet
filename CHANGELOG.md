@@ -9,7 +9,9 @@
   deleted, or a call of `append`, `add`, `update`, `pop`, `clear`,
   `setdefault`, `extend`, `remove`, `discard` or `insert`). One finding per
   name, naming the functions. Names changed only while the module is imported,
-  `__all__`, loggers, type variables and compiled patterns are not reported.
+  `__all__`, loggers, type variables and compiled patterns are not reported,
+  nor is a lazy value or cache that one function alone changes, tests and
+  returns.
   Give the name to one class that owns it. Advisory: `design check` never
   fails on it.
 - `design` reports `temporary-field`: a field that construction leaves unset
@@ -17,8 +19,10 @@
   class of at least four methods, when nothing else in the tree uses an
   attribute of that name. Pass the value as an argument, or move the field and
   those methods into their own class. Lazy values, cached properties and
-  fields named as a cache are not reported. Advisory: `design check` never
-  fails on it.
+  fields named as a cache are not reported, nor is a field that a property
+  reads, that a method sets back to `None`, or that a dunder method, an
+  opener (`setUp`, `asyncSetUp`) or a plain setter sets. Advisory: `design
+  check` never fails on it.
 - `design` reports a new rule, `split-class`: one class cut into several. Two
   or more direct subclasses of one base each have one public method, every use
   of each builds it and calls that method once, and nothing uses the base as a

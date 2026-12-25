@@ -45,9 +45,9 @@ def _code(source: str, tree: ast.Module) -> set[int]:
 
 
 def source_lines(source: str) -> list[str]:
-    """Return the lines of ``source`` as the parser numbers them.
+    r"""Return the lines of ``source`` as the parser numbers them.
 
-    The parser ends a line at ``\\n``, ``\\r\\n`` and ``\\r`` only.
+    The parser ends a line at ``\n``, ``\r\n`` and ``\r`` only.
     ``str.splitlines`` also ends one at a form feed and at six other
     characters, which a comment or a string may hold.
     """

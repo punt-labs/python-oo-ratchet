@@ -69,6 +69,17 @@
 
 ### Fixed
 
+- `hollow-class` no longer reports a class whose instance is bound to a name
+  at module level, in a class body, or declared `global` or `nonlocal`
+  (`conf = Conf(1)` then `conf.value`). Other code can reach that object, so
+  it is not built for one call. Only a binding to a local of a function counts
+  as built and called on the spot.
+- `module_size` numbers lines as the parser does. A form feed anywhere, or
+  another character `str.splitlines` breaks at (`\x0b`, `\x1c` to `\x1e`,
+  `\x85`, `\u2028`, `\u2029`) in a comment or a string, shifted the count.
+  A file with `\r\n` or `\r` line ends is counted the same as one with `\n`.
+  A file that holds one of those characters may score a different
+  `module_size` than before.
 - `design` no longer reports `middle-man` for a class whose methods call a
   field that is no collaborator: a field declared as a `str`, a list or
   another builtin value, or as a class from outside the scanned tree. Calling

@@ -68,6 +68,10 @@ class Metric:
         """Return whether ``value`` satisfies the absolute target."""
         return self.MEETS[self.op](value, self.target)
 
+    def grade(self, value: float) -> str:
+        """Return the status of a new file's ``value``: ``PASS`` or ``FAIL``."""
+        return "PASS" if self.meets(value) else "FAIL"
+
     def grants(self, value: float) -> bool:
         """Return whether ``value`` is acceptable with no baseline to compare.
 

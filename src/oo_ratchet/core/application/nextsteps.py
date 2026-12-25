@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Self, TypedDict
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.causes import Cause
 from oo_ratchet.core.domain.gaps import Gap
@@ -65,10 +66,10 @@ def _chosen(reply: str, offered: Mapping[str, Cause]) -> tuple[Cause, str]:
     """Return the cause the chosen steps make together, and why they were chosen."""
     steps = _steps(read_json(reply, _REPLY_BYTES))
     ids = _ids(steps, offered)
-    reads = [r for s in steps for r in s["read"] if _SAFE_READ.match(r)]
+    reads = list(dict.fromkeys(path for s in steps for path in s.safe_reads()))
     gaps = [g for i in ids for g in offered[i].gaps]
-    gaps += [_context(p) for p in dict.fromkeys(reads) if ".." not in p][:MOST_READS]
-    return Cause("+".join(sorted(ids)), tuple(gaps)), " ".join(s["why"] for s in steps)
+    gaps += [_context(path) for path in reads[:MOST_READS]]
+    return Cause("+".join(sorted(ids)), tuple(gaps)), " ".join(s.why for s in steps)
 
 
 def _context(path: str) -> Gap:
@@ -76,10 +77,17 @@ def _context(path: str) -> Gap:
     return Gap("context", "read-first", path, "", 2, detail)
 
 
-class _Step(TypedDict):
+@dataclass(frozen=True, slots=True)
+class _Step:
+    """One step the model chose: the causes it clears, why, and what to read."""
+
     causes: list[str]
     why: str
     read: list[str]
+
+    def safe_reads(self) -> list[str]:
+        """Return the names to read that are plain relative paths."""
+        return [r for r in self.read if _SAFE_READ.match(r) and ".." not in r]
 
 
 def _steps(data: object) -> list[_Step]:
@@ -98,14 +106,14 @@ def _step(raw: object) -> _Step:
     why, causes, read = raw["why"], _strings(raw["causes"], 1), _strings(raw["read"], 0)
     if not isinstance(why, str) or causes is None or read is None:
         raise ModelError("bad_reply")
-    return {"causes": causes, "why": why, "read": read}
+    return _Step(causes, why, read)
 
 
 def _ids(steps: list[_Step], offered: Mapping[str, Cause]) -> list[str]:
     """Return the cause ids the steps name, first seen first; refuse an unoffered id."""
     ids: list[str] = []
     for step in steps:
-        for cause_id in step["causes"]:
+        for cause_id in step.causes:
             if cause_id not in offered:
                 raise ModelError("bad_reply")
             if cause_id not in ids:

@@ -91,11 +91,11 @@ class GatePolicy:
 
     def locked(self, intree: Row, current: Row) -> bool:
         """Return whether the in-tree row equals the current scores."""
-        return all(
-            intree.get(m.name) == current.get(m.name)
-            for m in self.metrics
-            if m.name in current
-        )
+        return all(intree.get(m.name) == current[m.name] for m in self._scored(current))
+
+    def _scored(self, current: Row) -> list[Metric]:
+        """Return the tracked metrics ``current`` has a value for."""
+        return [m for m in self.metrics if m.name in current]
 
     def regressed(self, entry: Row, base: Row | None) -> list[str]:
         """Return the metrics of ``entry`` worse than ``base`` (none if new).
@@ -113,8 +113,10 @@ class GatePolicy:
         audited relaxation made earlier on the branch. A metric no worse than
         either is accepted.
         """
-        worse = [set(self.regressed(entry, row)) for row in rows]
-        return [m for m in entry if worse and all(m in w for w in worse)]
+        if not rows:
+            return []
+        worse = set(entry).intersection(*(self.regressed(entry, r) for r in rows))
+        return [m for m in entry if m in worse]
 
     def loosened(self, entry: Row, recorded: Row) -> list[str]:
         """Return the recorded metrics ``entry`` is worse on: the waivable ones."""
@@ -227,23 +229,19 @@ class GatePolicy:
     def _review_new(self, path: str, current: Row) -> FileReview:
         rows: list[MetricRow] = []
         failed: list[str] = []
-        for m in self.metrics:
-            if m.name not in current:
-                continue
+        for m in self._scored(current):
             val = current[m.name]
-            if not self.absolute_targets:
-                status = "INFO"
-            else:
-                status = "PASS" if m.meets(val) else "FAIL"
+            status = m.grade(val) if self.absolute_targets else "INFO"
             if status == "FAIL":
                 failed.append(m.name)
             rows.append(MetricRow(path, m.name, "NEW", f"{val:.3f}", "--", status))
+        at_target = len(rows) == len(self.metrics) and not failed
         return FileReview(
             path,
             tuple(rows),
             tuple(failed),
-            new_passes=self.absolute_targets and self._at_target(current),
-            at_target=self._new_at_target(current),
+            new_passes=self.absolute_targets and at_target,
+            at_target=at_target,
         )
 
     def _review_tracked(
@@ -256,9 +254,7 @@ class GatePolicy:
     ) -> FileReview:
         rows: list[MetricRow] = []
         by_status: dict[str, list[str]] = {}
-        for m in self.metrics:
-            if m.name not in current:
-                continue
+        for m in self._scored(current):
             cur = current[m.name]
             locked = intree is not None and intree.get(m.name) == cur
             waived = locked and Waiver(path, m.name) in waivers
@@ -276,11 +272,6 @@ class GatePolicy:
             base_present=True,
             at_target=self._at_target(current),
         )
-
-    def _new_at_target(self, current: Row) -> bool:
-        if not self.absolute_targets:
-            return all(m.name in current for m in self.metrics)
-        return self._at_target(current)
 
     def _at_target(self, current: Row) -> bool:
         return all(m.name in current and m.meets(current[m.name]) for m in self.metrics)

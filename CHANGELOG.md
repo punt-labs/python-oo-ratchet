@@ -4,6 +4,14 @@
 
 ### Added
 
+- `design` reports `global-state`: a module-level name that a function or
+  method rebinds under `global` or changes in place (an item stored or
+  deleted, or a call of `append`, `add`, `update`, `pop`, `clear`,
+  `setdefault`, `extend`, `remove`, `discard` or `insert`). One finding per
+  name, naming the functions. Names changed only while the module is imported,
+  `__all__`, loggers, type variables and compiled patterns are not reported.
+  Give the name to one class that owns it. Advisory: `design check` never
+  fails on it.
 - `design` reports `temporary-field`: a field that construction leaves unset
   (or `None`), that exactly one method sets and one or two others read, in a
   class of at least four methods, when nothing else in the tree uses an

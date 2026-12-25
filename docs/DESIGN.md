@@ -311,6 +311,24 @@ Additional advisory shape checks run with the same syntactic project-class index
   line that sets the field, its symbol is `Class.field`, and its detail reads
   `set only by parse, read only by total`. Pass the value as an argument, or
   move the field and those methods into their own class. Advisory only.
+- `global-state`: a module-level name that functions or methods change
+  (Fowler's Global Data and Mutable Data). The name is bound by an assignment
+  at the top level of a module, or only by a `global` statement. A function or
+  method of that module changes it when it rebinds it under `global NAME`, or
+  changes it in place: it stores to or deletes one of its items
+  (`NAME[k] = v`, `NAME[k] += 1`, `del NAME[k]`, however deep), or calls
+  `append`, `add`, `update`, `pop`, `clear`, `setdefault`, `extend`, `remove`,
+  `discard` or `insert` on it or on one of its items. A nested function counts
+  for the function around it. Not reported: a name nothing changes; a name
+  changed at the top level only, such as a table built while the module is
+  imported; a parameter or local of the same name; a name imported from
+  another module; `__all__`; and the result of `getLogger`, `get_logger`,
+  `TypeVar`, `ParamSpec`, `TypeVarTuple` or `compile` (a logger, a type
+  variable, a compiled pattern). There is one finding per name, at the line
+  that binds it; the symbol is the name and the detail names up to three of
+  the functions, `changed by clear_caches and get_backend`. Give the name to
+  one class that owns it. A class attribute that the class's own methods
+  change is that cure and is never reported. Advisory only.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,
   connected through shared `self` fields or direct calls to each other.
   Static/class methods, property/cached-property accessors (including setters

@@ -173,6 +173,10 @@ DESIGN_ADVICE = {
     "feature-envy": (
         "Move the function onto the class of the parameter it reads the most."
     ),
+    "message-chain": (
+        "Ask the first object for what you need: give its class a method that "
+        "returns the answer, so this function no longer knows what is behind it."
+    ),
     "data-clump": (
         "Make one value object of the shared names and pass it in their place."
     ),

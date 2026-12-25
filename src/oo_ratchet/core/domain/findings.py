@@ -62,6 +62,7 @@ class Rules(StrEnum):
     THICK_ENTRY = "thick-entry"
     ENVIED_DATA = "envied-data"
     FEATURE_ENVY = "feature-envy"
+    MESSAGE_CHAIN = "message-chain"
     DATA_CLUMP = "data-clump"
     MISPLACED_FUNCTION = "misplaced-function"
     PRIMITIVE_PARAMS = "primitive-params"
@@ -134,6 +135,7 @@ _DESCRIPTIONS: dict[str, str] = {
     "thick-entry": "entry function has cyclomatic complexity greater than four",
     "envied-data": "data class fields are read together in another module",
     "feature-envy": "a typed parameter's attributes dominate a function",
+    "message-chain": "a function reaches through one object into those behind it",
     "data-clump": "four or more names shared by at least three owners",
     "misplaced-function": "public function belongs on a project class",
     "primitive-params": "public signature has at least two primitive parameters",

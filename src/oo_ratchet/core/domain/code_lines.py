@@ -27,12 +27,34 @@ def code_lines(source: str, tree: ast.Module) -> int:
 
     Blank lines, comments and docstrings do not count.
     """
-    nonblank = {n for n, line in enumerate(source.splitlines(), 1) if line.strip()}
-    return len(_token_lines(source, _docstrings(tree, source)) & nonblank)
+    return len(_code(source, tree))
 
 
-def _docstrings(tree: ast.Module, source: str) -> list[Span]:
-    lines = source.splitlines()
+def class_code_lines(source: str, tree: ast.Module, node: ast.ClassDef) -> int:
+    """Count the code lines of the class ``node`` of ``tree``, decorators included."""
+    first = min([node.lineno, *(d.lineno for d in node.decorator_list)])
+    last = node.end_lineno or node.lineno
+    return len(_code(source, tree) & set(range(first, last + 1)))
+
+
+def _code(source: str, tree: ast.Module) -> set[int]:
+    """Return the numbers of the lines of ``source`` that carry code."""
+    lines = _lines(source)
+    nonblank = {n for n, line in enumerate(lines, 1) if line.strip()}
+    return _token_lines("\n".join(lines), _docstrings(tree, lines)) & nonblank
+
+
+def _lines(source: str) -> list[str]:
+    """Return the lines of ``source`` as the parser numbers them.
+
+    The parser ends a line at ``\\n``, ``\\r\\n`` and ``\\r`` only.
+    ``str.splitlines`` also ends one at a form feed and at six other
+    characters, which a comment or a string may hold.
+    """
+    return source.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+
+
+def _docstrings(tree: ast.Module, lines: list[str]) -> list[Span]:
     spans: list[Span] = []
     for node in ast.walk(tree):
         if (

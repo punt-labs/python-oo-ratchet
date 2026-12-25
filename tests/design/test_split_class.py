@@ -277,3 +277,11 @@ def test_split_class_counts_a_subclass_with_fields_and_constants(
     )
     source = BASE + check + UPDATE + RESET + USES
     assert sorted(split(scan(tmp_path, source))) == ["Check", "Reset", "Update"]
+
+
+@pytest.mark.parametrize("mark", ["\f", "\x0b", "\x1c", "\x85", "\u2028"])
+def test_split_class_counts_lines_as_the_parser_does(tmp_path: Path, mark: str) -> None:
+    # str.splitlines breaks a line at each of these; the parser does not.
+    away = f"from .model import Operation\n\f\nX = '{mark}'\n" + CHECK + UPDATE
+    found = split(scan(tmp_path, BASE + USE_CHECK + USE_UPDATE, away=away))
+    assert sorted(found) == ["Check", "Update"]

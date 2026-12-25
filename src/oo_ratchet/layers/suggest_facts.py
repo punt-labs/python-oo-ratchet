@@ -34,6 +34,16 @@ ENTRY_POINT = re.compile(
 ROOT_EVIDENCE = "package root (placed in entry by vox, lux and z-spec)"
 
 
+def _document(pyproject: Path | None) -> dict[str, object]:
+    """Return the parsed ``pyproject``; an empty document when there is none."""
+    if pyproject is None:
+        return {}
+    try:
+        return tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+        raise LayerConfigError(f"cannot read {pyproject}: {exc}") from exc
+
+
 class ConsoleScripts:
     """The modules the nearest pyproject's ``[project.scripts]`` names."""
 
@@ -71,13 +81,7 @@ class ConsoleScripts:
 
     @classmethod
     def _read(cls, pyproject: Path | None) -> dict[str, list[str]]:
-        if pyproject is None:
-            return {}
-        try:
-            table = tomllib.loads(pyproject.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
-            raise LayerConfigError(f"cannot read {pyproject}: {exc}") from exc
-        project = table.get("project", {})
+        project = _document(pyproject).get("project", {})
         scripts = project.get("scripts", {}) if is_table(project) else None
         if not is_table(scripts):
             raise LayerConfigError(f"{pyproject}: [project.scripts] must be a table")
@@ -175,16 +179,23 @@ class PackageFacts:
 
     @staticmethod
     def _roots(tree: ast.Module) -> set[str]:
+        """Return the top-level packages ``tree`` imports when it runs."""
         skip = ImportTargets.type_only(tree)
-        roots: set[str] = set()
-        for node in ast.walk(tree):
-            if id(node) in skip:
-                continue
-            if isinstance(node, ast.Import):
-                roots.update(a.name.split(".")[0] for a in node.names)
-            elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
-                roots.add(node.module.split(".")[0])
-        return roots
+        return {
+            name.partition(".")[0]
+            for node in ast.walk(tree)
+            if id(node) not in skip
+            for name in PackageFacts._absolute(node)
+        }
+
+    @staticmethod
+    def _absolute(node: ast.AST) -> list[str]:
+        """Return the modules an absolute import statement names."""
+        if isinstance(node, ast.Import):
+            return [alias.name for alias in node.names]
+        if isinstance(node, ast.ImportFrom) and not node.level and node.module:
+            return [node.module]
+        return []
 
     @staticmethod
     def _marker(module: Module) -> tuple[str | None, str | None]:
@@ -243,13 +254,7 @@ class SuggestNames:
 
     @classmethod
     def _read(cls, pyproject: Path | None) -> dict[str, object]:
-        if pyproject is None:
-            return {}
-        try:
-            text = tomllib.loads(pyproject.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
-            raise LayerConfigError(f"cannot read {pyproject}: {exc}") from exc
-        node: object = text
+        node: object = _document(pyproject)
         for key in ("tool", "oo-ratchet", "suggest"):
             if not is_table(node) or key not in node:
                 return {}

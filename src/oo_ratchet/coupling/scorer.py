@@ -84,60 +84,56 @@ class CouplingScorer:
 
 
 type _Rows = list[dict[str, float | int | str]]
-type _Split = tuple[list[tuple[str, float]], list[tuple[str, float]]]
+type _Scores = list[tuple[str, float]]
 
 
 def _grades(results: _Rows, caps: dict[str, dict[str, float]]) -> dict[str, str]:
     """Return PASS/FAIL for each aggregated metric of ``results`` under ``caps``."""
-    targets = CouplingTargets(caps)
     return {
-        k: "PASS" if _passes(targets, k, v, _split_capped(results, caps, k)) else "FAIL"
-        for k, v in _aggregate(results).items()
+        metric: "PASS" if _passes(metric, scores, caps) else "FAIL"
+        for metric, scores in _scores(results).items()
     }
 
 
-def _passes(targets: CouplingTargets, metric: str, value: float, split: _Split) -> bool:
+def _passes(metric: str, scores: _Scores, caps: dict[str, dict[str, float]]) -> bool:
     """Return whether ``metric`` passes, judging capped files against their caps."""
-    capped, rest = split
-    if not all(targets.for_path(f).metric(metric).meets(v) for f, v in capped):
-        return False
+    targets = CouplingTargets(caps)
     if metric in MAX_AGGREGATED:
-        return all(targets.for_path(f).metric(metric).meets(v) for f, v in rest)
-    if capped and rest:
-        value = round(sum(v for _, v in rest) / len(rest), 3)
-    return not rest or targets.for_path("").metric(metric).meets(value)
+        return _all_meet(targets, metric, scores)
+    judged: _Scores = []
+    rest: _Scores = []
+    for path, value in scores:
+        bucket = judged if metric in caps.get(path, {}) else rest
+        bucket.append((path, value))
+    if rest:
+        # The mean belongs to no file, so it answers to the strict table.
+        judged.append(("", _aggregated(metric, rest)))
+    return _all_meet(targets, metric, judged)
 
 
-def _split_capped(
-    results: _Rows, caps: dict[str, dict[str, float]], metric: str
-) -> _Split:
-    """Split scored ``(file, value)`` rows into capped and uncapped."""
-    capped: list[tuple[str, float]] = []
-    rest: list[tuple[str, float]] = []
-    for r in results:
-        if "error" in r or metric not in r:
-            continue
-        path = str(r["file"])
-        bucket = capped if metric in caps.get(path, {}) else rest
-        bucket.append((path, float(r[metric])))
-    return capped, rest
+def _all_meet(targets: CouplingTargets, metric: str, scores: _Scores) -> bool:
+    """Return whether every score meets the target its path is judged by."""
+    return all(targets.for_path(f).metric(metric).meets(v) for f, v in scores)
 
 
 def _aggregate(results: _Rows) -> dict[str, float]:
     """Return each metric's maximum or three-place mean over the clean rows."""
-    agg: dict[str, list[float]] = {k: [] for k in COUPLING_METRICS.names}
-    for r in results:
-        if "error" in r:
-            continue
-        for k in COUPLING_METRICS.names:
-            if k in r:
-                agg[k].append(float(r[k]))
-    summary: dict[str, float] = {}
-    for k, values in agg.items():
-        if not values:
-            continue
-        if k in MAX_AGGREGATED:
-            summary[k] = max(values)
-        else:
-            summary[k] = round(sum(values) / len(values), 3)
-    return summary
+    return {m: _aggregated(m, scores) for m, scores in _scores(results).items()}
+
+
+def _aggregated(metric: str, scores: _Scores) -> float:
+    """Return the maximum or the three-place mean of one metric's scores."""
+    values = [value for _, value in scores]
+    if metric in MAX_AGGREGATED:
+        return max(values)
+    return round(sum(values) / len(values), 3)
+
+
+def _scores(results: _Rows) -> dict[str, _Scores]:
+    """Return the (file, value) pairs of each metric some clean row carries."""
+    clean = [row for row in results if "error" not in row]
+    found = {
+        metric: [(str(r["file"]), float(r[metric])) for r in clean if metric in r]
+        for metric in COUPLING_METRICS.names
+    }
+    return {metric: scores for metric, scores in found.items() if scores}

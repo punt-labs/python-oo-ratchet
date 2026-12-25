@@ -18,6 +18,17 @@ class Intent:
     ring: str | None
     source: str
 
+    def checked_against(self, tabled: str | None) -> Intent:
+        """Return this marker's intent, unusable when the layers table differs.
+
+        ``tabled`` is the ring ``[tool.oo-ratchet.layers]`` gives the module. A
+        marker that is unusable already keeps its own reason.
+        """
+        if self.ring is None or not tabled or self.ring == tabled:
+            return self
+        why = f"declarations disagree: __ring__ {self.ring}, "
+        return Intent(None, f"{why}[tool.oo-ratchet.layers] {tabled}")
+
 
 @dataclass(frozen=True, slots=True)
 class ModuleFacts:

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from .class_uses import ClassUses
 from .empty_subclass import empty_subclass_findings
+from .refused_bequest import refused_bequest_findings
 from .split_class import split_class_findings
 from .sub_scale import sub_scale_findings
 from .thin_wrapper import thin_wrapper_findings
@@ -25,7 +26,8 @@ def small_class_findings(
     """Return the findings of the rules that judge one class against its uses.
 
     ``hollow-class`` and ``private-bundle`` (D9 and D10), ``split-class``,
-    ``empty-subclass`` and ``thin-wrapper`` check the classes among
+    ``empty-subclass``, ``thin-wrapper`` and ``refused-bequest`` check the
+    classes among
     ``declarations``. How the modules of ``index`` use each class name is
     read once and given to the rules that ask it. ``types`` finds the class
     an import names.
@@ -36,4 +38,5 @@ def small_class_findings(
         + split_class_findings(declarations, uses)
         + empty_subclass_findings(declarations, index, types)
         + thin_wrapper_findings(declarations, index, types)
+        + refused_bequest_findings(declarations, index, types)
     )

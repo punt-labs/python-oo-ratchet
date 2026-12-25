@@ -22,6 +22,16 @@
   or is named in a signature, an annotation or a check is a type of its own and
   is not reported. `design check` exits 1 on a change that adds one.
 
+- `design` reports a new advisory rule, `refused-bequest`: a subclass of a
+  class of the scanned tree that rejects what it inherits. Either it overrides
+  a working public method of its base with a body that only raises, passes or
+  returns nothing (`overrides <method> to refuse it`), or it has two methods
+  of its own, the base has two working public methods, and neither the class
+  nor the tree uses anything of the base (`uses nothing of <Base>`). Hold an
+  object of the base instead of inheriting from it. Exceptions, enums,
+  abstract classes and `Protocol`s, classes of several bases and bases from
+  outside the tree are left alone. `design check` does not fail on it.
+
 ### Fixed
 
 - `design` no longer reports `middle-man` for a class whose methods call a

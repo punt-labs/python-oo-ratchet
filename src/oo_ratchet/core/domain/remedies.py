@@ -112,6 +112,11 @@ DESIGN_ADVICE = {
         "A subclass that adds nothing is its base class under a second name. "
         "Use the base class where the subclass is named, and delete it."
     ),
+    "refused-bequest": (
+        "A subclass that refuses a method of its base, or uses nothing of it, "
+        "is not one of its kind. Hold an object of the base and call it, "
+        "instead of inheriting from it."
+    ),
     "thin-wrapper": (
         "A class of one field and no behaviour, kept by one class, is that "
         "class's field under a second name. Keep the value itself in the "

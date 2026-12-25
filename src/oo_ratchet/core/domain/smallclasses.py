@@ -36,6 +36,7 @@ MOVES: dict[str, str] = {
     Rules.SPLIT_CLASS: "merge it and its siblings into one class, a method each",
     Rules.STATELESS_SINGLE: "make it a module function",
     Rules.PRIVATE_BUNDLE: "move its fields into the class that holds it",
+    Rules.REFUSED_BEQUEST: "hold an object of its base instead of inheriting from it",
     Rules.MISPLACED_CLASS: "move it beside its user and give it a private name",
     Rules.TOO_VISIBLE: "give it a private name",
 }

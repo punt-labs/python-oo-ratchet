@@ -74,6 +74,7 @@ class Rules(StrEnum):
     NEAR_COPY = "near-copy"
     EMPTY_SUBCLASS = "empty-subclass"
     THIN_WRAPPER = "thin-wrapper"
+    REFUSED_BEQUEST = "refused-bequest"
     MISPLACED_CLASS = "misplaced-class"
     TOO_VISIBLE = "too-visible"
     SIZE_CAP = "size-cap"
@@ -146,6 +147,7 @@ _DESCRIPTIONS: dict[str, str] = {
     "near-copy": "one of several classes in a package that differ only in their data",
     "empty-subclass": "subclass that adds nothing to its base",
     "thin-wrapper": "class that wraps one value and adds nothing, held by one class",
+    "refused-bequest": "subclass that rejects what it inherits from its base",
     "misplaced-class": "class alone in its module that one other module uses",
     "too-visible": "public class that only its own module uses",
     "size-cap": "symbol exceeds a Tier 0 size or complexity ceiling",

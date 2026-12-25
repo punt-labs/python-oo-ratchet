@@ -531,14 +531,47 @@ Additional advisory shape checks run with the same syntactic project-class index
   share of the class that is wrapping rather than work, so a tiny class weighs
   more than one with real methods.
 
-  A class is reported by at most one of the nine small-class rules, the first
+  A class is reported by at most one of the ten small-class rules, the first
   that finds it: `near-copy`, `empty-subclass`, `thin-wrapper`, `hollow-class`,
   `split-class`,
-  `stateless-single-method`, `private-bundle`, `misplaced-class`,
-  `too-visible`. `goal show` reports all
+  `stateless-single-method`, `private-bundle`, `refused-bequest`,
+  `misplaced-class`, `too-visible`. `goal show` reports all
   such classes of one package as one problem whose size is the sum of theirs.
   `design check` compares the findings of every rule, so a class that gains a
   second problem is refused, and prints the first rule for each class.
+- `refused-bequest`: a class with exactly one base, a class of the scanned
+  tree, that rejects what the base gives it (Refused Bequest). Hold an object
+  of the base and call it, instead of inheriting from it (Replace Inheritance
+  with Delegation). It is advisory: `design check` never fails on it. One of
+  two things is reported, the first that holds.
+
+  `overrides <method> to refuse it`: the class defines a public method that
+  its base defines too, the base's body does work, and the override's body is
+  nothing but a docstring, `pass`, `...`, a `raise`, `return` or
+  `return None`. A base method that itself only raises or passes is a hook to
+  fill in, and overriding it refuses nothing.
+
+  `uses nothing of <Base>`: the class has at least two methods, and its base
+  at least two public methods that do work (properties are not counted). The
+  class names none of the members of its base or of the classes of the tree
+  above it: it overrides no method, sets no class attribute the base
+  declares, reads or writes no `self` or `cls` attribute of theirs, and never
+  calls `super()` or builds itself with `cls(...)`. And the tree does not use
+  it as its base: the base's name is in no annotation (quoted or not) and in
+  no argument of `isinstance` or `issubclass`, the class is the base of no
+  other class, and no module that mentions the class reads one of those
+  members off an object other than `self` or `cls`. This half needs every
+  class above the base to be a class of the tree, `object` or `Generic`:
+  what a base from outside the tree gives is not known.
+
+  Neither is reported when the class, its base or a class of the tree above
+  the base is an exception or a warning, an enum, a `Protocol` or `ABC`
+  subclass, or has an abstract method. A class of several bases, or with a
+  keyword in its class statement (`metaclass=`), is left alone, and so is a
+  base that is not a class of the tree. A dataclass that only adds fields has
+  no method and is never reported. Names are matched syntactically, so the
+  second half is deliberately quiet: on this package, lux, vox, quarry and
+  punt-kit it reports nothing, of 159 subclasses of a tree class.
 - `size-cap`: modules over 400 code lines, classes over 25 methods, signatures
   over five parameters, or complexity over ten. Code lines and complexity use
   existing ratchet measures; parameter counting excludes receivers and variadics.
@@ -631,6 +664,8 @@ uses the class, or what the class holds), so `design check` exits 1 on a
 change that adds one.
 `empty-subclass` and `thin-wrapper` are gate-capable on the same ground: each
 states what the class holds and how the tree names it.
+`refused-bequest` stays advisory: whether the tree uses a class as its base is
+read from names, and no measured precision record exists for it.
 `near-copy` and `misplaced-class` are gate-capable as well. Read by hand on lux
 and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
 right. A change is refused for a misplaced class only when it adds that class:

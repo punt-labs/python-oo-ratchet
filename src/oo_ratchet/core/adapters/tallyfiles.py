@@ -12,7 +12,14 @@ from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
 from oo_ratchet.core.domain.tallies import Tally, TallyRecord
 
 from .atomicfile import AtomicFile
-from .tallyformats import TallyAuditFormat, TallyFormat, decode_ledger, encode_ledger
+from .tallyformats import (
+    decode_ledger,
+    decode_tally,
+    encode_ledger,
+    encode_tally,
+    encode_tally_audit,
+    tally_total,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -53,13 +60,13 @@ class JsonTallyStore:
 
     def total(self) -> int:
         """Return the recorded total, 0 when there is no file."""
-        return TallyFormat.total(self._entries)
+        return tally_total(self._entries)
 
     def save(self, tally: Tally) -> None:
         """Replace the file with ``tally``'s counts."""
-        text = TallyFormat.encode(tally, _now("%Y-%m-%dT%H:%M:%SZ"))
+        text = encode_tally(tally, _now("%Y-%m-%dT%H:%M:%SZ"))
         self._file.write(text)
-        self._entries = TallyFormat.decode(text, self.path)
+        self._entries = decode_tally(text, self.path)
         logger.info("Wrote suppression baseline %s: %d total", self.path, tally.total)
 
     def locked(self) -> AbstractContextManager[object]:
@@ -79,7 +86,7 @@ class JsonTallyStore:
         text = self._file.text()
         if text is None:
             return {}
-        return TallyFormat.decode(text, self.path)
+        return decode_tally(text, self.path)
 
 
 class JsonLedger:
@@ -159,6 +166,6 @@ class TallyAuditFile:
 
         An append that fails leaves the log at its previous length.
         """
-        line = TallyAuditFormat.encode(record, _now("%Y-%m-%dT%H:%M:%SZ"))
+        line = encode_tally_audit(record, _now("%Y-%m-%dT%H:%M:%SZ"))
         self._file.append(line)
         logger.info("Appended %s entry to suppression audit", record.kind)

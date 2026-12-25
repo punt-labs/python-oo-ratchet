@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from oo_ratchet.core.adapters.tallyformats import TallyAuditFormat
+from oo_ratchet.core.adapters.tallyformats import encode_tally_audit
 from oo_ratchet.core.application.tallyops import (
     TallyOperation,
 )
@@ -272,20 +272,20 @@ def test_rebased_moves_source_keys_and_keeps_pattern_keys() -> None:
 
 def test_audit_lines_keep_each_kinds_key_order() -> None:
     update = TallyRecord("update", 2, {"noqa": 2})
-    assert TallyAuditFormat.encode(update, "T") == (
+    assert encode_tally_audit(update, "T") == (
         '{"ts":"T","total":2,"by_category":{"noqa":2}}\n'
     )
     relaxed = TallyRecord(
         "relaxed", file="a.py", before=1, after=2, reason="r", commit="c"
     )
-    assert TallyAuditFormat.encode(relaxed, "T") == (
+    assert encode_tally_audit(relaxed, "T") == (
         '{"ts":"T","verdict":"relaxed","file":"a.py","before":1,"after":2,'
         '"reason":"r","commit":"c"}\n'
     )
     rebase = TallyRecord(
         "rebaseline", 3, {"noqa": 3}, reason="r", source="s", commit="c"
     )
-    assert TallyAuditFormat.encode(rebase, "T") == (
+    assert encode_tally_audit(rebase, "T") == (
         '{"ts":"T","verdict":"rebaseline","before":null,"total":3,'
         '"by_category":{"noqa":3},"reason":"r","source":"s","commit":"c"}\n'
     )

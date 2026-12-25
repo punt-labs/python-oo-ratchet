@@ -38,7 +38,11 @@ from oo_ratchet.core.adapters.statefiles import (
     StateFile,
     StateMigration,
 )
-from oo_ratchet.core.adapters.tallyformats import TallyFormat, decode_ledger
+from oo_ratchet.core.adapters.tallyformats import (
+    decode_ledger,
+    decode_tally,
+    tally_total,
+)
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.parsed import is_table
 from oo_ratchet.goal.measured import standings_of
@@ -64,7 +68,7 @@ def _rows(text: str, label: str) -> int:
 
 def _total(text: str, label: str) -> int:
     """Return the suppressions baseline's total, as the suppressions gate reads it."""
-    return TallyFormat.total(TallyFormat.decode(text, label))
+    return tally_total(decode_tally(text, label))
 
 
 def _edges(text: str, label: str) -> int:

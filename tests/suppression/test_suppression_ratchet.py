@@ -18,7 +18,7 @@ from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import SUPPRESSION_AUDIT, SUPPRESSION_BASELINE
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
-from oo_ratchet.core.adapters.tallyformats import TallyFormat
+from oo_ratchet.core.adapters.tallyformats import tally_total
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
 from oo_ratchet.core.domain.tallies import Tally
@@ -641,16 +641,16 @@ class TestSuppressionFailClosed:
 
     def test_as_int_coerces_nan_and_inf_to_zero(self) -> None:
         for bad in (float("nan"), float("inf"), float("-inf"), "x"):
-            assert TallyFormat.total({"total": bad}) == 0
-        assert TallyFormat.total({"total": 5}) == 5
-        assert TallyFormat.total({}) == 0
+            assert tally_total({"total": bad}) == 0
+        assert tally_total({"total": 5}) == 5
+        assert tally_total({}) == 0
 
     def test_as_int_rejects_bool(self) -> None:
         # bool is an int subclass; a bool count is invalid data -> 0, never
         # coerced to 1 (which would INFLATE the baseline, a fail-open). This
         # coercion still guards ``update()``'s in-tree ``_refuse_increase`` read.
-        assert TallyFormat.total({"total": True}) == 0
-        assert TallyFormat.total({"total": False}) == 0
+        assert tally_total({"total": True}) == 0
+        assert tally_total({"total": False}) == 0
 
     def test_non_utf8_baseline_raises_typed_error(self, gfx: GitFixture) -> None:
         # A non-UTF8 baseline file raises UnicodeDecodeError on read_text; _load

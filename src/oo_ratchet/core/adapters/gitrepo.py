@@ -24,7 +24,7 @@ from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
 from . import checkoutroot
-from .formats import AuditFormat, BaselineFormat
+from .formats import AuditFormat, decode_baseline
 from .gitprocess import run_bytes, run_text
 
 if TYPE_CHECKING:
@@ -217,7 +217,7 @@ class GitRepo:
         text = state.committed_at(self, ref)
         if text is None:
             return None
-        return BaselineFormat.decode(text, f"{ref}:{state.relative}")
+        return decode_baseline(text, f"{ref}:{state.relative}")
 
     def adopted_at(self, ref: str) -> bool:
         """Return whether a baseline file is committed at ``ref``."""

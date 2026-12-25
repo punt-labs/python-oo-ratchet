@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from oo_ratchet.core.domain.scores import Rows
 
-from .formats import BaselineFormat
+from .formats import decode_baseline
 from .jsonstore import JsonBaselineStore
 
 
@@ -16,4 +16,4 @@ class OoBaselineStore(JsonBaselineStore):
         text = self._file.text()
         if text is None:
             return {}
-        return BaselineFormat.decode(text, f"file {self.path}")
+        return decode_baseline(text, f"file {self.path}")

@@ -6,7 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.core.adapters.formats import AuditFormat, BaselineFormat
+from oo_ratchet.core.adapters.formats import (
+    AuditFormat,
+    decode_baseline,
+    encode_baseline,
+)
 from oo_ratchet.core.adapters.gatecli import GateCli
 from oo_ratchet.core.adapters.jsonstore import AuditFile, JsonBaselineStore
 from oo_ratchet.core.adapters.pyprojectconfig import pyproject_table
@@ -29,13 +33,13 @@ from oo_ratchet.core.domain.verdicts import (
 )
 def test_baseline_format_fails_closed(text: str) -> None:
     with pytest.raises(StateError):
-        BaselineFormat.decode(text, "t")
+        decode_baseline(text, "t")
 
 
 def test_baseline_format_round_trips_sorted() -> None:
-    text = BaselineFormat.encode({"b.py": {"m": 1.0}, "a.py": {"m": 2.0}})
+    text = encode_baseline({"b.py": {"m": 1.0}, "a.py": {"m": 2.0}})
     assert text.index("a.py") < text.index("b.py")
-    assert BaselineFormat.decode(text, "t") == {"a.py": {"m": 2.0}, "b.py": {"m": 1.0}}
+    assert decode_baseline(text, "t") == {"a.py": {"m": 2.0}, "b.py": {"m": 1.0}}
 
 
 def test_audit_format_round_trips_and_keeps_extras() -> None:

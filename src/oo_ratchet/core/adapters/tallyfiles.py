@@ -12,7 +12,7 @@ from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
 from oo_ratchet.core.domain.tallies import Tally, TallyRecord
 
 from .atomicfile import AtomicFile
-from .tallyformats import LedgerFormat, TallyAuditFormat, TallyFormat
+from .tallyformats import TallyAuditFormat, TallyFormat, decode_ledger, encode_ledger
 
 logger = logging.getLogger(__name__)
 
@@ -119,7 +119,7 @@ class JsonLedger:
 
     def save(self, ledger: Ledger) -> None:
         """Replace the file with ``ledger``; a failed save leaves it as it was."""
-        self._file.write(LedgerFormat.encode(ledger))
+        self._file.write(encode_ledger(ledger))
         self._ledger = ledger
         logger.info("Wrote suppression relaxations %s", self.path)
 
@@ -140,7 +140,7 @@ class JsonLedger:
         text = self._file.text()
         if text is None:
             return Ledger()
-        return LedgerFormat.decode(text, self.path)
+        return decode_ledger(text, self.path)
 
 
 class TallyAuditFile:

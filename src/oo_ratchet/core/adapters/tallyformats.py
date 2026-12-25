@@ -53,56 +53,53 @@ class TallyFormat:
         return json.dumps(data, indent=2) + "\n"
 
 
-class LedgerFormat:
-    """A JSON list of ``{file, ceiling, justify, added_at}``, sorted by file."""
+# A JSON list of ``{file, ceiling, justify, added_at}``, sorted by file.
+def decode_ledger(text: str, origin: str) -> Ledger:
+    """Parse a ledger, failing closed on a malformed entry."""
+    try:
+        raw = json.loads(text)
+    except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
+        raise StateError(
+            f"unreadable suppression relax ledger {origin}: {exc}"
+        ) from exc
+    if not is_list(raw):
+        raise StateError(f"non-list suppression relax ledger {origin}")
+    entries = [_ledger_entry(item, origin) for item in raw]
+    return Ledger({e.file: e for e in entries})
 
-    @classmethod
-    def decode(cls, text: str, origin: str) -> Ledger:
-        """Parse a ledger, failing closed on a malformed entry."""
-        try:
-            raw = json.loads(text)
-        except ValueError as exc:  # JSONDecodeError, or an integer past the digit limit
-            raise StateError(
-                f"unreadable suppression relax ledger {origin}: {exc}"
-            ) from exc
-        if not is_list(raw):
-            raise StateError(f"non-list suppression relax ledger {origin}")
-        entries = [cls._entry(item, origin) for item in raw]
-        return Ledger({e.file: e for e in entries})
 
-    @staticmethod
-    def _entry(item: object, origin: str) -> Ceiling:
-        if not is_table(item):
-            raise StateError(f"non-dict entry in suppression relax ledger {origin}")
-        try:
-            file = str(item["file"])
-            ceiling = item["ceiling"]
-            # A bool is an int subclass and 2.9 is not an integer: coercing
-            # either would put an inexact ceiling in an audited ledger.
-            if isinstance(ceiling, bool) or not isinstance(ceiling, int):
-                raise StateError(f"non-integer ceiling for {file!r} in {origin}")
-            entry = Ceiling(file, ceiling, str(item["justify"]), str(item["added_at"]))
-        except (KeyError, TypeError, ValueError) as exc:
-            raise StateError(
-                f"malformed entry in suppression relax ledger {origin}: {exc}"
-            ) from exc
-        if entry.ceiling <= 0:
-            raise StateError(f"non-positive ceiling for {file!r} in {origin}")
-        return entry
+def _ledger_entry(item: object, origin: str) -> Ceiling:
+    if not is_table(item):
+        raise StateError(f"non-dict entry in suppression relax ledger {origin}")
+    try:
+        file = str(item["file"])
+        ceiling = item["ceiling"]
+        # A bool is an int subclass and 2.9 is not an integer: coercing
+        # either would put an inexact ceiling in an audited ledger.
+        if isinstance(ceiling, bool) or not isinstance(ceiling, int):
+            raise StateError(f"non-integer ceiling for {file!r} in {origin}")
+        entry = Ceiling(file, ceiling, str(item["justify"]), str(item["added_at"]))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise StateError(
+            f"malformed entry in suppression relax ledger {origin}: {exc}"
+        ) from exc
+    if entry.ceiling <= 0:
+        raise StateError(f"non-positive ceiling for {file!r} in {origin}")
+    return entry
 
-    @staticmethod
-    def encode(ledger: Ledger) -> str:
-        """Return the file text for ``ledger``."""
-        data = [
-            {
-                "file": e.file,
-                "ceiling": e.ceiling,
-                "justify": e.justify,
-                "added_at": e.added_at,
-            }
-            for e in ledger.ordered()
-        ]
-        return json.dumps(data, indent=2) + "\n"
+
+def encode_ledger(ledger: Ledger) -> str:
+    """Return the file text for ``ledger``."""
+    data = [
+        {
+            "file": e.file,
+            "ceiling": e.ceiling,
+            "justify": e.justify,
+            "added_at": e.added_at,
+        }
+        for e in ledger.ordered()
+    ]
+    return json.dumps(data, indent=2) + "\n"
 
 
 class TallyAuditFormat:

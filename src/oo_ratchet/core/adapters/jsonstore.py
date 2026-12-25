@@ -13,7 +13,7 @@ from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Rows
 
 from .atomicfile import AtomicFile
-from .formats import AuditFormat, BaselineFormat
+from .formats import AuditFormat, decode_baseline, encode_baseline
 
 logger = logging.getLogger(__name__)
 
@@ -46,11 +46,11 @@ class JsonBaselineStore:
         text = self._file.text()
         if text is None:
             return {}
-        return BaselineFormat.decode(text, str(self._file.path))
+        return decode_baseline(text, str(self._file.path))
 
     def save(self, rows: Rows) -> None:
         """Replace the file whole, sorted by path; a failed save leaves it as it was."""
-        self._file.write(BaselineFormat.encode(rows))
+        self._file.write(encode_baseline(rows))
         logger.info("Wrote baseline %s: %d files", self._file.path, len(rows))
 
     def locked(self) -> AbstractContextManager[object]:

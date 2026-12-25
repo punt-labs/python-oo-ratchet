@@ -363,6 +363,39 @@ Additional advisory shape checks run with the same syntactic project-class index
   applies in every ring. It does not report a stateless class holding one static method
   in the `adapters` or `entry` ring: that is `stateless-single-method`, which
   those rings exempt.
+- `split-class`: one class cut into several. A base class of the scanned tree
+  has two or more direct subclasses that are each built for one call: the
+  body of the subclass defines one method and no other, a public instance
+  method (a docstring, annotations and constants beside it are fine), and
+  every use of its name in the tree builds it and calls that method once, on the spot, as `hollow-class` reads a use (`Check(ledger)
+  .run(limit)`, or a local built and called once; a property read once counts
+  as the call). Nothing uses the base as a type: the tree names it only in the
+  base list of a class, so nothing can hold a subclass as the base. Those
+  subclasses are the methods of one class. Each is reported, the base is not,
+  and the detail names the others: `built for one call, as are Reset and
+  Update under Operation: one class with a method each`. It names at most
+  three, sorted, and counts the rest (`and 2 more`). A subclass that does not
+  qualify is not counted, and the others are still reported when two or more
+  qualify: one kept in a field, passed on, returned, called twice or
+  subclassed itself, one whose body defines any other method (a constructor,
+  a private helper, a property, a static or class method, a second public
+  method: it holds work of its own, and merging it would make one class do
+  unrelated jobs), one that names a second base or a class keyword, a value or type declaration, and one
+  that defines a method the base also defines, constructors aside (the base
+  then calls into the subclass: a template method). Nothing is reported when
+  the base is named anywhere else (an annotation, `isinstance`, a call that
+  builds it, an argument, an assignment), when one of its methods stores,
+  passes or returns its own instance, or when the base is a `Protocol`, an
+  ABC, a class with an abstract method, an exception, an enum or another
+  value declaration, or is defined outside the scanned tree. Three mentions of
+  the base's name in its own body are not such a use, the same three as for
+  `hollow-class`. Nor is anything reported when the merge cannot be made
+  within the limits: the code lines of the base's module plus those of the
+  qualifying subclasses in other modules would exceed the `module_size`
+  target of 400. Subclasses already in the base's module add nothing. Names
+  are matched bare: a class whose name another class of the tree shares is
+  neither a base nor a counted subclass. Merge the subclasses into one class
+  with a method each.
 - `private-bundle` (D10): a top-level class with a private name (`_Name`), no
   base, no method and one to three annotated fields, when exactly one other
   top-level statement of the module names it, that statement is a class, and
@@ -410,9 +443,10 @@ Additional advisory shape checks run with the same syntactic project-class index
   share of the class that is wrapping rather than work, so a tiny class weighs
   more than one with real methods.
 
-  A class is reported by at most one of the six small-class rules, the first
-  that finds it: `near-copy`, `hollow-class`, `stateless-single-method`,
-  `private-bundle`, `misplaced-class`, `too-visible`. `goal show` reports all
+  A class is reported by at most one of the seven small-class rules, the first
+  that finds it: `near-copy`, `hollow-class`, `split-class`,
+  `stateless-single-method`, `private-bundle`, `misplaced-class`,
+  `too-visible`. `goal show` reports all
   such classes of one package as one problem whose size is the sum of theirs.
   `design check` compares the findings of every rule, so a class that gains a
   second problem is refused, and prints the first rule for each class.
@@ -502,9 +536,10 @@ method, the raw labels and the table):
 
 `layer-import`, `unlayered-module`, `thick-entry`, `size-cap` and
 `stateless-single-method` (`Rules.GATE_CAPABLE` in `core/domain/findings.py`).
-`hollow-class` and `private-bundle` are gate-capable too, and are not in that
-measurement: each states a fact about the code (how the tree uses the class,
-or what the class holds), so `design check` exits 1 on a change that adds one.
+`hollow-class`, `split-class` and `private-bundle` are gate-capable too, and
+are not in that measurement: each states a fact about the code (how the tree
+uses the class, or what the class holds), so `design check` exits 1 on a
+change that adds one.
 `near-copy` and `misplaced-class` are gate-capable as well. Read by hand on lux
 and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
 right. A change is refused for a misplaced class only when it adds that class:

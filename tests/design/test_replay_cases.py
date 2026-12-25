@@ -23,11 +23,10 @@ CASES_FILE = REPO / "evals" / "replay" / "cases.toml"
 PACKAGE = "src/oo_ratchet"
 LABELS = {"sub-scale", "sound", "disputed"}
 
-# Sub-scale classes the design scan does not report yet (PL-2444). Each runs as
-# a strict expected failure: a rule that starts reporting one must remove it here.
-UNREPORTED = {
-    "DesignInput",
-}
+# Sub-scale classes the design scan does not report yet (PL-2444): none. One
+# listed here runs as a strict expected failure, and a rule that starts
+# reporting it must remove it.
+UNREPORTED: set[str] = set()
 
 
 class Case(TypedDict):

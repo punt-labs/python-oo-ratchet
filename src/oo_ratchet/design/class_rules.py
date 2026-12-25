@@ -8,6 +8,8 @@ from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.modules import Module
 from oo_ratchet.core.domain.shape import ClassShape
 
+from .class_values import held_as_values
+
 _GETTER_MIN = 3
 _GETTER_SHARE = 0.5
 
@@ -24,8 +26,12 @@ def class_findings(
     an abstract class in the tree (a strategy implementing an interface).
 
     ``interface_methods`` holds the interface method sets and ``skips`` is the
-    per-rule module skip test. Return the class-rule findings, module by module.
+    per-rule module skip test. A module's skip covers only a class the tree
+    uses as a value (``held_as_values``): one that is only ever called as
+    ``Name.method(...)`` is reported whatever its module.
+    Return the class-rule findings, module by module.
     """
+    held = held_as_values(modules)
     out: list[Finding] = []
     for module in modules:
         for shape in module.classes.values():
@@ -38,7 +44,7 @@ def class_findings(
             out.extend(
                 module.finding(rule, Finding.Site(shape.line, shape.name), detail)
                 for rule, detail in shapes
-                if rule is not None and not skips(module, rule)
+                if rule is not None and not (shape.name in held and skips(module, rule))
             )
     return out
 

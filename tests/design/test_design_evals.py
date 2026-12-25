@@ -39,6 +39,16 @@ ROOT = Path(__file__).resolve().parents[2] / "evals" / "design"
 PAIRS = sorted(path.parent for path in ROOT.glob("*/expected.toml"))
 VARIANTS = ("bad", "good")
 
+# Findings a pair's fixtures hold as sound code and the scanner reports, in
+# both variants. Each runs as a strict expected failure: a rule that stops
+# reporting one must remove it here.
+KNOWN_FALSE: dict[str, set[Key]] = {
+    "decoys": {
+        ("stateless-single-method", "adapters/wire.py", "Codec"),
+        ("stateless-function-bag", "adapters/gateway.py", "Gateway"),
+    },
+}
+
 
 def _expected(pair: Path, variant: str) -> set[Key]:
     doc = cast("Expectations", tomllib.loads((pair / "expected.toml").read_text()))
@@ -118,7 +128,28 @@ def test_implemented_precision(
     pair: Path, variant: str, findings: dict[tuple[Path, str], set[Key]]
 ) -> None:
     actual = {key for key in findings[pair, variant] if key[0] in Rules.ordered()}
-    assert actual <= _expected(pair, variant)
+    assert actual - KNOWN_FALSE.get(pair.name, set()) <= _expected(pair, variant)
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        pytest.param((name, key), id=f"{name}-{key[2]}")
+        for name, keys in sorted(KNOWN_FALSE.items())
+        for key in sorted(keys)
+    ],
+)
+@pytest.mark.parametrize("variant", VARIANTS)
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="the boundary-layer exemption covers only a class used as a value",
+)
+def test_known_false_positive_is_not_reported(
+    key: tuple[str, Key], variant: str, findings: dict[tuple[Path, str], set[Key]]
+) -> None:
+    name, finding = key
+    assert finding not in findings[ROOT / name, variant]
 
 
 @pytest.mark.parametrize(

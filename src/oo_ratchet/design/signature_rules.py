@@ -20,7 +20,10 @@ def signature_findings(
     """Return at most one finding per rule and function of ``declarations``.
 
     ``layers`` holds the layer of each module key. The primitive check covers
-    the domain only; the tag switch check exempts the adapters.
+    the domain only and counts the parameters that have no default, but for a
+    keyword-only ``bool``: an option, a flag and a fallback value are not the
+    data a type would hold.
+    The tag switch check exempts the adapters.
     ``constructors`` holds the key of each constructor the primitive check
     reads as it reads a public signature.
     """
@@ -39,7 +42,7 @@ def _function(
     layer = layers.get(owner.module.key)
     if (constructor or _public(owner)) and (not layers or layer == "domain"):
         count = sum(_primitive(a.annotation) for a in _parameters(owner))
-        if count >= 2:
+        if count >= 3:
             findings.append(
                 owner.finding(Rules.PRIMITIVE_PARAMS, f"primitive parameters={count}")
             )
@@ -57,19 +60,29 @@ def _public(owner: Declaration) -> bool:
 
 
 def _parameters(owner: Declaration) -> list[ast.arg]:
-    parameters = FunctionShape(owner).parameters()
-    receiver = owner.receiver
-    return [parameter for parameter in parameters if parameter is not receiver]
+    shape = FunctionShape(owner)
+    left_out = [owner.receiver, *filter(_flag, shape.keyword_only())]
+    return [p for p in shape.required() if not any(p is other for other in left_out)]
+
+
+def _flag(parameter: ast.arg) -> bool:
+    """Return whether ``parameter`` is annotated ``bool``, quoted or not."""
+    note = parameter.annotation
+    return note is not None and _type(note) == "bool"
 
 
 def _primitive(annotation: ast.expr | None) -> bool:
-    if annotation is None:
-        return True
+    primitives = {"str", "int", "float", "bool", "dict"}
+    return annotation is None or _type(annotation) in primitives
+
+
+def _type(annotation: ast.expr) -> str:
+    """Return the type ``annotation`` names, quoted or not, else ""."""
     if isinstance(annotation, ast.Constant) and isinstance(annotation.value, str):
         try:
-            return _primitive(ast.parse(annotation.value, mode="eval").body)
+            return _type(ast.parse(annotation.value, mode="eval").body)
         except SyntaxError:
-            return False
+            return ""
     if isinstance(annotation, ast.Subscript):
         annotation = annotation.value
-    return type_name(annotation) in {"str", "int", "float", "bool", "dict"}
+    return type_name(annotation)

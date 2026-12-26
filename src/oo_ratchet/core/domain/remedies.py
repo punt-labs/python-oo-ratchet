@@ -191,7 +191,8 @@ DESIGN_ADVICE = {
         "returns the answer, so this function no longer knows what is behind it."
     ),
     "data-clump": (
-        "Make one value object of the shared names and pass it in their place."
+        "Pass the class the finding says holds the shared names; with none "
+        "named, make one value object of them and pass it in their place."
     ),
     "misplaced-function": (
         "Make the function a method of the project class it works on."

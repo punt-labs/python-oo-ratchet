@@ -93,17 +93,66 @@ class _ClumpSets:
 def clump_findings(declarations: list[Declaration]) -> list[Finding]:
     """Report each owner of a maximal shared name set, with no type inference.
 
-    Read ``declarations`` and attach sorted shared names to
-    each of their eligible owners.
+    Read ``declarations`` and attach sorted shared names to each of their
+    eligible owners. One class whose fields are exactly the shared names holds
+    them together: it is left out, and the other owners are told its name.
     """
     entries = clump_entries(declarations)
     sets = [names for _, names, _ in entries]
     families = _families([key for _, _, key in entries])
     return [
-        entries[i][0].finding(Rules.DATA_CLUMP, ", ".join(sorted(names)))
+        finding
         for names, support in _ClumpSets(sets, families).repeated()
-        for i in support
+        for finding in _reported(entries, names, support)
     ]
+
+
+_Entries = list[tuple[Declaration, frozenset[str], tuple[str, str]]]
+
+
+def _reported(
+    entries: _Entries, names: frozenset[str], support: tuple[int, ...]
+) -> list[Finding]:
+    """Return the findings of one shared name set over its ``support``."""
+    held = _held(entries, names, support)
+    told = "".join(f"; {name} holds them" for name in held.values())
+    detail = ", ".join(sorted(names)) + told
+    return [
+        entries[i][0].finding(Rules.DATA_CLUMP, detail)
+        for i in support
+        if i not in held
+    ]
+
+
+def _held(
+    entries: _Entries, names: frozenset[str], support: tuple[int, ...]
+) -> dict[int, str]:
+    """Return the one owner of ``support`` whose class holds ``names``.
+
+    An owner stands for its class family. The class holds the names when any
+    declaration of the family has exactly them and is the class or one of its
+    constructors. With no such family, or several that repeat each other,
+    nothing is held.
+    """
+    held = {i: _holder(entries, names, entries[i][2]) for i in support}
+    held = {i: name for i, name in held.items() if name}
+    return held if len(held) == 1 else {}
+
+
+def _holder(entries: _Entries, names: frozenset[str], family: tuple[str, str]) -> str:
+    """Return the class of ``family`` when it holds exactly ``names``, else "".
+
+    The class holds them as its fields, or as the parameters of its
+    ``__init__`` or ``__new__``, which may keep them in private fields. A
+    family with no class (a function) holds nothing.
+    """
+    exact = [d for d, found, key in entries if key == family and found == names]
+    constructors = {f"{family[1]}.__init__", f"{family[1]}.__new__"}
+    holds = any(
+        d.symbol == family[1] if d.kind == "class" else d.symbol in constructors
+        for d in exact
+    )
+    return family[1] if holds else ""
 
 
 def _families(keys: list[tuple[str, str]]) -> list[int]:

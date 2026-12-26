@@ -347,9 +347,9 @@ domain and unlayered modules remain eligible:
   function that adds no import to it. Invalid coupling settings stop the scan
   with an error; with `--layers FILE` no `pyproject.toml` is read and every
   file has the default limit.
-  Size: the move adds to `module_size` or `complexity_excess` of the class's
-  module and takes it over that target. A module already over a target holds a
-  function that adds nothing to that measure. Size is counted in code lines,
+  Size: a class's module that is, or would then be, over the `module_size` or
+  `complexity_excess` target is not named, because that module is to be fixed
+  first. Size is counted in code lines,
   as the `oo` gate counts them: no blank lines, comment-only lines or
   docstrings. The size added is the function's own code lines, decorators
   included; the import lines it would take along are not counted.
@@ -719,10 +719,10 @@ Additional advisory shape checks run with the same syntactic project-class index
 - `misplaced-class`: a class that is the one public definition of its module,
   when one other module is all that uses it. Move it beside its user. It is
   reported only when the move can be made: that module is the only one that
-  imports the class's module, both are in the same layer, the two together stay
-  within the module size and complexity excess targets (a module already over
-  the complexity excess target takes a class that adds nothing to it), and the
-  move makes no forbidden import or import cycle. Size is counted in code lines, as the `oo`
+  imports the class's module, both are in the same layer, and the move makes no
+  forbidden import or import cycle. A user's module that is, or would then be,
+  over the module size or complexity excess target is not named, because that
+  module is to be fixed first. Size is counted in code lines, as the `oo`
   gate counts them: no blank lines, comment-only lines or docstrings. The
   finding says the sum of the two modules and the limit (`together they are
   212 code lines, limit 400`), so a count of all lines is not mistaken for it. Nor is it reported when the user imports

@@ -182,6 +182,14 @@ _NESTED = [
         ),
         True,
     ),
+    # A factory's local the method never assigns names no instance of it.
+    (
+        (
+            "def __new__(cls):\n def make():\n  obj = object.__new__(cls)\n"
+            "  return obj\n self = make()\n self.x = 1\n return self"
+        ),
+        True,
+    ),
     ("def __new__(cls):\n o = super().__new__(cls)\n def f(): o.x = 1", True),
     ("def __new__(cls):\n o = super().__new__(cls)\n def f(o): o.x = 1", False),
 ]

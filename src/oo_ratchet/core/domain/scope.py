@@ -79,15 +79,18 @@ class MethodScope:
         """Return the local a ``__new__`` binds to ``....__new__(cls)``.
 
         The method's own allocation comes first. One made only in a nested
-        factory still names the local the method receives the instance in.
+        factory names the instance when the method assigns that name too.
         """
-        found = [
-            (node, name)
+        names = [
+            name
             for node in ast.walk(self._method)
             if (name := self._allocation(node)) is not None
         ]
-        own = (name for node, name in found if node in self.body_nodes(name))
-        return next(own, found[0][1] if found else "self")
+        return next(filter(self._assigns, names), "self")
+
+    def _assigns(self, name: str) -> bool:
+        """Return whether the method's own scope assigns name."""
+        return any(self._bound(node) == name for node in self.body_nodes(name))
 
     @staticmethod
     def _allocation(node: ast.AST) -> str | None:

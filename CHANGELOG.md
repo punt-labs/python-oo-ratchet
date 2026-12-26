@@ -11,6 +11,8 @@
   assigning it. The same holds for writes through the class parameter and to
   the object a `__new__` builds. Design findings that depend on whether a class
   has state can change, and so can what `goal show` counts from them (PL-2507).
+- `misplaced-function` no longer says to move a function into a module that
+  would then exceed the `module_size` or `complexity_excess` target (PL-2575).
 
 ### Changed
 
@@ -35,6 +37,9 @@
     of the module.
   - Reading a bundle through a local alias (`b = self._f`, then `b.x`) uses the
     one field, not the whole bundle (PL-2508, PL-2483).
+- A `misplaced-class` finding says how long the class's module and its user's
+  module are together, in code lines (no blank lines, comments or docstrings),
+  and the limit (PL-2575).
 
 ## [0.14.0] - 2026-12-26
 

@@ -1164,7 +1164,7 @@
     "avg_params": 2.11,
     "max_complexity": 9.0,
     "complexity_excess": 4.0,
-    "module_size": 65.0,
+    "module_size": 66.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2274,17 +2274,17 @@
     "avg_params": 1.53,
     "max_complexity": 7.0,
     "complexity_excess": 5.0,
-    "module_size": 149.0,
+    "module_size": 150.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/design/placement.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.74,
+    "avg_params": 1.81,
     "max_complexity": 7.0,
     "complexity_excess": 4.0,
-    "module_size": 157.0,
+    "module_size": 168.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

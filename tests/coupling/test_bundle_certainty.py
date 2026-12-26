@@ -190,3 +190,8 @@ _MAKE = "def make() -> _B:\n    return _B()\n"
 def test_a_factory_name_bound_twice_is_not_resolved(factory: str, body: str) -> None:
     source = f"{_BUNDLE}{factory}class C:\n    {body}\n{_READERS}"
     assert _scores(source) == _scores(source.replace("() -> _B:", "():"))
+
+
+def test_a_quoted_annotation_that_cannot_be_encoded_is_not_read() -> None:
+    source = _BUNDLE + "class C:\n    def a(self, v: '\\ud800'):\n        self._f = v\n"
+    assert _scores(source + _READERS)

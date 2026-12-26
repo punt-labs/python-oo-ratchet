@@ -106,7 +106,7 @@ def _unquoted(annotation: ast.expr | None) -> ast.expr | None:
         case ast.Constant(value=str(text)):
             try:
                 return ast.parse(text, mode="eval").body
-            except SyntaxError:
+            except (SyntaxError, ValueError):
                 return None
         case _:
             pass

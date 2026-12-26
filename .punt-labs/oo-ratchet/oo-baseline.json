@@ -1701,10 +1701,10 @@
   },
   "src/oo_ratchet/coupling/bundles.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.4,
+    "avg_params": 1.64,
     "max_complexity": 7.0,
     "complexity_excess": 5.0,
-    "module_size": 117.0,
+    "module_size": 109.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1759,6 +1759,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/coupling/holdings.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.67,
+    "max_complexity": 7.0,
+    "complexity_excess": 4.0,
+    "module_size": 65.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/coupling/imports.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 1.33,
@@ -1769,12 +1779,22 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/coupling/local_names.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.0,
+    "max_complexity": 7.0,
+    "complexity_excess": 2.0,
+    "module_size": 50.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/coupling/metrics.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.26,
+    "avg_params": 1.31,
     "max_complexity": 7.0,
     "complexity_excess": 5.0,
-    "module_size": 345.0,
+    "module_size": 337.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1839,6 +1859,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/coupling/statements.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.2,
+    "max_complexity": 8.0,
+    "complexity_excess": 5.0,
+    "module_size": 56.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/coupling/thresholds.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 1.86,
@@ -1855,6 +1885,16 @@
     "max_complexity": 3.0,
     "complexity_excess": 0.0,
     "module_size": 117.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/coupling/value_classes.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.86,
+    "max_complexity": 7.0,
+    "complexity_excess": 5.0,
+    "module_size": 73.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

@@ -8,9 +8,10 @@ from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method
 
-from .holdings import FieldHoldings, bound_once, declared
+from .holdings import FieldHoldings
 from .local_names import aliases
 from .receivers import self_field
+from .statements import bound_once, declared
 
 _NESTED = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 

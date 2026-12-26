@@ -3,11 +3,23 @@
 from __future__ import annotations
 
 import ast
-from collections import Counter
+from collections import Counter, defaultdict
 
 from oo_ratchet.core.domain.astnames import Method
 
 from .receivers import self_field
+
+_BINDERS: dict[type[ast.AST], str] = {
+    ast.arg: "arg",
+    ast.FunctionDef: "name",
+    ast.AsyncFunctionDef: "name",
+    ast.ClassDef: "name",
+    ast.ExceptHandler: "name",
+    ast.MatchAs: "name",
+    ast.MatchStar: "name",
+    ast.MatchMapping: "rest",
+}
+"""The attribute that names what a node of each kind binds."""
 
 
 def bindings(method: Method) -> Counter[str]:
@@ -29,42 +41,41 @@ def aliases(method: Method) -> dict[int, list[ast.Name]]:
     at least once: every read of it is then a read of the field.
     """
     bound = bindings(method)
-    copies = {
-        name: id(value)
-        for name, value in map(_copy, ast.walk(method))
-        if value is not None and bound[name] == 1
-    }
-    reads: dict[int, list[ast.Name]] = {}
+    found = filter(None, map(_copy, ast.walk(method)))
+    copies = {local: id(value) for local, value in found if bound[local] == 1}
+    reads: defaultdict[int, list[ast.Name]] = defaultdict(list)
+    for node in _loads(method):
+        if node.id in copies:
+            reads[copies[node.id]].append(node)
+    return dict(reads)
+
+
+def _loads(method: Method) -> list[ast.Name]:
+    """Return the names ``method`` reads."""
     names = (node for node in ast.walk(method) if isinstance(node, ast.Name))
-    for node in names:
-        if node.id in copies and isinstance(node.ctx, ast.Load):
-            reads.setdefault(copies[node.id], []).append(node)
-    return reads
+    return [node for node in names if isinstance(node.ctx, ast.Load)]
 
 
-def _copy(node: ast.AST) -> tuple[str, ast.Attribute | None]:
+def _copy(node: ast.AST) -> tuple[str, ast.Attribute] | None:
     """Return the local and the ``self.F`` of a ``b = self.F`` statement."""
-    if isinstance(node, ast.Assign) and len(node.targets) == 1:
-        target: ast.expr = node.targets[0]
-    elif isinstance(node, ast.AnnAssign):
-        target = node.target
-    else:
-        return "", None
-    value = node.value
-    if isinstance(target, ast.Name) and isinstance(value, ast.Attribute):
-        return target.id, value if self_field(value) else None
-    return "", None
+    match node:
+        case (
+            ast.Assign(targets=[ast.Name(id=local)], value=ast.Attribute() as value)
+            | ast.AnnAssign(target=ast.Name(id=local), value=ast.Attribute() as value)
+        ) if self_field(value):
+            return local, value
+        case _:
+            pass
+    return None
 
 
 def _bound(node: ast.AST) -> list[str]:
     """Return the names ``node`` itself binds."""
     if isinstance(node, ast.Name):
         return [] if isinstance(node.ctx, ast.Load) else [node.id]
-    if isinstance(node, ast.arg):
-        return [node.arg]
-    if isinstance(node, ast.alias):
-        return [(node.asname or node.name).partition(".")[0]]
     if isinstance(node, (ast.Global, ast.Nonlocal)):
         return node.names
-    name = getattr(node, "rest", None) or getattr(node, "name", None)
-    return [name] if isinstance(name, str) else []
+    if isinstance(node, ast.alias):
+        return [(node.asname or node.name).partition(".")[0]]
+    named = getattr(node, _BINDERS.get(type(node), ""), None)
+    return [named] if isinstance(named, str) else []

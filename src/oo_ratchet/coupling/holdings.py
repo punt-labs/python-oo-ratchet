@@ -103,7 +103,7 @@ class FieldHoldings:
         return [
             (field, name)
             for target, value in class_assignments(holder)
-            if value is not None and not _names_one(value, hidden)
+            if value is not None and hidden.isdisjoint(_called(value))
             for field in bare_names([target])
             for name in self._values.of(value, {}, Counter())
         ]
@@ -125,6 +125,13 @@ class FieldHoldings:
         return pairs
 
 
-def _names_one(value: ast.expr, names: set[str]) -> bool:
-    """Return whether ``value`` mentions one of ``names``."""
-    return any(isinstance(n, ast.Name) and n.id in names for n in ast.walk(value))
+def _called(value: ast.expr) -> set[str]:
+    """Return the names ``value`` calls, those of each branch of a conditional."""
+    match value:
+        case ast.Call(func=ast.Name(id=name)):
+            return {name}
+        case ast.IfExp(body=body, orelse=orelse):
+            return _called(body) | _called(orelse)
+        case _:
+            pass
+    return set()

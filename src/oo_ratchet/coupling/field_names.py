@@ -56,7 +56,8 @@ class FieldNames:
         node: ast.ClassDef, held: dict[str, tuple[str, ...]]
     ) -> dict[int, str]:
         """Return, by id, each local read that stands for a field of ``held``."""
-        methods = (m for m in node.body if isinstance(m, ast.FunctionDef))
+        kinds = (ast.FunctionDef, ast.AsyncFunctionDef)
+        methods = (m for m in node.body if isinstance(m, kinds))
         reads = {key: found for m in methods for key, found in aliases(m).items()}
         return {
             id(read): self_field(value)

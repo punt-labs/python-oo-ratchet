@@ -43,7 +43,7 @@ Otherwise undo it and try another way. After three failed tries, or when the \
 only fix raises the count of a lower tier number, stop and ask a person.
 If number 1 is a finding of the design-advisory check above tier 0 and the \
 code is right as it is, leave it, say so and work on the next number. \
-oo-ratchet design list prints when to leave each rule's findings.
+The design list command prints when to leave each rule's findings.
 If the change added gaps, say which in the commit message. When a check ends \
 below its allowance, set its allow in pyproject.toml to the new count in the \
 same commit; count every source the repository's gates scan. Never raise an \

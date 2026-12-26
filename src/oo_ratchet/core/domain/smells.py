@@ -33,10 +33,7 @@ SMELLS: dict[str, tuple[str, str]] = {
     ),
     "layer-import": ("Dependency Rule violation", _NO_CHOICE),
     "domain-io": ("Dependency Rule violation", _NO_CHOICE),
-    "unlayered-module": (
-        "Module missing from the layer table",
-        ("never: this is a rule of the layer table, not a judgement call."),
-    ),
+    "unlayered-module": ("Module missing from the layer table", _NO_CHOICE),
     "thick-entry": (
         "Long Function",
         "the branches only choose which command to run and decide nothing else.",

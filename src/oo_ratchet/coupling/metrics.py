@@ -107,37 +107,41 @@ def _lcom_values(tree: ast.Module, stateless_values: str) -> list[float]:
     values: list[float] = []
     bundles = FieldBundles(tree)
     for node in ast.iter_child_nodes(tree):
-        if not isinstance(node, ast.ClassDef) or _is_exempt(node, stateless_values):
+        if not isinstance(node, ast.ClassDef):
             continue
-        lcom = _class_lcom(node, bundles)
+        held = bundles.held_by(node, ClassBody(node).defs)
+        if _is_exempt(bundles.unpacked(node, held), stateless_values):
+            continue
+        lcom = _class_lcom(node, bundles, held)
         if lcom is not None:
             values.append(lcom)
     return values
 
 
-def _class_lcom(cls_node: ast.ClassDef, bundles: FieldBundles) -> float | None:
+def _class_lcom(
+    cls_node: ast.ClassDef, bundles: FieldBundles, held: dict[str, tuple[str, ...]]
+) -> float | None:
     """Return the class's LCOM, or ``None`` when it has < 2 instance methods."""
-    methods = _instance_method_attrs(cls_node, bundles)
+    methods = _instance_method_attrs(cls_node, bundles, held)
     if len(methods) <= 1:
         return None
     return _lcom_from(methods)
 
 
 def _instance_method_attrs(
-    cls_node: ast.ClassDef, bundles: FieldBundles
+    cls_node: ast.ClassDef, bundles: FieldBundles, held: dict[str, tuple[str, ...]]
 ) -> list[set[str]]:
     """Return the ``self`` fields each instance method of the class uses.
 
     A method uses the fields it names and the fields of every method of the
     same class it reaches through ``self.<method>``, however many calls deep.
     A public method that works only through private helpers shares their data.
-    A field that holds a bundle of the module (``bundles``) is read as the
+    A field that holds a bundle of the module (``held``) is read as the
     bundle's fields.
     """
     body = ClassBody(cls_node)
     defs = body.defs
     stored = body.stored_fields()
-    held = bundles.held_by(cls_node, defs)
     own = [_method_self_attrs(item, stored, bundles.uses(item, held)) for item in defs]
     targets = _reach_targets(defs)
     uses = [_sibling_uses(item, targets, stored) for item in defs]

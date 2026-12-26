@@ -497,7 +497,9 @@ to 3 places. It measures shared data only:
   (`self.F: _Bundle = value`). A field that holds several bundles holds the
   fields of each, and a bundle held by a bundle is opened too.
   `self.F.x` is a use of the one field `F.x`; any other `self.F`, a local
-  alias included, uses every field of the bundle. For these forms the score is
+  alias included, uses every field of the bundle. A write through the bundle
+  (`self.F.x = 1`, `self.F.x.append(v)`) is a write of state for the
+  stateless exemptions too. For these forms the score is
   the same whether the fields sit on the class or in the bundle. A bundle
   that reaches the field another way (a parameter stored without an
   annotation, a factory call, a tuple assignment) is not read, and the field

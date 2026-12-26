@@ -9,6 +9,9 @@
   - Under `stateless-values = "any"`, a private field stored through a named
     base class (`Base.__setattr__(self, "_x", v)`) is private state, and the
     class is scored.
+  - A class whose only writes go through a private bundle (`self._b.x = 1`)
+    stores that state, so a mutable dataclass, or any class under `"any"`, is
+    no longer skipped.
 
 ## [0.14.0] - 2026-12-26
 

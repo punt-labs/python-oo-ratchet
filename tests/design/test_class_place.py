@@ -637,9 +637,7 @@ class TestMisplacedClassAndModuleSize:
             )
         ]
 
-    def test_a_user_too_complex_takes_a_class_that_adds_no_complexity(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_user_already_too_complex_takes_no_class(self, tmp_path: Path) -> None:
         arms = "".join(f"    if n == {n}:\n        return {n}\n" for n in range(12))
         bill = f"{BILL}\n\ndef choose(n):\n{arms}"
-        assert scan(tmp_path, rate=RATE, bill=bill) == MISPLACED
+        assert not scan(tmp_path, rate=RATE, bill=bill)

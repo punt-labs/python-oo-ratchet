@@ -221,20 +221,16 @@ class Placement:
 
     @staticmethod
     def _within(module: Module, lines: int, excess: int) -> bool:
-        """Return whether ``module`` can take that much more.
+        """Return whether ``module`` is within its ceilings with that much more.
 
-        ``lines`` are code lines and ``excess`` is complexity excess. A measure
-        refuses only when something is added to it and the sum is over its
-        target: a module already over one takes what adds nothing to it.
+        ``lines`` are code lines and ``excess`` is complexity excess. A module
+        already over a ceiling takes nothing: it is fixed first.
         """
-        measures = {
-            "module_size": (module.code_lines(), lines),
-            "complexity_excess": (complexity_excess(module.tree), excess),
+        sums = {
+            "module_size": module.code_lines() + lines,
+            "complexity_excess": complexity_excess(module.tree) + excess,
         }
-        return all(
-            not added or OO_METRICS.metric(name).meets(held + added)
-            for name, (held, added) in measures.items()
-        )
+        return all(OO_METRICS.metric(name).meets(n) for name, n in sums.items())
 
     def _imported(self, owner: Declaration) -> set[str]:
         """Return the scanned modules the imports inside the function ``owner`` name.

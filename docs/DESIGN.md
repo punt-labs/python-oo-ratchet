@@ -180,7 +180,7 @@ With the fixed four-ring table, two class and import rules are scoped by ring
   `deprecated`: it is handed the class (`@register`). A class imported under
   another name (`from .a import Codec as C`) is a value when the tree
   mentions that other name, however it is mentioned, a call `C.method(...)`
-  included. A class the tree names nowhere outside its own body
+  included; for `stateless-function-bag`, `C().method(...)` is a call (below). A class the tree names nowhere outside its own body
   keeps the exemption: nothing shows how it is used, and code outside the
   tree may hold it. Names are matched bare across the scanned tree, so a name
   two classes share counts as used as a value. For

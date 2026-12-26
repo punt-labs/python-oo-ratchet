@@ -44,16 +44,18 @@ def _class(header: str, body: str, x: str, y: str) -> str:
     ids=["mutable dataclass", "stateless-values any"],
 )
 def test_writes_through_a_bundle_only_are_stores(header: str, mode: str) -> None:
-    packed = _BUNDLE + _class(header, "_b: _B\n", "self._b.x", "self._b.y")
+    bundle = _BUNDLE.replace("x: int", "_x: int").replace("y: int", "_y: int")
+    packed = bundle + _class(header, "_b: _B\n", "self._b._x", "self._b._y")
     unpacked = _class(header, "_x: int\n_y: int\n", "self._x", "self._y")
     assert _scores(unpacked, mode)
     assert _scores(packed, mode) == _scores(unpacked, mode)
 
 
 def test_writes_through_a_nested_bundle_are_stores() -> None:
-    source = _BUNDLE + "class _Outer:\n    inner: _B\n"
+    bundle = _BUNDLE.replace("x: int", "_x: int").replace("y: int", "_y: int")
+    source = bundle + "class _Outer:\n    inner: _B\n"
     packed = source + _class(
-        "class C:", "_b: _Outer\n", "self._b.inner.x", "self._b.inner.y"
+        "class C:", "_b: _Outer\n", "self._b.inner._x", "self._b.inner._y"
     )
     unpacked = _class("class C:", "_x: int\n_y: int\n", "self._x", "self._y")
     assert _scores(packed, "any") == _scores(unpacked, "any")

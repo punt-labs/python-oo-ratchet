@@ -510,8 +510,9 @@ to 3 places. It measures shared data only:
   `self.F.x` is a use of the one field `F.x`, and so is `b.x` where the method
   binds `b` once, by `b = self.F`. Any other `self.F`, or any other read of
   `b`, uses every field of the bundle. A write through the bundle
-  (`self.F.x = 1`, `self.F.x.append(v)`) is a write of state for the
-  stateless exemptions too. For these forms the score is
+  (`self.F.x = 1`, `self.F.x.append(v)`, or `b.x = 1` where `b = self.F`) is a
+  write of state for the stateless exemptions too, private or public as the
+  bundle field `x` is named, whatever `F` is named. For these forms the score is
   the same whether the fields sit on the class or in the bundle. A bundle
   that reaches the field another way (a parameter or factory without an
   annotation, `setattr`, a starred assignment) is not read, and the field scores as one name.

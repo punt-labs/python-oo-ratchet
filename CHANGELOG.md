@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `coupling` scores cohesion for classes it used to skip or misread, so
+  `max_lcom` and `avg_lcom` can rise in an adopter repository:
+  - Under `stateless-values = "any"`, a private field stored through a named
+    base class (`Base.__setattr__(self, "_x", v)`) is private state, and the
+    class is scored.
+
 ## [0.14.0] - 2026-12-26
 
 ### Added

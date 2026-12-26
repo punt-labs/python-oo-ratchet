@@ -412,25 +412,16 @@ class _ClassState:
 
     @classmethod
     def _is_private_setattr(cls, call: ast.Call) -> bool:
-        """Return True for a ``setattr``/``__setattr__`` write of a ``_x`` attr.
-
-        A write through a named base (``Base.__setattr__(self, "_x", v)``) is
-        not one.
-        """
+        """Return True for a ``setattr``/``__setattr__`` write of a ``_x`` attr."""
         args = cls._setattr_args(call)
-        return (
-            len(args) >= 2
-            and cls._is_self(args[0])
-            and cls._is_private_name(args[1])
-            and not cls._names_a_base(call.func)
-        )
+        return len(args) >= 2 and cls._is_self(args[0]) and cls._is_private_name(args[1])
 
     @classmethod
     def _setattr_args(cls, call: ast.Call) -> list[ast.expr]:
         """Return the (object, name, value) arguments of a setattr call, else none.
 
-        Unbound forms (``setattr(self, ...)``, ``object``/``type(self)``
-        ``.__setattr__(self, ...)``) take ``self`` first; bound forms
+        Unbound forms (``setattr(self, ...)``, ``object``/``type(self)``/a named
+        base ``.__setattr__(self, ...)``) take ``self`` first; bound forms
         (``super()``/``self`` ``.__setattr__("_x", v)``) leave it out, so it is
         put back here.
         """
@@ -443,22 +434,9 @@ class _ClassState:
         return [ast.Name("self"), *call.args] if bound else call.args
 
     @classmethod
-    def _names_a_base(cls, func: ast.expr) -> bool:
-        """Return True for ``Base.__setattr__``, whose base may be any class."""
-        return isinstance(func, ast.Attribute) and not (
-            cls._is_bound_receiver(func.value) or cls._is_unbound_receiver(func.value)
-        )
-
-    @classmethod
     def _is_bound_receiver(cls, receiver: ast.expr) -> bool:
         """Return True for ``self`` or ``super()``."""
         return cls._is_self(receiver) or cls._is_call_to(receiver, "super")
-
-    @classmethod
-    def _is_unbound_receiver(cls, receiver: ast.expr) -> bool:
-        """Return True for ``object`` or ``type(...)``."""
-        is_object = isinstance(receiver, ast.Name) and receiver.id == "object"
-        return is_object or cls._is_call_to(receiver, "type")
 
     @staticmethod
     def _is_call_to(node: ast.expr, name: str) -> bool:

@@ -40,6 +40,14 @@ class ReviewedPaths:
         return frozenset(self.relative(path) for path in self._files)
 
     def missing(self, reviews: Reviews) -> list[str]:
-        """Return the paths of ``reviews`` that are no file of the project."""
+        """Return the paths of ``reviews`` that are no file of the project.
+
+        A path is one only as ``relative`` spells it: an absolute path, or one
+        with ``..`` in it, matches no scanned file and would never be checked.
+        """
         paths = sorted({record.path for record in reviews.records})
-        return [p for p in paths if not (self._home / p).is_file()]
+        return [p for p in paths if not self._names_a_file(p)]
+
+    def _names_a_file(self, path: str) -> bool:
+        there = self._home / path
+        return there.is_file() and self.relative(there) == path

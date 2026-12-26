@@ -146,8 +146,16 @@ class Reviews:
             raise ReviewedError(msg)
 
     def _twins(self, record: Reviewed) -> int:
-        same = (record.key, record.detail)
-        return sum((other.key, other.detail) == same for other in self.records)
+        """Return how many records could name the finding ``record`` names.
+
+        A record with no detail names any finding of its rule, file and
+        symbol, so it is a twin of every record of those three.
+        """
+        return sum(
+            other.key == record.key
+            and (other.detail == record.detail or "" in (other.detail, record.detail))
+            for other in self.records
+        )
 
     def __len__(self) -> int:
         """Return how many findings are recorded."""

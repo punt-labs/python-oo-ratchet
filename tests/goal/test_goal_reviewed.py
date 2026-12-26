@@ -184,6 +184,27 @@ class TestARecordNamesOneFindingOfOneFile:
         assert code == 2
         assert "src/app/gone.py, which is no file of the project" in err
 
+    @pytest.mark.parametrize(
+        "path", ["src/app/../app/cli.py", "../outside.py"], ids=["dotted", "outside"]
+    )
+    def test_a_path_not_spelled_from_the_project_folder_exits_2(
+        self, goal: DesignRunner, repo: LayersRepo, path: str
+    ) -> None:
+        """Such a path matches no scanned file, so its record was never checked."""
+        (repo.root.parent / "outside.py").write_text("X = 1\n")
+        goal.target(ADVISORY + reviewed("stateless-function-bag", path, "Bag") + LAYERS)
+        code, _, err = goal.show()
+        assert code == 2
+        assert "which is no file of the project" in err
+
+    def test_a_record_with_detail_and_one_without_are_the_same_record(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target(ADVISORY + BAG + BAG + 'detail = "anything"\n' + LAYERS)
+        code, _, err = goal.show()
+        assert code == 2
+        assert "is recorded twice" in err
+
     def test_a_record_naming_two_findings_exits_2_and_lists_them(
         self, goal: DesignRunner, repo: LayersRepo
     ) -> None:

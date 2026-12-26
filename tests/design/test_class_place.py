@@ -621,3 +621,18 @@ class TestMisplacedClassAndModuleSize:
         self, tmp_path: Path
     ) -> None:
         assert scan(tmp_path, rate=self.RATE_60, bill=sized(BILL, 100)) == MISPLACED
+
+    def test_the_finding_says_how_long_the_two_modules_are_together(
+        self, tmp_path: Path
+    ) -> None:
+        root = tmp_path / "pkg"
+        root.mkdir()
+        (root / "rate.py").write_text(self.RATE_60)
+        (root / "bill.py").write_text(sized(BILL, 100))
+        rows = json.loads(design_json(root))["findings"]
+        assert [r["detail"] for r in rows if r["rule"] == "misplaced-class"] == [
+            (
+                "alone in its module, and only bill uses it; "
+                "together they are 160 code lines, limit 400"
+            )
+        ]

@@ -139,7 +139,7 @@ def _fits(base: Declaration, members: list[_Class]) -> bool:
     target. Members already in that module add nothing.
     """
     away = [(o, node) for o, node in members if o.module.key != base.module.key]
-    moved = sum(owner.module.class_lines(node) for owner, node in away)
+    moved = sum(owner.module.definition_lines(node) for owner, node in away)
     size = OO_METRICS.metric("module_size")
     return not moved or size.meets(base.module.code_lines() + moved)
 

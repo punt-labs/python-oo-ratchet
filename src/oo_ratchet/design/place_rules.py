@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
     from oo_ratchet.core.domain.astnames import Method
     from oo_ratchet.core.domain.declaration import Declaration
-    from oo_ratchet.core.domain.modules import ModuleIndex
+    from oo_ratchet.core.domain.modules import Module, ModuleIndex
     from oo_ratchet.core.domain.project_types import ProjectTypes
 
     from .placement import Placement
@@ -85,7 +85,8 @@ class _ClassPlaces:
         """Return what is wrong with the place of the class ``owner``, if anything."""
         user = self._misplaced(owner, ClassShape(node))
         if user:
-            why = f"alone in its module, and only {user} uses it"
+            size = self._places.size_together(owner.module, user)
+            why = f"alone in its module, and only {user.key} uses it; {size}"
             found = owner.finding(Rules.MISPLACED_CLASS, why)
         elif self._is_too_visible(owner, ClassShape(node)):
             found = owner.finding(Rules.TOO_VISIBLE, "only its own module uses it")
@@ -93,8 +94,8 @@ class _ClassPlaces:
             return None
         return found.sized(ClassWeight.of(node).wrapper_share)
 
-    def _misplaced(self, owner: Declaration, shape: ClassShape) -> str:
-        """Return the module ``owner`` belongs in, or "" when it is in its place.
+    def _misplaced(self, owner: Declaration, shape: ClassShape) -> Module | None:
+        """Return the module ``owner`` belongs in, None when it is in its place.
 
         The class is the only public definition of its module, and one other
         module, of the same layer, is all that uses the module. An interface,
@@ -103,9 +104,9 @@ class _ClassPlaces:
         """
         user = self._index.get(self._users.of(owner).only())
         if user is None or shape.is_one_of_several(self._interfaces):
-            return ""
+            return None
         movable = _is_alone(owner) and user.is_only_imported
-        return user.key if movable and self._places.takes_in(owner.module, user) else ""
+        return user if movable and self._places.takes_in(owner.module, user) else None
 
     def _is_too_visible(self, owner: Declaration, shape: ClassShape) -> bool:
         """Return whether ``owner`` is public and only its own module needs it.

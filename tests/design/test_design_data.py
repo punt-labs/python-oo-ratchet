@@ -1319,3 +1319,29 @@ def test_misplaced_function_reads_a_name_in_the_scope_python_gives_it(
     sources = {"model.py": MODEL, "rules.py": RULES_PY}
     sources["consumer.py"] = _consumer(imports, body)
     assert symbols(scan(tmp_path, sources), "misplaced-function") == expected
+
+
+def _arms(count: int) -> str:
+    return "".join(f"    if x.a == {n}:\n        return {n}\n" for n in range(count))
+
+
+@pytest.mark.parametrize(
+    ("held", "body", "expected"),
+    [
+        (390, "".join(f"    y{n} = x.a\n" for n in range(60)), set()),
+        (10, "".join(f"    y{n} = x.a\n" for n in range(60)), {"f"}),
+        (0, _arms(7), set()),
+    ],
+    ids=["too-long", "room", "too-complex"],
+)
+def test_misplaced_function_is_not_placed_where_it_would_break_a_size_target(
+    tmp_path: Path, held: int, body: str, expected: set[str]
+) -> None:
+    """The class module stays within module size and complexity excess (PL-2575)."""
+    lines = "".join(f"x{n} = {n}\n" for n in range(held))
+    other = f"\ndef _pick(x):\n{_arms(7)}" if "if" in body else ""
+    sources = {
+        "model.py": MODEL + "\n" + lines + other,
+        "consumer.py": f"from .model import Item\n\ndef f(x: Item):\n{body}",
+    }
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == expected

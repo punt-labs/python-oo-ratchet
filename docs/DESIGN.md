@@ -303,6 +303,11 @@ domain and unlayered modules remain eligible:
   function that adds no import to it. Invalid coupling settings stop the scan
   with an error; with `--layers FILE` no `pyproject.toml` is read and every
   file has the default limit.
+  Size: the class's module with the function in it would exceed the
+  `module_size` or `complexity_excess` target. Size is counted in code lines,
+  as the `oo` gate counts them: no blank lines, comment-only lines or
+  docstrings. The function's own lines, decorators included, are added to the
+  module's; a function already in the class's module adds nothing.
   The layer table: the function names a project class of a module that the
   layer of the class's module may not import, needs an import of such a
   module, or imports such a module in its own body. A name in an annotation
@@ -671,7 +676,10 @@ Additional advisory shape checks run with the same syntactic project-class index
   reported only when the move can be made: that module is the only one that
   imports the class's module, both are in the same layer, the two together stay
   within the module size and complexity excess targets, and the move makes no
-  forbidden import or import cycle. Nor is it reported when the user imports
+  forbidden import or import cycle. Size is counted in code lines, as the `oo`
+  gate counts them: no blank lines, comment-only lines or docstrings. The
+  finding says the sum of the two modules and the limit (`together they are
+  212 code lines, limit 400`), so a count of all lines is not mistaken for it. Nor is it reported when the user imports
   the module only inside a function, a `try` or an `if`, when a name one of the
   two defines means something else in the other, or when either runs as a script. An interface, a class that implements one,
   an exception, a subclass and a class that the `__init__` of a package imports

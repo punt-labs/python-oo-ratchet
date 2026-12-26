@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Changed
+
+- A `misplaced-class` finding says how long the class's module and its user's
+  module are together, in code lines (no blank lines, comments or docstrings),
+  and the limit (PL-2575).
+
+### Fixed
+
+- `misplaced-function` no longer says to move a function into a module that
+  would then exceed the `module_size` or `complexity_excess` target (PL-2575).
+
 ## [0.14.0] - 2026-12-26
 
 ### Added

@@ -7,6 +7,7 @@ import io
 import tokenize
 
 type Span = tuple[tuple[int, int], tuple[int, int]]
+type Definition = ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
 
 
 _NOT_CODE: frozenset[int] = frozenset(
@@ -30,8 +31,11 @@ def code_lines(source: str, tree: ast.Module) -> int:
     return len(_code(source, tree))
 
 
-def class_code_lines(source: str, tree: ast.Module, node: ast.ClassDef) -> int:
-    """Count the code lines of the class ``node`` of ``tree``, decorators included."""
+def definition_code_lines(source: str, tree: ast.Module, node: Definition) -> int:
+    """Count the code lines of ``node``, a class or function of ``tree``.
+
+    Its decorators are included.
+    """
     first = min([node.lineno, *(d.lineno for d in node.decorator_list)])
     last = node.end_lineno or node.lineno
     return len(_code(source, tree) & set(range(first, last + 1)))

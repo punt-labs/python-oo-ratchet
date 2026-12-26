@@ -12,6 +12,15 @@
   the object a `__new__` builds. Design findings that depend on whether a class
   has state can change, and so can what `goal show` counts from them (PL-2507).
 
+### Changed
+
+- `design` no longer reports `stateless-function-bag`, in any layer, for a
+  class the tree passes as an argument or default, stores in a field or in a
+  module-level or class-level container, returns, or names in the annotation
+  of a parameter, field or return. A class only called as
+  `Name.method(...)` or `Name().method(...)` is reported, in `adapters` and
+  `entry` too, where `Name().method(...)` used to exempt it (PL-2574).
+
 ## [0.14.0] - 2026-12-26
 
 ### Added

@@ -17,7 +17,7 @@ SMELLS: dict[str, tuple[str, str]] = {
         "Lazy Element",
         (
             "the interface the class satisfies is defined outside the scanned "
-            "source, or the class is passed to other code as a value."
+            "source, or code outside it receives the class as a value."
         ),
     ),
     "getter-heavy": (

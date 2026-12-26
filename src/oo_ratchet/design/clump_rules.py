@@ -127,26 +127,32 @@ def _reported(
 def _held(
     entries: _Entries, names: frozenset[str], support: tuple[int, ...]
 ) -> dict[int, str]:
-    """Return the one owner of ``support`` that holds ``names``, with its class.
+    """Return the one owner of ``support`` whose class holds ``names``.
 
-    With no such owner, or several that repeat each other, nothing is held.
+    An owner stands for its class family. The class holds the names when any
+    declaration of the family has exactly them and is the class or one of its
+    constructors. With no such family, or several that repeat each other,
+    nothing is held.
     """
-    exact = [i for i in support if entries[i][1] == names]
-    held = {i: _holder(entries[i][0]) for i in exact}
+    held = {i: _holder(entries, names, entries[i][2]) for i in support}
     held = {i: name for i, name in held.items() if name}
     return held if len(held) == 1 else {}
 
 
-def _holder(owner: Declaration) -> str:
-    """Return the class ``owner`` is or constructs, else "".
+def _holder(entries: _Entries, names: frozenset[str], family: tuple[str, str]) -> str:
+    """Return the class of ``family`` when it holds exactly ``names``, else "".
 
-    ``owner`` has exactly the shared names: as the fields of a class, or as the
-    parameters of a constructor, whose class may keep them in private fields.
+    The class holds them as its fields, or as the parameters of its
+    ``__init__`` or ``__new__``, which may keep them in private fields. A
+    family with no class (a function) holds nothing.
     """
-    if owner.kind == "class":
-        return owner.symbol
-    name, _, method = owner.symbol.rpartition(".")
-    return name if method in {"__init__", "__new__"} else ""
+    exact = [d for d, found, key in entries if key == family and found == names]
+    constructors = {f"{family[1]}.__init__", f"{family[1]}.__new__"}
+    holds = any(
+        d.symbol == family[1] if d.kind == "class" else d.symbol in constructors
+        for d in exact
+    )
+    return family[1] if holds else ""
 
 
 def _families(keys: list[tuple[str, str]]) -> list[int]:

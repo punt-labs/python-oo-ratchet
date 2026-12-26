@@ -191,6 +191,7 @@ def test_quoted_generic_primitive_annotations(
         ("def f(a: str,b: int,c: str = ''): pass", set()),
         ("def f(a: str,b: int,*,strict: bool): pass", set()),
         ("def f(a: str,*,b: int,strict: bool): pass", set()),
+        ("def f(a: str,*,b: int,strict: 'bool'): pass", set()),
         ("def f(*,a: str,b: int,c: str): pass", {"f"}),
         ("def f(a: str,b: int,*,c: str): pass", {"f"}),
         ("def f(a: str,b: int,*,c: str = ''): pass", set()),

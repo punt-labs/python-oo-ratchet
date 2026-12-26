@@ -61,18 +61,28 @@ def _public(owner: Declaration) -> bool:
 
 def _parameters(owner: Declaration) -> list[ast.arg]:
     shape = FunctionShape(owner)
-    left_out = [owner.receiver, *shape.flags()]
+    left_out = [owner.receiver, *filter(_flag, shape.keyword_only())]
     return [p for p in shape.required() if not any(p is other for other in left_out)]
 
 
+def _flag(parameter: ast.arg) -> bool:
+    """Return whether ``parameter`` is annotated ``bool``, quoted or not."""
+    note = parameter.annotation
+    return note is not None and _type(note) == "bool"
+
+
 def _primitive(annotation: ast.expr | None) -> bool:
-    if annotation is None:
-        return True
+    primitives = {"str", "int", "float", "bool", "dict"}
+    return annotation is None or _type(annotation) in primitives
+
+
+def _type(annotation: ast.expr) -> str:
+    """Return the type ``annotation`` names, quoted or not, else ""."""
     if isinstance(annotation, ast.Constant) and isinstance(annotation.value, str):
         try:
-            return _primitive(ast.parse(annotation.value, mode="eval").body)
+            return _type(ast.parse(annotation.value, mode="eval").body)
         except SyntaxError:
-            return False
+            return ""
     if isinstance(annotation, ast.Subscript):
         annotation = annotation.value
-    return type_name(annotation) in {"str", "int", "float", "bool", "dict"}
+    return type_name(annotation)

@@ -391,6 +391,41 @@ def test_clump_knows_a_class_that_keeps_the_names_in_private_fields(
     assert {row["detail"] for row in rows} == {"a, b, c, d; A holds them"}
 
 
+def clumps(tmp_path: Path, source: str) -> dict[str, str]:
+    rows = scan(tmp_path, {"data.py": source + SPREAD})
+    found = [r for r in rows if r["rule"] == "data-clump"]
+    return {str(r["symbol"]): str(r["detail"]) for r in found}
+
+
+def test_clump_finds_the_constructor_behind_an_earlier_method(tmp_path: Path) -> None:
+    source = (
+        "class A:\n def apply(self, a, b, c, d): pass\n"
+        " def __init__(self, a, b, c, d): pass\n"
+    )
+    held = "a, b, c, d; A holds them"
+    assert clumps(tmp_path, source) == {"first": held, "Service.second": held}
+
+
+def test_clump_finds_the_constructor_of_a_class_with_more_fields(
+    tmp_path: Path,
+) -> None:
+    source = (
+        "class A:\n a: int\n b: int\n c: int\n d: int\n e: int\n"
+        " def __init__(self, a, b, c, d): pass\n"
+    )
+    held = "a, b, c, d; A holds them"
+    assert clumps(tmp_path, source) == {"first": held, "Service.second": held}
+
+
+def test_clump_does_not_take_a_nested_function_for_a_constructor(
+    tmp_path: Path,
+) -> None:
+    source = "def build():\n def __init__(a, b, c, d): pass\n"
+    found = clumps(tmp_path, source)
+    assert set(found.values()) == {"a, b, c, d"}
+    assert len(found) == 3
+
+
 def test_clump_reports_a_larger_class_beside_the_one_that_holds_the_names(
     tmp_path: Path,
 ) -> None:

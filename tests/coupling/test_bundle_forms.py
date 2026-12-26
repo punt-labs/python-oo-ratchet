@@ -246,3 +246,41 @@ def test_a_base_field_of_unknown_class_is_not_read(
     above: str, header: str, body: str
 ) -> None:
     assert _scores(_BUNDLE + above + header + "\n" + body + _READERS) == [0.0]
+
+
+def _aliasing(first: str, second: str) -> str:
+    """Return a class whose two readers run ``first`` and ``second``."""
+    return (
+        _BUNDLE
+        + f"""
+class C:
+    _f: _B
+
+    def a(self):
+        {first}
+
+    def b(self):
+        {second}
+"""
+    )
+
+
+@pytest.mark.parametrize("assign", ["b = self._f", "b: _B = self._f"])
+def test_a_local_alias_of_the_bundle_reads_one_field(assign: str) -> None:
+    source = _aliasing(f"{assign}\n        return b.x", f"{assign}\n        return b.y")
+    assert _scores(source) == _scores(_TWO_FIELDS) == [1.0]
+
+
+@pytest.mark.parametrize(
+    "first",
+    [
+        "b = self._f\n        return use(b)",
+        "b = self._f\n        use(b)\n        return b.x",
+        "b = self._f\n        b = other\n        return b.x",
+        "b = self._f\n        return [b.x for b in self._f.x]",
+        "b = self._f",
+    ],
+    ids=["passed on", "passed on and read", "rebound", "shadowed", "never read"],
+)
+def test_an_alias_that_may_be_the_whole_bundle_uses_every_field(first: str) -> None:
+    assert _scores(_aliasing(first, "return self._f.y")) == [0.0]

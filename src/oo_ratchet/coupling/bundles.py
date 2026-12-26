@@ -9,6 +9,7 @@ from typing import Self
 from oo_ratchet.core.domain.astnames import Method
 
 from .holdings import FieldHoldings, bound_once, declared
+from .local_names import aliases
 from .receivers import self_field
 
 _NESTED = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
@@ -71,18 +72,24 @@ class FieldBundles:
     def uses(method: Method, held: dict[str, tuple[str, ...]]) -> dict[int, set[str]]:
         """Return, by node id, the bundle fields each ``self.F`` of ``method`` uses.
 
-        ``self.F.x`` uses the one field ``F.x``. Any other ``self.F`` hands the
-        bundle on whole and uses every field of it.
+        ``self.F.x`` uses the one field ``F.x``, and so does ``b.x`` for a local
+        ``b = self.F``. Any other use hands the bundle on whole and uses every
+        field of it.
         """
         if not held:
             return {}
         readers = _readers(method)
+        copies = aliases(method)
         fields = ((node, self_field(node)) for node in ast.walk(method))
-        return {
-            id(node): _used(name, held[name], _chain(node, readers))
-            for node, name in fields
-            if name in held
-        }
+        used: dict[int, set[str]] = {}
+        for node, name in fields:
+            if name in held:
+                reads = copies.get(id(node), [node])
+                chains = (_chain(read, readers) for read in reads)
+                used[id(node)] = set[str]().union(
+                    *(_used(name, held[name], chain) for chain in chains)
+                )
+        return used
 
 
 class _Unpacker(ast.NodeTransformer):

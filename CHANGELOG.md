@@ -16,6 +16,8 @@
     function of the module annotated to return it is read as its fields, as is a conditional of two
     bundles, a bundle in a sequence assignment or an unannotated class-body value, and as is a field
     declared on a base class of the module.
+  - Reading a bundle through a local alias (`b = self._f`, then `b.x`) uses the
+    one field, not the whole bundle.
 
 ## [0.14.0] - 2026-12-26
 

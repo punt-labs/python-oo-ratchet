@@ -372,6 +372,25 @@ def test_clump_names_the_signatures_and_not_the_class_that_holds_the_names(
     assert {row["detail"] for row in rows} == {"a, b, c, d; A holds them"}
 
 
+@pytest.mark.parametrize("ctor", ["__init__", "__new__"])
+def test_clump_knows_a_class_that_keeps_the_names_in_private_fields(
+    tmp_path: Path, ctor: str
+) -> None:
+    """A class built from exactly the names holds them, whatever it calls them."""
+    receiver = "self" if ctor == "__init__" else "cls"
+    private = (
+        "class A:\n _a: int\n _b: int\n _c: int\n _d: int\n"
+        f" def {ctor}({receiver}, a, b, c, d): pass\n"
+    )
+    rows = [
+        row
+        for row in scan(tmp_path, {"data.py": private + SPREAD})
+        if row["rule"] == "data-clump"
+    ]
+    assert {row["symbol"] for row in rows} == {"first", "Service.second"}
+    assert {row["detail"] for row in rows} == {"a, b, c, d; A holds them"}
+
+
 def test_clump_reports_a_larger_class_beside_the_one_that_holds_the_names(
     tmp_path: Path,
 ) -> None:

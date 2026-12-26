@@ -32,10 +32,19 @@ class FunctionShape:
         )
 
     def required(self) -> list[ast.arg]:
-        """Return the positional parameters that have no default, in order."""
+        """Return the parameters that have no default, in signature order."""
         args = self._node.args
         positional = args.posonlyargs + args.args
-        return positional[: len(positional) - len(args.defaults)]
+        named = zip(args.kwonlyargs, args.kw_defaults, strict=True)
+        return positional[: len(positional) - len(args.defaults)] + [
+            parameter for parameter, default in named if default is None
+        ]
+
+    def flags(self) -> list[ast.arg]:
+        """Return the keyword-only parameters annotated ``bool``."""
+        named = self._node.args.kwonlyargs
+        typed = [(a, a.annotation) for a in named if a.annotation is not None]
+        return [a for a, annotation in typed if name_of(annotation) == "bool"]
 
     def nodes(self) -> list[ast.AST]:
         """Return structural body nodes, excluding nested defs and lambdas."""

@@ -107,27 +107,46 @@ def clump_findings(declarations: list[Declaration]) -> list[Finding]:
     ]
 
 
+_Entries = list[tuple[Declaration, frozenset[str], tuple[str, str]]]
+
+
 def _reported(
-    entries: list[tuple[Declaration, frozenset[str], tuple[str, str]]],
-    names: frozenset[str],
-    support: tuple[int, ...],
+    entries: _Entries, names: frozenset[str], support: tuple[int, ...]
 ) -> list[Finding]:
     """Return the findings of one shared name set over its ``support``."""
-    holders = [i for i in support if _holds(entries[i][0], entries[i][1], names)]
-    detail = ", ".join(sorted(names))
-    if len(holders) != 1:
-        return [entries[i][0].finding(Rules.DATA_CLUMP, detail) for i in support]
-    detail += f"; {entries[holders[0]][0].symbol} holds them"
+    held = _held(entries, names, support)
+    told = "".join(f"; {name} holds them" for name in held.values())
+    detail = ", ".join(sorted(names)) + told
     return [
         entries[i][0].finding(Rules.DATA_CLUMP, detail)
         for i in support
-        if i != holders[0]
+        if i not in held
     ]
 
 
-def _holds(owner: Declaration, fields: frozenset[str], names: frozenset[str]) -> bool:
-    """Return whether ``owner`` is a class whose ``fields`` are exactly ``names``."""
-    return owner.kind == "class" and fields == names
+def _held(
+    entries: _Entries, names: frozenset[str], support: tuple[int, ...]
+) -> dict[int, str]:
+    """Return the one owner of ``support`` that holds ``names``, with its class.
+
+    With no such owner, or several that repeat each other, nothing is held.
+    """
+    exact = [i for i in support if entries[i][1] == names]
+    held = {i: _holder(entries[i][0]) for i in exact}
+    held = {i: name for i, name in held.items() if name}
+    return held if len(held) == 1 else {}
+
+
+def _holder(owner: Declaration) -> str:
+    """Return the class ``owner`` is or constructs, else "".
+
+    ``owner`` has exactly the shared names: as the fields of a class, or as the
+    parameters of a constructor, whose class may keep them in private fields.
+    """
+    if owner.kind == "class":
+        return owner.symbol
+    name, _, method = owner.symbol.rpartition(".")
+    return name if method in {"__init__", "__new__"} else ""
 
 
 def _families(keys: list[tuple[str, str]]) -> list[int]:

@@ -20,8 +20,9 @@ def signature_findings(
     """Return at most one finding per rule and function of ``declarations``.
 
     ``layers`` holds the layer of each module key. The primitive check covers
-    the domain only and counts the positional parameters that have no default:
-    an option, a flag and a fallback value are not the data a type would hold.
+    the domain only and counts the parameters that have no default, but for a
+    keyword-only ``bool``: an option, a flag and a fallback value are not the
+    data a type would hold.
     The tag switch check exempts the adapters.
     ``constructors`` holds the key of each constructor the primitive check
     reads as it reads a public signature.
@@ -59,9 +60,9 @@ def _public(owner: Declaration) -> bool:
 
 
 def _parameters(owner: Declaration) -> list[ast.arg]:
-    parameters = FunctionShape(owner).required()
-    receiver = owner.receiver
-    return [parameter for parameter in parameters if parameter is not receiver]
+    shape = FunctionShape(owner)
+    left_out = [owner.receiver, *shape.flags()]
+    return [p for p in shape.required() if not any(p is other for other in left_out)]
 
 
 def _primitive(annotation: ast.expr | None) -> bool:

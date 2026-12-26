@@ -491,7 +491,9 @@ to 3 places. It measures shared data only:
   metaclass, no method and at least one name bound in its body (`x: T` or
   `x = v`, a `ClassVar` included), whose name the module binds once. A field
   holds one when the class body annotates it with the bundle's name, alone or
-  inside a type (`F: _Bundle`, `F: _Bundle | None`, `F: "_Bundle"`), when an
+  inside a type (`F: _Bundle`, `F: _Bundle | None`, `F: "_Bundle"`), when the
+  class body binds it to a call of the bundle without an annotation
+  (`F = _Bundle()`), when an
   instance method assigns a call of the bundle to it on its own `self`
   (`self.F = _Bundle(...)`), or when a method annotates the store
   (`self.F: _Bundle = value`), or when it stores a parameter annotated

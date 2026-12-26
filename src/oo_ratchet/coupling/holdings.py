@@ -36,13 +36,25 @@ class FieldHoldings:
         """Return the (field, class name) pairs of ``holder``.
 
         A field holds a class when the class body annotates it with the name,
-        alone or inside a type such as ``_B | None``, or an instance method
+        alone or inside a type such as ``_B | None``, or binds it to a value of
+        that class without an annotation, or an instance method
         among ``methods`` assigns a value of that class to it on its own
         ``self``.
         """
         instance = (method for method in methods if not is_static_or_class(method))
         stored = [pair for method in instance for pair in self._stored(method)]
-        return [*_annotated(holder), *stored]
+        return [*_annotated(holder), *self._class_values(holder), *stored]
+
+    def _class_values(self, holder: ast.ClassDef) -> list[tuple[str, str]]:
+        """Return the (field, class name) pairs of ``F = value`` in the class body."""
+        assigned = (item for item in holder.body if isinstance(item, ast.Assign))
+        pairs = (p for i in assigned for t in i.targets for p in _paired(t, i.value))
+        return [
+            (field, name)
+            for target, value in pairs
+            for field in bare_names([target])
+            for name in self._built(value, {}, self._factories)
+        ]
 
     def _stored(self, method: Method) -> list[tuple[str, str]]:
         """Return the (field, class name) pairs ``method`` stores on ``self``.

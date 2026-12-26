@@ -183,3 +183,33 @@ def test_an_element_of_an_unpacked_assignment_holds_the_bundle(store: str) -> No
 )
 def test_an_assignment_that_cannot_be_paired_is_not_read(store: str) -> None:
     _assert_not_read(_holder(store, "cls, pair"))
+
+
+_READERS = """
+    def a(self):
+        return self._f.x
+
+    def b(self):
+        return self._f.y
+"""
+_TWO_FIELDS = """
+class C:
+    _x = 0
+    _y = 0
+
+    def a(self):
+        return self._x
+
+    def b(self):
+        return self._y
+"""
+
+
+@pytest.mark.parametrize(
+    ("value", "above"),
+    [("_B()", ""), ("make()", _MAKE), ("_B() if ON else _B()", "")],
+    ids=["call", "factory", "conditional"],
+)
+def test_a_class_body_value_holds_the_bundle(value: str, above: str) -> None:
+    packed = _BUNDLE + above + f"class C:\n    _f = {value}\n" + _READERS
+    assert _scores(packed) == _scores(_TWO_FIELDS) == [1.0]

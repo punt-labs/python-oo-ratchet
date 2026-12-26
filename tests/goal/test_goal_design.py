@@ -139,7 +139,7 @@ class TestDesignGauge:
         """The ordered fix list must not contradict "review it"."""
         goal.target(ADVISORY + LAYERS)
         text = " ".join(goal.show()[1].split())
-        assert "leave it, say so and work on the next number" in text
+        assert "leave it: add a record to the reviewed list" in text
 
     def test_allowed_gaps_of_a_gated_check_are_still_fixed(
         self, goal: DesignRunner
@@ -290,6 +290,7 @@ class TestJson:
             "count": 1,
             "excess": 0,
             "met": True,
+            "reviewed": 0,
         }
         assert rows["design-advisory"]["count"] == 1
         assert rows["design-advisory"]["excess"] == 1

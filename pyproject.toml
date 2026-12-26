@@ -188,6 +188,7 @@ adapters = [
   "oo_ratchet.goal.causestep",
   "oo_ratchet.goal.flows",
   "oo_ratchet.goal.suppressed",
+  "oo_ratchet.goal.reviewedpaths",
   "oo_ratchet.source_history",
   "oo_ratchet.source_set",
   "oo_ratchet.sources",

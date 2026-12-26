@@ -8,7 +8,9 @@ from typing import TYPE_CHECKING, Self
 from oo_ratchet.core.application.goalports import Gauge
 from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.gaps import Gap
+from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.core.domain.modules import ModuleIndex
+from oo_ratchet.core.domain.reviewed import Seen
 from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.layers.package_edges import PackageEdges
 from oo_ratchet.layers.scan import LayerScan
@@ -18,7 +20,10 @@ from .metricscan import UnscannableSourceError as UnscannableSourceError
 if TYPE_CHECKING:
     from oo_ratchet.core.application.sourceports import SourceTree
     from oo_ratchet.core.domain.findings import Finding
+    from oo_ratchet.core.domain.goalspec import Target
     from oo_ratchet.core.domain.tallies import Tally
+
+    from .reviewedpaths import ReviewedPaths
 
 
 class LayersGauge(Gauge):
@@ -117,18 +122,28 @@ class LayersGauge(Gauge):
 
 
 class DesignGauge(Gauge):
-    """The design check as gaps: one per finding of a rule the target counts."""
+    """The design check as gaps: one per finding of a rule the target counts.
+
+    A finding the target records as reviewed is not a gap.
+    """
 
     _check: str
-    _rules: frozenset[str]
+    _target: Target
     _scanner: DesignScanner
+    _paths: ReviewedPaths
 
-    def __new__(cls, check: str, rules: frozenset[str], scanner: DesignScanner) -> Self:
-        """Bind the check name, the rules it counts and the design scanner."""
+    def __new__(
+        cls, check: str, target: Target, scanner: DesignScanner, paths: ReviewedPaths
+    ) -> Self:
+        """Bind the check name, its target, the design scanner and the paths.
+
+        ``paths`` spells a finding's file as a reviewed record does.
+        """
         self = super().__new__(cls)
         self._check = check
-        self._rules = rules
+        self._target = target
         self._scanner = scanner
+        self._paths = paths
         return self
 
     @property
@@ -137,12 +152,46 @@ class DesignGauge(Gauge):
         return self._check
 
     def gaps(self) -> tuple[Gap, ...]:
-        """Return a gap for each finding of a counted rule."""
+        """Return a gap for each finding of a counted rule that is not reviewed.
+
+        Raises:
+            UnscannableSourceError: a source file cannot be parsed.
+        """
         self._require_scannable()
-        return tuple(self._gap(f) for f in self._counted())
+        reviews = self._target.reviewed
+        return tuple(
+            self._gap(f) for f in self._counted() if not reviews.covers(self._seen(f))
+        )
+
+    def require_current(self) -> None:
+        """Raise GoalConfigError when a reviewed record names no finding.
+
+        Raise it too when a record names several findings, or a file the
+        project does not have. The working tree is held to this, so a record
+        does not outlive its finding. A scratch checkout of another commit is
+        not: the finding a record names may not be there yet. A record of a
+        file outside this scan is left alone.
+        """
+        self._require_scannable()
+        reviews = self._target.reviewed
+        gone = self._paths.missing(reviews)
+        fault = (
+            f"reviewed names {gone[0]}, which is no file of the project; remove it"
+            if gone
+            else reviews.fault(map(self._seen, self._counted()), self._paths.scanned())
+        )
+        if fault is not None:
+            msg = f"[tool.oo-ratchet.goal.{self._check}]: {fault}"
+            raise GoalConfigError(msg)
+
+    def _seen(self, f: Finding) -> Seen:
+        """Return ``f`` as a reviewed record names it."""
+        path = self._paths.relative(Path(f.path))
+        return Seen((f.rule, path, f.symbol), f.detail.partition(";")[0])
 
     def _counted(self) -> tuple[Finding, ...]:
-        return tuple(f for f in self._scanner.result.findings if f.rule in self._rules)
+        rules = self._target.rules
+        return tuple(f for f in self._scanner.result.findings if f.rule in rules)
 
     def _require_scannable(self) -> None:
         skipped = self._scanner.result.skipped

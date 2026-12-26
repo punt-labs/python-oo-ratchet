@@ -34,7 +34,8 @@ UNMET_GOLDEN = (
     '"priority": 4.0, "size": 1.0, "tier": 0, "why": '
     '"app.kernel (kernel) imports app.service, which kernel may not."}], '
     '"target_changed": false, "targets": [{"allow": 0, "check": "layers", "count": 1, '
-    '"excess": 1, "met": false, "mode": "enforce"}], "trade_cap": 5, "version": 1}\n'
+    '"excess": 1, "met": false, "mode": "enforce", "reviewed": 0}], '
+    '"trade_cap": 5, "version": 1}\n'
 )
 
 

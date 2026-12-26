@@ -33,6 +33,7 @@ def test_list_prints_the_smell_and_when_to_leave_it(
     smell = out.index("  smell: Lazy Element.", heading)
     leave = out.index("  leave it when: ", smell)
     assert leave < out.index("bag.py:1  Bag", heading)
+    assert (out.count("  smell: "), out.count("  leave it when: ")) == (1, 1)
 
 
 def test_every_rule_has_a_smell_and_a_reason_to_leave_it() -> None:
@@ -40,3 +41,15 @@ def test_every_rule_has_a_smell_and_a_reason_to_leave_it() -> None:
     for name, leave in SMELLS.values():
         assert name
         assert leave.endswith(".")
+
+
+def test_a_gate_capable_rule_says_the_gate_refuses_a_new_finding() -> None:
+    """Leaving a finding is for one already there: ``design check`` fails a new one."""
+    refuses = "design check fails a change that adds one."
+    for rule in Rules:
+        assert (refuses in Rules(rule).guidance) == (rule in Rules.GATE_CAPABLE), rule
+
+
+def test_a_tier_0_rule_is_never_a_judgement_call() -> None:
+    for rule in Rules.TIER0:
+        assert SMELLS[rule][1].startswith("never: "), rule

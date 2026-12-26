@@ -11,13 +11,13 @@ _NO_CHOICE = "never: this is a rule of the layer table, not a judgement call."
 SMELLS: dict[str, tuple[str, str]] = {
     "stateless-single-method": (
         "Lazy Element",
-        "the class is passed to other code as an object that satisfies an interface.",
+        ("the interface the class satisfies is defined outside the scanned source."),
     ),
     "stateless-function-bag": (
         "Lazy Element",
         (
-            "the class is passed to other code as an object that satisfies an "
-            "interface, or its methods are replaced in a subclass."
+            "the interface the class satisfies is defined outside the scanned "
+            "source, or the class is passed to other code as a value."
         ),
     ),
     "getter-heavy": (
@@ -28,12 +28,15 @@ SMELLS: dict[str, tuple[str, str]] = {
         ),
     ),
     "concrete-cross-package-import": (
-        "Inappropriate Intimacy",
-        "the two packages always change and are released together.",
+        "Dependency Inversion violation",
+        ("the two packages always change and are released together."),
     ),
     "layer-import": ("Dependency Rule violation", _NO_CHOICE),
     "domain-io": ("Dependency Rule violation", _NO_CHOICE),
-    "unlayered-module": ("Dependency Rule violation", _NO_CHOICE),
+    "unlayered-module": (
+        "Module missing from the layer table",
+        ("never: this is a rule of the layer table, not a judgement call."),
+    ),
     "thick-entry": (
         "Long Function",
         "the branches only choose which command to run and decide nothing else.",
@@ -65,7 +68,10 @@ SMELLS: dict[str, tuple[str, str]] = {
     ),
     "misplaced-function": (
         "Feature Envy",
-        "the function belongs to a layer the class must not import.",
+        (
+            "the function does work the class should not know about, such as IO "
+            "or building a report."
+        ),
     ),
     "primitive-params": (
         "Primitive Obsession",
@@ -94,7 +100,10 @@ SMELLS: dict[str, tuple[str, str]] = {
     ),
     "temporary-field": (
         "Temporary Field",
-        "the field is a cache of a value that is costly to compute.",
+        (
+            "the field is set in one phase and read in a later one, and one "
+            "caller runs both."
+        ),
     ),
     "global-state": (
         "Global Data",
@@ -102,24 +111,15 @@ SMELLS: dict[str, tuple[str, str]] = {
     ),
     "hollow-class": (
         "Lazy Element",
-        (
-            "the class is named as a type in signatures, or a second "
-            "implementation of it exists."
-        ),
+        ("code outside this repository names the class as a type."),
     ),
     "split-class": (
         "Lazy Element",
-        (
-            "the subclasses are chosen at run time and callers hold them through "
-            "the base class."
-        ),
+        ("code outside this repository holds the subclasses through the base class."),
     ),
     "private-bundle": (
         "Lazy Element",
-        (
-            "the fields are passed around together inside the module more often "
-            "than they are read apart."
-        ),
+        ("the fields are always replaced together, as one value."),
     ),
     "near-copy": (
         "Duplicated Code",
@@ -127,11 +127,11 @@ SMELLS: dict[str, tuple[str, str]] = {
     ),
     "empty-subclass": (
         "Lazy Element",
-        "the name is caught as an exception type or tested with isinstance.",
+        ("code outside this repository uses the name."),
     ),
     "thin-wrapper": (
         "Lazy Element",
-        "the class checks its value, or signatures name it as a type.",
+        ("code outside this repository uses the class as a type."),
     ),
     "lone-implementation": (
         "Speculative Generality",
@@ -142,7 +142,10 @@ SMELLS: dict[str, tuple[str, str]] = {
     ),
     "refused-bequest": (
         "Refused Bequest",
-        "the base class is an interface whose method is optional by design.",
+        (
+            "the method is an optional step this class turns off on purpose, "
+            "and callers still use the class as its base."
+        ),
     ),
     "misplaced-class": (
         "Lazy Element",
@@ -156,8 +159,11 @@ SMELLS: dict[str, tuple[str, str]] = {
         "code outside this repository imports the name.",
     ),
     "size-cap": (
-        "Large Class or Long Function",
-        "never: the symbol is over a hard ceiling. Split it by what each part does.",
+        "Large Class, Long Function or Long Parameter List",
+        (
+            "never: the symbol is over a hard ceiling. Split it by what each "
+            "part does, or group its parameters into the type they belong to."
+        ),
     ),
 }
 """For each design rule: the smell it reports, and when a finding should stay."""

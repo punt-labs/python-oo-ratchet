@@ -41,6 +41,9 @@ after that one.
 - The repository's checks pass.
 Otherwise undo it and try another way. After three failed tries, or when the \
 only fix raises the count of a lower tier number, stop and ask a person.
+If number 1 is a finding of the design-advisory check above tier 0 and the \
+code is right as it is, leave it, say so and work on the next number. \
+oo-ratchet design list prints when to leave each rule's findings.
 If the change added gaps, say which in the commit message. When a check ends \
 below its allowance, set its allow in pyproject.toml to the new count in the \
 same commit; count every source the repository's gates scan. Never raise an \
@@ -112,12 +115,14 @@ class _GoalView:
         """Return what a met goal still owes: the gaps its allowances cover.
 
         A gap of the advisory design check is a judgement call, so the line
-        for those says to review them; every other allowed gap is to be fixed.
+        for those says to review them. Every other allowed gap is to be fixed,
+        and so is a Tier 0 gap that check counts (``domain-io``).
         """
         advisory = sum(
-            s.distance.count
+            gap.tier > 0
             for s in self._standings.each
             if s.check == "design-advisory"
+            for gap in s.distance.gaps
         )
         owed = sum(s.distance.count for s in self._standings.each) - advisory
         return [*self._to_fix(owed), *self._to_review(advisory)]

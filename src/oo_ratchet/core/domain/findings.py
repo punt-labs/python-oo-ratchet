@@ -119,10 +119,17 @@ class Rules(StrEnum):
         return _DESCRIPTIONS[self]
 
     @property
-    def guidance(self) -> tuple[str, str]:
-        """Return two report lines: the smell it reports, and when to leave it."""
+    def guidance(self) -> tuple[str, ...]:
+        """Return its report lines: the smell it reports and when to leave it.
+
+        A gate-capable rule adds that ``design check`` fails a new finding:
+        leaving one is for a finding the code already has.
+        """
         name, leave = SMELLS[self]
-        return f"smell: {name}.", f"leave it when: {leave}"
+        lines = (f"smell: {name}.", f"leave it when: {leave}")
+        if self in Rules.GATE_CAPABLE:
+            return (*lines, "design check fails a change that adds one.")
+        return lines
 
     @classmethod
     def ordered(cls) -> tuple[Rules, ...]:

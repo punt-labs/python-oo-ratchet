@@ -191,10 +191,14 @@ class _DesignReport:
         return "\n".join(lines) + "\n"
 
     def _section(self, rule: str, count: int) -> list[str]:
-        """Return the heading and finding lines of one rule."""
+        """Return the lines of one rule: its heading, guidance and findings.
+
+        A rule with no finding gets its heading only.
+        """
+        guidance = Rules(rule).guidance if count else ()
         return [
             f"\n{rule} ({count}): {Rules(rule).description}",
-            *(f"  {line}" for line in Rules(rule).guidance),
+            *(f"  {line}" for line in guidance),
             *(
                 f"  {f.path}:{f.line}  {f.symbol}  -- {f.detail}"
                 for f in self._result.findings

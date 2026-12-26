@@ -133,6 +133,14 @@ class TestDesignGauge:
         assert "leave it when the code is right as it is" in text
         assert "allowed gap" not in text
 
+    def test_the_fix_list_lets_an_advisory_finding_be_left(
+        self, goal: DesignRunner
+    ) -> None:
+        """The ordered fix list must not contradict "review it"."""
+        goal.target(ADVISORY + LAYERS)
+        text = " ".join(goal.show()[1].split())
+        assert "leave it, say so and work on the next number" in text
+
     def test_allowed_gaps_of_a_gated_check_are_still_fixed(
         self, goal: DesignRunner
     ) -> None:
@@ -348,6 +356,15 @@ class TestAllowanceCoversTheLeastImportantGaps:
     def test_json_tiers_sum_to_the_total(self) -> None:
         body = json.loads(_GoalView(self._standings()).json_text())
         assert body["distance"] == {"total": 2, "tiers": {"0": 2, "1": 0, "2": 0}}
+
+
+def test_an_allowed_tier_0_gap_of_the_advisory_check_is_to_fix() -> None:
+    """``domain-io`` is counted by ``design-advisory`` and is never left."""
+    gaps = (_gap("domain-io", 0), _gap("data-clump", 1))
+    standing = Standing("design-advisory", Target(Mode.ADVISE, 2), Distance(gaps))
+    out = " ".join(_GoalView(Standings((standing,))).lines())
+    assert "1 allowed gap remains. Fix it" in out
+    assert "1 allowed advisory design finding remains. Review it:" in out
 
 
 class TestSourceMustBeAPackageDirectory:

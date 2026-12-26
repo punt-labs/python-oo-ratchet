@@ -93,17 +93,41 @@ class _ClumpSets:
 def clump_findings(declarations: list[Declaration]) -> list[Finding]:
     """Report each owner of a maximal shared name set, with no type inference.
 
-    Read ``declarations`` and attach sorted shared names to
-    each of their eligible owners.
+    Read ``declarations`` and attach sorted shared names to each of their
+    eligible owners. One class whose fields are exactly the shared names holds
+    them together: it is left out, and the other owners are told its name.
     """
     entries = clump_entries(declarations)
     sets = [names for _, names, _ in entries]
     families = _families([key for _, _, key in entries])
     return [
-        entries[i][0].finding(Rules.DATA_CLUMP, ", ".join(sorted(names)))
+        finding
         for names, support in _ClumpSets(sets, families).repeated()
-        for i in support
+        for finding in _reported(entries, names, support)
     ]
+
+
+def _reported(
+    entries: list[tuple[Declaration, frozenset[str], tuple[str, str]]],
+    names: frozenset[str],
+    support: tuple[int, ...],
+) -> list[Finding]:
+    """Return the findings of one shared name set over its ``support``."""
+    holders = [i for i in support if _holds(entries[i][0], entries[i][1], names)]
+    detail = ", ".join(sorted(names))
+    if len(holders) != 1:
+        return [entries[i][0].finding(Rules.DATA_CLUMP, detail) for i in support]
+    detail += f"; {entries[holders[0]][0].symbol} holds them"
+    return [
+        entries[i][0].finding(Rules.DATA_CLUMP, detail)
+        for i in support
+        if i != holders[0]
+    ]
+
+
+def _holds(owner: Declaration, fields: frozenset[str], names: frozenset[str]) -> bool:
+    """Return whether ``owner`` is a class whose ``fields`` are exactly ``names``."""
+    return owner.kind == "class" and fields == names
 
 
 def _families(keys: list[tuple[str, str]]) -> list[int]:

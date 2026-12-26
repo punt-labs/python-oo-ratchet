@@ -138,6 +138,12 @@ list unpacking, are not followed; a method of an object with no evidence
 With the fixed four-ring table, two class and import rules are scoped by ring
 (no table, or the declared-layers form, changes nothing):
 
+- `stateless-function-bag` is not reported in any ring, with or without a
+  table, for a class the tree hands to other code: the class or a call of it is
+  an argument, a default, the value of an assignment or a `return`, or an item
+  of a collection; an annotation names it; or a class has it as a base. Such a
+  class is an object with behaviour. `Name.method()`, `Name().method()`,
+  `Name.method` read and an entry of `__all__` do not count.
 - `stateless-single-method` and `stateless-function-bag` are not reported for
   a class in an `adapters` or `entry` module that the tree uses as a value: a
   stateless codec or wiring class handed around as an object at the boundary
@@ -237,6 +243,10 @@ domain and unlayered modules remain eligible:
   count as one independent owner, reported once on the first matching declaration
   (the class when its fields match). Separate signature name sets are never
   unioned to fabricate support.
+  One class whose fields are exactly the shared names holds them together: it is
+  not reported, and each other owner's `detail` ends `; <Class> holds them`, the
+  type to pass in place of the names. Two or more such classes repeat each
+  other, and all are reported.
 - `misplaced-function` (D4): a public module function's first positional
   parameter is annotated with a project class and the function reads, writes
   or calls a member of that parameter (a nested function or lambda counts), or its return annotation names a
@@ -300,8 +310,12 @@ anywhere in that function; explicit annotations remain separate syntactic source
 
 Additional advisory shape checks run with the same syntactic project-class index:
 
-- `primitive-params` (D5): public signatures with at least two `str`, `int`,
-  `float`, `bool`, `dict` or unannotated parameters, excluding the receiver.
+- `primitive-params` (D5): public signatures that need at least three `str`,
+  `int`, `float`, `bool`, `dict` or unannotated values, excluding the receiver.
+  Only positional parameters with no default count: a parameter with a default,
+  a keyword-only parameter, `*args` and `**kwargs` are options, flags and
+  fallback values, not the data a type would hold. A name with its fallback
+  (`read_field(name, default)`) is two values and is not reported.
   With layers configured, only domain modules qualify; without layers it applies
   everywhere. Nested functions and private APIs are not public signatures.
   A constructor is read only when `hollow-class` reports its class: that class

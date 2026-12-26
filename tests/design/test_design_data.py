@@ -350,20 +350,50 @@ def test_clump_keeps_subsets_with_different_owners(tmp_path: Path) -> None:
         for row in scan(tmp_path, {"records.py": source})
         if row["rule"] == "data-clump"
     ]
-    assert len(rows) == 7
+    assert len(rows) == 6
     assert sum(row["detail"] == "a, b, c, d, e" for row in rows) == 3
+    assert sum(row["detail"] == "a, b, c, d; D holds them" for row in rows) == 3
 
 
-def test_clump_mixes_fields_and_signatures(tmp_path: Path) -> None:
-    source = (
-        "class A:\n a:int\n b:int\n c:int\n d:int\n"
-        "def first(a,b,c,d): pass\nclass Service:\n def second(self,a,b,c,d): pass"
-    )
+HOLDER = "class A:\n a:int\n b:int\n c:int\n d:int\n"
+SPREAD = "def first(a,b,c,d): pass\nclass Service:\n def second(self,a,b,c,d): pass\n"
+
+
+def test_clump_names_the_signatures_and_not_the_class_that_holds_the_names(
+    tmp_path: Path,
+) -> None:
+    """The class whose fields are the shared names is the cure, not the smell."""
+    rows = [
+        row
+        for row in scan(tmp_path, {"data.py": HOLDER + SPREAD})
+        if row["rule"] == "data-clump"
+    ]
+    assert {row["symbol"] for row in rows} == {"first", "Service.second"}
+    assert {row["detail"] for row in rows} == {"a, b, c, d; A holds them"}
+
+
+def test_clump_reports_a_larger_class_beside_the_one_that_holds_the_names(
+    tmp_path: Path,
+) -> None:
+    source = HOLDER + "class Wide:\n a:int\n b:int\n c:int\n d:int\n e:int\n" + SPREAD
     assert symbols(scan(tmp_path, {"data.py": source}), "data-clump") == {
-        "A",
+        "Wide",
         "first",
         "Service.second",
     }
+
+
+def test_clump_reports_two_classes_that_both_hold_the_names(tmp_path: Path) -> None:
+    """Two classes with the same fields repeat each other: neither is the cure."""
+    twin = HOLDER.replace("class A", "class B")
+    source = HOLDER + twin + "def first(a,b,c,d): pass\n"
+    rows = [
+        row
+        for row in scan(tmp_path, {"data.py": source})
+        if row["rule"] == "data-clump"
+    ]
+    assert {row["symbol"] for row in rows} == {"A", "B", "first"}
+    assert {row["detail"] for row in rows} == {"a, b, c, d"}
 
 
 @pytest.mark.parametrize(

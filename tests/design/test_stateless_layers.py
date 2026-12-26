@@ -223,3 +223,63 @@ def test_an_import_alias_nothing_mentions_is_no_use_as_a_value(tmp_path: Path) -
         "adapters/rate.py": "from .tax import Tax as T\n",
     }
     assert scan(tmp_path, files)[SINGLE] == {"adapters/tax.py:Tax"}
+
+
+SPREAD = "def spread(): return Rates.high() - Rates.low()\n"
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "def spread(rates=Rates): return rates.high()\n",
+        "def spread(): return charge(Rates)\n",
+        "def spread(): return charge(reader=Rates)\n",
+        "def spread(): return charge(Rates())\n",
+        "rates = Rates\n",
+        "def rates(): return Rates\n",
+        "RATES = {'all': Rates}\n",
+        "def spread(rates: type[Rates]): return rates.high()\n",
+        "def spread(rates: Rates): return rates.high()\n",
+        'def spread(rates: "Rates"): return rates.high()\n',
+        "def rates() -> Rates: return make()\n",
+        "class Flat(Rates):\n level = 1\n",
+    ],
+    ids=[
+        "default",
+        "argument",
+        "keyword",
+        "instance-argument",
+        "assigned",
+        "returned",
+        "stored",
+        "type-annotation",
+        "annotation",
+        "quoted-annotation",
+        "return-annotation",
+        "base-class",
+    ],
+)
+def test_function_bag_handed_to_other_code_is_an_object_in_every_layer(
+    tmp_path: Path, tail: str
+) -> None:
+    """Code that takes the class or an instance of it holds an object (PL-2550)."""
+    found = scan(tmp_path, {"domain/rates.py": RATES + SPREAD + tail})
+    assert found[BAG] == set()
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        "",
+        '__all__ = ["Rates", "spread"]\n',
+        "def top(): return Rates().high()\n",
+        "def rule(): return Rates.high\n",
+        'NOTE = "Rates holds the two rates"\n',
+    ],
+    ids=["only-called", "listed-in-all", "built-and-called", "method-read", "string"],
+)
+def test_function_bag_nothing_takes_is_reported_in_the_domain(
+    tmp_path: Path, tail: str
+) -> None:
+    found = scan(tmp_path, {"domain/rates.py": RATES + SPREAD + tail})
+    assert found[BAG] == {"domain/rates.py:Rates"}

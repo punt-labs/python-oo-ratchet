@@ -72,6 +72,20 @@
 
 ### Changed
 
+- `design` gives less wrong advice in three advisory rules, from a review of
+  what it reported on vox (PL-2550):
+  - `primitive-params` reports a signature that needs three primitive values,
+    not two, and counts only positional parameters with no default. A name
+    with its fallback, a keyword-only flag and `*args` are no longer reported.
+  - `data-clump` no longer reports the one class whose fields are exactly the
+    shared names: that class is the fix. The other owners' findings end
+    `; <Class> holds them`.
+  - `stateless-function-bag` is not reported, in any layer, for a class the
+    tree hands to other code as the class or an instance: an argument, a
+    default, an assigned or returned value, a collection item, an annotation
+    or a base class.
+
+  A repository's counts of these three rules can only go down.
 - `oo rebaseline`, `coupling rebaseline` and `oo reconcile` write the rows of
   the source they are given and keep every other row. Before, a baseline that
   holds several packages could not be reset: each run refused with `N file(s)

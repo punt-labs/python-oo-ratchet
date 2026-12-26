@@ -150,7 +150,7 @@ def test_size_cap_receiver_context(tmp_path: Path, name: str, kind: str) -> None
 @pytest.mark.parametrize("name", ["self", "cls"])
 @pytest.mark.parametrize("kind", ["function", "static", "instance", "class"])
 def test_primitive_receiver_context(tmp_path: Path, name: str, kind: str) -> None:
-    source = context_source(kind, f"{name}:str,other:int")
+    source = context_source(kind, f"{name}:str,other:int,more:int")
     expected = (
         {"f" if kind == "function" else "C.f"}
         if kind in {"function", "static"}
@@ -172,26 +172,32 @@ def test_primitive_receiver_context(tmp_path: Path, name: str, kind: str) -> Non
 def test_quoted_generic_primitive_annotations(
     tmp_path: Path, annotation: str, expected: set[str]
 ) -> None:
-    source = f"def f(a:{annotation},b:str): pass"
+    source = f"def f(a:{annotation},b:str,c:str): pass"
     assert symbols(scan(tmp_path, source), "primitive-params") == expected
 
 
 @pytest.mark.parametrize(
     "source,expected",
     [
-        ("def f(a: str,b: int): pass", {"f"}),
-        ("def f(a,b): pass", {"f"}),
-        ("def f(a: 'str',b: dict[str,int]): pass", {"f"}),
-        ("async def f(a: float,*,b: bool): pass", {"f"}),
-        ("class C:\n def f(self,a:int,b:str): pass", {"C.f"}),
-        ("class C:\n @classmethod\n def f(cls,a:int,b:str): pass", {"C.f"}),
-        ("class C:\n @staticmethod\n def f(a:int,b:str): pass", {"C.f"}),
-        ("def f(a: str,b: Value): pass", set()),
+        ("def f(a: str,b: int,c: float): pass", {"f"}),
+        ("def f(a,b,c): pass", {"f"}),
+        ("def f(a: 'str',b: dict[str,int],c: bool): pass", {"f"}),
+        ("async def f(a: float,b: bool,c: int): pass", {"f"}),
+        ("class C:\n def f(self,a:int,b:str,c:str): pass", {"C.f"}),
+        ("class C:\n @classmethod\n def f(cls,a:int,b:str,c:str): pass", {"C.f"}),
+        ("class C:\n @staticmethod\n def f(a:int,b:str,c:str): pass", {"C.f"}),
+        ("def f(a: str,b: int): pass", set()),
+        ("def f(name: str,default: str): pass", set()),
+        ("def f(a: str,b: int,c: str = ''): pass", set()),
+        ("def f(a: str,b: int,*,strict: bool): pass", set()),
+        ("def f(a: str,b: int,/,c: str): pass", {"f"}),
+        ("def f(a: str,b: int,*args,**kwargs): pass", set()),
+        ("def f(a: str,b: Value,c: int): pass", set()),
         ("def f(): pass", set()),
-        ("def _f(a: int,b: str): pass", set()),
-        ("class C:\n def f(self,a:int): pass", set()),
-        ("class C:\n def __init__(self,a:int,b:str): pass", set()),
-        ("def outer():\n def inner(a:int,b:str): pass", set()),
+        ("def _f(a: int,b: str,c: str): pass", set()),
+        ("class C:\n def f(self,a:int,b:str): pass", set()),
+        ("class C:\n def __init__(self,a:int,b:str,c:str): pass", set()),
+        ("def outer():\n def inner(a:int,b:str,c:str): pass", set()),
     ],
 )
 def test_primitive_signatures(tmp_path: Path, source: str, expected: set[str]) -> None:
@@ -212,10 +218,8 @@ def test_primitive_signatures(tmp_path: Path, source: str, expected: set[str]) -
 def test_primitive_domain_only_when_configured(
     tmp_path: Path, layer: str, expected: set[str]
 ) -> None:
-    assert (
-        symbols(scan(tmp_path, "def f(a:int,b:str): pass", layer), "primitive-params")
-        == expected
-    )
+    rows = scan(tmp_path, "def f(a:int,b:str,c:str): pass", layer)
+    assert symbols(rows, "primitive-params") == expected
 
 
 CHAIN = (
@@ -699,7 +703,7 @@ def test_size_cap_uses_code_lines_not_docstrings_or_comments(tmp_path: Path) -> 
 def test_declared_layers_leave_shape_rules_as_with_no_config(tmp_path: Path) -> None:
     root = tmp_path / "pkg"
     root.mkdir()
-    (root / "model.py").write_text("def f(a:int,b:str): pass")
+    (root / "model.py").write_text("def f(a:int,b:str,c:str): pass")
     (tmp_path / "pyproject.toml").write_text(
         '[tool.oo-ratchet.layers.application]\nprefixes = ["model"]\nimports = []\n'
     )
@@ -1475,12 +1479,12 @@ def test_hollow_class_kept_by_a_stored_call_is_not_on_the_spot(tmp_path: Path) -
 
 HOLLOW_SCORER = (
     "class Scorer:\n"
-    " def {ctor}(self, path: str, source: str):\n"
-    "  self._path = path\n  self._source = source\n"
-    " def score(self): return len(self._path) + len(self._source)\n"
+    " def {ctor}(self, path: str, source: str, tag: str):\n"
+    "  self._path = path\n  self._source = source\n  self._tag = tag\n"
+    " def score(self): return len(self._path + self._source + self._tag)\n"
 )
-SCORED_ON_THE_SPOT = "def run(a): return Scorer('p', a.text).score()\n"
-SCORER_KEPT = "def run(a):\n s = Scorer('p', a.text)\n return s, s.score()\n"
+SCORED_ON_THE_SPOT = "def run(a): return Scorer('p', a.text, 't').score()\n"
+SCORER_KEPT = "def run(a):\n s = Scorer('p', a.text, 't')\n return s, s.score()\n"
 
 
 @pytest.mark.parametrize("ctor", ["__init__", "__new__"])

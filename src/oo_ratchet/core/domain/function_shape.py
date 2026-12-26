@@ -31,6 +31,12 @@ class FunctionShape:
             + [a for a in (args.vararg, args.kwarg) if a]
         )
 
+    def required(self) -> list[ast.arg]:
+        """Return the positional parameters that have no default, in order."""
+        args = self._node.args
+        positional = args.posonlyargs + args.args
+        return positional[: len(positional) - len(args.defaults)]
+
     def nodes(self) -> list[ast.AST]:
         """Return structural body nodes, excluding nested defs and lambdas."""
         pending: list[ast.AST] = list(reversed(self._node.body))

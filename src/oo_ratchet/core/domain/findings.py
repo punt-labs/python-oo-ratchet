@@ -142,7 +142,7 @@ _DESCRIPTIONS: dict[str, str] = {
     "message-chain": "a function reaches through one object into those behind it",
     "data-clump": "four or more names shared by at least three owners",
     "misplaced-function": "public function belongs on a project class",
-    "primitive-params": "public signature has at least two primitive parameters",
+    "primitive-params": "public signature needs at least three primitive values",
     "tag-switch": "three or more arms dispatch on the same tag",
     "middle-man": "public methods only forward to one collaborator",
     "split-cohesion": "instance methods form disconnected LCOM4 components",

@@ -19,6 +19,26 @@ stateful concrete classes imported across top-level subpackages instead of a
 Protocol/ABC. Findings exit 0 except under `design check --base-ref REF` (below); invalid
 input/configuration exits 2. It has no baseline file.
 
+A smell does not always mark a problem. Under the heading of each rule that
+has findings, `design list` prints two lines before them: the code smell the rule reports
+(Beck and Fowler's name where it has one) and when a finding of that rule
+should be left alone. A gate-capable rule adds a third line, `design check
+fails a change that adds one.`: leaving a finding is for one the code already
+has. The layer rules and `size-cap` are never left. The table is `SMELLS` in
+`src/oo_ratchet/core/domain/smells.py`:
+
+```text
+primitive-params (1): public signature needs at least three primitive values
+  smell: Primitive Obsession.
+  leave it when: no value carries a rule that is checked in more than one place: a wrapper would be a class with no behaviour.
+  src/pkg/store.py:12  replace_text  -- primitive parameters=3
+```
+
+`goal show` says the same of the advisory rules: allowed findings of the
+`design-advisory` check are to be reviewed, each one fixed or left. Allowed
+gaps of every other check are to be fixed, and so is a `domain-io` finding,
+which is Tier 0.
+
 A class is stateless when neither its instances nor the class itself holds a
 value that changes. An instance holds state when the class body annotates a
 field that is not a `ClassVar`, declares a non-empty `__slots__`, or a method

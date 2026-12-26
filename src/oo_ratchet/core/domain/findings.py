@@ -6,6 +6,8 @@ from dataclasses import dataclass, replace
 from enum import StrEnum, nonmember
 from typing import TYPE_CHECKING
 
+from .smells import SMELLS
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -115,6 +117,19 @@ class Rules(StrEnum):
     def description(self) -> str:
         """Return what the rule looks for."""
         return _DESCRIPTIONS[self]
+
+    @property
+    def guidance(self) -> tuple[str, ...]:
+        """Return its report lines: the smell it reports and when to leave it.
+
+        A gate-capable rule adds that ``design check`` fails a new finding:
+        leaving one is for a finding the code already has.
+        """
+        name, leave = SMELLS[self]
+        lines = (f"smell: {name}.", f"leave it when: {leave}")
+        if self in Rules.GATE_CAPABLE:
+            return (*lines, "design check fails a change that adds one.")
+        return lines
 
     @classmethod
     def ordered(cls) -> tuple[Rules, ...]:

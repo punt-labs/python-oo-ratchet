@@ -41,6 +41,9 @@ after that one.
 - The repository's checks pass.
 Otherwise undo it and try another way. After three failed tries, or when the \
 only fix raises the count of a lower tier number, stop and ask a person.
+If number 1 is a finding of the design-advisory check above tier 0 and the \
+code is right as it is, leave it, say so and work on the next number. \
+The design list command prints when to leave each rule's findings.
 If the change added gaps, say which in the commit message. When a check ends \
 below its allowance, set its allow in pyproject.toml to the new count in the \
 same commit; count every source the repository's gates scan. Never raise an \
@@ -109,13 +112,48 @@ class _GoalView:
         return self._unmet()
 
     def _debt(self) -> list[str]:
-        """Return what a met goal still owes: the gaps its allowances cover."""
-        owed = sum(s.distance.count for s in self._standings.each)
+        """Return what a met goal still owes: the gaps its allowances cover.
+
+        A gap of the advisory design check is a judgement call, so the line
+        for those says to review them. Every other allowed gap is to be fixed,
+        and so is a Tier 0 gap that check counts (``domain-io``).
+        """
+        advisory = sum(
+            gap.tier > 0
+            for s in self._standings.each
+            if s.check == "design-advisory"
+            for gap in s.distance.gaps
+        )
+        owed = sum(s.distance.count for s in self._standings.each) - advisory
+        return [*self._to_fix(owed), *self._to_review(advisory)]
+
+    @staticmethod
+    def _to_fix(owed: int) -> list[str]:
         if not owed:
             return []
-        noun = "allowed gap remains" if owed == 1 else "allowed gaps remain"
+        if owed == 1:
+            return ["1 allowed gap remains. Fix it, then lower its check's allow to 0."]
         return [
-            f"{owed} {noun}. Fix them, then lower each check's allow to its new count."
+            (
+                f"{owed} allowed gaps remain. Fix them, then lower each check's "
+                "allow to its new count."
+            )
+        ]
+
+    @staticmethod
+    def _to_review(count: int) -> list[str]:
+        if not count:
+            return []
+        noun, each = (
+            ("finding remains", "it") if count == 1 else ("findings remain", "each one")
+        )
+        return [
+            (
+                f"{count} allowed advisory design {noun}. Review {each}: fix it, or "
+                "leave it when the code is right as it is. oo-ratchet design list "
+                "says when to leave each rule's findings. Lower the allow of "
+                "design-advisory when the count falls."
+            )
         ]
 
     def _unmet(self) -> list[str]:

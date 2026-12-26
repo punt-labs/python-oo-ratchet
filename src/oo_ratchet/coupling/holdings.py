@@ -11,14 +11,8 @@ from oo_ratchet.core.domain.astnames import Method, is_static_or_class
 from .class_body import bare_names
 from .local_names import bindings
 from .receivers import own_nodes, self_field
-from .statements import (
-    annotation_names,
-    assignments,
-    class_assignments,
-    class_binds,
-    declared,
-    sole_definitions,
-)
+from .scopes import class_binds, sole_definitions
+from .statements import annotation_names, assignments, class_assignments, declared
 from .value_classes import ValueClasses
 
 

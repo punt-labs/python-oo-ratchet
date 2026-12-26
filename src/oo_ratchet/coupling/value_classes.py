@@ -8,7 +8,7 @@ from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method
 
-from .statements import sole_definitions
+from .scopes import sole_definitions
 
 
 class ValueClasses:

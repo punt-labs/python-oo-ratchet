@@ -10,7 +10,8 @@ from oo_ratchet.core.domain.astnames import Method
 from .holdings import FieldHoldings
 from .local_names import aliases
 from .receivers import self_field
-from .statements import bound_once, declared
+from .scopes import bound_once
+from .statements import declared
 
 _NESTED = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 

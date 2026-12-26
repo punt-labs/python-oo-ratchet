@@ -31,19 +31,25 @@ class FieldNames:
         """Return the field the attribute access ``node`` names, else ""."""
         if not isinstance(node, ast.Attribute):
             return ""
-        names: list[str] = []
-        owner: ast.expr = node
-        while isinstance(owner, ast.Attribute):
-            names.append(owner.attr)
-            owner = owner.value
-        if id(owner) in self._copies:
-            names.append(self._copies[id(owner)])
-        elif not (isinstance(owner, ast.Name) and owner.id == "self"):
+        owner, attributes = _spelled(node)
+        prefix = self._prefix(owner)
+        if prefix is None:
             return ""
-        field, *path = reversed(names)
+        field, *path = [*prefix, *attributes]
         if not path:
             return field
         return path[-1] if ".".join(path) in self._held.get(field, ()) else ""
+
+    def _prefix(self, owner: ast.expr) -> list[str] | None:
+        """Return the names ``owner`` stands for before what is read off it.
+
+        ``self`` stands for none and an alias of a field for that field. Any
+        other owner is not the instance: ``None``.
+        """
+        if id(owner) in self._copies:
+            return [self._copies[id(owner)]]
+        is_self = isinstance(owner, ast.Name) and owner.id == "self"
+        return [] if is_self else None
 
     @staticmethod
     def _alias_reads(
@@ -58,3 +64,13 @@ class FieldNames:
             if isinstance(value, ast.Attribute) and self_field(value) in held
             for read in reads.get(id(value), [])
         }
+
+
+def _spelled(node: ast.Attribute) -> tuple[ast.expr, list[str]]:
+    """Return the owner an attribute chain starts at, and the names read off it."""
+    names: list[str] = []
+    owner: ast.expr = node
+    while isinstance(owner, ast.Attribute):
+        names.insert(0, owner.attr)
+        owner = owner.value
+    return owner, names

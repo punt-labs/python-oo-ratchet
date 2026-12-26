@@ -9,13 +9,15 @@
   - Under `stateless-values = "any"`, a private field stored through a named
     base class (`Base.__setattr__(self, "_x", v)`) is private state, and the
     class is scored.
-  - A class whose only writes go through a private bundle (`self._b.x = 1`)
-    stores that state, so a mutable dataclass, or any class under `"any"`, is
-    no longer skipped.
+  - A class whose only writes go through a bundle (`self._b._x = 1`, or
+    `b._x = 1` where `b = self._b`) stores that state, so a mutable dataclass,
+    or any class under `"any"`, is no longer skipped. The bundle field's name
+    says whether the state is private.
   - A bundle stored from a parameter annotated with its class, or made by a
-    function of the module annotated to return it is read as its fields, as is a conditional of two
-    bundles, a bundle in a sequence assignment or an unannotated class-body value, and as is a field
-    declared on a base class of the module.
+    function of the module annotated to return it, is read as its fields. So is
+    a conditional of two bundles, a bundle in a sequence assignment, an
+    unannotated class-body value, and a field declared on a base class along
+    single inheritance within the module.
   - Reading a bundle through a local alias (`b = self._f`, then `b.x`) uses the
     one field, not the whole bundle.
 

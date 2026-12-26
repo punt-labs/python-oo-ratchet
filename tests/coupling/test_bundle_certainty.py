@@ -1,20 +1,13 @@
 """A field is read as a bundle only when its class is certain."""
 
-
 from __future__ import annotations
 
-
 import ast
-
-
 import textwrap
-
 
 import pytest
 
-
 from oo_ratchet.coupling.metrics import _lcom_values
-
 
 _BUNDLE = "class _B:\n    x: int\n    y: int\n"
 
@@ -103,11 +96,12 @@ def test_the_bundle_field_decides_whether_a_write_is_private(
     other = name.replace("x", "y")
     kind = "_P" if bundle is _PRIVATE else "_B"
     packed = _writer(
-        "class C:", f"{holder}: {kind}", f"self.{holder}.{name}", f"self.{holder}.{other}"
+        "class C:",
+        f"{holder}: {kind}",
+        f"self.{holder}.{name}",
+        f"self.{holder}.{other}",
     )
-    unpacked = _writer(
-        "class C:", f"{name}: int", f"self.{name}", f"self.{other}"
-    )
+    unpacked = _writer("class C:", f"{name}: int", f"self.{name}", f"self.{other}")
     assert _scores(bundle + packed, "any") == _scores(unpacked, "any") == scored
 
 

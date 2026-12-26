@@ -1,14 +1,12 @@
-"""What the statements of a module, a class body or a method bind."""
+"""What one assignment or class-body statement gives to which name."""
 
 from __future__ import annotations
 
 import ast
-from collections import Counter
 
 from .class_body import bare_names
 
 _Assignment = tuple[ast.expr, ast.expr | None]
-_DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 
 
 def assignments(node: ast.AST) -> list[_Assignment]:
@@ -47,22 +45,6 @@ def annotation_names(item: ast.AST) -> set[str]:
     annotation = getattr(item, "annotation", None)
     nodes = ast.walk(annotation) if annotation is not None else ()
     return {_name_of(node) for node in nodes} - {""}
-
-
-def bound_once(tree: ast.Module) -> list[ast.stmt]:
-    """Return the top-level definitions whose name the module binds only once."""
-    bound = Counter(name for item in tree.body for name in _binds(item))
-    definitions = (node for node in tree.body if isinstance(node, _DEFINITIONS))
-    return [node for node in definitions if bound[node.name] == 1]
-
-
-def _binds(item: ast.stmt) -> list[str]:
-    """Return the names a top-level statement of a module binds."""
-    if isinstance(item, _DEFINITIONS):
-        return [item.name]
-    if isinstance(item, (ast.Import, ast.ImportFrom)):
-        return [(alias.asname or alias.name).partition(".")[0] for alias in item.names]
-    return bare_names(_targets(item))
 
 
 def _targets(node: ast.AST) -> list[ast.expr]:

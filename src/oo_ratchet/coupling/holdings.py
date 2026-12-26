@@ -11,13 +11,8 @@ from oo_ratchet.core.domain.astnames import Method, is_static_or_class
 from .class_body import bare_names
 from .local_names import bindings
 from .receivers import own_nodes, self_field
-from .statements import (
-    annotation_names,
-    assignments,
-    bound_once,
-    class_assignments,
-    declared,
-)
+from .scopes import class_binds, sole_definitions
+from .statements import annotation_names, assignments, class_assignments, declared
 from .value_classes import ValueClasses
 
 
@@ -36,7 +31,7 @@ class FieldHoldings:
         self = super().__new__(cls)
         self._values = ValueClasses(tree, classes)
         self._local = {
-            n.name: n for n in bound_once(tree) if isinstance(n, ast.ClassDef)
+            n.name: n for n in sole_definitions(tree) if isinstance(n, ast.ClassDef)
         }
         return self
 
@@ -47,42 +42,68 @@ class FieldHoldings:
         alone or inside a type such as ``_B | None``, or binds it to a value of
         that class without an annotation, or an instance method among
         ``methods`` assigns a value of that class to it on its own ``self``. A
-        field the class body does not name is declared by a base class of the
-        module, if one names it.
+        field may also be declared by a base class, see ``_declared``.
         """
-        found = self._declared(holder, frozenset()).items()
+        found = self._declared(holder).items()
         declared_pairs = [(field, name) for field, names in found for name in names]
         instance = (method for method in methods if not is_static_or_class(method))
         stored = [pair for method in instance for pair in self._stored(method)]
         return [*declared_pairs, *stored]
 
-    def _declared(
-        self, node: ast.ClassDef, below: frozenset[str]
-    ) -> dict[str, list[str]]:
-        """Return the names held by each field ``node`` or a base of it declares.
+    def _declared(self, holder: ast.ClassDef) -> dict[str, list[str]]:
+        """Return the names held by each field ``holder`` or a base declares.
 
-        The nearest class that names a field decides it, bases left to right.
+        A base's declaration is used only along single inheritance in which
+        every base is a class of this module: any class of the chain with two
+        or more bases, or a base not defined here, takes nothing from any
+        base. A name a lower class binds in any way hides the base's.
         """
+        found = self._own(holder)
+        hidden = class_binds(holder)
+        for base in self._line(holder):
+            inherited = self._own(base).items()
+            found |= {field: names for field, names in inherited if field not in hidden}
+            hidden |= class_binds(base)
+        return found
+
+    def _own(self, node: ast.ClassDef) -> dict[str, list[str]]:
+        """Return the names held by each field the body of ``node`` declares."""
         own = {field: sorted(names) for field, names in declared(node).items()}
         for field, name in self._class_values(node):
-            own[field].append(name)
-        seen = below | {node.name}
-        inherited: dict[str, list[str]] = {}
-        for base in self._bases(node, seen):
-            inherited |= self._declared(base, seen)
-        return inherited | own
+            own.setdefault(field, []).append(name)
+        return own
 
-    def _bases(self, node: ast.ClassDef, seen: frozenset[str]) -> list[ast.ClassDef]:
-        """Return the module's own bases of ``node`` not ``seen``, last first."""
-        plain = (b.value if isinstance(b, ast.Subscript) else b for b in node.bases)
-        names = [name for name in bare_names(list(plain)) if name not in seen]
-        return [self._local[n] for n in reversed(names) if n in self._local]
+    def _line(self, node: ast.ClassDef) -> list[ast.ClassDef]:
+        """Return the bases of ``node``, nearest first, of a single local chain."""
+        line: list[ast.ClassDef] = []
+        seen = {node.name}
+        while node.bases:
+            base = self._sole_base(node)
+            if base is None or base.name in seen:
+                return []
+            line.append(base)
+            seen.add(base.name)
+            node = base
+        return line
+
+    def _sole_base(self, node: ast.ClassDef) -> ast.ClassDef | None:
+        """Return the one base of ``node``, when it is a class of this module."""
+        if len(node.bases) != 1:
+            return None
+        base = node.bases[0]
+        plain = base.value if isinstance(base, ast.Subscript) else base
+        return next((self._local.get(name) for name in bare_names([plain])), None)
 
     def _class_values(self, holder: ast.ClassDef) -> list[tuple[str, str]]:
-        """Return the (field, class name) pairs of ``F = value`` in the class body."""
+        """Return the (field, class name) pairs of ``F = value`` in the class body.
+
+        A value that calls a name the class body itself binds is not read.
+        """
+        hidden = class_binds(holder)
         return [
             (field, name)
             for target, value in class_assignments(holder)
+            if value is not None and not _names_one(value, hidden)
             for field in bare_names([target])
             for name in self._values.of(value, {}, Counter())
         ]
@@ -102,3 +123,8 @@ class FieldHoldings:
                     built = self._values.of(value, local, bound)
                     pairs.extend((field, name) for name in [*built, *named])
         return pairs
+
+
+def _names_one(value: ast.expr, names: set[str]) -> bool:
+    """Return whether ``value`` mentions one of ``names``."""
+    return any(isinstance(n, ast.Name) and n.id in names for n in ast.walk(value))

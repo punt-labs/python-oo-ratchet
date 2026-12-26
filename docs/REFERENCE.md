@@ -500,18 +500,24 @@ to 3 places. It measures shared data only:
   `_Bundle`, `"_Bundle"`, `_Bundle | None` or `Optional[_Bundle]` that the
   method never rebinds (`self.F = value`). A call of a top-level `def` of the
   module counts as a call of the bundle when the `def` is undecorated, is not
-  `async`, is annotated to return the bundle and is bound once. A conditional
+  `async`, is annotated to return the bundle and its name is bound once, a
+  binding under any statement or through `global` included; a class-body value
+  that calls a name the class body binds is not read. A conditional
   (`A if c else B`) counts when both branches are such calls or parameters, and
   a sequence assignment (`self.F, self.G = _Bundle(), 1`) pairs each target
   with its element when both sides have the same length and no star. A field that holds several bundles holds the
-  fields of each, and a bundle held by a bundle is opened too. A field the class
-  body does not name takes what a base class of the same module declares for
-  it, the nearest first.
+  fields of each, and a bundle held by a bundle is opened too. A base class's
+  declaration is used only along single inheritance in which every base is a
+  class of the same module: where any class of the chain has two or more bases,
+  or a base the module does not define, nothing is taken from a base. A name a
+  lower class binds in any way (a `def`, a property, an assignment, a slot)
+  hides the base's declaration.
   `self.F.x` is a use of the one field `F.x`, and so is `b.x` where the method
   binds `b` once, by `b = self.F`. Any other `self.F`, or any other read of
   `b`, uses every field of the bundle. A write through the bundle
-  (`self.F.x = 1`, `self.F.x.append(v)`) is a write of state for the
-  stateless exemptions too. For these forms the score is
+  (`self.F.x = 1`, `self.F.x.append(v)`, or `b.x = 1` where `b = self.F`) is a
+  write of state for the stateless exemptions too, private or public as the
+  bundle field `x` is named, whatever `F` is named. For these forms the score is
   the same whether the fields sit on the class or in the bundle. A bundle
   that reaches the field another way (a parameter or factory without an
   annotation, `setattr`, a starred assignment) is not read, and the field scores as one name.

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ast
-import copy
 from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method
@@ -11,7 +10,8 @@ from oo_ratchet.core.domain.astnames import Method
 from .holdings import FieldHoldings
 from .local_names import aliases
 from .receivers import self_field
-from .statements import bound_once, declared
+from .scopes import bound_once
+from .statements import declared
 
 _NESTED = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 
@@ -57,21 +57,6 @@ class FieldBundles:
         return {field: tuple(paths) for field, paths in held.items() if paths}
 
     @staticmethod
-    def unpacked(
-        holder: ast.ClassDef, held: dict[str, tuple[str, ...]]
-    ) -> ast.ClassDef:
-        """Return ``holder`` with each ``self.F.x`` of a bundle spelled ``self.<F.x>``.
-
-        The checks for instance state then read a write through a bundle as
-        the write of a field on the class.
-        """
-        if not held:
-            return holder
-        unpacked = copy.deepcopy(holder)
-        _Unpacker(held).generic_visit(unpacked)
-        return unpacked
-
-    @staticmethod
     def uses(method: Method, held: dict[str, tuple[str, ...]]) -> dict[int, set[str]]:
         """Return, by node id, the bundle fields each ``self.F`` of ``method`` uses.
 
@@ -93,29 +78,6 @@ class FieldBundles:
                     *(_used(name, held[name], chain) for chain in chains)
                 )
         return used
-
-
-class _Unpacker(ast.NodeTransformer):
-    """Spell ``self.F.x``, a field of the bundle held by ``F``, as one name."""
-
-    _held: dict[str, tuple[str, ...]]
-
-    def __new__(cls, held: dict[str, tuple[str, ...]]) -> Self:
-        """Unpack the fields of ``held``."""
-        self = super().__new__(cls)
-        self._held = held
-        return self
-
-    def visit_Attribute(self, node: ast.Attribute) -> ast.AST:
-        names: list[str] = []
-        owner: ast.expr = node
-        while isinstance(owner, ast.Attribute):
-            names.insert(0, owner.attr)
-            owner = owner.value
-        is_own = isinstance(owner, ast.Name) and owner.id == "self"
-        if not is_own or ".".join(names[1:]) not in self._held.get(names[0], ()):
-            return self.generic_visit(node)
-        return ast.Attribute(value=owner, attr=".".join(names), ctx=node.ctx)
 
 
 def _readers(method: Method) -> dict[int, ast.Attribute]:

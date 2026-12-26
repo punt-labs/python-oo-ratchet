@@ -44,16 +44,18 @@ def _class(header: str, body: str, x: str, y: str) -> str:
     ids=["mutable dataclass", "stateless-values any"],
 )
 def test_writes_through_a_bundle_only_are_stores(header: str, mode: str) -> None:
-    packed = _BUNDLE + _class(header, "_b: _B\n", "self._b.x", "self._b.y")
+    bundle = _BUNDLE.replace("x: int", "_x: int").replace("y: int", "_y: int")
+    packed = bundle + _class(header, "_b: _B\n", "self._b._x", "self._b._y")
     unpacked = _class(header, "_x: int\n_y: int\n", "self._x", "self._y")
     assert _scores(unpacked, mode)
     assert _scores(packed, mode) == _scores(unpacked, mode)
 
 
 def test_writes_through_a_nested_bundle_are_stores() -> None:
-    source = _BUNDLE + "class _Outer:\n    inner: _B\n"
+    bundle = _BUNDLE.replace("x: int", "_x: int").replace("y: int", "_y: int")
+    source = bundle + "class _Outer:\n    inner: _B\n"
     packed = source + _class(
-        "class C:", "_b: _Outer\n", "self._b.inner.x", "self._b.inner.y"
+        "class C:", "_b: _Outer\n", "self._b.inner._x", "self._b.inner._y"
     )
     unpacked = _class("class C:", "_x: int\n_y: int\n", "self._x", "self._y")
     assert _scores(packed, "any") == _scores(unpacked, "any")
@@ -223,7 +225,7 @@ _HOLDING_BASE = "class Base:\n    _f: _B\n"
     [
         (_HOLDING_BASE, "class C(Base):"),
         (_HOLDING_BASE + "class Middle(Base):\n    pass\n", "class C(Middle):"),
-        (_HOLDING_BASE, "class C(Base[int], Other):"),
+        (_HOLDING_BASE, "class C(Base[int]):"),
     ],
     ids=["base", "base of a base", "subscripted base"],
 )
@@ -315,7 +317,7 @@ def test_a_public_class_stays_one_field() -> None:
     ("store", "signature"),
     [
         ("_B = dict\n        self._f = _B()", "cls, c"),
-        ("if c:\n            c = 1\n        self._f = _B()", "cls, c"),
+        ("if c:\n            _B = dict\n        self._f = _B()", "cls, c"),
     ],
     ids=["bundle name bound locally", "rebinding in an if"],
 )
@@ -331,7 +333,29 @@ def test_a_literal_naming_a_bundle_counts_as_its_annotation() -> None:
     assert _scores(source) == [1.0]
 
 
-def test_the_left_base_decides_a_field_both_bases_name() -> None:
-    bases = "class L:\n    _f: object\nclass R:\n    _f: _B\n"
-    assert _scores(_BUNDLE + bases + "class C(L, R):" + _READERS) == [0.0]
-    assert _scores(_BUNDLE + bases + "class C(R, L):" + _READERS) == [1.0]
+@pytest.mark.parametrize(
+    "line",
+    [
+        '__slots__ = tuple("ab")',
+        "__hash__ = object()",
+        "first, second = make_pair(), make_pair()",
+    ],
+    ids=["slots from a call", "dunder", "sequence"],
+)
+def test_a_class_body_name_the_declarations_leave_out_is_scored(line: str) -> None:
+    source = f"class C:\n    {line}\n    _x = 0\n    _y = 0\n" + _READERS_OF_TWO
+    assert _scores(source) == [1.0]
+
+
+def test_a_sequence_in_the_class_body_holds_the_bundle() -> None:
+    packed = _BUNDLE + "class C:\n    _f, _g = _B(), 1\n" + _READERS
+    assert _scores(packed) == [1.0]
+
+
+_READERS_OF_TWO = """
+    def a(self):
+        return self._x
+
+    def b(self):
+        return self._y
+"""

@@ -8,7 +8,7 @@ from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method
 
-from .statements import bound_once
+from .scopes import sole_definitions
 
 
 class ValueClasses:
@@ -69,11 +69,12 @@ class ValueClasses:
         """Return the class each factory of ``tree`` is annotated to return.
 
         A factory is a plain ``def``: a decorator may change what it returns,
-        and an ``async def`` returns a coroutine.
+        and an ``async def`` returns a coroutine. A name bound more than once
+        is no factory.
         """
         found = {
             node.name: self._annotated(node.returns)
-            for node in bound_once(tree)
+            for node in sole_definitions(tree)
             if isinstance(node, ast.FunctionDef) and not node.decorator_list
         }
         return {name: made for name, made in found.items() if made}
@@ -105,7 +106,7 @@ def _unquoted(annotation: ast.expr | None) -> ast.expr | None:
         case ast.Constant(value=str(text)):
             try:
                 return ast.parse(text, mode="eval").body
-            except SyntaxError:
+            except (SyntaxError, ValueError):
                 return None
         case _:
             pass

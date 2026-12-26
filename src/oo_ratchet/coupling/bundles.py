@@ -37,7 +37,7 @@ class FieldBundles:
         self = super().__new__(cls)
         own = _bundles(tree)
         self._fields = {n: tuple(_paths(n, own, frozenset())) for n in own}
-        self._holdings = FieldHoldings(frozenset(self._fields))
+        self._holdings = FieldHoldings(tree, frozenset(self._fields))
         return self
 
     def held_by(

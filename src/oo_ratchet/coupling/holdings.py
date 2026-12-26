@@ -23,11 +23,13 @@ class FieldHoldings:
     """
 
     _classes: frozenset[str]
+    _factories: dict[str, str]
 
-    def __new__(cls, classes: frozenset[str]) -> Self:
-        """Look for ``classes`` in the fields of other classes."""
+    def __new__(cls, tree: ast.Module, classes: frozenset[str]) -> Self:
+        """Look for ``classes`` in the fields of the classes of ``tree``."""
         self = super().__new__(cls)
         self._classes = classes
+        self._factories = self._returning(tree)
         return self
 
     def of(self, holder: ast.ClassDef, methods: list[Method]) -> list[tuple[str, str]]:
@@ -47,23 +49,45 @@ class FieldHoldings:
 
         An annotated store ``self.F: B = value`` holds ``B`` whatever the value.
         """
-        known = self._parameters(method, bindings(method))
+        bound = bindings(method)
+        known = self._parameters(method, bound)
+        # A local of the same name hides the module's function.
+        made = {n: c for n, c in self._factories.items() if not bound[n]}
         pairs: list[tuple[str, str]] = []
         for node in own_nodes(method):
             named = annotation_names(node)
             for target in targets(node):
                 field = self_field(target)
-                built = self._built(getattr(node, "value", None), known)
+                built = self._built(getattr(node, "value", None), known, made)
                 pairs.extend((field, name) for name in [*built, *named] if field)
         return pairs
 
-    def _built(self, value: ast.expr | None, known: dict[str, str]) -> list[str]:
-        """Return the names of the classes ``value`` is an instance of, if known."""
+    @staticmethod
+    def _built(
+        value: ast.expr | None, known: dict[str, str], made: dict[str, str]
+    ) -> list[str]:
+        """Return the names of the classes ``value`` is an instance of, if known.
+
+        ``known`` gives the class of a local name, ``made`` of a factory's result.
+        """
         if isinstance(value, ast.Call):
-            return bare_names([value.func])
+            return [made.get(name, name) for name in bare_names([value.func])]
         if isinstance(value, ast.Name) and value.id in known:
             return [known[value.id]]
         return []
+
+    def _returning(self, tree: ast.Module) -> dict[str, str]:
+        """Return the class each factory of ``tree`` is annotated to return.
+
+        A factory is a plain ``def``: a decorator may change what it returns,
+        and an ``async def`` returns a coroutine.
+        """
+        found = {
+            node.name: self._sole_class(node.returns)
+            for node in bound_once(tree)
+            if isinstance(node, ast.FunctionDef) and not node.decorator_list
+        }
+        return {name: made for name, made in found.items() if made}
 
     def _parameters(self, method: Method, bound: Counter[str]) -> dict[str, str]:
         """Return the class of each parameter annotated with one and never rebound."""

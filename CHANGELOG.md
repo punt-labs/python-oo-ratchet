@@ -12,8 +12,8 @@
   - A class whose only writes go through a private bundle (`self._b.x = 1`)
     stores that state, so a mutable dataclass, or any class under `"any"`, is
     no longer skipped.
-  - A bundle stored from a parameter annotated with its class is read as its
-    fields.
+  - A bundle stored from a parameter annotated with its class, or made by a
+    function of the module annotated to return it is read as its fields.
 
 ## [0.14.0] - 2026-12-26
 

@@ -496,7 +496,9 @@ to 3 places. It measures shared data only:
   (`self.F = _Bundle(...)`), or when a method annotates the store
   (`self.F: _Bundle = value`), or when it stores a parameter annotated
   `_Bundle`, `"_Bundle"`, `_Bundle | None` or `Optional[_Bundle]` that the
-  method never rebinds (`self.F = value`). A field that holds several bundles holds the
+  method never rebinds (`self.F = value`). A call of a top-level `def` of the
+  module counts as a call of the bundle when the `def` is undecorated, is not
+  `async`, is annotated to return the bundle and is bound once. A field that holds several bundles holds the
   fields of each, and a bundle held by a bundle is opened too.
   `self.F.x` is a use of the one field `F.x`; any other `self.F`, a local
   alias included, uses every field of the bundle. A write through the bundle

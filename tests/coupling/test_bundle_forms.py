@@ -130,3 +130,25 @@ def test_a_parameter_annotated_with_the_bundle_holds_it(annotation: str) -> None
 )
 def test_a_parameter_of_unknown_class_is_not_read(store: str, signature: str) -> None:
     _assert_not_read(_holder(store, signature))
+
+
+_MAKE = "\ndef make() -> _B:\n    return _B()\n"
+
+
+def test_a_factory_annotated_to_return_the_bundle_holds_it() -> None:
+    _assert_read_as_the_fields(_holder("self._f = make()", above=_MAKE))
+
+
+@pytest.mark.parametrize(
+    ("factory", "store"),
+    [
+        ("\ndef make():\n    return _B()\n", "self._f = make()"),
+        ("\n@wrap\ndef make() -> _B:\n    return _B()\n", "self._f = make()"),
+        ("\nasync def make() -> _B:\n    return _B()\n", "self._f = make()"),
+        (_MAKE + "make = dict\n", "self._f = make()"),
+        (_MAKE, "make = c\n        self._f = make()"),
+    ],
+    ids=["unannotated", "decorated", "async", "bound twice", "local name"],
+)
+def test_a_factory_of_unknown_result_is_not_read(factory: str, store: str) -> None:
+    _assert_not_read(_holder(store, above=factory))

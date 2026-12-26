@@ -577,11 +577,12 @@ still adds to LCOM.
 
 Only top-level classes are considered. Bare/subscripted bare `Protocol`,
 `TypedDict` and `BaseModel` bases are exempt, as are stateless value shapes
-described in [Configuring a Repo](CONFIGURING.md#coupling-settings). An enum
-that stores no instance state is such a shape: a class with a base named
-`Enum`, `StrEnum`, `IntEnum`, `Flag` or `IntFlag`, dotted or not. Its members are
-its values, and a method that looks one up by `self` names no field. An enum
-that assigns `self.x` is scored like any class. Imports inside functions, classes or conditional
+described in [Configuring a Repo](CONFIGURING.md#coupling-settings). An enum whose
+body names no attribute of `self` is exempt too: a class with a base named
+`Enum`, `StrEnum`, `IntEnum`, `Flag`, `IntFlag` or `ReprEnum`, dotted or not.
+Its members are its values, and a method that looks one up by `self`
+(`_LABEL[self]`) uses no field. One `self.x` anywhere in the body, `self.value`
+and a method call included, and the enum is scored like any class. Imports inside functions, classes or conditional
 blocks, external dependencies, dynamic imports and runtime calls are not
 coupling edges. Public-name fallback ignores imports and annotated assignments.
 

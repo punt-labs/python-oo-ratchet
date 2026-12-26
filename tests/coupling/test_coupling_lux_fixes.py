@@ -167,10 +167,72 @@ def test_an_enum_that_stores_nothing_has_no_cohesion_score(tmp_path: Path) -> No
             "(StrEnum)", "(enum.StrEnum)"
         ),
         "flag": _FORMAT.replace("StrEnum", "IntFlag"),
+        "repr": _FORMAT.replace("import StrEnum", "import ReprEnum").replace(
+            "(StrEnum)", "(str, ReprEnum)"
+        ),
     }
     lcom = _max_lcom(tmp_path, sources)
     assert {name: lcom[name] for name in sources} == dict.fromkeys(sources, 0.0)
 
 
-def test_an_enum_that_stores_fields_keeps_its_cohesion_score(tmp_path: Path) -> None:
-    assert _max_lcom(tmp_path, {"planet": _PLANET})["planet"] > 0.0
+_COIN = (
+    "from enum import Enum\n\n\n"
+    "class Coin(Enum):\n"
+    "    PENNY = (1, 'one cent', 'copper')\n\n"
+    "    def __new__(cls, value, label, metal):\n"
+    "        obj = object.__new__(cls)\n"
+    "        obj._value_ = value\n"
+    "        obj.label = label\n"
+    "        obj.metal = metal\n"
+    "        return obj\n\n"
+    "    def describe(self) -> str:\n"
+    "        return self.label.upper()\n\n"
+    "    def material(self) -> str:\n"
+    "        return self.metal.upper()\n"
+)
+"""An enum whose ``__new__`` stores a field per member, as the enum docs show."""
+
+_MIXED = (
+    "from dataclasses import dataclass\nfrom enum import Enum\n\n\n"
+    "@dataclass(frozen=True)\n"
+    "class Body:\n"
+    "    mass: float\n"
+    "    radius: float\n\n\n"
+    "class Planet(Body, Enum):\n"
+    "    EARTH = (1.0, 2.0)\n\n"
+    "    def heavy(self) -> bool:\n"
+    "        return self.mass > 1\n\n"
+    "    def wide(self) -> bool:\n"
+    "        return self.radius > 1\n"
+)
+"""An enum whose fields come from a base it mixes in."""
+
+_OWN_FLAG = (
+    "from . import flags\n\n\n"
+    "class BoolFlag(flags.Flag):\n"
+    "    def parse(self, raw: str) -> bool:\n"
+    "        return raw == self._name\n\n"
+    "    def describe(self) -> str:\n"
+    "        return str(self._default)\n"
+)
+"""A project class whose base is only named like an enum."""
+
+
+def test_an_enum_whose_methods_read_fields_keeps_its_cohesion_score(
+    tmp_path: Path,
+) -> None:
+    """Only an enum whose methods name no field of ``self`` is left out."""
+    sources = {
+        "planet": _PLANET,
+        "coin": _COIN,
+        "mixed": _MIXED,
+        "own": _OWN_FLAG,
+        "flags": "class Flag:\n    pass\n",
+    }
+    lcom = _max_lcom(tmp_path, sources)
+    assert lcom["planet"] > 0.0
+    assert {name: lcom[name] for name in ("coin", "mixed", "own")} == {
+        "coin": 1.0,
+        "mixed": 1.0,
+        "own": 1.0,
+    }

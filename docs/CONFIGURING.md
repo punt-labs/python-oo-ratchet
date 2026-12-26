@@ -219,6 +219,8 @@ stateless-values = "any"
   the default: it skips only `@dataclass` or `__slots__ = ()` classes that
   store no instance state. `"any"` skips every class that never writes a
   private `self._*` attribute.
+  Under either value an enum whose body names no attribute of `self` is
+  skipped: its members are its values.
 - `caps` replaces one metric's default target for one exact
   repository-relative file path. The example lets a wiring file import 20
   modules instead of 10. A cap applies to that file only. For

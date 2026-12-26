@@ -14,7 +14,7 @@ from .imports import ImportResolver
 from .receivers import own_nodes, self_field
 
 _TYPE_BASES = frozenset({"Protocol", "TypedDict", "BaseModel"})
-_ENUM_BASES = frozenset({"Enum", "StrEnum", "IntEnum", "Flag", "IntFlag"})
+_ENUM_BASES = frozenset({"Enum", "StrEnum", "IntEnum", "Flag", "IntFlag", "ReprEnum"})
 """The standard enum bases, as a class names them (``Enum`` or ``enum.Enum``)."""
 
 _MUTATORS = frozenset(
@@ -487,15 +487,26 @@ class _ClassState:
 
 
 def _declares_value_shape(node: ast.ClassDef) -> bool:
-    """Return True for a ``@dataclass``, an empty-``__slots__`` marker or an enum.
+    """Return True for a ``@dataclass`` or an empty-``__slots__`` marker class."""
+    return any(map(_is_dataclass, node.decorator_list)) or any(
+        map(_is_empty_slots, node.body)
+    )
 
-    An enum's members are its values: a method that looks one up by ``self``
-    names no field, so there is nothing for LCOM to find shared.
+
+def _is_plain_enum(node: ast.ClassDef) -> bool:
+    """Return True for an enum whose body names no attribute of ``self``.
+
+    Its members are its values: a method that looks one up by ``self``
+    (``_LABEL[self]``) uses no field, so there is nothing for LCOM to find
+    shared. One ``self.x`` anywhere in the body, ``self.value`` and a method
+    call included, and the class is scored like any other: it may hold fields
+    that a ``__new__``, a mixed-in base or a project class only named like an
+    enum gave it.
     """
-    return (
-        any(map(_is_dataclass, node.decorator_list))
-        or any(map(_is_empty_slots, node.body))
-        or any(map(_is_enum_base, node.bases))
+    if not any(map(_is_enum_base, node.bases)):
+        return False
+    return not any(
+        isinstance(part, ast.Attribute) and self_field(part) for part in ast.walk(node)
     )
 
 
@@ -525,9 +536,16 @@ def _is_empty_slots(item: ast.stmt) -> bool:
 
 
 def _is_type_definition(node: ast.ClassDef) -> bool:
-    """Return True for Protocol/TypedDict/BaseModel classes (excluded from LCOM)."""
-    for base in node.bases:
-        target = base.value if isinstance(base, ast.Subscript) else base
-        if isinstance(target, ast.Name) and target.id in _TYPE_BASES:
-            return True
-    return False
+    """Return True for a class LCOM cannot measure by its kind.
+
+    That is a Protocol, TypedDict or BaseModel class, and an enum whose body
+    names no attribute of ``self``.
+    """
+    typed = any(_bare_base(base) in _TYPE_BASES for base in node.bases)
+    return typed or _is_plain_enum(node)
+
+
+def _bare_base(base: ast.expr) -> str:
+    """Return the bare name ``base`` is, subscripted or not, else ""."""
+    target = base.value if isinstance(base, ast.Subscript) else base
+    return target.id if isinstance(target, ast.Name) else ""

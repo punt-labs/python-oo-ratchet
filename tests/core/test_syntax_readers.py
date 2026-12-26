@@ -163,10 +163,17 @@ _NESTED = [
     ("@classmethod\ndef m(cls):\n def f():\n  cls = O()\n  cls.x = 1", False),
     ("@classmethod\ndef m(cls):\n def f(): cls.x = 1", True),
     ("@classmethod\ndef m(cls):\n def f(cls): A.x = 1", True),
-    # So is the local a ``__new__`` allocates.
+    # The local a ``__new__`` allocates, in the method or in a factory inside it.
+    (
+        (
+            "def __new__(cls):\n def make():\n  obj = object.__new__(cls)\n"
+            "  return obj\n obj = make()\n obj.name = 1\n return obj"
+        ),
+        True,
+    ),
     (
         ("def __new__(cls):\n def f():\n  o = x.__new__(x)\n o = make()\n o.x = 1"),
-        False,
+        True,
     ),
     (
         (

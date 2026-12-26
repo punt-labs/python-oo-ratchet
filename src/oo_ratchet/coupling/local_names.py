@@ -35,10 +35,10 @@ def aliases(method: Method) -> dict[int, list[ast.Name]]:
         if value is not None and bound[name] == 1
     }
     reads: dict[int, list[ast.Name]] = {}
-    for node in ast.walk(method):
-        if isinstance(node, ast.Name) and node.id in copies:
-            if isinstance(node.ctx, ast.Load):
-                reads.setdefault(copies[node.id], []).append(node)
+    names = (node for node in ast.walk(method) if isinstance(node, ast.Name))
+    for node in names:
+        if node.id in copies and isinstance(node.ctx, ast.Load):
+            reads.setdefault(copies[node.id], []).append(node)
     return reads
 
 

@@ -66,7 +66,9 @@ class FieldBundles:
         """
         if not held:
             return holder
-        return _Unpacker(held).visit(copy.deepcopy(holder))
+        unpacked = copy.deepcopy(holder)
+        _Unpacker(held).generic_visit(unpacked)
+        return unpacked
 
     @staticmethod
     def uses(method: Method, held: dict[str, tuple[str, ...]]) -> dict[int, set[str]]:

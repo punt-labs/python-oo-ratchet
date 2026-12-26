@@ -418,7 +418,9 @@ class _ClassState:
     def _is_private_setattr(cls, call: ast.Call) -> bool:
         """Return True for a ``setattr``/``__setattr__`` write of a ``_x`` attr."""
         args = cls._setattr_args(call)
-        return len(args) >= 2 and cls._is_self(args[0]) and cls._is_private_name(args[1])
+        if len(args) < 2 or not cls._is_self(args[0]):
+            return False
+        return cls._is_private_name(args[1])
 
     @classmethod
     def _setattr_args(cls, call: ast.Call) -> list[ast.expr]:

@@ -284,3 +284,48 @@ def test_a_local_alias_of_the_bundle_reads_one_field(assign: str) -> None:
 )
 def test_an_alias_that_may_be_the_whole_bundle_uses_every_field(first: str) -> None:
     assert _scores(_aliasing(first, "return self._f.y")) == [0.0]
+
+
+def test_getattr_on_a_bundle_uses_every_field() -> None:
+    """``getattr(self._f, "x")`` is read as the bundle handed on whole."""
+    source = _aliasing('return getattr(self._f, "x")', 'return getattr(self._f, "y")')
+    assert _scores(source) == [0.0]
+
+
+@pytest.mark.parametrize(
+    "bundle",
+    [
+        "class _B(object):\n    x: int\n    y: int\n",
+        'class _B:\n    __slots__ = ("x", "y")\n',
+        "class _B:\n    x: int\n    y: int\n    def m(self):\n        pass\n",
+        "from other import _B\n",
+    ],
+    ids=["base", "slots only", "method", "imported"],
+)
+def test_a_class_that_is_no_bundle_stays_one_field(bundle: str) -> None:
+    assert _scores(bundle + "class C:\n    _f: _B\n" + _READERS) == [0.0]
+
+
+def test_a_public_class_stays_one_field() -> None:
+    source = "class B:\n    x: int\n    y: int\nclass C:\n    _f: B\n" + _READERS
+    assert _scores(source) == [0.0]
+
+
+@pytest.mark.parametrize(
+    ("store", "signature"),
+    [
+        ("_B = dict\n        self._f = _B()", "cls, c"),
+        ("if c:\n            c = 1\n        self._f = _B()", "cls, c"),
+    ],
+    ids=["bundle name bound locally", "rebinding in an if"],
+)
+def test_a_contrived_rebinding_is_still_read_as_the_bundle(
+    store: str, signature: str
+) -> None:
+    """A call spelled as the bundle's name counts, whatever a local rebinds."""
+    _assert_read_as_the_fields(_holder(store, signature))
+
+
+def test_a_literal_naming_a_bundle_counts_as_its_annotation() -> None:
+    source = _BUNDLE + 'class C:\n    _f: Literal["_B"]\n' + _READERS
+    assert _scores(source) == [1.0]

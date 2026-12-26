@@ -76,12 +76,18 @@ class MethodScope:
         return args[0].arg if args else None
 
     def _allocated(self) -> str:
-        """Return the local a ``__new__`` binds to ``....__new__(cls)``."""
-        for node in ast.walk(self._method):
-            name = self._allocation(node)
-            if name is not None and node in self.body_nodes(name):
-                return name
-        return "self"
+        """Return the local a ``__new__`` binds to ``....__new__(cls)``.
+
+        The method's own allocation comes first. One made only in a nested
+        factory still names the local the method receives the instance in.
+        """
+        found = [
+            (node, name)
+            for node in ast.walk(self._method)
+            if (name := self._allocation(node)) is not None
+        ]
+        own = (name for node, name in found if node in self.body_nodes(name))
+        return next(own, found[0][1] if found else "self")
 
     @staticmethod
     def _allocation(node: ast.AST) -> str | None:

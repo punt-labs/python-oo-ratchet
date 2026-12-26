@@ -52,8 +52,10 @@ any statement, a nested class body included. It does not count inside a nested
 function or lambda that binds the receiver's name itself: one with a parameter
 of that name (unless it defaults to the receiver, as in `self=self`), or one
 that assigns the name without declaring it `nonlocal`. The decorators, default
-values and annotations of such a function still count. The class parameter and
-the object a `__new__` builds are followed the same way. The
+values and annotations of such a function still count. The class parameter is
+followed the same way. So is the object a `__new__` builds: the local the
+method assigns a `__new__` call to or, when only a nested function makes that
+call, the local of the same name there. The
 class holds state when one of its own methods
 changes a value kept on it, reached as `cls` in a class method or by the
 class's own name: `cls.x = ...`, `cls.x += ...`, `del cls.x`,

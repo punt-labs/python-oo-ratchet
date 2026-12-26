@@ -45,10 +45,13 @@ class Gap:
 
         A data clump is named for the first eight hex digits of the SHA-256 of
         its shared names, so one clump in several modules is one cause. The
+        names are the detail up to a ``;``: what follows names the class that
+        holds them, and a clump keeps its id when such a class appears. The
         rules of small classes share one name and are named for the package.
         Every other rule is named for its module.
         """
         if self.rule in MOVES:
             return (NAME, self.package or package_of(self.module))
-        clump = hashlib.sha256(self.detail.encode()).hexdigest()[:8]
+        names = self.detail.partition(";")[0]
+        clump = hashlib.sha256(names.encode()).hexdigest()[:8]
         return (self.rule, {"data-clump": clump}.get(self.rule, self.module))

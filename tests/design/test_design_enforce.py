@@ -44,7 +44,7 @@ SHOP = (
     "        return self._stock.total()\n"
     "    def owed(self):\n        return self._stock.total() * 2\n"
 )
-PRIMITIVE = "def pair(a: int, b: int) -> int:\n    return a + b\n"
+PRIMITIVE = "def pair(a: int, b: int, c: int) -> int:\n    return a + b + c\n"
 ARGS = ("--base-ref", "base")
 
 

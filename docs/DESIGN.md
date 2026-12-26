@@ -237,6 +237,12 @@ domain and unlayered modules remain eligible:
   count as one independent owner, reported once on the first matching declaration
   (the class when its fields match). Separate signature name sets are never
   unioned to fabricate support.
+  One class that holds exactly the shared names is not reported, and each other
+  owner's `detail` ends `; <Class> holds them`, the type to pass in place of the
+  names. A class holds them when they are its fields, or the parameters of its
+  `__init__` or `__new__` (it may keep them in private fields). Two or more
+  such classes repeat each other, and all are reported. The cause id of a clump
+  is made from the names alone, so it does not change when such a class appears.
 - `misplaced-function` (D4): a public module function's first positional
   parameter is annotated with a project class and the function reads, writes
   or calls a member of that parameter (a nested function or lambda counts), or its return annotation names a
@@ -300,8 +306,12 @@ anywhere in that function; explicit annotations remain separate syntactic source
 
 Additional advisory shape checks run with the same syntactic project-class index:
 
-- `primitive-params` (D5): public signatures with at least two `str`, `int`,
-  `float`, `bool`, `dict` or unannotated parameters, excluding the receiver.
+- `primitive-params` (D5): public signatures that need at least three `str`,
+  `int`, `float`, `bool`, `dict` or unannotated values, excluding the receiver.
+  Only parameters with no default count, and a keyword-only `bool` does not: a
+  default, a flag, `*args` and `**kwargs` are options and fallback values, not
+  the data a type would hold. A name with its fallback
+  (`read_field(name, default)`) is two values and is not reported.
   With layers configured, only domain modules qualify; without layers it applies
   everywhere. Nested functions and private APIs are not public signatures.
   A constructor is read only when `hollow-class` reports its class: that class

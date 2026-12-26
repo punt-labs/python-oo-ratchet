@@ -72,6 +72,18 @@
 
 ### Changed
 
+- `design` gives less wrong advice in two advisory rules, from a review of
+  what it reported on vox (PL-2550):
+  - `primitive-params` reports a signature that needs three primitive values,
+    not two. It counts only parameters with no default, and not a keyword-only
+    `bool`. A name with its fallback, a flag and `*args` are no longer
+    reported.
+  - `data-clump` no longer reports the one class that holds exactly the shared
+    names, as its fields or as the parameters of its constructor: that class
+    is the fix. The other owners' findings end `; <Class> holds them`. A
+    clump's cause id in `goal` is unchanged by that ending.
+
+  A repository's counts of these two rules can only go down.
 - `oo rebaseline`, `coupling rebaseline` and `oo reconcile` write the rows of
   the source they are given and keep every other row. Before, a baseline that
   holds several packages could not be reset: each run refused with `N file(s)

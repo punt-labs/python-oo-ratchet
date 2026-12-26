@@ -1271,10 +1271,10 @@
   },
   "src/oo_ratchet/core/domain/function_shape.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.29,
+    "avg_params": 0.22,
     "max_complexity": 7.0,
     "complexity_excess": 2.0,
-    "module_size": 59.0,
+    "module_size": 68.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1284,7 +1284,7 @@
     "avg_params": 0.0,
     "max_complexity": 3.0,
     "complexity_excess": 0.0,
-    "module_size": 24.0,
+    "module_size": 25.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1524,7 +1524,7 @@
     "avg_params": 1.6,
     "max_complexity": 8.0,
     "complexity_excess": 5.0,
-    "module_size": 323.0,
+    "module_size": 324.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1961,10 +1961,10 @@
   },
   "src/oo_ratchet/design/clump_rules.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.75,
+    "avg_params": 1.36,
     "max_complexity": 7.0,
-    "complexity_excess": 3.0,
-    "module_size": 85.0,
+    "complexity_excess": 5.0,
+    "module_size": 111.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2281,10 +2281,10 @@
   },
   "src/oo_ratchet/design/signature_rules.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.8,
+    "avg_params": 1.57,
     "max_complexity": 9.0,
-    "complexity_excess": 5.0,
-    "module_size": 53.0,
+    "complexity_excess": 4.0,
+    "module_size": 57.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

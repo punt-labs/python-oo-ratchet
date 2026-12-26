@@ -31,6 +31,19 @@ class FunctionShape:
             + [a for a in (args.vararg, args.kwarg) if a]
         )
 
+    def required(self) -> list[ast.arg]:
+        """Return the parameters that have no default, in signature order."""
+        args = self._node.args
+        positional = args.posonlyargs + args.args
+        named = zip(args.kwonlyargs, args.kw_defaults, strict=True)
+        return positional[: len(positional) - len(args.defaults)] + [
+            parameter for parameter, default in named if default is None
+        ]
+
+    def keyword_only(self) -> list[ast.arg]:
+        """Return the keyword-only parameters, in signature order."""
+        return list(self._node.args.kwonlyargs)
+
     def nodes(self) -> list[ast.AST]:
         """Return structural body nodes, excluding nested defs and lambdas."""
         pending: list[ast.AST] = list(reversed(self._node.body))

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import time
 from pathlib import Path
 
 import pytest
 
+from oo_ratchet.core.domain.code_lines import code_lines
 from tests.design_runs import design_json
 
 RULES = {"near-copy", "misplaced-class", "too-visible"}
@@ -594,3 +596,28 @@ def test_a_good_small_class_is_not_flagged(tmp_path: Path) -> None:
     use = "from .port import Port\n\n\ndef {0}(n):\n    return Port(n)\n"
     found = scan(tmp_path, port=PORT, a=use.format("a"), b=use.format("b"))
     assert not found
+
+
+def sized(code: str, lines: int) -> str:
+    """Return ``code`` padded with constants to ``lines`` code lines."""
+    held = sum(1 for line in code.splitlines() if line.strip())
+    return code + "".join(f"x{n} = {n}\n" for n in range(lines - held))
+
+
+class TestMisplacedClassAndModuleSize:
+    """A class split out to meet ``module_size`` is not sent back (PL-2575)."""
+
+    RATE_60 = RATE + "".join(f"\n    k{n} = {n}" for n in range(51)) + "\n"
+
+    def test_the_sizes_are_the_ones_the_oo_gate_counts(self) -> None:
+        rate, bill = self.RATE_60, sized(BILL, 380)
+        counted = [code_lines(text, ast.parse(text)) for text in (rate, bill)]
+        assert counted == [60, 380]
+
+    def test_a_class_split_from_a_380_line_user_stays(self, tmp_path: Path) -> None:
+        assert not scan(tmp_path, rate=self.RATE_60, bill=sized(BILL, 380))
+
+    def test_the_same_class_beside_a_100_line_user_is_misplaced(
+        self, tmp_path: Path
+    ) -> None:
+        assert scan(tmp_path, rate=self.RATE_60, bill=sized(BILL, 100)) == MISPLACED

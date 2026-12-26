@@ -62,14 +62,19 @@ class FieldHoldings:
                 pairs.extend((field, name) for name in [*built, *named] if field)
         return pairs
 
-    @staticmethod
     def _built(
-        value: ast.expr | None, known: dict[str, str], made: dict[str, str]
+        self, value: ast.expr | None, known: dict[str, str], made: dict[str, str]
     ) -> list[str]:
         """Return the names of the classes ``value`` is an instance of, if known.
 
         ``known`` gives the class of a local name, ``made`` of a factory's result.
+        A conditional holds both classes when both its branches are of one.
         """
+        if isinstance(value, ast.IfExp):
+            branches = (value.body, value.orelse)
+            either = [self._built(branch, known, made) for branch in branches]
+            sure = all(names and set(names) <= self._classes for names in either)
+            return [name for names in either for name in names] if sure else []
         if isinstance(value, ast.Call):
             return [made.get(name, name) for name in bare_names([value.func])]
         if isinstance(value, ast.Name) and value.id in known:

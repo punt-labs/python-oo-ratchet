@@ -152,3 +152,12 @@ def test_a_factory_annotated_to_return_the_bundle_holds_it() -> None:
 )
 def test_a_factory_of_unknown_result_is_not_read(factory: str, store: str) -> None:
     _assert_not_read(_holder(store, above=factory))
+
+
+def test_a_conditional_of_two_bundles_holds_them() -> None:
+    _assert_read_as_the_fields(_holder("self._f = _B() if c else _B()"))
+
+
+@pytest.mark.parametrize("other", ["None", "dict()", "c"])
+def test_a_conditional_with_another_branch_is_not_read(other: str) -> None:
+    _assert_not_read(_holder(f"self._f = _B() if c else {other}"))

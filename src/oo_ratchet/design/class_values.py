@@ -56,7 +56,9 @@ def held_as_values(
     nodes = [node for module in modules for node in ast.walk(module.tree)]
     classes = of_kind(nodes, ast.ClassDef)
     names = {c.name for c in classes}
-    return frozenset(names - _only_called(nodes, _sole(classes), calls))
+    sole = _sole(classes)
+    called = _only_called(nodes, sole, calls) & {c.name for c in sole}
+    return frozenset(names - called)
 
 
 def _sole(classes: list[ast.ClassDef]) -> list[ast.ClassDef]:

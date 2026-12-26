@@ -118,13 +118,16 @@ class StarExports:
 
     _modules: dict[str, _Starred]
     """Each module a star import names, by its dotted name."""
+    _bases: dict[str, list[str]]
+    """The modules each module star-imports, by its dotted name."""
 
     def __new__(cls, index: ModuleIndex, types: ProjectTypes) -> Self:
         """Read the modules of ``index``; ``types`` finds the class a name means."""
         self = super().__new__(cls)
         imports = LayerImports(index)
         every = {imports.canonical_name(m): m for m in index.modules()}
-        named = {name for m in index.modules() for name in _starred(imports, m)}
+        self._bases = {name: _starred(imports, m) for name, m in every.items()}
+        named = {name for bases in self._bases.values() for name in bases}
         self._modules = {
             name: _Starred(every[name], imports, types)
             for name in sorted(named & every.keys())
@@ -133,6 +136,11 @@ class StarExports:
         while grew:
             grew = sum(m.extend(self._modules) for m in self._modules.values())
         return self
+
+    def taken(self, name: str) -> list[Declaration]:
+        """Return the classes module ``name`` takes from its own star imports."""
+        bases = self._bases.get(name, [])
+        return [owner for base in bases for owner in self.of(base)]
 
     def of(self, name: str) -> list[Declaration]:
         """Return the classes ``from name import *`` gives."""

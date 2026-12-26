@@ -95,6 +95,11 @@ RULES
 - Never edit a baseline or audit file by hand, and never run relax or
   rebaseline. Only the updates of step 3 write them.
 - Never add a suppression comment to hide a finding.
+- A finding of the design-advisory check is a judgement call, not a defect.
+  oo-ratchet design list prints, under each rule, the code smell it reports
+  and when to leave it. When the code is right as it is, leave the finding,
+  say so in your reply and pick the next cause. Do not add a class with no
+  behavior to clear one.
 - Never open a pull request during the session.
 - The advisor only plans. If a step of its plan would break a rule above (an
   edit to a goal table, a hand edit or loosening of a baseline or audit file,

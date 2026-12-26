@@ -72,6 +72,13 @@
 
 ### Changed
 
+- `design list` prints, under each rule's heading, the code smell the rule
+  reports and when a finding of it should be left alone. A smell does not
+  always mark a problem (PL-2550).
+- `goal show` no longer says to fix every allowed gap. Allowed findings of the
+  `design-advisory` check are to be reviewed, each one fixed or left; allowed
+  gaps of every other check are still to be fixed. `goal guide` says the same
+  (PL-2550).
 - `design` gives less wrong advice in two advisory rules, from a review of
   what it reported on vox (PL-2550):
   - `primitive-params` reports a signature that needs three primitive values,

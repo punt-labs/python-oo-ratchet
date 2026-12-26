@@ -194,6 +194,7 @@ class _DesignReport:
         """Return the heading and finding lines of one rule."""
         return [
             f"\n{rule} ({count}): {Rules(rule).description}",
+            *(f"  {line}" for line in Rules(rule).guidance),
             *(
                 f"  {f.path}:{f.line}  {f.symbol}  -- {f.detail}"
                 for f in self._result.findings

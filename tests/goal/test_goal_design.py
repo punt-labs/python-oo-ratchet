@@ -121,6 +121,29 @@ class TestDesignGauge:
         assert code == 0
         assert "design-advisory check has 1" in out
 
+    def test_allowed_advisory_findings_are_reviewed_not_fixed(
+        self, goal: DesignRunner
+    ) -> None:
+        """An advisory finding is a judgement call: the report says to review it."""
+        goal.target("[tool.oo-ratchet.goal.design-advisory]\nallow = 1\n" + LAYERS)
+        code, out, _ = goal.show()
+        text = " ".join(out.split())
+        assert code == 0
+        assert "1 allowed advisory design finding remains. Review it:" in text
+        assert "leave it when the code is right as it is" in text
+        assert "allowed gap" not in text
+
+    def test_allowed_gaps_of_a_gated_check_are_still_fixed(
+        self, goal: DesignRunner
+    ) -> None:
+        goal.target(
+            "[tool.oo-ratchet.goal.design]\nallow = 1\n"
+            "[tool.oo-ratchet.goal.design-advisory]\nallow = 1\n" + LAYERS
+        )
+        text = " ".join(goal.show()[1].split())
+        assert "1 allowed gap remains. Fix it, then lower" in text
+        assert "1 allowed advisory design finding remains. Review it:" in text
+
     def test_both_targets_sum_into_one_distance(self, goal: DesignRunner) -> None:
         goal.target(DESIGN + ADVISORY + LAYERS)
         _, out, _ = goal.show()

@@ -109,13 +109,46 @@ class _GoalView:
         return self._unmet()
 
     def _debt(self) -> list[str]:
-        """Return what a met goal still owes: the gaps its allowances cover."""
-        owed = sum(s.distance.count for s in self._standings.each)
+        """Return what a met goal still owes: the gaps its allowances cover.
+
+        A gap of the advisory design check is a judgement call, so the line
+        for those says to review them; every other allowed gap is to be fixed.
+        """
+        advisory = sum(
+            s.distance.count
+            for s in self._standings.each
+            if s.check == "design-advisory"
+        )
+        owed = sum(s.distance.count for s in self._standings.each) - advisory
+        return [*self._to_fix(owed), *self._to_review(advisory)]
+
+    @staticmethod
+    def _to_fix(owed: int) -> list[str]:
         if not owed:
             return []
-        noun = "allowed gap remains" if owed == 1 else "allowed gaps remain"
+        if owed == 1:
+            return ["1 allowed gap remains. Fix it, then lower its check's allow to 0."]
         return [
-            f"{owed} {noun}. Fix them, then lower each check's allow to its new count."
+            (
+                f"{owed} allowed gaps remain. Fix them, then lower each check's "
+                "allow to its new count."
+            )
+        ]
+
+    @staticmethod
+    def _to_review(count: int) -> list[str]:
+        if not count:
+            return []
+        noun, each = (
+            ("finding remains", "it") if count == 1 else ("findings remain", "each one")
+        )
+        return [
+            (
+                f"{count} allowed advisory design {noun}. Review {each}: fix it, or "
+                "leave it when the code is right as it is. oo-ratchet design list "
+                "says when to leave each rule's findings. Lower the allow of "
+                "design-advisory when the count falls."
+            )
         ]
 
     def _unmet(self) -> list[str]:

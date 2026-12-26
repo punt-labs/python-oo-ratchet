@@ -6,6 +6,8 @@ from dataclasses import dataclass, replace
 from enum import StrEnum, nonmember
 from typing import TYPE_CHECKING
 
+from .smells import SMELLS
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -115,6 +117,12 @@ class Rules(StrEnum):
     def description(self) -> str:
         """Return what the rule looks for."""
         return _DESCRIPTIONS[self]
+
+    @property
+    def guidance(self) -> tuple[str, str]:
+        """Return two report lines: the smell it reports, and when to leave it."""
+        name, leave = SMELLS[self]
+        return f"smell: {name}.", f"leave it when: {leave}"
 
     @classmethod
     def ordered(cls) -> tuple[Rules, ...]:

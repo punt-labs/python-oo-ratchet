@@ -317,7 +317,7 @@ def test_a_public_class_stays_one_field() -> None:
     ("store", "signature"),
     [
         ("_B = dict\n        self._f = _B()", "cls, c"),
-        ("if c:\n            c = 1\n        self._f = _B()", "cls, c"),
+        ("if c:\n            _B = dict\n        self._f = _B()", "cls, c"),
     ],
     ids=["bundle name bound locally", "rebinding in an if"],
 )

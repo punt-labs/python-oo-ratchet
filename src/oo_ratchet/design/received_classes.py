@@ -27,7 +27,7 @@ class ReceivedClasses:
 
     _names: ScopedNames
     _received: set[tuple[str, str]]
-    _spot_calls: set[int]
+    _spot_calls: set[tuple[int, str]]
 
     def __new__(cls, index: ModuleIndex, types: ProjectTypes) -> Self:
         """Read every module of ``index``, finding classes with ``types``."""
@@ -44,10 +44,11 @@ class ReceivedClasses:
         return (module.key, name) in self._received
 
     @property
-    def spot_calls(self) -> frozenset[int]:
-        """Return the ``id`` of the ``Name`` in each ``Name().method(...)``.
+    def spot_calls(self) -> frozenset[tuple[int, str]]:
+        """Return each ``Name().method(...)``: the ``id`` of ``Name``, and its class.
 
-        ``Name`` resolves to a project class that defines ``method``.
+        ``Name`` resolves to a project class that defines ``method``; the
+        class is given by its own name, whatever the import calls it.
         """
         return frozenset(self._spot_calls)
 
@@ -62,6 +63,7 @@ class ReceivedClasses:
             pending.extend(
                 (child, body if isinstance(child, ast.stmt) else scope)
                 for child in ast.iter_child_nodes(node)
+                if not _annotates(node, child)
             )
 
     def _note_received(self, module: Module, node: ast.AST, scope: Scope) -> None:
@@ -77,5 +79,15 @@ class ReceivedClasses:
         owner = self._names.resolve(module, func.value.func, scope)
         if owner is None or not isinstance(owner.node, ast.ClassDef):
             return
-        if func.attr in {m.name for m in functions_in(owner.node.body)}:
-            self._spot_calls.add(id(func.value.func))
+        methods = {m.name for m in functions_in(owner.node.body)}
+        if func.attr in methods and owner.node not in scope.inside:
+            self._spot_calls.add((id(func.value.func), owner.node.name))
+
+
+def _annotates(node: ast.AST, child: ast.AST) -> bool:
+    """Return whether ``child`` is an annotation of ``node``.
+
+    ``handed_on`` reads an annotation with its node; nothing in it is a value.
+    """
+    noted = (getattr(node, "annotation", None), getattr(node, "returns", None))
+    return child in noted

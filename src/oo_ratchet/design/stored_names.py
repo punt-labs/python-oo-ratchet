@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import ast
 
+from .annotated_names import annotation_names
 from .held_names import held_names
-from .syntax_nodes import annotation_names
 
 __all__ = ["stored_names"]
 

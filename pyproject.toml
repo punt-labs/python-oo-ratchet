@@ -1,6 +1,6 @@
 [project]
 name = "punt-oo-ratchet"
-version = "0.13.0"
+version = "0.14.0"
 description = "Must-improve OO quality ratchet for Python repos: OO metrics, coupling/cohesion, and lint-suppression count gates."
 readme = "README.md"
 license = "MIT"
@@ -188,6 +188,7 @@ adapters = [
   "oo_ratchet.goal.causestep",
   "oo_ratchet.goal.flows",
   "oo_ratchet.goal.suppressed",
+  "oo_ratchet.goal.reviewedpaths",
   "oo_ratchet.source_history",
   "oo_ratchet.source_set",
   "oo_ratchet.sources",

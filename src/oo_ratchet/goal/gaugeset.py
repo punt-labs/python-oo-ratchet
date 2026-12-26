@@ -11,6 +11,7 @@ from oo_ratchet.layers.scan import LayerScan
 
 from .gateinput import DesignGauge, LayersGauge, SuppressionsGauge
 from .metricscan import ScannedSources
+from .reviewedpaths import ReviewedPaths
 from .suppressed import tally_of
 
 if TYPE_CHECKING:
@@ -44,13 +45,23 @@ class GaugeSet:
         )
 
     def standings(self) -> Standings:
-        """Return where each declared target stands."""
-        return Standings(tuple(g.measure(t) for t, g in self.gauges()))
+        """Return where each declared target stands in the working tree.
+
+        Raises:
+            GoalConfigError: a reviewed record names no finding of the tree.
+        """
+        gauges = self.gauges()
+        for _, gauge in gauges:
+            if isinstance(gauge, DesignGauge):
+                gauge.require_current()
+        return Standings(tuple(g.measure(t) for t, g in gauges))
 
     def standings_in(self, checkout: Path) -> Standings:
         """Return the standings of a selection in the scratch ``checkout``.
 
-        Gap identities are free of the checkout's path.
+        Gap identities are free of the checkout's path. A reviewed record
+        that names no finding there is not an error: the checkout is another
+        commit's tree.
         """
         stable = ((t, StablePaths.of(g, checkout)) for t, g in self.gauges())
         return Standings(tuple(g.measure(t) for t, g in stable))
@@ -67,7 +78,8 @@ class GaugeSet:
         if not targets:
             return ()
         scanner = DesignScanner(self._selection)
-        return tuple((t, DesignGauge(check, t.rules, scanner)) for check, t in targets)
+        paths = ReviewedPaths(self._selection)
+        return tuple((t, DesignGauge(check, t, scanner, paths)) for check, t in targets)
 
     def _metrics(self) -> tuple[tuple[Target, Gauge], ...]:
         spec = self._spec

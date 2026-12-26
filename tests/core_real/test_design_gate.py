@@ -48,7 +48,7 @@ def mask(text: str, root: Path) -> str:
 def side_branch(repo: Path) -> list[str]:
     seed(repo, {"model.py": "def _f(): return 1\n"})
     git(repo, "checkout", "-qb", "side")
-    write(repo, {"model.py": "def f(a,b): pass\n"})
+    write(repo, {"model.py": "def f(a,b,c): pass\n"})
     git(repo, "add", "pkg/model.py")
     git(repo, "commit", "-qm", "side debt")
     git(repo, "checkout", "-q", "main")
@@ -64,7 +64,7 @@ def unrelated(repo: Path) -> list[str]:
 
 
 def renamed(repo: Path) -> list[str]:
-    seed(repo, {"old.py": "def f(a,b): return a\n"})
+    seed(repo, {"old.py": "def f(a,b,c): return a\n"})
     (repo / "pkg/old.py").rename(repo / "pkg/new.py")
     return ["--base-ref", "base"]
 
@@ -97,16 +97,20 @@ def broken(kind: str) -> Build:
 
 
 def plain(repo: Path) -> list[str]:
-    seed(repo, {"model.py": "import os\ndef f(a,b): pass\n"})
+    seed(repo, {"model.py": "import os\ndef f(a,b,c): pass\n"})
     return []
+
+
+TYPED = "def f(a: V,b: V,c: V): return a\n"
+BARE = "def f(a,b,c): return a\n"
 
 
 SCENARIOS: dict[str, Build] = {
     "tier0-size-cap": shadow("def _f(): return 1\n", "x=0\n" * 401),
     "tier0-domain-io": shadow("import math\n", "import os\n", "--layers"),
     "tier0-removed-neutral": shadow("import os\n", "import math\n", "--layers"),
-    "tier1-added": shadow("def f(a: V,b: V): return a\n", "def f(a,b): return a\n"),
-    "tier1-trade": shadow("def f(a,b): return a\n", "def f(a: V,b: V): return a\n"),
+    "tier1-added": shadow(TYPED, BARE),
+    "tier1-trade": shadow(BARE, TYPED),
     "tier2-regression": shadow(OVER, FURTHER_OVER),
     "improvement": shadow(FURTHER_OVER, OVER),
     "unchanged": shadow(FLAT, FLAT),

@@ -19,6 +19,29 @@ stateful concrete classes imported across top-level subpackages instead of a
 Protocol/ABC. Findings exit 0 except under `design check --base-ref REF` (below); invalid
 input/configuration exits 2. It has no baseline file.
 
+A smell does not always mark a problem. Under the heading of each rule that
+has findings, `design list` prints two lines before them: the code smell the rule reports
+(Beck and Fowler's name where it has one) and when a finding of that rule
+should be left alone. A gate-capable rule adds a third line, `design check
+fails a change that adds one.`: leaving a finding is for one the code already
+has. The layer rules and `size-cap` are never left. The table is `SMELLS` in
+`src/oo_ratchet/core/domain/smells.py`:
+
+```text
+primitive-params (1): public signature needs at least three primitive values
+  smell: Primitive Obsession.
+  leave it when: no value carries a rule that is checked in more than one place: a wrapper would be a class with no behaviour.
+  src/pkg/store.py:12  replace_text  -- primitive parameters=3
+```
+
+`goal show` says the same of the advisory rules: allowed findings of the
+`design-advisory` check are to be reviewed, each one fixed or left. Allowed
+gaps of every other check are to be fixed, and so is a `domain-io` finding,
+which is Tier 0. A finding left on purpose is recorded, with the reason, in
+the `reviewed` list of `[tool.oo-ratchet.goal.design-advisory]`; the goal then
+neither counts nor ranks it (`docs/CONFIGURING.md`, "Recording a Reviewed
+Design Finding"). `design list` still reports it.
+
 A class is stateless when neither its instances nor the class itself holds a
 value that changes. An instance holds state when the class body annotates a
 field that is not a `ClassVar`, declares a non-empty `__slots__`, or a method
@@ -237,6 +260,12 @@ domain and unlayered modules remain eligible:
   count as one independent owner, reported once on the first matching declaration
   (the class when its fields match). Separate signature name sets are never
   unioned to fabricate support.
+  One class that holds exactly the shared names is not reported, and each other
+  owner's `detail` ends `; <Class> holds them`, the type to pass in place of the
+  names. A class holds them when they are its fields, or the parameters of its
+  `__init__` or `__new__` (it may keep them in private fields). Two or more
+  such classes repeat each other, and all are reported. The cause id of a clump
+  is made from the names alone, so it does not change when such a class appears.
 - `misplaced-function` (D4): a public module function's first positional
   parameter is annotated with a project class and the function reads, writes
   or calls a member of that parameter (a nested function or lambda counts), or its return annotation names a
@@ -300,8 +329,12 @@ anywhere in that function; explicit annotations remain separate syntactic source
 
 Additional advisory shape checks run with the same syntactic project-class index:
 
-- `primitive-params` (D5): public signatures with at least two `str`, `int`,
-  `float`, `bool`, `dict` or unannotated parameters, excluding the receiver.
+- `primitive-params` (D5): public signatures that need at least three `str`,
+  `int`, `float`, `bool`, `dict` or unannotated values, excluding the receiver.
+  Only parameters with no default count, and a keyword-only `bool` does not: a
+  default, a flag, `*args` and `**kwargs` are options and fallback values, not
+  the data a type would hold. A name with its fallback
+  (`read_field(name, default)`) is two values and is not reported.
   With layers configured, only domain modules qualify; without layers it applies
   everywhere. Nested functions and private APIs are not public signatures.
   A constructor is read only when `hollow-class` reports its class: that class

@@ -2,8 +2,20 @@
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-26
+
 ### Added
 
+- A repository can record a design finding it reviewed and left on purpose.
+  `[[tool.oo-ratchet.goal.design-advisory.reviewed]]` takes `rule`, `path`
+  (the file, relative to the folder of `pyproject.toml`), `symbol` and
+  `reason`, and `detail` when several findings share those. `goal show`
+  neither counts nor ranks a recorded finding, prints how many are recorded,
+  and gives the number as `reviewed` on each target under `--json`. A record
+  of a scanned file that matches no finding, or several, exits 2, as does one
+  of a Tier 0 rule or of a rule the target does not count. `goal show
+  --base-ref` warns when the list gained a record. `goal show` and `goal guide` tell the reader to
+  record a finding they leave (PL-2561).
 - `design` reports `global-state`: a module-level name that a function or
   method rebinds under `global` or changes in place (an item stored or
   deleted, or a call of `append`, `add`, `update`, `pop`, `clear`,
@@ -72,6 +84,27 @@
 
 ### Changed
 
+- `design list` prints, under the heading of each rule that has findings,
+  the code smell the rule reports and when a finding of it should be left
+  alone. A gate-capable rule adds that `design check` fails a new one. A smell does not
+  always mark a problem (PL-2550).
+- `goal show` no longer says to fix every allowed gap. Allowed findings of the
+  `design-advisory` check are to be reviewed, each one fixed or left; allowed
+  gaps of every other check, and a `domain-io` finding, are still to be
+  fixed. The ordered fix list lets such a finding be left. `goal guide` says the same
+  (PL-2550).
+- `design` gives less wrong advice in two advisory rules, from a review of
+  what it reported on vox (PL-2550):
+  - `primitive-params` reports a signature that needs three primitive values,
+    not two. It counts only parameters with no default, and not a keyword-only
+    `bool`. A name with its fallback, a flag and `*args` are no longer
+    reported.
+  - `data-clump` no longer reports the one class that holds exactly the shared
+    names, as its fields or as the parameters of its constructor: that class
+    is the fix. The other owners' findings end `; <Class> holds them`. A
+    clump's cause id in `goal` is unchanged by that ending.
+
+  A repository's counts of these two rules can only go down.
 - `oo rebaseline`, `coupling rebaseline` and `oo reconcile` write the rows of
   the source they are given and keep every other row. Before, a baseline that
   holds several packages could not be reset: each run refused with `N file(s)
@@ -97,6 +130,12 @@
 
 ### Fixed
 
+- `coupling` no longer gives an enum the worst cohesion score. An enum whose
+  methods look values up by the member itself (`_LABEL[self]`) names no field,
+  so every pair of its methods counted as sharing nothing and `max_lcom` read
+  1.0. An enum whose body names no attribute of `self` is now left out of the
+  score. An enum that reads or writes any `self.x` is scored as before
+  (PL-2550).
 - `hollow-class` no longer reports a class whose instance is bound to a name
   at module level, in a class body, or declared `global` or `nonlocal`
   (`conf = Conf(1)` then `conf.value`). Other code can reach that object, so

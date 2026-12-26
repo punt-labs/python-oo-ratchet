@@ -26,7 +26,7 @@ def repo(tmp_path: Path) -> Path:
 def test_merge_base_resolves_a_divergent_ref(repo: Path) -> None:
     seed(repo, {"model.py": "def _f(): return 1\n"})
     git(repo, "checkout", "-qb", "side")
-    write(repo, {"model.py": "def f(a,b): pass\n"})
+    write(repo, {"model.py": "def f(a,b,c): pass\n"})
     git(repo, "add", "pkg/model.py")
     git(repo, "commit", "-qm", "side debt")
     git(repo, "checkout", "-q", "main")
@@ -48,7 +48,7 @@ def test_unresolvable_ref_has_no_fork_point(repo: Path) -> None:
 
 
 def test_renames_since_a_base(repo: Path) -> None:
-    seed(repo, {"old.py": "def f(a,b): return a\n"})
+    seed(repo, {"old.py": "def f(a,b,c): return a\n"})
     (repo / "pkg/old.py").rename(repo / "pkg/new.py")
     git(repo, "add", "-A")
     assert _ShadowTree(repo).renames("base") == {"pkg/new.py": "pkg/old.py"}

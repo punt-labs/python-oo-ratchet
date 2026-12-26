@@ -36,9 +36,9 @@ pair carries a `layers.toml` too.
 
 ## Approved PR3b expectation updates
 
-- Bad tag-switch `policy.py:fee` additionally expects `primitive-params`:
-  `kind: str` and `days: int` are two primitive parameters. The good variant
-  still expects no findings.
+- Bad tag-switch `policy.py:fee` expects no `primitive-params`: `kind: str`
+  and `days: int` are two primitive parameters, and the rule reports at three.
+  The good variant expects no findings.
 - Bad god-class `library.py` additionally expects `size-cap` on `<module>`:
   its 608 code lines exceed 400, independently of the existing `Library`
   method-count overflow. These are separate stable keys.

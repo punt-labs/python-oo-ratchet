@@ -6,6 +6,8 @@ from dataclasses import dataclass, replace
 from enum import StrEnum, nonmember
 from typing import TYPE_CHECKING
 
+from .smells import SMELLS
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -116,6 +118,19 @@ class Rules(StrEnum):
         """Return what the rule looks for."""
         return _DESCRIPTIONS[self]
 
+    @property
+    def guidance(self) -> tuple[str, ...]:
+        """Return its report lines: the smell it reports and when to leave it.
+
+        A gate-capable rule adds that ``design check`` fails a new finding:
+        leaving one is for a finding the code already has.
+        """
+        name, leave = SMELLS[self]
+        lines = (f"smell: {name}.", f"leave it when: {leave}")
+        if self in Rules.GATE_CAPABLE:
+            return (*lines, "design check fails a change that adds one.")
+        return lines
+
     @classmethod
     def ordered(cls) -> tuple[Rules, ...]:
         """Return the rules in report order."""
@@ -142,7 +157,7 @@ _DESCRIPTIONS: dict[str, str] = {
     "message-chain": "a function reaches through one object into those behind it",
     "data-clump": "four or more names shared by at least three owners",
     "misplaced-function": "public function belongs on a project class",
-    "primitive-params": "public signature has at least two primitive parameters",
+    "primitive-params": "public signature needs at least three primitive values",
     "tag-switch": "three or more arms dispatch on the same tag",
     "middle-man": "public methods only forward to one collaborator",
     "split-cohesion": "instance methods form disconnected LCOM4 components",

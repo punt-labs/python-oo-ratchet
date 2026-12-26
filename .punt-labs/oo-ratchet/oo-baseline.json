@@ -361,10 +361,10 @@
   },
   "src/oo_ratchet/core/adapters/goalfixes.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.23,
+    "avg_params": 1.18,
     "max_complexity": 6.0,
     "complexity_excess": 1.0,
-    "module_size": 305.0,
+    "module_size": 353.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -851,10 +851,10 @@
   },
   "src/oo_ratchet/core/application/goalguard.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.64,
+    "avg_params": 1.67,
     "max_complexity": 5.0,
     "complexity_excess": 0.0,
-    "module_size": 79.0,
+    "module_size": 87.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1261,20 +1261,20 @@
   },
   "src/oo_ratchet/core/domain/findings.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.0,
-    "max_complexity": 1.0,
+    "avg_params": 0.83,
+    "max_complexity": 2.0,
     "complexity_excess": 0.0,
-    "module_size": 126.0,
+    "module_size": 134.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/core/domain/function_shape.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.29,
+    "avg_params": 0.22,
     "max_complexity": 7.0,
     "complexity_excess": 2.0,
-    "module_size": 59.0,
+    "module_size": 68.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1284,17 +1284,17 @@
     "avg_params": 0.0,
     "max_complexity": 3.0,
     "complexity_excess": 0.0,
-    "module_size": 24.0,
+    "module_size": 25.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
   "src/oo_ratchet/core/domain/goalspec.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.72,
+    "avg_params": 1.75,
     "max_complexity": 7.0,
     "complexity_excess": 5.0,
-    "module_size": 208.0,
+    "module_size": 231.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1524,7 +1524,17 @@
     "avg_params": 1.6,
     "max_complexity": 8.0,
     "complexity_excess": 5.0,
-    "module_size": 323.0,
+    "module_size": 324.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/core/domain/reviewed.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.08,
+    "max_complexity": 6.0,
+    "complexity_excess": 2.0,
+    "module_size": 107.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1575,6 +1585,16 @@
     "max_complexity": 8.0,
     "complexity_excess": 5.0,
     "module_size": 61.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/core/domain/smells.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 0.0,
+    "max_complexity": 0.0,
+    "complexity_excess": 0.0,
+    "module_size": 158.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1751,10 +1771,10 @@
   },
   "src/oo_ratchet/coupling/metrics.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.27,
+    "avg_params": 1.26,
     "max_complexity": 7.0,
     "complexity_excess": 5.0,
-    "module_size": 333.0,
+    "module_size": 345.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1961,10 +1981,10 @@
   },
   "src/oo_ratchet/design/clump_rules.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.75,
+    "avg_params": 1.36,
     "max_complexity": 7.0,
-    "complexity_excess": 3.0,
-    "module_size": 85.0,
+    "complexity_excess": 5.0,
+    "module_size": 111.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2034,7 +2054,7 @@
     "avg_params": 1.55,
     "max_complexity": 10.0,
     "complexity_excess": 5.0,
-    "module_size": 219.0,
+    "module_size": 221.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2281,10 +2301,10 @@
   },
   "src/oo_ratchet/design/signature_rules.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.8,
+    "avg_params": 1.57,
     "max_complexity": 9.0,
-    "complexity_excess": 5.0,
-    "module_size": 53.0,
+    "complexity_excess": 4.0,
+    "module_size": 57.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2511,10 +2531,10 @@
   },
   "src/oo_ratchet/goal/gateinput.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 0.36,
+    "avg_params": 0.42,
     "max_complexity": 3.0,
     "complexity_excess": 0.0,
-    "module_size": 135.0,
+    "module_size": 162.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2522,9 +2542,9 @@
   "src/oo_ratchet/goal/gaugeset.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 0.38,
-    "max_complexity": 3.0,
+    "max_complexity": 4.0,
     "complexity_excess": 0.0,
-    "module_size": 58.0,
+    "module_size": 64.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2585,6 +2605,16 @@
     "max_complexity": 2.0,
     "complexity_excess": 0.0,
     "module_size": 30.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/goal/reviewedpaths.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 0.8,
+    "max_complexity": 4.0,
+    "complexity_excess": 0.0,
+    "module_size": 29.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

@@ -375,6 +375,14 @@ class TestDesignCauseIds:
         cap = gap("size-cap", "a%b:c", check="design-advisory", tier=1)
         assert Causes({}).id_of(cap) == "design-advisory:size-cap:a%25b%3Ac"
 
+    def test_a_clump_keeps_its_id_when_a_class_comes_to_hold_its_names(self) -> None:
+        """Adding the class the advice asks for must not read as the clump cleared."""
+        before = gap("data-clump", "a.m", check="design", tier=1, detail="x, y")
+        after = gap(
+            "data-clump", "a.m", check="design", tier=1, detail="x, y; Pair holds them"
+        )
+        assert before.design_key() == after.design_key()
+
     def test_gap_names_the_clump_by_the_digest_of_its_shared_names(self) -> None:
         clump = gap("data-clump", "a.m", check="design", tier=1, detail="größe, ñame")
         assert clump.design_key() == ("data-clump", "d5518117")

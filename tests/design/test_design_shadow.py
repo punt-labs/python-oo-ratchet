@@ -111,11 +111,15 @@ def test_symlink_package_spelling_matches_layers_in_both_snapshots(
     assert capsys.readouterr().out == first.out
 
 
+TYPED = "def f(a: V,b: V,c: V): return a\n"
+BARE = "def f(a,b,c): return a\n"
+
+
 @pytest.mark.parametrize("name", ["foo", "nested/foo"])
 def test_module_and_package_collisions_keep_both_files(
     repo: Path, capsys: pytest.CaptureFixture[str], name: str
 ) -> None:
-    source = "import os\ndef f(a,b): pass\n"
+    source = "import os\ndef f(a,b,c): pass\n"
     seed(repo, {f"{name}.py": source, f"{name}/__init__.py": source})
     config = repo / "layers.toml"
     module = "pkg." + name.replace("/", ".")
@@ -220,8 +224,8 @@ def test_existing_clump_key_multiplicity_changes(
     "before,after,expected",
     [
         ("def _f(): return 1\n", "x=0\n" * 401, "would-fail: tier0"),
-        ("def f(a: V,b: V): return a\n", "def f(a,b): return a\n", "would-fail: tier1"),
-        ("def f(a,b): return a\n", "def f(a: V,b: V): return a\n", "good-deed: trade"),
+        (TYPED, BARE, "would-fail: tier1"),
+        (BARE, TYPED, "good-deed: trade"),
         (branchy(11), branchy(12), "would-fail: tier2"),
         (branchy(12), branchy(11), "good-deed"),
         ("def _f(): return 1\n", "def _f(): return 1\n", "neutral"),
@@ -251,10 +255,10 @@ def test_verdict_branches(
 def test_trade_is_repo_wide_and_accepts_oo_regressions(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    seed(repo, {"debt.py": "def f(a,b): return a\n", "other.py": branchy(11)})
+    seed(repo, {"debt.py": "def f(a,b,c): return a\n", "other.py": branchy(11)})
     write(
         repo,
-        {"debt.py": "def f(a: V,b: V): return a\n", "other.py": branchy(12)},
+        {"debt.py": "def f(a: V,b: V,c: V): return a\n", "other.py": branchy(12)},
     )
     payload = json.loads(scan(repo, capsys, "--json"))
     assert payload["verdict"] == "good-deed: trade"
@@ -269,8 +273,9 @@ def test_trade_is_repo_wide_and_accepts_oo_regressions(
 def test_new_design_keys_cannot_be_paid_for_by_removals(
     repo: Path, capsys: pytest.CaptureFixture[str], *, cap: bool
 ) -> None:
-    seed(repo, {"model.py": "def f(a,b): pass\ndef g(a,b): pass\n"})
-    source = "def f(a: V,b: V): pass\ndef g(a: V,b: V): pass\ndef h(a,b): pass\n"
+    seed(repo, {"model.py": "def f(a,b,c): pass\ndef g(a,b,c): pass\n"})
+    typed = "def f(a: V,b: V,c: V): pass\ndef g(a: V,b: V,c: V): pass\n"
+    source = typed + "def h(a,b,c): pass\n"
     write(repo, {"model.py": source + ("x=0\n" * 401 if cap else "")})
     payload = json.loads(scan(repo, capsys, "--json"))
     assert len(payload["tier1"]["removed"]) == 2
@@ -305,7 +310,7 @@ def test_removed_tier0_is_not_a_trade(
 def test_rename_is_new_and_removed_keys(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    seed(repo, {"old.py": "def f(a,b): return a\n"})
+    seed(repo, {"old.py": "def f(a,b,c): return a\n"})
     (repo / "pkg/old.py").rename(repo / "pkg/new.py")
     payload = json.loads(scan(repo, capsys, "--json"))
     assert payload["verdict"] == "would-fail: tier1"
@@ -317,8 +322,8 @@ def test_rename_is_new_and_removed_keys(
 def test_repeat_output_is_byte_identical(
     repo: Path, capsys: pytest.CaptureFixture[str], extra: list[str]
 ) -> None:
-    seed(repo, {"__init__.py": "", "sub/__init__.py": "def f(a,b): pass\n"})
-    write(repo, {"sub/__init__.py": "\n\n\ndef f(a,b): pass\n"})
+    seed(repo, {"__init__.py": "", "sub/__init__.py": "def f(a,b,c): pass\n"})
+    write(repo, {"sub/__init__.py": "\n\n\ndef f(a,b,c): pass\n"})
     first = scan(repo, capsys, *extra)
     assert scan(repo, capsys, *extra) == first
     if extra:
@@ -338,7 +343,7 @@ def test_divergent_ref_uses_merge_base(
 ) -> None:
     seed(repo, {"model.py": "def _f(): return 1\n"})
     git(repo, "checkout", "-qb", "side")
-    write(repo, {"model.py": "def f(a,b): pass\n"})
+    write(repo, {"model.py": "def f(a,b,c): pass\n"})
     git(repo, "add", "pkg/model.py")
     git(repo, "commit", "-qm", "side debt")
     git(repo, "checkout", "-q", "main")
@@ -364,13 +369,16 @@ def test_package_initializers_have_package_module_keys(
 ) -> None:
     seed(
         repo,
-        {"__init__.py": "def f(a,b): pass\n", "sub/__init__.py": "def f(a,b): pass\n"},
+        {
+            "__init__.py": "def f(a,b,c): pass\n",
+            "sub/__init__.py": "def f(a,b,c): pass\n",
+        },
     )
     write(
         repo,
         {
-            "__init__.py": "\n\ndef g(a,b): pass\n",
-            "sub/__init__.py": "\n\ndef g(a,b): pass\n",
+            "__init__.py": "\n\ndef g(a,b,c): pass\n",
+            "sub/__init__.py": "\n\ndef g(a,b,c): pass\n",
         },
     )
     payload = json.loads(scan(repo, capsys, "--json"))

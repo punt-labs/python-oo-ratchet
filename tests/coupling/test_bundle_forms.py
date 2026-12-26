@@ -225,7 +225,7 @@ _HOLDING_BASE = "class Base:\n    _f: _B\n"
     [
         (_HOLDING_BASE, "class C(Base):"),
         (_HOLDING_BASE + "class Middle(Base):\n    pass\n", "class C(Middle):"),
-        (_HOLDING_BASE, "class C(Base[int], Other):"),
+        (_HOLDING_BASE, "class C(Base[int]):"),
     ],
     ids=["base", "base of a base", "subscripted base"],
 )
@@ -331,12 +331,6 @@ def test_a_contrived_rebinding_is_still_read_as_the_bundle(
 def test_a_literal_naming_a_bundle_counts_as_its_annotation() -> None:
     source = _BUNDLE + 'class C:\n    _f: Literal["_B"]\n' + _READERS
     assert _scores(source) == [1.0]
-
-
-def test_the_left_base_decides_a_field_both_bases_name() -> None:
-    bases = "class L:\n    _f: object\nclass R:\n    _f: _B\n"
-    assert _scores(_BUNDLE + bases + "class C(L, R):" + _READERS) == [0.0]
-    assert _scores(_BUNDLE + bases + "class C(R, L):" + _READERS) == [1.0]
 
 
 @pytest.mark.parametrize(

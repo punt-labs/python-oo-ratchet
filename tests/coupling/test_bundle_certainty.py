@@ -129,4 +129,48 @@ class C:
     assert _scores(source, "any") == [1.0]
 
 
+@pytest.mark.parametrize(
+    "child",
+    [
+        "class C(Base):\n    @property\n    def _f(self):\n        return 1\n",
+        "class C(Base):\n    def _f(self):\n        return 1\n",
+        'class C(Base):\n    __slots__ = ("_f",)\n',
+        "class C(Base):\n    if FLAG:\n        _f = 1\n",
+        "class M(Base):\n    def _f(self):\n        return 1\nclass C(M):\n    pass\n",
+    ],
+    ids=["property", "method", "slot", "assigned in an if", "intermediate"],
+)
+def test_a_name_bound_below_the_base_hides_its_annotation(child: str) -> None:
+    held = _BUNDLE + "class Base:\n    _f: _B\n" + child + _READERS
+    plain = _BUNDLE + "class Base:\n    _f: object\n" + child + _READERS
+    assert _scores(held) == _scores(plain)
+
+
+@pytest.mark.parametrize(
+    "ancestry",
+    [
+        "class L(Root):\n    pass\nclass M(Root):\n    _f: object\nclass C(L, M):\n",
+        "class C(External, Root):\n",
+        "class C(Root, External):\n",
+        "class M(External):\n    pass\nclass C(M):\n",
+        "class M(Root, External):\n    pass\nclass C(M):\n",
+        "from other import Root\nclass C(Root):\n",
+        "if FLAG:\n    Root = object\nclass C(Root):\n",
+    ],
+    ids=[
+        "diamond",
+        "unknown base first",
+        "unknown base last",
+        "unknown grandparent",
+        "two grandparents",
+        "base imported again",
+        "base rebound in an if",
+    ],
+)
+def test_only_a_single_line_of_module_bases_is_followed(ancestry: str) -> None:
+    held = _BUNDLE + "class Root:\n    _f: _B\n" + ancestry + _READERS
+    plain = _BUNDLE + "class Root:\n    _f: object\n" + ancestry + _READERS
+    assert _scores(held) == _scores(plain)
+
+
 _MAKE = "def make() -> _B:\n    return _B()\n"

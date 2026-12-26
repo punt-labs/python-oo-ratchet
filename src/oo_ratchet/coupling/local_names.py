@@ -31,7 +31,7 @@ def bindings(method: Method) -> Counter[str]:
     once holds what that one binding gave it.
     """
     inside = (n for child in ast.iter_child_nodes(method) for n in ast.walk(child))
-    return Counter(name for node in inside for name in _bound(node))
+    return Counter(name for node in inside for name in bound_names(node))
 
 
 def aliases(method: Method) -> dict[int, list[ast.Name]]:
@@ -69,7 +69,7 @@ def _copy(node: ast.AST) -> tuple[str, ast.Attribute] | None:
     return None
 
 
-def _bound(node: ast.AST) -> list[str]:
+def bound_names(node: ast.AST) -> list[str]:
     """Return the names ``node`` itself binds."""
     if isinstance(node, ast.Name):
         return [] if isinstance(node.ctx, ast.Load) else [node.id]

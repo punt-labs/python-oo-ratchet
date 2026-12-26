@@ -504,9 +504,12 @@ to 3 places. It measures shared data only:
   (`A if c else B`) counts when both branches are such calls or parameters, and
   a sequence assignment (`self.F, self.G = _Bundle(), 1`) pairs each target
   with its element when both sides have the same length and no star. A field that holds several bundles holds the
-  fields of each, and a bundle held by a bundle is opened too. A field the class
-  body does not name takes what a base class of the same module declares for
-  it, the nearest first.
+  fields of each, and a bundle held by a bundle is opened too. A base class's
+  declaration is used only along single inheritance in which every base is a
+  class of the same module: where any class of the chain has two or more bases,
+  or a base the module does not define, nothing is taken from a base. A name a
+  lower class binds in any way (a `def`, a property, an assignment, a slot)
+  hides the base's declaration.
   `self.F.x` is a use of the one field `F.x`, and so is `b.x` where the method
   binds `b` once, by `b = self.F`. Any other `self.F`, or any other read of
   `b`, uses every field of the bundle. A write through the bundle

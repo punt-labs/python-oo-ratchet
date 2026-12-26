@@ -59,7 +59,8 @@ def guard_goal(bases: BaseGoals, ref: str, now: GoalSpec) -> Guarded:
     Return how ``now`` loosened the goal ``bases`` reads at the merge base.
     Loosened means an allowance rose, a target was removed, an enforced
     target became advisory, a design target stopped counting a rule, an
-    ``accept`` list gained a pair, or the trade cap rose. Tightening says nothing.
+    ``accept`` list gained a pair, a ``reviewed`` list gained a finding, or the
+    trade cap rose. Tightening says nothing.
     A base that declared no goal has no target to loosen. The guard reports;
     it never decides an exit code.
     """
@@ -77,6 +78,7 @@ def _changes(before: GoalSpec, now: GoalSpec) -> tuple[TargetChange, ...]:
         ("enforce became advise", _softened(old, new)),
         ("rules narrowed", _narrowed(old, new)),
         ("accepts widened", _widened(old, new)),
+        ("reviewed grew", _left(old, new)),
         ("trade-cap rose", _cap(before, now)),
     )
     return tuple(TargetChange(kind, ", ".join(v)) for kind, v in found if v)
@@ -121,6 +123,16 @@ def _widened(old: dict[str, Target], new: dict[str, Target]) -> list[str]:
         for name, t in new.items()
         if name in old
         for pattern, rule in sorted(t.accept - old[name].accept)
+    ]
+
+
+def _left(old: dict[str, Target], new: dict[str, Target]) -> list[str]:
+    """Return ``check (rule path:symbol)`` for each finding newly left uncounted."""
+    return [
+        f"{name} ({record})"
+        for name, t in new.items()
+        if name in old
+        for record in t.reviewed.added_since(old[name].reviewed)
     ]
 
 

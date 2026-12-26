@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import ClassVar, Self
 
 from .findings import Rules
 from .mode import Mode, ModeError
 from .parsed import as_strings, is_table
+from .reviewed import ReviewedError, Reviews
 
 
 class GoalConfigError(Exception):
@@ -30,6 +31,7 @@ class Target:
     allow: int
     rules: frozenset[str] = frozenset()
     accept: frozenset[tuple[str, str]] = frozenset()
+    reviewed: Reviews = field(default_factory=Reviews)
 
     @classmethod
     def from_table(cls, name: str, table: object, default: Mode) -> Self:
@@ -88,16 +90,32 @@ def _accept(where: str, raw: object) -> frozenset[tuple[str, str]]:
     return frozenset(pairs)
 
 
+def _reviews(where: str, raw: object, counted: frozenset[str]) -> Reviews:
+    """Return the ``reviewed`` records of ``raw`` for a target counting ``counted``."""
+    try:
+        return Reviews.parse(raw, counted)
+    except ReviewedError as exc:
+        msg = f"{where}: {exc}"
+        raise GoalConfigError(msg) from exc
+
+
 class DesignTargets:
     """The ``design`` and ``design-advisory`` tables: which rules each counts.
 
     ``design`` holds the gate-capable rules and may be enforced.
     ``design-advisory`` holds the rest, resolves to advise whatever the ``goal``
-    mode says, and refuses ``mode = "enforce"``. When a ``layers`` target is
-    declared it counts the layer rules, so ``design`` leaves them out.
+    mode says, and refuses ``mode = "enforce"``. It alone takes ``reviewed``:
+    the findings the repository looked at and left, which it does not count.
+    When a ``layers`` target is declared it counts the layer rules, so
+    ``design`` leaves them out.
     """
 
     NAMES = ("design", "design-advisory")
+    LEAVES = "design-advisory"
+    OWN_KEYS: ClassVar[dict[str, frozenset[str]]] = {
+        "design": frozenset({"rules"}),
+        "design-advisory": frozenset({"rules", "reviewed"}),
+    }
     LAYER_RULES = frozenset({"layer-import", "domain-io", "unlayered-module"})
     GATE = Rules.GATE_CAPABLE
     ADVISORY = frozenset(Rules) - Rules.GATE_CAPABLE
@@ -122,7 +140,9 @@ class DesignTargets:
         """Return the validated ``design`` and ``design-advisory`` targets."""
         design = self._target("design", self._mode, self.GATE)
         listed: frozenset[str] = design.rules if design is not None else frozenset()
-        advisory = self._target("design-advisory", Mode.ADVISE, self.ADVISORY - listed)
+        advisory = self._with_reviews(
+            self._target("design-advisory", Mode.ADVISE, self.ADVISORY - listed)
+        )
         if advisory is not None and advisory.mode is Mode.ENFORCE:
             msg = (
                 "[tool.oo-ratchet.goal.design-advisory]: mode 'enforce' is refused: "
@@ -145,10 +165,20 @@ class DesignTargets:
         if not is_table(table):
             msg = f"{where} must be a table"
             raise GoalConfigError(msg)
-        rest = {k: v for k, v in table.items() if k != "rules"}
+        rest = {k: v for k, v in table.items() if k not in self.OWN_KEYS[name]}
         target = Target.from_table(name, rest, default)
         rules = self._rules(where, table["rules"]) if "rules" in table else None
         return replace(target, rules=builtin - self._taken if rules is None else rules)
+
+    def _with_reviews(self, advisory: Target | None) -> Target | None:
+        """Return ``advisory`` holding the findings its table records as reviewed."""
+        if advisory is None:
+            return None
+        table = self._tables[self.LEAVES]
+        none: list[object] = []
+        raw = table.get("reviewed", none) if is_table(table) else none
+        where = f"[tool.oo-ratchet.goal.{self.LEAVES}]"
+        return replace(advisory, reviewed=_reviews(where, raw, advisory.rules))
 
     def _rules(self, where: str, raw: object) -> frozenset[str]:
         self._require_nonempty(where, raw)

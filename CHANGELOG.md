@@ -4,6 +4,16 @@
 
 ### Added
 
+- A repository can record a design finding it reviewed and left on purpose.
+  `[[tool.oo-ratchet.goal.design-advisory.reviewed]]` takes `rule`, `path`
+  (the file, relative to the folder of `pyproject.toml`), `symbol` and
+  `reason`, and `detail` when several findings share those. `goal show`
+  neither counts nor ranks a recorded finding, prints how many are recorded,
+  and gives the number as `reviewed` on each target under `--json`. A record
+  of a scanned file that matches no finding, or several, exits 2, as does one
+  of a Tier 0 rule or of a rule the target does not count. `goal show
+  --base-ref` warns when the list gained a record. `goal show` and `goal guide` tell the reader to
+  record a finding they leave (PL-2561).
 - `design` reports `global-state`: a module-level name that a function or
   method rebinds under `global` or changes in place (an item stored or
   deleted, or a call of `append`, `add`, `update`, `pop`, `clear`,

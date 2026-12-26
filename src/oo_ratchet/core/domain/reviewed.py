@@ -1,0 +1,176 @@
+"""Design findings a repository reviewed and left as they are, each with a reason."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import Self
+
+from .findings import Rules
+from .parsed import is_list, is_table
+
+NEEDED = ("rule", "path", "symbol", "reason")
+OPTIONAL = "detail"
+FindingKey = tuple[str, str, str]
+
+
+class ReviewedError(ValueError):
+    """A ``reviewed`` list is malformed, or names a finding that may not be left."""
+
+
+def _texts(raw: object) -> list[str]:
+    """Return the values of ``raw``: the four needed, then the detail."""
+    if not is_table(raw) or set(raw) - {OPTIONAL} != set(NEEDED):
+        msg = (
+            f"each record needs the keys {list(NEEDED)} and may have "
+            f"{OPTIONAL!r}, not {raw!r}"
+        )
+        raise ReviewedError(msg)
+    values = [*map(raw.get, NEEDED), raw.get(OPTIONAL, "")]
+    texts = [v for v in values if isinstance(v, str)]
+    if len(texts) != len(values):
+        msg = f"every value of a record must be a string, not {raw!r}"
+        raise ReviewedError(msg)
+    return texts
+
+
+@dataclass(frozen=True, slots=True)
+class Seen:
+    """A finding as a record names it.
+
+    ``key`` is its rule, file and symbol. ``names`` tells it from another
+    finding of the same three: its detail up to a ``;``.
+    """
+
+    key: FindingKey
+    names: str
+
+
+@dataclass(frozen=True, slots=True)
+class Reviewed:
+    """One finding left on purpose, and why.
+
+    ``path`` is the file, relative to the folder of the ``pyproject.toml``
+    that holds the record. ``detail`` is needed only when several findings
+    share the rule, file and symbol: it is the detail of the one meant.
+    """
+
+    rule: str
+    path: str
+    symbol: str
+    reason: str
+    detail: str = ""
+
+    @classmethod
+    def from_table(cls, raw: object) -> Self:
+        """Validate one ``[[...reviewed]]`` table.
+
+        Raises:
+            ReviewedError: it is not a table of ``rule``, ``path``, ``symbol``
+                and ``reason`` (and at most ``detail``), each a string, or one
+                of ``rule``, ``path`` and ``reason`` is blank. A finding of a
+                whole module has an empty ``symbol``.
+        """
+        record = cls(*_texts(raw))
+        named = (
+            ("rule", record.rule),
+            ("path", record.path),
+            ("reason", record.reason),
+        )
+        blank = [name for name, text in named if not text.strip()]
+        if blank:
+            msg = f"{record} needs a {blank[0]} that is not blank"
+            raise ReviewedError(msg)
+        return record
+
+    @property
+    def key(self) -> FindingKey:
+        """Return the rule, file and symbol of the finding."""
+        return (self.rule, self.path, self.symbol)
+
+    def names(self, seen: Seen) -> bool:
+        """Return whether this record names the finding ``seen``."""
+        return self.key == seen.key and self.detail in ("", seen.names)
+
+    def __str__(self) -> str:
+        """Return ``rule path:symbol``, as messages name the finding."""
+        return f"{self.rule} {self.path}:{self.symbol}"
+
+
+def _mismatch(record: Reviewed, hits: list[str]) -> str:
+    """Return what is wrong with ``record``, which names ``hits``, not one finding."""
+    if not hits:
+        return f"reviewed {record} matches no finding; remove it"
+    listed = "; ".join(repr(names) for names in sorted(set(hits)))
+    return (
+        f"reviewed {record} matches {len(hits)} findings; add detail to name "
+        f"one of: {listed}"
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Reviews:
+    """The findings one design target leaves out of its count."""
+
+    records: tuple[Reviewed, ...] = ()
+
+    @classmethod
+    def parse(cls, raw: object, counted: frozenset[str]) -> Self:
+        """Validate a ``reviewed`` list against the rules its target counts.
+
+        Raises:
+            ReviewedError: ``raw`` is not a list of records, a record names an
+                unknown rule, a Tier 0 rule or a rule the target does not
+                count, or two records are the same.
+        """
+        if not is_list(raw):
+            msg = f"reviewed must be a list of records, not {raw!r}"
+            raise ReviewedError(msg)
+        reviews = cls(tuple(Reviewed.from_table(item) for item in raw))
+        for record in reviews.records:
+            reviews._require_leavable(record, counted)
+        return reviews
+
+    def _require_leavable(self, record: Reviewed, counted: frozenset[str]) -> None:
+        known = {str(rule) for rule in Rules}
+        rule = record.rule
+        faults = {
+            f": unknown rule; known rules are {sorted(known)}": rule not in known,
+            f": a {rule} finding is always fixed, never left": rule in Rules.TIER0,
+            f": design-advisory does not count {rule}": rule not in counted,
+            " is recorded twice": self._twins(record) > 1,
+        }
+        fault = next((text for text, wrong in faults.items() if wrong), None)
+        if fault is not None:
+            msg = f"{record}{fault}"
+            raise ReviewedError(msg)
+
+    def _twins(self, record: Reviewed) -> int:
+        same = (record.key, record.detail)
+        return sum((other.key, other.detail) == same for other in self.records)
+
+    def __len__(self) -> int:
+        """Return how many findings are recorded."""
+        return len(self.records)
+
+    def covers(self, seen: Seen) -> bool:
+        """Return whether a record names the finding ``seen``."""
+        return any(record.names(seen) for record in self.records)
+
+    def fault(self, found: Iterable[Seen], scanned: frozenset[str]) -> str | None:
+        """Return what is wrong with the first record that names no one finding.
+
+        Only a record of a file in ``scanned`` is held to it: a scan of one
+        package says nothing about a record of another.
+        """
+        every = tuple(found)
+        for record in self.records:
+            hits = [seen.names for seen in every if record.names(seen)]
+            if record.path in scanned and len(hits) != 1:
+                return _mismatch(record, hits)
+        return None
+
+    def added_since(self, before: Reviews) -> tuple[Reviewed, ...]:
+        """Return the records ``before`` did not hold, whatever their reason."""
+        old = {(r.key, r.detail) for r in before.records}
+        return tuple(r for r in self.records if (r.key, r.detail) not in old)

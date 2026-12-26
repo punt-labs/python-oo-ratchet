@@ -37,7 +37,10 @@ primitive-params (1): public signature needs at least three primitive values
 `goal show` says the same of the advisory rules: allowed findings of the
 `design-advisory` check are to be reviewed, each one fixed or left. Allowed
 gaps of every other check are to be fixed, and so is a `domain-io` finding,
-which is Tier 0.
+which is Tier 0. A finding left on purpose is recorded, with the reason, in
+the `reviewed` list of `[tool.oo-ratchet.goal.design-advisory]`; the goal then
+neither counts nor ranks it (`docs/CONFIGURING.md`, "Recording a Reviewed
+Design Finding"). `design list` still reports it.
 
 A class is stateless when neither its instances nor the class itself holds a
 value that changes. An instance holds state when the class body annotates a

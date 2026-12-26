@@ -282,6 +282,7 @@ Keys, all validated, none guessed:
 | each check | `allow` | integer, 0 or more | 0 | Gaps the target tolerates. Met when the count is at most `allow`. |
 | `design` | `rules` | list of rule names | the gate-capable rules not counted by `layers` | Which design rules count. |
 | `design-advisory` | `rules` | list of rule names | every non-gate-capable rule | Which advisory rules count. |
+| `design-advisory` | `reviewed` | list of tables: `rule`, `path`, `symbol`, `reason`, optional `detail` | none | Findings left on purpose. Each is not counted and not ranked. |
 | `goal.llm` | see Design 8 | | | |
 
 Validation. A `GoalSpec.from_table` classmethod, in the same style as
@@ -618,7 +619,7 @@ on the same tree). It carries the same facts as the text:
   "distance": {"total": 9, "tiers": {"0": 4, "1": 3, "2": 2}},
   "targets": [
     {"check": "layers", "mode": "enforce", "allow": 0, "count": 3,
-     "excess": 3, "met": false}
+     "excess": 3, "met": false, "reviewed": 0}
   ],
   "next": [{"id": "layers:edge:domain:oo_ratchet.source_set", "check": "layers",
             "tier": 0, "clears": 3, "modules": 3, "why": "...", "advice": "..."}],
@@ -761,18 +762,23 @@ RULES
 - Do not clear a gap by adding a class with no state of its own, or a class
   that only carries another class's fields. Put the code in the class that
   owns the data, or write a module function.
-- The only edit to the [tool.oo-ratchet.goal] tables is step 5's lowering of
-  an allow to the count reached. Never raise an allow, and never change a mode
-  or remove a table.
+- The only edits to the [tool.oo-ratchet.goal] tables are step 5's lowering
+  of an allow to the count reached, and a reviewed record as the rule on
+  design-advisory findings below describes. Never raise an allow, and never
+  change a mode or remove a table.
 - Never edit a baseline or audit file by hand, and never run relax or
   rebaseline. Only the updates of step 3 write them.
 - Never add a suppression comment to hide a finding.
 - A finding of the design-advisory check above Tier 0 is a judgement call,
   not a defect. (domain-io is Tier 0: always fix it.)
   oo-ratchet design list prints, under each rule, the code smell it reports
-  and when to leave it. When the code is right as it is, leave the finding,
-  say so in your reply and pick the next cause. Do not add a class with no
-  behavior to clear one.
+  and when to leave it. When the code is right as it is, leave the finding:
+  add a record to the reviewed list of [tool.oo-ratchet.goal.design-advisory]
+  with its rule, path (the file, relative to the folder of pyproject.toml),
+  symbol and your reason, say so in your reply and in the commit message, and
+  run goal show again for the next cause. A recorded
+  finding is not counted or ranked. Do not add a class with no behavior to
+  clear one.
 - Never open a pull request during the session.
 - The advisor only plans. If a step of its plan would break a rule above (an
   edit to a goal table, a hand edit or loosening of a baseline or audit file,

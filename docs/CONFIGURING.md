@@ -374,6 +374,7 @@ allow = 0
   enforce only gate-capable rules, and `design-advisory` refuses
   `mode = "enforce"`. With a `layers` table, the layer rules are counted
   there, not under `design`.
+- `design-advisory` takes the `reviewed` list below.
 - `suppressions` takes the `accept` table below.
 - `[tool.oo-ratchet.goal]` itself takes only `mode`, `trade-cap` (how many
   lower-level gaps a fix may add while clearing a higher one, default 5) and
@@ -393,6 +394,57 @@ Priority is the size times the weight of the problem's tier:
 | 0 | 4 | A forbidden import between layers; an oversized module, class or function |
 | 1 | 2 | A design problem in a class |
 | 2 | 1 | A measure of one file, a suppression comment |
+
+### Recording a Reviewed Design Finding
+
+A finding of an advisory rule is a judgement call: `design list` prints when
+to leave each rule's findings. A repository that looked at one and left it on
+purpose records it, with the reason:
+
+```toml
+[tool.oo-ratchet.goal.design-advisory]
+allow = 0
+
+[[tool.oo-ratchet.goal.design-advisory.reviewed]]
+rule = "primitive-params"
+path = "src/shop/fields.py"
+symbol = "connect"
+reason = "host, port and timeout are passed straight to the socket library"
+```
+
+`path` is the file, relative to the folder that holds this `pyproject.toml`.
+`rule` and `symbol` are as `design list` prints them. A recorded finding is
+not counted and not ranked, so the fix list moves on to the next one, and the
+target can be met with `allow = 0`. `goal show` prints how many findings are
+recorded, and `--json` gives the number as `reviewed` on the target.
+
+A record names exactly one finding. When several findings share the rule, file
+and symbol (one function can hold two data clumps), `goal show` exits 2 and
+lists the detail of each; add `detail` with the one meant:
+
+```toml
+detail = "host, mode, port, user"
+```
+
+Every record needs `rule`, `path`, `symbol` and `reason`, and a `reason` that
+is not blank. These exit 2:
+
+- a record whose file was scanned and that matches no finding (the code
+  changed: remove the record), or whose file is no file of the project;
+- a record that matches several findings;
+- a record of a rule the target does not count. By default that is every
+  gate-capable rule; one that the target's own `rules` list names can be
+  recorded;
+- a record of a Tier 0 rule (`domain-io`), which is always fixed;
+- an unknown rule or key, and the same record twice.
+
+A record of a file outside the scanned source is left alone, so one goal table
+serves several packages and a scan of one folder. `goal summary` measures
+each earlier commit with today's records, as it does with today's allowances,
+and does not fail when a commit lacks a recorded finding. `reviewed` is read
+for `design-advisory` only. `design list`, `design diff` and `design check`
+still report the finding. `goal show --base-ref` warns when `reviewed` gained
+a record since the merge base.
 
 ### Accepting a Per-File Ignore
 
@@ -522,7 +574,8 @@ that visible: `goal show` compares the goal tables at the merge base of `REF` an
 `HEAD` with the working tree, and prints
 `WARNING: target changed since <sha>: <what changed>` when an `allow` rose, a
 target was removed, an `enforce` mode became `advise`, a `design` target stopped
-counting a rule (its `rules` list shrank), or `trade-cap` rose. It
+counting a rule (its `rules` list shrank), an `accept` table gained a pair, a
+`reviewed` list gained a finding, or `trade-cap` rose. It
 is a warning only: exit codes are unchanged. The base is read from the nearest
 `pyproject.toml` of the source directory (the one `goal show` uses) inside a
 scratch checkout of the merge base, so a nested project in a monorepo works.

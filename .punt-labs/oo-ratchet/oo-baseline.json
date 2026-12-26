@@ -1891,10 +1891,10 @@
   },
   "src/oo_ratchet/design/class_rules.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.25,
-    "max_complexity": 9.0,
-    "complexity_excess": 4.0,
-    "module_size": 51.0,
+    "avg_params": 2.5,
+    "max_complexity": 8.0,
+    "complexity_excess": 3.0,
+    "module_size": 74.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1931,10 +1931,10 @@
   },
   "src/oo_ratchet/design/class_values.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.33,
+    "avg_params": 1.47,
     "max_complexity": 10.0,
     "complexity_excess": 5.0,
-    "module_size": 64.0,
+    "module_size": 70.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2099,6 +2099,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/design/handover.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 1.2,
+    "max_complexity": 8.0,
+    "complexity_excess": 5.0,
+    "module_size": 78.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/design/layers.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 2.0,
@@ -2229,6 +2239,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/design/received_classes.py": {
+    "encapsulation_ratio": 1.0,
+    "avg_params": 2.22,
+    "max_complexity": 8.0,
+    "complexity_excess": 3.0,
+    "module_size": 82.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/design/receiver_types.py": {
     "encapsulation_ratio": 1.0,
     "avg_params": 2.33,
@@ -2254,7 +2274,7 @@
     "avg_params": 0.83,
     "max_complexity": 4.0,
     "complexity_excess": 0.0,
-    "module_size": 64.0,
+    "module_size": 65.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2371,10 +2391,10 @@
   },
   "src/oo_ratchet/design/syntax_nodes.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.27,
-    "max_complexity": 5.0,
-    "complexity_excess": 0.0,
-    "module_size": 53.0,
+    "avg_params": 1.25,
+    "max_complexity": 9.0,
+    "complexity_excess": 4.0,
+    "module_size": 63.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

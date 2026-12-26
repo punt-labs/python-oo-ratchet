@@ -183,8 +183,24 @@ With the fixed four-ring table, two class and import rules are scoped by ring
   included. A class the tree names nowhere outside its own body
   keeps the exemption: nothing shows how it is used, and code outside the
   tree may hold it. Names are matched bare across the scanned tree, so a name
-  two classes share counts as used as a value. The rules still fire in
-  `domain`, `application` and unlayered modules whatever the use.
+  two classes share counts as used as a value. For
+  `stateless-function-bag`, `Name().method(...)` is a call like
+  `Name.method(...)`, not a use as a value, when `Name` resolves to the
+  class and the class defines `method`. In `domain`, `application` and
+  unlayered modules this boundary exemption does not apply, so
+  `stateless-single-method` fires there whatever the use.
+- `stateless-function-bag` is also not reported, in any ring and with or
+  without a layer table, for a class the tree receives as a value: it, or an
+  instance built on the spot (`Name()`), is passed as an argument or a
+  default, returned, stored in a field, or held in a module-level or
+  class-level container (`CODECS = {"tax": Name}`), or the class is named
+  in the annotation of a parameter, field or return. Such a class stands for an interface, and
+  module functions would break its callers. Each name is resolved to its
+  class through the imports, aliases and re-exports of the scanned tree. A
+  name that cannot be resolved, or that a local of the function shadows,
+  changes nothing. A mention inside the class's own body, a plain
+  module-level alias (`codec = Name`), a container local to a function and
+  a method read (`Name.method`) are not such a use.
 - `concrete-cross-package-import` is not reported for imports made by an `entry`
   module: the entry ring is the composition root and wires concrete adapters.
   It is also not reported when the import points at a strictly inner ring

@@ -73,6 +73,19 @@ def quoted_names(text: str) -> Iterator[ast.expr]:
     yield from (n for n in ast.walk(body) if isinstance(n, (ast.Name, ast.Attribute)))
 
 
+def annotation_names(annotation: ast.expr | None) -> list[ast.expr]:
+    """Return every name ``annotation`` mentions, quoted parts included."""
+    if annotation is None:
+        return []
+    nodes = list(ast.walk(annotation))
+    names: list[ast.expr] = [
+        n for n in nodes if isinstance(n, (ast.Name, ast.Attribute))
+    ]
+    texts = [c.value for c in of_kind(nodes, ast.Constant)]
+    quoted = [t for t in texts if isinstance(t, str)]
+    return names + [e for text in quoted for e in quoted_names(text)]
+
+
 def bare_name(node: ast.AST | None) -> str:
     """Return the name ``node`` is, or the attribute it reads, else ""."""
     if isinstance(node, ast.Name):

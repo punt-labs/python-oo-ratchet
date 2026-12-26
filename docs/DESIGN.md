@@ -188,7 +188,7 @@ With the fixed four-ring table, two class and import rules are scoped by ring
   `deprecated`: it is handed the class (`@register`). A class imported under
   another name (`from .a import Codec as C`) is a value when the tree
   mentions that other name, however it is mentioned, a call `C.method(...)`
-  included. A class the tree names nowhere outside its own body
+  included; for `stateless-function-bag`, `C().method(...)` is a call (below). A class the tree names nowhere outside its own body
   keeps the exemption: nothing shows how it is used, and code outside the
   tree may hold it. Names are matched bare across the scanned tree, so a name
   two classes share counts as used as a value. For
@@ -198,17 +198,37 @@ With the fixed four-ring table, two class and import rules are scoped by ring
   unlayered modules this boundary exemption does not apply, so
   `stateless-single-method` fires there whatever the use.
 - `stateless-function-bag` is also not reported, in any ring and with or
-  without a layer table, for a class the tree receives as a value: it, or an
-  instance built on the spot (`Name()`), is passed as an argument or a
-  default, returned, stored in a field, or held in a module-level or
-  class-level container (`CODECS = {"tax": Name}`), or the class is named
-  in the annotation of a parameter, field or return. Such a class stands for an interface, and
-  module functions would break its callers. Each name is resolved to its
-  class through the imports, aliases and re-exports of the scanned tree. A
-  name that cannot be resolved, or that a local of the function shadows,
-  changes nothing. A mention inside the class's own body, a plain
-  module-level alias (`codec = Name`), a container local to a function and
-  a method read (`Name.method`) are not such a use.
+  without a layer table, for a class the tree receives as a value. Such a
+  class stands for an interface, and module functions would break its
+  callers. The value uses are exactly these, where the value is the class,
+  or an instance built on the spot (`Name()`):
+  - an argument of a call, or a default of a function or lambda;
+  - the value of a `return`, `yield` or `yield from`, or the body of a
+    lambda;
+  - a store in a field: an assignment to an attribute, or in a class body,
+    also under an `if` or `try` there;
+  - a store in an item of a container that is not local to a function
+    (`CODECS["tax"] = Name`, `self._codecs["tax"] = Name`);
+  - a list, tuple, set, dict or comprehension of them given to a name that is
+    not local to a function, or added to such a name with `+=` or `|=`;
+  - the name of the class in an annotation of a parameter, field or return,
+    or in the bound of a type parameter.
+
+  Containers, comprehensions, conditional expressions, `or` and `:=` are
+  looked through. In an annotation a dotted name is one name (`Name.Inner`
+  does not name `Name`), and a string of `Literal`, the metadata of
+  `Annotated` and a call name nothing. Not value uses: a mention inside the
+  class's own body, a plain module-level alias (`codec = Name`), a container
+  local to a function, a method read (`Name.method`), `with Name() as x`,
+  `for x in (Name, Name)`, a `match` class pattern, and an instance bound to
+  a local and then passed (`x = Name(); charge(x)`).
+
+  Each name is resolved to its class through the imports of the scanned
+  tree, those inside a function too, with their aliases, re-exports and star
+  imports. A name that cannot be resolved changes nothing. So does a name
+  that a function, a class body or a type parameter binds some other way (a
+  class body's names are not seen inside its methods), and a module name
+  that a function rebinds through `global`.
 - `concrete-cross-package-import` is not reported for imports made by an `entry`
   module: the entry ring is the composition root and wires concrete adapters.
   It is also not reported when the import points at a strictly inner ring

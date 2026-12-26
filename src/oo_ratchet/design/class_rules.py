@@ -37,11 +37,12 @@ class _Exemptions:
     _held: frozenset[str]
     _held_bags: frozenset[str]
 
-    def __new__(cls, modules: list[Module], types: ProjectTypes, skips: _Skips) -> Self:
-        """Read how ``modules`` use their classes, naming them with ``types``."""
+    def __new__(cls, index: ModuleIndex, types: ProjectTypes, skips: _Skips) -> Self:
+        """Read how ``index`` uses its classes, naming them with ``types``."""
         self = super().__new__(cls)
+        modules = index.modules()
         self._skips = skips
-        self._received = ReceivedClasses(modules, types)
+        self._received = ReceivedClasses(index, types)
         self._held = held_as_values(modules)
         self._held_bags = held_as_values(modules, self._received.spot_calls)
         return self
@@ -68,11 +69,10 @@ def class_findings(
     and ``skips`` is the per-rule module skip test (``_Exemptions``).
     Return the class-rule findings, module by module.
     """
-    modules = index.modules()
-    exemptions = _Exemptions(modules, ProjectTypes(index, declarations), skips)
+    exemptions = _Exemptions(index, ProjectTypes(index, declarations), skips)
     interface_methods = index.interface_methods()
     out: list[Finding] = []
-    for module in modules:
+    for module in index.modules():
         for shape in module.classes.values():
             if shape.is_exempt or shape.is_abstract:
                 continue

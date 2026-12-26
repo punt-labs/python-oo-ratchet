@@ -55,35 +55,28 @@ def self_attributes(nodes: Iterable[ast.AST]) -> list[ast.Attribute]:
     return [n for n, o in owned if isinstance(o, ast.Name) and o.id == "self"]
 
 
-def quoted_names(text: str) -> Iterator[ast.expr]:
-    """Yield the names in ``text`` when it is an expression.
+def expression_in(text: str) -> ast.expr | None:
+    """Return the expression ``text`` is, when it reads as one.
 
-    A quoted annotation is one. Most strings are not. One that only looks
-    like code can make the parser warn, and one over ``_LONGEST`` can be
-    nested too deep to read.
+    A quoted annotation does. Most strings do not. One that only looks like
+    code can make the parser warn, and one over ``_LONGEST`` can be nested
+    too deep to read.
     """
     if len(text) > _LONGEST:
-        return
+        return None
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            body = ast.parse(text, mode="eval").body
+            return ast.parse(text, mode="eval").body
     except (SyntaxError, ValueError):
-        return
-    yield from (n for n in ast.walk(body) if isinstance(n, (ast.Name, ast.Attribute)))
+        return None
 
 
-def annotation_names(annotation: ast.expr | None) -> list[ast.expr]:
-    """Return every name ``annotation`` mentions, quoted parts included."""
-    if annotation is None:
-        return []
-    nodes = list(ast.walk(annotation))
-    names: list[ast.expr] = [
-        n for n in nodes if isinstance(n, (ast.Name, ast.Attribute))
-    ]
-    texts = [c.value for c in of_kind(nodes, ast.Constant)]
-    quoted = [t for t in texts if isinstance(t, str)]
-    return names + [e for text in quoted for e in quoted_names(text)]
+def quoted_names(text: str) -> Iterator[ast.expr]:
+    """Yield the names in ``text`` when it is an expression."""
+    body = expression_in(text)
+    nodes: list[ast.AST] = [] if body is None else list(ast.walk(body))
+    yield from (n for n in nodes if isinstance(n, (ast.Name, ast.Attribute)))
 
 
 def bare_name(node: ast.AST | None) -> str:

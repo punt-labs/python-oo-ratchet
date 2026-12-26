@@ -504,7 +504,9 @@ to 3 places. It measures shared data only:
   (`A if c else B`) counts when both branches are such calls or parameters, and
   a sequence assignment (`self.F, self.G = _Bundle(), 1`) pairs each target
   with its element when both sides have the same length and no star. A field that holds several bundles holds the
-  fields of each, and a bundle held by a bundle is opened too.
+  fields of each, and a bundle held by a bundle is opened too. A field the class
+  body does not name takes what a base class of the same module declares for
+  it, the nearest first.
   `self.F.x` is a use of the one field `F.x`; any other `self.F`, a local
   alias included, uses every field of the bundle. A write through the bundle
   (`self.F.x = 1`, `self.F.x.append(v)`) is a write of state for the

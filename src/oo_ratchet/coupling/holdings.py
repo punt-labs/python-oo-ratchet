@@ -24,12 +24,16 @@ class FieldHoldings:
 
     _classes: frozenset[str]
     _factories: dict[str, str]
+    _local: dict[str, ast.ClassDef]
 
     def __new__(cls, tree: ast.Module, classes: frozenset[str]) -> Self:
         """Look for ``classes`` in the fields of the classes of ``tree``."""
         self = super().__new__(cls)
         self._classes = classes
         self._factories = self._returning(tree)
+        self._local = {
+            n.name: n for n in bound_once(tree) if isinstance(n, ast.ClassDef)
+        }
         return self
 
     def of(self, holder: ast.ClassDef, methods: list[Method]) -> list[tuple[str, str]]:
@@ -39,11 +43,36 @@ class FieldHoldings:
         alone or inside a type such as ``_B | None``, or binds it to a value of
         that class without an annotation, or an instance method
         among ``methods`` assigns a value of that class to it on its own
-        ``self``.
+        ``self``. A field the class body does not name is declared by a base
+        class of the module, if one names it.
         """
+        found = self._declared(holder, frozenset()).items()
+        declared_pairs = [(field, name) for field, names in found for name in names]
         instance = (method for method in methods if not is_static_or_class(method))
         stored = [pair for method in instance for pair in self._stored(method)]
-        return [*_annotated(holder), *self._class_values(holder), *stored]
+        return [*declared_pairs, *stored]
+
+    def _declared(
+        self, node: ast.ClassDef, below: frozenset[str]
+    ) -> dict[str, list[str]]:
+        """Return the names held by each field ``node`` or a base of it declares.
+
+        The nearest class that names a field decides it, bases left to right.
+        """
+        own = {field: sorted(names) for field, names in declared(node).items()}
+        for field, name in self._class_values(node):
+            own[field].append(name)
+        seen = below | {node.name}
+        for base in self._bases(node, seen):
+            for field, names in self._declared(base, seen).items():
+                own.setdefault(field, names)
+        return own
+
+    def _bases(self, node: ast.ClassDef, seen: frozenset[str]) -> list[ast.ClassDef]:
+        """Return the bases of ``node`` the module defines, those ``seen`` left out."""
+        plain = (b.value if isinstance(b, ast.Subscript) else b for b in node.bases)
+        names = (name for name in bare_names(list(plain)) if name not in seen)
+        return [self._local[name] for name in names if name in self._local]
 
     def _class_values(self, holder: ast.ClassDef) -> list[tuple[str, str]]:
         """Return the (field, class name) pairs of ``F = value`` in the class body."""
@@ -184,12 +213,6 @@ def _paired(
         pairs = zip(target.elts, value.elts, strict=True)
         return [found for t, v in pairs for found in _paired(t, v)]
     return [(target, value)]
-
-
-def _annotated(holder: ast.ClassDef) -> list[tuple[str, str]]:
-    """Return a (field, name) pair for each name a field's annotation mentions."""
-    found = declared(holder).items()
-    return [(field, name) for field, names in found for name in sorted(names)]
 
 
 def _binds(item: ast.stmt) -> list[str]:

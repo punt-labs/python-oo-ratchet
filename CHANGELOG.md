@@ -14,7 +14,8 @@
     no longer skipped.
   - A bundle stored from a parameter annotated with its class, or made by a
     function of the module annotated to return it is read as its fields, as is a conditional of two
-    bundles, a bundle in a sequence assignment or an unannotated class-body value.
+    bundles, a bundle in a sequence assignment or an unannotated class-body value, and as is a field
+    declared on a base class of the module.
 
 ## [0.14.0] - 2026-12-26
 

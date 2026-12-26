@@ -213,3 +213,36 @@ class C:
 def test_a_class_body_value_holds_the_bundle(value: str, above: str) -> None:
     packed = _BUNDLE + above + f"class C:\n    _f = {value}\n" + _READERS
     assert _scores(packed) == _scores(_TWO_FIELDS) == [1.0]
+
+
+_HOLDING_BASE = "class Base:\n    _f: _B\n"
+
+
+@pytest.mark.parametrize(
+    ("above", "header"),
+    [
+        (_HOLDING_BASE, "class C(Base):"),
+        (_HOLDING_BASE + "class Middle(Base):\n    pass\n", "class C(Middle):"),
+        (_HOLDING_BASE, "class C(Base[int], Other):"),
+    ],
+    ids=["base", "base of a base", "subscripted base"],
+)
+def test_a_field_annotated_on_a_base_holds_the_bundle(above: str, header: str) -> None:
+    packed = _BUNDLE + above + header + _READERS
+    assert _scores(packed) == _scores(_TWO_FIELDS) == [1.0]
+
+
+@pytest.mark.parametrize(
+    ("above", "header", "body"),
+    [
+        (_HOLDING_BASE, "class C(mod.Base):", ""),
+        (_HOLDING_BASE + "Base = object\n", "class C(Base):", ""),
+        (_HOLDING_BASE, "class C(Base):", "    _f: object\n"),
+        ("class C1(C2):\n    pass\nclass C2(C1):\n    pass\n", "class C(C1):", ""),
+    ],
+    ids=["dotted base", "bound twice", "redeclared", "cycle"],
+)
+def test_a_base_field_of_unknown_class_is_not_read(
+    above: str, header: str, body: str
+) -> None:
+    assert _scores(_BUNDLE + above + header + "\n" + body + _READERS) == [0.0]

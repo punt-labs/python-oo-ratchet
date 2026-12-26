@@ -20,6 +20,21 @@
   of a parameter, field or return. A class only called as
   `Name.method(...)` or `Name().method(...)` is reported, in `adapters` and
   `entry` too, where `Name().method(...)` used to exempt it (PL-2574).
+- `coupling` scores cohesion for classes it used to skip or misread, so
+  `max_lcom` and `avg_lcom` can rise in an adopter repository:
+  - Under `stateless-values = "any"`, a private field stored through a named
+    base class (`Base.__setattr__(self, "_x", v)`) is private state, and the
+    class is scored.
+  - A class whose only writes go through a private bundle (`self._b.x = 1`)
+    stores that state, so a mutable dataclass, or any class under `"any"`, is
+    no longer skipped.
+  - A bundle is read as its fields when it is stored from a parameter
+    annotated with its class, made by a function of the module annotated to
+    return it, one of two bundles in a conditional, part of a sequence
+    assignment, an unannotated class-body value, or declared on a base class
+    of the module.
+  - Reading a bundle through a local alias (`b = self._f`, then `b.x`) uses the
+    one field, not the whole bundle (PL-2508, PL-2483).
 
 ## [0.14.0] - 2026-12-26
 

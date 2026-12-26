@@ -107,37 +107,41 @@ def _lcom_values(tree: ast.Module, stateless_values: str) -> list[float]:
     values: list[float] = []
     bundles = FieldBundles(tree)
     for node in ast.iter_child_nodes(tree):
-        if not isinstance(node, ast.ClassDef) or _is_exempt(node, stateless_values):
+        if not isinstance(node, ast.ClassDef):
             continue
-        lcom = _class_lcom(node, bundles)
+        held = bundles.held_by(node, ClassBody(node).defs)
+        if _is_exempt(bundles.unpacked(node, held), stateless_values):
+            continue
+        lcom = _class_lcom(node, bundles, held)
         if lcom is not None:
             values.append(lcom)
     return values
 
 
-def _class_lcom(cls_node: ast.ClassDef, bundles: FieldBundles) -> float | None:
+def _class_lcom(
+    cls_node: ast.ClassDef, bundles: FieldBundles, held: dict[str, tuple[str, ...]]
+) -> float | None:
     """Return the class's LCOM, or ``None`` when it has < 2 instance methods."""
-    methods = _instance_method_attrs(cls_node, bundles)
+    methods = _instance_method_attrs(cls_node, bundles, held)
     if len(methods) <= 1:
         return None
     return _lcom_from(methods)
 
 
 def _instance_method_attrs(
-    cls_node: ast.ClassDef, bundles: FieldBundles
+    cls_node: ast.ClassDef, bundles: FieldBundles, held: dict[str, tuple[str, ...]]
 ) -> list[set[str]]:
     """Return the ``self`` fields each instance method of the class uses.
 
     A method uses the fields it names and the fields of every method of the
     same class it reaches through ``self.<method>``, however many calls deep.
     A public method that works only through private helpers shares their data.
-    A field that holds a bundle of the module (``bundles``) is read as the
+    A field that holds a bundle of the module (``held``) is read as the
     bundle's fields.
     """
     body = ClassBody(cls_node)
     defs = body.defs
     stored = body.stored_fields()
-    held = bundles.held_by(cls_node, defs)
     own = [_method_self_attrs(item, stored, bundles.uses(item, held)) for item in defs]
     targets = _reach_targets(defs)
     uses = [_sibling_uses(item, targets, stored) for item in defs]
@@ -412,25 +416,18 @@ class _ClassState:
 
     @classmethod
     def _is_private_setattr(cls, call: ast.Call) -> bool:
-        """Return True for a ``setattr``/``__setattr__`` write of a ``_x`` attr.
-
-        A write through a named base (``Base.__setattr__(self, "_x", v)``) is
-        not one.
-        """
+        """Return True for a ``setattr``/``__setattr__`` write of a ``_x`` attr."""
         args = cls._setattr_args(call)
-        return (
-            len(args) >= 2
-            and cls._is_self(args[0])
-            and cls._is_private_name(args[1])
-            and not cls._names_a_base(call.func)
-        )
+        if len(args) < 2 or not cls._is_self(args[0]):
+            return False
+        return cls._is_private_name(args[1])
 
     @classmethod
     def _setattr_args(cls, call: ast.Call) -> list[ast.expr]:
         """Return the (object, name, value) arguments of a setattr call, else none.
 
-        Unbound forms (``setattr(self, ...)``, ``object``/``type(self)``
-        ``.__setattr__(self, ...)``) take ``self`` first; bound forms
+        Unbound forms (``setattr(self, ...)``, ``object``/``type(self)``/a named
+        base ``.__setattr__(self, ...)``) take ``self`` first; bound forms
         (``super()``/``self`` ``.__setattr__("_x", v)``) leave it out, so it is
         put back here.
         """
@@ -443,22 +440,9 @@ class _ClassState:
         return [ast.Name("self"), *call.args] if bound else call.args
 
     @classmethod
-    def _names_a_base(cls, func: ast.expr) -> bool:
-        """Return True for ``Base.__setattr__``, whose base may be any class."""
-        return isinstance(func, ast.Attribute) and not (
-            cls._is_bound_receiver(func.value) or cls._is_unbound_receiver(func.value)
-        )
-
-    @classmethod
     def _is_bound_receiver(cls, receiver: ast.expr) -> bool:
         """Return True for ``self`` or ``super()``."""
         return cls._is_self(receiver) or cls._is_call_to(receiver, "super")
-
-    @classmethod
-    def _is_unbound_receiver(cls, receiver: ast.expr) -> bool:
-        """Return True for ``object`` or ``type(...)``."""
-        is_object = isinstance(receiver, ast.Name) and receiver.id == "object"
-        return is_object or cls._is_call_to(receiver, "type")
 
     @staticmethod
     def _is_call_to(node: ast.expr, name: str) -> bool:

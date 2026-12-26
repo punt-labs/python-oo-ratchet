@@ -26,7 +26,7 @@ _FORMS = [
     ("object.__setattr__(other, '_x', 1)", False, False),
     ("object.__setattr__()", False, False),
     ("type(self).__setattr__(self, '_x', 1)", True, True),
-    ("Base.__setattr__(self, '_x', 1)", False, True),
+    ("Base.__setattr__(self, '_x', 1)", True, True),
     ("self.other.__setattr__('_x', 1)", False, False),
     ("self._x.append(1)", True, False),
     ("self._x['k'].append(1)", True, False),

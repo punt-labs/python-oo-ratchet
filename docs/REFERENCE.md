@@ -491,17 +491,30 @@ to 3 places. It measures shared data only:
   metaclass, no method and at least one name bound in its body (`x: T` or
   `x = v`, a `ClassVar` included), whose name the module binds once. A field
   holds one when the class body annotates it with the bundle's name, alone or
-  inside a type (`F: _Bundle`, `F: _Bundle | None`, `F: "_Bundle"`), when an
+  inside a type (`F: _Bundle`, `F: _Bundle | None`, `F: "_Bundle"`), when the
+  class body binds it to a call of the bundle without an annotation
+  (`F = _Bundle()`), when an
   instance method assigns a call of the bundle to it on its own `self`
   (`self.F = _Bundle(...)`), or when a method annotates the store
-  (`self.F: _Bundle = value`). A field that holds several bundles holds the
-  fields of each, and a bundle held by a bundle is opened too.
-  `self.F.x` is a use of the one field `F.x`; any other `self.F`, a local
-  alias included, uses every field of the bundle. For these forms the score is
+  (`self.F: _Bundle = value`), or when it stores a parameter annotated
+  `_Bundle`, `"_Bundle"`, `_Bundle | None` or `Optional[_Bundle]` that the
+  method never rebinds (`self.F = value`). A call of a top-level `def` of the
+  module counts as a call of the bundle when the `def` is undecorated, is not
+  `async`, is annotated to return the bundle and is bound once. A conditional
+  (`A if c else B`) counts when both branches are such calls or parameters, and
+  a sequence assignment (`self.F, self.G = _Bundle(), 1`) pairs each target
+  with its element when both sides have the same length and no star. A field that holds several bundles holds the
+  fields of each, and a bundle held by a bundle is opened too. A field the class
+  body does not name takes what a base class of the same module declares for
+  it, the nearest first.
+  `self.F.x` is a use of the one field `F.x`, and so is `b.x` where the method
+  binds `b` once, by `b = self.F`. Any other `self.F`, or any other read of
+  `b`, uses every field of the bundle. A write through the bundle
+  (`self.F.x = 1`, `self.F.x.append(v)`) is a write of state for the
+  stateless exemptions too. For these forms the score is
   the same whether the fields sit on the class or in the bundle. A bundle
-  that reaches the field another way (a parameter stored without an
-  annotation, a factory call, a tuple assignment) is not read, and the field
-  scores as one name.
+  that reaches the field another way (a parameter or factory without an
+  annotation, `setattr`, a starred assignment) is not read, and the field scores as one name.
 - A call `self.X(...)` is a use of field X only when the class stores X:
   X is assigned on `self` in some method (a closure included; a nested class,
   or a nested function or lambda with a `self` parameter of its own, has

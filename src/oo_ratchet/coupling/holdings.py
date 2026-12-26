@@ -65,7 +65,7 @@ class FieldHoldings:
         """
         own = {field: sorted(names) for field, names in declared(node).items()}
         for field, name in self._class_values(node):
-            own[field].append(name)
+            own.setdefault(field, []).append(name)
         seen = below | {node.name}
         inherited: dict[str, list[str]] = {}
         for base in self._bases(node, seen):

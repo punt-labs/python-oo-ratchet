@@ -335,3 +335,31 @@ def test_the_left_base_decides_a_field_both_bases_name() -> None:
     bases = "class L:\n    _f: object\nclass R:\n    _f: _B\n"
     assert _scores(_BUNDLE + bases + "class C(L, R):" + _READERS) == [0.0]
     assert _scores(_BUNDLE + bases + "class C(R, L):" + _READERS) == [1.0]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '__slots__ = tuple("ab")',
+        "__hash__ = object()",
+        "first, second = make_pair(), make_pair()",
+    ],
+    ids=["slots from a call", "dunder", "sequence"],
+)
+def test_a_class_body_name_the_declarations_leave_out_is_scored(line: str) -> None:
+    source = f"class C:\n    {line}\n    _x = 0\n    _y = 0\n" + _READERS_OF_TWO
+    assert _scores(source) == [1.0]
+
+
+def test_a_sequence_in_the_class_body_holds_the_bundle() -> None:
+    packed = _BUNDLE + "class C:\n    _f, _g = _B(), 1\n" + _READERS
+    assert _scores(packed) == [1.0]
+
+
+_READERS_OF_TWO = """
+    def a(self):
+        return self._x
+
+    def b(self):
+        return self._y
+"""

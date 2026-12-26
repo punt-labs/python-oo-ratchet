@@ -268,3 +268,15 @@ def test_gate_capable_rules_are_documented_design_rules() -> None:
         Rules.THIN_WRAPPER,
         Rules.MISPLACED_CLASS,
     } == Rules.GATE_CAPABLE
+
+
+def test_check_passes_a_class_split_out_to_shorten_its_user(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    shop = SHOP.format(name="Shop") + "".join(f"x{n} = {n}\n" for n in range(385))
+    local = shop.replace("from pkg.stock import Stock\n", "").replace("Stock", "_Stock")
+    seed(repo, {"shop.py": STOCK.replace("Stock", "_Stock") + local})
+    write(repo, {"stock.py": STOCK, "shop.py": shop})
+    assert run(repo, "check") == 0
+    out = capsys.readouterr()
+    assert "misplaced-class" not in out.out + out.err

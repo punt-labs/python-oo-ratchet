@@ -50,6 +50,17 @@ class ProjectTypes:
             return None
         return self._lookup(local) or self._lookup(name)
 
+    def import_targets(self, module: Module, node: ast.AST) -> list[tuple[str, str]]:
+        """Return each name an import binds with the full name it stands for."""
+        if isinstance(node, ast.Import):
+            targets = [a.name if a.asname else a.name.split(".")[0] for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            base = self._names.base(module, node)
+            targets = [f"{base}.{a.name}" for a in node.names]
+        else:
+            return []
+        return list(zip(bound_names(node), targets, strict=True))
+
     def _is_ambiguous(self, name: str) -> bool:
         parts = name.split(".")
         return any(
@@ -79,16 +90,5 @@ class ProjectTypes:
             f"{prefix}.{name}" for name, count in counts.items() if count > 1
         )
         for node in nodes:
-            for bound, target in self._import_targets(module, node):
+            for bound, target in self.import_targets(module, node):
                 self._aliases.setdefault(f"{prefix}.{bound}", set()).add(target)
-
-    def _import_targets(self, module: Module, node: ast.AST) -> list[tuple[str, str]]:
-        """Return each name an import binds with the full name it stands for."""
-        if isinstance(node, ast.Import):
-            targets = [a.name if a.asname else a.name.split(".")[0] for a in node.names]
-        elif isinstance(node, ast.ImportFrom):
-            base = self._names.base(module, node)
-            targets = [f"{base}.{a.name}" for a in node.names]
-        else:
-            return []
-        return list(zip(bound_names(node), targets, strict=True))

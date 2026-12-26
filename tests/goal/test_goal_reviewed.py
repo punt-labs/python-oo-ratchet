@@ -9,6 +9,7 @@ import pytest
 from oo_ratchet.__main__ import main as dispatch
 from oo_ratchet.core.application.goalguard import BaseGoals, guard_goal
 from oo_ratchet.core.domain.goalspec import GoalSpec
+from oo_ratchet.core.domain.reviewed import ReviewedError, Reviews, Seen
 from tests.goal.test_goal_design import BAG as BAG_SOURCE
 from tests.goal.test_goal_design import LAYERS, DesignRunner
 from tests.layers_repo import LayersRepo
@@ -292,3 +293,59 @@ class TestAnotherCommitsTree:
         )
         captured = capsys.readouterr()
         assert (code, captured.err) == (0, "")
+
+
+class TestARecordCopiedFromThePrintedDetail:
+    """What follows ``;`` in a detail is a measure and names nothing (PL-2575)."""
+
+    PRINTED = "alone in its module, and only bill uses it"
+    KEY = ("misplaced-class", "src/app/rate.py", "Rate")
+
+    @pytest.mark.parametrize(
+        "detail",
+        [PRINTED, PRINTED + "; together they are 16 code lines, limit 400"],
+        ids=["short", "printed"],
+    )
+    def test_a_measured_detail_names_the_finding(self, detail: str) -> None:
+        record = dict(zip(("rule", "path", "symbol"), self.KEY, strict=True))
+        reviews = Reviews.parse(
+            [{**record, "reason": REASON, "detail": detail}],
+            frozenset({"misplaced-class"}),
+        )
+        found = [Seen(self.KEY, self.PRINTED)]
+        assert reviews.fault(found, frozenset({self.KEY[1]})) is None
+        assert reviews.covers(found[0])
+
+    @pytest.mark.parametrize(
+        "suffix", ["", "; Settings holds them"], ids=["short", "printed"]
+    )
+    def test_a_data_clump_record_may_hold_its_suffix(
+        self, goal: DesignRunner, repo: LayersRepo, suffix: str
+    ) -> None:
+        repo.edit("cli", CLUMPS)
+        record = reviewed("data-clump", CLI, "big")
+        detail = f'detail = "host, mode, port, user{suffix}"\n'
+        goal.target(ONLY_CLUMPS + record + detail + LAYERS)
+        code, out, err = goal.show()
+        assert (code, err) == (0, "")
+        assert "1 design finding is recorded" in " ".join(out.split())
+
+    def test_two_records_that_differ_only_after_the_semicolon_are_twins(self) -> None:
+        record = dict(zip(("rule", "path", "symbol"), self.KEY, strict=True))
+        both = [
+            {**record, "reason": REASON, "detail": self.PRINTED + tail}
+            for tail in ("", "; together they are 16 code lines, limit 400")
+        ]
+        with pytest.raises(ReviewedError, match="is recorded twice"):
+            Reviews.parse(both, frozenset({"misplaced-class"}))
+
+    def test_writing_out_the_printed_detail_adds_no_record(self) -> None:
+        record = dict(zip(("rule", "path", "symbol"), self.KEY, strict=True))
+        short, full = (
+            Reviews.parse(
+                [{**record, "reason": REASON, "detail": self.PRINTED + tail}],
+                frozenset({"misplaced-class"}),
+            )
+            for tail in ("", "; together they are 16 code lines, limit 400")
+        )
+        assert full.added_since(short) == ()

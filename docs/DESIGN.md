@@ -46,7 +46,17 @@ A class is stateless when neither its instances nor the class itself holds a
 value that changes. An instance holds state when the class body annotates a
 field that is not a `ClassVar`, declares a non-empty `__slots__`, or a method
 writes an attribute of the instance (`self.x = ...`, `setattr(self, ...)`, the
-object a `__new__` builds). The class holds state when one of its own methods
+object a `__new__` builds). The receiver is the method's first parameter,
+whatever its name. A write in a nested scope counts at any depth and under
+any statement, a nested class body included. It does not count inside a nested
+function or lambda that binds the receiver's name itself: one with a parameter
+of that name (unless it defaults to the receiver, as in `self=self`), or one
+that assigns the name without declaring it `nonlocal`. The decorators, default
+values and annotations of such a function still count. The class parameter is
+followed the same way. So is the object a `__new__` builds: the local the
+method assigns a `__new__` call to or, when only a nested function makes that
+call, the local of the same name there. The
+class holds state when one of its own methods
 changes a value kept on it, reached as `cls` in a class method or by the
 class's own name: `cls.x = ...`, `cls.x += ...`, `del cls.x`,
 `setattr(cls, ...)`, a store into a subscript (`cls.x[k] = ...`), or a call of
@@ -180,11 +190,47 @@ With the fixed four-ring table, two class and import rules are scoped by ring
   `deprecated`: it is handed the class (`@register`). A class imported under
   another name (`from .a import Codec as C`) is a value when the tree
   mentions that other name, however it is mentioned, a call `C.method(...)`
-  included. A class the tree names nowhere outside its own body
+  included; for `stateless-function-bag`, `C().method(...)` is a call (below). A class the tree names nowhere outside its own body
   keeps the exemption: nothing shows how it is used, and code outside the
   tree may hold it. Names are matched bare across the scanned tree, so a name
-  two classes share counts as used as a value. The rules still fire in
-  `domain`, `application` and unlayered modules whatever the use.
+  two classes share counts as used as a value. For
+  `stateless-function-bag`, `Name().method(...)` is a call like
+  `Name.method(...)`, not a use as a value, when `Name` resolves to the
+  class and the class defines `method`. In `domain`, `application` and
+  unlayered modules this boundary exemption does not apply, so
+  `stateless-single-method` fires there whatever the use.
+- `stateless-function-bag` is also not reported, in any ring and with or
+  without a layer table, for a class the tree receives as a value. Such a
+  class stands for an interface, and module functions would break its
+  callers. The value uses are exactly these, where the value is the class,
+  or an instance built on the spot (`Name()`):
+  - an argument of a call, or a default of a function or lambda;
+  - the value of a `return`, `yield` or `yield from`, or the body of a
+    lambda;
+  - a store in a field: an assignment to an attribute, or in a class body,
+    also under an `if` or `try` there;
+  - a store in an item of a container that is not local to a function
+    (`CODECS["tax"] = Name`, `self._codecs["tax"] = Name`);
+  - a list, tuple, set, dict or comprehension of them given to a name that is
+    not local to a function, or added to such a name with `+=` or `|=`;
+  - the name of the class in an annotation of a parameter, field or return,
+    or in the bound of a type parameter.
+
+  Containers, comprehensions, conditional expressions, `or` and `:=` are
+  looked through. In an annotation a dotted name is one name (`Name.Inner`
+  does not name `Name`), and a string of `Literal`, the metadata of
+  `Annotated` and a call name nothing. Not value uses: a mention inside the
+  class's own body, a plain module-level alias (`codec = Name`), a container
+  local to a function, a method read (`Name.method`), `with Name() as x`,
+  `for x in (Name, Name)`, a `match` class pattern, and an instance bound to
+  a local and then passed (`x = Name(); charge(x)`).
+
+  Each name is resolved to its class through the imports of the scanned
+  tree, those inside a function too, with their aliases, re-exports and star
+  imports. A name that cannot be resolved changes nothing. So does a name
+  that a function, a class body or a type parameter binds some other way (a
+  class body's names are not seen inside its methods), and a module name
+  that a function rebinds through `global`.
 - `concrete-cross-package-import` is not reported for imports made by an `entry`
   module: the entry ring is the composition root and wires concrete adapters.
   It is also not reported when the import points at a strictly inner ring
@@ -303,6 +349,12 @@ domain and unlayered modules remain eligible:
   function that adds no import to it. Invalid coupling settings stop the scan
   with an error; with `--layers FILE` no `pyproject.toml` is read and every
   file has the default limit.
+  Size: a class's module that is, or would then be, over the `module_size` or
+  `complexity_excess` target is not named, because that module is to be fixed
+  first. Size is counted in code lines,
+  as the `oo` gate counts them: no blank lines, comment-only lines or
+  docstrings. The size added is the function's own code lines, decorators
+  included; the import lines it would take along are not counted.
   The layer table: the function names a project class of a module that the
   layer of the class's module may not import, needs an import of such a
   module, or imports such a module in its own body. A name in an annotation
@@ -669,9 +721,13 @@ Additional advisory shape checks run with the same syntactic project-class index
 - `misplaced-class`: a class that is the one public definition of its module,
   when one other module is all that uses it. Move it beside its user. It is
   reported only when the move can be made: that module is the only one that
-  imports the class's module, both are in the same layer, the two together stay
-  within the module size and complexity excess targets, and the move makes no
-  forbidden import or import cycle. Nor is it reported when the user imports
+  imports the class's module, both are in the same layer, and the move makes no
+  forbidden import or import cycle. A user's module that is, or would then be,
+  over the module size or complexity excess target is not named, because that
+  module is to be fixed first. Size is counted in code lines, as the `oo`
+  gate counts them: no blank lines, comment-only lines or docstrings. The
+  finding says the sum of the two modules and the limit (`together they are
+  212 code lines, limit 400`), so a count of all lines is not mistaken for it. Nor is it reported when the user imports
   the module only inside a function, a `try` or an `if`, when a name one of the
   two defines means something else in the other, or when either runs as a script. An interface, a class that implements one,
   an exception, a subclass and a class that the `__init__` of a package imports

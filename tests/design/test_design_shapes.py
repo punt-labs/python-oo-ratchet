@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -1701,3 +1702,20 @@ def test_hollow_class_named_only_in_a_field_annotation_is_not_kept(
         "def pay(items): return Bill(items).due(1)\n"
     )
     assert symbols(scan(tmp_path, source), "hollow-class") == expected
+
+
+@pytest.mark.parametrize(
+    ("nested", "expected"),
+    [
+        ("def f(self): self.x = 1", {"Job"}),
+        ("class Row:\n   self.x = 1", set[str]()),
+        ("def f(self=self): self.x = 1", set[str]()),
+    ],
+)
+def test_single_method_finding_follows_whose_state_a_nested_scope_writes(
+    tmp_path: Path, nested: str, expected: set[str]
+) -> None:
+    body = textwrap.indent(nested, "  ")
+    (tmp_path / "model.py").write_text(f"class Job:\n def run(self):\n{body}\n")
+    rows = json.loads(design_json(tmp_path))["findings"]
+    assert symbols(rows, "stateless-single-method") == expected

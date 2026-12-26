@@ -22,7 +22,9 @@ _MARKS = frozenset(
 )
 
 
-def held_as_values(modules: Iterable[Module]) -> frozenset[str]:
+def held_as_values(
+    modules: Iterable[Module], calls: Iterable[tuple[int, str]] = ()
+) -> frozenset[str]:
     """Return the class names ``modules``, the modules of one scan, use as a value.
 
     Every class is taken to be used as a value unless the tree shows the
@@ -47,11 +49,17 @@ def held_as_values(modules: Iterable[Module]) -> frozenset[str]:
     import Codec as C``) is used as a value when the tree mentions that other
     name, however it is mentioned. Names are bare, as in the other class
     rules, so a name two classes of the tree share counts as used as a value.
+
+    ``calls`` holds more mentions to read as calls, each the ``id`` of a node
+    and the name of the class it calls: the ``Name`` of each
+    ``Name().method(...)``, for a rule that counts one as no value.
     """
     nodes = [node for module in modules for node in ast.walk(module.tree)]
     classes = of_kind(nodes, ast.ClassDef)
     names = {c.name for c in classes}
-    return frozenset(names - _only_called(nodes, _sole(classes)))
+    sole = _sole(classes)
+    called = _only_called(nodes, sole, dict(calls)) & {c.name for c in sole}
+    return frozenset(names - called)
 
 
 def _sole(classes: list[ast.ClassDef]) -> list[ast.ClassDef]:
@@ -60,23 +68,22 @@ def _sole(classes: list[ast.ClassDef]) -> list[ast.ClassDef]:
     return [c for c in classes if declared[c.name] == 1]
 
 
-def _only_called(nodes: list[ast.AST], classes: list[ast.ClassDef]) -> set[str]:
+def _only_called(
+    nodes: list[ast.AST], classes: list[ast.ClassDef], built: dict[int, str]
+) -> set[str]:
     """Return the names of those of ``classes`` that ``nodes`` only call.
 
     The class is named outside its own body, each time as the owner of a call
-    of its own static or class method, and no decorator registers a method of
-    it.
+    of its own static or class method or as a mention in ``built``, and no
+    decorator registers a method of it.
     """
     own = set(map(id, _own(classes)))
     calls = [n for n in _called(nodes, classes) if id(n) not in own]
-    quiet = own.union(map(id, calls))
-    held = _mentioned(nodes, quiet) | _quoted(nodes, classes) | _registered(classes)
-    return set(map(_name, calls)) - held - _aliased(nodes)
-
-
-def _mentioned(nodes: list[ast.AST], quiet: set[int]) -> set[str]:
-    """Return each name ``nodes`` mention, but for the mentions in ``quiet``."""
-    return {_name(n) for n in nodes if id(n) not in quiet}
+    quiet = own.union(map(id, calls), built)
+    others = [n for n in nodes if id(n) not in quiet]
+    mentioned = set(map(_name, others))
+    held = mentioned | _quoted(nodes, classes) | _registered(classes)
+    return set(map(_name, calls)).union(built.values()) - held - _aliased(others)
 
 
 def _aliased(nodes: list[ast.AST]) -> set[str]:

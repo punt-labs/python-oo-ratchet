@@ -2,6 +2,50 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The design rules judged a class's state wrongly from nested scopes. A write
+  now counts in any nested function, lambda or class body, under any statement
+  and at any depth, unless a function or lambda around it binds the receiver's
+  name itself: as a parameter that does not default to the receiver, or by
+  assigning it. The same holds for writes through the class parameter and to
+  the object a `__new__` builds. Design findings that depend on whether a class
+  has state can change, and so can what `goal show` counts from them (PL-2507).
+- `misplaced-function` no longer says to move a function into a module that
+  is, or would then be, over the `module_size` or `complexity_excess` target.
+  The size added is the function's own code lines; import lines it takes along
+  are not counted (PL-2575).
+- A `reviewed` record whose `detail` holds the printed text after `;` now
+  matches its finding (PL-2575).
+
+### Changed
+
+- `design` no longer reports `stateless-function-bag`, in any layer, for a
+  class the tree passes as an argument or default, stores in a field or in a
+  module-level or class-level container, returns, or names in the annotation
+  of a parameter, field or return. A class only called as
+  `Name.method(...)` or `Name().method(...)` is reported, in `adapters` and
+  `entry` too, where `Name().method(...)` used to exempt it (PL-2574).
+- `coupling` scores cohesion for classes it used to skip or misread, so
+  `max_lcom` and `avg_lcom` can rise in an adopter repository:
+  - Under `stateless-values = "any"`, a private field stored through a named
+    base class (`Base.__setattr__(self, "_x", v)`) is private state, and the
+    class is scored.
+  - A class whose only writes go through a bundle (`self._b._x = 1`, or
+    `b._x = 1` where `b = self._b`) stores that state, so a mutable dataclass,
+    or any class under `"any"`, is no longer skipped. The bundle field's name
+    says whether the state is private.
+  - A bundle stored from a parameter annotated with its class, or made by a
+    function of the module annotated to return it, is read as its fields. So is
+    a conditional of two bundles, a bundle in a sequence assignment, an
+    unannotated class-body value, and a field declared on a base class along
+    single inheritance within the module.
+  - Reading a bundle through a local alias (`b = self._f`, then `b.x`) uses the
+    one field, not the whole bundle (PL-2508, PL-2483).
+- A `misplaced-class` finding says how long the class's module and its user's
+  module are together, in code lines (no blank lines, comments or docstrings),
+  and the limit (PL-2575).
+
 ## [0.14.0] - 2026-12-26
 
 ### Added

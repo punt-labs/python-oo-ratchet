@@ -10,6 +10,7 @@ from oo_ratchet.core.domain.astnames import Method, is_static_or_class
 
 from .bundles import FieldBundles
 from .class_body import ClassBody, bare_names
+from .field_names import FieldNames
 from .imports import ImportResolver
 from .receivers import own_nodes, self_field
 
@@ -107,37 +108,41 @@ def _lcom_values(tree: ast.Module, stateless_values: str) -> list[float]:
     values: list[float] = []
     bundles = FieldBundles(tree)
     for node in ast.iter_child_nodes(tree):
-        if not isinstance(node, ast.ClassDef) or _is_exempt(node, stateless_values):
+        if not isinstance(node, ast.ClassDef):
             continue
-        lcom = _class_lcom(node, bundles)
+        held = bundles.held_by(node, ClassBody(node).defs)
+        if _is_exempt(node, stateless_values, held):
+            continue
+        lcom = _class_lcom(node, bundles, held)
         if lcom is not None:
             values.append(lcom)
     return values
 
 
-def _class_lcom(cls_node: ast.ClassDef, bundles: FieldBundles) -> float | None:
+def _class_lcom(
+    cls_node: ast.ClassDef, bundles: FieldBundles, held: dict[str, tuple[str, ...]]
+) -> float | None:
     """Return the class's LCOM, or ``None`` when it has < 2 instance methods."""
-    methods = _instance_method_attrs(cls_node, bundles)
+    methods = _instance_method_attrs(cls_node, bundles, held)
     if len(methods) <= 1:
         return None
     return _lcom_from(methods)
 
 
 def _instance_method_attrs(
-    cls_node: ast.ClassDef, bundles: FieldBundles
+    cls_node: ast.ClassDef, bundles: FieldBundles, held: dict[str, tuple[str, ...]]
 ) -> list[set[str]]:
     """Return the ``self`` fields each instance method of the class uses.
 
     A method uses the fields it names and the fields of every method of the
     same class it reaches through ``self.<method>``, however many calls deep.
     A public method that works only through private helpers shares their data.
-    A field that holds a bundle of the module (``bundles``) is read as the
+    A field that holds a bundle of the module (``held``) is read as the
     bundle's fields.
     """
     body = ClassBody(cls_node)
     defs = body.defs
     stored = body.stored_fields()
-    held = bundles.held_by(cls_node, defs)
     own = [_method_self_attrs(item, stored, bundles.uses(item, held)) for item in defs]
     targets = _reach_targets(defs)
     uses = [_sibling_uses(item, targets, stored) for item in defs]
@@ -267,18 +272,21 @@ def _lcom_from(methods: list[set[str]]) -> float:
     return round(disjoint / total, 3) if total else 0.0
 
 
-def _is_exempt(node: ast.ClassDef, stateless_values: str) -> bool:
+def _is_exempt(
+    node: ast.ClassDef, stateless_values: str, held: dict[str, tuple[str, ...]]
+) -> bool:
     """Return True for data shapes and stateless values, which LCOM cannot see.
 
     The default exempts value shapes that store no instance state;
     ``stateless_values == "any"`` also exempts every class that stores no
-    private ``self._*`` state, so it is a superset of the default.
+    private ``self._*`` state, so it is a superset of the default. ``held``
+    gives the fields that hold a bundle: a write into one is a write of state.
     """
     if _is_type_definition(node):
         return True
-    if _declares_value_shape(node) and _ClassState(node).stores_nothing():
+    if _declares_value_shape(node) and _ClassState(node, held).stores_nothing():
         return True
-    return stateless_values == "any" and _ClassState(node).stores_none()
+    return stateless_values == "any" and _ClassState(node, held).stores_none()
 
 
 class _ClassState:
@@ -286,12 +294,16 @@ class _ClassState:
 
     _node: ast.ClassDef
     _nodes: list[ast.AST]
+    _fields: FieldNames
 
-    def __new__(cls, node: ast.ClassDef) -> Self:
+    def __new__(
+        cls, node: ast.ClassDef, held: dict[str, tuple[str, ...]] | None = None
+    ) -> Self:
         """Index the own-body nodes of ``node`` for the store checks."""
         self = super().__new__(cls)
         self._node = node
         self._nodes = self._own_nodes(node)
+        self._fields = FieldNames(node, held or {})
         return self
 
     def stores_none(self) -> bool:
@@ -323,39 +335,31 @@ class _ClassState:
                 stack.extend(ast.iter_child_nodes(sub))
         return out
 
-    @classmethod
-    def _writes_private_state(cls, sub: ast.AST) -> bool:
+    def _writes_private_state(self, sub: ast.AST) -> bool:
         if isinstance(sub, ast.Call):
-            return cls._is_private_setattr(sub) or cls._mutates_private(sub)
+            return self._is_private_setattr(sub) or self._mutates_private(sub)
         if isinstance(sub, ast.Subscript):
-            return cls._writes_private_item(sub)
-        return isinstance(sub, ast.Attribute) and cls._stores_private_attr(sub)
+            return self._writes_private_item(sub)
+        return isinstance(sub, ast.Attribute) and self._stores_private_attr(sub)
 
-    @classmethod
-    def _stores_private_attr(cls, sub: ast.Attribute) -> bool:
+    def _stores_private_attr(self, sub: ast.Attribute) -> bool:
         """Return True for ``self._x = ...``."""
-        return (
-            isinstance(sub.ctx, ast.Store)
-            and cls._is_self(sub.value)
-            and sub.attr.startswith("_")
-        )
+        return isinstance(sub.ctx, ast.Store) and self._fields.of(sub).startswith("_")
 
-    @classmethod
-    def _writes_private_item(cls, sub: ast.Subscript) -> bool:
+    def _writes_private_item(self, sub: ast.Subscript) -> bool:
         """Return True for ``self.__dict__["_x"] = ...`` or a write into ``self._x``."""
-        if cls._is_self_dict(sub.value):
-            return isinstance(sub.ctx, ast.Store) and cls._is_private_name(sub.slice)
-        return not isinstance(sub.ctx, ast.Load) and cls._is_private_attr(sub.value)
+        if self._is_self_dict(sub.value):
+            return isinstance(sub.ctx, ast.Store) and self._is_private_name(sub.slice)
+        return not isinstance(sub.ctx, ast.Load) and self._is_private_attr(sub.value)
 
-    @classmethod
-    def _mutates_private(cls, call: ast.Call) -> bool:
+    def _mutates_private(self, call: ast.Call) -> bool:
         """Return True for ``self._x.append(...)`` and other in-place mutators."""
-        owner = cls._mutated(call)
+        owner = self._mutated(call)
         if owner is None:
             return False
-        if cls._is_self_dict(owner):
-            return cls._has_private_key(call)
-        return cls._is_private_attr(owner)
+        if self._is_self_dict(owner):
+            return self._has_private_key(call)
+        return self._is_private_attr(owner)
 
     @staticmethod
     def _mutated(call: ast.Call) -> ast.expr | None:
@@ -388,19 +392,14 @@ class _ClassState:
             return any(k is None or cls._is_private_name(k) for k in arg.keys)
         return True
 
-    @classmethod
-    def _is_private_attr(cls, node: ast.expr) -> bool:
+    def _is_private_attr(self, node: ast.expr) -> bool:
         """Return True for ``self._x``, also through ``[k]`` (``self._x[k][j]``)."""
         while isinstance(node, ast.Subscript):
-            if cls._is_self_dict(node.value):
-                return cls._is_private_name(node.slice)
+            if self._is_self_dict(node.value):
+                return self._is_private_name(node.slice)
             node = node.value
-        return (
-            isinstance(node, ast.Attribute)
-            and cls._is_self(node.value)
-            and node.attr.startswith("_")
-            and not node.attr.endswith("__")
-        )
+        name = self._fields.of(node)
+        return name.startswith("_") and not name.endswith("__")
 
     @staticmethod
     def _is_self(node: ast.expr) -> bool:
@@ -412,25 +411,18 @@ class _ClassState:
 
     @classmethod
     def _is_private_setattr(cls, call: ast.Call) -> bool:
-        """Return True for a ``setattr``/``__setattr__`` write of a ``_x`` attr.
-
-        A write through a named base (``Base.__setattr__(self, "_x", v)``) is
-        not one.
-        """
+        """Return True for a ``setattr``/``__setattr__`` write of a ``_x`` attr."""
         args = cls._setattr_args(call)
-        return (
-            len(args) >= 2
-            and cls._is_self(args[0])
-            and cls._is_private_name(args[1])
-            and not cls._names_a_base(call.func)
-        )
+        if len(args) < 2 or not cls._is_self(args[0]):
+            return False
+        return cls._is_private_name(args[1])
 
     @classmethod
     def _setattr_args(cls, call: ast.Call) -> list[ast.expr]:
         """Return the (object, name, value) arguments of a setattr call, else none.
 
-        Unbound forms (``setattr(self, ...)``, ``object``/``type(self)``
-        ``.__setattr__(self, ...)``) take ``self`` first; bound forms
+        Unbound forms (``setattr(self, ...)``, ``object``/``type(self)``/a named
+        base ``.__setattr__(self, ...)``) take ``self`` first; bound forms
         (``super()``/``self`` ``.__setattr__("_x", v)``) leave it out, so it is
         put back here.
         """
@@ -443,22 +435,9 @@ class _ClassState:
         return [ast.Name("self"), *call.args] if bound else call.args
 
     @classmethod
-    def _names_a_base(cls, func: ast.expr) -> bool:
-        """Return True for ``Base.__setattr__``, whose base may be any class."""
-        return isinstance(func, ast.Attribute) and not (
-            cls._is_bound_receiver(func.value) or cls._is_unbound_receiver(func.value)
-        )
-
-    @classmethod
     def _is_bound_receiver(cls, receiver: ast.expr) -> bool:
         """Return True for ``self`` or ``super()``."""
         return cls._is_self(receiver) or cls._is_call_to(receiver, "super")
-
-    @classmethod
-    def _is_unbound_receiver(cls, receiver: ast.expr) -> bool:
-        """Return True for ``object`` or ``type(...)``."""
-        is_object = isinstance(receiver, ast.Name) and receiver.id == "object"
-        return is_object or cls._is_call_to(receiver, "type")
 
     @staticmethod
     def _is_call_to(node: ast.expr, name: str) -> bool:
@@ -468,14 +447,13 @@ class _ClassState:
             and node.func.id == name
         )
 
-    @classmethod
-    def _stores_self(cls, sub: ast.AST) -> bool:
+    def _stores_self(self, sub: ast.AST) -> bool:
         """Return True for an instance store: attribute, setattr or ``__dict__``."""
         if isinstance(sub, ast.Attribute):
-            return isinstance(sub.ctx, ast.Store) and cls._is_self(sub.value)
+            return isinstance(sub.ctx, ast.Store) and bool(self._fields.of(sub))
         if isinstance(sub, ast.Subscript):
-            return isinstance(sub.ctx, ast.Store) and cls._is_self_dict(sub.value)
-        return isinstance(sub, ast.Call) and cls._sets_self_attr(sub)
+            return isinstance(sub.ctx, ast.Store) and self._is_self_dict(sub.value)
+        return isinstance(sub, ast.Call) and self._sets_self_attr(sub)
 
     @classmethod
     def _sets_self_attr(cls, call: ast.Call) -> bool:

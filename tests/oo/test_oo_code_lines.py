@@ -6,7 +6,7 @@ import ast
 
 import pytest
 
-from oo_ratchet.core.domain.code_lines import class_code_lines, code_lines
+from oo_ratchet.core.domain.code_lines import code_lines, definition_code_lines
 from oo_ratchet.oo.metrics import module_metrics
 
 
@@ -48,7 +48,7 @@ def test_a_class_is_counted_inside_its_module() -> None:
     )
     tree = ast.parse(source)
     (node,) = (n for n in tree.body if isinstance(n, ast.ClassDef))
-    assert class_code_lines(source, tree, node) == 4
+    assert definition_code_lines(source, tree, node) == 4
 
 
 class TestCodeLines:

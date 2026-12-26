@@ -51,7 +51,8 @@ class DesignScanner:
         settings = source.layer_settings(layers)
         config = settings.table.config()
         skips = LayerCheck.skipper(index, config)
-        findings = class_findings(index.modules(), index.interface_methods(), skips)
+        declarations = DataInventory(index, None).declarations()
+        findings = class_findings(declarations, index, skips)
         findings.extend(
             BoundaryCheck(index).findings(skips, LayerCheck.inward(index, config))
         )

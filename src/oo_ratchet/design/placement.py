@@ -106,6 +106,22 @@ class Placement:
     def allows(self, owner: Declaration, target: Declaration) -> bool:
         """Return whether the function ``owner`` could move to the module of ``target``.
 
+        The function's own code lines and complexity excess must fit the module
+        of ``target`` (``_within``), and that module must be allowed the imports
+        the function takes along. A function already there stays.
+        """
+        if owner.module.key == target.module.key:
+            return True
+        moved = ast.Module([owner.node], [])
+        lines = owner.module.definition_lines(owner.node)
+        excess = complexity_excess(moved)
+        return self._within(target.module, lines, excess) and self._may_import(
+            owner, target
+        )
+
+    def _may_import(self, owner: Declaration, target: Declaration) -> bool:
+        """Return whether the module of ``target`` may take the imports of ``owner``.
+
         The move adds, to the module of ``target``, an import of every
         project class of another module that the function names, and every
         import of the function's module, outside its functions, that binds
@@ -123,8 +139,6 @@ class Placement:
         A function already in the module of ``target`` adds no import.
         A class beside the function could move with it, so it is not counted.
         """
-        if owner.module.key == target.module.key:
-            return True
         home = self._imports.canonical_name(target.module)
         skipped = {owner.module.key, target.module.key}
         every, run = _names(owner.node), _run_time_names(owner.node)
@@ -150,8 +164,9 @@ class Placement:
         itself loaded: an import inside a function, a ``try`` or an ``if`` is
         there to put the load off, or to do without it. No name one of them
         defines may mean something else in the other. Both must be in one layer,
-        the imports the code needs must be allowed in ``user`` (``allows``),
-        and ``user`` must stay within the size and complexity a module may have.
+        the imports the code needs must be allowed in ``user`` (``_may_import``),
+        and ``user`` must have room for the size and complexity of ``module``
+        (``_within``).
         The import limit holds for the imports of ``module`` as they are written,
         those only its annotations need included.
         """
@@ -160,8 +175,8 @@ class Placement:
             self._loads(user, module)
             and self._layer(module) == self._layer(user)
             and not self._clash(module, user)
-            and self._fits(module, user)
-            and self.allows(moved, target)
+            and self._within(user, module.code_lines(), complexity_excess(module.tree))
+            and self._may_import(moved, target)
             and not self._moves.exceeds(
                 user, self._moves.counted(moved, _names(moved.node)) - {module.key}
             )
@@ -198,12 +213,22 @@ class Placement:
         return self._layers.layer(self._imports.canonical_name(module))
 
     @staticmethod
-    def _fits(module: Module, user: Module) -> bool:
-        """Return whether ``user`` with ``module`` in it is within its ceilings."""
-        both = (module, user)
+    def size_together(module: Module, user: Module) -> str:
+        """Return, in words, how long the two are against the module size target."""
+        lines = module.code_lines() + user.code_lines()
+        limit = OO_METRICS.metric("module_size").target
+        return f"together they are {lines} code lines, limit {limit:g}"
+
+    @staticmethod
+    def _within(module: Module, lines: int, excess: int) -> bool:
+        """Return whether ``module`` is within its ceilings with that much more.
+
+        ``lines`` are code lines and ``excess`` is complexity excess. A module
+        already over a ceiling takes nothing: it is fixed first.
+        """
         sums = {
-            "module_size": sum(m.code_lines() for m in both),
-            "complexity_excess": sum(complexity_excess(m.tree) for m in both),
+            "module_size": module.code_lines() + lines,
+            "complexity_excess": complexity_excess(module.tree) + excess,
         }
         return all(OO_METRICS.metric(name).meets(n) for name, n in sums.items())
 

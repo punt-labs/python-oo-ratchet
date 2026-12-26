@@ -426,6 +426,9 @@ lists the detail of each; add `detail` with the one meant:
 detail = "host, mode, port, user"
 ```
 
+What follows a `;` in a detail is a measure that changes with the code, so it
+is not compared: the detail as `design list` prints it matches too.
+
 Every record needs `rule`, `path`, `symbol` and `reason`, and a `reason` that
 is not blank. These exit 2:
 

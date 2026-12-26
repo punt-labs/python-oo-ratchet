@@ -12,7 +12,13 @@
   the object a `__new__` builds. Design findings that depend on whether a class
   has state can change, and so can what `goal show` counts from them (PL-2507).
 - `misplaced-function` no longer says to move a function into a module that
-  would then exceed the `module_size` or `complexity_excess` target (PL-2575).
+  the function would take over the `module_size` or `complexity_excess`
+  target. The size added is the function's own code lines; import lines it
+  takes along are not counted (PL-2575).
+- `misplaced-class` reports a class that adds no complexity excess even when
+  its user's module is already over the `complexity_excess` target (PL-2575).
+- A `reviewed` record whose `detail` holds the printed text after `;` now
+  matches its finding (PL-2575).
 
 ### Changed
 

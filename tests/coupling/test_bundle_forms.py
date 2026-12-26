@@ -161,3 +161,25 @@ def test_a_conditional_of_two_bundles_holds_them() -> None:
 @pytest.mark.parametrize("other", ["None", "dict()", "c"])
 def test_a_conditional_with_another_branch_is_not_read(other: str) -> None:
     _assert_not_read(_holder(f"self._f = _B() if c else {other}"))
+
+
+@pytest.mark.parametrize(
+    "store",
+    [
+        "self._f, self._g = _B(), 1",
+        "[self._g, self._f] = [1, _B()]",
+        "(self._g, (self._f, self._h)) = 1, (_B(), 2)",
+    ],
+    ids=["tuple", "list", "nested"],
+)
+def test_an_element_of_an_unpacked_assignment_holds_the_bundle(store: str) -> None:
+    _assert_read_as_the_fields(_holder(store))
+
+
+@pytest.mark.parametrize(
+    "store",
+    ["self._f, self._g = pair", "self._f, *self._g = _B(), 1, 2"],
+    ids=["opaque value", "starred"],
+)
+def test_an_assignment_that_cannot_be_paired_is_not_read(store: str) -> None:
+    _assert_not_read(_holder(store, "cls, pair"))

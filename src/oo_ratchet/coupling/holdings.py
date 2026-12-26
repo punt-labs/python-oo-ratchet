@@ -56,9 +56,10 @@ class FieldHoldings:
         pairs: list[tuple[str, str]] = []
         for node in own_nodes(method):
             named = annotation_names(node)
-            for target in targets(node):
+            value = getattr(node, "value", None)
+            for target, part in (p for t in targets(node) for p in _paired(t, value)):
                 field = self_field(target)
-                built = self._built(getattr(node, "value", None), known, made)
+                built = self._built(part, known, made)
                 pairs.extend((field, name) for name in [*built, *named] if field)
         return pairs
 
@@ -152,6 +153,25 @@ def declared(node: ast.ClassDef) -> dict[str, set[str]]:
         for item, name in bound
         if not name.startswith("__")
     }
+
+
+def _paired(
+    target: ast.expr, value: ast.expr | None
+) -> list[tuple[ast.expr, ast.expr | None]]:
+    """Return each target with the value it gets, sequences paired element by element.
+
+    A star, or a value that is no sequence of the same length, pairs nothing:
+    the sequence target stays whole.
+    """
+    if (
+        isinstance(target, (ast.Tuple, ast.List))
+        and isinstance(value, (ast.Tuple, ast.List))
+        and len(target.elts) == len(value.elts)
+        and not any(isinstance(e, ast.Starred) for e in [*target.elts, *value.elts])
+    ):
+        pairs = zip(target.elts, value.elts, strict=True)
+        return [found for t, v in pairs for found in _paired(t, v)]
+    return [(target, value)]
 
 
 def _annotated(holder: ast.ClassDef) -> list[tuple[str, str]]:

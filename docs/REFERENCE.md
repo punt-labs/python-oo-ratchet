@@ -499,7 +499,9 @@ to 3 places. It measures shared data only:
   method never rebinds (`self.F = value`). A call of a top-level `def` of the
   module counts as a call of the bundle when the `def` is undecorated, is not
   `async`, is annotated to return the bundle and is bound once. A conditional
-  (`A if c else B`) counts when both branches are such calls or parameters. A field that holds several bundles holds the
+  (`A if c else B`) counts when both branches are such calls or parameters, and
+  a sequence assignment (`self.F, self.G = _Bundle(), 1`) pairs each target
+  with its element when both sides have the same length and no star. A field that holds several bundles holds the
   fields of each, and a bundle held by a bundle is opened too.
   `self.F.x` is a use of the one field `F.x`; any other `self.F`, a local
   alias included, uses every field of the bundle. A write through the bundle
@@ -507,7 +509,7 @@ to 3 places. It measures shared data only:
   stateless exemptions too. For these forms the score is
   the same whether the fields sit on the class or in the bundle. A bundle
   that reaches the field another way (a parameter or factory without an
-  annotation, `setattr`) is not read, and the field scores as one name.
+  annotation, `setattr`, a starred assignment) is not read, and the field scores as one name.
 - A call `self.X(...)` is a use of field X only when the class stores X:
   X is assigned on `self` in some method (a closure included; a nested class,
   or a nested function or lambda with a `self` parameter of its own, has

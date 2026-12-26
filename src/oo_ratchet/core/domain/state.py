@@ -6,6 +6,7 @@ import ast
 from typing import Self
 
 from .astnames import Method, is_classvar, slot_elements, slot_values
+from .scope import MethodScope
 
 # The calls that change the list, set or dict they are made on.
 _MUTATORS = frozenset(
@@ -31,9 +32,9 @@ class StateProbe:
     ``__slots__``, or any write to an attribute of the instance: ``self.x =`` or
     ``self.__dict__[k] =`` in a method, the local a ``__new__`` constructor
     binds to ``super().__new__(cls)``, or a
-    ``setattr``/``object.__setattr__`` call on it. A nested function or lambda
-    writes the instance too, unless it takes a parameter of the receiver's
-    name; a nested class body never does. A value kept on the class
+    ``setattr``/``object.__setattr__`` call on it. A nested scope writes the
+    instance too, as far as ``MethodScope`` follows the receiver into it. A value
+    kept on the class
     is state too when one of the class's own methods changes it
     (``_changes_class``). Class-level constants that are only read are shared
     configuration, not state.
@@ -82,63 +83,11 @@ class StateProbe:
 
     @classmethod
     def _writes_instance(cls, method: Method) -> bool:
-        receiver = cls._receiver(method)
+        scope = MethodScope(method)
+        receiver = scope.receiver
         if receiver is None:
             return False
-        return any(cls._is_write(n, receiver) for n in cls._own_nodes(method, receiver))
-
-    @classmethod
-    def _receiver(cls, method: Method) -> str | None:
-        if method.name == "__new__":
-            return cls._allocated(method)
-        if any(
-            isinstance(d, ast.Name) and d.id in {"staticmethod", "classmethod"}
-            for d in method.decorator_list
-        ):
-            return None
-        args = method.args.posonlyargs + method.args.args
-        return args[0].arg if args else None
-
-    @classmethod
-    def _own_nodes(cls, method: Method, receiver: str) -> list[ast.AST]:
-        """Return the method's nodes wherever ``receiver`` is still the instance."""
-        out: list[ast.AST] = []
-        stack: list[ast.AST] = list(method.body)
-        while stack:
-            node = stack.pop()
-            if not cls._hides_instance(node, receiver):
-                out.append(node)
-                stack.extend(ast.iter_child_nodes(node))
-        return out
-
-    @staticmethod
-    def _hides_instance(node: ast.AST, receiver: str) -> bool:
-        """Return whether ``node`` opens a scope that is not about the instance.
-
-        A nested class body does, and so does a nested function or lambda with
-        its own parameter named ``receiver``. Any other one closes over it.
-        """
-        if isinstance(node, ast.ClassDef):
-            return True
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-            return False
-        a = node.args
-        params = (*a.posonlyargs, *a.args, a.vararg, *a.kwonlyargs, a.kwarg)
-        return any(p is not None and p.arg == receiver for p in params)
-
-    @staticmethod
-    def _allocated(method: Method) -> str:
-        """Return the local a ``__new__`` binds to ``....__new__(cls)``."""
-        for node in ast.walk(method):
-            if (
-                isinstance(node, ast.Assign)
-                and isinstance(node.value, ast.Call)
-                and isinstance(node.value.func, ast.Attribute)
-                and node.value.func.attr == "__new__"
-                and isinstance(node.targets[0], ast.Name)
-            ):
-                return node.targets[0].id
-        return "self"
+        return any(cls._is_write(n, receiver) for n in scope.body_nodes(receiver))
 
     @classmethod
     def _is_write(cls, node: ast.AST, receiver: str) -> bool:
@@ -196,22 +145,12 @@ def _changes_class(method: Method, name: str) -> bool:
     calls on one of its attributes (``cls.x.append(v)``). Reading an attribute
     is no change.
     """
-    owners = {name, *_class_parameter(method)}
+    scope = MethodScope(method)
     return any(
-        any(_writes_class(node, owner) for owner in owners) for node in ast.walk(method)
+        _writes_class(node, owner)
+        for owner in {name, scope.class_parameter or name}
+        for node in scope.nodes(owner)
     )
-
-
-def _class_parameter(method: Method) -> list[str]:
-    """Return the parameter of ``method`` that is the class, if it has one."""
-    if method.name != "__new__" and not _is_classmethod(method):
-        return []
-    args = method.args.posonlyargs + method.args.args
-    return [arg.arg for arg in args[:1]]
-
-
-def _is_classmethod(method: Method) -> bool:
-    return any(_named(d, "classmethod") for d in method.decorator_list)
 
 
 def _named(node: ast.expr, name: str) -> bool:

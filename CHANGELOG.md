@@ -4,12 +4,13 @@
 
 ### Fixed
 
-- The design rules judged a class's state wrongly from nested functions. A
-  nested function with its own `self` parameter, or a nested class body, no
-  longer counts as writing the instance. A nested function or lambda that
-  writes the method's receiver now counts under any statement and at any
-  depth. Design findings that depend on whether a class has state can change,
-  and so can what `goal show` counts from them (PL-2507).
+- The design rules judged a class's state wrongly from nested scopes. A write
+  now counts in any nested function, lambda or class body, under any statement
+  and at any depth, unless a function or lambda around it binds the receiver's
+  name itself: as a parameter that does not default to the receiver, or by
+  assigning it. The same holds for writes through the class parameter and to
+  the object a `__new__` builds. Design findings that depend on whether a class
+  has state can change, and so can what `goal show` counts from them (PL-2507).
 
 ## [0.14.0] - 2026-12-26
 

@@ -47,9 +47,13 @@ value that changes. An instance holds state when the class body annotates a
 field that is not a `ClassVar`, declares a non-empty `__slots__`, or a method
 writes an attribute of the instance (`self.x = ...`, `setattr(self, ...)`, the
 object a `__new__` builds). The receiver is the method's first parameter,
-whatever its name. A nested function or lambda that writes it counts, at any
-depth and under any statement, unless that function or an enclosing nested one
-takes a parameter of the same name. A nested class body does not count. The
+whatever its name. A write in a nested scope counts at any depth and under
+any statement, a nested class body included. It does not count inside a nested
+function or lambda that binds the receiver's name itself: one with a parameter
+of that name (unless it defaults to the receiver, as in `self=self`), or one
+that assigns the name without declaring it `nonlocal`. The decorators, default
+values and annotations of such a function still count. The class parameter and
+the object a `__new__` builds are followed the same way. The
 class holds state when one of its own methods
 changes a value kept on it, reached as `cls` in a class method or by the
 class's own name: `cls.x = ...`, `cls.x += ...`, `del cls.x`,

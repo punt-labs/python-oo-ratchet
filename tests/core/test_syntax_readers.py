@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -113,15 +114,67 @@ _NESTED = [
     ("def m(self):\n if a:\n  def f(self): self.x = 1", False),
     ("def m(self):\n def f(self, /): self.x = 1", False),
     ("def m(self):\n def f(*, self): self.x = 1", False),
-    ("def m(self):\n def f(*self): self[0].x = 1\n def g(**self): self.x = 1", False),
+    ("def m(self):\n def f(*self): self.x = 1", False),
+    ("def m(self):\n def f(**self): self.x = 1", False),
     ("def m(self):\n g = lambda: self.x", False),
     ("def m(self):\n g = lambda: setattr(self, 'x', 1)", True),
     ("def m(self):\n g = lambda self: setattr(self, 'x', 1)", False),
     ("def m(me):\n def f(): me.x = 1", True),
     ("def m(me):\n def f(me): me.x = 1", False),
     ("def m(me):\n def f(self): me.x = 1", True),
-    ("def m(self):\n class B:\n  self.x = 1", False),
-    ("def m(self):\n class B:\n  def f(): self.x = 1", False),
+    # A class body, and the functions in it, close over the method's receiver.
+    ("def m(self):\n class B:\n  self.x = 1", True),
+    ("def m(self):\n class B:\n  def f(): self.x = 1", True),
+    ("def m(self):\n class B:\n  def f(this): self.y = 2", True),
+    ("def m(self):\n class B:\n  def f(self): self.x = 1", False),
+    # Early binding: a parameter that defaults to the receiver is the instance.
+    ("def m(self):\n def f(self=self): self.x = 1", True),
+    ("def m(self):\n def f(self=self, /): self.x = 1", True),
+    ("def m(self):\n def f(*, self=self): self.x = 1", True),
+    ("def m(self):\n g = lambda self=self: setattr(self, 'x', 1)", True),
+    ("def m(self):\n def f(self=other): self.x = 1", False),
+    ("def m(self):\n def f(self=self):\n  self = O()\n  self.x = 1", False),
+    # What a hidden function evaluates outside its body still runs in the method.
+    ("def m(self):\n def f(self, y=setattr(self, 'x', 1)): pass", True),
+    ("def m(self):\n def f(self, *, y=setattr(self, 'x', 1)): pass", True),
+    ("def m(self):\n @setattr(self, 'x', 1)\n def f(self): pass", True),
+    ("def m(self):\n def f(self, y: setattr(self, 'x', 1)): pass", True),
+    ("def m(self):\n def f(self) -> setattr(self, 'x', 1): pass", True),
+    ("def m(self):\n g = lambda self, y=setattr(self, 'x', 1): 0", True),
+    # A function that assigns the name has its own local.
+    ("def m(self):\n def f():\n  self = O()\n  self.x = 1", False),
+    ("def m(self):\n if a:\n  def f():\n   self = O()\n   self.x = 1", False),
+    ("def m(self):\n def f():\n  for self in a: self.x = 1", False),
+    ("def m(self):\n def f():\n  with a as self: self.x = 1", False),
+    ("def m(self):\n def f():\n  import os as self\n  self.x = 1", False),
+    ("def m(self):\n def f():\n  from a import self\n  self.x = 1", False),
+    (
+        ("def m(self):\n def f():\n  try: pass\n  except E as self: self.x = 1"),
+        False,
+    ),
+    ("def m(self):\n def f():\n  if (self := O()): self.x = 1", False),
+    ("def m(self):\n def f():\n  [(self := i) for i in a]\n  self.x = 1", False),
+    ("def m(self):\n def f():\n  self = O()\n  def g(): self.x = 1", False),
+    ("def m(self):\n def f():\n  nonlocal self\n  self = O()\n  self.x = 1", True),
+    ("def m(self):\n def f():\n  self.x = 1\n  def g(): self = O()", True),
+    ("def m(self):\n def f():\n  self.x = 1\n  [self for self in a]", True),
+    # The class parameter is scoped the same way; the class's own name is not.
+    ("@classmethod\ndef m(cls):\n def f(cls): cls.x = 1", False),
+    ("@classmethod\ndef m(cls):\n def f():\n  cls = O()\n  cls.x = 1", False),
+    ("@classmethod\ndef m(cls):\n def f(): cls.x = 1", True),
+    ("@classmethod\ndef m(cls):\n def f(cls): A.x = 1", True),
+    # So is the local a ``__new__`` allocates.
+    (
+        ("def __new__(cls):\n def f():\n  o = x.__new__(x)\n o = make()\n o.x = 1"),
+        False,
+    ),
+    (
+        (
+            "def __new__(cls):\n def f():\n  p = x.__new__(x)\n"
+            " if a:\n  o = super().__new__(cls)\n o.x = 1"
+        ),
+        True,
+    ),
     ("def __new__(cls):\n o = super().__new__(cls)\n def f(): o.x = 1", True),
     ("def __new__(cls):\n o = super().__new__(cls)\n def f(o): o.x = 1", False),
 ]
@@ -257,3 +310,24 @@ def test_project_types(
     asked = ast.parse(name, mode="eval").body
     found = ProjectTypes(index, [declared]).resolve(user, asked)
     assert found == (declared if resolves else None)
+
+
+@pytest.mark.parametrize(
+    ("nested", "writes"),
+    [
+        ("def f(self): self.a = 1", False),
+        ("def f():\n   self = O()\n   self.a = 1", False),
+        ("def f(): self.a = 1", True),
+        ("class B:\n   self.a = 1", True),
+        ("def f(self=self): self.a = 1", True),
+    ],
+)
+def test_nested_writes_and_value_wrappers(nested: str, *, writes: bool) -> None:
+    node = _class(
+        "__slots__ = ('a',)\n    a: int\n    def m(self):\n        if self.a:\n"
+        + textwrap.indent(nested, " " * 12)
+    )
+    method = node.body[-1]
+    assert isinstance(method, ast.FunctionDef)
+    assert StateProbe.writes_any((method,)) is writes
+    assert ClassShape(node).is_value_wrapper is not writes

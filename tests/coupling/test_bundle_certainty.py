@@ -174,3 +174,19 @@ def test_only_a_single_line_of_module_bases_is_followed(ancestry: str) -> None:
 
 
 _MAKE = "def make() -> _B:\n    return _B()\n"
+
+
+@pytest.mark.parametrize(
+    ("factory", "body"),
+    [
+        (_MAKE, "def make():\n        return 1\n    _f = make()"),
+        (_MAKE, "make = staticmethod(lambda: Other())\n    _f = make()"),
+        (_MAKE + "if FLAG:\n    make = other\n", "_f = make()"),
+        (_MAKE + "def patch():\n    global make\n    make = other\n", "_f = make()"),
+        (_MAKE + "for make in ():\n    pass\n", "_f = make()"),
+    ],
+    ids=["class def", "class assignment", "in an if", "global", "loop target"],
+)
+def test_a_factory_name_bound_twice_is_not_resolved(factory: str, body: str) -> None:
+    source = f"{_BUNDLE}{factory}class C:\n    {body}\n{_READERS}"
+    assert _scores(source) == _scores(source.replace("() -> _B:", "():"))

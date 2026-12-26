@@ -500,7 +500,9 @@ to 3 places. It measures shared data only:
   `_Bundle`, `"_Bundle"`, `_Bundle | None` or `Optional[_Bundle]` that the
   method never rebinds (`self.F = value`). A call of a top-level `def` of the
   module counts as a call of the bundle when the `def` is undecorated, is not
-  `async`, is annotated to return the bundle and is bound once. A conditional
+  `async`, is annotated to return the bundle and its name is bound once, a
+  binding under any statement or through `global` included; a class-body value
+  that calls a name the class body binds is not read. A conditional
   (`A if c else B`) counts when both branches are such calls or parameters, and
   a sequence assignment (`self.F, self.G = _Bundle(), 1`) pairs each target
   with its element when both sides have the same length and no star. A field that holds several bundles holds the

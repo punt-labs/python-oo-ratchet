@@ -101,10 +101,15 @@ class FieldHoldings:
         return next((self._local.get(name) for name in bare_names([plain])), None)
 
     def _class_values(self, holder: ast.ClassDef) -> list[tuple[str, str]]:
-        """Return the (field, class name) pairs of ``F = value`` in the class body."""
+        """Return the (field, class name) pairs of ``F = value`` in the class body.
+
+        A value that calls a name the class body itself binds is not read.
+        """
+        hidden = class_binds(holder)
         return [
             (field, name)
             for target, value in class_assignments(holder)
+            if value is not None and not _names_one(value, hidden)
             for field in bare_names([target])
             for name in self._values.of(value, {}, Counter())
         ]
@@ -124,3 +129,8 @@ class FieldHoldings:
                     built = self._values.of(value, local, bound)
                     pairs.extend((field, name) for name in [*built, *named])
         return pairs
+
+
+def _names_one(value: ast.expr, names: set[str]) -> bool:
+    """Return whether ``value`` mentions one of ``names``."""
+    return any(isinstance(n, ast.Name) and n.id in names for n in ast.walk(value))

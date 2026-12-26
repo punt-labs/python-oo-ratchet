@@ -65,3 +65,68 @@ def test_a_write_past_a_field_of_a_bundle_is_no_store() -> None:
     unpacked = _class("class C:", "_x: int\n_y: int\n", "self._x.p", "self._y.p")
     assert _scores(unpacked, "any") == []
     assert _scores(packed, "any") == []
+
+
+_UNPACKED = """
+class C:
+    def __new__(cls, x, y):
+        self = super().__new__(cls)
+        self._x = x
+        self._y = y
+        return self
+
+    def a(self):
+        return self._x
+
+    def b(self):
+        return self._y
+"""
+
+
+def _holder(store: str, signature: str = "cls, c", above: str = "") -> str:
+    """Return a module whose class stores ``_f`` as ``store`` and reads through it."""
+    return (
+        _BUNDLE
+        + above
+        + f"""
+class C:
+    def __new__({signature}):
+        self = super().__new__(cls)
+        {store}
+        return self
+
+    def a(self):
+        return self._f.x
+
+    def b(self):
+        return self._f.y
+"""
+    )
+
+
+def _assert_read_as_the_fields(source: str) -> None:
+    assert _scores(source) == _scores(_UNPACKED) == [0.333]
+
+
+def _assert_not_read(source: str) -> None:
+    assert _scores(source) == [0.0]
+
+
+@pytest.mark.parametrize("annotation", ["_B", '"_B"', "_B | None", "Optional[_B]"])
+def test_a_parameter_annotated_with_the_bundle_holds_it(annotation: str) -> None:
+    signature = f"cls, value: {annotation}"
+    _assert_read_as_the_fields(_holder("self._f = value", signature))
+
+
+@pytest.mark.parametrize(
+    ("store", "signature"),
+    [
+        ("self._f = value", "cls, value"),
+        ("self._f = value", "cls, value: list[_B]"),
+        ("self._f = value", "cls, *value: _B"),
+        ("value = c\n        self._f = value", "cls, c, value: _B"),
+    ],
+    ids=["unannotated", "container", "variadic", "rebound"],
+)
+def test_a_parameter_of_unknown_class_is_not_read(store: str, signature: str) -> None:
+    _assert_not_read(_holder(store, signature))

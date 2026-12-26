@@ -1,4 +1,6 @@
 name: engineering
+repositories:
+  - punt-labs/python-oo-ratchet
 members:
   - identity: jfreeman
     role: ceo

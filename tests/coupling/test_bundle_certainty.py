@@ -189,3 +189,33 @@ def test_a_factory_name_bound_twice_is_not_resolved(factory: str, body: str) -> 
 def test_a_quoted_annotation_that_cannot_be_encoded_is_not_read() -> None:
     source = _BUNDLE + "class C:\n    def a(self, v: '\\ud800'):\n        self._f = v\n"
     assert _scores(source + _READERS)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["_B(SIZE, 2)", "_B(SIZE, 2) if SIZE else _B(1, SIZE)"],
+    ids=["argument", "conditional"],
+)
+def test_a_class_name_passed_to_the_bundle_call_is_no_call_of_it(value: str) -> None:
+    source = f"{_BUNDLE}class C:\n    SIZE = 10\n    _f = {value}\n{_READERS}"
+    assert _scores(source) == [1.0]
+
+
+def test_a_write_through_an_alias_in_an_async_method_is_a_store() -> None:
+    source = f"""{_PRIVATE}
+@dataclass
+class C:
+    _f: _P
+
+    async def a(self):
+        b = self._f
+        b._x = 1
+
+    async def b(self):
+        b = self._f
+        b._y = 2
+
+    def c(self):
+        return self._f._x
+"""
+    assert _scores(source) == [0.667]

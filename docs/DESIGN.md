@@ -46,7 +46,11 @@ A class is stateless when neither its instances nor the class itself holds a
 value that changes. An instance holds state when the class body annotates a
 field that is not a `ClassVar`, declares a non-empty `__slots__`, or a method
 writes an attribute of the instance (`self.x = ...`, `setattr(self, ...)`, the
-object a `__new__` builds). The class holds state when one of its own methods
+object a `__new__` builds). The receiver is the method's first parameter,
+whatever its name. A nested function or lambda that writes it counts, at any
+depth and under any statement, unless that function or an enclosing nested one
+takes a parameter of the same name. A nested class body does not count. The
+class holds state when one of its own methods
 changes a value kept on it, reached as `cls` in a class method or by the
 class's own name: `cls.x = ...`, `cls.x += ...`, `del cls.x`,
 `setattr(cls, ...)`, a store into a subscript (`cls.x[k] = ...`), or a call of

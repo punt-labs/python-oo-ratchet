@@ -83,7 +83,7 @@ def test_slots_spellings(body: str, names: set[str] | None, *, declares: bool) -
         ("def f(self): make().__setattr__('x', 1)", False),
         ("def f(self): a.b.__setattr__('x', 1)", False),
         ("def f(self): (lambda: 0)()", False),
-        ("def f(self):\n        if a:\n            def g(): self.x = 1", False),
+        ("def f(self):\n        if a:\n            def g(): self.x = 1", True),
         ("def f(): x.y = 1", False),
         ("@staticmethod\n    def f(a): a.x = 1", False),
         ("@classmethod\n    def f(cls): cls.x = 1", True),
@@ -95,6 +95,41 @@ def test_slots_spellings(body: str, names: set[str] | None, *, declares: bool) -
     ],
 )
 def test_state_spellings(body: str, *, held: bool) -> None:
+    assert ClassShape(_class(body)).has_state is held
+
+
+# A method body, and whether it writes the method's own instance.
+_NESTED = [
+    ("def m(self):\n def f(self): self.x = 1", False),
+    ("def m(self):\n def f(): self.x = 1", True),
+    ("def m(self):\n if a:\n  def f(): self.x = 1", True),
+    ("def m(self):\n with a:\n  def f(): self.x = 1", True),
+    ("def m(self):\n for i in a:\n  def f(): self.x = 1", True),
+    ("def m(self):\n try:\n  pass\n finally:\n  def f(): self.x = 1", True),
+    ("def m(self):\n def f():\n  def g(): self.x = 1", True),
+    ("def m(self):\n async def f(): self.x = 1", True),
+    ("def m(self):\n def f(self):\n  def g(): self.x = 1", False),
+    ("def m(self):\n def f(self):\n  g = lambda: setattr(self, 'x', 1)", False),
+    ("def m(self):\n if a:\n  def f(self): self.x = 1", False),
+    ("def m(self):\n def f(self, /): self.x = 1", False),
+    ("def m(self):\n def f(*, self): self.x = 1", False),
+    ("def m(self):\n def f(*self): self[0].x = 1\n def g(**self): self.x = 1", False),
+    ("def m(self):\n g = lambda: self.x", False),
+    ("def m(self):\n g = lambda: setattr(self, 'x', 1)", True),
+    ("def m(self):\n g = lambda self: setattr(self, 'x', 1)", False),
+    ("def m(me):\n def f(): me.x = 1", True),
+    ("def m(me):\n def f(me): me.x = 1", False),
+    ("def m(me):\n def f(self): me.x = 1", True),
+    ("def m(self):\n class B:\n  self.x = 1", False),
+    ("def m(self):\n class B:\n  def f(): self.x = 1", False),
+    ("def __new__(cls):\n o = super().__new__(cls)\n def f(): o.x = 1", True),
+    ("def __new__(cls):\n o = super().__new__(cls)\n def f(o): o.x = 1", False),
+]
+
+
+@pytest.mark.parametrize(("method", "held"), _NESTED)
+def test_nested_scope_writes(method: str, *, held: bool) -> None:
+    body = method.replace("\n", "\n    ")
     assert ClassShape(_class(body)).has_state is held
 
 

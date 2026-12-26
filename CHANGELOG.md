@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The design rules judged a class's state wrongly from nested functions. A
+  nested function with its own `self` parameter, or a nested class body, no
+  longer counts as writing the instance. A nested function or lambda that
+  writes the method's receiver now counts under any statement and at any
+  depth. Design findings that depend on whether a class has state can change,
+  and so can what `goal show` counts from them (PL-2507).
+
 ## [0.14.0] - 2026-12-26
 
 ### Added

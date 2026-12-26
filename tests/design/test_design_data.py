@@ -1345,3 +1345,19 @@ def test_misplaced_function_is_not_placed_where_it_would_break_a_size_target(
         "consumer.py": f"from .model import Item\n\ndef f(x: Item):\n{body}",
     }
     assert symbols(scan(tmp_path, sources), "misplaced-function") == expected
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [("    return x.a\n", {"f"}), (_arms(7), set())],
+    ids=["adds-none", "adds-excess"],
+)
+def test_misplaced_function_over_a_target_takes_only_what_adds_nothing_to_it(
+    tmp_path: Path, body: str, expected: set[str]
+) -> None:
+    """A measure refuses a move only when the move adds to it (PL-2575)."""
+    sources = {
+        "model.py": f"{MODEL}\ndef _pick(x):\n{_arms(12)}",
+        "consumer.py": f"from .model import Item\n\ndef f(x: Item):\n{body}",
+    }
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == expected

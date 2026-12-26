@@ -52,7 +52,8 @@ class Reviewed:
 
     ``path`` is the file, relative to the folder of the ``pyproject.toml``
     that holds the record. ``detail`` is needed only when several findings
-    share the rule, file and symbol: it is the detail of the one meant.
+    share the rule, file and symbol: it is the detail of the one meant. What
+    follows a ``;`` in a detail is a measure that changes, and names nothing.
     """
 
     rule: str
@@ -88,9 +89,14 @@ class Reviewed:
         """Return the rule, file and symbol of the finding."""
         return (self.rule, self.path, self.symbol)
 
+    @property
+    def stem(self) -> str:
+        """Return the detail up to a ``;``, as ``Seen.names`` holds a finding's."""
+        return self.detail.partition(";")[0]
+
     def names(self, seen: Seen) -> bool:
         """Return whether this record names the finding ``seen``."""
-        return self.key == seen.key and self.detail in ("", seen.names)
+        return self.key == seen.key and self.stem in ("", seen.names)
 
     def __str__(self) -> str:
         """Return ``rule path:symbol``, as messages name the finding."""
@@ -153,7 +159,7 @@ class Reviews:
         """
         return sum(
             other.key == record.key
-            and (other.detail == record.detail or "" in (other.detail, record.detail))
+            and (other.stem == record.stem or "" in (other.stem, record.stem))
             for other in self.records
         )
 
@@ -180,5 +186,5 @@ class Reviews:
 
     def added_since(self, before: Reviews) -> tuple[Reviewed, ...]:
         """Return the records ``before`` did not hold, whatever their reason."""
-        old = {(r.key, r.detail) for r in before.records}
-        return tuple(r for r in self.records if (r.key, r.detail) not in old)
+        old = {(r.key, r.stem) for r in before.records}
+        return tuple(r for r in self.records if (r.key, r.stem) not in old)

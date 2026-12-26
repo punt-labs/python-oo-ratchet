@@ -106,9 +106,9 @@ class Placement:
     def allows(self, owner: Declaration, target: Declaration) -> bool:
         """Return whether the function ``owner`` could move to the module of ``target``.
 
-        The module of ``target`` with the function in it must stay within the
-        size and complexity a module may have, and it must be allowed the
-        imports the function takes along. A function already there stays.
+        The function's own code lines and complexity excess must fit the module
+        of ``target`` (``_within``), and that module must be allowed the imports
+        the function takes along. A function already there stays.
         """
         if owner.module.key == target.module.key:
             return True
@@ -165,7 +165,8 @@ class Placement:
         there to put the load off, or to do without it. No name one of them
         defines may mean something else in the other. Both must be in one layer,
         the imports the code needs must be allowed in ``user`` (``_may_import``),
-        and ``user`` must stay within the size and complexity a module may have.
+        and ``user`` must have room for the size and complexity of ``module``
+        (``_within``).
         The import limit holds for the imports of ``module`` as they are written,
         those only its annotations need included.
         """
@@ -220,15 +221,20 @@ class Placement:
 
     @staticmethod
     def _within(module: Module, lines: int, excess: int) -> bool:
-        """Return whether ``module`` is within its ceilings with that much more.
+        """Return whether ``module`` can take that much more.
 
-        ``lines`` are code lines and ``excess`` is complexity excess.
+        ``lines`` are code lines and ``excess`` is complexity excess. A measure
+        refuses only when something is added to it and the sum is over its
+        target: a module already over one takes what adds nothing to it.
         """
-        sums = {
-            "module_size": module.code_lines() + lines,
-            "complexity_excess": complexity_excess(module.tree) + excess,
+        measures = {
+            "module_size": (module.code_lines(), lines),
+            "complexity_excess": (complexity_excess(module.tree), excess),
         }
-        return all(OO_METRICS.metric(name).meets(n) for name, n in sums.items())
+        return all(
+            not added or OO_METRICS.metric(name).meets(held + added)
+            for name, (held, added) in measures.items()
+        )
 
     def _imported(self, owner: Declaration) -> set[str]:
         """Return the scanned modules the imports inside the function ``owner`` name.

@@ -1531,10 +1531,10 @@
   },
   "src/oo_ratchet/core/domain/reviewed.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.08,
+    "avg_params": 1.0,
     "max_complexity": 6.0,
     "complexity_excess": 2.0,
-    "module_size": 107.0,
+    "module_size": 110.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2224,7 +2224,7 @@
     "avg_params": 1.81,
     "max_complexity": 7.0,
     "complexity_excess": 4.0,
-    "module_size": 168.0,
+    "module_size": 171.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

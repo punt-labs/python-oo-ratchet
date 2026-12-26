@@ -14,6 +14,8 @@ from .imports import ImportResolver
 from .receivers import own_nodes, self_field
 
 _TYPE_BASES = frozenset({"Protocol", "TypedDict", "BaseModel"})
+_ENUM_BASES = frozenset({"Enum", "StrEnum", "IntEnum", "Flag", "IntFlag"})
+"""The standard enum bases, as a class names them (``Enum`` or ``enum.Enum``)."""
 
 _MUTATORS = frozenset(
     {
@@ -485,10 +487,23 @@ class _ClassState:
 
 
 def _declares_value_shape(node: ast.ClassDef) -> bool:
-    """Return True for a ``@dataclass`` or an empty-``__slots__`` marker class."""
-    return any(map(_is_dataclass, node.decorator_list)) or any(
-        map(_is_empty_slots, node.body)
+    """Return True for a ``@dataclass``, an empty-``__slots__`` marker or an enum.
+
+    An enum's members are its values: a method that looks one up by ``self``
+    names no field, so there is nothing for LCOM to find shared.
+    """
+    return (
+        any(map(_is_dataclass, node.decorator_list))
+        or any(map(_is_empty_slots, node.body))
+        or any(map(_is_enum_base, node.bases))
     )
+
+
+def _is_enum_base(base: ast.expr) -> bool:
+    """Return whether ``base`` names a standard enum class, dotted or not."""
+    if isinstance(base, ast.Attribute):
+        return base.attr in _ENUM_BASES
+    return isinstance(base, ast.Name) and base.id in _ENUM_BASES
 
 
 def _is_dataclass(deco: ast.expr) -> bool:

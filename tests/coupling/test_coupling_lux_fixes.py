@@ -126,3 +126,51 @@ def test_data_shapes_and_stateless_values_are_exempt(tmp_path: Path) -> None:
     assert lcom["sep"] == 0.0
     assert lcom["store"] > 0.0
     assert lcom["coord"] > 0.0
+
+
+_FORMAT = (
+    "from enum import StrEnum\n\n\n"
+    "class Format(StrEnum):\n"
+    "    PLAYLIST = 'playlist'\n"
+    "    PODCAST = 'podcast'\n\n"
+    "    @property\n"
+    "    def pool_size(self) -> int:\n"
+    "        return _POOL[self]\n\n"
+    "    @property\n"
+    "    def label(self) -> str:\n"
+    "        return _LABEL[self]\n\n\n"
+    "_POOL = {Format.PLAYLIST: 12, Format.PODCAST: 6}\n"
+    "_LABEL = {Format.PLAYLIST: 'music', Format.PODCAST: 'podcast'}\n"
+)
+"""An enum whose two lookups use the member itself, as vox's ``Format`` does."""
+
+_PLANET = (
+    "import enum\n\n\n"
+    "class Planet(enum.Enum):\n"
+    "    EARTH = (5.97, 6.37)\n\n"
+    "    def __init__(self, mass: float, radius: float) -> None:\n"
+    "        self._mass = mass\n"
+    "        self._radius = radius\n\n"
+    "    def heavy(self) -> bool:\n"
+    "        return self._mass > 1\n\n"
+    "    def wide(self) -> bool:\n"
+    "        return self._radius > 1\n"
+)
+"""An enum that stores fields is measured as any class that stores them."""
+
+
+def test_an_enum_that_stores_nothing_has_no_cohesion_score(tmp_path: Path) -> None:
+    """Its members are the values; there are no fields for methods to share."""
+    sources = {
+        "format": _FORMAT,
+        "dotted": _FORMAT.replace("from enum import StrEnum", "import enum").replace(
+            "(StrEnum)", "(enum.StrEnum)"
+        ),
+        "flag": _FORMAT.replace("StrEnum", "IntFlag"),
+    }
+    lcom = _max_lcom(tmp_path, sources)
+    assert {name: lcom[name] for name in sources} == dict.fromkeys(sources, 0.0)
+
+
+def test_an_enum_that_stores_fields_keeps_its_cohesion_score(tmp_path: Path) -> None:
+    assert _max_lcom(tmp_path, {"planet": _PLANET})["planet"] > 0.0

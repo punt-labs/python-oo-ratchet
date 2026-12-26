@@ -97,6 +97,12 @@
 
 ### Fixed
 
+- `coupling` no longer gives an enum the worst cohesion score. An enum whose
+  methods look values up by the member itself (`_LABEL[self]`) names no field,
+  so every pair of its methods counted as sharing nothing and `max_lcom` read
+  1.0. An enum that stores no instance state is now left out of the score, as a
+  dataclass that stores none is; an enum that assigns `self.x` is still scored
+  (PL-2550).
 - `hollow-class` no longer reports a class whose instance is bound to a name
   at module level, in a class body, or declared `global` or `nonlocal`
   (`conf = Conf(1)` then `conf.value`). Other code can reach that object, so

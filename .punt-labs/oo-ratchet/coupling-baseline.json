@@ -1330,11 +1330,11 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/coupling/scorer.py": {
-    "efferent_coupling": 2.0,
+    "efferent_coupling": 3.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.356,
-    "avg_lcom": 0.356
+    "max_lcom": 0.309,
+    "avg_lcom": 0.309
   },
   "src/oo_ratchet/coupling/statements.py": {
     "efferent_coupling": 1.0,

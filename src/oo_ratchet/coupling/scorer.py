@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Self
 
+from oo_ratchet.core.domain.metrics import Metric
+
 from .packages import PackageMetrics
 from .thresholds import COUPLING_METRICS, MAX_AGGREGATED, CouplingTargets
 
@@ -84,6 +86,22 @@ class CouplingScorer:
         compares the mean of the uncapped files with the strict table.
         """
         return _grades(self._results, self.targets, self._caps)
+
+    def shown(self, metric: str) -> tuple[float, Metric]:
+        """Return the value the table shows for ``metric`` and the limit it meets.
+
+        A metric judged file by file shows one file's value beside that file's
+        own limit: the largest value that fails, else the largest value. A
+        mean belongs to no file and is shown beside the strict limit.
+        """
+        strict = COUPLING_METRICS.metric(metric)
+        scores = _scores(self._results)[metric]
+        if metric not in MAX_AGGREGATED:
+            return _aggregated(metric, scores), strict
+        limits = self.targets
+        judged = [(v, limits.for_path(path).metric(metric)) for path, v in scores]
+        failing = [pair for pair in judged if not pair[1].meets(pair[0])]
+        return max(failing or judged, key=lambda pair: pair[0])
 
     @property
     def fail_count(self) -> int:

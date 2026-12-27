@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-26
+
 ### Fixed
 
 - The design rules judged a class's state wrongly from nested scopes. A write

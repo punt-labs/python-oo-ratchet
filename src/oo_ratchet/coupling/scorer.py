@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from operator import itemgetter
 from typing import Self
+
+from oo_ratchet.core.domain.metrics import Metric
 
 from .packages import PackageMetrics
 from .thresholds import COUPLING_METRICS, MAX_AGGREGATED, CouplingTargets
@@ -85,6 +88,21 @@ class CouplingScorer:
         """
         return _grades(self._results, self.targets, self._caps)
 
+    def shown(self, metric: str) -> tuple[float, Metric]:
+        """Return the value the table shows for ``metric`` and the limit it meets.
+
+        The row is one judged value beside its own limit (``_judged``): the
+        largest that fails, else the mean of the files without a cap, else
+        the largest.
+        """
+        judged = _judged(metric, _scores(self._results)[metric], self._limits)
+        pool = _failing(judged) or _mean_of(metric, judged) or judged
+        return max(pool, key=itemgetter(0))[:2]
+
+    @property
+    def _limits(self) -> tuple[CouplingTargets, _Caps]:
+        return self.targets, self._caps
+
     @property
     def fail_count(self) -> int:
         """Return the number of aggregated metrics failing their threshold."""
@@ -111,18 +129,48 @@ def _passes(
     metric: str, scores: _Scores, judged_by: tuple[CouplingTargets, _Caps]
 ) -> bool:
     """Return whether ``metric`` passes, judging capped files against their caps."""
+    return all(
+        limit.meets(value) for value, limit, _ in _judged(metric, scores, judged_by)
+    )
+
+
+type _Judged = list[tuple[float, Metric, str]]
+
+
+def _judged(
+    metric: str, scores: _Scores, judged_by: tuple[CouplingTargets, _Caps]
+) -> _Judged:
+    """Return each judged value of ``metric`` with its limit and its file.
+
+    A metric judged file by file gives every file with its own limit. A mean
+    gives each file that has a cap with that cap, then, last and with no file
+    name, the mean of the others with the strict limit.
+    """
     targets, caps = judged_by
-    if metric in MAX_AGGREGATED:
-        return targets.all_meet(metric, scores)
-    judged: _Scores = []
-    rest: _Scores = []
-    for path, value in scores:
-        bucket = judged if metric in caps.get(path, {}) else rest
-        bucket.append((path, value))
+    judged, rest = _apart(metric, scores, caps)
     if rest:
-        # The mean belongs to no file, so it answers to the strict table.
-        judged.append(("", _aggregated(metric, rest)))
-    return targets.all_meet(metric, judged)
+        judged = [*judged, ("", _aggregated(metric, rest))]
+    return [(v, targets.for_path(path).metric(metric), path) for path, v in judged]
+
+
+def _apart(metric: str, scores: _Scores, caps: _Caps) -> tuple[_Scores, _Scores]:
+    """Return the scores judged one by one, then those judged by their mean."""
+    if metric in MAX_AGGREGATED:
+        return scores, []
+    capped = [pair for pair in scores if metric in caps.get(pair[0], {})]
+    return capped, [pair for pair in scores if pair not in capped]
+
+
+def _failing(judged: _Judged) -> _Judged:
+    """Return the judged values over their limits."""
+    return [entry for entry in judged if not entry[1].meets(entry[0])]
+
+
+def _mean_of(metric: str, judged: _Judged) -> _Judged:
+    """Return the mean ``_judged`` put last, when ``metric`` has one."""
+    if metric in MAX_AGGREGATED or judged[-1][2]:
+        return []
+    return judged[-1:]
 
 
 def _aggregate(results: _Rows) -> dict[str, float]:

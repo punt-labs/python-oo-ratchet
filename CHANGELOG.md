@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `coupling show`: a row of the table shows one file's value beside that
+  file's own limit. It printed the largest value beside the ordinary limit, so
+  a `__main__.py` with 13 imports read `13.00 <= 10 PASS`. When a file fails,
+  the row is the failing file with the largest value.
+
 ## [0.16.0] - 2026-12-27
 
 ### Changed

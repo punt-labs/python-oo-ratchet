@@ -21,7 +21,11 @@ class CouplingReport:
         return self
 
     def render_table(self) -> list[str]:
-        """Return the aggregate metric table as report lines."""
+        """Return the aggregate metric table as report lines.
+
+        Each row is one file's value beside that file's own limit
+        (``CouplingScorer.shown``), so a row never reads as a contradiction.
+        """
         summary = self._scorer.summary
         grades = self._scorer.grades
         lines = [
@@ -31,11 +35,11 @@ class CouplingReport:
         for k in COUPLING_METRICS.names:
             if k not in summary:
                 continue
-            metric = COUPLING_METRICS.metric(k)
+            value, metric = self._scorer.shown(k)
             op, target = metric.op, metric.target
             grade = grades[k]
             marker = "  " if grade == "PASS" else " *"
-            lines.append(f"{k:<28} {summary[k]:>8.2f} {op} {target:<8} {grade}{marker}")
+            lines.append(f"{k:<28} {value:>8.2f} {op} {target:<8} {grade}{marker}")
         return lines
 
     def render_packages(self) -> list[str]:

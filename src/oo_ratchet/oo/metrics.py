@@ -10,6 +10,8 @@ from oo_ratchet.core.domain.code_lines import code_lines
 from oo_ratchet.core.domain.complexity import cyclomatic_complexity
 
 _PLAIN = 5
+_SPAN = 100
+"""The code lines one allowance of complexity excess covers."""
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _DEFINITIONS = (ast.Import, ast.ImportFrom, ast.ClassDef, *_FUNCTIONS)
 _TYPE_BASES = frozenset({"Protocol", "TypedDict"})
@@ -94,8 +96,9 @@ def module_metrics(source: str, tree: ast.Module) -> dict[str, float | int]:
     ``tree`` is ``source`` parsed; ``source`` gives the code lines. The caller
     names the row: the module's path is not part of its scores.
     """
+    lines = code_lines(source, tree)
     return {
-        "module_size": code_lines(source, tree),
+        "module_size": lines,
         "classes_per_module": _ClassKinds(tree).count,
         "top_level_functions": _count_top_level_functions(tree),
         "top_level_statements": _count_top_level_statements(tree),
@@ -103,8 +106,9 @@ def module_metrics(source: str, tree: ast.Module) -> dict[str, float | int]:
         "class_to_func_ratio": _class_to_func_ratio(tree),
         "encapsulation_ratio": _encapsulation_ratio(tree),
         "avg_params": _avg_params(tree),
+        "max_params": _max_params(tree),
         "max_complexity": _max_complexity(tree),
-        "complexity_excess": complexity_excess(tree),
+        "complexity_excess": excess_per_span(complexity_excess(tree), lines),
         "init_violations": _count_init(tree),
         "public_attr_violations": _count_public_attrs(tree),
         "future_annotations": _has_future_annotations(tree),
@@ -227,6 +231,11 @@ def _avg_params(tree: ast.Module) -> float:
     return round(sum(counts) / len(counts), 2)
 
 
+def _max_params(tree: ast.Module) -> int:
+    """Return the parameters of the longest signature, 0 without a function."""
+    return max((_param_count(f.args) for f in _functions(tree)), default=0)
+
+
 def _param_count(args: ast.arguments) -> int:
     """Count the parameters of a signature, leaving out the receiver.
 
@@ -250,6 +259,18 @@ def complexity_excess(tree: ast.Module) -> int:
     added or removed leaves the score where it was; a mean would move.
     """
     return sum(max(0, cyclomatic_complexity(f) - _PLAIN) for f in _functions(tree))
+
+
+def excess_per_span(excess: int, lines: int) -> float | int:
+    """Return ``excess`` for each 100 code lines of a module ``lines`` long.
+
+    A module of 100 lines or fewer counts as 100, so its score is the plain
+    sum. A longer one holds more functions, and the same sum over more lines
+    is less dense: 10 over 200 lines scores 5, as 5 over 100 does.
+    """
+    if lines <= _SPAN:
+        return excess
+    return round(excess * _SPAN / lines, 2)
 
 
 def _has_dataclass_decorator(node: ast.ClassDef) -> bool:

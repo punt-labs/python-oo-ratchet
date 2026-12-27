@@ -116,10 +116,10 @@ class TestUpdateRecords:
         assert POLICY.improved_count(deltas) == 0
 
     def test_metric_missing_from_base_row_is_judged_by_target(self) -> None:
-        entry = {"module_size": 5000.0, "avg_params": 1.0}
-        assert POLICY.regressed(entry, {"avg_params": 2.0}) == ["module_size"]
-        small = {"module_size": 50.0, "avg_params": 1.0}
-        assert POLICY.regressed(small, {"avg_params": 2.0}) == []
+        entry = {"module_size": 5000.0, "max_params": 1.0}
+        assert POLICY.regressed(entry, {"max_params": 2.0}) == ["module_size"]
+        small = {"module_size": 50.0, "max_params": 1.0}
+        assert POLICY.regressed(small, {"max_params": 2.0}) == []
 
     def test_refused_only_when_worse_than_every_comparison_row(self) -> None:
         entry = {"max_complexity": 12.0}
@@ -210,9 +210,9 @@ class TestMissingBaseMetricFailsClosed:
     def test_missing_base_metric_over_target_regresses(self) -> None:
         review = POLICY.review(
             "sub/w.py",
-            {"module_size": 5000.0, "avg_params": 1.0},
-            {"avg_params": 2.0},
-            {"module_size": 5000.0, "avg_params": 1.0},
+            {"module_size": 5000.0, "max_params": 1.0},
+            {"max_params": 2.0},
+            {"module_size": 5000.0, "max_params": 1.0},
             frozenset(),
         )
         assert "module_size" in review.regressed
@@ -220,9 +220,9 @@ class TestMissingBaseMetricFailsClosed:
     def test_missing_base_metric_within_target_is_no_improvement(self) -> None:
         review = POLICY.review(
             "sub/w.py",
-            {"module_size": 50.0, "avg_params": 2.0},
-            {"avg_params": 2.0},
-            {"module_size": 50.0, "avg_params": 2.0},
+            {"module_size": 50.0, "max_params": 2.0},
+            {"max_params": 2.0},
+            {"module_size": 50.0, "max_params": 2.0},
             frozenset(),
         )
         assert not review.regressed

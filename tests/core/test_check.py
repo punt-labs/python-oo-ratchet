@@ -16,7 +16,7 @@ WORSE = {"max_complexity": 12.0}
 BETTER = {"max_complexity": 8.0}
 BASE_ROW = {
     "encapsulation_ratio": 1.0,
-    "avg_params": 2.0,
+    "max_params": 2.0,
     "max_complexity": 10.0,
     "complexity_excess": 4.0,
     "module_size": 100.0,

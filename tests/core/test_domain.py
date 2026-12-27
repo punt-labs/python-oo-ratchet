@@ -12,8 +12,8 @@ from oo_ratchet.core.domain.verdicts import Failure, FileReview, Review, Verdict
 
 
 def test_score_becomes_baseline_row() -> None:
-    score = Score("a.py", {"avg_params": 2.0})
-    assert BaselineRow.of(score) == BaselineRow("a.py", {"avg_params": 2.0})
+    score = Score("a.py", {"max_params": 2.0})
+    assert BaselineRow.of(score) == BaselineRow("a.py", {"max_params": 2.0})
 
 
 def test_score_is_immutable() -> None:
@@ -23,7 +23,7 @@ def test_score_is_immutable() -> None:
 
 
 def test_waiver_is_a_path_metric_pair() -> None:
-    assert Waiver("a.py", "avg_params") == ("a.py", "avg_params")
+    assert Waiver("a.py", "max_params") == ("a.py", "max_params")
 
 
 def test_review_passes_on_improvement() -> None:

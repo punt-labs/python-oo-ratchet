@@ -152,9 +152,9 @@ class TestTheLimitOfEachFile:
         monkeypatch.chdir(git_sandbox.root)
         main = Hub(git_sandbox, "__main__.py")
         base = main.seat(1)
-        main.imports(15)
+        main.imports(20)
         assert main.check(base) == 0
-        main.imports(16)
+        main.imports(21)
         assert main.check(base) == 1
 
 
@@ -200,7 +200,7 @@ class TestARaisedCapWaitsForTheBase:
 
 
 class TestARemovedTightCapStillBinds:
-    @pytest.mark.parametrize(("module", "after"), [("hub.py", 10), ("__main__.py", 15)])
+    @pytest.mark.parametrize(("module", "after"), [("hub.py", 10), ("__main__.py", 20)])
     def test_deleting_it_does_not_loosen_the_same_change(
         self,
         git_sandbox: GitSandbox,
@@ -446,7 +446,7 @@ class TestAuditedWritesUseTheFilesOwnLimit:
         assert audit["deltas"] == {}
         assert audit["within_limit"] == {hub.path: {"efferent_coupling": [2.0, 8.0]}}
 
-    @pytest.mark.parametrize(("after", "lost"), [(14, 0), (16, 1)])
+    @pytest.mark.parametrize(("after", "lost"), [(19, 0), (21, 1)])
     def test_rebaseline_counts_a_file_lost_only_past_its_limit(
         self,
         git_sandbox: GitSandbox,

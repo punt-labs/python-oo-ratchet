@@ -342,7 +342,9 @@ domain and unlayered modules remain eligible:
   The coupling gate's limit on imports of the package's modules: the file's
   `efferent_coupling` cap in `[tool.oo-ratchet.coupling.caps]`, matched by
   its whole path from the folder of `pyproject.toml`, or without one
-  10 (15 for `__main__.py`). The count is the modules the class's module
+  10 (20 for `__main__.py`). The wider limits the coupling gate gives a
+  module of the entry ring and a package `__init__.py` that only lists names
+  are not used here: such a module is held to 10. The count is the modules the class's module
   imports now, plus what the coupling gate would count for the imports the
   function needs at run time: those written directly in the module body, by
   that gate's own reading of each. A module already over the limit holds a
@@ -542,10 +544,11 @@ Additional advisory shape checks run with the same syntactic project-class index
   parameters and one for each field it reads, itself or through a method of
   the class it calls. A field here is any `self.<name>` that is not a method,
   a class constant or a special name; a method that passes `self` on reads
-  every field. Parameters are counted as `avg_params` counts them. When any
-  of those functions would take more than 4 parameters, the `avg_params`
-  target, the class saves its callers and helpers those arguments and is not
-  reported: the `oo` gate would refuse the rewrite. So pulling a private
+  every field. Parameters are counted as `max_params` counts them. When any
+  of those functions would take more than 4 parameters, one under the
+  `max_params` target, the class saves its callers and helpers those
+  arguments and is not reported: the rewrite would leave a signature with no
+  room for another argument. So pulling a private
   helper out of a one-method class changes whether it is reported only when
   the helper changes a field or would itself take more than 4 parameters.
   A stored call: the class has no other

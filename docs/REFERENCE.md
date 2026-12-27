@@ -313,14 +313,14 @@ The OO targets are fixed in
 These are absolute targets for new files, not permission to regress an
 existing file that is already below a cap. Existing debt may remain unchanged
 or improve; `update` never loosens a recorded metric, even within a cap,
-except the ceiling metrics `module_size`, `avg_params`, `complexity_excess` and `max_complexity` under their targets (below).
+except the ceiling metrics `module_size`, `max_params`, `complexity_excess` and `max_complexity` under their targets (below).
 
 | OO baseline field | Target | Computation |
 |-------------------|--------|-------------|
 | `encapsulation_ratio` | >= 1.0 | Private `self` attribute assignments / all such assignments; 1 if none |
-| `avg_params` | <= 4.0, ceiling | Mean parameter count over every `def` / `async def` |
+| `max_params` | <= 5, ceiling | Parameter count of the longest signature among every `def` / `async def`, the `self` or `cls` receiver left out; 0 if no functions |
 | `max_complexity` | <= 10, ceiling | Maximum function cyclomatic complexity; 0 if no functions |
-| `complexity_excess` | <= 5, ceiling | Sum, over every `def` / `async def`, of its cyclomatic complexity above 5; a function at or under 5 adds 0. One function at the limit of 10 holds 5. Adding or removing a trivial function does not change it |
+| `complexity_excess` | <= 5, ceiling | Sum, over every `def` / `async def`, of its cyclomatic complexity above 5, for each 100 code lines of the module: the sum times 100 divided by `module_size`. A module of 100 code lines or fewer counts as 100, so its score is the plain sum. A function at or under 5 adds 0. One function at the limit of 10 holds 5, so a module of 100 lines is allowed one and a module of 400 lines four. Adding or removing a trivial function changes it only by the lines added |
 | `module_size` | <= 400, ceiling | Physical lines carrying code tokens, excluding docstrings |
 | `init_violations` | == 0 | Explicit synchronous `__init__` methods on non-dataclass classes |
 | `public_attr_violations` | == 0 | Assignments to `self` attributes not starting with `_` |
@@ -329,20 +329,32 @@ except the ceiling metrics `module_size`, `avg_params`, `complexity_excess` and 
 `oo show` prints one row per metric for the whole package. For
 `max_complexity`, `complexity_excess`, `module_size`, `init_violations` and
 `public_attr_violations` that row is the worst module's value, and for
-`future_annotations` the lowest; `encapsulation_ratio` and `avg_params` are
-the mean over modules. `check` and `update` always compare file by file.
+`future_annotations` the lowest; `max_params` is the longest signature of any
+module, and `encapsulation_ratio` is the mean over modules. `check` and `update` always compare file by file.
 
-`module_size`, `avg_params`, `complexity_excess` and `max_complexity` are
-ceilings, not ratcheted values. Under its target (400 code lines, 4.0
-parameters, 5 complexity excess, 10 for the most complex function), a
-metric may rise without a regression and falling is not an improvement; over
-its target, any rise regresses and any fall improves. Comparing module size
-file by file rewarded splitting cohesive code into tiny modules; comparing the
-average of parameters punished deleting trivial functions; complexity excess
-of 5 or less is one function at the limit of 10, or the same amount spread
-over several, which is not worth a comparison;
-comparing the most complex function refused a method moved onto the class that
-owns its data, when that took a file from 1 to 2.
+`module_size`, `max_params`, `complexity_excess` and `max_complexity` are
+ceilings, not ratcheted values. Under its target (400 code lines, 5
+parameters, 5 complexity excess for each 100 lines, 10 for the most complex
+function), a metric may rise without a regression and falling is not an
+improvement; over its target, any rise regresses and any fall improves.
+Comparing module size file by file rewarded splitting cohesive code into tiny
+modules; the longest signature at or under 5 is no defect, whichever way it
+moves; complexity excess of 5 or less for each 100 lines is one function at
+the limit of 10, or the same amount spread over several, which is not worth a
+comparison; comparing the most complex function refused a method moved onto
+the class that owns its data, when that took a file from 1 to 2.
+
+Complexity excess is counted for each 100 code lines because a fixed
+allowance contradicted the size target: it failed half the modules over 300
+lines, which the size target allows, and no module under 50. The cost is that
+a module over the target scores worse when plain lines are deleted from it and
+better when lines are added. Lower it by moving a decision out of a function,
+not by adding lines.
+
+The longest signature replaced the average of parameters as the target. An
+average hid a function of 16 parameters behind short ones, and adding
+functions without parameters lowered it. The JSON report of `oo show` still
+carries `avg_params` for each file; it is not a target and not in the baseline.
 
 Module shape is not gated. `oo show --json` still reports `method_ratio`,
 `class_to_func_ratio` and `classes_per_module` per file, but no target applies
@@ -400,7 +412,8 @@ or-pattern alternative after the first; each comprehension plus its filters;
 and each `case` (including `_`) plus its guard. Nested function bodies are
 scored separately, not charged to the enclosing function; their headers are
 still visited there. Encapsulation ratios round to 3 decimal places;
-the parameter average rounds to 2; complexity excess is a whole number.
+complexity excess rounds to 2 above 100 code lines and is a whole number at or
+under them.
 
 Encapsulation counts assignment occurrences, not unique fields: only direct
 `self.x` targets of `Assign` / `AnnAssign` are collected, not augmented,
@@ -437,10 +450,28 @@ Coupling defaults come from
 | `public_names` | <= 15 | Literal list/tuple `__all__` length, else public top-level definitions and simple assignment targets |
 | `circular_imports` | == 0 | 1 for a module in an internal import cycle, otherwise 0. For cycles an import of `pkg.sub.mod` also reaches `pkg/sub/__init__.py`, which Python runs first; the packages the importing module is itself in are left out. These initializers do not count in `efferent_coupling` |
 | `max_lcom` | <= 0.8, ceiling | Maximum eligible class LCOM; 0 if none |
-| `avg_lcom` | <= 0.5, ceiling | Mean eligible class LCOM, rounded to 3 places; 0 if none |
+| `avg_lcom` | <= 0.8, ceiling | Mean eligible class LCOM, rounded to 3 places; 0 if none. It has the target of `max_lcom` and is never above it, so it fails no file whose classes each meet the class limit |
 
-Files named `__main__.py` instead get coupling <= 15 and public names
-<= 100. All five targets can be overridden for exact repository-relative paths
+Three kinds of file get wider limits, because the count is what the file is
+for:
+
+| Kind of file | `efferent_coupling` | `public_names` |
+|--------------|---------------------|----------------|
+| `__main__.py` | <= 20 | <= 100 |
+| A module in the `entry` ring of `[tool.oo-ratchet.layers]` (the fixed four-ring form) | <= 20 | <= 15 |
+| A package `__init__.py` that only lists names | <= 100 | <= 100 |
+
+An `__init__.py` only lists names when its body holds nothing but a
+docstring, imports, assignments to `__all__`, and `if TYPE_CHECKING:` blocks
+of imports. One definition or one other assignment and it is judged as any
+other module. Such a listing in the entry ring gets the listing's limits. A
+repository without a layers table, or with the declared form, has no entry
+ring; a layers table that cannot be read gives none, with a warning. A file's
+kind is read from the working tree, so a change that moves a module into the
+entry ring is judged by the wider limit in that same change; the `layers`
+gate is what refuses moving a module outward without
+`--allow-config-change`. All five
+targets can be overridden for exact repository-relative paths
 using the coupling `caps` table (see
 [Configuring a Repo](CONFIGURING.md#coupling-settings); even `circular_imports`,
 whose configured cap becomes a `<=` comparison). There is no global OO or
@@ -448,7 +479,7 @@ suppression threshold setting. `stateless-values` configures LCOM exemptions,
 not a numeric target.
 
 `efferent_coupling` is a ceiling. At or under a file's limit (the default, the
-`__main__.py` value or its configured cap) the count may rise without a
+value of its kind or its configured cap) the count may rise without a
 regression, and falling is not an improvement; over the limit, any rise
 regresses and any fall improves. Moving code into layers usually makes an outer
 module import one more inner one; the `layers` gate judges the direction of
@@ -457,7 +488,8 @@ that import.
 `max_lcom` and `avg_lcom` are ceilings by the same rule. A cohesion score at or
 under its limit may move either way: a rise is not a regression and a fall is
 not an improvement, so splitting a class that already meets its target earns
-nothing. A rise across the limit regresses, and over the limit any rise
+nothing. Both have the same limit: a lower one for the average failed a
+file's only class at a score the class limit allows. A rise across the limit regresses, and over the limit any rise
 regresses and any fall improves.
 
 `public_names` is a ceiling too. A module at or under its limit may expose one
@@ -748,7 +780,7 @@ For example, one complete row in each respective file:
 {
   "src/pkg/model.py": {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.0,
+    "max_params": 1.0,
     "max_complexity": 1.0,
     "complexity_excess": 0.0,
     "module_size": 12.0,
@@ -780,7 +812,7 @@ write. Their fields are:
 | `commit` | Short HEAD SHA, or null when unavailable |
 | `source` | Optional caller reference, otherwise null |
 | `files_scored` | Number of parse-clean files scored |
-| `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `avg_params`, `complexity_excess`, `max_complexity`) that stays under its target); coupling updates count new rows and rows with a metric strictly better than before, not backfills and not a row whose only change is a ceiling metric (`efferent_coupling`, `max_lcom`, `avg_lcom`) moving at or under its limit |
+| `files_improved` | Writer's improvement count. OO updates count files with a metric strictly better than their previous row (not new rows, backfills, or a move of a ceiling metric (`module_size`, `max_params`, `complexity_excess`, `max_complexity`) that stays under its target); coupling updates count new rows and rows with a metric strictly better than before, not backfills and not a row whose only change is a ceiling metric (`efferent_coupling`, `max_lcom`, `avg_lcom`) moving at or under its limit |
 | `files_regressed` | Writer's refused/regressed file count; not necessarily zero for an intentional bless |
 | `verdict` | Operation/result: `pass`, `fail`, `relaxed`, `rebaseline-files` (written by `rebaseline --file`), `rebaseline` |
 | `reason` | Human justification; always present for `relaxed`, `rebaseline-files`, and `rebaseline` (audit files written before 0.11 may hold a first `rebaseline` with it absent for OO, null for coupling); otherwise OO omits it and coupling writes null |
@@ -799,7 +831,7 @@ Example OO relax audit line (illustrative values):
 Example OO rebaseline audit line (illustrative values):
 
 ```json
-{"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":1,"files_regressed":1,"verdict":"rebaseline","reason":"Adopt the new scorer","deltas":{"src/pkg/model.py":{"max_complexity":[12.0,14.0]},"src/pkg/view.py":{"avg_params":[6.0,5.5]}},"removed":["src/pkg/old.py"]}
+{"ts":"2026-01-01T00:00:00Z","commit":"abc1234","source":"PL-123","files_scored":4,"files_improved":1,"files_regressed":1,"verdict":"rebaseline","reason":"Adopt the new scorer","deltas":{"src/pkg/model.py":{"max_complexity":[12.0,14.0]},"src/pkg/view.py":{"max_params":[7.0,6.0]}},"removed":["src/pkg/old.py"]}
 ```
 
 `.punt-labs/oo-ratchet/suppression-baseline.json` has `total` (sum of categories), `by_category`

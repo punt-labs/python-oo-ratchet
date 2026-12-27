@@ -2,6 +2,34 @@
 
 ## [Unreleased]
 
+### Changed
+
+Five default targets changed, after a measurement of seven codebases (4,006
+files). Baselines of an adopter repository (vox, lux, biff, quarry, z-spec,
+punt-kit) change with them. In the commit that upgrades the ratchet, and with
+no source change, run `oo-ratchet oo rebaseline SRC --reason TEXT`: an old row
+has no `max_params`, and until it does a touched file with a signature of more
+than 5 parameters is reported as regressed. Coupling scores did not change,
+only their limits, so the coupling baseline needs no rewrite.
+
+- `oo`: `complexity_excess` is counted for each 100 code lines of the module
+  (the sum times 100, divided by `module_size`). A module of 100 lines or
+  fewer scores as before. The target stays 5, so a module of 400 lines is
+  allowed four functions at the complexity limit where it was allowed one.
+  The fixed allowance failed half the modules over 300 lines, which the size
+  target allows. Baseline rows of modules over 100 lines get lower values.
+- `oo`: `max_params`, the longest signature of a module, replaces
+  `avg_params` as a target. The limit is 5 parameters. The average hid a
+  function of 16 parameters behind short ones. `max_params` is a new baseline
+  field and `avg_params` is no longer one. A file with a function over 5
+  parameters no longer meets every target.
+- `coupling`: the `avg_lcom` target is 0.8, the target of `max_lcom`. At 0.5
+  it failed a file's only class at a score the class limit allows.
+- `coupling`: a module in the `entry` ring of the layers table may import 20
+  modules of its package, and so may `__main__.py` (15 before).
+- `coupling`: a package `__init__.py` that only imports names and sets
+  `__all__` may list 100 names and import 100 modules.
+
 ## [0.15.0] - 2026-12-26
 
 ### Fixed

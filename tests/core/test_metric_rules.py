@@ -31,7 +31,7 @@ class TestOoMetrics:
     def test_names_in_table_order(self) -> None:
         assert OO_METRICS.names == (
             "encapsulation_ratio",
-            "avg_params",
+            "max_params",
             "max_complexity",
             "complexity_excess",
             "module_size",
@@ -43,7 +43,7 @@ class TestOoMetrics:
     def test_ceilings_are_the_mean_the_excess_the_size_and_the_max(self) -> None:
         assert set(OO_METRICS.ceilings) == {
             "module_size",
-            "avg_params",
+            "max_params",
             "complexity_excess",
             "max_complexity",
         }

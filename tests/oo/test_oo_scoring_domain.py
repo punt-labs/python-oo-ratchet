@@ -122,11 +122,11 @@ class TestScoringIsDomain:
 
     def test_scoring_takes_result_dicts(self) -> None:
         scoring = Scoring(
-            [{"file": "a.py", "avg_params": 2.0}, {"file": "b.py", "error": "x"}]
+            [{"file": "a.py", "max_params": 2.0}, {"file": "b.py", "error": "x"}]
         )
         assert scoring.files == frozenset({"a.py"})
         assert scoring.parse_errors == frozenset({"b.py"})
-        assert scoring.summary == {"avg_params": 2.0}
+        assert scoring.summary == {"max_params": 2.0}
 
     def test_design_reports_no_finding_for_the_split_modules(
         self,

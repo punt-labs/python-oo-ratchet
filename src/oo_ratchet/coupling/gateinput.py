@@ -59,10 +59,12 @@ class GateInput:
     def policy(self) -> GatePolicy:
         """Return the coupling gate's policy.
 
-        Regression-only, judged against the in-tree rows. ``__main__.py`` and
-        each capped path are judged by their own targets.
+        Regression-only, judged against the in-tree rows. ``__main__.py``,
+        each capped path and each file of a kind are judged by their own targets.
         """
-        capped = CouplingTargets(self._config.caps, self._committed.caps).capped()
+        capped = CouplingTargets(
+            self._config.caps, self._committed.caps, self._scorer.kinds
+        ).capped()
         return GatePolicy(
             self._rankable(COUPLING_METRICS.items),
             must_improve=False,

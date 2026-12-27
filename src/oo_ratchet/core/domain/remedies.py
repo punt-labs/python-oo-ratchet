@@ -38,11 +38,13 @@ ADVICE = {
 
 METRIC_ADVICE = {
     "complexity_excess": (
-        "Every branch a function holds above 5 counts toward this total. Take "
+        "Every branch a function holds above 5 counts toward this total, which "
+        "is then taken for each 100 code lines of the module. Take "
         "the function with the most branches and move one decision out of it: "
         "turn an if/elif chain on one value into a lookup table, or move a "
         "branch into the class that owns the data it tests. Do not add small "
-        "functions or wrap the function in a class: neither lowers the total."
+        "functions or wrap the function in a class: neither lowers the total. "
+        "Do not add lines to spread it thinner."
     ),
     "max_complexity": (
         "One function has more than 10 branches. Split it by what each part "
@@ -53,10 +55,10 @@ METRIC_ADVICE = {
         "Delete what nothing uses. Then move one group of code that changes "
         "together into its own module. Do not split one class across files."
     ),
-    "avg_params": (
-        "Put the parameters that travel together into one value object and "
-        "pass that, or move the function onto the class that already holds "
-        "them. Do not add functions without parameters to lower the average."
+    "max_params": (
+        "One function takes more than 5 parameters. Put the parameters that "
+        "travel together into one value object and pass that, or move the "
+        "function onto the class that already holds them."
     ),
     "encapsulation_ratio": (
         "Rename each public `self.x` set in a method to `self._x`. Callers "

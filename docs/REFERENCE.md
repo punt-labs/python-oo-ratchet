@@ -480,6 +480,17 @@ whose configured cap becomes a `<=` comparison). There is no global OO or
 suppression threshold setting. `stateless-values` configures LCOM exemptions,
 not a numeric target.
 
+`coupling show` prints one row per metric, and each row is one judged value
+beside the limit it is judged against. For `efferent_coupling`,
+`public_names`, `circular_imports` and `max_lcom` that is one file: the
+failing file with the largest value, else the file with the largest value. A
+`__main__.py` with 13 imports reads `13.00 <= 20`. For `avg_lcom` it is the
+mean of the files that have no configured cap for it, beside the default
+limit; a file over its own cap is shown instead, beside that cap. The
+`aggregate` of `coupling show --json` is not that row: it holds each metric's
+largest value, and for `avg_lcom` the mean over every file, capped or not.
+The two differ only for `avg_lcom` in a repository that caps it for a file.
+
 `efferent_coupling` is a ceiling. At or under a file's limit (the default, the
 value of its kind or its configured cap) the count may rise without a
 regression, and falling is not an improvement; over the limit, any rise

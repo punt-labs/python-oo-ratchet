@@ -73,6 +73,20 @@ class TestAPackageListing:
         assert not _meets(scorer, path, "public_names")
         assert not _meets(scorer, path, "efferent_coupling")
 
+    def test_an_init_that_computes_its_names_keeps_the_ordinary_limits(
+        self, tmp_path: Path
+    ) -> None:
+        package = _package(tmp_path)
+        (package / "api").mkdir()
+        body = _listing(30).replace("from .", "from ..")
+        (package / "api" / "__init__.py").write_text(
+            body + "\n__all__ = sorted(set(__all__))\n"
+        )
+        scorer = _scored(tmp_path)
+        path = "src/pkg/api/__init__.py"
+        assert not _meets(scorer, path, "public_names")
+        assert not _meets(scorer, path, "efferent_coupling")
+
     def test_a_module_that_is_not_an_init_keeps_them_too(self, tmp_path: Path) -> None:
         package = _package(tmp_path)
         (package / "names.py").write_text(_listing(30))

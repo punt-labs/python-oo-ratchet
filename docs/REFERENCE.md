@@ -463,7 +463,9 @@ for:
 
 An `__init__.py` only lists names when its body holds nothing but a
 docstring, imports, assignments to `__all__`, and `if TYPE_CHECKING:` blocks
-of imports. One definition or one other assignment and it is judged as any
+of imports. The value given to `__all__` is written out: strings, lists and
+tuples of them, and other names joined with `+`; a call or a comprehension
+is code. One definition or one other assignment and it is judged as any
 other module. Such a listing in the entry ring gets the listing's limits. A
 repository without a layers table, or with the declared form, has no entry
 ring; a layers table that cannot be read gives none, with a warning. A file's

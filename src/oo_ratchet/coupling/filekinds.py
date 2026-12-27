@@ -12,6 +12,17 @@ WIRING = "wiring"
 
 _INIT = "__init__.py"
 _LISTED = "__all__"
+_PLAIN = (
+    ast.Constant,
+    ast.List,
+    ast.Tuple,
+    ast.Name,
+    ast.Attribute,
+    ast.Starred,
+    ast.BinOp,
+    ast.Add,
+    ast.expr_context,
+)
 
 
 def kind_of(tree: ast.Module, name: str, *, entry: bool) -> str:
@@ -63,11 +74,22 @@ def _is_docstring(node: ast.stmt) -> bool:
 
 
 def _names_all(node: ast.stmt) -> bool:
-    """Return whether ``node`` assigns to ``__all__`` and to nothing else."""
+    """Return whether ``node`` writes names, and only names, to ``__all__``.
+
+    The value is written out: string constants, lists and tuples of them,
+    and other names joined with ``+``. A call or a comprehension computes the
+    names, which is code of the module's own.
+    """
     if isinstance(node, ast.Assign):
         targets = node.targets
     elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
         targets = [node.target]
     else:
         return False
-    return all(isinstance(t, ast.Name) and t.id == _LISTED for t in targets)
+    named = all(isinstance(t, ast.Name) and t.id == _LISTED for t in targets)
+    return named and (node.value is None or _written_out(node.value))
+
+
+def _written_out(value: ast.expr) -> bool:
+    """Return whether ``value`` is built without running any code."""
+    return all(isinstance(part, _PLAIN) for part in ast.walk(value))

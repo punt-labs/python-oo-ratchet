@@ -887,3 +887,4 @@
 {"ts":"2026-12-27T21:29:24Z","commit":"a8859a0","source":null,"files_scored":327,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-27T21:33:53Z","commit":"099c842","source":null,"files_scored":327,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-27T23:10:18Z","commit":"898b37a","source":null,"files_scored":327,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/coupling/scorer.py":{"efferent_coupling":[2.0,3.0],"max_lcom":[0.356,0.309],"avg_lcom":[0.356,0.309]}}}
+{"ts":"2026-12-27T23:16:11Z","commit":"125893d","source":null,"files_scored":327,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/coupling/scorer.py":{"max_lcom":[0.309,0.333],"avg_lcom":[0.309,0.333]}}}

@@ -49,3 +49,24 @@ def test_an_ordinary_tree_reads_as_before() -> None:
         "10",
         "PASS",
     ]
+
+
+def _mean(path: str, value: float) -> _Row:
+    return {"file": path, "avg_lcom": value}
+
+
+def _mean_line(rows: list[_Row], caps: dict[str, dict[str, float]]) -> list[str]:
+    table = CouplingReport(CouplingScorer(rows, (), caps)).render_table()
+    return next(line for line in table if line.startswith("avg_lcom")).split()
+
+
+def test_the_mean_leaves_out_a_file_with_a_cap_of_its_own() -> None:
+    rows = [_mean("capped.py", 0.9), _mean("a.py", 0.2), _mean("b.py", 0.4)]
+    caps = {"capped.py": {"avg_lcom": 0.95}}
+    assert _mean_line(rows, caps) == ["avg_lcom", "0.30", "<=", "0.8", "PASS"]
+
+
+def test_a_file_over_its_cap_is_shown_beside_that_cap() -> None:
+    rows = [_mean("capped.py", 0.97), _mean("a.py", 0.2)]
+    caps = {"capped.py": {"avg_lcom": 0.95}}
+    assert _mean_line(rows, caps) == ["avg_lcom", "0.97", "<=", "0.95", "FAIL", "*"]

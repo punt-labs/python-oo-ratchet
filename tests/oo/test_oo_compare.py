@@ -74,14 +74,10 @@ class TestThresholds:
             Metric.Change(6, 4)
         )
 
-    def test_avg_params_under_target_is_a_ceiling(self) -> None:
-        assert OO_METRICS.metric("avg_params").better_or_equal(Metric.Change(3.5, 1.0))
-        assert not OO_METRICS.metric("avg_params").strictly_better(
-            Metric.Change(1.0, 3.5)
-        )
-        assert not OO_METRICS.metric("avg_params").better_or_equal(
-            Metric.Change(4.5, 4.2)
-        )
+    def test_max_params_under_target_is_a_ceiling(self) -> None:
+        assert OO_METRICS.metric("max_params").better_or_equal(Metric.Change(5, 1))
+        assert not OO_METRICS.metric("max_params").strictly_better(Metric.Change(1, 5))
+        assert not OO_METRICS.metric("max_params").better_or_equal(Metric.Change(7, 6))
 
     def test_max_complexity_inside_its_limit_is_neither_worse_nor_better(self) -> None:
         # Moving a method onto the class that owns its data can take a file's
@@ -219,10 +215,10 @@ class TestRefusals:
     """An update refuses a metric only when it is worse than every row compared."""
 
     def test_worse_than_every_row_is_refused_in_entry_order(self) -> None:
-        entry = {"module_size": 600.0, "max_complexity": 14.0, "avg_params": 1.0}
+        entry = {"module_size": 600.0, "max_complexity": 14.0, "max_params": 1.0}
         rows = [
-            {"module_size": 500.0, "max_complexity": 12.0, "avg_params": 1.0},
-            {"module_size": 550.0, "max_complexity": 13.0, "avg_params": 1.0},
+            {"module_size": 500.0, "max_complexity": 12.0, "max_params": 1.0},
+            {"module_size": 550.0, "max_complexity": 13.0, "max_params": 1.0},
         ]
         assert POLICY.refusals(entry, rows) == ["module_size", "max_complexity"]
 
@@ -236,7 +232,7 @@ class TestRefusals:
 
 AT_TARGET = {
     "encapsulation_ratio": 1.0,
-    "avg_params": 1.0,
+    "max_params": 1.0,
     "max_complexity": 1.0,
     "complexity_excess": 0.0,
     "module_size": 50.0,

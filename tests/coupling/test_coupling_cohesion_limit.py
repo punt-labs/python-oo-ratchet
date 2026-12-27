@@ -2,7 +2,9 @@
 
 Comparing ``max_lcom`` and ``avg_lcom`` value by value paid for splitting a
 class that already met its target, and refused a cohesive class one more
-method. Both are ranked as ceilings, like ``efferent_coupling``.
+method. Both are ranked as ceilings, like ``efferent_coupling``, and both
+have the class limit as their target: the average of a file is never above
+its worst class, so it fails nothing the class limit passes.
 """
 
 from __future__ import annotations
@@ -139,8 +141,10 @@ class TestTheFixtureScoresWhatItSays:
 
 
 class TestRiseWithinTheTarget:
-    @pytest.mark.parametrize(("before", "after"), [(COHESIVE, LOW), (LOW, MID)])
-    def test_both_scores_may_rise_to_the_average_target(
+    @pytest.mark.parametrize(
+        ("before", "after"), [(COHESIVE, LOW), (LOW, MID), (LOW, HIGH)]
+    )
+    def test_both_scores_may_rise_to_the_class_target(
         self,
         shape: Shape,
         git_sandbox: GitSandbox,
@@ -195,16 +199,16 @@ class TestFallWithinTheTargetEarnsNothing:
 
 
 class TestRiseAcrossTheTarget:
-    def test_the_average_crossing_its_target_fails(
+    def test_a_lone_class_crossing_the_class_target_fails_both(
         self, shape: Shape, capsys: pytest.CaptureFixture[str]
     ) -> None:
         base = shape.seat(*LOW)
-        shape.shaped(*HIGH)
+        shape.shaped(*OVER)
         capsys.readouterr()
         assert shape.check(base) == 1
         refused = capsys.readouterr().out.split("FAIL:")[1]
         assert "avg_lcom" in refused
-        assert "max_lcom" not in refused
+        assert "max_lcom" in refused
         assert shape.update(base) == 1
         assert shape.recorded("avg_lcom") == 0.4
 

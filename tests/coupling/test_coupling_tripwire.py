@@ -49,7 +49,7 @@ class TestThresholds:
         )
 
     def test_efferent_relaxed_for_main(self) -> None:
-        # __main__.py legitimately wires many modules — relaxed to <= 15.
+        # __main__.py legitimately wires many modules — relaxed to <= 20.
         assert (
             CouplingTargets()
             .for_path("src/pkg/__main__.py")
@@ -60,7 +60,7 @@ class TestThresholds:
             not CouplingTargets()
             .for_path("src/pkg/__main__.py")
             .metric("efferent_coupling")
-            .meets(16)
+            .meets(21)
         )
 
     def test_public_names_relaxed_for_main(self) -> None:

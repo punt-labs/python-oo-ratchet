@@ -18,22 +18,31 @@ class CouplingScorer:
     _results: list[dict[str, float | int | str]]
     _packages: tuple[PackageMetrics, ...]
     _caps: dict[str, dict[str, float]]
+    _kinds: dict[str, str]
 
     def __new__(
         cls,
         results: list[dict[str, float | int | str]],
         packages: tuple[PackageMetrics, ...],
         caps: dict[str, dict[str, float]] | None = None,
+        kinds: dict[str, str] | None = None,
     ) -> Self:
-        """Hold the per-file results, the package metrics and per-path caps.
+        """Hold the per-file results, the package metrics, caps and file kinds.
 
-        ``caps`` defaults to no caps.
+        ``caps`` defaults to no caps. ``kinds`` gives, by path, the kind of
+        each file held to wider limits (``filekinds``); it defaults to none.
         """
         self = super().__new__(cls)
         self._results = results
         self._packages = packages
         self._caps = caps if caps is not None else {}
+        self._kinds = kinds if kinds is not None else {}
         return self
+
+    @property
+    def kinds(self) -> dict[str, str]:
+        """Return the kind of each file held to wider limits, by path."""
+        return self._kinds
 
     @property
     def results(self) -> list[dict[str, float | int | str]]:
@@ -43,7 +52,7 @@ class CouplingScorer:
     @property
     def targets(self) -> CouplingTargets:
         """Return the targets each file is judged against, under its caps."""
-        return CouplingTargets(self._caps)
+        return CouplingTargets(self._caps, kinds=self._kinds)
 
     @property
     def packages(self) -> tuple[PackageMetrics, ...]:
@@ -74,12 +83,12 @@ class CouplingScorer:
         own target (``__main__`` relaxation included), and an averaged metric
         compares the mean of the uncapped files with the strict table.
         """
-        return _grades(self._results, self._caps)
+        return _grades(self._results, self.targets, self._caps)
 
     @property
     def fail_count(self) -> int:
         """Return the number of aggregated metrics failing their threshold."""
-        grades = _grades(self._results, self._caps)
+        grades = _grades(self._results, self.targets, self._caps)
         return sum(1 for g in grades.values() if g == "FAIL")
 
 
@@ -87,17 +96,22 @@ type _Rows = list[dict[str, float | int | str]]
 type _Scores = list[tuple[str, float]]
 
 
-def _grades(results: _Rows, caps: dict[str, dict[str, float]]) -> dict[str, str]:
-    """Return PASS/FAIL for each aggregated metric of ``results`` under ``caps``."""
+type _Caps = dict[str, dict[str, float]]
+
+
+def _grades(results: _Rows, targets: CouplingTargets, caps: _Caps) -> dict[str, str]:
+    """Return PASS/FAIL for each aggregated metric of ``results`` by ``targets``."""
     return {
-        metric: "PASS" if _passes(metric, scores, caps) else "FAIL"
+        metric: "PASS" if _passes(metric, scores, (targets, caps)) else "FAIL"
         for metric, scores in _scores(results).items()
     }
 
 
-def _passes(metric: str, scores: _Scores, caps: dict[str, dict[str, float]]) -> bool:
+def _passes(
+    metric: str, scores: _Scores, judged_by: tuple[CouplingTargets, _Caps]
+) -> bool:
     """Return whether ``metric`` passes, judging capped files against their caps."""
-    targets = CouplingTargets(caps)
+    targets, caps = judged_by
     if metric in MAX_AGGREGATED:
         return targets.all_meet(metric, scores)
     judged: _Scores = []

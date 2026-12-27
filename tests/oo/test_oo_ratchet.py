@@ -1308,7 +1308,7 @@ class TestRebaselineFilesGuards:
 def _branchy(ifs: int) -> str:
     """Return a module with max_complexity ``ifs + 1`` and excess ``ifs - 4``.
 
-    The six trivial functions keep avg_params under 4 and add no excess, so
+    The six trivial functions keep max_params under 4 and add no excess, so
     the branchy function's two complexity metrics are the only ones that can
     be over target.
     """
@@ -1418,7 +1418,7 @@ class TestRebaselineFilesBless:
         refusal = "\n".join(outcome.lines)
         assert "max_complexity=" in refusal, refusal
         assert "complexity_excess=" in refusal, refusal
-        assert "avg_params" not in refusal, refusal
+        assert "max_params" not in refusal, refusal
         assert Stored(fx.root).entries == before
         audit = fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl"
         assert "rebaseline-files" not in (audit.read_text() if audit.exists() else "")
@@ -1470,7 +1470,7 @@ class TestRebaselineFilesBless:
         refusal = "\n".join(outcome.lines)
         assert "max_complexity=" in refusal, refusal
         assert "complexity_excess=" in refusal, refusal
-        assert "avg_params" not in refusal, refusal
+        assert "max_params" not in refusal, refusal
         assert Stored(fx.root).entries == before
         audit = fx.root / ".punt-labs/oo-ratchet/oo-audit.jsonl"
         assert "rebaseline-files" not in (audit.read_text() if audit.exists() else "")

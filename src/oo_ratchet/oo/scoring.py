@@ -10,6 +10,7 @@ from .thresholds import OO_METRICS
 _MAX_AGGREGATED = frozenset(
     {
         "max_complexity",
+        "max_params",
         "complexity_excess",
         "module_size",
         "init_violations",

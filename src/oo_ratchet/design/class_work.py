@@ -6,7 +6,6 @@ import ast
 from typing import ClassVar, Self
 
 from oo_ratchet.core.domain.astnames import Method, is_static_or_class
-from oo_ratchet.oo.thresholds import OO_METRICS
 
 from .data_fields import annotated_fields
 from .field_changes import changes_a_field
@@ -73,7 +72,7 @@ def _bound(node: ast.AST) -> str:
 
 
 def _params(function: Method) -> int:
-    """Return the parameters of ``function`` as ``avg_params`` counts them."""
+    """Return the parameters of ``function`` as the ``oo`` gate counts them."""
     args = function.args
     leading = args.posonlyargs or args.args
     receiver = bool(leading) and leading[0].arg in ("self", "cls")
@@ -112,6 +111,12 @@ class ClassWork:
     BUILDERS: ClassVar[frozenset[str]] = frozenset(
         {"__init__", "__new__", "__post_init__"}
     )
+    ROOM: ClassVar[int] = 4
+    """The most parameters a function of the rewrite may take.
+
+    One under the ``max_params`` target of 5: a function at the limit has no
+    room for the next argument, so the class is still saving its callers work.
+    """
 
     _builders: list[Method]
     _methods: list[Method]
@@ -156,7 +161,7 @@ class ClassWork:
         function" for a constructor and one method; for one public method with
         private helpers, a clause that says so, when no method changes a field.
         "" otherwise, and when a function of the rewrite would take more
-        parameters than the ``avg_params`` target allows: the class saves its
+        parameters than ``ROOM`` allows: the class saves its
         callers and helpers those arguments.
         """
         if not self.fits_functions():
@@ -168,12 +173,12 @@ class ClassWork:
         return " and no method changes a field: a function and its helpers"
 
     def fits_functions(self) -> bool:
-        """Return whether the class rewritten as functions meets ``avg_params``.
+        """Return whether the class rewritten as functions stays under the limit.
 
         False when a function of the rewrite (``_rewritten``) would take more
-        parameters than the target allows.
+        than ``ROOM`` parameters.
         """
-        return all(map(OO_METRICS.metric("avg_params").meets, self._rewritten()))
+        return max(self._rewritten(), default=0) <= self.ROOM
 
     def _rewritten(self) -> list[int]:
         """Return the parameter count of each function the class would become.

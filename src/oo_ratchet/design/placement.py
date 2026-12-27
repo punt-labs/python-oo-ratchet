@@ -11,7 +11,7 @@ from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.core.domain.modules import Module, ModuleIndex
 from oo_ratchet.core.domain.project_types import ProjectTypes
-from oo_ratchet.oo.metrics import complexity_excess
+from oo_ratchet.oo.metrics import complexity_excess, excess_per_span
 from oo_ratchet.oo.thresholds import OO_METRICS
 
 from .module_names import ModuleNames
@@ -224,13 +224,20 @@ class Placement:
         """Return whether ``module`` is within its ceilings with that much more.
 
         ``lines`` are code lines and ``excess`` is complexity excess. A module
-        already over a ceiling takes nothing: it is fixed first.
+        already over a ceiling takes nothing: it is fixed first. That is asked
+        of the module as it is too, because excess is counted for each 100
+        lines and plain lines moved in would lower it.
         """
-        sums = {
-            "module_size": module.code_lines() + lines,
-            "complexity_excess": complexity_excess(module.tree) + excess,
-        }
-        return all(OO_METRICS.metric(name).meets(n) for name, n in sums.items())
+        now, held = module.code_lines(), complexity_excess(module.tree)
+        size_ok, excess_ok = (
+            OO_METRICS.metric(name).meets
+            for name in ("module_size", "complexity_excess")
+        )
+        return (
+            size_ok(now + lines)
+            and excess_ok(excess_per_span(held, now))
+            and excess_ok(excess_per_span(held + excess, now + lines))
+        )
 
     def _imported(self, owner: Declaration) -> set[str]:
         """Return the scanned modules the imports inside the function ``owner`` name.

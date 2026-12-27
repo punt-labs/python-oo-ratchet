@@ -226,6 +226,12 @@ stateless-values = "any"
   modules instead of 10. A cap applies to that file only. For
   `efferent_coupling`, `max_lcom` and `avg_lcom` the cap is also how far the
   value may rise without a regression, once the cap is on the base branch.
+- Three kinds of file need no cap for their imports or names: `__main__.py`
+  (20 imports, 100 names), a module in the `entry` ring of the layers table
+  (20 imports), and a package `__init__.py` that only imports names and sets
+  `__all__` (100 of each). Put the module that wires the program together in
+  the entry ring before you write a cap for it. A cap on such a file still
+  wins.
 
 ### Layers Settings
 

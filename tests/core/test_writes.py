@@ -185,17 +185,17 @@ def test_rebaseline_files_records_no_waiver_for_a_move_inside_a_limit() -> None:
 
 
 def test_rebaseline_files_refuses_over_cap_and_regressed_per_file() -> None:
-    w = world({"avg_params": 5.0}, stored={"avg_params": 4.5})
-    w.source.scores["b.py"] = {"avg_params": 1.0}
-    w.store.data["b.py"] = {"avg_params": 2.0}  # type: ignore[index]
+    w = world({"max_params": 7.0}, stored={"max_params": 6.0})
+    w.source.scores["b.py"] = {"max_params": 1.0}
+    w.store.data["b.py"] = {"max_params": 2.0}  # type: ignore[index]
     v = RebaselineFiles(*w.args(oo_policy())).run(
         ["a.py", "b.py", "nope.py"], reason="r", source=None
     )
     assert kinds(v) == ["refused"]
     assert len(v.failures[0].subjects) == 2
     assert v.written == ("b.py",)
-    assert w.store.data["a.py"] == {"avg_params": 4.5}  # type: ignore[index]
-    assert w.store.data["b.py"] == {"avg_params": 1.0}  # type: ignore[index]
+    assert w.store.data["a.py"] == {"max_params": 6.0}  # type: ignore[index]
+    assert w.store.data["b.py"] == {"max_params": 1.0}  # type: ignore[index]
 
 
 def test_rebaseline_files_needs_a_reason() -> None:

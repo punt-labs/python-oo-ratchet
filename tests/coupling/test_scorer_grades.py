@@ -42,11 +42,11 @@ def test_no_rows_have_no_summary_and_no_grades() -> None:
         ("max_lcom", [0.9], [0.8, 0.81], 0.9, "FAIL"),
         ("avg_lcom", [0.9], [], 0.9, "PASS"),
         ("avg_lcom", [0.9], [0.4, 0.6], 0.9, "PASS"),
-        ("avg_lcom", [0.9], [0.5, 0.6], 0.9, "FAIL"),
+        ("avg_lcom", [0.9], [0.8, 0.81], 0.9, "FAIL"),
         ("avg_lcom", [0.95], [0.1], 0.9, "FAIL"),
         ("avg_lcom", [], [0.4, 0.6], 0.9, "PASS"),
-        ("avg_lcom", [], [0.5, 0.501], 0.9, "PASS"),
-        ("avg_lcom", [], [0.5, 0.502], 0.9, "FAIL"),
+        ("avg_lcom", [], [0.8, 0.801], 0.9, "PASS"),
+        ("avg_lcom", [], [0.8, 0.802], 0.9, "FAIL"),
     ],
 )
 def test_a_capped_file_answers_to_its_cap_and_the_rest_to_the_target(

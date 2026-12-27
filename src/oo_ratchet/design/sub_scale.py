@@ -78,7 +78,7 @@ class _HollowClass:
     rewritten on paper: the public method as a function takes its own
     parameters and the constructor's, and each helper its own and the fields
     it reads. When a function of that rewrite would take more parameters than
-    the ``avg_params`` target allows, the class saves its callers and helpers
+    ``ClassWork.ROOM`` allows, the class saves its callers and helpers
     those arguments and is not hollow. A class whose methods change a field
     with helpers keeps working state in it and is not hollow either. Or, with
     no other method,

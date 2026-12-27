@@ -1356,3 +1356,16 @@ def test_misplaced_function_is_not_placed_in_a_module_already_over_a_target(
         "consumer.py": "from .model import Item\n\ndef f(x: Item):\n    return x.a\n",
     }
     assert symbols(scan(tmp_path, sources), "misplaced-function") == set()
+
+
+def test_a_long_function_does_not_thin_out_a_module_over_the_excess_target(
+    tmp_path: Path,
+) -> None:
+    """Excess is per 100 lines, so sixty plain lines would hide what is there."""
+    lines = "".join(f"x{n} = {n}\n" for n in range(106))
+    body = "".join(f"    y{n} = x.a\n" for n in range(60))
+    sources = {
+        "model.py": f"{MODEL}\n{lines}\ndef _pick(x):\n{_arms(11)}",
+        "consumer.py": f"from .model import Item\n\ndef f(x: Item):\n{body}",
+    }
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == set()

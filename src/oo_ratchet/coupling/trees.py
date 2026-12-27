@@ -13,6 +13,7 @@ from oo_ratchet.source_set import Source, SourceSelection
 
 from .config import CouplingConfig
 from .graph import ImportGraph
+from .layout import TreeKinds
 from .metrics import module_coupling_metrics
 from .packageinit import PackageInit
 from .packages import PackageMetrics, score_packages
@@ -83,11 +84,13 @@ class _TreeScan:
     _root: Path
     _config: CouplingConfig
     _graph: ImportGraph
+    _kinds: TreeKinds
 
     def __new__(cls, tree: _CouplingTree, root: Path, config: CouplingConfig) -> Self:
         """Read the import edges of ``tree`` unless it is a single file."""
         self = super().__new__(cls)
         self._tree = tree
+        self._kinds = TreeKinds(tree.source)
         self._root = root
         self._config = config
         self._graph = ImportGraph({} if tree.is_file else self._read_edges())
@@ -100,11 +103,11 @@ class _TreeScan:
 
     def scorer(self) -> CouplingScorer:
         """Return the scorer over every file and sub-package of the tree."""
-        return CouplingScorer(self._results(), self._packages(), self._config.caps)
-
-    def _results(self) -> list[dict[str, float | int | str]]:
         cycle = frozenset(self._graph.cycle_members())
-        return [self._safe_score(f, cycle) for f in self._tree.files]
+        scored = [self._safe_score(f, cycle) for f in self._tree.files]
+        rows = [row for row, _ in scored]
+        kinds = {str(row["file"]): kind for row, kind in scored if kind}
+        return CouplingScorer(rows, self._packages(), self._config.caps, kinds)
 
     def _packages(self) -> tuple[PackageMetrics, ...]:
         """Return package metrics only for whole-tree scans."""
@@ -138,19 +141,20 @@ class _TreeScan:
 
     def _safe_score(
         self, py_file: Path, cycle: frozenset[str]
-    ) -> dict[str, float | int | str]:
+    ) -> tuple[dict[str, float | int | str], str]:
+        """Return the row of ``py_file`` and its kind, "" for an ordinary file."""
         key = self._normalize(py_file)
         source = self._tree.source
         try:
             tree = ast.parse(source.read_source(py_file), filename=str(py_file))
         except SyntaxError as exc:
-            return {"file": key, "error": str(exc)}
+            return {"file": key, "error": str(exc)}, ""
         mod_key = source.key_for(py_file)
         metrics = module_coupling_metrics(
             tree, self._tree.resolver(py_file), self._config.stateless_values
         )
         metrics["circular_imports"] = 1 if mod_key in cycle else 0
-        return {"file": key, **metrics}
+        return {"file": key, **metrics}, self._kinds.of(tree, py_file)
 
     def _normalize(self, path: Path) -> str:
         resolved = path.resolve()

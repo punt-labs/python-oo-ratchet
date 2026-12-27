@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-27
+
 ### Changed
 
 Five default targets changed, after a measurement of seven codebases (4,006

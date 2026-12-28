@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 import ast
+import re
 from itertools import chain
 from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.function_shape import FunctionShape
 from oo_ratchet.core.domain.receiver_bindings import receiver_binding_counts
+from oo_ratchet.core.domain.scopes import module_nodes
 from oo_ratchet.core.domain.type_reference import type_name
 
 from .field_types import direct_types
 from .syntax_nodes import of_kind
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from oo_ratchet.core.domain.declaration import Declaration
     from oo_ratchet.core.domain.project_types import ProjectTypes
 
@@ -31,6 +35,7 @@ _SAYS = frozenset(
         "collect",
         "configure",
         "consume",
+        "delete",
         "discard",
         "drain",
         "drop",
@@ -84,15 +89,35 @@ _COLLECTIONS = frozenset(
 )
 """The annotations of a collection that can be changed."""
 
+_SOURCES = frozenset({"collections", "collections.abc", "typing"})
+"""The modules a collection's name may be imported from."""
+
+_WRAPPERS = frozenset({"Optional", "Union"})
+"""What a parameter's annotation is read through; ``type[X]`` is not ``X``."""
+
+_WORD_BOUNDARY = re.compile(r"_|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+
 _REMOVES = frozenset({"clear", "discard", "pop", "popitem", "popleft", "remove"})
 _GROWS = frozenset(
-    {"add", "append", "appendleft", "extend", "insert", "setdefault", "update"}
+    [
+        "add",
+        "append",
+        "appendleft",
+        "extend",
+        "extendleft",
+        "insert",
+        "setdefault",
+        "update",
+    ]
 )
 _REMOVED = "removes an entry of"
 _OVERWRITTEN = "overwrites an entry of"
 
-type _Change = tuple[int, str]
-"""The line of a change and what the finding says."""
+_HANDS_BACK = (ast.Return, ast.Yield, ast.YieldFrom)
+_BINDS = (ast.Assign, ast.AnnAssign, ast.NamedExpr)
+
+type _Change = tuple[int, int, str]
+"""The line and column of a change and what the finding says."""
 
 
 def mutable_data_findings(
@@ -121,8 +146,9 @@ def _in_function(owner: Declaration, types: ProjectTypes) -> list[Finding]:
             continue
         change = _entry_change(name, nodes)
         if change is not None:
-            site = Finding.Site(change[0], f"{owner.symbol}.{name}")
-            found.append(owner.module.finding(Rules.MUTABLE_DATA, site, change[1]))
+            line, _, detail = change
+            site = Finding.Site(line, f"{owner.symbol}.{name}")
+            found.append(owner.module.finding(Rules.MUTABLE_DATA, site, detail))
     return found
 
 
@@ -131,7 +157,8 @@ def _says_so(owner: Declaration) -> bool:
     name = owner.node.name
     dunder = name.startswith("__") and name.endswith("__")
     builder = owner.symbol.rpartition(".")[0].endswith("Builder")
-    return dunder or builder or bool(set(name.split("_")) & _SAYS)
+    words = {word.lower() for word in _WORD_BOUNDARY.split(name)}
+    return dunder or builder or bool(words & _SAYS)
 
 
 def _parameters(owner: Declaration) -> list[tuple[str, ast.expr]]:
@@ -148,7 +175,7 @@ def _parameters(owner: Declaration) -> list[tuple[str, ast.expr]]:
         (a.arg, found[0])
         for a in FunctionShape(owner).parameters()
         if a.arg not in skipped and bound[a.arg] == 1 and a.annotation is not None
-        if len(found := direct_types(a.annotation)) == 1
+        if len(found := direct_types(a.annotation, _WRAPPERS)) == 1
     ]
 
 
@@ -157,10 +184,29 @@ def _is_collection(
 ) -> bool:
     """Return whether ``annotation`` names a collection that can be changed.
 
-    A class of the scanned source that shares a collection's name is not one.
+    A class of the scanned source that shares a collection's name is not one,
+    nor is a name the module imports from outside ``_SOURCES``.
     """
-    named = type_name(annotation).rpartition(".")[2] in _COLLECTIONS
-    return named and types.resolve(owner.module, annotation) is None
+    spelled = type_name(annotation)
+    if spelled.rpartition(".")[2] not in _COLLECTIONS:
+        return False
+    if types.resolve(owner.module, annotation) is not None:
+        return False
+    return all(s in _SOURCES for s in _imported_from(owner, types, spelled))
+
+
+def _imported_from(owner: Declaration, types: ProjectTypes, spelled: str) -> list[str]:
+    """Return each module the imports of ``owner``'s module take ``spelled`` from.
+
+    Empty when no import binds it, as for a builtin.
+    """
+    root, dot, rest = spelled.partition(".")
+    return [
+        f"{target}{dot}{rest}".rpartition(".")[0]
+        for node in module_nodes(owner.module.tree)
+        for bound, target in types.import_targets(owner.module, node)
+        if bound == root
+    ]
 
 
 def _entry_change(name: str, nodes: list[ast.AST]) -> _Change | None:
@@ -172,14 +218,15 @@ def _entry_change(name: str, nodes: list[ast.AST]) -> _Change | None:
     """
     if _is_passed_for_it(name, nodes):
         return None
+    removed = _calls(name, nodes, _REMOVES)
     changes = [
-        *((n.lineno, _REMOVED) for n in _calls(name, nodes, _REMOVES)),
+        *((n.lineno, n.col_offset, _REMOVED) for n in removed),
         *_written(name, nodes),
     ]
     if not changes:
         return None
-    line, done = min(changes)
-    return line, f"{done} {name}"
+    line, column, done = min(changes)
+    return line, column, f"{done} {name}"
 
 
 def _is_passed_for_it(name: str, nodes: list[ast.AST]) -> bool:
@@ -202,11 +249,52 @@ def _is_handed_back(name: str, nodes: list[ast.AST]) -> bool:
 
 
 def _handed(nodes: list[ast.AST]) -> list[ast.expr]:
-    """Return what ``nodes`` return or yield, each item of a tuple by itself."""
-    values = [r.value for r in of_kind(nodes, ast.Return)]
-    values += [y.value for y in of_kind(nodes, ast.Yield)]
-    parts = [v.elts if isinstance(v, ast.Tuple) else [v] for v in values if v]
-    return list(chain.from_iterable(parts))
+    """Return what ``nodes`` return or yield, and what they assigned to it."""
+    values = [n.value for n in nodes if isinstance(n, _HANDS_BACK)]
+    parts = _all_parts(values)
+    return parts + _all_parts(_assigned(nodes, _names(parts)))
+
+
+def _assigned(nodes: list[ast.AST], names: set[str]) -> list[ast.expr | None]:
+    """Return each value that ``nodes`` assign to one of ``names``."""
+    bindings = [n for n in nodes if isinstance(n, _BINDS)]
+    return [b.value for b in bindings if names & _names(_all_parts(_targets(b)))]
+
+
+def _targets(binding: ast.Assign | ast.AnnAssign | ast.NamedExpr) -> list[ast.expr]:
+    """Return what ``binding`` assigns to."""
+    return binding.targets if isinstance(binding, ast.Assign) else [binding.target]
+
+
+def _names(parts: list[ast.expr]) -> set[str]:
+    """Return the names among ``parts``."""
+    return {p.id for p in parts if isinstance(p, ast.Name)}
+
+
+def _all_parts(values: Sequence[ast.expr | None]) -> list[ast.expr]:
+    """Return what each of ``values`` may itself be."""
+    return list(chain.from_iterable(map(_parts, filter(None, values))))
+
+
+def _parts(value: ast.expr) -> list[ast.expr]:
+    """Return what ``value`` may itself be; what a call wraps is not it."""
+    inner = _inside(value)
+    return list(chain.from_iterable(map(_parts, inner))) if inner else [value]
+
+
+def _inside(value: ast.expr) -> list[ast.expr]:
+    """Return the expressions ``value`` holds or chooses between, as they are."""
+    match value:
+        case ast.Tuple(elts=items) | ast.List(elts=items):
+            return items
+        case ast.IfExp(body=body, orelse=orelse):
+            return [body, orelse]
+        case ast.BoolOp(values=choices):
+            return choices
+        case ast.NamedExpr(value=named):
+            return [named]
+        case _:
+            return []
 
 
 def _is_grown(name: str, nodes: list[ast.AST]) -> bool:
@@ -219,7 +307,7 @@ def _is_grown(name: str, nodes: list[ast.AST]) -> bool:
 def _written(name: str, nodes: list[ast.AST]) -> list[_Change]:
     """Return each entry of ``name`` that ``nodes`` delete or overwrite."""
     items = _items(name, nodes)
-    return [(s.lineno, done) for s in items if (done := _done(s))]
+    return [(s.lineno, s.col_offset, done) for s in items if (done := _done(s))]
 
 
 def _done(item: ast.Subscript) -> str:
@@ -235,7 +323,9 @@ def _done(item: ast.Subscript) -> str:
 
 def _items(name: str, nodes: list[ast.AST]) -> list[ast.Subscript]:
     """Return each item of ``name`` that ``nodes`` store or delete."""
-    found = of_kind(nodes, ast.Subscript)
+    annotated = of_kind(nodes, ast.AnnAssign)
+    bare = {id(a.target) for a in annotated if a.value is None}
+    found = [s for s in of_kind(nodes, ast.Subscript) if id(s) not in bare]
     changed = [s for s in found if not isinstance(s.ctx, ast.Load)]
     return [s for s in changed if _is_name(s.value, name)]
 

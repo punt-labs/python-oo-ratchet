@@ -152,3 +152,186 @@ def test_a_nested_function_is_read_as_its_own(tmp_path: Path) -> None:
 def test_design_check_never_fails_on_it() -> None:
     rule = Rules.MUTABLE_DATA
     assert rule not in Rules.GATE_CAPABLE | Rules.TIER0
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "item = todo.pop()\n    return item",
+        "item = todo.pop('a')\n    print(item)\n    return item",
+        "item: str = todo.pop()\n    return item",
+        "if (item := todo.pop()):\n        return item",
+        "key, value = todo.popitem()\n    return key",
+        "item = todo.pop() if todo else None\n    return item",
+        "item = todo.pop()\n    yield item",
+        "return todo.pop() if todo else None",
+        "return todo.pop() or ''",
+        "return (item := todo.pop())",
+        "return [todo.pop('a'), todo.pop('b')]",
+    ],
+)
+def test_a_taken_entry_handed_back_however_it_is_written(
+    tmp_path: Path, body: str
+) -> None:
+    source = f"def take(todo: dict[str, str]):\n    {body}\n"
+    assert found(tmp_path, source) == {}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "return Loan(todo.pop('days'))",
+        "item = todo.pop('days')\n    return Loan(item)",
+        "item = todo.pop('days')\n    return item.lower()",
+    ],
+)
+def test_a_call_around_a_taken_entry_is_not_handing_it_back(
+    tmp_path: Path, body: str
+) -> None:
+    source = f"def take(todo: dict[str, str]):\n    {body}\n"
+    assert list(found(tmp_path, source)) == ["take.todo"]
+
+
+@pytest.mark.parametrize(
+    "handed",
+    [
+        "return names if names else None",
+        "return names or []",
+        "return [names]",
+        "yield names",
+        "yield from names",
+    ],
+)
+def test_the_collection_handed_back_however_it_is_written(
+    tmp_path: Path, handed: str
+) -> None:
+    source = f"def less(names: list[str]):\n    names.remove('a')\n    {handed}\n"
+    assert found(tmp_path, source) == {}
+
+
+@pytest.mark.parametrize(
+    ("annotation", "body"),
+    [
+        ("deque[str]", "names.popleft()\n    names.extendleft(['b'])"),
+        ("deque[str]", "names.popleft()\n    names.appendleft('b')"),
+        ("dict[str, str]", "names.pop('a')\n    names.setdefault('b', 'c')"),
+    ],
+)
+def test_adding_to_the_collection_is_building_it(
+    tmp_path: Path, annotation: str, body: str
+) -> None:
+    source = f"def less(names: {annotation}):\n    {body}\n"
+    assert found(tmp_path, source) == {}
+
+
+@pytest.mark.parametrize("store", ["names[len(names):] = ['b']", "names[:0] = ['b']"])
+def test_a_slice_insert_is_quiet_when_the_name_says_insert(
+    tmp_path: Path, store: str
+) -> None:
+    source = f"def insert_one(names: list[str]):\n    names.remove('a')\n    {store}\n"
+    assert found(tmp_path, source) == {}
+
+
+@pytest.mark.parametrize("store", ["names[len(names):] = ['b']", "names[:0] = ['b']"])
+def test_a_removal_is_reported_because_a_slice_store_is_not_read_as_adding(
+    tmp_path: Path, store: str
+) -> None:
+    source = f"def less(names: list[str]):\n    names.remove('a')\n    {store}\n"
+    assert list(found(tmp_path, source)) == ["less.names"]
+
+
+@pytest.mark.parametrize("name", ["delete_user", "updateNames", "HTTPAddRoute"])
+def test_delete_and_camel_case_names_say_they_change(tmp_path: Path, name: str) -> None:
+    source = f"def {name}(names: list[str]):\n    names.remove('a')\n"
+    assert found(tmp_path, source) == {}
+
+
+def test_a_bare_annotation_is_not_a_store(tmp_path: Path) -> None:
+    source = "def less(names: dict[str, int]):\n    names['a']: int\n"
+    assert found(tmp_path, source) == {}
+
+
+@pytest.mark.parametrize(
+    "annotation",
+    ["type[dict[str, str]]", "Type[dict]", "type[dict] | None", "'type[dict]'"],
+)
+def test_a_class_object_is_not_a_collection(tmp_path: Path, annotation: str) -> None:
+    source = f"def less(names: {annotation}):\n    names.pop('a')\n"
+    assert found(tmp_path, source) == {}
+
+
+@pytest.mark.parametrize(
+    ("imports", "annotation"),
+    [
+        ("from prometheus_client import Counter", "Counter"),
+        ("from .queues import deque", "deque[str]"),
+        ("import prometheus_client as metrics", "metrics.Counter"),
+    ],
+)
+def test_a_collection_name_imported_from_elsewhere_is_not_one(
+    tmp_path: Path, imports: str, annotation: str
+) -> None:
+    source = f"{imports}\n\ndef less(hits: {annotation}):\n    hits.remove('a')\n"
+    assert found(tmp_path, source) == {}
+
+
+@pytest.mark.parametrize(
+    ("imports", "annotation"),
+    [
+        ("from collections import Counter", "Counter"),
+        ("from collections import deque", "deque[str]"),
+        ("from collections import defaultdict", "defaultdict[str, int]"),
+        ("from collections import OrderedDict", "OrderedDict[str, int]"),
+        ("from collections.abc import MutableMapping", "MutableMapping[str, str]"),
+        ("from collections.abc import MutableSequence", "MutableSequence[str]"),
+        ("from typing import MutableSet", "MutableSet[str]"),
+        ("import collections.abc", "collections.abc.MutableSet[str]"),
+        ("import typing as t", "t.Dict[str, int]"),
+    ],
+)
+def test_each_collection_from_the_standard_library(
+    tmp_path: Path, imports: str, annotation: str
+) -> None:
+    source = f"{imports}\n\ndef less(names: {annotation}):\n    names.remove('a')\n"
+    assert list(found(tmp_path, source)) == ["less.names"]
+
+
+@pytest.mark.parametrize("method", ["popitem", "popleft"])
+def test_each_way_of_taking_an_entry_is_a_removal(tmp_path: Path, method: str) -> None:
+    source = f"def less(names: dict[str, int]):\n    names.{method}()\n"
+    assert found(tmp_path, source) == {"less.names": "removes an entry of names"}
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "detail"),
+    [
+        ("env.pop('A')", "env['B'] = '1'", "removes an entry of env"),
+        ("env['B'] = '1'", "env.pop('A')", "overwrites an entry of env"),
+    ],
+)
+def test_of_two_changes_on_one_line_the_first_is_reported(
+    tmp_path: Path, first: str, second: str, detail: str
+) -> None:
+    source = f"def less(env: dict[str, str]):\n    {first}; {second}\n"
+    assert found(tmp_path, source) == {"less.env": detail}
+
+
+def test_a_method_of_a_builder_is_left_alone(tmp_path: Path) -> None:
+    source = (
+        "class TermsBuilder:\n    def build(self, terms: dict[str, int]):\n"
+        "        terms.pop('a')\n"
+    )
+    assert found(tmp_path, source) == {}
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "def less(*names: list):\n    names.remove('a')\n",
+        "def load_terms(terms: list[str]):\n    terms.remove('a')\n",
+    ],
+)
+def test_star_arguments_and_a_loading_name_are_left_alone(
+    tmp_path: Path, source: str
+) -> None:
+    assert found(tmp_path, source) == {}

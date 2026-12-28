@@ -2164,7 +2164,7 @@
     "max_params": 3.0,
     "max_complexity": 5.0,
     "complexity_excess": 0.0,
-    "module_size": 66.0,
+    "module_size": 69.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2282,9 +2282,9 @@
   "src/oo_ratchet/design/mutable_data.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 3.0,
-    "max_complexity": 8.0,
-    "complexity_excess": 2.84,
-    "module_size": 176.0,
+    "max_complexity": 9.0,
+    "complexity_excess": 4.24,
+    "module_size": 236.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

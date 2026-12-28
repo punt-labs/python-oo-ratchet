@@ -471,18 +471,26 @@ Additional advisory shape checks run with the same syntactic project-class index
   (Fowler's Mutable Data). A parameter is read when its annotation says one
   collection (`list`, `dict`, `set`, `deque`, `Counter`, `defaultdict`,
   `OrderedDict` or a `Mutable...` one, also as `X | None`, `Optional[X]` or
-  quoted). Reported: an entry removed (`remove`, `pop`, `popitem`, `popleft`,
-  `discard`, `clear`, `del names[key]`) or overwritten under a string written
-  in the code (`env["PWD"] = home`). Adding to a collection is not reported:
-  an argument that collects results, a registry or a cache is passed in to be
-  added to. Also not reported: a function whose name says it changes its
-  argument (a word such as `add`, `fill`, `update`, `apply`, `load`, `strip`),
-  a dunder method, a method of a class named `...Builder`; a parameter the
-  function binds again; and a collection the function also adds to, returns,
-  takes from to return what it took, or names in a `while` test (a
-  worklist). `*args`, `**kwargs`, an unannotated parameter and a class of the
-  scanned source are not read. There is one finding per function and
-  parameter, at the first change; the symbol is `function.parameter` and the
+  quoted). `type[dict]` is the class, not a collection, and a name the module
+  imports from anywhere but `collections`, `collections.abc` or `typing` (a
+  metrics library's `Counter`) is not one either. Reported: an entry removed
+  (`remove`, `pop`, `popitem`, `popleft`, `discard`, `clear`,
+  `del names[key]`) or overwritten under a string written in the code
+  (`env["PWD"] = home`). Adding to a collection is not reported: an argument
+  that collects results, a registry or a cache is passed in to be added to.
+  Also not reported: a function whose name says it changes its argument (a word
+  such as `add`, `delete`, `fill`, `update`, `load` or `strip`, between
+  underscores or at a capital letter), a dunder method, a method of a class
+  named `...Builder`; a parameter the function binds again; and a collection
+  the function also adds to or names in a `while` test (a worklist). Handing
+  back is not reported either: the function returns or yields the collection
+  (`yield from` too) or what it took out of it, directly, through a variable,
+  or inside a conditional, `or`, walrus, tuple or list expression. A call
+  around a taken entry (`return Loan(terms.pop("days"))`) is not handing it
+  back. A store into a slice is not read as adding. `*args`, `**kwargs`, an
+  unannotated parameter and a class of the scanned source are not read. There
+  is one finding per function and parameter, at the first change; the symbol is
+  `function.parameter` and the
   detail reads `removes an entry of names` or `overwrites an entry of env`.
   Advisory only.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,

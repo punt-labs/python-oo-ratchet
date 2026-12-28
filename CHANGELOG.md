@@ -2,16 +2,6 @@
 
 ## [Unreleased]
 
-### Fixed
-
-- A module too deeply nested for Python to build its syntax tree is treated by
-  every command as a module with a syntax error, naming the file where a
-  syntax error does, instead of `failed unexpectedly`.
-- `design` no longer crashes on a function too deeply nested for a symbol
-  table. It says nothing of where that function belongs, and warns.
-- `design` scans thousands of nested unary or conditional expressions, and
-  follows a long attribute chain once instead of once for each of its links.
-
 ### Added
 
 - `design` reports `loop-pipeline`: a `for` loop whose whole body builds one
@@ -48,6 +38,13 @@
 
 ### Fixed
 
+- A module too deeply nested for Python to build its syntax tree is treated by
+  every command as a module with a syntax error, naming the file where a
+  syntax error does, instead of `failed unexpectedly`.
+- `design` no longer crashes on a function too deeply nested for a symbol
+  table. It says nothing of where that function belongs, and warns.
+- `design` scans thousands of nested unary or conditional expressions, and
+  follows a long attribute chain once instead of once for each of its links.
 - `coupling check` no longer passes a worse file because the base baseline has
   no row for it. This happened when the row was missing, when the baseline was
   `{}`, or when the key was spelled `./pkg/a.py`. Such a file is now compared

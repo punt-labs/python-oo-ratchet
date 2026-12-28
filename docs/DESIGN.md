@@ -386,9 +386,14 @@ domain and unlayered modules remain eligible:
   scanned modules it imports (any `import` or `from ... import` of that module
   or of a name in it, star imports included). A name used only in an
   annotation, an import under `if TYPE_CHECKING:` and an import inside a
-  function make no circle. Neither does a class defined beside the function:
-  it could move with it. A function already in the class's own module is
-  reported: the move adds no import.
+  function make no circle. The function's own module counts too: when the
+  function reads, at run time, a name that module defines (a constant, a
+  function or a class, a helper beside it included; its own name is not one),
+  the class's module would have to import it, which is a circle when that
+  module loads the class's module, directly or through the scanned modules it
+  imports. A module that names the class only in annotations, under `if
+  TYPE_CHECKING:`, loads nothing, and the function is reported. A function
+  already in the class's own module is reported: the move adds no import.
   The coupling gate's limit on imports of the package's modules: the file's
   `efferent_coupling` cap in `[tool.oo-ratchet.coupling.caps]`, matched by
   its whole path from the folder of `pyproject.toml`, or without one

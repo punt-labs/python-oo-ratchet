@@ -148,6 +148,13 @@ def _top_names(tree: ast.Module) -> set[str]:
     return {name for node in reach(tree, _NAMESPACES) for name in _bound(node)}
 
 
+def _definitions(tree: ast.Module) -> set[str]:
+    """Return the names ``tree`` defines: what it binds other than by an import."""
+    imports = (ast.Import, ast.ImportFrom)
+    nodes = (n for n in reach(tree, _NAMESPACES) if not isinstance(n, imports))
+    return {name for node in nodes for name in _bound(node)}
+
+
 def _uses(use: _Use, chains: set[str]) -> bool:
     """Return whether one of ``chains`` goes through the name the import binds.
 
@@ -211,6 +218,37 @@ class MoveImports:
         nodes = _statements(owner.module.tree, _NAMESPACES, typing=typing)
         found = (module for _, _, module in self._used(owner, names, nodes))
         return {module.key: module for module in found if module is not None}
+
+    def imports_back(
+        self, owner: Declaration, names: list[ast.expr], home: str
+    ) -> bool:
+        """Return whether moving ``owner`` to the module ``home`` needs a circle.
+
+        A function whose ``names`` read what its own module defines needs
+        ``home`` to import that module. That is a circle when the module loads
+        ``home``, directly or through the modules it imports. The function's
+        own name is not counted: it moves with the function.
+        """
+        defined = _definitions(owner.module.tree) - {owner.node.name}
+        read = {chain.split(".")[0] for chain in _chains(_code(owner), names)}
+        return bool(defined & read) and self.reaches([owner.module], home)
+
+    def reaches(self, pending: list[Module], home: str) -> bool:
+        """Return whether importing any ``pending`` module loads the module ``home``.
+
+        Imports are followed through the scanned modules they load.
+        """
+        seen: set[str] = set()
+        while pending:
+            module = pending.pop()
+            if module.key in seen:
+                continue
+            seen.add(module.key)
+            loaded = self.loaded(module)
+            if any(name == home or name.startswith(f"{home}.") for name in loaded):
+                return True
+            pending.extend(self._named[name] for name in loaded & self._named.keys())
+        return False
 
     def counted(self, owner: Declaration, names: list[ast.expr]) -> set[str]:
         """Return the keys the coupling gate counts for the imports ``names`` need.

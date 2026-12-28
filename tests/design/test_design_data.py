@@ -612,14 +612,67 @@ def test_misplaced_function_circle_through_a_chain_of_imports(tmp_path: Path) ->
     assert symbols(scan(tmp_path, sources), "misplaced-function") == set()
 
 
-def test_misplaced_function_using_a_class_beside_it_is_reported(tmp_path: Path) -> None:
-    consumer = (
-        "from .model import Item\n"
-        "class Helper:\n def run(self, n): return n\n"
-        "def f(x: Item): return Helper().run(x.a)\n"
-    )
-    rows = scan(tmp_path, {"model.py": MODEL, "consumer.py": consumer})
-    assert symbols(rows, "misplaced-function") == {"f"}
+@pytest.mark.parametrize(
+    "beside,body",
+    [
+        ("LIMIT = 2\n", "return x.a + LIMIT"),
+        ("def twice(n): return n * 2\n", "return twice(x.a)"),
+        ("class Helper:\n def run(self, n): return n\n", "return Helper().run(x.a)"),
+        ("try:\n LIMIT = 2\nexcept ValueError:\n LIMIT = 0\n", "return x.a + LIMIT"),
+        ("COUNT = 0\n", "global COUNT\n COUNT += x.a\n return x.b"),
+    ],
+    ids=["a constant", "a function", "a class", "a name under try", "a global write"],
+)
+def test_misplaced_function_using_a_name_of_its_module_would_import_it_back(
+    tmp_path: Path, beside: str, body: str
+) -> None:
+    """``model`` would import ``consumer``, which imports ``model``."""
+    consumer = f"from .model import Item\n{beside}def f(x: Item):\n {body}\n"
+    sources = {"model.py": MODEL, "consumer.py": consumer}
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == set()
+
+
+HINTED = (
+    "from __future__ import annotations\n"
+    "from typing import TYPE_CHECKING\n"
+    "if TYPE_CHECKING:\n from .model import Item\n"
+)
+
+
+@pytest.mark.parametrize(
+    "imports,expected",
+    [("from . import bridge\n", set()), ("", {"f"})],
+    ids=["its module loads the class's module through another", "it never loads it"],
+)
+def test_misplaced_function_import_back_is_a_circle_only_when_the_class_is_loaded(
+    tmp_path: Path, imports: str, expected: set[str]
+) -> None:
+    """``consumer`` imports ``bridge``, which imports ``model``."""
+    consumer = f"{HINTED}{imports}LIMIT = 2\ndef f(x: Item): return x.a + LIMIT\n"
+    sources = {
+        "model.py": MODEL,
+        "bridge.py": "from .model import Item\n",
+        "consumer.py": consumer,
+    }
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == expected
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "return x.a",
+        "LIMIT = x.b\n return x.a + LIMIT",
+        "total: LIMIT = x.a\n return total",
+        "return x.a + f(x)",
+    ],
+    ids=["no name", "a local of the same name", "an annotation only", "itself"],
+)
+def test_misplaced_function_needing_nothing_of_its_module_is_reported(
+    tmp_path: Path, body: str
+) -> None:
+    consumer = f"from .model import Item\nLIMIT = int\ndef f(x: Item):\n {body}\n"
+    sources = {"model.py": MODEL, "consumer.py": consumer}
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}
 
 
 def test_misplaced_function_in_the_class_module_makes_no_new_circle(
@@ -1264,7 +1317,7 @@ def test_misplaced_function_name_bound_in_a_nested_scope_is_still_a_use(
 def test_misplaced_function_import_in_a_class_body_binds_no_module_name(
     tmp_path: Path,
 ) -> None:
-    imports = "class K:\n from .rules import check\ndef check(n): return n"
+    imports = "class K:\n from .rules import check"
     sources = {"model.py": MODEL, "rules.py": RULES_PY}
     sources["consumer.py"] = _consumer(imports, "return check(x.a) + x.b")
     assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}

@@ -19,6 +19,23 @@ class SourceHistory:
         self._target = target
         return self
 
+    def as_committed(self, repo: Path, tree: Path) -> Path | Sources:
+        """Select what the checkout ``tree`` of a commit would itself have selected.
+
+        A selection that came from the settings takes the settings of ``tree``,
+        so a configured root that moved is found where it was. Any other takes
+        the same paths there. Renames widen neither.
+
+        Raises:
+            ValueError: ``tree`` makes no valid selection.
+        """
+        target = self._target
+        if isinstance(target, Sources) and target.configured and target.project:
+            declared = Sources.declared(tree / target.project.relative_to(repo))
+            if declared is not None:
+                return declared
+        return self.at_base(repo, tree, {})
+
     def at_base(
         self, repo: Path, tree: Path, renames: dict[str, str]
     ) -> Path | Sources:

@@ -346,6 +346,23 @@ class Sources:
             configured=not named,
         )
 
+    @classmethod
+    def declared(cls, project: Path) -> Sources | None:
+        """Return what the settings of ``project`` select, ``None`` if nothing.
+
+        Raises:
+            ValueError: the settings make no valid selection there.
+        """
+        file = project / "pyproject.toml"
+        if not Presence(file).is_file():
+            return None
+        config = _settings(file)
+        namespace = config.get("namespace")
+        roots = cls._configured(config, project)
+        if not roots or not isinstance(namespace, str):
+            return None
+        return cls(tuple(sorted(cls._paths(roots, project))), namespace, project)
+
     @staticmethod
     def _unselected(
         roots: list[str], namespace: str | None, config: dict[str, object]

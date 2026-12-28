@@ -54,7 +54,7 @@ class BaseScores:
         history = SourceHistory(SourceSelection(self._source).target)
         with GitScratchTree(self._root).open(ref, _PURPOSE) as checkout:
             top = checkout.root.resolve()
-            then = SourceSelection(history.at_base(self._root.resolve(), top, renames))
+            then = SourceSelection(history.as_committed(self._root.resolve(), top))
             measured = Measurement(())
             if then.anchor.exists():
                 measured = self._measure(then, top)
@@ -72,10 +72,11 @@ class BaseScores:
     def _with_strays(
         self, measured: Measurement, top: Path, renames: dict[str, str]
     ) -> Measurement:
-        """Add the files renamed into the source from outside what was scored.
+        """Add the selected files the commit had outside its own selection.
 
-        ``renames`` maps new path to old, and the scores keep the old paths. A
-        file that came from elsewhere is scored with its package there.
+        ``renames`` maps new path to old, and the scores keep the old paths.
+        Such a file is scored with its package there, for a row that lacks a
+        metric, and is marked ``outside``: it is new to a file with no row.
         """
         found = measured.paths | measured.parse_errors
         root = self._root.resolve()
@@ -83,8 +84,8 @@ class BaseScores:
         selected = {p.resolve().relative_to(root).as_posix() for p in files}
         strays = {
             old
-            for new, old in renames.items()
-            if new in selected and old not in found and (top / old).is_file()
+            for old in (renames.get(new, new) for new in selected)
+            if old not in found and (top / old).is_file()
         }
         scores, errors = list(measured.scores), set(measured.parse_errors)
         for home in sorted({self._home(top, old) for old in strays}):

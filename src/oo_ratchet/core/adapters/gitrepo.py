@@ -199,12 +199,12 @@ class GitRepo:
 
     def head(self) -> str | None:
         """Return the abbreviated HEAD commit."""
-        out = self._git(["rev-parse", "--short", "HEAD"])
+        out = self.run(["rev-parse", "--short", "HEAD"])
         return out.strip() if out is not None else None
 
     def changes_since(self, base: str) -> Diff:
         """Return the files changed from ``base`` to the work tree, with renames."""
-        out = self._git(["diff", "--name-status", "-M", base])
+        out = self.run(["diff", "--name-status", "-M", base])
         if out is None:
             raise GitError(f"git diff against {base} failed")
         return Diff.from_name_status(out)
@@ -267,31 +267,14 @@ class GitRepo:
             raise GitError("not inside a git repository")
         if not paths:
             return
+        archive = git_output(root, ["archive", ref, "--", *paths])
         try:
-            archive = run_bytes(
-                ["git", "archive", ref, "--", *paths],
-                cwd=root,
-                timeout=TIMEOUT,
-                env=_c_locale(),
-            )
-        except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
-            raise GitError(f"git archive {ref} failed to run: {exc}") from exc
-        if archive.returncode != 0:
-            err = archive.stderr.decode(errors="replace")
-            detail = self._detail(archive.returncode, err)
-            raise GitError(f"git archive {ref} errored: {detail}")
-        try:
-            with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
+            with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
                 # The "data" filter (PEP 706) refuses links, devices and any
                 # member that escapes ``dest``.
                 tar.extractall(dest, filter="data")
         except (tarfile.TarError, OSError) as exc:
             raise GitError(f"tar extraction of {ref} archive failed: {exc}") from exc
-
-    def _git(self, args: list[str]) -> str | None:
-        if self._root is None:
-            return None  # not in a repo: never run against the ambient CWD
-        return self._run(["git", "-c", "core.quotePath=false", *args], self._root)
 
     @classmethod
     def _run(cls, args: list[str], cwd: Path, timeout: float = TIMEOUT) -> str | None:
@@ -345,6 +328,23 @@ class GitRepo:
         return returncode == 128 and (
             "does not exist in" in lowered or "exists on disk, but not in" in lowered
         )
+
+
+def git_output(root: Path, args: list[str], timeout: float = TIMEOUT) -> bytes:
+    """Run one git command that must succeed, and return its exact bytes.
+
+    Raises:
+        GitError: git does not run, or it fails.
+    """
+    what = f"git {' '.join(args[:2])}"
+    try:
+        done = run_bytes(["git", *args], cwd=root, timeout=timeout, env=_c_locale())
+    except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+        raise GitError(f"{what} failed to run: {exc}") from exc
+    if done.returncode != 0:
+        detail = done.stderr.decode(errors="replace").strip()
+        raise GitError(f"{what} errored: {detail or f'exit {done.returncode}'}")
+    return done.stdout
 
 
 def _c_locale() -> dict[str, str]:

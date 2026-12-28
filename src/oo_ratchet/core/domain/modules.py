@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
+from .cochange import CoChanges
 from .code_lines import Definition, code_lines, definition_code_lines
 from .findings import Finding, Rules
 from .shape import ClassShape
@@ -131,6 +132,7 @@ class ModuleIndex:
     _modules: dict[str, Module]
     _skipped: list[Path]
     _package_name: str
+    _history: CoChanges
 
     def __new__(
         cls,
@@ -138,15 +140,18 @@ class ModuleIndex:
         *,
         package_name: str | None = None,
         keep: Callable[[Path], bool] | None = None,
+        history: CoChanges | None = None,
     ) -> Self:
         """Parse every file ``source`` lists, ``__init__.py`` files first.
 
         ``package_name`` overrides the scan name; it defaults to the source's.
+        ``history`` holds the commits that touched the files, when known.
         A file that does not parse is recorded in ``skipped``, not raised.
         A file ``keep`` turns down is not read at all.
         """
         self = super().__new__(cls)
         self._source = source
+        self._history = history or CoChanges()
         self._package_name = package_name or source.package_name
         self._modules = {}
         self._skipped = []
@@ -159,6 +164,11 @@ class ModuleIndex:
     def source(self) -> ModuleSource:
         """Return the source files the keys come from."""
         return self._source
+
+    @property
+    def history(self) -> CoChanges:
+        """Return which commits changed each file; empty when not known."""
+        return self._history
 
     @property
     def package_name(self) -> str:

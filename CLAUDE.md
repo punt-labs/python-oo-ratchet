@@ -199,7 +199,11 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   edge and tally operations, the goal checks and the advisor's planning.
   `core/adapters` is git, JSON and audit files, the per-gate wiring (`oogate`,
   `metricgate`, `tallygate`, `edgegate`), state files, views and the model
-  client. `goal propose`'s smell review has its shortlist rules in `core/domain`
+  client. The commit-history reader, which `design list` uses for
+  `shotgun-surgery`, is `core/domain/commitgraph.py`, `cochange.py` and
+  `cochangepolicy.py` with `core/adapters/commitlog.py` and `commithistory.py`;
+  `design list` fails when git fails.
+  `goal propose`'s smell review has its shortlist rules in `core/domain`
   (`smell_shortlist.py` and the modules it calls), its asking in
   `core/application/smellreview.py`, and its wiring and output in
   `core/adapters/smellsession.py` and `smellview.py`.

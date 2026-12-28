@@ -1,4 +1,4 @@
-"""Judge where code is and who can see it by who uses it."""
+"""Judge where code is by who uses it and by what changes with it."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from oo_ratchet.core.domain.shape import ClassShape
 from .class_users import ClassUsers
 from .class_weight import ClassWeight
 from .misplaced_rule import misplaced_findings
+from .shotgun_surgery import shotgun_findings
 from .syntax_nodes import quoted_names
 
 if TYPE_CHECKING:
@@ -39,11 +40,16 @@ def place_findings(
 ) -> list[Finding]:
     """Return the functions and classes of ``declarations`` that belong elsewhere.
 
-    With them come the classes more public than their users need. ``places``
+    With them come the classes more public than their users need, and the sets
+    of files that the history of ``index`` shows changing together. ``places``
     says whether a module could take in another.
     """
     classes = _ClassPlaces(index, declarations, types, places)
-    return misplaced_findings(declarations, types, places) + classes.findings()
+    return (
+        misplaced_findings(declarations, types, places)
+        + classes.findings()
+        + shotgun_findings(index.modules(), index.history)
+    )
 
 
 class _ClassPlaces:
@@ -87,6 +93,9 @@ class _ClassPlaces:
         if user:
             size = self._places.size_together(owner.module, user)
             why = f"alone in its module, and only {user.key} uses it; {size}"
+            tally = self._index.history.between(owner.module.path, user.path)
+            if tally:
+                why = f"{why}; the two files {tally}"
             found = owner.finding(Rules.MISPLACED_CLASS, why)
         elif self._is_too_visible(owner, ClassShape(node)):
             found = owner.finding(Rules.TOO_VISIBLE, "only its own module uses it")

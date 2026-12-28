@@ -30,7 +30,7 @@ it. Three smells need a reader: `goal propose` reviews them
 | Global Data | `global-state` |
 | Mutable Data | `mutable-data` |
 | Divergent Change | Not reported |
-| Shotgun Surgery | Not reported |
+| Shotgun Surgery | `shotgun-surgery`, in `design list` only |
 | Feature Envy | `feature-envy`, `misplaced-function` |
 | Data Clumps | `data-clump` |
 | Primitive Obsession | `primitive-params` |
@@ -554,6 +554,32 @@ Additional advisory shape checks run with the same syntactic project-class index
   the parameter is bound again; a collection imported under another name
   (`from typing import List as Names`); and a `while` test that mentions the
   parameter without draining it.
+- `shotgun-surgery`: three or more files that change together (Fowler's
+  Shotgun Surgery): one kind of change edits all of them. A set is reported
+  when at least 4 commits touch every file of it, and those are more than half
+  of the commits that touch any of them. A file is in one set at most. The
+  finding is on the first file of the set, its symbol is that module, and its
+  detail names the others: `with keys.key_action and keys.key_listing,
+  changed together in 5 of 8 commits`. Leave it when the files are the two
+  sides of a port and its adapter. A module and its own tests are one file:
+  `test_<module>.py` or `<module>_test.py`, beside it or in a `tests` folder
+  beside it, and their commits are counted together. State files under
+  `.punt-labs/` are not counted. Advisory only.
+
+  The history is that of the repository that holds the source, read with one
+  `git log`; with `GIT_DIR` set, as in a git hook, it is the repository git
+  works in from the working directory. Renames are followed along each branch,
+  without git's limit on how many one commit may hold. A file that two
+  branches account for differently (one deleted it and the merge kept it, or
+  one saw a rename the other did not) is left out. Merge commits are not
+  counted, and nor is a commit that touches more than 30 of the scanned files;
+  tests, documents and records do not count toward the 30, because a squashed
+  pull request carries them along. There is no evidence, and the rule says
+  nothing, outside a repository, before the first commit, in a shallow clone
+  and with fewer than 20 commits, merges not counted; the diagnostic log says
+  which. A git error fails the scan, and so does a `HEAD` git cannot read.
+  Only `design list` reads history: `design diff`, `design check` and `goal
+  show` do not report this rule.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,
   connected through shared `self` fields or direct calls to each other.
   Static/class methods, property/cached-property accessors (including setters
@@ -824,7 +850,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   two defines means something else in the other, or when either runs as a script. An interface, a class that implements one,
   an exception, a subclass and a class that the `__init__` of a package imports
   stay where they are. So does a class whose only user is an `__init__.py` or a
-  `__main__.py`.
+  `__main__.py`. When history holds both files, `design list` adds how often
+  they changed together (`the two files changed together in 7 of 8 commits`,
+  counted as for `shotgun-surgery`). The verdict does not depend on it.
 - `too-visible`: a class with a public name that only its own module uses. Give
   it a private name. A class that the `__init__` of a package imports, that
   `__all__` lists, or that a public signature of the package names is not

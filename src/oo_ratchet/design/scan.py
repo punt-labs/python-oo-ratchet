@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from oo_ratchet.core.application.sourceports import SourceTree
+    from oo_ratchet.core.domain.cochange import CoChanges
     from oo_ratchet.core.domain.findings import Finding
 
 
@@ -36,17 +37,19 @@ class DesignScanner:
         layers: Path | None = None,
         *,
         package_name: str | None = None,
+        history: CoChanges | None = None,
     ) -> Self:
         """Scan ``source`` and keep the findings of every design rule.
 
         ``layers`` overrides the layer table file; ``package_name`` overrides
-        the package name used to resolve imports.
+        the package name used to resolve imports. ``history`` holds the commits
+        that touched each file; without it no rule reports on history.
 
         Raises:
             LayerConfigError: the layer table is invalid.
         """
         self = super().__new__(cls)
-        index = ModuleIndex(source, package_name=package_name)
+        index = ModuleIndex(source, package_name=package_name, history=history)
         self._index = index
         settings = source.layer_settings(layers)
         config = settings.table.config()

@@ -14,6 +14,15 @@
 - `design` reports `mutable-data`: a function that removes or overwrites an
   entry of a collection it was given, under a name that does not say so. Advisory:
   `design check` never fails on it, and no baseline changes.
+- `design list` reports `shotgun-surgery`: three or more files that most
+  commits change together (at least 4 shared commits), read from git history.
+  A module and its own test file count as one, and a file that two branches
+  account for differently is left out. It is advisory, and `design
+  diff`, `design check` and `goal show` do not report it. It says nothing
+  outside a repository, in a shallow clone or with fewer than 20 commits.
+  `design list` now fails when git fails or refuses the repository.
+- `design list` adds to a `misplaced-class` finding how often the class's file
+  and its user's file changed together. The verdict does not change.
 - `goal propose` asks the model about three code smells that need a reader:
   Mysterious Name, Comments and Alternative Classes with Different Interfaces.
   A scan shortlists at most 15, 10 and 5 places, and only those are sent. Two
@@ -29,6 +38,8 @@
 
 ### Fixed
 
+- A file name that is not UTF-8 is printed escaped. Text output no longer
+  exits 2 with `UnicodeEncodeError` on one.
 - `coupling` no longer fails with exit 2 on a quoted annotation nested too deep
   for Python to parse. It reads such text, and a quoted annotation over 500
   characters, as naming no class.

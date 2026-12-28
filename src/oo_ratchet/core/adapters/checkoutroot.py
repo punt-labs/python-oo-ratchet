@@ -15,6 +15,9 @@ _TIMEOUT_S = 30
 # Git runs inside a nested repository whose own config could name programs to
 # run; these settings keep it from starting any.
 _HARDENED = ("-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null")
+# The variables that tie a git call to the caller's checkout: git hands a hook
+# the index being committed, and a call for another work tree must not write it.
+CHECKOUT_BOUND = frozenset({"GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_PREFIX"})
 # The variables that make git look at another repository than the one asked.
 _REDIRECTS = frozenset(
     {

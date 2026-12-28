@@ -58,7 +58,7 @@ class OldBaseline:
         baseline = self.baseline
         rows = json.loads(baseline.read_text())
         for row in rows.values():
-            del row[metric]
+            row.pop(metric, None)
         baseline.write_text(json.dumps(rows, indent=2, sort_keys=True) + "\n")
         self._box.commit("baseline of an older version")
         self._box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
@@ -73,6 +73,12 @@ class OldBaseline:
         """Return the in-tree row of ``path``."""
         rows: dict[str, dict[str, float]] = json.loads(self.baseline.read_text())
         return rows[path]
+
+    def last_audit(self) -> dict[str, object]:
+        """Return the newest record of the gate's audit log."""
+        log = self.baseline.with_name(f"{self._gate}-audit.jsonl")
+        record: dict[str, object] = json.loads(log.read_text().splitlines()[-1])
+        return record
 
     def run(self, verb: str, *args: str) -> tuple[int, str]:
         """Run one gate verb; return its exit code and report."""
@@ -178,6 +184,26 @@ def test_a_named_bless_accepts_an_unmoved_metric(
     _edit(git_sandbox, _module(extra=HARMLESS))
     code, out = old.run("rebaseline", "--file", MODULE, "--reason", "upgrade", "pkg")
     assert code == 0, out
+
+
+def test_a_bless_of_an_unmoved_metric_waives_no_later_worsening(
+    old: OldBaseline, git_sandbox: GitSandbox
+) -> None:
+    other = "pkg/other.py"
+    old.commit("complexity_excess", {other: _module()})
+    _edit(git_sandbox, _module(extra=HARMLESS))
+    blessed = old.run("rebaseline", "--file", MODULE, "--reason", "upgrade", "pkg")
+    assert blessed[0] == 0, blessed[1]
+    waived = old.last_audit()["deltas"]
+
+    _edit(git_sandbox, _module(extra=_branches("third", 8)))
+    _edit(git_sandbox, _module(first=7), other)
+    assert old.run("rebaseline", "--reason", "reset", "pkg")[0] == 0
+    code, out = old.run("check", "pkg")
+
+    assert code == 1, out
+    assert f"{MODULE}: complexity_excess" in out
+    assert waived == {}
 
 
 def test_an_unparseable_base_file_fails_closed(

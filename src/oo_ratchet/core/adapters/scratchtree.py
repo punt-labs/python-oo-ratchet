@@ -63,8 +63,8 @@ class GitScratchTree:
         top = Path(mkdtemp(prefix="oo-scratch-"))
         tree = top / root.name  # the checkout keeps the repository's directory name
         try:
-            args = ["worktree", "add", "--quiet", "--detach", str(tree), ref]
-            if self._git.run(args, _CHECKOUT_TIMEOUT) is None:
+            args = ["add", "--quiet", "--detach", str(tree), ref]
+            if self._git.worktree(args, _CHECKOUT_TIMEOUT) is None:
                 raise GitError(f"cannot check out {ref} in a scratch directory")
             yield _Checkout(tree)
         finally:
@@ -74,7 +74,7 @@ class GitScratchTree:
         """Unregister and delete only this checkout; other worktrees are left be."""
         if (
             tree.exists()
-            and self._git.run(["worktree", "remove", "--force", str(tree)]) is None
+            and self._git.worktree(["remove", "--force", str(tree)]) is None
         ):
             logger.warning(
                 "could not unregister the scratch worktree %s: a stale worktree "

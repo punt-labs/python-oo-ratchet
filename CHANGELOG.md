@@ -42,6 +42,11 @@
   `update` it, because the baseline was written by an older version that did not
   score it. The metric is compared with the file as it was at the base commit,
   so an upgrade needs no baseline reset.
+- `design check` or `design diff` run from a `pre-commit` hook no longer writes
+  the base commit over the index being committed. In a linked worktree the
+  commit succeeded empty, and in a main checkout the hook failed with "cannot
+  check out". 0.16.1 has the defect. The scratch checkout now ignores
+  `GIT_INDEX_FILE`, `GIT_WORK_TREE` and `GIT_PREFIX`.
 - A file name that is not UTF-8 is printed escaped. Text output no longer
   exits 2 with `UnicodeEncodeError` on one.
 - `coupling` no longer fails with exit 2 on a quoted annotation nested too deep

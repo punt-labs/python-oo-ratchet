@@ -276,8 +276,8 @@ class RebaselineFiles(Operation):
         rows = dict(stored)
         bless = _Bless()
         for path in accepted:
-            # The audit names what the recorded row gains, so it takes the raw row.
-            self._classify(path, current[path], base.row(path), bless)
+            judged = self._judged_row(base, path, current[path])
+            self._classify(path, current[path], (base.row(path), judged), bless)
             base.forget_predecessor(rows, path)
             rows[path] = current[path]
         reason, source = meta
@@ -300,12 +300,25 @@ class RebaselineFiles(Operation):
         self,
         path: str,
         entry: dict[str, float],
-        old: dict[str, float] | None,
+        rows: tuple[dict[str, float] | None, dict[str, float] | None],
         bless: _Bless,
     ) -> None:
-        if old is None:
+        """Sort ``path``'s changes against its recorded and judged rows.
+
+        The judged row, completed from the base tree, says what is worse or
+        better: a metric the recorded row lacks and the base tree already had
+        is no waiver. A waived one is written as every added metric is, from
+        ``0.0``.
+        """
+        recorded, judged = rows
+        if recorded is None or judged is None:
             return
         policy = self._policy.for_path(path)
-        bless.record(path, *policy.changes(entry, old))
-        if neutral := policy.neutral(entry, old):
+        worse, better = policy.changes(entry, judged)
+        waived = {
+            m: pair if m in recorded else [0.0, pair[1]] for m, pair in worse.items()
+        }
+        bless.record(path, waived, better)
+        named = policy.neutral(entry, recorded)
+        if neutral := {m: d for m, d in named.items() if m not in {*worse, *better}}:
             bless.neutral[path] = neutral

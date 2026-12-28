@@ -946,3 +946,4 @@
 {"ts":"2026-12-28T07:14:09Z","commit":"3c1721a","source":null,"files_scored":351,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-28T07:14:20Z","commit":"3c1721a","source":null,"files_scored":351,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-28T07:17:08Z","commit":"3c1721a","source":null,"files_scored":351,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-28T07:32:48Z","commit":"10f4d42","source":null,"files_scored":351,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/core/adapters/checkoutroot.py":{"public_names":[1.0,2.0]}}}

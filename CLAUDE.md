@@ -212,7 +212,7 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   metric (`module_size`, `max_params`, `complexity_excess`, `max_complexity`,
   `efferent_coupling`, `public_names`, `max_lcom`, `avg_lcom`) ranks every value under its
   target the same.
-  `backfill.py` (top level) adds missing baseline rows on a scoped `update`.
+  `core/application/update.py` adds missing baseline rows on a scoped `update`.
 - `design/` is the advisory scanner: rule modules (`*_rules.py`,
   `middle_man.py`, `tag_switch.py`, `layers.py`) emit findings over the
   syntactic class index in `core/domain`; the `shadow_*` modules implement

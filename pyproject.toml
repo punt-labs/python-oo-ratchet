@@ -196,7 +196,6 @@ adapters = [
 ]
 application = [
   "oo_ratchet.core.application.*",
-  "oo_ratchet.backfill",
   "oo_ratchet.setup.plugin",
   "oo_ratchet.*.ratchet",
   "oo_ratchet.*.compare",

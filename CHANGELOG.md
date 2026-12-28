@@ -39,9 +39,9 @@
 ### Fixed
 
 - `oo update`, `oo reconcile` and `coupling update` no longer refuse a new file
-  against an uncommitted row that an earlier run wrote for it. A file with no
-  file at the base commit and no row committed there or at HEAD is written with its
-  current scores, and `check` judges it. Any other file is refused when worse.
+  against an uncommitted row that an earlier run wrote for it. A file that
+  is not at the base commit, and has no row committed there or at HEAD, is
+  written with its current scores, and `check` judges it. Any other file is refused when worse.
   One limit: once the row of a new file is committed on the branch, `update`
   compares with it again.
 - `coupling update` and `oo reconcile` no longer record a worse row for a file

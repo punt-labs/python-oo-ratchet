@@ -199,7 +199,10 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   edge and tally operations, the goal checks and the advisor's planning.
   `core/adapters` is git, JSON and audit files, the per-gate wiring (`oogate`,
   `metricgate`, `tallygate`, `edgegate`), state files, views and the model
-  client.
+  client. The commit-history reader, which `design list` uses for
+  `shotgun-surgery`, is `core/domain/commitgraph.py`, `cochange.py` and
+  `cochangepolicy.py` with `core/adapters/commitlog.py` and `commithistory.py`;
+  `design list` fails when git fails.
 - Each gate subpackage holds its `cli.py` and what measures the tree: `oo/`
   (`thresholds.py` holds the targets), `coupling/`, `suppression/`. A ceiling
   metric (`module_size`, `max_params`, `complexity_excess`, `max_complexity`,

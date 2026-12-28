@@ -6,6 +6,7 @@ from dataclasses import replace
 
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
+from .baserecord import BaseRecord
 from .coverage import Coverage
 from .operation import Operation
 from .update import PlanApplier, UpdatePlan
@@ -39,12 +40,11 @@ class Reconcile(Operation):
         moved = {old for new, old in renames.items() if new in measured.paths}
         kept = Coverage(stored, measured, self._source).kept()
         outside = tuple(path for path in kept if path not in moved)
-        plan = UpdatePlan.reconciling(
-            measured, {p: r for p, r in stored.items() if p not in outside}, renames
-        )
         base = self._history.resolve(None)
-        recorded = None if base is None else self._history.baseline_at(base)
-        plan = plan.at_base(base, recorded)
+        record = BaseRecord.read(self._history, base, renames, compares_base=False)
+        plan = UpdatePlan.reconciling(
+            measured, {p: r for p, r in stored.items() if p not in outside}, record
+        )
         verdict = PlanApplier(self._policy, self._ports).apply(plan, source)
         return replace(verdict, kept=outside)
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Self
 
 from oo_ratchet.core.domain.records import AuditRecord
@@ -10,9 +10,9 @@ from oo_ratchet.core.domain.scores import Measurement, Rows
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .auditedwrite import AuditedWrite
+from .baserecord import BaseRecord
 from .bases import Bases
 from .operation import Operation
-from .ports import History
 
 Deltas = dict[str, dict[str, list[float]]]
 
@@ -53,68 +53,33 @@ class _Reconciliation:
 
 @dataclass(frozen=True, slots=True)
 class UpdatePlan:
-    """Which files an update touches, plus rename and prune intent.
+    """Which files an update touches, plus prune intent and the base record.
 
     It is built from a complete scan (``Measurement.complete``): a module that
-    did not parse stops the update before a plan exists. ``base_rows`` is
-    the baseline at the merge base; rows are compared against it as Check
-    does, so a later commit may give back part of an earlier commit's gain
-    while no worse than the base. ``base`` is that commit, ``None`` when none
-    resolves; a row lacking a metric is completed from its tree. ``recorded``
-    is the whole base baseline, whether or not the gate compares with it.
+    did not parse stops the update before a plan exists. ``record`` carries the
+    renames since the base and what the base committed.
     """
 
     current: Rows
     touched: frozenset[str]
-    renames: dict[str, str] = field(default_factory=lambda: dict[str, str]())
-    base_rows: Rows | None = None
-    base: str | None = None
-    recorded: Rows | None = None
+    record: BaseRecord
 
     @classmethod
     def reconciling(
-        cls, measured: Measurement, stored: Rows, renames: dict[str, str]
+        cls, measured: Measurement, stored: Rows, record: BaseRecord
     ) -> UpdatePlan:
         """Return the plan that rewrites every scored file and drops stale rows.
 
         A stored row is stale when its file is neither present nor the source
         of a rename whose target is present.
         """
-        plan = _Reconciliation(measured, stored, renames)
-        return cls(plan.rows(), plan.touched(), renames)
+        plan = _Reconciliation(measured, stored, record.renames)
+        return cls(plan.rows(), plan.touched(), record)
 
-    def at_base(self, base: str | None, recorded: Rows | None) -> UpdatePlan:
-        """Return this plan at ``base``, whose baseline is ``recorded``."""
-        return replace(self, base=base, recorded=recorded)
-
-    def comparison_rows(self, stored: Rows, path: str) -> list[dict[str, float]]:
-        """Return the merge-base row, then the in-tree row; a rename uses its source.
-
-        An in-tree row dropped since the base (its file was deleted) leaves the
-        base row to compare with.
-        """
-        old = self.renames.get(path, path)
-        held = path in stored or old in stored
-        kept = stored if held else self.recorded or {}
-        sources = (self.base_rows or {}, kept)
-        found = ((rows.get(path) or rows.get(old)) for rows in sources)
-        return [row for row in found if row is not None]
-
-    def adds(self, history: History, path: str) -> bool:
-        """Return whether the branch added ``path``, so no recorded row binds it.
-
-        The base tree has neither it nor its rename source, and neither has a row
-        in the baseline committed at the base or at HEAD: a stale base makes a
-        file main already scored look added, and that row still binds. With no
-        base, or a base baseline that is absent or ``{}``, nothing is added.
-        """
-        base = self.base
-        if base is None or not self.recorded:
-            return False
-        names = {path, self.renames.get(path, path)}
-        if any(history.exists_at(base, name) for name in names):
-            return False
-        return names.isdisjoint({*self.recorded, *(history.baseline_at("HEAD") or {})})
+    @property
+    def renames(self) -> dict[str, str]:
+        """Return the renames since the base, new path to old."""
+        return self.record.renames
 
 
 class Update(Operation):
@@ -136,7 +101,8 @@ class Update(Operation):
                 return Verdict.refused(Bases.required(base_ref))
             if self._store.exists():
                 return Verdict.refused(Bases.stale(base_ref))
-            plan = UpdatePlan(current, frozenset(current))
+            record = BaseRecord(self._history)
+            plan = UpdatePlan(current, frozenset(current), record)
         else:
             plan = self._scoped(base, measured)
         return PlanApplier(self._policy, self._ports).apply(plan, source)
@@ -144,8 +110,11 @@ class Update(Operation):
     def _scoped(self, base: str, measured: Measurement) -> UpdatePlan:
         current = measured.metrics()
         diff = self._history.changes_since(base)
-        recorded = self._history.baseline_at(base)
-        base_rows = None if self._policy.in_tree_only else recorded
+        compares_base = not self._policy.in_tree_only
+        record = BaseRecord.read(
+            self._history, base, diff.renames, compares_base=compares_base
+        )
+        base_rows = record.base_rows or {}
         scored = current.keys()
         stored = self._store.rows()
         touched = (
@@ -155,14 +124,9 @@ class Update(Operation):
                 if p in scored or not self._source.exists(p)
             }
             | self._vanished(stored, set(diff.renames.values()))
-            | (self._policy.changed_rows(stored, base_rows or {}) & current.keys())
+            | (self._policy.changed_rows(stored, base_rows) & current.keys())
         )
-        return UpdatePlan(
-            current,
-            frozenset(touched),
-            diff.renames,
-            base_rows=base_rows,
-        ).at_base(base, recorded)
+        return UpdatePlan(current, frozenset(touched), record)
 
     def _vanished(self, stored: Rows, carried: set[str]) -> set[str]:
         """Return rows whose file is gone, bar rename sources (the carried base)."""
@@ -281,14 +245,15 @@ class PlanApplier(Operation):
 
     def _write(self, plan: UpdatePlan, stored: Rows, tally: _Tally, path: str) -> None:
         entry = plan.current[path]
-        completion = self._completion(plan.base)
+        record = plan.record
+        completion = self._completion(record.base)
         compared = [
             done
-            for row in plan.comparison_rows(stored, path)
+            for row in record.comparison_rows(stored, path)
             if (done := completion.complete(path, row, entry)) is not None
         ]
         regressed = self._policy.for_path(path).refusals(entry, compared)
-        if regressed and plan.adds(self._history, path):
+        if regressed and record.adds(path):
             regressed = []
         changes = self._policy.deltas(entry, compared[-1] if compared else None)
         absent = compared[0].absent if compared else frozenset[str]()
@@ -300,7 +265,8 @@ class PlanApplier(Operation):
         An in-tree-only gate also counts each new file; the others count only
         files with a prior row.
         """
-        prior = stored.keys() | (plan.base_rows or {}).keys()
+        record = plan.record
+        prior = stored.keys() | (record.base_rows or {}).keys()
         known = {p: d for p, d in deltas.items() if {p, plan.renames.get(p)} & prior}
         fresh = len(deltas) - len(known) if self._policy.in_tree_only else 0
         return fresh + self._policy.improved_count(known)

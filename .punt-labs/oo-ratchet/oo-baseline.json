@@ -839,6 +839,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/application/baserecord.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 4.0,
+    "max_complexity": 9.0,
+    "complexity_excess": 5.0,
+    "module_size": 39.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/application/bases.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
@@ -1072,8 +1082,8 @@
   "src/oo_ratchet/core/application/reconcile.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 1.0,
-    "max_complexity": 9.0,
-    "complexity_excess": 4.0,
+    "max_complexity": 8.0,
+    "complexity_excess": 3.0,
     "module_size": 29.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
@@ -1142,9 +1152,9 @@
   "src/oo_ratchet/core/application/update.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 5.0,
-    "max_complexity": 9.0,
-    "complexity_excess": 4.95,
-    "module_size": 202.0,
+    "max_complexity": 7.0,
+    "complexity_excess": 2.15,
+    "module_size": 186.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

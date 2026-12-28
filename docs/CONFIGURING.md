@@ -584,6 +584,7 @@ two consents. `--shortlist` needs neither: it lists the smell places and sends
 nothing.
 
 ```bash
+oo-ratchet goal propose src/shop --shortlist        # list the smell places; no key
 export OPENAI_API_KEY=...
 oo-ratchet goal propose src/shop --dry-run-prompt   # see what would be sent
 oo-ratchet goal propose src/shop                    # ask for the plan

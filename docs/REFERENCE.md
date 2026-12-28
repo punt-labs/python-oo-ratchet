@@ -321,7 +321,10 @@ those places only, in one further request.
 
 A short name is conventional, in any letter case and wherever it is bound, when
 it is `e`, `f`, `i`, `j`, `k`, `n`, `x`, `y`, `z`, `t`, `fd`, `id`, `io`, `ok`,
-`db`, `os`, `re` or `ws`, or names a type variable.
+`db`, `os`, `re` or `ws`, or names a type variable. Two more conventions leave
+a name out: a lambda's parameters are not judged, and neither is the length of
+a function's parameter or local whose name starts with an underscore, which says
+it is unused.
 
 The caps bound the request: each place shows at most 20 lines of at most 160
 characters. On this tool's own package the scan shortlists 15 names, 10

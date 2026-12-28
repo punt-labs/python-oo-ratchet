@@ -128,3 +128,34 @@ def test_another_short_name_is_shortlisted(tmp_path: Path, name: str) -> None:
 
 def test_a_short_function_name_is_not_judged(tmp_path: Path) -> None:
     assert symbols(tmp_path, "def go():\n    return 1\n") == []
+
+
+def test_a_lambda_parameter_is_left_alone(tmp_path: Path) -> None:
+    source = """
+    def load(rows):
+        first = lambda o, data: o
+        return sorted(rows, key=lambda qq: qq), first
+    """
+    assert symbols(tmp_path, source) == []
+
+
+def test_an_unused_parameter_or_local_is_left_alone(tmp_path: Path) -> None:
+    source = """
+    def load(_s, *_a, **_kw):
+        _q = _s
+        try:
+            return _q
+        except OSError as _x:
+            return None
+    """
+    assert symbols(tmp_path, source) == []
+
+
+def test_a_private_module_or_class_name_is_still_judged(tmp_path: Path) -> None:
+    source = """
+    _s = 1
+
+    class Box:
+        _q = 2
+    """
+    assert sorted(symbols(tmp_path, source)) == ["Box._q", "_s"]

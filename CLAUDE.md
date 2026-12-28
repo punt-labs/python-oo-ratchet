@@ -199,7 +199,10 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   edge and tally operations, the goal checks and the advisor's planning.
   `core/adapters` is git, JSON and audit files, the per-gate wiring (`oogate`,
   `metricgate`, `tallygate`, `edgegate`), state files, views and the model
-  client.
+  client. `goal propose`'s smell review has its shortlist rules in `core/domain`
+  (`smell_shortlist.py` and the modules it calls), its asking in
+  `core/application/smellreview.py`, and its wiring and output in
+  `core/adapters/smellsession.py` and `smellview.py`.
 - Each gate subpackage holds its `cli.py` and what measures the tree: `oo/`
   (`thresholds.py` holds the targets), `coupling/`, `suppression/`. A ceiling
   metric (`module_size`, `max_params`, `complexity_excess`, `max_complexity`,

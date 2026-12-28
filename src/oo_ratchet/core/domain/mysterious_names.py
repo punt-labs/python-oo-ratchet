@@ -9,7 +9,7 @@ from enum import IntEnum
 from itertools import islice
 
 from .astnames import Method
-from .conventional_names import CONVENTIONAL, type_variables
+from .conventional_names import is_conventional, type_variables
 from .modules import Module
 from .smell_candidate import Candidate, Skip, Smell, Span, interleaved, skip_none
 
@@ -59,12 +59,15 @@ class _Scope:
     lines: tuple[str, ...]
     dotted: str
     span: Span
+    local: bool = False
+    """Whether a name bound here is a parameter or local of a function."""
 
     def inner(self, node: Method | ast.ClassDef) -> _Scope:
         """Return the scope of a definition nested in this one."""
         dotted = f"{self.dotted}.{node.name}" if self.dotted else node.name
         span = Span(node.lineno, node.end_lineno or node.lineno)
-        return _Scope(self.module, self.lines, dotted, span)
+        function = not isinstance(node, ast.ClassDef)
+        return _Scope(self.module, self.lines, dotted, span, function)
 
     def judge(
         self, node: ast.AST, known: frozenset[str], *, looped: bool
@@ -79,7 +82,8 @@ class _Scope:
             return None
         defines = isinstance(node, ast.stmt)
         # A definition or a loop's own name is judged only for being vague.
-        kind = _kind(name, short_counts=not (defines or looped or name in known))
+        usual = is_conventional(name, known, local=self.local)
+        kind = _kind(name, short_counts=not (defines or looped or usual))
         if kind is None:
             return None
         symbol = self.dotted if defines else f"{self.dotted}.{name}".lstrip(".")
@@ -133,8 +137,7 @@ def _kind(name: str, *, short_counts: bool) -> _Kind | None:
     """Return why ``name`` is picked, or None when it is not."""
     if name in _VAGUE:
         return _Kind.VAGUE
-    bare = name.lstrip("_")
-    short = 0 < len(bare) <= _SHORT and bare.lower() not in CONVENTIONAL
+    short = 0 < len(name.lstrip("_")) <= _SHORT
     return _Kind.SHORT if short and short_counts else None
 
 
@@ -151,6 +154,14 @@ def _bound_name(node: ast.AST) -> str:
             return ""
 
 
+def _children(node: ast.AST) -> Iterable[ast.AST]:
+    """Return what to walk under ``node``.
+
+    A lambda gives its body only: its parameters are not judged.
+    """
+    return [node.body] if isinstance(node, ast.Lambda) else ast.iter_child_nodes(node)
+
+
 def _walk(
     node: ast.AST, scope: _Scope, *, looped: bool
 ) -> Iterator[tuple[_Scope, ast.AST, bool]]:
@@ -158,7 +169,7 @@ def _walk(
 
     A definition comes with the scope it opens, which starts outside any loop.
     """
-    for child in ast.iter_child_nodes(node):
+    for child in _children(node):
         inner, inside = scope, looped or isinstance(child, _LOOPS)
         if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             inner, inside = scope.inner(child), False

@@ -172,7 +172,7 @@ and an unresolvable `REF` exits 2. Details:
 `oo-ratchet goal propose SRC` asks a language model what to do next. It sees
 every finding, even those within an allowance, and chooses the next step or few
 steps, large structure first, then plans them with the source open; not a full
-plan, with a guessed (never checked) score impact. `--cause ID` plans one cause.
+plan, with a guessed (never checked) score impact. `--cause ID` plans one cause. Without it, the advisor also reviews Mysterious Name, Comments, and Alternative Classes with Different Interfaces, three smells that need a reader. A scan shortlists the places and the smell review is sent only those; `--shortlist` lists them with no key or model.
 It writes no file; it sends source only with `OPENAI_API_KEY` set. [Goal Advisor](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#goal-advisor-goal-propose).
 
 ### Claude Code Plugin

@@ -9,7 +9,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields, replace
 from itertools import takewhile
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Self
+from typing import TYPE_CHECKING, Any, ClassVar, Protocol, Self, runtime_checkable
 
 import typer
 
@@ -63,6 +63,14 @@ class Settings:
         """Return the root flags stored on ``ctx``, or none when there are none."""
         root = ctx.find_root().obj
         return root if isinstance(root, cls) else cls()
+
+
+@runtime_checkable
+class _Reconfigurable(Protocol):
+    """A text stream whose encoding errors can be changed, as stdout is."""
+
+    def reconfigure(self, *, errors: str) -> None:
+        """Change how the stream handles what it cannot encode."""
 
 
 class Output:
@@ -168,6 +176,9 @@ class Invocation:
         refusal here is the command's own answer and is not reported again.
         """
         Invocation._started += 1
+        # A file name that is not UTF-8 prints escaped, as it does on stderr.
+        if isinstance(sys.stdout, _Reconfigurable):
+            sys.stdout.reconfigure(errors="backslashreplace")
         try:
             configure_diagnostic_log(self._settings.stderr_level)
         except LoggingSetupError as exc:

@@ -241,7 +241,8 @@ def _design_report(
     """Return the plain scan, or with ``ref`` the merge-base comparison."""
     selection = SourceSelection(source)
     if ref is None:
-        return _DesignReport(DesignScanner(selection, layers).result)
+        scanner = DesignScanner(selection, layers, history=selection.history())
+        return _DesignReport(scanner.result)
     return selection.select(
         lambda path: _legacy_shadow(path, layers, ref),
         lambda _: _namespace_shadow(selection, layers, ref),

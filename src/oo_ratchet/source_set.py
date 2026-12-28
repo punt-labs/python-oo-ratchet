@@ -8,13 +8,24 @@ from __future__ import annotations
 import os.path
 from collections.abc import Callable
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from .core.adapters import layertablefile
+from .core.adapters.commithistory import read_history
 from .core.adapters.layertablefile import LayerRead
 from .sources import Sources
 
+if TYPE_CHECKING:
+    from .core.domain.cochange import CoChanges
+
 type Source = Path | SourceSelection
+
+
+def parts_to_key(parts: tuple[str, ...]) -> str:
+    """Retain the original initializer and dotted-key naming rules."""
+    if len(parts) == 1:
+        return parts[0]
+    return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
 
 
 class SourceSelection:
@@ -48,6 +59,10 @@ class SourceSelection:
         """Apply ``legacy`` to a lone path or ``namespace`` to its portions."""
         target = self._target
         return namespace(target) if isinstance(target, Sources) else legacy(target)
+
+    def history(self) -> CoChanges:
+        """Return which commits changed each selected file, when git can say."""
+        return read_history(self.anchor, self.files())
 
     def layer_settings(
         self, override: Path | None = None, *, parse: bool = True
@@ -133,14 +148,7 @@ class SourceSelection:
 
     def key_for(self, path: Path) -> str:
         """Return the stable namespace-relative module identity."""
-        return self.parts_to_key(self.relative_path(path).with_suffix("").parts)
-
-    @staticmethod
-    def parts_to_key(parts: tuple[str, ...]) -> str:
-        """Retain the original initializer and dotted-key naming rules."""
-        if len(parts) == 1:
-            return parts[0]
-        return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
+        return parts_to_key(self.relative_path(path).with_suffix("").parts)
 
     def contains(self, component: str) -> bool:
         """Return whether any selected portion owns this component directory."""

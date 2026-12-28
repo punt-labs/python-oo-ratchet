@@ -226,6 +226,10 @@ DESIGN_ADVICE = {
         "value instead, move the change into the class that owns it, or name "
         "the function after the change."
     ),
+    "shotgun-surgery": (
+        "One kind of change edits all these files. Move what changes together "
+        "into one module, so that the next change edits one file."
+    ),
     "loop-pipeline": (
         "Replace the loop with the expression it spells out: a list, set or "
         "dictionary comprehension, `sum`, `any`, `all` or a generator."

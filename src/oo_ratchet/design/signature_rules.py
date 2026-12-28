@@ -1,4 +1,4 @@
-"""Primitive public signatures and tag dispatch with distinct layer policies."""
+"""The rules that read one function: its signature, tag dispatch and loops."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.function_shape import FunctionShape
 from oo_ratchet.core.domain.type_reference import type_name
 
+from .loop_pipeline import loop_pipeline_findings
 from .tag_switch import has_tag_switch
 
 
@@ -26,8 +27,9 @@ def signature_findings(
     The tag switch check exempts the adapters.
     ``constructors`` holds the key of each constructor the primitive check
     reads as it reads a public signature.
+    The loop check covers every layer.
     """
-    return [
+    return loop_pipeline_findings(declarations) + [
         finding
         for owner in declarations
         if owner.kind != "class"

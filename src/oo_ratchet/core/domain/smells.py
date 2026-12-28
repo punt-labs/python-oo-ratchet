@@ -155,6 +155,10 @@ SMELLS: dict[str, tuple[str, str]] = {
         "Indecent Exposure",
         "code outside this repository imports the name.",
     ),
+    "loop-pipeline": (
+        "Loops",
+        "the loop reads more clearly than the comprehension, as with a long condition.",
+    ),
     "size-cap": (
         "Large Class, Long Function or Long Parameter List",
         (

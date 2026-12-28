@@ -221,6 +221,10 @@ DESIGN_ADVICE = {
         "change. Give it to one class that owns it: a field its own methods "
         "change, built once and passed to the code that needs it."
     ),
+    "loop-pipeline": (
+        "Replace the loop with the expression it spells out: a list, set or "
+        "dictionary comprehension, or 00000     0 or a generator."
+    ),
     "split-cohesion": (
         "The methods form groups that share no field. Split the class along "
         "those groups."

@@ -83,6 +83,7 @@ class Rules(StrEnum):
     REFUSED_BEQUEST = "refused-bequest"
     MISPLACED_CLASS = "misplaced-class"
     TOO_VISIBLE = "too-visible"
+    LOOP_PIPELINE = "loop-pipeline"
     SIZE_CAP = "size-cap"
 
     # Rules measured right at least 90% of the time on vox, quarry, lux and
@@ -173,5 +174,6 @@ _DESCRIPTIONS: dict[str, str] = {
     "refused-bequest": "subclass that rejects what it inherits from its base",
     "misplaced-class": "class alone in its module that one other module uses",
     "too-visible": "public class that only its own module uses",
+    "loop-pipeline": "for loop whose whole body builds one value",
     "size-cap": "symbol exceeds a Tier 0 size or complexity ceiling",
 }

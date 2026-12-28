@@ -6,6 +6,7 @@ import ast
 from pathlib import Path
 from typing import Self
 
+from oo_ratchet.core.domain.parsing import parse_module
 from oo_ratchet.source_set import Source, SourceSelection
 
 from .metrics import branchiest, module_metrics
@@ -71,7 +72,7 @@ class Scorer(Scoring):
         key = cls._normalize(path, root)
         source = SourceSelection.read_source(path)
         try:
-            tree = ast.parse(source, filename=key)
+            tree = parse_module(source, key)
             branches[key] = cls._most(tree)
             return {"file": key, **module_metrics(source, tree)}
         except SyntaxError as exc:

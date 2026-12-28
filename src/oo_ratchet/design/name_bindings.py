@@ -6,9 +6,11 @@ import ast
 import symtable
 from collections.abc import Iterator
 
+from oo_ratchet.core.domain.parsing import depth_as_syntax_error
+
 from .syntax_nodes import of_kind, reach
 
-__all__ = ["NAMESPACES", "chains", "definitions", "top_names"]
+__all__ = ["NAMESPACES", "chains", "definitions", "has_symbols", "top_names"]
 
 NAMESPACES: tuple[type[ast.AST], ...] = (
     ast.FunctionDef,
@@ -45,6 +47,19 @@ def chains(function: ast.AST, names: list[ast.expr]) -> set[str]:
     inner = {id(name.value) for name in of_kind(names, ast.Attribute)}
     dotted = {_dotted(name) for name in names if id(name) not in inner} - {""}
     return {chain for chain in dotted if chain.split(".")[0] not in held}
+
+
+def has_symbols(function: ast.AST) -> bool:
+    """Return whether Python can build the symbol table ``chains`` reads.
+
+    The table is built from the function written out again, with parentheses
+    the source did not need: text too deeply nested for the parser.
+    """
+    try:
+        _table(function)
+    except SyntaxError:
+        return False
+    return True
 
 
 def definitions(tree: ast.Module) -> set[str]:
@@ -129,6 +144,11 @@ def _own_names(function: ast.AST) -> set[str]:
     Python's own symbol table decides: a parameter, a local, a comprehension
     target or a nested class's attribute.
     """
-    table = symtable.symtable(ast.unparse(function), "<function>", "exec")
-    symbols = list(_symbols(table))
+    symbols = list(_symbols(_table(function)))
     return {name for name, _ in symbols} - {name for name, read in symbols if read}
+
+
+def _table(function: ast.AST) -> symtable.SymbolTable:
+    """Return the symbol table of ``function``; too deep is a ``SyntaxError``."""
+    with depth_as_syntax_error("<function>"):
+        return symtable.symtable(ast.unparse(function), "<function>", "exec")

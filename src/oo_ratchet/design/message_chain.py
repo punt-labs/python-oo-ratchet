@@ -83,6 +83,7 @@ class _Chains:
     _types: ProjectTypes
     _starts: dict[str, Declaration]
     _has_self: bool
+    _reached: dict[int, _Reach | None]
 
     def __new__(
         cls, owner: Declaration, home: Declaration | None, types: ProjectTypes
@@ -95,6 +96,7 @@ class _Chains:
         self._owner = owner
         self._home = home
         self._types = types
+        self._reached = {}
         given = {a.arg for a in FunctionShape(owner).parameters()}
         known = known_receivers(owner, types)
         self._starts = {n: c for n, c in known.items() if n in given}
@@ -110,7 +112,15 @@ class _Chains:
         return best if best is not None and best.reached() >= THROUGH else None
 
     def _reach(self, node: ast.AST) -> _Reach | None:
-        """Return ``node`` as a step of a chain, None when it is not one."""
+        """Return ``node`` as a step of a chain, None when it is not one.
+
+        Each node is followed once, however long the chain that holds it.
+        """
+        if id(node) not in self._reached:
+            self._reached[id(node)] = self._step(node)
+        return self._reached[id(node)]
+
+    def _step(self, node: ast.AST) -> _Reach | None:
         step = node.func if isinstance(node, ast.Call) else node
         if not isinstance(step, ast.Attribute):
             return None
@@ -133,7 +143,7 @@ class _Chains:
         """Return the class of ``self.<field>``, None for any other expression."""
         if self._home is None or not self._has_self:
             return None
-        if not isinstance(node, ast.Attribute) or ast.unparse(node.value) != "self":
+        if not isinstance(node, ast.Attribute) or not _is_self(node.value):
             return None
         return _member(self._types, self._home, node.attr, called=False)
 
@@ -150,6 +160,11 @@ class _Chains:
         if kind.symbol in before.through:
             return before.through
         return (*before.through, kind.symbol)
+
+
+def _is_self(node: ast.expr) -> bool:
+    """Return whether node is self, without writing out a long chain."""
+    return isinstance(node, ast.Name) and node.id == "self"
 
 
 def _member(

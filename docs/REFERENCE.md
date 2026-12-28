@@ -1110,6 +1110,16 @@ listed as skipped and the run exits 0 (below).
   `skipped (unparseable)` list (the `skipped` array in `--json`) and exits 0;
   `design diff` and `design check` exit 2 with `oo-ratchet design diff: error:
   unreadable or unparseable Python: pkg/bad.py`.
+- **A module too deeply nested for Python to build its syntax tree** (a sum of
+  tens of thousands of terms, say) is, to every command, a module that does not
+  parse: the same verdict and the same exit status as above. The `oo` and
+  `coupling` views print
+  `ERROR: pkg/bad.py could not be parsed: too deeply nested for Python to build
+  its syntax tree (bad.py)`. How deep Python builds differs between builds and
+  with the stack size. A module that parses but is nested too deeply for a
+  gate to walk stops the run with an error, in every gate. One exception:
+  where `design` cannot build the symbol table of a function, it says nothing
+  of where that function belongs, warns, and goes on.
 - **A directory the scan cannot list.** Every gate, `goal` included, stops
   before scoring with exit 2 and `oo-ratchet <noun> <verb>: error: incomplete
   scan: cannot read pkg/locked: Permission denied` on stderr. A configured root pattern (`roots =

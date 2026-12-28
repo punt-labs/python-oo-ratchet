@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 import warnings
 
+from .parsing import parse_expression
+
 __all__ = ["expression_in", "expressions_in"]
 
 _LONGEST = 500
@@ -22,7 +24,7 @@ def expression_in(text: str) -> ast.expr | None:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            return ast.parse(text, mode="eval").body
+            return parse_expression(text).body
     except (SyntaxError, ValueError):
         return None
 

@@ -223,7 +223,7 @@ DESIGN_ADVICE = {
     ),
     "loop-pipeline": (
         "Replace the loop with the expression it spells out: a list, set or "
-        "dictionary comprehension, or 00000     0 or a generator."
+        "dictionary comprehension, `sum`, `any`, `all` or a generator."
     ),
     "insider-trading": (
         "Move what each takes from the other to the side that uses it, or "

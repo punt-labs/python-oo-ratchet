@@ -72,5 +72,4 @@ class NextStepSession:
         text = self._survey().ask(everything)[0]
         size = len(text.encode("utf-8"))
         self._session.within(size)
-        request = self._session.built()[1].request(text)
-        return size, {k: v for k, v in request.items() if k != "timeout"}
+        return size, self._session.body(text)

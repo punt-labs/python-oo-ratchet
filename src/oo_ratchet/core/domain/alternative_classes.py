@@ -13,7 +13,7 @@ from .astnames import Method, is_classvar, is_property, is_setter
 from .declaration import Declaration
 from .modules import Module, ModuleIndex
 from .project_types import ProjectTypes
-from .smell_candidate import Candidate, Smell, excerpt_of
+from .smell_candidate import Candidate, Smell, Span
 
 MOST_PAIRS = 5
 """The most pairs one request asks about: each shows two class outlines."""
@@ -72,7 +72,46 @@ class _Class:
         ]
         head = f"class {self.node.name}  # {module.key}:{self.node.lineno}"
         lines = [head, *fields, *signatures]
-        return excerpt_of(lines, 1, len(lines), 1)
+        return Span(1, len(lines)).excerpt(lines)
+
+    def differs_from(self, other: _Class) -> bool:
+        """Return whether each has a method the other lacks and neither is a base."""
+        ours, theirs = self.methods, other.methods
+        bases = {ast.unparse(b) for c in (self, other) for b in c.node.bases}
+        related = bases & {self.node.name, other.node.name}
+        return bool(ours - theirs) and bool(theirs - ours) and not related
+
+    def paired_with(self, other: _Class, evidence: _Evidence) -> Candidate:
+        """Return the shortlist entry for this class and ``other``."""
+        return Candidate(
+            Smell.ALTERNATIVE_CLASSES,
+            self.declaration.module.path,
+            self.node.lineno,
+            f"{self.node.name} / {other.node.name}",
+            evidence.hint,
+            f"{self.outline()}\n{other.outline()}",
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class _Evidence:
+    """Why a pair was picked: positions that take either, and alike fields."""
+
+    uses: int
+    shaped: bool
+
+    @property
+    def hint(self) -> str:
+        """Return the evidence as words."""
+        used = f"used in the same position {self.uses} time(s)"
+        return " and ".join(
+            [used] * bool(self.uses) + ["the same field types"] * self.shaped
+        )
+
+    @property
+    def rank(self) -> tuple[int, int]:
+        """Return a key that sorts both kinds first, then the most positions."""
+        return -(bool(self.uses) + self.shaped), -self.uses
 
 
 class _Classes:
@@ -137,35 +176,18 @@ def alternative_classes(index: ModuleIndex) -> tuple[Candidate, ...]:
     method the other lacks, and neither may name the other as a base.
     """
     classes = _Classes(index)
-    positions = Counter(p for p in _positions(classes))
+    positions = Counter(_positions(classes))
     shaped = set(_same_shapes(classes))
-    ranked: list[tuple[tuple[int, int, int], _Pair, Candidate]] = []
+    ranked: list[tuple[tuple[int, int], int, _Pair, Candidate]] = []
     for pair in positions.keys() | shaped:
         first, second = classes.get(pair[0]), classes.get(pair[1])
-        if first is None or second is None or not _differ(first, second):
-            continue
-        uses = positions[pair]
-        hint = " and ".join(
-            [f"used in the same position {uses} time(s)"] * bool(uses)
-            + ["the same field types"] * (pair in shaped)
-        )
-        unlike = len(first.methods ^ second.methods)
-        score = (-(bool(uses) + (pair in shaped)), -uses, -unlike)
-        ranked.append((score, pair, _candidate(first, second, hint)))
-    ranked.sort(key=lambda found: found[:2])
-    return tuple(candidate for _, _, candidate in ranked[:MOST_PAIRS])
-
-
-def _candidate(first: _Class, second: _Class, hint: str) -> Candidate:
-    module = first.declaration.module
-    return Candidate(
-        Smell.ALTERNATIVE_CLASSES,
-        module.path,
-        first.node.lineno,
-        f"{first.node.name} / {second.node.name}",
-        hint,
-        f"{first.outline()}\n{second.outline()}",
-    )
+        if first and second and first.differs_from(second):
+            evidence = _Evidence(positions[pair], pair in shaped)
+            unlike = -len(first.methods ^ second.methods)
+            found = first.paired_with(second, evidence)
+            ranked.append((evidence.rank, unlike, pair, found))
+    ranked.sort(key=lambda entry: entry[:3])
+    return tuple(entry[3] for entry in ranked[:MOST_PAIRS])
 
 
 def _summary(method: Method) -> str:
@@ -176,13 +198,6 @@ def _summary(method: Method) -> str:
 def _is_set_apart(module: Module, node: ast.ClassDef) -> bool:
     shape = module.classes[node.name]
     return shape.is_error or shape.is_abstract
-
-
-def _differ(first: _Class, second: _Class) -> bool:
-    ours, theirs = first.methods, second.methods
-    bases = {ast.unparse(b) for c in (first, second) for b in c.node.bases}
-    related = bases & {first.node.name, second.node.name}
-    return bool(ours - theirs) and bool(theirs - ours) and not related
 
 
 def _pairs(keys: list[_Key]) -> Iterator[_Pair]:
@@ -203,10 +218,15 @@ def _positions(classes: _Classes) -> Iterator[_Pair]:
     for module in classes.index.modules():
         for node in ast.walk(module.tree):
             for union in _unions(node):
-                named = [classes.named(module, part) for part in _arms(union)]
-                yield from _pairs([k for k in named if k])
+                yield from _united(classes, module, union)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 yield from _chosen(classes, module, node)
+
+
+def _united(classes: _Classes, module: Module, union: ast.expr) -> Iterator[_Pair]:
+    """Yield the pairs a ``A | B`` annotation accepts."""
+    named = [classes.named(module, part) for part in _arms(union)]
+    yield from _pairs([key for key in named if key])
 
 
 def _chosen(classes: _Classes, module: Module, function: Method) -> Iterator[_Pair]:

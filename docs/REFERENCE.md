@@ -211,7 +211,7 @@ the work proves depends on the verb:
 | `design check` | The change adds no finding of a gate-capable rule. Findings that existed at the base do not count |
 | `goal show` | Every check in `enforce` mode is within its allowance. An `advise` check over its allowance prints `NOT MET` and still exits 0 |
 | `goal summary` | The movement was measured at every commit on the path, and the last commit meets every `enforce` target |
-| `goal propose` | The model's plan was printed; or there was nothing to propose and the output says so; or, under `--dry-run-prompt`, the request was printed and no model was called. It changes no file and proves nothing about the plan |
+| `goal propose` | The model's plan was printed, and its answer on the shortlisted code smells when there were any; or there was nothing to propose and the output says so; or, under `--dry-run-prompt` or `--shortlist`, the requests or the shortlist were printed and no model was called. It changes no file and proves nothing about the plan or the smells |
 | `goal guide`, `version` | The text was printed |
 | `status` | The source is a package directory; under each gate's own root (the working directory's repository for `oo`, `coupling` and `suppressions`, the source's repository for `layers`) the state layout is one the gates accept, and every state file that is there, in the state directory or at its legacy root path, was a regular file (or a link to one) and was opened and decoded by its gate's own decoder: each baseline, each audit, and the suppressions relax ledger; and the goal table, when present even empty, was validated and measured as `goal show` loads it. Only a path with no directory entry is reported as `none`, and only a missing goal table as `none declared`; that is not a failure, and it proves nothing about whether a check would pass |
 | `install` | `claude plugin list --json` has `oo-ratchet@punt-labs` at `user` scope after the install, and the `punt-labs` marketplace comes from `punt-labs/claude-plugins`; or the plugin was skipped and the output names the reason (`--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, no `claude` or no `git` on PATH) |
@@ -303,8 +303,44 @@ The rules are specified in [DESIGN.md](DESIGN.md).
 |------|---------|------|
 | `show` | `--next N` (default 3), `--all`, `--cause ID`, `--base-ref REF` | Print each check's gaps against its allowance and the next fixes; exit 1 when an enforced check is not met. `--base-ref` warns if the goal loosened since REF |
 | `summary` | `--since SHA` (default: where the branch left main) | Print how the code moved since a commit, measured from git history |
-| `propose` | `--cause ID`, `--dry-run-prompt` | Ask a model for a step-by-step plan to fix the next cause; `--dry-run-prompt` prints the request and sends nothing |
+| `propose` | `--cause ID`, `--dry-run-prompt`, `--shortlist` | Ask a model for a step-by-step plan to fix the next cause and, without `--cause`, about [code smells](#smells-the-advisor-judges); `--dry-run-prompt` prints the requests and sends nothing |
 | `guide` | | Print the instructions the improve command follows |
+
+#### Smells the advisor judges
+
+Three of Fowler's smells need a reader's judgement, so they are not design
+rules: `design list` and `design check` never report them. `goal propose`
+without `--cause` shortlists places from the syntax, then asks the model about
+those places only, in one further request.
+
+| Smell | Shortlisted | Most | The model judges |
+|-------|-------------|------|------------------|
+| Mysterious Name | a name `data`, `info`, `tmp`, `temp`, `mgr`, `obj`, `do_it`, `stuff` or `thing`; a name of one or two letters bound outside a loop or comprehension; a function with no verb in its name (dunders, properties, setters, overloads and overrides left out) | 15 | whether the name says what the code does, and a better name |
+| Comments | inside a function body, a comment of three or more lines, or one followed by five or more lines of code | 10 | whether it explains what the code does where a named function would, as opposed to why |
+| Alternative Classes with Different Interfaces | two classes that one union annotation accepts, or one function returns or binds to the same name; or with the same two or more field types; each with a public method the other lacks; errors and interfaces left out | 5 | whether the methods do the same job under different names |
+
+The caps bound the request: each place shows at most 20 lines of at most 160
+characters. A full shortlist of 30 places on this tool's own package makes a
+request of about 29,000 bytes, under the default `max-prompt-bytes` of 60000. Within a cap the
+clearest or largest come first: the three kinds of name take turns, then the
+widest scope; the longest comment with its code; the pair with both kinds of
+evidence, then the most positions. When the places still do not fit in
+`max-prompt-bytes`, the last are left out and the output counts them. A file
+that `exclude` hides, or that is outside the project, is neither shortlisted
+nor sent.
+
+For each smell the output gives the smell, the symbol with its file and line,
+the reason and one concrete change. The smell, symbol and place come from the
+scan; the reply only names a place by number, and an unknown number or an empty
+reason is `bad_reply`. `--shortlist` prints the places and why each was picked,
+needs no key and sends nothing; it takes no `--cause` and no
+`--dry-run-prompt`. `--json` adds a `smells` object to the result when anything
+was shortlisted.
+
+The exit code is 1 when the model gave no usable plan or no usable smell
+answer, or under `--dry-run-prompt` when not even one place fits in the
+request. A plan that was printed stays printed when only the smell request
+fails. Smells change no gate's result.
 
 ## Targets and Counting Rules
 

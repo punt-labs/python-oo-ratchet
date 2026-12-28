@@ -1,6 +1,6 @@
 ---
 description: "[dev] Ask the advisor what to do next about the goal; changes nothing"
-argument-hint: "[SRC] [--cause ID] [--dry-run-prompt]"
+argument-hint: "[SRC] [--cause ID] [--dry-run-prompt] [--shortlist]"
 allowed-tools: Bash(oo-ratchet goal propose:*), Bash(git rev-parse:*), Read, Glob, Grep
 ---
 <!-- markdownlint-disable MD041 -->
@@ -34,8 +34,9 @@ that each later command still matches its pre-approval.
 
 Run `oo-ratchet goal propose SRC` from the working directory above, with `SRC`
 the source directory above, followed by every other argument exactly as typed,
-in order, none dropped (`--cause ID`, `--dry-run-prompt`). `--dry-run-prompt`
-must reach the command: without it the real request is sent. The person typed
+in order, none dropped (`--cause ID`, `--dry-run-prompt`, `--shortlist`).
+`--dry-run-prompt` must reach the command: without it the real request is sent.
+The same holds for `--shortlist`. The person typed
 this command, so do not ask first: the verb is the consent to send the findings,
 and then the source of the modules involved, to the configured model. The key
 variable (`OPENAI_API_KEY` unless `api-key-env` says otherwise in
@@ -43,13 +44,22 @@ variable (`OPENAI_API_KEY` unless `api-key-env` says otherwise in
 
 With no `--cause`, the advisor chooses the next step, or at most three, from the
 large structure down to the details, and plans them. With `--cause ID` it plans
-that one cause. `--dry-run-prompt` prints the first request and sends nothing;
-use it when the person wants to see what would be sent.
+that one cause. `--dry-run-prompt` prints the requests it can build before any
+reply and sends nothing; use it when the person wants to see what would be sent.
+
+With no `--cause`, a further request asks about three code smells that need a
+reader (Mysterious Name, Comments, Alternative Classes with Different
+Interfaces), only for the places a scan shortlisted. `--shortlist` lists those
+places, needs no key and sends nothing.
 
 Show the plan exactly as printed: the numbered steps with their file, change and
 reason, and the summary. The summary ends with "Predicted impact on the score:".
 Say plainly that this is the model's guess, not a measurement, and that nothing
 has checked it.
+
+Show the "Code smells" lines as printed too: the smell, the symbol, the reason
+and the change for each. They are the model's judgement, nothing has checked
+them, and they change no check's result.
 
 Exit 2 means the command could not produce a plan. Before any network use it is a
 refusal: the key variable is not set, the advisor is switched off by
@@ -57,7 +67,8 @@ refusal: the key variable is not set, the advisor is switched off by
 setting only when the message names one. Exit 2 can also follow a failed model
 request, after source was sent; do not say nothing was sent unless the message
 says so. Quote the message in that case. Exit 1 means no usable plan came back:
-quote the message and say that running the command again asks again.
+quote the message and say that running the command again asks again. A plan can
+be printed with exit 1 when only the smell review got no answer.
 
 Change no file. The advisor only plans. `/oo-ratchet-dev:improve-dev` is the command that
 makes changes.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Any, Self
 
 from .refusaltext import advice
 
@@ -45,19 +45,20 @@ class NextView:
         return lines
 
     def json_text(self) -> str:
-        """Return one JSON object: no cause, the outcome, and the plan or null."""
+        """Return ``document`` as one JSON object."""
+        return json.dumps(self.document(), sort_keys=True)
+
+    def document(self) -> dict[str, Any]:
+        """Return no cause, the outcome, and the plan or null."""
         plan = self._proposal.plan
         steps = [
             {"file": s.file, "change": s.change, "why": s.why}
             for s in (plan.steps if plan else ())
         ]
         body = {"summary": plan.summary, "steps": steps} if plan else None
-        return json.dumps(
-            {
-                "cause": None,
-                "outcome": self._proposal.outcome,
-                "reason": self._proposal.reason,
-                "plan": body,
-            },
-            sort_keys=True,
-        )
+        return {
+            "cause": None,
+            "outcome": self._proposal.outcome,
+            "reason": self._proposal.reason,
+            "plan": body,
+        }

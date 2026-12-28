@@ -94,13 +94,14 @@ class PreviewView:
         return [head, json.dumps(self._request, indent=2, sort_keys=True)]
 
     def json_text(self) -> str:
-        """Return one JSON object: the cause, the size, the request and ``sent``."""
-        return json.dumps(
-            {
-                "cause": self._cause,
-                "prompt_bytes": self._size,
-                "request": self._request,
-                "sent": False,
-            },
-            sort_keys=True,
-        )
+        """Return ``document`` as one JSON object."""
+        return json.dumps(self.document(), sort_keys=True)
+
+    def document(self) -> dict[str, Any]:
+        """Return the cause, the size, the request and ``sent``."""
+        return {
+            "cause": self._cause,
+            "prompt_bytes": self._size,
+            "request": self._request,
+            "sent": False,
+        }

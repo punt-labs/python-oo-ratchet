@@ -6,7 +6,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from itertools import zip_longest
-from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 EXCERPT_LINES = 20
 """The most source lines one candidate shows, so a request stays bounded."""
@@ -40,17 +43,25 @@ class Candidate:
         return replace(self, path=self.path.absolute().relative_to(root))
 
 
-def excerpt_of(lines: Sequence[str], first: int, last: int, focus: int) -> str:
-    """Return lines ``first`` to ``last``, cut to a window that holds ``focus``.
+@dataclass(frozen=True, slots=True)
+class Span:
+    """The lines of a source file a candidate shows, counted from 1."""
 
-    Line numbers count from 1. A cut excerpt keeps line ``first``, which holds
-    the signature of a function.
-    """
-    shown = list(lines[first - 1 : last])
-    if len(shown) > EXCERPT_LINES:
-        start = max(1, min(focus - first - 2, len(shown) - EXCERPT_LINES + 1))
-        shown = [shown[0], *shown[start : start + EXCERPT_LINES - 1]]
-    return "\n".join(line[:_LINE_CHARS] for line in shown)
+    first: int
+    last: int
+
+    def excerpt(self, lines: Sequence[str], focus: int | None = None) -> str:
+        """Return the lines of the span, cut to a window that holds ``focus``.
+
+        A cut excerpt keeps the first line, which holds the signature of a
+        function. ``focus`` defaults to the first line.
+        """
+        shown = list(lines[self.first - 1 : self.last])
+        if len(shown) > EXCERPT_LINES:
+            wanted = (focus or self.first) - self.first - 2
+            start = max(1, min(wanted, len(shown) - EXCERPT_LINES + 1))
+            shown = [shown[0], *shown[start : start + EXCERPT_LINES - 1]]
+        return "\n".join(line[:_LINE_CHARS] for line in shown)
 
 
 def interleaved(*groups: Sequence[Candidate]) -> tuple[Candidate, ...]:

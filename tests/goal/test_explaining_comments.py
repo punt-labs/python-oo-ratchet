@@ -13,7 +13,7 @@ from tests.goal.smell_support import index_of
 
 def places(root: Path, source: str) -> list[tuple[str, int]]:
     """Return the symbol and line of each comment shortlisted in one module."""
-    found = explaining_comments(index_of(root, mod=source))
+    found = explaining_comments(index_of(root, mod=source).modules())
     return [(c.symbol, c.line) for c in found]
 
 
@@ -79,6 +79,6 @@ def test_the_longest_come_first_and_the_list_is_capped(tmp_path: Path) -> None:
         f"def f{n}():\n    # a\n    # b\n    # c\n    return 1\n" for n in range(30)
     )
     long = "def big():\n" + "    # x\n" * 9 + "    return 1\n"
-    found = explaining_comments(index_of(tmp_path, mod=many + long))
+    found = explaining_comments(index_of(tmp_path, mod=many + long).modules())
     assert (len(found), found[0].symbol) == (MOST_COMMENTS, "big")
     assert "# x" in found[0].excerpt

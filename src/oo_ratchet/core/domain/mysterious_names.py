@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import ast
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from enum import IntEnum
 
-from .astnames import Method, is_property, is_setter, name_of
-from .modules import Module, ModuleIndex
+from .astnames import Method, name_of
+from .modules import Module
 from .name_verbs import has_verb
-from .smell_candidate import Candidate, Smell, excerpt_of, interleaved
+from .smell_candidate import Candidate, Smell, Span, interleaved
 
 MOST_NAMES = 15
 """The most names one request asks about: about 20 KB of excerpts at most."""
@@ -25,14 +26,31 @@ _LOOPS = (
     ast.DictComp,
     ast.GeneratorExp,
 )
-# A base class or a typing overload dictates these names.
-_DICTATED = frozenset({"overload", "override"})
+# A property names a value; a base class or an overload dictates the rest.
+_DICTATED_WORDS = "property cached_property setter deleter overload override"
+_DICTATED = frozenset(_DICTATED_WORDS.split())
+
+
+class _Kind(IntEnum):
+    """The three reasons a name is picked, clearest first."""
+
+    VAGUE = 0
+    SHORT = 1
+    VERBLESS = 2
+
+
+_HINTS = {
+    _Kind.VAGUE: "a vague name",
+    _Kind.SHORT: "a name of one or two letters",
+    _Kind.VERBLESS: "no verb in the name",
+}
 
 
 @dataclass(frozen=True, slots=True)
 class _Found:
-    """A name in its scope: ``size`` is how many lines the scope spans."""
+    """A picked name: ``size`` is how many lines its scope spans."""
 
+    kind: _Kind
     candidate: Candidate
     size: int
 
@@ -44,102 +62,97 @@ class _Scope:
     module: Module
     lines: tuple[str, ...]
     dotted: str
-    first: int
-    last: int
+    span: Span
 
     def inner(self, node: Method | ast.ClassDef) -> _Scope:
         """Return the scope of a definition nested in this one."""
         dotted = f"{self.dotted}.{node.name}" if self.dotted else node.name
-        first, last = node.lineno, node.end_lineno or node.lineno
-        return _Scope(self.module, self.lines, dotted, first, last)
+        span = Span(node.lineno, node.end_lineno or node.lineno)
+        return _Scope(self.module, self.lines, dotted, span)
 
-    def found(self, name: str, line: int, hint: str) -> _Found:
-        """Return the shortlist entry for ``name`` bound at ``line``."""
-        symbol = f"{self.dotted}.{name}" if self.dotted else name
-        return self.entry(symbol, line, hint)
+    def judge(self, node: ast.AST, *, looped: bool) -> _Found | None:
+        """Return the entry for the name ``node`` gives, if it is one to judge.
 
-    def entry(self, symbol: str, line: int, hint: str) -> _Found:
-        """Return the shortlist entry for ``symbol`` at ``line``."""
-        first = self.first if self.dotted else line
-        last = self.last if self.dotted else line
-        text = excerpt_of(self.lines, first, last, line)
+        ``self`` is the scope ``node`` binds in, or the one it opens when it is
+        a function.
+        """
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            says_nothing = _says_nothing(node)
+            return (
+                self._entry(_Kind.VERBLESS, "", node.lineno) if says_nothing else None
+            )
+        name = _bound_name(node)
+        if name is None or not isinstance(node, (ast.expr, ast.arg, ast.excepthandler)):
+            return None
+        if name in _VAGUE:
+            return self._entry(_Kind.VAGUE, name, node.lineno)
+        short = not looped and 0 < len(name.lstrip("_")) <= _SHORT
+        return self._entry(_Kind.SHORT, name, node.lineno) if short else None
+
+    def _entry(self, kind: _Kind, name: str, line: int) -> _Found:
+        symbol = ".".join(part for part in (self.dotted, name) if part)
+        span = self.span if self.dotted else Span(line, line)
         candidate = Candidate(
-            Smell.MYSTERIOUS_NAME, self.module.path, line, symbol, hint, text
+            Smell.MYSTERIOUS_NAME,
+            self.module.path,
+            line,
+            symbol,
+            _HINTS[kind],
+            span.excerpt(self.lines, line),
         )
-        return _Found(candidate, self.last - self.first + 1)
+        return _Found(kind, candidate, self.span.last - self.span.first + 1)
 
 
-def mysterious_names(index: ModuleIndex) -> tuple[Candidate, ...]:
+def mysterious_names(modules: Iterable[Module]) -> tuple[Candidate, ...]:
     """Return at most ``MOST_NAMES`` names to judge, clearest first.
 
     Three kinds take turns: a vague name, a name of one or two letters bound
     outside a loop or comprehension, and a function whose name has no verb.
     Within a kind the name with the widest scope comes first.
     """
-    vague: dict[tuple[str, str], _Found] = {}
-    short: dict[tuple[str, str], _Found] = {}
-    verbless: dict[tuple[str, str], _Found] = {}
-    for module in index.modules():
+    picked: dict[_Kind, dict[tuple[str, str], _Found]] = {k: {} for k in _Kind}
+    for module in modules:
         lines = tuple(module.text.splitlines())
-        top = _Scope(module, lines, "", 1, len(lines))
-        for scope, name, line, looped in _bindings(module.tree, top, looped=False):
-            letters = len(name.lstrip("_"))
-            if name in _VAGUE:
-                found = scope.found(name, line, "a vague name")
-                vague.setdefault((module.key, found.candidate.symbol), found)
-            elif not looped and 0 < letters <= _SHORT:
-                found = scope.found(name, line, "a name of one or two letters")
-                short.setdefault((module.key, found.candidate.symbol), found)
-        for scope, node in _functions(module.tree, top):
-            if _says_nothing(node):
-                found = scope.entry(scope.dotted, node.lineno, "no verb in the name")
-                verbless.setdefault((module.key, scope.dotted), found)
-    ranked = (_ranked(g) for g in (vague, short, verbless))
+        top = _Scope(module, lines, "", Span(1, len(lines)))
+        for scope, node, looped in _walk(module.tree, top, looped=False):
+            found = scope.judge(node, looped=looped)
+            if found:
+                key = (module.key, found.candidate.symbol)
+                picked[found.kind].setdefault(key, found)
+    ranked = (
+        [f.candidate for f in sorted(group.values(), key=lambda f: -f.size)]
+        for group in picked.values()
+    )
     return interleaved(*ranked)[:MOST_NAMES]
 
 
-def _ranked(group: dict[tuple[str, str], _Found]) -> list[Candidate]:
-    best = sorted(group.values(), key=lambda f: -f.size)
-    return [f.candidate for f in best]
+def _bound_name(node: ast.AST) -> str | None:
+    """Return the variable, parameter or caught name ``node`` binds."""
+    if isinstance(node, ast.Name):
+        return node.id if isinstance(node.ctx, ast.Store) else None
+    if isinstance(node, ast.arg):
+        return node.arg
+    return node.name if isinstance(node, ast.ExceptHandler) else None
 
 
 def _says_nothing(node: Method) -> bool:
     name = node.name
-    if name.startswith("__") and name.endswith("__"):
+    if name.startswith("__") or name in _VAGUE:
         return False
-    if is_property(node) or is_setter(node) or name in _VAGUE:
-        return False
-    if _DICTATED & {name_of(d) for d in node.decorator_list}:
-        return False
-    return not has_verb(name)
+    dictated = _DICTATED & {name_of(d) for d in node.decorator_list}
+    return not (dictated or has_verb(name))
 
 
-def _functions(node: ast.AST, scope: _Scope) -> Iterator[tuple[_Scope, Method]]:
-    """Yield every function under ``node`` with the scope it opens."""
-    for child in ast.iter_child_nodes(node):
-        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            inner = scope.inner(child)
-            yield inner, child
-            yield from _functions(child, inner)
-        elif isinstance(child, ast.ClassDef):
-            yield from _functions(child, scope.inner(child))
-        else:
-            yield from _functions(child, scope)
-
-
-def _bindings(
+def _walk(
     node: ast.AST, scope: _Scope, *, looped: bool
-) -> Iterator[tuple[_Scope, str, int, bool]]:
-    """Yield each bound name under ``node``: scope, name, line, in a loop or not."""
+) -> Iterator[tuple[_Scope, ast.AST, bool]]:
+    """Yield each node under ``node``: its scope and whether a loop holds it.
+
+    A definition comes with the scope it opens, which starts outside any loop.
+    """
     for child in ast.iter_child_nodes(node):
+        inner, inside = scope, looped or isinstance(child, _LOOPS)
         if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            yield from _bindings(child, scope.inner(child), looped=False)
-            continue
-        inside = looped or isinstance(child, _LOOPS)
-        if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store):
-            yield scope, child.id, child.lineno, inside
-        elif isinstance(child, ast.arg):
-            yield scope, child.arg, child.lineno, inside
-        elif isinstance(child, ast.ExceptHandler) and child.name:
-            yield scope, child.name, child.lineno, inside
-        yield from _bindings(child, scope, looped=inside)
+            inner, inside = scope.inner(child), False
+        yield inner, child, inside
+        yield from _walk(child, inner, looped=inside)

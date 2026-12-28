@@ -10,7 +10,7 @@ from tests.goal.smell_support import index_of
 
 def symbols(root: Path, source: str) -> list[str]:
     """Return the symbols shortlisted in one module."""
-    return [c.symbol for c in mysterious_names(index_of(root, mod=source))]
+    return [c.symbol for c in mysterious_names(index_of(root, mod=source).modules())]
 
 
 def test_short_and_vague_names_are_shortlisted(tmp_path: Path) -> None:
@@ -80,7 +80,7 @@ def test_each_name_is_reported_once_with_its_place(tmp_path: Path) -> None:
                 tmp = tmp.strip()
                 return tmp
             """,
-        )
+        ).modules()
     )
     assert (found.symbol, found.line, found.path.name) == ("read_one.tmp", 3, "mod.py")
     assert "tmp = tmp.strip()" in found.excerpt
@@ -91,7 +91,7 @@ def test_the_list_is_capped_and_every_kind_keeps_a_place(tmp_path: Path) -> None
         f"def load_{n}(path):\n    data = path\n    return data\n" for n in range(40)
     )
     found = mysterious_names(
-        index_of(tmp_path, mod=vague + "def the_summary():\n    return 1\n")
+        index_of(tmp_path, mod=vague + "def the_summary():\n    return 1\n").modules()
     )
     assert len(found) == MOST_NAMES
     assert "the_summary" in [c.symbol for c in found]

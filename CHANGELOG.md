@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- `goal propose` asks the model about three code smells that need a reader:
+  Mysterious Name, Comments and Alternative Classes with Different Interfaces.
+  A scan shortlists at most 15, 10 and 5 places, and only those are sent. The
+  output names the smell, the symbol, the reason and one change. With no
+  `--cause` this is one more request. `--shortlist` lists the places without a
+  key or a model. `design list` and every gate are unchanged.
+
 ## [0.16.1] - 2026-12-27
 
 ### Changed

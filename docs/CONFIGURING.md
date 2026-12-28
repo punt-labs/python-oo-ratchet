@@ -516,7 +516,7 @@ takes no arguments.
 
 ### Goal Advisor: `goal propose`
 
-`goal propose SRC [--cause ID] [--json] [--dry-run-prompt]` is the only command
+`goal propose SRC [--cause ID] [--json] [--dry-run-prompt] [--shortlist]` is the only command
 that can send source to a model. It needs the key variable and the verb itself;
 there is no repository switch to turn it on.
 
@@ -534,8 +534,10 @@ plan's summary ends with "Predicted impact on the score:", the model's guess at
 which problems the steps clear and how the tier counts should move. It is a
 prediction, not a measurement; nothing checks it. When
 the findings do not fit in `max-prompt-bytes`, the least important causes are left
-out and the count is stated. `--dry-run-prompt` prints the first request. With
-`--cause ID`, one request plans that cause. All settings are optional, in
+out and the count is stated. A further request carries the source lines of the
+shortlisted code smells ([Smells the advisor judges](REFERENCE.md#smells-the-advisor-judges)),
+when there are any. `--dry-run-prompt` prints the first request and the smell
+request. With `--cause ID`, one request plans that cause. All settings are optional, in
 `[tool.oo-ratchet.goal.llm]`:
 
 | Key | Default | Meaning |
@@ -556,8 +558,9 @@ and the source go. It comes from the environment variable
 `OO_RATCHET_LLM_BASE_URL` (https, or http to a loopback host); the default is
 `https://api.openai.com/v1`. Every request sets `store: false`. The `llm` table
 is validated by `goal show` and `goal propose` (the verbs that read the work tree), used or not, and an unknown key exits 2.
-`--dry-run-prompt` prints the request body and sends nothing; it needs the same
-two consents.
+`--dry-run-prompt` prints the request bodies and sends nothing; it needs the same
+two consents. `--shortlist` needs neither: it lists the smell places and sends
+nothing.
 
 ```bash
 export OPENAI_API_KEY=...
@@ -567,8 +570,8 @@ oo-ratchet goal propose src/shop                    # ask for the plan
 
 | Exit | Meaning |
 |------|---------|
-| 0 | A plan was printed, nothing was left to propose, or `--dry-run-prompt` printed the request |
-| 1 | No usable plan: the model call failed, the reply did not parse within `attempts`, or the plan was rejected (a path outside the repository, too many steps, a blank step, the same change to the same file twice) |
+| 0 | A plan was printed, nothing was left to propose, or `--dry-run-prompt` or `--shortlist` printed what it was asked for |
+| 1 | No usable smell answer, or no usable plan: the model call failed, the reply did not parse within `attempts`, or the plan was rejected (a path outside the repository, too many steps, a blank step, the same change to the same file twice) |
 | 2 | Refused before any network use: the key variable is unset, `enabled = false`, the prompt is over `max-prompt-bytes` (the message gives both numbers), a bad `llm` key, or an unknown `--cause` |
 
 Telemetry records one `oo-ratchet.goal.proposal` event per plan asked for: the

@@ -151,6 +151,18 @@ DRY_RUN_PROMPT = option(
     default=False,
 )
 
+SHORTLIST = option(
+    "shortlist",
+    Annotated[
+        bool,
+        typer.Option(
+            "--shortlist",
+            help="list the places the smell review would ask about; no model, no key",
+        ),
+    ],
+    default=False,
+)
+
 NOUN = Noun(
     "goal",
     "How far the package is from the goal declared in pyproject.toml.",
@@ -170,8 +182,8 @@ NOUN = Noun(
         ),
         Verb(
             "propose",
-            "Ask a model for a step-by-step plan to fix the next cause.",
-            (CAUSE, DRY_RUN_PROMPT),
+            "Ask a model for a plan to fix the next cause, and about code smells.",
+            (CAUSE, DRY_RUN_PROMPT, SHORTLIST),
             GoalVerb(GoalProposeRun),
         ),
         Verb(

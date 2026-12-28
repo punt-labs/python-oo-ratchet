@@ -11,8 +11,7 @@ from oo_ratchet.core.adapters.proposalsession import ProposalSession
 from oo_ratchet.core.application.proposals import Proposal
 
 from .causestep import cause_step
-from .failures import GoalInputError
-from .measured import require_directories, standings_of
+from .measured import project_file, standings_of
 from .scanmodules import scanned_modules
 
 if TYPE_CHECKING:
@@ -55,14 +54,7 @@ class ProposeFlow:
     def report(self) -> tuple[list[str], int]:
         """Return the plan lines and the exit code."""
         selection = self._selection
-        if not selection.anchor.exists():
-            msg = f"Not found: {selection}"
-            raise GoalInputError(msg)
-        require_directories(selection)
-        pyproject = selection.layer_settings(parse=False).path
-        if pyproject is None:
-            msg = "no pyproject.toml found: declare [tool.oo-ratchet.goal]"
-            raise GoalInputError(msg)
+        pyproject = project_file(selection)
         spec = GoalPost(selection).spec()
         standings = standings_of(spec, selection)
         root = pyproject.absolute().parent

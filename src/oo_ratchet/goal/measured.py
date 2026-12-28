@@ -8,6 +8,8 @@ from .failures import GoalInputError
 from .gaugeset import GaugeSet
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from oo_ratchet.core.domain.goalspec import GoalSpec
     from oo_ratchet.core.domain.standings import Standings
     from oo_ratchet.source_set import SourceSelection
@@ -16,6 +18,19 @@ if TYPE_CHECKING:
 def standings_of(spec: GoalSpec, selection: SourceSelection) -> Standings:
     """Measure each declared target of ``selection``."""
     return GaugeSet(spec, selection).standings()
+
+
+def project_file(selection: SourceSelection) -> Path:
+    """Return the pyproject.toml that governs a selection that can be scanned."""
+    if not selection.anchor.exists():
+        msg = f"Not found: {selection}"
+        raise GoalInputError(msg)
+    require_directories(selection)
+    pyproject = selection.layer_settings(parse=False).path
+    if pyproject is None:
+        msg = "no pyproject.toml found: declare [tool.oo-ratchet.goal]"
+        raise GoalInputError(msg)
+    return pyproject
 
 
 def require_directories(selection: SourceSelection) -> None:

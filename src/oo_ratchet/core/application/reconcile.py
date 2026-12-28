@@ -23,6 +23,9 @@ class Reconcile(Operation):
     def run(self, *, source: str | None) -> Verdict:
         """Sweep the source; a regression is refused, as in an update.
 
+        As in an update, nothing is refused for a file the base baseline has no
+        row for. Any other file is compared with its in-tree row.
+
         The row of a recorded file outside the source is kept, as
         ``Waive.rebaseline`` keeps it, and the verdict names those rows. A
         file that moved into the source from outside it is not one of them:
@@ -39,7 +42,9 @@ class Reconcile(Operation):
         plan = UpdatePlan.reconciling(
             measured, {p: r for p, r in stored.items() if p not in outside}, renames
         )
-        plan = replace(plan, base=self._history.resolve(None))
+        base = self._history.resolve(None)
+        recorded = None if base is None else self._history.baseline_at(base)
+        plan = plan.at_base(base, recorded)
         verdict = PlanApplier(self._policy, self._ports).apply(plan, source)
         return replace(verdict, kept=outside)
 

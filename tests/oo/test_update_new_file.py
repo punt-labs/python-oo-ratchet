@@ -1,7 +1,7 @@
-"""PL-2588: update judges a file with no row at the base as check does.
+"""PL-2588: update and reconcile judge a file with no base row as check does.
 
 A row the branch itself recorded for a new file is not a comparison: check
-never reads it, so update must not refuse the file against it. A file that has
+never reads it, so neither write may refuse the file against it. A file that has
 a row at the base is refused when worse, as before.
 """
 
@@ -23,6 +23,11 @@ FUTURE = "from __future__ import annotations\n\n\n"
 NEW = "pkg/fresh.py"
 OLD = "pkg/kept.py"
 MOVED = "pkg/moved.py"
+# coupling has no reconcile verb.
+oo_writes = pytest.mark.parametrize("verb", ["update", "reconcile"])
+writes = pytest.mark.parametrize(
+    ("gate", "verb"), [("oo", "update"), ("oo", "reconcile"), ("coupling", "update")]
+)
 
 
 def _imports(count: int) -> str:
@@ -36,6 +41,12 @@ def _branches(count: int) -> str:
     """Return a module of one function of complexity ``count + 1`` (target 10)."""
     tests = "".join(f"    if a == {n}:\n        return {n}\n" for n in range(count))
     return f"{FUTURE}def pick(a: int) -> int:\n{tests}    return -1\n"
+
+
+SHAPES = {
+    "oo": (_branches, "max_complexity"),
+    "coupling": (_imports, "efferent_coupling"),
+}
 
 
 @pytest.fixture(autouse=True)
@@ -141,95 +152,104 @@ def test_coupling_update_ignores_a_row_the_branch_committed(
     coupling.accept("update")
 
 
-def test_oo_update_records_a_reworked_new_file_and_check_refuses_it(
-    oo: Branch,
+@oo_writes
+def test_oo_records_a_reworked_new_file_and_check_refuses_it(
+    oo: Branch, verb: str
 ) -> None:
     oo.start({})
     oo.edit(NEW, _branches(1))
     oo.accept("update")
     oo.edit(NEW, _branches(12))
-    oo.accept("update")
+    oo.accept(verb)
     assert oo.row(NEW)["max_complexity"] == 13.0
     code, out = oo.run("check")
     assert code == 1, out
     assert f"{NEW}: max_complexity" in out
 
 
-@pytest.mark.parametrize(
-    ("gate", "before", "after", "metric"),
-    [
-        ("oo", _branches(1), _branches(12), "max_complexity"),
-        ("coupling", _imports(8), _imports(12), "efferent_coupling"),
-    ],
-)
-def test_update_still_refuses_a_file_with_a_base_row(
-    request: pytest.FixtureRequest, gate: str, before: str, after: str, metric: str
+@oo_writes
+def test_oo_ignores_a_row_the_branch_committed(
+    oo: Branch, git_sandbox: GitSandbox, verb: str
 ) -> None:
+    oo.start({})
+    oo.edit(NEW, _branches(1))
+    oo.accept("update")
+    git_sandbox.commit("new module and its row")
+    oo.edit(NEW, _branches(12))
+    oo.accept(verb)
+
+
+@writes
+def test_a_file_with_a_base_row_is_still_refused(
+    request: pytest.FixtureRequest, gate: str, verb: str
+) -> None:
+    make, metric = SHAPES[gate]
     branch: Branch = request.getfixturevalue(gate)
-    branch.start({OLD: before})
-    branch.edit(OLD, after)
-    code, out = branch.run("update")
+    branch.start({OLD: make(8)})
+    branch.edit(OLD, make(12))
+    code, out = branch.run(verb)
     assert code == 1, out
     assert f"{OLD}: {metric}" in out
 
 
-@pytest.mark.parametrize(
-    ("gate", "before", "after", "metric"),
-    [
-        ("oo", _branches(12), _branches(13), "max_complexity"),
-        ("coupling", _imports(12), _imports(13), "efferent_coupling"),
-    ],
-)
-def test_update_still_refuses_a_renamed_file_with_a_base_row(
-    request: pytest.FixtureRequest,
-    git_sandbox: GitSandbox,
-    gate: str,
-    before: str,
-    after: str,
-    metric: str,
+@writes
+def test_a_renamed_file_with_a_base_row_is_still_refused(
+    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str, verb: str
 ) -> None:
+    make, metric = SHAPES[gate]
     branch: Branch = request.getfixturevalue(gate)
-    branch.start({OLD: before})
+    branch.start({OLD: make(12)})
     git_sandbox.run_git("mv", OLD, MOVED)
-    branch.edit(MOVED, after)
-    code, out = branch.run("update")
+    branch.edit(MOVED, make(13))
+    code, out = branch.run(verb)
     assert code == 1, out
     assert f"{MOVED}: {metric}" in out
 
 
-def test_coupling_update_keeps_the_gain_an_in_tree_row_locked(
-    coupling: Branch,
+@writes
+def test_the_gain_an_in_tree_row_locked_is_kept(
+    request: pytest.FixtureRequest, gate: str, verb: str
 ) -> None:
-    coupling.start({OLD: _imports(13)})
-    coupling.edit(OLD, _imports(11))
-    coupling.accept("update")
-    coupling.edit(OLD, _imports(12))
-    code, out = coupling.run("update")
-    assert code == 1, out
+    make, _ = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({OLD: make(13)})
+    branch.edit(OLD, make(11))
+    branch.accept("update")
+    branch.edit(OLD, make(12))
+    code, out = branch.run(verb)
+    # oo compares with the base row too, so giving back part of the gain passes.
+    kept = 0 if (gate, verb) == ("oo", "update") else 1
+    assert code == kept, out
 
 
-def test_coupling_update_fails_closed_on_a_corrupt_base_baseline(
-    coupling: Branch, git_sandbox: GitSandbox
+@writes
+def test_a_write_fails_closed_on_a_corrupt_base_baseline(
+    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str, verb: str
 ) -> None:
-    coupling.start({})
-    baseline = ".punt-labs/oo-ratchet/coupling-baseline.json"
+    make, _ = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({})
+    baseline = f".punt-labs/oo-ratchet/{gate}-baseline.json"
     good = (git_sandbox.root / baseline).read_text()
     git_sandbox.write(baseline, "not json\n")
     git_sandbox.commit("corrupt base")
     git_sandbox.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
     git_sandbox.write(baseline, good)
-    coupling.edit(NEW, _imports(8))
-    code, out = coupling.run("update")
+    branch.edit(NEW, make(1))
+    code, out = branch.run(verb)
     assert code != 0, out
     assert git_sandbox.root.joinpath(baseline).read_text() == good
 
 
-def test_update_compares_with_the_in_tree_row_when_the_base_has_no_baseline(
-    coupling: Branch,
+@writes
+def test_the_in_tree_row_is_compared_when_the_base_has_no_baseline(
+    request: pytest.FixtureRequest, gate: str, verb: str
 ) -> None:
-    coupling.start({}, recorded=False)
-    coupling.edit(NEW, _imports(8))
-    coupling.accept("update")
-    coupling.edit(NEW, _imports(12))
-    code, out = coupling.run("update")
+    make, _ = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({}, recorded=False)
+    branch.edit(NEW, make(8))
+    branch.accept("update")
+    branch.edit(NEW, make(12))
+    code, out = branch.run(verb)
     assert code == 1, out

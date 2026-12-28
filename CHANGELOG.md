@@ -38,11 +38,12 @@
 
 ### Fixed
 
-- `oo update` and `coupling update` no longer refuse a new file against a row
-  that an earlier run on the branch wrote for it. A file with no row at the base
-  commit is written with its current scores, and `check` judges it as a new
-  file. A file that has a row at the base is refused when worse, as before.
-  `coupling update` now reads the base baseline, so a corrupt one stops it.
+- `oo update`, `oo reconcile` and `coupling update` no longer refuse a new file
+  against a row that an earlier run on the branch wrote for it. A file with no
+  row at the base commit is written with its current scores, and `check` judges
+  it as a new file. A file that has a row at the base is refused when worse, as
+  before. `oo reconcile` and `coupling update` now read the base baseline, so a
+  corrupt one stops them.
 - `oo` and `coupling` no longer report a metric as regressed, or refuse to
   `update` it, because the baseline was written by an older version that did not
   score it. The metric is compared with the file as it was at the base commit,

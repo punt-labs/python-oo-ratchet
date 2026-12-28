@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Self
 
 from oo_ratchet.core.domain.records import AuditRecord
@@ -83,6 +83,22 @@ class UpdatePlan:
         plan = _Reconciliation(measured, stored, renames)
         return cls(plan.rows(), plan.touched(), renames)
 
+    def at_base(self, base: str | None, recorded: Rows | None) -> UpdatePlan:
+        """Return this plan at ``base``, whose baseline is ``recorded``.
+
+        A touched file is new when ``recorded`` has no row for it, under its
+        name or its rename source's. A base with no baseline at all names no
+        file new: the in-tree rows are then the only ratchet there is.
+        """
+        new = frozenset[str]()
+        if recorded is not None:
+            new = frozenset(
+                p
+                for p in self.touched
+                if p not in recorded and self.renames.get(p, p) not in recorded
+            )
+        return replace(self, base=base, new=new)
+
 
 class Update(Operation):
     """Scope the touched files from the merge base, then apply the plan."""
@@ -129,24 +145,7 @@ class Update(Operation):
             frozenset(touched),
             diff.renames,
             base_rows=base_rows,
-            base=base,
-            new=self._unrecorded(touched, diff.renames, recorded),
-        )
-
-    @staticmethod
-    def _unrecorded(
-        paths: set[str], renames: dict[str, str], recorded: Rows | None
-    ) -> frozenset[str]:
-        """Return the paths with no row in ``recorded``, a rename source's included.
-
-        A base with no baseline at all names no file new: the in-tree rows are
-        then the only ratchet there is.
-        """
-        if recorded is None:
-            return frozenset()
-        return frozenset(
-            p for p in paths if p not in recorded and renames.get(p, p) not in recorded
-        )
+        ).at_base(base, recorded)
 
     def _vanished(self, stored: Rows, carried: set[str]) -> set[str]:
         """Return rows whose file is gone, bar rename sources (the carried base)."""

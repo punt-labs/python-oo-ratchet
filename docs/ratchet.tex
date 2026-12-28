@@ -873,6 +873,20 @@ guarded = zfalse \land refusedF \neq \emptyset \\
 out! \neq bootstrapPass \land out! \neq failClosedError
 \end{schema}
 
+\subsection{The reconcile operation}
+
+\texttt{oo reconcile} (\texttt{core/application/reconcile.py}) is the same
+write over the whole scanned source instead of the changed files. It compares
+with the in-tree row alone, and the base baseline tells it which files are new,
+so nothing is refused for them. coupling has no such verb.
+
+\begin{schema}{ReconcileUpdate}
+NeverLoosenUpdate
+\where
+inTreeOnly = ztrue \\
+scored \subseteq touched
+\end{schema}
+
 \subsection{The never-loosen property}
 
 The guarantee: whatever a written row gives up against the in-tree row, it is

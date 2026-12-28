@@ -59,7 +59,9 @@ class UpdatePlan:
     the baseline at the merge base; rows are compared against it as Check
     does, so a later commit may give back part of an earlier commit's gain
     while no worse than the base. ``base`` is that commit, ``None`` when none
-    resolves; a row lacking a metric is completed from its tree.
+    resolves; a row lacking a metric is completed from its tree. ``new`` holds
+    the files the base baseline has no row for: Check reads no in-tree row for
+    them, so none refuses them here either.
     """
 
     current: Rows
@@ -67,6 +69,7 @@ class UpdatePlan:
     renames: dict[str, str] = field(default_factory=lambda: dict[str, str]())
     base_rows: Rows | None = None
     base: str | None = None
+    new: frozenset[str] = frozenset()
 
     @classmethod
     def reconciling(
@@ -108,8 +111,8 @@ class Update(Operation):
     def _scoped(self, base: str, measured: Measurement) -> UpdatePlan:
         current = measured.metrics()
         diff = self._history.changes_since(base)
-        in_tree_only = self._policy.in_tree_only
-        base_rows = None if in_tree_only else self._history.baseline_at(base)
+        recorded = self._history.baseline_at(base)
+        base_rows = None if self._policy.in_tree_only else recorded
         scored = current.keys()
         stored = self._store.rows()
         touched = (
@@ -127,6 +130,22 @@ class Update(Operation):
             diff.renames,
             base_rows=base_rows,
             base=base,
+            new=self._unrecorded(touched, diff.renames, recorded),
+        )
+
+    @staticmethod
+    def _unrecorded(
+        paths: set[str], renames: dict[str, str], recorded: Rows | None
+    ) -> frozenset[str]:
+        """Return the paths with no row in ``recorded``, a rename source's included.
+
+        A base with no baseline at all names no file new: the in-tree rows are
+        then the only ratchet there is.
+        """
+        if recorded is None:
+            return frozenset()
+        return frozenset(
+            p for p in paths if p not in recorded and renames.get(p, p) not in recorded
         )
 
     def _vanished(self, stored: Rows, carried: set[str]) -> set[str]:
@@ -252,7 +271,8 @@ class PlanApplier(Operation):
             for row in self._comparison_rows(plan, stored, path)
             if (done := completion.complete(path, row, entry)) is not None
         ]
-        regressed = self._policy.for_path(path).refusals(entry, compared)
+        judged = [] if path in plan.new else compared
+        regressed = self._policy.for_path(path).refusals(entry, judged)
         changes = self._policy.deltas(entry, compared[-1] if compared else None)
         absent = compared[0].absent if compared else frozenset[str]()
         tally.settle(path, entry, regressed, changes, absent)

@@ -781,9 +781,15 @@ recorded \neq \emptyset \land allowConfigChange = zfalse \implies \\
 \section{The Never-Loosen Update}
 
 The \texttt{update} verb records improvement and never loosens past the merge base.
-The base ref scopes the touched files. A metric is refused only when it is
-worse than \emph{every} row it can be compared with: the merge-base row and the
-in-tree row, which may hold an audited relaxation or an earlier commit's gain.
+The base ref scopes the touched files. A file the base baseline has no row for
+is new, and nothing is refused for it: a check reads no in-tree row for such a
+file, so one the branch recorded earlier binds nothing. For any other file a
+metric is refused only when it is worse than \emph{every} row it can be compared
+with: the merge-base row and the in-tree row, which may hold an audited
+relaxation or an earlier commit's gain. coupling compares with the in-tree row
+alone (\texttt{inTreeOnly}); the base baseline only tells it which files are
+new. When the base commit has no baseline at all (\texttt{baseRecorded} false,
+\texttt{baseB} empty) no file is new and the in-tree rows are compared.
 oo and coupling share the algorithm (\texttt{core/application/update.py});
 suppressions enforces the guarantee on its total (\texttt{SupUpdate}).
 
@@ -815,8 +821,8 @@ refusals : MMAP \cross MMAP \cross MMAP \fun \finset METRIC
 
 \subsection{The update operation}
 
-The in-tree baseline is the state. A touched file is \emph{writable} when
-nothing is refused for it; \emph{refused} otherwise (its old entry is kept, so
+The in-tree baseline is the state. A touched file is \emph{writable} when it is
+new or nothing is refused for it; \emph{refused} otherwise (its old entry is kept, so
 the carried base survives to the next run); dropped when it is gone from disk.
 Writing a rename target drops the stale source key. The write is blocked under
 the CI guard, and the operation fails if anything was refused. The scan is
@@ -835,6 +841,10 @@ CompleteScan \\
 githubActions : ZBOOL \\
 allowCiWrite : ZBOOL \\
 guarded : ZBOOL \\
+baseRecorded : ZBOOL \\
+inTreeOnly : ZBOOL \\
+compared : BLINE \\
+newF : \finset FILE \\
 writable : \finset FILE \\
 refusedF : \finset FILE \\
 droppedMiss : \finset FILE \\
@@ -844,8 +854,12 @@ out! : OUTCOME
 \where
 guarded = ztrue \iff (githubActions = ztrue \land allowCiWrite = zfalse) \\
 \dom current = scored \\
-writable = \{ f : touched | f \in \dom current \land refusals(current~f, completed(baseFor(baseB, renames, f), baseTree, f), completed(baseFor(inTree, renames, f), baseTree, f)) = \emptyset \} \\
-refusedF = \{ f : touched | f \in \dom current \land refusals(current~f, completed(baseFor(baseB, renames, f), baseTree, f), completed(baseFor(inTree, renames, f), baseTree, f)) \neq \emptyset \} \\
+baseRecorded = zfalse \implies baseB = \emptyset \\
+inTreeOnly = ztrue \implies compared = \emptyset \\
+inTreeOnly = zfalse \implies compared = baseB \\
+newF = \{ f : touched | baseRecorded = ztrue \land baseFor(baseB, renames, f) = \emptyset \} \\
+writable = \{ f : touched | f \in \dom current \land (f \in newF \lor refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(baseFor(inTree, renames, f), baseTree, f)) = \emptyset) \} \\
+refusedF = \{ f : touched | f \in \dom current \land f \notin newF \land refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(baseFor(inTree, renames, f), baseTree, f)) \neq \emptyset \} \\
 droppedMiss = \{ f : touched | f \notin \dom current \} \\
 droppedSet = droppedMiss \cup \ran (writable \dres renames) \\
 updates = writable \dres current \\

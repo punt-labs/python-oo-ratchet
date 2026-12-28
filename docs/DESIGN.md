@@ -384,11 +384,16 @@ domain and unlayered modules remain eligible:
   another module or one of those imports, and importing that module loads the
   module of the class the function would move onto, directly or through the
   scanned modules it imports (any `import` or `from ... import` of that module
-  or of a name in it, star imports included). A name used only in an
+  or of a name in it, star imports included). Importing a module imports its
+  packages first, so each package's `__init__.py` is followed like any other
+  module, except a package around both the module being imported and the
+  class's module: that one is loading already. A name used only in an
   annotation, an import under `if TYPE_CHECKING:` and an import inside a
   function make no circle. The function's own module counts too: when the
   function reads, at run time, a name that module defines (a constant, a
-  function or a class, a helper beside it included; its own name is not one),
+  function or a class, a helper beside it included; its own name is not one;
+  a `match` capture and a name declared `global` anywhere in the module are,
+  a comprehension's variable is not),
   the class's module would have to import it, which is a circle when that
   module loads the class's module, directly or through the scanned modules it
   imports. A module that names the class only in annotations, under `if

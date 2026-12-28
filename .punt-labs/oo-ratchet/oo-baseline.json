@@ -2503,8 +2503,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 3.0,
     "max_complexity": 7.0,
-    "complexity_excess": 3.95,
-    "module_size": 177.0,
+    "complexity_excess": 4.17,
+    "module_size": 144.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2515,6 +2515,16 @@
     "max_complexity": 8.0,
     "complexity_excess": 3.53,
     "module_size": 255.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/design/name_bindings.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 2.0,
+    "max_complexity": 7.0,
+    "complexity_excess": 3.0,
+    "module_size": 71.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

@@ -675,6 +675,105 @@ def test_misplaced_function_needing_nothing_of_its_module_is_reported(
     assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}
 
 
+def _hinted(module: str, imports: str = "", used: str = "L") -> str:
+    """Return a module that names ``Item`` of ``module`` only in an annotation."""
+    hint = HINTED.replace(".model", module)
+    return f"{hint}{imports}L = 2\ndef f(x: Item): return x.a + {used}\n"
+
+
+@pytest.mark.parametrize(
+    "sources,expected",
+    [
+        (
+            {
+                "model.py": MODEL,
+                "s/__init__.py": "from .runner import run\n",
+                "s/runner.py": "from ..model import Item\ndef run(): return Item\n",
+                "s/consumer.py": _hinted("..model"),
+            },
+            set(),
+        ),
+        (
+            {
+                "a/__init__.py": "from .model import Item\n",
+                "a/model.py": MODEL,
+                "a/other.py": "V = 1\n",
+                "consumer.py": _hinted(".a.model", "from .a.other import V\n"),
+            },
+            set(),
+        ),
+        (
+            {
+                "model.py": MODEL,
+                "a/__init__.py": "from ..model import Item\n",
+                "a/other.py": "V = 1\n",
+                "consumer.py": _hinted(".model", "from .a.other import V\n", "V"),
+            },
+            set(),
+        ),
+        (
+            {
+                "__init__.py": "from .model import Item\n",
+                "model.py": MODEL,
+                "consumer.py": _hinted(".model"),
+            },
+            {"f"},
+        ),
+        (
+            {
+                "a/__init__.py": "from .model import Item\n",
+                "a/model.py": MODEL,
+                "a/other.py": "V = 1\n",
+                "consumer.py": _hinted(".a.model", "from .a.other import V\n", "V"),
+            },
+            {"f"},
+        ),
+    ],
+    ids=[
+        "the package of the function's module",
+        "the package of a module it imports, around the class",
+        "the package of a module the function takes along",
+        "a package around both is already loading",
+        "a package around the class and what the function takes is loading",
+    ],
+)
+def test_misplaced_function_circle_through_a_parent_package(
+    tmp_path: Path, sources: dict[str, str], expected: set[str]
+) -> None:
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == expected
+
+
+@pytest.mark.parametrize(
+    "beside",
+    [
+        "def init():\n global CACHE\n CACHE = 5\ninit()\n",
+        "match (1, 2):\n case (CACHE, M): pass\n",
+        "match [1]:\n case [*CACHE]: pass\n",
+        "match {}:\n case {**CACHE}: pass\n",
+        "IDS = [n for n in range(3) if (CACHE := n)]\n",
+    ],
+    ids=["global elsewhere", "match as", "match star", "match rest", "walrus inside"],
+)
+def test_misplaced_function_name_its_module_binds_indirectly_is_its_own(
+    tmp_path: Path, beside: str
+) -> None:
+    consumer = f"from .model import Item\n{beside}def f(x: Item): return x.a + CACHE\n"
+    sources = {"model.py": MODEL, "consumer.py": consumer}
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == set()
+
+
+def test_misplaced_function_comprehension_variable_is_no_name_of_its_module(
+    tmp_path: Path,
+) -> None:
+    """``f`` calls the builtin ``id``."""
+    consumer = (
+        "from .model import Item\nIDS = [id for id in range(3)]\n"
+        "def f(x: Item): return id(x.a)\n"
+    )
+    sources = {"model.py": MODEL, "consumer.py": consumer}
+    assert symbols(scan(tmp_path, sources), "misplaced-function") == {"f"}
+
+
 def test_misplaced_function_in_the_class_module_makes_no_new_circle(
     tmp_path: Path,
 ) -> None:

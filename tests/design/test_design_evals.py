@@ -93,6 +93,7 @@ def test_eval_catalogue() -> None:
         "near-copy",
         "misplaced-class",
         "too-visible",
+        "mutable-data",
     }
     for pair in PAIRS:
         for variant in VARIANTS:

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- `design` reports `mutable-data`: a function that assigns a field of a
+  parameter outside its class, or removes or overwrites an entry of a
+  collection it was given, under a name that does not say so. Advisory:
+  `design check` never fails on it, and no baseline changes.
+
 ## [0.16.1] - 2026-12-27
 
 ### Changed

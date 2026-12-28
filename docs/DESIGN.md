@@ -467,6 +467,31 @@ Additional advisory shape checks run with the same syntactic project-class index
   the functions, `changed by clear_caches and get_backend`. Give the name to
   one class that owns it. A class attribute that the class's own methods
   change is that cure and is never reported. Advisory only.
+- `mutable-data`: a function that changes a value its caller still holds
+  (Fowler's Mutable Data). Two shapes are read, both of a parameter whose
+  annotation says one type (`X`, `X | None`, `Optional[X]`, quoted or not).
+  For a class of the scanned source: a field of it assigned or deleted
+  (`frame.active = 1`, `frame.active += 1`, `del frame.active`), outside that
+  class. For a `list`, `dict`, `set`, `deque`, `Counter`, `defaultdict`,
+  `OrderedDict` or `Mutable...` collection: an entry removed (`remove`, `pop`,
+  `popitem`, `popleft`, `discard`, `clear`, `del names[key]`) or overwritten
+  under a string written in the code (`env["PWD"] = home`). Adding to a
+  collection is not reported: an argument that collects results, a registry
+  or a cache is passed in to be added to. Also not reported: a function
+  whose name says it changes its argument (a word such as `add`, `fill`,
+  `update`, `apply`, `load`, `strip`), a dunder method, a method of a class
+  named `...Builder` or a parameter of such a class; a parameter the function
+  binds again; a field the function tests before it assigns it (a value kept
+  once) or assigns in a `finally` (put back); and a collection the function
+  also adds to, returns, takes from to return what it took, or names in a
+  `while` test (a worklist). `*args`, `**kwargs`, an unannotated parameter, a
+  class outside the scanned source and a change inside a field of the
+  parameter (`box.names.remove(x)`) are not read. There is one finding per
+  function and parameter, at the first change; the symbol is
+  `function.parameter` and the detail reads `assigns frame.active, a field of
+  Frame` or `removes an entry of names`. Advisory only, and the least precise
+  of the data rules: the field shape is often wrong where code fills in the
+  fields of a syntax tree or a context object by design.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,
   connected through shared `self` fields or direct calls to each other.
   Static/class methods, property/cached-property accessors (including setters

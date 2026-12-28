@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.function_shape import FunctionShape
+from oo_ratchet.core.domain.receiver_bindings import receiver_binding_counts
 from oo_ratchet.core.domain.type_reference import type_name
 
 from .field_types import direct_types
@@ -116,7 +117,7 @@ def _in_function(owner: Declaration, types: ProjectTypes) -> list[Finding]:
         return []
     nodes = FunctionShape(owner).nodes()
     found: list[Finding] = []
-    for name, annotation in _parameters(owner, nodes):
+    for name, annotation in _parameters(owner):
         change = _change(owner, types, (name, annotation), nodes)
         if change is not None:
             site = Finding.Site(change[0], f"{owner.symbol}.{name}")
@@ -132,29 +133,22 @@ def _says_so(owner: Declaration) -> bool:
     return dunder or builder or bool(set(name.split("_")) & _SAYS)
 
 
-def _parameters(owner: Declaration, nodes: list[ast.AST]) -> list[tuple[str, ast.expr]]:
+def _parameters(owner: Declaration) -> list[tuple[str, ast.expr]]:
     """Return each parameter of ``owner`` that says one type, with that type.
 
     The receiver, ``*args``, ``**kwargs`` and a parameter the function binds
-    again are not the caller's value.
+    again do not hold a value of the caller's.
     """
     args = getattr(owner.node, "args", None)
-    stars = [getattr(args, "vararg", None), getattr(args, "kwarg", None)]
-    others = {a.arg for a in [*stars, owner.receiver] if a} | {"self", "cls"}
-    others |= _rebound(nodes)
+    others = [getattr(args, "vararg", None), getattr(args, "kwarg", None)]
+    skipped = {a.arg for a in [*others, owner.receiver] if a} | {"self", "cls"}
+    bound = receiver_binding_counts(owner)
     return [
         (a.arg, found[0])
         for a in FunctionShape(owner).parameters()
-        if a.arg not in others and a.annotation is not None
+        if a.arg not in skipped and bound[a.arg] == 1 and a.annotation is not None
         if len(found := direct_types(a.annotation)) == 1
     ]
-
-
-def _rebound(nodes: list[ast.AST]) -> set[str]:
-    """Return the names ``nodes`` bind anew; ``x += y`` changes ``x`` instead."""
-    augmented = {id(n.target) for n in of_kind(nodes, ast.AugAssign)}
-    stores = [n for n in of_kind(nodes, ast.Name) if isinstance(n.ctx, ast.Store)]
-    return {n.id for n in stores if id(n) not in augmented}
 
 
 def _change(
@@ -181,23 +175,23 @@ def _field_change(name: str, typed: str, nodes: list[ast.AST]) -> _Change | None
     None when the function keeps a value once (it tests a field it then
     assigns) or puts one back (it assigns a field in a ``finally``).
     """
-    stores = [
-        n
-        for n in of_kind(nodes, ast.Attribute)
-        if not isinstance(n.ctx, ast.Load) and _is_name(n.value, name)
-    ]
+    stores = [n for n in _fields(name, nodes) if not isinstance(n.ctx, ast.Load)]
     if not stores or _is_kept(name, stores, nodes) or _is_put_back(stores, nodes):
         return None
     first = min(stores, key=lambda n: n.lineno)
     return first.lineno, f"assigns {name}.{first.attr}, a field of {typed}"
 
 
+def _fields(name: str, nodes: list[ast.AST]) -> list[ast.Attribute]:
+    """Return each ``name.<field>`` among ``nodes``."""
+    return [n for n in of_kind(nodes, ast.Attribute) if _is_name(n.value, name)]
+
+
 def _is_kept(name: str, stores: list[ast.Attribute], nodes: list[ast.AST]) -> bool:
     """Return whether ``nodes`` test a field of ``name`` above where it is stored."""
     tests = [n.test for n in nodes if isinstance(n, (ast.If, ast.While, ast.IfExp))]
     tests += of_kind(nodes, ast.Compare)
-    inside = chain.from_iterable(map(ast.walk, tests))
-    read = [n for n in of_kind(inside, ast.Attribute) if _is_name(n.value, name)]
+    read = _fields(name, list(chain.from_iterable(map(ast.walk, tests))))
     return any(t.attr == s.attr and t.lineno < s.lineno for t in read for s in stores)
 
 
@@ -230,41 +224,53 @@ def _entry_change(name: str, nodes: list[ast.AST]) -> _Change | None:
 
 def _is_passed_for_it(name: str, nodes: list[ast.AST]) -> bool:
     """Return whether the collection ``name`` is passed in to be changed."""
-    values = [r.value for r in of_kind(nodes, ast.Return) if r.value]
-    values += [y.value for y in of_kind(nodes, ast.Yield) if y.value]
-    loops = [w.test for w in of_kind(nodes, ast.While)]
-    drained = of_kind(chain.from_iterable(map(ast.walk, loops)), ast.Name)
-    handed = _is_handed_back(name, values, nodes)
-    return handed or name in {n.id for n in drained} or _is_grown(name, nodes)
+    handed = _is_handed_back(name, nodes)
+    return handed or _is_drained(name, nodes) or _is_grown(name, nodes)
 
 
-def _is_handed_back(name: str, values: list[ast.expr], nodes: list[ast.AST]) -> bool:
-    """Return whether ``values`` hold ``name`` or what is taken out of it."""
-    parts = [v.elts if isinstance(v, ast.Tuple) else [v] for v in values]
-    returned = list(chain.from_iterable(parts))
+def _is_drained(name: str, nodes: list[ast.AST]) -> bool:
+    """Return whether a ``while`` loop of ``nodes`` tests ``name``: a worklist."""
+    tests = [loop.test for loop in of_kind(nodes, ast.While)]
+    inside = chain.from_iterable(map(ast.walk, tests))
+    return any(_is_name(n, name) for n in of_kind(inside, ast.Name))
+
+
+def _is_handed_back(name: str, nodes: list[ast.AST]) -> bool:
+    """Return whether ``nodes`` hand back ``name`` or what is taken out of it."""
     taken = set(map(id, _calls(name, nodes, _REMOVES)))
-    return any(_is_name(v, name) or id(v) in taken for v in returned)
+    return any(_is_name(v, name) or id(v) in taken for v in _handed(nodes))
+
+
+def _handed(nodes: list[ast.AST]) -> list[ast.expr]:
+    """Return what ``nodes`` return or yield, each item of a tuple by itself."""
+    values = [r.value for r in of_kind(nodes, ast.Return)]
+    values += [y.value for y in of_kind(nodes, ast.Yield)]
+    parts = [v.elts if isinstance(v, ast.Tuple) else [v] for v in values if v]
+    return list(chain.from_iterable(parts))
 
 
 def _is_grown(name: str, nodes: list[ast.AST]) -> bool:
     """Return whether ``nodes`` add to the collection ``name``."""
-    augmented = of_kind(nodes, ast.AugAssign)
     keys = [s for s in _items(name, nodes) if not isinstance(s.ctx, ast.Del)]
     added = any(not isinstance(s.slice, (ast.Constant, ast.Slice)) for s in keys)
-    joined = any(_is_name(a.target, name) for a in augmented)
-    return added or joined or bool(_calls(name, nodes, _GROWS))
+    return added or bool(_calls(name, nodes, _GROWS))
 
 
 def _written(name: str, nodes: list[ast.AST]) -> list[_Change]:
-    """Return each entry of ``name`` that ``nodes`` delete or overwrite.
+    """Return each entry of ``name`` that ``nodes`` delete or overwrite."""
+    items = _items(name, nodes)
+    return [(s.lineno, done) for s in items if (done := _done(s))]
+
+
+def _done(item: ast.Subscript) -> str:
+    """Return what storing or deleting ``item`` does to an entry, else "".
 
     An entry is overwritten when it is stored under a fixed key, as in
     ``config["x"] = value``; a key held in a variable collects entries.
     """
-    items = _items(name, nodes)
-    deleted = [(s.lineno, _REMOVED) for s in items if isinstance(s.ctx, ast.Del)]
-    stored = [s for s in items if isinstance(s.ctx, ast.Store)]
-    return deleted + [(s.lineno, _OVERWRITTEN) for s in stored if _is_fixed(s.slice)]
+    if isinstance(item.ctx, ast.Del):
+        return _REMOVED
+    return _OVERWRITTEN if _is_fixed(item.slice) else ""
 
 
 def _items(name: str, nodes: list[ast.AST]) -> list[ast.Subscript]:

@@ -3,17 +3,14 @@
 from __future__ import annotations
 
 import ast
-import re
 from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 
 from .data_fields import DataFields
-from .field_types import declared_type, direct_types
 from .insider_imports import import_trading_findings
-from .receiver_types import known_receivers
-from .syntax_nodes import of_kind
+from .insider_receivers import PrivateReads
 from .trading_pairs import is_test_module, mutual_pairs
 
 if TYPE_CHECKING:
@@ -22,12 +19,12 @@ if TYPE_CHECKING:
 
 __all__ = ["insider_trading_findings"]
 
-_PRIVATE = re.compile(r"_(?!_)")
-"""The start of a private name: one underscore, not two."""
-
 type _Key = tuple[str, str]
 type _Uses = dict[tuple[_Key, _Key], set[str]]
 """For each class and another: the private fields the first uses of the second."""
+
+_UNKNOWN: _Key = ("", "")
+"""Stands among a class's ancestors for a base that cannot be resolved."""
 
 
 def insider_trading_findings(
@@ -37,8 +34,7 @@ def insider_trading_findings(
 
     Two classes among ``declarations`` trade when each reads or writes a
     private field of the other, through a receiver whose class is written
-    down: an annotation, a constructor call, a field of a declared type or
-    the class name itself. A class and its own subclass may share. The modules
+    down (``PrivateReads``). A class and its own subclass may share. The modules
     of ``index`` are paired by what they import. The modules of the tests are
     left out.
     """
@@ -88,64 +84,32 @@ def _uses(
     A method among ``declarations`` uses them for the class that holds it.
     """
     uses: _Uses = {}
+    reads = PrivateReads(types)
     for method in declarations:
         holder = (method.module.key, method.symbol.rpartition(".")[0])
         owner = classes.get(holder)
         if owner is None or method.kind != "method":
             continue
-        for target, name in _used(method, owner, types):
-            if target.key != owner.key and target.key in classes:
+        for target, name in reads.of(method, owner):
+            other = target.key != owner.key and target.key in classes
+            if other and name in DataFields(target).names():
                 uses.setdefault((owner.key, target.key), set()).add(name)
     return uses
 
 
-def _used(
-    method: Declaration, owner: Declaration, types: ProjectTypes
-) -> list[tuple[Declaration, str]]:
-    """Return each private field of a class that ``method`` of ``owner`` uses."""
-    known = known_receivers(method, types)
-    reached = [
-        (_receiver_class(node.value, owner, known, types), node.attr)
-        for node in of_kind(ast.walk(method.node), ast.Attribute)
-        if _PRIVATE.match(node.attr)
-    ]
-    return [(c, n) for c, n in reached if c and n in DataFields(c).names()]
-
-
-def _receiver_class(
-    value: ast.expr,
-    owner: Declaration,
-    known: dict[str, Declaration],
-    types: ProjectTypes,
-) -> Declaration | None:
-    """Return the class ``value`` is, or is an instance of, when the code says so."""
-    match value:
-        case ast.Name(id=name):
-            return known.get(name, types.resolve(owner.module, value))
-        case ast.Attribute(value=ast.Name(id="self" | "cls"), attr=field):
-            return _field_class(owner, field, types)
-        case _:
-            return None
-
-
-def _field_class(
-    owner: Declaration, field: str, types: ProjectTypes
-) -> Declaration | None:
-    """Return the project class ``owner`` declares for its field ``field``."""
-    noted = declared_type(owner.node, field)
-    named = [] if noted is None else direct_types(noted)
-    classes = [types.resolve(owner.module, t) for t in named]
-    return next(filter(None, classes), None)
-
-
 def _related(first: Declaration, second: Declaration, types: ProjectTypes) -> bool:
-    """Return whether one of the two classes is a subclass of the other."""
-    pairs = ((first, second), (second, first))
-    return any(high.key in _ancestors(low, types) for low, high in pairs)
+    """Return whether one of the two classes may be a subclass of the other.
+
+    It may when either has a base that cannot be resolved.
+    """
+    above_first = _ancestors(first, types)
+    above_second = _ancestors(second, types)
+    either = above_first | above_second
+    return _UNKNOWN in either or second.key in above_first or first.key in above_second
 
 
 def _ancestors(owner: Declaration, types: ProjectTypes) -> set[_Key]:
-    """Return every project class ``owner`` inherits from."""
+    """Return every project class ``owner`` inherits from, and ``_UNKNOWN``."""
     seen: set[_Key] = set()
     pending = [owner]
     while pending:
@@ -153,7 +117,9 @@ def _ancestors(owner: Declaration, types: ProjectTypes) -> set[_Key]:
         for base in getattr(low.node, "bases", []):
             named = base.value if isinstance(base, ast.Subscript) else base
             high = types.resolve(low.module, named)
-            if high is not None and high.key not in seen:
+            if high is None:
+                seen.add(_UNKNOWN)
+            elif high.key not in seen:
                 seen.add(high.key)
                 pending.append(high)
     return seen

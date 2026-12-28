@@ -804,18 +804,39 @@ Additional advisory shape checks run with the same syntactic project-class index
   list, adds to a set, stores a dictionary item, or adds into a number. Write it
   as a comprehension, `sum` or a generator. The same block must bind the name to
   an empty value (`[]`, `{}`, `list()`, `set()`, `dict()`), or the number to a
-  constant, and not mention it again before the loop. A loop that adds to
-  something that already holds values, reads what it is building, has an
-  `else`, or uses `await` or `yield`, is not reported. Neither is an
-  `async for`, or a loop outside a function. One finding per function names
-  every value its loops build. Always advice.
+  constant (negative too), and not mention it again before the loop. A loop that adds to
+  something that already holds values is not reported. Nor is one whose target,
+  iterable, filter or value names what it builds, that has an `else`, or that
+  uses `await` or `yield`, an `async for`, or a loop outside a function. Nor is
+  one an expression could not replace without changing behaviour: the name is
+  declared `global` or `nonlocal` or named by a nested function or lambda, the
+  loop is inside a `try`, its loop variable is read on a later line, or a
+  dictionary key holds a slice. One finding per function names every value its
+  loops build. An empty value bound by tuple assignment
+  (`evens, total = [], 0`) is not read. Always advice.
 - `insider-trading`: two classes that each read or write a private field of the
   other, or two modules that each import a private name of the other (Insider
   Trading). One finding per pair, on the one that comes first by file path. A
-  class is followed through an annotated parameter or local, a constructor call,
-  a field whose type is declared, or the class name itself. A private method is
-  not a field. A class and its own subclass may share. Modules of the tests
-  (`tests`, `test_*`, `conftest`) are left out. Always advice.
+  private name starts with one underscore and has something after it: `_` and
+  dunder names are none. An imported name
+  may start with two underscores if it does not end with two; an attribute
+  that starts with two is mangled, so it is never another class's field. A class is followed through a parameter or local
+  annotated with one project class (`Ledger | None`, `Optional[Ledger]` and
+  `type[Ledger]` too), a local assigned a
+  constructor call, a field whose type is declared, or the class name itself. It
+  is not followed through a name declared and assigned later
+  (`ledger: Ledger` then `ledger = Ledger()`), through the result of a call
+  (`Ledger().`), through an unannotated field, or inside a function, lambda or
+  class within a method. Also not read: a private field inherited from a base,
+  a class-level default without an annotation, a `ClassVar` read through the
+  class name, a mangled `_Q__y` name, a parameter bound a second time, a field
+  set in `__new__` on a name other than `self`, and a class that arrives by
+  star import or is imported twice. A private method is not a field. A class and its own
+  subclass may share, and a pair in which either class has a base that cannot be
+  resolved, a standard library base included, is left alone. An imported name
+  counts when the module it comes from binds it at its top level. Modules of the
+  tests (a `test` or `tests` folder, `test_*`, `*_test`, `conftest`) are left
+  out. Always advice.
 - `size-cap`: modules over 400 code lines, classes over 25 methods, signatures
   over five parameters, or complexity over ten. Code lines and complexity use
   existing ratchet measures; parameter counting excludes receivers and variadics.

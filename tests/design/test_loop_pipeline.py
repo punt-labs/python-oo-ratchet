@@ -99,3 +99,90 @@ def test_one_finding_per_function_names_what_the_loops_build(tmp_path: Path) -> 
     rows = scan(tmp_path, function(body))
     assert [row["line"] for row in rows] == [3]
     assert "a, b" in str(rows[0]["detail"])
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "out = []\nfor out in items:\n    out.append(1)\n",
+        "total = 0\nfor key, total in items:\n    total += 1\n",
+    ],
+)
+def test_the_loops_own_target_is_not_built(tmp_path: Path, body: str) -> None:
+    assert scan(tmp_path, function(body)) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        (
+            "def seen(i):\n    return i in out\nout = []\nfor i in items:\n"
+            "    if not seen(i):\n        out.append(i)\n"
+        ),
+        "out = []\nfor i in items:\n    out.append(i)\nreturn lambda: out\n",
+        "global TOTAL\nTOTAL = 0\nfor i in items:\n    TOTAL += report(i)\n",
+        "def inner():\n    nonlocal out\nout = 0\nfor i in items:\n    out += i\n",
+        "nonlocal out\nout = 0\nfor i in items:\n    out += i\n",
+    ],
+)
+def test_a_name_other_code_can_read_keeps_the_rule_quiet(
+    tmp_path: Path, body: str
+) -> None:
+    assert scan(tmp_path, function(body)) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "out = []\nfor last in items:\n    out.append(last)\nreturn out, last\n",
+        (
+            "try:\n    out = []\n    for i in items:\n        out.append(i.load())\n"
+            "except ValueError:\n    return out\n"
+        ),
+        "out = {}\nfor i in items:\n    out[i:2, 3] = i\n",
+    ],
+)
+def test_a_rewrite_that_would_change_behaviour_is_not_advised(
+    tmp_path: Path, body: str
+) -> None:
+    assert scan(tmp_path, function(body)) == []
+
+
+def test_a_later_comprehension_may_reuse_the_loop_variable(tmp_path: Path) -> None:
+    body = (
+        "out = []\nfor i in items:\n    out.append(i)\n"
+        "for i in other:\n    print(i)\nreturn [i for i in out]\n"
+    )
+    assert [row["symbol"] for row in scan(tmp_path, function(body))] == ["build"]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        (
+            "async def build(items):\n    out = []\n    async for i in items:\n"
+            "        out.append(i)\n"
+        ),
+        "out = []\nfor i in range(3):\n    out.append(i)\n",
+        "class Holder:\n    out = []\n    for i in range(3):\n        out.append(i)\n",
+    ],
+)
+def test_an_async_loop_and_one_outside_a_function_are_left(
+    tmp_path: Path, source: str
+) -> None:
+    assert scan(tmp_path, source) == []
+
+
+def test_a_negative_start_is_a_constant(tmp_path: Path) -> None:
+    body = "total = -1\nfor i in items:\n    total += i\n"
+    assert [row["symbol"] for row in scan(tmp_path, function(body))] == ["build"]
+
+
+def test_a_later_loop_that_reads_the_variable_first_keeps_it_quiet(
+    tmp_path: Path,
+) -> None:
+    body = (
+        "out = []\nfor i in items:\n    out.append(i)\n"
+        "for i in i.children:\n    print(i)\nreturn out\n"
+    )
+    assert scan(tmp_path, function(body)) == []

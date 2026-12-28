@@ -6,6 +6,8 @@ import json
 import textwrap
 from pathlib import Path
 
+import pytest
+
 from tests.design_runs import design_json
 
 
@@ -181,3 +183,225 @@ def test_modules_of_the_tests_are_left_alone(tmp_path: Path) -> None:
         )
         == []
     )
+
+
+def pairs(tmp_path: Path, source: str) -> list[object]:
+    """Return the symbols reported for a module of ``source`` under its header."""
+    model = "from __future__ import annotations\n" + textwrap.dedent(source)
+    return [row["symbol"] for row in scan(tmp_path, model=model)]
+
+
+BACK = """
+    class Ledger:
+        _entries: int
+
+        def refund(self, order: Order) -> None:
+            order._total = 0
+
+    class Other:
+        _entries: int
+"""
+
+
+@pytest.mark.parametrize(
+    "order",
+    [
+        """
+    class Order:
+        _total: int
+
+        def keys(self, ledger: Ledger, others: list[Other]) -> None:
+            def key(ledger: Other) -> int:
+                return ledger._entries
+""",
+        """
+    class Order:
+        _total: int
+        _ledger: Ledger
+
+        def view(self) -> object:
+            class View:
+                _ledger: Other
+
+                def show(self) -> int:
+                    return self._ledger._entries
+""",
+    ],
+    ids=["nested-function", "nested-class"],
+)
+def test_a_name_bound_again_inside_is_not_the_methods(
+    tmp_path: Path, order: str
+) -> None:
+    assert pairs(tmp_path, order + BACK) == []
+
+
+def test_a_bare_underscore_is_no_private_name(tmp_path: Path) -> None:
+    rows = scan(
+        tmp_path,
+        app='from .i18n import _\n_config = {"title": _}\n',
+        i18n="_ = str\n\ndef locale():\n    from .app import _config\n",
+    )
+    assert rows == []
+
+
+@pytest.mark.parametrize("folder", [False, True], ids=["compiled", "no-init"])
+def test_a_module_the_scan_does_not_know_is_no_private_name(
+    tmp_path: Path, *, folder: bool
+) -> None:
+    modules = {
+        "__init__": "from .core import _run\n",
+        "core": "from . import _native\n\ndef _run():\n    return _native\n",
+    }
+    if folder:
+        modules["_native/tool"] = "VALUE = 1\n"
+    assert scan(tmp_path, **modules) == []
+
+
+def test_a_local_named_like_a_class_is_not_the_class(tmp_path: Path) -> None:
+    source = """
+        class token:
+            _kind: int
+
+            def use(self, other: parser) -> int:
+                return other._depth
+
+        class parser:
+            _depth: int
+
+            def loop(self, items: list[object]) -> None:
+                for token in items:
+                    print(token._kind)
+    """
+    assert pairs(tmp_path, source) == []
+
+
+def test_a_base_that_cannot_be_resolved_keeps_the_rule_quiet(tmp_path: Path) -> None:
+    source = """
+        class Base:
+            _size: int
+
+            def grow(self, other: Child) -> None:
+                other._extra += 1
+
+        Parent = Base
+
+        class Child(Parent):
+            _extra: int
+
+            def shrink(self, other: Base) -> None:
+                other._size -= 1
+    """
+    assert pairs(tmp_path, source) == []
+
+
+@pytest.mark.parametrize(
+    "note", ["Ledger | None", "Optional[Ledger]", '"Ledger | None"']
+)
+def test_an_optional_parameter_is_followed(tmp_path: Path, note: str) -> None:
+    order = f"""
+    class Order:
+        _total: int
+
+        def post(self, ledger: {note}) -> None:
+            ledger._entries = 1
+"""
+    assert pairs(tmp_path, order + BACK) == ["Order"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "ledger: Ledger = self.make()\n            ledger._entries = 1",
+        "ledger = Ledger()\n            ledger._entries = 1",
+    ],
+    ids=["annotated-local", "constructor"],
+)
+def test_a_typed_local_is_followed(tmp_path: Path, body: str) -> None:
+    order = f"""
+    class Order:
+        _total: int
+
+        def post(self) -> None:
+            {body}
+"""
+    assert pairs(tmp_path, order + BACK) == ["Order"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        (
+            "ledger: Ledger\n            ledger = Ledger()"
+            "\n            ledger._entries = 1"
+        ),
+        "Ledger()._entries = 1",
+    ],
+    ids=["declare-then-assign", "call-result"],
+)
+def test_a_form_the_rule_does_not_read(tmp_path: Path, body: str) -> None:
+    order = f"""
+    class Order:
+        _total: int
+
+        def post(self) -> None:
+            {body}
+"""
+    assert pairs(tmp_path, order + BACK) == []
+
+
+@pytest.mark.parametrize(
+    "name", ["test/beta", "tests/beta", "test_beta", "beta_test", "conftest"]
+)
+def test_every_kind_of_test_module_is_left_alone(tmp_path: Path, name: str) -> None:
+    dots = name.replace("/", ".")
+    back = "from ..alpha import _a" if "/" in name else "from .alpha import _a"
+    modules = {"alpha": f"from .{dots} import _b\n_a = 1\n", name: f"{back}\n_b = 1\n"}
+    assert scan(tmp_path, **modules) == []
+
+
+def test_a_parameter_annotated_as_the_class_itself_is_followed(tmp_path: Path) -> None:
+    order = """
+    class Order:
+        _total: int
+
+        def post(self, ledger: type[Ledger]) -> None:
+            ledger._entries = 1
+"""
+    assert pairs(tmp_path, order + BACK) == ["Order"]
+
+
+def test_two_leading_underscores_alone_are_private_in_an_import(
+    tmp_path: Path,
+) -> None:
+    rows = scan(
+        tmp_path,
+        first="from .second import __beta\n\ndef __alpha():\n    return 1\n",
+        second="from .first import __alpha\n\ndef __beta():\n    return 2\n",
+    )
+    assert [row["symbol"] for row in rows] == ["<module>"]
+
+
+def test_a_dunder_is_not_private_in_an_import(tmp_path: Path) -> None:
+    rows = scan(
+        tmp_path,
+        first="from .second import __version__\n__all__ = []\n",
+        second="from .first import __all__\n__version__ = 1\n",
+    )
+    assert rows == []
+
+
+def test_a_mangled_attribute_is_not_the_other_classes_field(tmp_path: Path) -> None:
+    source = """
+        class Order:
+            __total: int
+
+            def post(self, ledger: Ledger) -> None:
+                ledger.__entries = 1
+
+        class Ledger:
+            __entries: int
+
+            def refund(self, order: Order) -> None:
+                order.__total = 0
+    """
+    assert pairs(tmp_path, source) == []

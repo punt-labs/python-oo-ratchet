@@ -12,7 +12,7 @@ printed.
 | `/oo-ratchet:summary [SRC] [--since SHA]` | `goal summary`: what moved against the goal since a commit | no |
 | `/oo-ratchet:update [SRC] [--base BRANCH]` | Refreshes the baselines after a change; it only tightens | `.punt-labs/oo-ratchet/` |
 | `/oo-ratchet:goal [SRC] [CHECK allow N \| CHECK mode enforce]` | Shows the goal targets, or tightens one in `pyproject.toml`; it never raises an allowance | `pyproject.toml` |
-| `/oo-ratchet:advise [SRC] [--cause ID] [--dry-run-prompt]` | `goal propose`: the advisor says what to do next and predicts the impact; it changes nothing | no |
+| `/oo-ratchet:advise [SRC] [--cause ID] [--dry-run-prompt] [--shortlist]` | `goal propose`: the advisor says what to do next and predicts the impact, and reviews three code smells that need a reader; `--shortlist` lists the places it would review and sends nothing; it changes nothing | no |
 | `/oo-ratchet:improve [SRC] [--rounds N]` | The loop: each round asks the advisor, makes one fix, checks it and commits it | source, tests, one commit per round |
 
 `improve` runs `oo-ratchet goal guide` and follows what it prints, so the loop

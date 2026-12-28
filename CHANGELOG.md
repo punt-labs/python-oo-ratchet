@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `oo-ratchet design check -h` names all twelve rules that can fail the check.
+  It listed five. The list is now built from the rule set, so it cannot fall
+  behind again.
+- The plugin README lists `--shortlist` among the arguments of
+  `/oo-ratchet:advise`.
+
 ## [0.17.0] - 2026-12-28
 
 ### Added

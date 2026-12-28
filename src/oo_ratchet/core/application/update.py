@@ -58,13 +58,15 @@ class UpdatePlan:
     did not parse stops the update before a plan exists. ``base_rows`` is
     the baseline at the merge base; rows are compared against it as Check
     does, so a later commit may give back part of an earlier commit's gain
-    while no worse than the base.
+    while no worse than the base. ``base`` is that commit, ``None`` when none
+    resolves; a row lacking a metric is completed from its tree.
     """
 
     current: Rows
     touched: frozenset[str]
     renames: dict[str, str] = field(default_factory=lambda: dict[str, str]())
     base_rows: Rows | None = None
+    base: str | None = None
 
     @classmethod
     def reconciling(
@@ -124,6 +126,7 @@ class Update(Operation):
             frozenset(touched),
             diff.renames,
             base_rows=base_rows,
+            base=base,
         )
 
     def _vanished(self, stored: Rows, carried: set[str]) -> set[str]:
@@ -136,7 +139,8 @@ class _Tally:
     """What one update run has done so far: rows, refusals, deltas, removals."""
 
     rows: Rows
-    refused: list[str] = field(default_factory=lambda: list[str]())
+    renames: dict[str, str]
+    refused: dict[str, str] = field(default_factory=lambda: dict[str, str]())
     deltas: Deltas = field(default_factory=lambda: Deltas())
     removed: list[str] = field(default_factory=lambda: list[str]())
 
@@ -146,21 +150,32 @@ class _Tally:
         entry: dict[str, float],
         regressed: list[str],
         changes: dict[str, list[float]],
-        predecessor: str | None,
+        absent: frozenset[str],
     ) -> None:
         """Record one file: refuse its ``regressed`` metrics, else take ``entry``.
 
-        A refusal keeps the rename source's row so the carry survives to the
-        next run. An accepted row drops ``predecessor``, the rename source.
+        A refused metric in ``absent``, one the base tree has no file for, is
+        reported apart. A refusal keeps the rename source's row so the carry
+        survives to the next run. An accepted row drops that row.
         """
         if regressed:
-            self.refused.extend(f"{path}: {m}" for m in regressed)
+            for metric in regressed:
+                kind = "not-in-base" if metric in absent else "regression"
+                self.refused[f"{path}: {metric}"] = kind
             return
         self.rows[path] = entry
         if changes:
             self.deltas[path] = changes
-        if predecessor is not None:
-            self.drop(predecessor)
+        if path in self.renames:
+            self.drop(self.renames[path])
+
+    def failures(self) -> tuple[Failure, ...]:
+        """Return one failure for each kind of refusal."""
+        found = (
+            (kind, tuple(s for s, k in self.refused.items() if k == kind))
+            for kind in ("regression", "not-in-base")
+        )
+        return tuple(Failure(kind, subjects) for kind, subjects in found if subjects)
 
     def drop(self, path: str) -> None:
         """Remove the row of ``path`` (a rename source), noting the removal."""
@@ -204,7 +219,7 @@ class PlanApplier(Operation):
     def apply(self, plan: UpdatePlan, source: str | None) -> Verdict:
         """Write the plan, append the audit record, and report."""
         stored = self._store.rows()
-        tally = _Tally(dict(stored))
+        tally = _Tally(dict(stored), plan.renames)
         backfilled = sorted(
             plan.current.keys() - stored.keys() - plan.touched - plan.renames.keys()
         )
@@ -221,11 +236,7 @@ class PlanApplier(Operation):
             (self._history.head(), source),
         )
         AuditedWrite(self._store, self._audit).save(tally.rows, record)
-        failures = tuple(
-            Failure(kind, tuple(subjects))
-            for kind, subjects in (("regression", tally.refused),)
-            if subjects
-        )
+        failures = tally.failures()
         return Verdict(
             failures=failures,
             improved=improved,
@@ -235,10 +246,16 @@ class PlanApplier(Operation):
 
     def _write(self, plan: UpdatePlan, stored: Rows, tally: _Tally, path: str) -> None:
         entry = plan.current[path]
-        compared = self._comparison_rows(plan, stored, path)
+        completion = self._completion(plan.base)
+        compared = [
+            done
+            for row in self._comparison_rows(plan, stored, path)
+            if (done := completion.complete(path, row, entry)) is not None
+        ]
         regressed = self._policy.for_path(path).refusals(entry, compared)
         changes = self._policy.deltas(entry, compared[-1] if compared else None)
-        tally.settle(path, entry, regressed, changes, plan.renames.get(path))
+        absent = compared[0].absent if compared else frozenset[str]()
+        tally.settle(path, entry, regressed, changes, absent)
 
     @staticmethod
     def _comparison_rows(

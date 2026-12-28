@@ -56,6 +56,8 @@ class FileReview:
     base_present: bool = False
     new_passes: bool = False
     at_target: bool = False
+    unplaced: tuple[str, ...] = ()
+    """The metrics that miss their target in a file the base tree does not have."""
 
     @property
     def tracked(self) -> bool:
@@ -175,13 +177,21 @@ class Review:
 
         ``gated`` is whether the must-improve gate applies to this run.
         """
-        found = (self._regression(), self._unimproved(gated=gated))
+        found = (
+            self._regression(),
+            self._unimproved(gated=gated),
+            self._not_in_base(),
+        )
         return tuple(f for f in found if f is not None)
 
     def _regression(self) -> Failure | None:
         if not self.has_regression:
             return None
         return Failure("regression", tuple(f"{p}: {m}" for p, m in self.regressions))
+
+    def _not_in_base(self) -> Failure | None:
+        named = tuple(f"{r.path}: {m}" for r in self.files for m in r.unplaced)
+        return Failure("not-in-base", named) if named else None
 
     def _unimproved(self, *, gated: bool) -> Failure | None:
         if gated and not self.improvement_satisfied:
@@ -202,6 +212,7 @@ class Failure:
             "stale-entries",
             "missing-row",
             "stale-row",
+            "not-in-base",
         }
     )
     """The kinds that say a measured target is not met; advise may soften only these.

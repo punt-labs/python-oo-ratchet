@@ -55,17 +55,26 @@ class GitScratchTree:
         return self
 
     @contextmanager
-    def open(self, ref: str) -> Generator[_Checkout]:
-        """Yield the detached checkout of ``ref``; GitError if it cannot be made."""
+    def open(self, ref: str, purpose: str = "") -> Generator[_Checkout]:
+        """Yield the detached checkout of ``ref``; GitError if it cannot be made.
+
+        The error carries git's own words, and ``purpose`` says why the
+        checkout was wanted.
+        """
         root = self._git.root
         if root is None:
             raise GitError("not inside a git repository")
         top = Path(mkdtemp(prefix="oo-scratch-"))
         tree = top / root.name  # the checkout keeps the repository's directory name
         try:
-            args = ["worktree", "add", "--quiet", "--detach", str(tree), ref]
-            if self._git.run(args, _CHECKOUT_TIMEOUT) is None:
-                raise GitError(f"cannot check out {ref} in a scratch directory")
+            args = ["add", "--quiet", "--detach", str(tree), ref]
+            done = self._git.worktree(args, _CHECKOUT_TIMEOUT)
+            if done.returncode != 0:
+                why = f" {purpose}" if purpose else ""
+                raise GitError(
+                    f"cannot check out {ref} in a scratch directory{why}: "
+                    f"{done.stderr.strip() or f'git exit {done.returncode}'}"
+                )
             yield _Checkout(tree)
         finally:
             self._remove(top, tree)
@@ -74,7 +83,7 @@ class GitScratchTree:
         """Unregister and delete only this checkout; other worktrees are left be."""
         if (
             tree.exists()
-            and self._git.run(["worktree", "remove", "--force", str(tree)]) is None
+            and self._git.worktree(["remove", "--force", str(tree)]).returncode
         ):
             logger.warning(
                 "could not unregister the scratch worktree %s: a stale worktree "

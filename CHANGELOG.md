@@ -38,6 +38,19 @@
 
 ### Fixed
 
+- `oo` and `coupling` no longer report a metric as regressed, or refuse to
+  `update` it, because the baseline was written by an older version that did not
+  score it. The metric is compared with the file as it was at the base commit,
+  so an upgrade needs no baseline reset. A renamed file is compared under its
+  old name. A file the base commit does not have is judged by the target and
+  reported as `not in the base tree`; `relax` and `rebaseline --file` with no
+  base commit refuse, naming that cause.
+- A base checkout that fails says what git said.
+- `design check` or `design diff` run from a `pre-commit` hook no longer writes
+  the base commit over the index being committed. In a linked worktree the
+  commit succeeded empty, and in a main checkout the hook failed with "cannot
+  check out". 0.16.1 has the defect. The scratch checkout now ignores
+  `GIT_INDEX_FILE`, `GIT_WORK_TREE` and `GIT_PREFIX`.
 - `/oo-ratchet:check` now runs `goal show` after the gates, as CI does, and
   reports it apart from them. It could report a pass on a change CI would fail
   for an enforced goal over its allowance.

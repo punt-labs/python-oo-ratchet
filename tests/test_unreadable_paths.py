@@ -241,9 +241,17 @@ class TestSourceTrees:
         deny(_file(tmp_path / "pkg" / "m.py"))
 
         with pytest.raises(StateError, match="Permission denied"):
-            ScoredTree(tmp_path, Measurement(())).exists("pkg/m.py")
+            ScoredTree(
+                tmp_path, Measurement(()), tmp_path, lambda _s, _r: Measurement(())
+            ).exists("pkg/m.py")
         with pytest.raises(StateError, match="Permission denied"):
-            OoTree(tmp_path, _NoScores(), ()).exists("pkg/m.py")  # type: ignore[arg-type]
+            OoTree(
+                tmp_path,
+                _NoScores(),  # type: ignore[arg-type]
+                (),
+                tmp_path,
+                lambda _s, _r: _NoScores(),  # type: ignore[arg-type,return-value]
+            ).exists("pkg/m.py")
 
     def test_working_tree_listing(self, git_sandbox: GitSandbox, deny: Deny) -> None:
         git_sandbox.write("pkg/__init__.py", "")

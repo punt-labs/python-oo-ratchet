@@ -6,6 +6,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from oo_ratchet.core.domain.metrics import Metric
+from oo_ratchet.core.domain.scores import CompletedRow
 from oo_ratchet.core.domain.verdicts import FileReview, MetricRow, Waiver
 
 from .pathtargets import PathTargets
@@ -254,15 +255,18 @@ class GatePolicy:
     ) -> FileReview:
         rows: list[MetricRow] = []
         by_status: dict[str, list[str]] = {}
+        absent = base.absent if isinstance(base, CompletedRow) else frozenset[str]()
         for m in self._scored(current):
             cur = current[m.name]
             locked = intree is not None and intree.get(m.name) == cur
             waived = locked and Waiver(path, m.name) in waivers
             reading = Metric.Reading(cur, base.get(m.name))
-            status = m.classify(reading, waived=waived)
+            status, shown = m.classify(reading, waived=waived), reading.shown()
+            if m.name in absent and status != "PASS":  # no waiver covers it
+                status, shown = "FAIL", ("not in base", *shown[1:])
             by_status.setdefault(status, []).append(m.name)
-            if cur != base.get(m.name, cur) or status in ("REGRESSED", "RELAXED"):
-                rows.append(MetricRow(path, m.name, *reading.shown(), status))
+            if cur != base.get(m.name, cur) or status not in ("PASS", "IMPROVED"):
+                rows.append(MetricRow(path, m.name, *shown, status))
         return FileReview(
             path,
             tuple(rows),
@@ -271,6 +275,7 @@ class GatePolicy:
             improved=bool(by_status.get("IMPROVED")),
             base_present=True,
             at_target=self._at_target(current),
+            unplaced=tuple(by_status.get("FAIL", ())),
         )
 
     def _at_target(self, current: Row) -> bool:

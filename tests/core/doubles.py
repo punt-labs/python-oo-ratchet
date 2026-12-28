@@ -129,6 +129,12 @@ class FakeSource:
     broken: frozenset[str] = frozenset()
     disk: set[str] | None = None
     scope: str = ""
+    at: dict[str, dict[str, dict[str, float]]] = field(default_factory=dict)
+
+    def scores_at(self, ref: str) -> Measurement:
+        """Return the configured scan of the base tree at ``ref``."""
+        rows = self.at.get(ref, {})
+        return Measurement(tuple(Score(p, m) for p, m in rows.items()))
 
     def measure(self) -> Measurement:
         """Return the configured scan."""

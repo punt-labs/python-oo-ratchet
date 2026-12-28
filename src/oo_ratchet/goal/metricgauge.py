@@ -102,7 +102,7 @@ class OoGauge(MetricGauge):
     def __new__(cls, src: Source, root: Path) -> Self:
         """Measure ``src`` under ``root`` against the absolute ``oo`` targets."""
         scorer = Scorer(src, root)
-        measured = OoTree(root, scorer, OO_METRICS.names).measure()
+        measured = OoTree.scored(scorer, OO_METRICS.names)
         self = super().__new__(cls, cls.CHECK, measured, GatePolicy(OO_METRICS.items))
         self._scorer = scorer
         return self

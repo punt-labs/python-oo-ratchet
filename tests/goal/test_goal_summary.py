@@ -361,16 +361,16 @@ def test_a_failed_worktree_removal_warns_with_the_path_and_the_prune_command(
 ) -> None:
     scratch = tmp_path_factory.mktemp("scratch")
     monkeypatch.setattr(tempfile, "tempdir", str(scratch))
-    real = GitRepo.run
+    real = GitRepo.worktree
 
     def refuse_remove(
         self: GitRepo, args: list[str], timeout: float = 10
-    ) -> str | None:
-        if args[:2] == ["worktree", "remove"]:
-            return None
+    ) -> subprocess.CompletedProcess[str]:
+        if args[0] == "remove":
+            return subprocess.CompletedProcess(args, 1, "", "no")
         return real(self, args, timeout)
 
-    monkeypatch.setattr(GitRepo, "run", refuse_remove)
+    monkeypatch.setattr(GitRepo, "worktree", refuse_remove)
     repo.write("pyproject.toml", ENFORCED)
     start = repo.commit()
     repo.edit("kernel", CLEAN_KERNEL)

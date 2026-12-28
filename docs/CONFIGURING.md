@@ -18,6 +18,7 @@ and the merge-base SHA differ in your repo.
 - [Makefile Targets](#makefile-targets)
 - [CI Workflow](#ci-workflow)
 - [Where State Files Live](#where-state-files-live)
+- [Upgrading](#upgrading)
 - [Changing a Baseline Later](#changing-a-baseline-later)
 - [A Strong Configuration](#a-strong-configuration)
 
@@ -1146,6 +1147,37 @@ for the current change. The file formats are in
 Each run also writes a log under `~/.punt-labs/oo-ratchet/`. See
 [Diagnostics and Usage Telemetry](REFERENCE.md#diagnostics-and-usage-telemetry).
 
+## Upgrading
+
+No baseline reset is needed after an upgrade. A metric the old baseline lacks
+is compared with the file as it was at the base commit. A touched file that is
+over a target must still improve something, as always.
+
+So a metric your change did not move is neither a regression nor an
+improvement, one it made worse is `REGRESSED`, and one it made better counts.
+`oo check` still asks you to record a touched file: run `update`, which writes
+the new metric into that file's row. A row of an untouched file gets it when
+the file is next touched.
+
+A renamed or moved file is compared with the file under its old name, wherever
+it was, when git reports the move as a rename.
+
+Three cases differ:
+
+- When the base commit has no such file, the missing metric is judged by its
+  target. The report says "not in the base tree". No waiver covers it: bring
+  the file within the target.
+- When that file cannot be read or parsed at the base, the gate cannot score it
+  and exits 2. Another file's problem at the base does not stop the run.
+- When no base commit resolves, `relax` and `rebaseline --file` refuse a row
+  that lacks a metric. Fetch `origin/main`.
+
+To score the base, the gate checks the base commit out in a temporary
+directory. That runs the repository's `post-checkout` hook.
+
+This covers a metric the old baseline lacks. When a release changes how an
+existing metric is counted, its release notes say what to do.
+
 ## Changing a Baseline Later
 
 `update` only records scores that are no worse than the base. When a worse
@@ -1175,9 +1207,7 @@ they are given. Every `rebaseline` takes `--reason`; leaving it out is a usage e
 (exit 2), and a blank reason is refused with exit 2 (`rebaseline requires a
 non-blank --reason TEXT` on stderr). A baselined
 file outside the source you name keeps its row, and the report says how many
-rows it kept. `coupling rebaseline` takes a whole package, not part of one. `rebaseline --file` refuses a score that
-misses its target when the recorded row has no value for it, as after an
-upgrade that adds a metric: run the reset without `--file` for that. Writes
+rows it kept. `coupling rebaseline` takes a whole package, not part of one. Writes
 refuse under `GITHUB_ACTIONS=true` without
 `--allow-ci-write`. The rules for each are in
 [Updating and Making Exceptions](REFERENCE.md#updating-and-making-exceptions).

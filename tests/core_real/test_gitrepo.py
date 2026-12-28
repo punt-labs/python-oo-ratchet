@@ -115,7 +115,7 @@ def test_new_adapters_check_a_real_repository(
         GitRepo(fx.root, OO_BASELINE, OO_AUDIT),
         JsonBaselineStore(fx.root / BASELINE),
         AuditFile(fx.root / AUDIT),
-        ScoredTree(fx.root, scan()),
+        ScoredTree(fx.root, scan(), fx.root / "sub", lambda _source, _root: scan()),
     )
     check = Check(oo_policy(), ports)
     verdict = check.run(base_ref=base, require_base=True)

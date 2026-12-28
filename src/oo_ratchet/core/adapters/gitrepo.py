@@ -127,6 +127,20 @@ class GitRepo:
             ["git", "-c", "core.quotePath=false", *args], self._root, timeout
         )
 
+    def worktree(
+        self, args: list[str], timeout: float = TIMEOUT
+    ) -> subprocess.CompletedProcess[str]:
+        """Run ``git worktree`` apart from the caller's index and work tree.
+
+        The repository stays the one the environment names (``GIT_DIR``).
+        The caller reads the return code; git's own words are in ``stderr``.
+        """
+        if self._root is None:
+            raise GitError("not inside a git repository")
+        command = ["git", "-c", "core.quotePath=false", "worktree", *args]
+        apart = checkoutroot.CHECKOUT_BOUND
+        return self._call(command, self._root, timeout, apart)
+
     @staticmethod
     def _refuse_named(ref: str | None, start: Path) -> None:
         """Raise ``GitError`` for a ref named outside any repository."""
@@ -283,7 +297,10 @@ class GitRepo:
 
     @staticmethod
     def _call(
-        args: list[str], cwd: Path, timeout: float = TIMEOUT
+        args: list[str],
+        cwd: Path,
+        timeout: float = TIMEOUT,
+        without: frozenset[str] = frozenset(),
     ) -> subprocess.CompletedProcess[str]:
         """Run git in the C locale; a git that cannot run stops the scan.
 
@@ -291,7 +308,7 @@ class GitRepo:
         ref), so they must stay untranslated whatever the user's locale.
         """
         try:
-            return run_text(args, cwd=cwd, timeout=timeout, env=_c_locale())
+            return run_text(args, cwd=cwd, timeout=timeout, env=_c_locale(without))
         except FileNotFoundError as exc:
             msg = f"git did not run ({' '.join(args[:3])}): {exc}"
             raise IncompleteScanError(msg) from exc
@@ -347,13 +364,14 @@ def git_output(root: Path, args: list[str], timeout: float = TIMEOUT) -> bytes:
     return done.stdout
 
 
-def _c_locale() -> dict[str, str]:
+def _c_locale(without: frozenset[str] = frozenset()) -> dict[str, str]:
     """Return the environment git runs in: the caller's, in the C locale.
 
     The gates read git's messages ("not a git repository", "does not exist"),
     so they must stay untranslated whatever the user's locale.
     """
-    return {**os.environ, "LC_ALL": "C", "LANGUAGE": "C"}
+    kept = {k: v for k, v in os.environ.items() if k not in without}
+    return {**kept, "LC_ALL": "C", "LANGUAGE": "C"}
 
 
 def _unplaced(where: Path) -> str | None:

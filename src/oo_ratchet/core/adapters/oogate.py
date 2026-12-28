@@ -73,11 +73,12 @@ class OoGate:
         return self._dispatch(scorer)
 
     def _dispatch(self, scorer: Scorer) -> Report:
+        root, names = self._state.root, self._policy.names
         ports = Ports(
             self._git,
             self._state.baseline(),
             self._state.audit(),
-            OoTree(self._state.root, scorer, self._policy.names, self._req.roots),
+            OoTree(root, scorer, names, self._req.src, self._score),
         )
         ports.store.rows()  # a corrupt baseline fails every command, views included
         action = self._action(ports)

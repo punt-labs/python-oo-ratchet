@@ -85,8 +85,16 @@ class AuditSink(Protocol):
         ...
 
 
-class SourceReader(Protocol):
-    """The work tree: what a scan finds in it."""
+class BaseTree(Protocol):
+    """The source as it stood at a commit, scored by the gate's own scorer."""
+
+    def scores_at(self, ref: str) -> Measurement:
+        """Return the scores at ``ref``, a renamed file under its current path."""
+        ...
+
+
+class SourceReader(BaseTree, Protocol):
+    """The source selection: what a scan finds in it, now and at a commit."""
 
     def measure(self) -> Measurement:
         """Score every file of the selection."""

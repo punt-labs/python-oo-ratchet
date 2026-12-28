@@ -7,7 +7,7 @@ from typing import Self
 
 from oo_ratchet.core.application.policy import GatePolicy
 from oo_ratchet.core.domain.records import AuditRecord
-from oo_ratchet.core.domain.scores import Rows
+from oo_ratchet.core.domain.scores import CompletedRow, Rows
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .auditedwrite import AuditedWrite
@@ -118,7 +118,14 @@ class _Bless:
 class Waive(Operation):
     """Loosen the baseline with a stated reason: one file, or the whole tree."""
 
-    def relax(self, path: str, *, justify: str, source: str | None) -> Verdict:
+    def relax(
+        self,
+        path: str,
+        *,
+        justify: str,
+        source: str | None,
+        base_ref: str | None = None,
+    ) -> Verdict:
         """Record ``path``'s scores and a waiver for each metric they loosen.
 
         Write one file's current metrics even if looser, with a justification.
@@ -130,12 +137,16 @@ class Waive(Operation):
         entry = current.get(path)
         if entry is None:
             return Verdict.refused(Failure("not-scored", (path,)))
-        recorded = self._store.rows().get(path)
+        completion = self._completion(self._history.resolve(base_ref))
+        row = self._store.rows().get(path)
+        if why := completion.stranded(row, entry):
+            return Verdict.refused(Failure("row-without-base", (path, why)))
+        recorded = completion.complete(path, row, entry)
         if recorded is None:
             return Verdict.refused(Failure("no-row", (path,)))
         loosened = self._policy.for_path(path).loosened(entry, recorded)
         if not loosened:
-            return Verdict.refused(Failure("nothing-to-relax", (path,)))
+            return self._unloosened(path, recorded.absent, entry)
         rows = dict(self._store.rows())
         rows[path] = entry
         AuditedWrite(self._store, self._audit).save(
@@ -151,6 +162,17 @@ class Waive(Operation):
             ),
         )
         return Verdict.ok(f"relaxed {path}", written=(path,))
+
+    def _unloosened(
+        self, path: str, absent: frozenset[str], entry: dict[str, float]
+    ) -> Verdict:
+        """Say why nothing of ``path`` can be waived."""
+        policy = self._policy.for_path(path)
+        failing = [m for m in policy.regressed(entry, {}) if m in absent]
+        if not failing:
+            return Verdict.refused(Failure("nothing-to-relax", (path,)))
+        named = f"{path}: {', '.join(failing)}"
+        return Verdict.refused(Failure("relax-not-in-base", (named,)))
 
     def rebaseline(self, *, reason: str, source: str | None) -> Verdict:
         """Replace the source's rows; the audit names the reason and what changed.
@@ -220,7 +242,7 @@ class RebaselineFiles(Operation):
             return Verdict.refused(Failure("blank-reason"))
         current = self._source.measure().complete().metrics()
         stored = self._store.rows()
-        base = base or BlessBase(stored)
+        base = base or BlessBase(stored, ref=self._history.resolve(None))
         accepted, refused = self._partition(paths, current, base)
         if accepted:
             self._write(accepted, current, (stored, base), (reason, source))
@@ -238,16 +260,37 @@ class RebaselineFiles(Operation):
         refused: list[str] = []
         for requested in paths:
             path = self._source.key(requested)
-            entry = current.get(path, {})
-            policy = self._policy.for_path(path)
-            gated = policy.over_cap_and_regressed(entry, base.row(path))
             if path not in current:
                 refused.append(f"{requested}: not found in scored tree")
-            elif gated:
-                refused.append(f"{requested}: {policy.refusal(entry, gated)}")
+                continue
+            entry = current[path]
+            policy = self._policy.for_path(path)
+            if why := self._completion(base.ref).stranded(base.row(path), entry):
+                refused.append(f"{requested}: {why}")
+                continue
+            old = self._judged_row(base, path, entry)
+            if gated := policy.over_cap_and_regressed(entry, old):
+                why = self._placed(old, policy.refusal(entry, gated))
+                refused.append(f"{requested}: {why}")
             elif path not in accepted:
                 accepted.append(path)
         return accepted, refused
+
+    @staticmethod
+    def _placed(old: CompletedRow | None, why: str) -> str:
+        """Return ``why``, saying instead when the base tree has no such file."""
+        if old is None or not old.absent:
+            return why
+        return (
+            f"{', '.join(sorted(old.absent))} not in the base tree, so the target "
+            "judges it: bring the file within the target"
+        )
+
+    def _judged_row(
+        self, base: BlessBase, path: str, entry: dict[str, float]
+    ) -> CompletedRow | None:
+        """Return the row ``path`` is judged against, completed from the base."""
+        return self._completion(base.ref).complete(path, base.row(path), entry)
 
     def _write(
         self,
@@ -260,7 +303,8 @@ class RebaselineFiles(Operation):
         rows = dict(stored)
         bless = _Bless()
         for path in accepted:
-            self._classify(path, current[path], base.row(path), bless)
+            judged = self._judged_row(base, path, current[path])
+            self._classify(path, current[path], (base.row(path), judged), bless)
             base.forget_predecessor(rows, path)
             rows[path] = current[path]
         reason, source = meta
@@ -283,12 +327,25 @@ class RebaselineFiles(Operation):
         self,
         path: str,
         entry: dict[str, float],
-        old: dict[str, float] | None,
+        rows: tuple[dict[str, float] | None, CompletedRow | None],
         bless: _Bless,
     ) -> None:
-        if old is None:
+        """Sort ``path``'s changes against its recorded and judged rows.
+
+        The judged row, completed from the base tree, says what is worse or
+        better: a metric the recorded row lacks and the base tree already had
+        is no waiver. A waived one is written as every added metric is, from
+        ``0.0``.
+        """
+        recorded, judged = rows
+        if recorded is None or judged is None:
             return
         policy = self._policy.for_path(path)
-        bless.record(path, *policy.changes(entry, old))
-        if neutral := policy.neutral(entry, old):
+        worse, better = policy.changes(entry, judged)
+        waived = {
+            m: pair if m in recorded else [0.0, pair[1]] for m, pair in worse.items()
+        }
+        bless.record(path, waived, better)
+        named = policy.neutral(entry, recorded)
+        if neutral := {m: d for m, d in named.items() if m not in {*worse, *better}}:
             bless.neutral[path] = neutral

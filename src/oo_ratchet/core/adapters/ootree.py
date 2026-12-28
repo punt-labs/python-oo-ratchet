@@ -2,47 +2,61 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.scores import Measurement, Score
+from oo_ratchet.source_set import SourceSelection
 
+from .basescores import BaseScores
 from .exactpath import ExactPath
 from .scanroots import ScanRoots
 
 if TYPE_CHECKING:
     from oo_ratchet.oo.tree import Scorer
+    from oo_ratchet.source_set import Source
 
 
 class OoTree:
     """Answer the operations' questions about the scored tree.
 
-    The tree is scored once, by the ``Scorer`` the gate built; every path is
-    repo-relative POSIX.
+    The work tree is scored once, by the ``Scorer`` the gate built; every path
+    is repo-relative POSIX.
     """
 
     _root: Path
     _measured: Measurement
     _scope: ScanRoots
+    _base: BaseScores
 
     def __new__(
         cls,
         root: Path,
         scorer: Scorer,
         names: Sequence[str],
-        roots: Iterable[Path] = (),
+        source: Source,
+        score: Callable[[Source, Path], Scorer],
     ) -> Self:
         """Take the scores of ``scorer`` for the metrics in ``names``.
 
-        An unparseable file has no score. ``root`` is where ``exists`` and the
-        path lookups resolve a path. ``roots`` are the directories or files
-        the scan was given; none means the whole repository.
+        ``root`` is where ``exists`` and the path lookups resolve a path.
+        ``source`` is what was scanned, and ``score`` builds the scorer that
+        reads it as it stood at a commit.
         """
         self = super().__new__(cls)
         self._root = root
-        self._scope = ScanRoots(root, roots)
-        self._measured = Measurement(
+        self._scope = ScanRoots(root, SourceSelection(source).roots)
+        self._measured = cls.scored(scorer, names)
+        self._base = BaseScores(
+            root, source, lambda then, top: cls.scored(score(then, top), names)
+        )
+        return self
+
+    @staticmethod
+    def scored(scorer: Scorer, names: Sequence[str]) -> Measurement:
+        """Return what ``scorer`` found; an unparseable file has no score."""
+        return Measurement(
             tuple(
                 Score(str(r["file"]), {k: float(r[k]) for k in names if k in r})
                 for r in scorer.results
@@ -50,11 +64,14 @@ class OoTree:
             ),
             scorer.parse_errors,
         )
-        return self
 
     def measure(self) -> Measurement:
         """Return the scores and the unparseable files."""
         return self._measured
+
+    def scores_at(self, ref: str) -> Measurement:
+        """Return the scores of the source as it stood at ``ref``."""
+        return self._base.scores_at(ref)
 
     def exists(self, path: str) -> bool:
         """Return whether the repo-relative ``path`` is on disk, by exact name.

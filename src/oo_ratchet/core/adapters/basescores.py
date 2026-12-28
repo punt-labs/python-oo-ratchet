@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ast
 import logging
 from collections.abc import Callable
 from pathlib import Path
@@ -137,31 +136,19 @@ class BaseScores:
         return Measurement(tuple(scores), frozenset(errors), frozenset(strays))
 
     def _measure(self, source: SourceSelection, top: Path) -> Measurement:
-        """Score ``source``, a file that cannot be scored standing as unparseable.
+        """Score ``source``, a file that cannot be read standing as unparseable.
 
         Only the files whose rows are being completed matter, so another file's
         problem at the base does not stop the scan.
         """
         for path in source.files():
             try:
-                self._probe(path)
-            except (IncompleteScanError, RecursionError):
+                SourceSelection.read_source(path)
+            except IncompleteScanError:
                 if not path.parent.resolve().is_relative_to(top):
                     raise
                 self._blank(path)
         return self._score(source, top)
-
-    @staticmethod
-    def _probe(path: Path) -> None:
-        """Raise if a scorer could not get through the module at ``path``.
-
-        A syntax error passes: the scorer reports that itself.
-        """
-        text = SourceSelection.read_source(path)
-        try:
-            ast.parse(text)
-        except (SyntaxError, ValueError):
-            return
 
     @staticmethod
     def _blank(path: Path) -> None:

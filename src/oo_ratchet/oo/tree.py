@@ -6,6 +6,7 @@ import ast
 from pathlib import Path
 from typing import Self
 
+from oo_ratchet.core.domain.parsing import parse_module
 from oo_ratchet.source_set import Source, SourceSelection
 
 from .metrics import branchiest, module_metrics
@@ -67,12 +68,15 @@ class Scorer(Scoring):
     def _score_or_error(
         cls, path: Path, root: Path, branches: dict[str, str]
     ) -> dict[str, float | int | str]:
-        """Score one module; a syntax error is a row, an unreadable file stops."""
+        """Score one module; a syntax error is a row, an unreadable file stops.
+
+        A module too deeply nested to walk is such a row too.
+        """
         key = cls._normalize(path, root)
         source = SourceSelection.read_source(path)
         try:
-            tree = ast.parse(source, filename=key)
+            tree = parse_module(source, key)
             branches[key] = cls._most(tree)
             return {"file": key, **module_metrics(source, tree)}
-        except SyntaxError as exc:
+        except (SyntaxError, RecursionError) as exc:
             return {"file": key, "error": str(exc)}

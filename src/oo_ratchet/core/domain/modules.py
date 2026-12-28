@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Self
 from .cochange import CoChanges
 from .code_lines import Definition, code_lines, definition_code_lines
 from .findings import Finding, Rules
+from .parsing import parse_module
 from .shape import ClassShape
 from .smallclasses import package_of
 
@@ -216,7 +217,7 @@ class ModuleIndex:
     def _add(self, path: Path) -> None:
         try:
             text = self._source.read_source(path)
-            tree = ast.parse(text, filename=str(path))
+            tree = parse_module(text, str(path))
         except (SyntaxError, ValueError):
             self._skipped.append(path)
             return

@@ -91,11 +91,13 @@ class _PathAliases:
 
     def annotates(self, node: ast.expr | None) -> bool:
         """Return whether the annotation ``node`` declares a ``Path``."""
-        if node is None:
-            return False
-        if self.is_class(node):
-            return True
-        return any(self.annotates(part) for part in _parts(node))
+        pending = [] if node is None else [node]
+        while pending:  # no recursion: ``a | b | ...`` nests once per term
+            part = pending.pop()
+            if self.is_class(part):
+                return True
+            pending.extend(_parts(part))
+        return False
 
 
 class _PathTypes:

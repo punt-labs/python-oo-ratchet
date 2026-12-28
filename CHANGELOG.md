@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A module too deeply nested for Python to build its syntax tree is treated by
+  every command as a module with a syntax error, naming the file where a
+  syntax error does, instead of `failed unexpectedly`.
+- `oo` and `coupling` treat a module too deeply nested for them to walk as
+  one that could not be parsed.
+- `design` scans thousands of nested unary or conditional expressions, and
+  follows a long attribute chain once instead of once for each of its links.
+
 ### Added
 
 - `design` reports `loop-pipeline`: a `for` loop whose whole body builds one

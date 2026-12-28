@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import ast
 from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.coupling.imports import ImportResolver
 from oo_ratchet.coupling.packagemodules import PackageModules
-from oo_ratchet.source_set import Source, SourceSelection
+from oo_ratchet.source_set import Source, SourceSelection, parse_source
 
 from .config import CouplingConfig
 from .graph import ImportGraph
@@ -124,7 +123,7 @@ class _TreeScan:
         for py_file in sorted(source.files()):
             key = source.key_for(py_file)
             try:
-                tree = ast.parse(source.read_source(py_file), filename=str(py_file))
+                tree = parse_source(py_file)
             except SyntaxError:
                 # An unparseable module is omitted from the import graph; the
                 # scorer records it as an error row, which fails the run.
@@ -146,15 +145,15 @@ class _TreeScan:
         key = self._normalize(py_file)
         source = self._tree.source
         try:
-            tree = ast.parse(source.read_source(py_file), filename=str(py_file))
-        except SyntaxError as exc:
+            tree = parse_source(py_file)
+            metrics = module_coupling_metrics(
+                tree, self._tree.resolver(py_file), self._config.stateless_values
+            )
+            kind = self._kinds.of(tree, py_file)
+        except (SyntaxError, RecursionError) as exc:  # or too deep to walk
             return {"file": key, "error": str(exc)}, ""
-        mod_key = source.key_for(py_file)
-        metrics = module_coupling_metrics(
-            tree, self._tree.resolver(py_file), self._config.stateless_values
-        )
-        metrics["circular_imports"] = 1 if mod_key in cycle else 0
-        return {"file": key, **metrics}, self._kinds.of(tree, py_file)
+        metrics["circular_imports"] = 1 if source.key_for(py_file) in cycle else 0
+        return {"file": key, **metrics}, kind
 
     def _normalize(self, path: Path) -> str:
         resolved = path.resolve()

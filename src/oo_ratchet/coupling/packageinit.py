@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 from dataclasses import dataclass
 
+from oo_ratchet.core.domain.parsing import parse_module
+
 
 @dataclass(frozen=True, slots=True)
 class PackageInit:
@@ -21,7 +23,7 @@ class PackageInit:
         if self.text is None:
             return 0
         try:
-            tree = ast.parse(self.text)
+            tree = parse_module(self.text)
         except SyntaxError:
             # Package interface width is a display-only metric; an unparseable
             # __init__.py contributes 0 here. The gate is unaffected: the scorer

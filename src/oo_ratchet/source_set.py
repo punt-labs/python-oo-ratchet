@@ -13,9 +13,12 @@ from typing import TYPE_CHECKING, Self
 from .core.adapters import layertablefile
 from .core.adapters.commithistory import read_history
 from .core.adapters.layertablefile import LayerRead
+from .core.domain.parsing import parse_module
 from .sources import Sources
 
 if TYPE_CHECKING:
+    import ast
+
     from .core.domain.cochange import CoChanges
 
 type Source = Path | SourceSelection
@@ -26,6 +29,15 @@ def parts_to_key(parts: tuple[str, ...]) -> str:
     if len(parts) == 1:
         return parts[0]
     return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
+
+
+def parse_source(path: Path) -> ast.Module:
+    """Return the syntax tree of the Python file ``path``.
+
+    Reads as ``SourceSelection.read_source`` does; raises ``SyntaxError`` as
+    ``parsing.parse_module`` does.
+    """
+    return parse_module(Sources.text(path), str(path))
 
 
 class SourceSelection:

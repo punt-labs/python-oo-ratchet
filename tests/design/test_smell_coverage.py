@@ -44,9 +44,26 @@ def _rows() -> list[str]:
     return [line for line in text[start:end].splitlines() if line.startswith("| ")]
 
 
+def _named(rule: str) -> list[str]:
+    """Return the catalogue smells the tool prints for ``rule``."""
+    printed = SMELLS[rule][0].replace(" or ", ", ").split(", ")
+    return [smell for smell in printed if smell in CATALOGUE]
+
+
 @pytest.mark.parametrize("rule", sorted(SMELLS))
 def test_every_design_rule_is_in_the_coverage_table(rule: str) -> None:
     assert any(f"`{rule}`" in row for row in _rows())
+
+
+@pytest.mark.parametrize("rule", sorted(rule for rule in SMELLS if _named(rule)))
+def test_a_rule_is_listed_under_the_smell_the_tool_prints(rule: str) -> None:
+    listed = {
+        smell
+        for smell in CATALOGUE
+        for row in _rows()
+        if row.startswith(f"| {smell} |") and f"`{rule}`" in row
+    }
+    assert listed == set(_named(rule))
 
 
 @pytest.mark.parametrize("smell", CATALOGUE)

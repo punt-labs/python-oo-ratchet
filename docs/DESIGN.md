@@ -16,8 +16,9 @@ with [Configuring a Repo](CONFIGURING.md).
 Which of the 24 code smells in Fowler's *Refactoring* (second edition) the tool
 reports, and by which rule. A rule name is a `design` rule described under
 [Advisory Design Check](#advisory-design-check); "OO gate" is a metric of
-`oo-ratchet oo` ([Reference](REFERENCE.md)). "Not reported" means no rule and
-no gate looks for it.
+`oo-ratchet oo` and "coupling gate" one of `oo-ratchet coupling`
+([Reference](REFERENCE.md)). "Not reported" means no rule and no gate looks for
+it. A rule is listed under the smell `design list` prints for it.
 
 | Smell | Reported by |
 |-------|-------------|
@@ -26,7 +27,7 @@ no gate looks for it.
 | Long Function | `thick-entry`, `size-cap`; OO gate `max_complexity` and `complexity_excess` |
 | Long Parameter List | `size-cap`; OO gate `max_params` |
 | Global Data | `global-state` |
-| Mutable Data | `mutable-data`, `global-state` |
+| Mutable Data | `mutable-data` |
 | Divergent Change | Not reported |
 | Shotgun Surgery | Not reported |
 | Feature Envy | `feature-envy`, `misplaced-function` |
@@ -40,7 +41,7 @@ no gate looks for it.
 | Message Chains | `message-chain` |
 | Middle Man | `middle-man` |
 | Insider Trading | `insider-trading` |
-| Large Class | `split-cohesion`, `size-cap`; OO gate `module_size` |
+| Large Class | `split-cohesion`, `size-cap`; OO gate `module_size`; coupling gate `max_lcom` and `avg_lcom` |
 | Alternative Classes with Different Interfaces | Not reported |
 | Data Class | `getter-heavy`, `envied-data` |
 | Refused Bequest | `refused-bequest` |

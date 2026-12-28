@@ -495,6 +495,15 @@ Additional advisory shape checks run with the same syntactic project-class index
   `function.parameter` and the
   detail reads `removes an entry of names` or `overwrites an entry of env`.
   Advisory only.
+
+  The rule reads syntax, not the paths a program can take, and stays quiet
+  when that leaves it unsure. Six cases it therefore does not read: a store
+  written before a removal of the same key on one line, taken for a restore; a
+  removal under a condition followed by a store under its key; an early
+  `return names` on one branch with a change on another; a change made before
+  the parameter is bound again; a collection imported under another name
+  (`from typing import List as Names`); and a `while` test that mentions the
+  parameter without draining it.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,
   connected through shared `self` fields or direct calls to each other.
   Static/class methods, property/cached-property accessors (including setters

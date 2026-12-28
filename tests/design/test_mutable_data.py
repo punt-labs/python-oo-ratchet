@@ -72,6 +72,9 @@ def test_the_finding_points_at_the_first_change(tmp_path: Path) -> None:
         "prune_old",
         "strip",
         "__call__",
+        "delete_user",
+        "updateNames",
+        "HTTPAddRoute",
     ],
 )
 def test_a_name_that_says_it_changes_its_argument(tmp_path: Path, name: str) -> None:
@@ -273,12 +276,6 @@ def test_only_the_entry_stored_back_is_left_alone(
     assert found(tmp_path, source) == {"less.env": detail}
 
 
-@pytest.mark.parametrize("name", ["delete_user", "updateNames", "HTTPAddRoute"])
-def test_delete_and_camel_case_names_say_they_change(tmp_path: Path, name: str) -> None:
-    source = f"def {name}(names: list[str]):\n    names.remove('a')\n"
-    assert found(tmp_path, source) == {}
-
-
 def test_a_bare_annotation_is_not_a_store(tmp_path: Path) -> None:
     source = "def less(names: dict[str, int]):\n    names['a']: int\n"
     assert found(tmp_path, source) == {}
@@ -367,4 +364,58 @@ def test_a_method_of_a_builder_is_left_alone(tmp_path: Path) -> None:
 def test_star_arguments_and_a_loading_name_are_left_alone(
     tmp_path: Path, source: str
 ) -> None:
+    assert found(tmp_path, source) == {}
+
+
+# Six cases that could be reported. The rule reads syntax, not the paths the
+# program can take, so it stays quiet on them (docs/DESIGN.md).
+
+
+def test_a_store_before_a_removal_on_one_line_is_not_read_as_being_in_that_order(
+    tmp_path: Path,
+) -> None:
+    source = "def less(env: dict[str, str]):\n    env['A'] = '1'; env.pop('A')\n"
+    assert found(tmp_path, source) == {}
+
+
+def test_a_removal_under_a_condition_is_not_read_apart_from_the_store_after_it(
+    tmp_path: Path,
+) -> None:
+    source = (
+        "def less(env: dict[str, str], old: bool):\n"
+        "    if old:\n        env.pop('A')\n    env['A'] = '1'\n"
+    )
+    assert found(tmp_path, source) == {}
+
+
+def test_an_early_return_of_the_collection_is_not_read_as_one_path_only(
+    tmp_path: Path,
+) -> None:
+    source = (
+        "def less(names: list[str], done: bool):\n"
+        "    if done:\n        return names\n    names.remove('a')\n"
+    )
+    assert found(tmp_path, source) == {}
+
+
+def test_a_change_before_the_parameter_is_rebound_is_not_read(tmp_path: Path) -> None:
+    source = "def less(names: list[str]):\n    names.remove('a')\n    names = []\n"
+    assert found(tmp_path, source) == {}
+
+
+def test_a_collection_imported_under_another_name_is_not_read(tmp_path: Path) -> None:
+    source = (
+        "from typing import List as Names\n\n"
+        "def less(names: Names[str]):\n    names.remove('a')\n"
+    )
+    assert found(tmp_path, source) == {}
+
+
+def test_a_while_test_that_only_mentions_the_parameter_is_read_as_a_worklist(
+    tmp_path: Path,
+) -> None:
+    source = (
+        "def less(names: dict[str, int], key: str):\n"
+        "    while key in names:\n        key += '_'\n    names.pop('a')\n"
+    )
     assert found(tmp_path, source) == {}

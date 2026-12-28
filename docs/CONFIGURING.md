@@ -922,6 +922,12 @@ stays advisory. The
 design gate matches findings by rule, module and symbol, so it is looser than
 the `layers` gate on imports. The two gates are meant to run together.
 
+The `shotgun-surgery` rule (three or more files that most commits change
+together) and the changed-together count on a `misplaced-class` finding read git
+history. They appear in `design list` only, and say nothing in a shallow clone or
+under 20 commits, merges not counted. A CI job that wants them needs a full clone
+(`fetch-depth: 0` in `actions/checkout`). `design list` fails when git fails.
+
 ### 6. Wire Both Into CI
 
 Add two targets to the `Makefile`, as this repository does. The design target

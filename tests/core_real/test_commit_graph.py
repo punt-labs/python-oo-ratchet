@@ -267,3 +267,62 @@ def test_git_dir_away_from_the_work_tree_is_logged(
     with caplog.at_level(logging.INFO):
         read_history(history.root, [history.root / "pkg" / "a.py"])
     assert "no commit names a scanned file" in caplog.text
+
+
+def empty(history: HistoryRepo, message: str = "nothing") -> None:
+    """Commit no file at all."""
+    history.git("commit", "-q", "--allow-empty", "--allow-empty-message", "-m", message)
+
+
+def test_commits_that_change_no_file_change_no_count(tmp_path: Path) -> None:
+    repo = HistoryRepo(GitSandbox(tmp_path))
+    empty(repo, "first")
+    repo.change(*ABC)
+    empty(repo)
+    empty(repo, "")
+    repo.change(*ABC)
+    repo.branch("side")
+    empty(repo, "on the side")
+    repo.back()
+    empty(repo, "on main")
+    repo.merge("side")
+    repo.pad()
+    repo.change(*ABC)
+    empty(repo, "last")
+    assert tally(repo) == "changed together in 3 of 3 commits"
+
+
+@pytest.mark.parametrize("subject", ["M\ta.py", "A", "R100", "commit 0000", ""])
+def test_a_subject_that_looks_like_git_output_is_a_subject(
+    history: HistoryRepo, subject: str
+) -> None:
+    history.change(*ABC)
+    empty(history, subject)
+    history.change(*ABC)
+    for name in ABC:
+        with (history.root / name).open("a") as handle:
+            handle.write("more = 1\n")
+    history.git("add", "-A")
+    history.git("commit", "-q", "--allow-empty-message", "-m", subject)
+    assert tally(history) == "changed together in 3 of 3 commits"
+
+
+def test_a_change_of_file_mode_is_a_change(history: HistoryRepo) -> None:
+    history.change(*ABC)
+    for name in ABC:
+        (history.root / name).chmod(0o755)
+    history.commit("modes")
+    assert tally(history) == "changed together in 2 of 2 commits"
+
+
+@pytest.mark.parametrize("subject", ["M", ""])
+def test_a_commit_whose_only_change_is_not_shown_reads_as_empty(
+    history: HistoryRepo, subject: str
+) -> None:
+    history.change(*ABC)
+    pointer = history.git("rev-parse", "HEAD").strip()
+    history.git("update-index", "--add", "--cacheinfo", f"160000,{pointer},sub")
+    history.git("commit", "-q", "--allow-empty-message", "-m", subject)
+    history.git("config", "diff.ignoreSubmodules", "all")
+    history.change(*ABC)
+    assert tally(history) == "changed together in 2 of 2 commits"

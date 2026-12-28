@@ -49,6 +49,10 @@
 - A base baseline that is not valid UTF-8 is reported with its commit and path.
   `oo reconcile` and `coupling update` now read the base baseline, so a corrupt
   one stops them.
+- `design` no longer reports `misplaced-function` when the move would make an
+  import circle through the function's own module: the function reads a name
+  that module defines, such as a constant or a helper beside it, and the module
+  loads the module of the class.
 - `oo` and `coupling` no longer report a metric as regressed, or refuse to
   `update` it, because the baseline was written by an older version that did not
   score it. The metric is compared with the file as it was at the base commit,

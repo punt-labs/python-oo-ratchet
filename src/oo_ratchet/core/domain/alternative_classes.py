@@ -5,7 +5,6 @@ from __future__ import annotations
 import ast
 from collections import Counter, defaultdict
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
 from itertools import chain, combinations, islice
 from typing import Self
 
@@ -40,60 +39,43 @@ type _Key = tuple[str, str]
 type _Pair = tuple[_Key, _Key]
 
 
-@dataclass(frozen=True, slots=True)
 class _ClassInterface:
-    """A project class with everything it inherits from, ``lineage`` first itself."""
+    """A project class with what it offers, what it inherits counted."""
 
-    lineage: tuple[Declaration, ...]
+    _declaration: Declaration
+    _functions: tuple[Method, ...]
+    _ancestors: frozenset[_Key]
 
-    @property
-    def declaration(self) -> Declaration:
-        """Return the class itself."""
-        return self.lineage[0]
-
-    @property
-    def key(self) -> tuple[str, str]:
-        """Return the module key and the class name."""
-        return self.declaration.key
-
-    @property
-    def functions(self) -> list[Method]:
-        """Return the public methods, inherited ones too, properties left out."""
-        return [f for f in _nearest(self.lineage) if _is_public_call(f)]
+    def __new__(cls, lineage: Sequence[Declaration]) -> Self:
+        """Read the class that heads ``lineage``, with every class it inherits."""
+        self = super().__new__(cls)
+        self._declaration = lineage[0]
+        self._functions = tuple(f for f in _nearest(lineage) if _is_public_call(f))
+        self._ancestors = frozenset(owner.key for owner in lineage[1:])
+        return self
 
     @property
     def methods(self) -> frozenset[str]:
         """Return the names of the public methods."""
-        return frozenset(f.name for f in self.functions)
-
-    @property
-    def field_types(self) -> tuple[str, ...]:
-        """Return the annotations of the class's own instance fields, sorted."""
-        return tuple(
-            sorted(
-                ast.unparse(item.annotation)
-                for item in self.declaration.node.body
-                if isinstance(item, ast.AnnAssign) and not is_classvar(item.annotation)
-            )
-        )
-
-    def outline(self) -> list[str]:
-        """Return the class as its fields and method signatures."""
-        module, line = self.declaration.module, self.declaration.node.lineno
-        fields = [f"    field: {kind}" for kind in self.field_types]
-        signatures = [
-            f"    def {f.name}({ast.unparse(f.args)})  # {_summary(f)}"
-            for f in self.functions
-        ]
-        head = f"class {self.declaration.symbol}  # {module.key}:{line}"
-        return [text[:LINE_CHARS] for text in (head, *fields, *signatures)]
+        return frozenset(f.name for f in self._functions)
 
     def differs_from(self, other: _ClassInterface) -> bool:
         """Return whether each has a method the other lacks and neither inherits."""
         ours, theirs = self.methods, other.methods
-        kin = self.key in {d.key for d in other.lineage}
-        kin = kin or other.key in {d.key for d in self.lineage}
+        kin = self._declaration.key in other._ancestors
+        kin = kin or other._declaration.key in self._ancestors
         return bool(ours - theirs) and bool(theirs - ours) and not kin
+
+    def outline(self) -> list[str]:
+        """Return the class as its own fields and the method signatures it offers."""
+        module, line = self._declaration.module, self._declaration.node.lineno
+        fields = [f"    field: {kind}" for kind in _field_types(self._declaration)]
+        signatures = [
+            f"    def {f.name}({ast.unparse(f.args)})  # {_summary(f)}"
+            for f in self._functions
+        ]
+        head = f"class {self._declaration.symbol}  # {module.key}:{line}"
+        return [text[:LINE_CHARS] for text in (head, *fields, *signatures)]
 
     def paired_with(self, other: _ClassInterface, uses: int) -> Candidate:
         """Return the shortlist entry for this class and ``other``.
@@ -107,9 +89,9 @@ class _ClassInterface:
         shown += second[: EXCERPT_LINES - len(shown)]
         return Candidate(
             Smell.ALTERNATIVE_CLASSES,
-            self.declaration.module.path,
-            self.declaration.node.lineno,
-            f"{self.declaration.symbol} / {other.declaration.symbol}",
+            self._declaration.module.path,
+            self._declaration.node.lineno,
+            f"{self._declaration.symbol} / {other._declaration.symbol}",
             f"used in the same position {uses} time(s)",
             "\n".join(shown),
         )
@@ -181,6 +163,15 @@ def _ranked(classes: _Classes) -> Iterator[tuple[int, int, _Pair, Candidate]]:
         if first and second and first.differs_from(second):
             unlike = -len(first.methods ^ second.methods)
             yield -uses, unlike, pair, first.paired_with(second, uses)
+
+
+def _field_types(declaration: Declaration) -> list[str]:
+    """Return the annotations of the class's own instance fields, sorted."""
+    return sorted(
+        ast.unparse(item.annotation)
+        for item in declaration.node.body
+        if isinstance(item, ast.AnnAssign) and not is_classvar(item.annotation)
+    )
 
 
 def _top_classes(index: ModuleIndex) -> list[Declaration]:

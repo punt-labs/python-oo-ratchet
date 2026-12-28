@@ -464,7 +464,8 @@ The three names are `Mysterious Name`, `Comments` and
 `Alternative Classes with Different Interfaces` (its `symbol` is `First /
 Second`, its `path` the first class's file). A function can hold several
 comments: a `Comments` record leaves out all of them, unless `detail` gives the
-first line of the one meant, up to any `;`. A smell record is not counted in
+first line of the one meant, up to any `;`; its first 160 characters are
+compared. A smell record is not counted in
 `reviewed`, and one whose symbol is gone is not reported; one whose `path` is no
 file of the project exits 2, as any record does.
 

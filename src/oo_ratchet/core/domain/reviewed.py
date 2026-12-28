@@ -8,7 +8,7 @@ from typing import Self
 
 from .findings import Rules
 from .parsed import is_list, is_table
-from .smell_candidate import Smell
+from .smell_candidate import LINE_CHARS, Smell
 
 NEEDED = ("rule", "path", "symbol", "reason")
 OPTIONAL = "detail"
@@ -94,8 +94,13 @@ class Reviewed:
 
     @property
     def stem(self) -> str:
-        """Return the detail up to a ``;``, as ``Seen.names`` holds a finding's."""
-        return self.detail.partition(";")[0]
+        """Return the detail up to a ``;``, as ``Seen.names`` holds a finding's.
+
+        A comment is named by the first ``LINE_CHARS`` characters of its line.
+        """
+        comment = self.rule in _SMELLS
+        text = self.detail.strip()[:LINE_CHARS] if comment else self.detail
+        return text.partition(";")[0]
 
     def names(self, seen: Seen) -> bool:
         """Return whether this record names the finding ``seen``."""

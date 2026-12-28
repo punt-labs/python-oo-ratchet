@@ -315,13 +315,19 @@ those places only, in one further request.
 
 | Smell | Shortlisted | Most | The model judges |
 |-------|-------------|------|------------------|
-| Mysterious Name | a name `data`, `info`, `tmp`, `temp`, `mgr`, `obj`, `do_it`, `stuff` or `thing`; a name of one or two letters bound outside a loop or comprehension | 15 | whether the name says what the code does, and a better name |
-| Comments | inside a function body, a comment of three or more lines, or one followed by five or more lines of code | 10 | whether it explains what the code does where a named function would, as opposed to why |
-| Alternative Classes with Different Interfaces | two classes that one union annotation accepts, or one function returns or binds to the same name; each with a public method the other lacks; errors and interfaces left out | 5 | whether the methods do the same job under different names |
+| Mysterious Name | a variable, parameter, caught name, function or method named `data`, `info`, `tmp`, `temp`, `mgr`, `obj`, `do_it`, `stuff` or `thing`; a variable or parameter name of one or two letters bound outside a loop or comprehension, conventional names left out. Attributes and import aliases are not read | 15 | whether the name says what the code does, and a better name |
+| Comments | inside a function body, a comment of three or more lines, or one followed by five or more lines of code of that function | 10 | whether it explains what the code does where a named function would, as opposed to why |
+| Alternative Classes with Different Interfaces | two classes that one union (`A \| B` or `Union[A, B]`, at any depth, quoted or not) accepts, or one function returns or binds to the same name; each with a public method, inherited ones counted, that the other lacks; errors, interfaces, a class and its ancestor, and a class with a base outside the project are left out | 5 | whether the methods do the same job under different names |
+
+A short name is conventional, in any letter case and wherever it is bound, when
+it is `e`, `f`, `i`, `j`, `k`, `n`, `x`, `y`, `z`, `t`, `fd`, `id`, `io`, `ok`,
+`db`, `os`, `re` or `ws`, or names a type variable.
 
 The caps bound the request: each place shows at most 20 lines of at most 160
-characters. A full shortlist of 30 places on this tool's own package makes a
-request of about 27,000 bytes, under the default `max-prompt-bytes` of 60000.
+characters. On this tool's own package the scan shortlists 15 names, 10
+comments and no class pair, a request of about 25,000 bytes, under the default
+`max-prompt-bytes` of 60000. A file that does not parse is left out of the
+shortlist, with one line in the diagnostic log and on stderr.
 
 A place the repository has looked at and left is recorded in the
 `reviewed` list of `[tool.oo-ratchet.goal.design-advisory]`, with the smell's
@@ -332,7 +338,7 @@ out of the shortlist and the next place moves up
 Within a cap the clearest or largest come first: the two kinds of name take
 turns, then the widest scope; the longest comment with its code; the pair used
 in the most positions. When the places still do not fit in `max-prompt-bytes`,
-the last are left out and the output counts them. A file that `exclude` hides,
+the last are left out and the output counts them, in a dry run too. A file that `exclude` hides,
 or that is outside the project, is neither shortlisted nor sent.
 
 For each smell the output gives the smell, the symbol with its file and line,

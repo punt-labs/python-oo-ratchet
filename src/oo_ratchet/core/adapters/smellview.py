@@ -17,6 +17,11 @@ def _place(candidate: Candidate) -> str:
     return f"{candidate.smell}: {candidate.symbol} ({where})"
 
 
+def _left(count: int) -> list[str]:
+    """Return the line counting the places that did not fit, if any."""
+    return [f"[{count} place(s) left out to fit the limit]"] if count else []
+
+
 def _fields(candidate: Candidate) -> dict[str, str | int]:
     return {
         "smell": str(candidate.smell),
@@ -57,19 +62,23 @@ class SmellPreview:
     _size: int
     _request: dict[str, Any] | None
     _reason: str
+    _left_out: int
 
-    def __new__(cls, size: int, request: dict[str, Any] | None) -> Self:
-        """Bind the prompt ``size`` in bytes and the ``request`` body."""
+    def __new__(
+        cls, size: int, request: dict[str, Any] | None, left_out: int = 0
+    ) -> Self:
+        """Bind the prompt ``size``, the ``request`` body and what did not fit."""
         self = super().__new__(cls)
         self._size = size
         self._request = request
         self._reason = ""
+        self._left_out = left_out
         return self
 
     @classmethod
-    def refused(cls, reason: str) -> Self:
+    def refused(cls, reason: str, left_out: int) -> Self:
         """Return the preview of a request that cannot be made."""
-        self = cls(0, None)
+        self = cls(0, None, left_out)
         self._reason = reason
         return self
 
@@ -83,7 +92,8 @@ class SmellPreview:
         if self._request is None:
             return [f"No smell review: {self._reason}."]
         head = f"The smell request that would be sent ({self._size} prompt bytes):"
-        return [head, json.dumps(self._request, indent=2, sort_keys=True)]
+        body = json.dumps(self._request, indent=2, sort_keys=True)
+        return [head, body, *_left(self._left_out)]
 
     def document(self) -> dict[str, Any]:
         """Return the size and the request, and the reason when there is none."""
@@ -91,6 +101,7 @@ class SmellPreview:
             "prompt_bytes": self._size,
             "request": self._request,
             "reason": self._reason,
+            "left_out": self._left_out,
         }
 
 
@@ -124,9 +135,7 @@ class SmellView:
                 f"   Reason: {finding.reason}",
                 f"   Change: {finding.change}",
             ]
-        if found.left_out:
-            lines.append(f"[{found.left_out} place(s) left out to fit the limit]")
-        return lines
+        return [*lines, *_left(found.left_out)]
 
     def document(self) -> dict[str, Any]:
         """Return the outcome, the counts and the findings."""

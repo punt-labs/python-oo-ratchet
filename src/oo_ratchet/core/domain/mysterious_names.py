@@ -9,6 +9,7 @@ from enum import IntEnum
 from itertools import islice
 
 from .astnames import Method
+from .conventional_names import CONVENTIONAL, type_variables
 from .modules import Module
 from .smell_candidate import Candidate, Skip, Smell, Span, interleaved, skip_none
 
@@ -65,21 +66,26 @@ class _Scope:
         span = Span(node.lineno, node.end_lineno or node.lineno)
         return _Scope(self.module, self.lines, dotted, span)
 
-    def judge(self, node: ast.AST, *, looped: bool) -> _Found | None:
+    def judge(
+        self, node: ast.AST, known: frozenset[str], *, looped: bool
+    ) -> _Found | None:
         """Return the entry for the name ``node`` gives, if it is one to judge.
 
-        ``self`` is the scope ``node`` binds in.
+        ``self`` is the scope ``node`` binds in, or the one it opens when it is
+        a function or class. ``known`` are the module's type variables.
         """
         name = _bound_name(node)
-        if name is None or not isinstance(node, (ast.expr, ast.arg, ast.excepthandler)):
+        if not isinstance(node, (ast.expr, ast.arg, ast.excepthandler, ast.stmt)):
             return None
-        if name in _VAGUE:
-            return self._entry(_Kind.VAGUE, name, node.lineno)
-        short = not looped and 0 < len(name.lstrip("_")) <= _SHORT
-        return self._entry(_Kind.SHORT, name, node.lineno) if short else None
+        defines = isinstance(node, ast.stmt)
+        # A definition or a loop's own name is judged only for being vague.
+        kind = _kind(name, short_counts=not (defines or looped or name in known))
+        if kind is None:
+            return None
+        symbol = self.dotted if defines else f"{self.dotted}.{name}".lstrip(".")
+        return self._entry(kind, symbol, node.lineno)
 
-    def _entry(self, kind: _Kind, name: str, line: int) -> _Found:
-        symbol = f"{self.dotted}.{name}" if self.dotted else name
+    def _entry(self, kind: _Kind, symbol: str, line: int) -> _Found:
         span = self.span if self.dotted else Span(line, line)
         candidate = Candidate(
             Smell.MYSTERIOUS_NAME,
@@ -102,14 +108,8 @@ def mysterious_names(
     comes first. A name ``skip`` accepts is left out before the cap.
     """
     picked: dict[_Kind, dict[tuple[str, str], _Found]] = {k: {} for k in _Kind}
-    for module in modules:
-        lines = tuple(module.text.splitlines())
-        top = _Scope(module, lines, "", Span(1, len(lines)))
-        for scope, node, looped in _walk(module.tree, top, looped=False):
-            found = scope.judge(node, looped=looped)
-            if found:
-                key = (module.key, found.candidate.symbol)
-                picked[found.kind].setdefault(key, found)
+    for key, found in _every(modules):
+        picked[found.kind].setdefault((key, found.candidate.symbol), found)
     ranked = (
         [f.candidate for f in sorted(group.values(), key=lambda f: -f.size)]
         for group in picked.values()
@@ -118,13 +118,37 @@ def mysterious_names(
     return tuple(islice(wanted, MOST_NAMES))
 
 
-def _bound_name(node: ast.AST) -> str | None:
-    """Return the variable, parameter or caught name ``node`` binds."""
-    if isinstance(node, ast.Name):
-        return node.id if isinstance(node.ctx, ast.Store) else None
-    if isinstance(node, ast.arg):
-        return node.arg
-    return node.name if isinstance(node, ast.ExceptHandler) else None
+def _every(modules: Iterable[Module]) -> Iterator[tuple[str, _Found]]:
+    """Yield each name to judge with the key of its module."""
+    for module in modules:
+        lines = tuple(module.text.split("\n"))
+        top = _Scope(module, lines, "", Span(1, len(lines)))
+        known = type_variables(module.tree)
+        for scope, node, looped in _walk(module.tree, top, looped=False):
+            if found := scope.judge(node, known, looped=looped):
+                yield module.key, found
+
+
+def _kind(name: str, *, short_counts: bool) -> _Kind | None:
+    """Return why ``name`` is picked, or None when it is not."""
+    if name in _VAGUE:
+        return _Kind.VAGUE
+    bare = name.lstrip("_")
+    short = 0 < len(bare) <= _SHORT and bare.lower() not in CONVENTIONAL
+    return _Kind.SHORT if short and short_counts else None
+
+
+def _bound_name(node: ast.AST) -> str:
+    """Return the name of a variable, parameter, caught error or function."""
+    match node:
+        case ast.Name(id=name, ctx=ast.Store()) | ast.arg(arg=name):
+            return name
+        case ast.ExceptHandler(name=str(name)):
+            return name
+        case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name):
+            return name
+        case _:
+            return ""
 
 
 def _walk(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.modules import ModuleIndex
@@ -21,6 +22,8 @@ if TYPE_CHECKING:
     from oo_ratchet.core.domain.smell_candidate import Candidate
 
     from .proposalsession import ProposalSession
+
+_log = logging.getLogger(__name__)
 
 
 def smell_candidates(
@@ -45,6 +48,8 @@ def smell_candidates(
         return reviews.covers(Seen(key, place.detail))
 
     index = ModuleIndex(source, keep=sendable)
+    for path in index.skipped:
+        _log.warning("smell review left out %s: it does not parse", path)
     return tuple(c.under(root) for c in shortlist(index, reviewed))
 
 
@@ -80,5 +85,6 @@ class SmellSession:
         try:
             prompt = reviewer.prompt(self._candidates)
         except PlanRefusedError as exc:
-            return SmellPreview.refused(str(exc))
-        return SmellPreview(prompt.size, self._session.body(prompt.text))
+            return SmellPreview.refused(str(exc), len(self._candidates))
+        left_out = len(self._candidates) - len(prompt.shown)
+        return SmellPreview(prompt.size, self._session.body(prompt.text), left_out)

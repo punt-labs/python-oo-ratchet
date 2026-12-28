@@ -5,12 +5,13 @@ from __future__ import annotations
 import ast
 import io
 import tokenize
+from bisect import bisect_left
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import groupby, islice, takewhile
 
 from .modules import Module
-from .smell_candidate import Candidate, Skip, Smell, Span, skip_none
+from .smell_candidate import LINE_CHARS, Candidate, Skip, Smell, Span, skip_none
 
 MOST_COMMENTS = 10
 """The most comments one request asks about: about 15 KB of excerpts at most."""
@@ -55,10 +56,11 @@ class _Commented:
     def candidates(self) -> Iterator[tuple[int, Candidate]]:
         """Yield each comment to judge with its size."""
         for block in _blocks(self.module.text):
-            code = block.code_after(self.lines)
-            symbol = self._owner(block.first)
+            symbol, last = self._owner(block.first)
+            code = block.code_after(self.lines[:last])
             if symbol and (block.length >= _LONG_COMMENT or code >= _LONG_CODE):
                 span = Span(block.first, block.last + code)
+                first = self.lines[block.first - 1].strip()[:LINE_CHARS]
                 yield (
                     block.length + code,
                     Candidate(
@@ -68,17 +70,23 @@ class _Commented:
                         symbol,
                         f"a {block.length}-line comment before {code} lines of code",
                         span.excerpt(self.lines),
+                        first.partition(";")[0],
                     ),
                 )
 
-    def _owner(self, line: int) -> str:
-        """Return the innermost function whose body holds ``line``, else ``""``."""
+    def _owner(self, line: int) -> tuple[str, int]:
+        """Return the innermost function whose body holds ``line``, and its end.
+
+        A span starts where the function's header ends. ``("", 0)`` is no
+        function.
+        """
         holding = [
-            (span.first, name)
+            (span.first, name, span.last)
             for name, span in self.functions
             if span.first < line <= span.last
         ]
-        return max(holding, default=(0, ""))[1]
+        _, name, last = max(holding, default=(0, "", 0))
+        return name, last
 
 
 def explaining_comments(
@@ -95,8 +103,8 @@ def explaining_comments(
         for module in modules
         for sized in _Commented(
             module,
-            tuple(module.text.splitlines()),
-            tuple(_functions(module.tree, "")),
+            tuple(module.text.split("\n")),
+            tuple(_functions(module.tree, "", _line_ends(module.text))),
         ).candidates()
     ]
     found.sort(key=lambda sized: -sized[0])
@@ -104,9 +112,18 @@ def explaining_comments(
     return tuple(islice(wanted, MOST_COMMENTS))
 
 
+def _tokens(text: str) -> Iterator[tokenize.TokenInfo]:
+    return tokenize.generate_tokens(io.StringIO(text).readline)
+
+
+def _line_ends(text: str) -> list[int]:
+    """Return the lines on which a statement or a header ends."""
+    return [t.start[0] for t in _tokens(text) if t.type == tokenize.NEWLINE]
+
+
 def _comment_lines(text: str) -> Iterator[tuple[int, int]]:
     """Yield the line and column of each full-line comment, directives left out."""
-    for token in tokenize.generate_tokens(io.StringIO(text).readline):
+    for token in _tokens(text):
         line, column = token.start
         alone = token.type == tokenize.COMMENT and not token.line[:column].strip()
         if alone and not token.string.lstrip("# ").startswith(_DIRECTIVES):
@@ -122,12 +139,15 @@ def _blocks(text: str) -> Iterator[_Block]:
         yield _Block(lines[0], lines[-1], column)
 
 
-def _functions(node: ast.AST, prefix: str) -> Iterator[tuple[str, Span]]:
-    """Yield every function under ``node`` with its dotted name and lines."""
+def _functions(
+    node: ast.AST, prefix: str, ends: Sequence[int]
+) -> Iterator[tuple[str, Span]]:
+    """Yield every function under ``node``: its dotted name and its body's lines."""
     for child in ast.iter_child_nodes(node):
         name = prefix
         if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             name = f"{prefix}.{child.name}" if prefix else child.name
             if not isinstance(child, ast.ClassDef):
-                yield name, Span(child.lineno, child.end_lineno or child.lineno)
-        yield from _functions(child, name)
+                header = ends[bisect_left(ends, child.lineno)]
+                yield name, Span(header, child.end_lineno or header)
+        yield from _functions(child, name, ends)

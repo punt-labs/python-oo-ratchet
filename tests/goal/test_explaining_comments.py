@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from oo_ratchet.core.domain.explaining_comments import (
     MOST_COMMENTS,
     explaining_comments,
@@ -82,3 +84,62 @@ def test_the_longest_come_first_and_the_list_is_capped(tmp_path: Path) -> None:
     found = explaining_comments(index_of(tmp_path, mod=many + long).modules())
     assert (len(found), found[0].symbol) == (MOST_COMMENTS, "big")
     assert "# x" in found[0].excerpt
+
+
+def test_a_form_feed_does_not_move_the_comment(tmp_path: Path) -> None:
+    feeds = "\x0c\n" * 30
+    source = (
+        f"def a(path):\n    return path\n{feeds}"
+        "def load(path):\n    # one\n    # two\n    # three\n    return path\n"
+    )
+    (found,) = explaining_comments(index_of(tmp_path, mod=source).modules())
+    assert found.excerpt.startswith("    # one")
+
+
+def test_a_comment_in_a_signature_is_left(tmp_path: Path) -> None:
+    found = places(
+        tmp_path,
+        """
+        def load(
+            # one
+            # two
+            # three
+            path,
+        ):
+            return path
+        """,
+    )
+    assert found == []
+
+
+def test_the_code_of_a_comment_stops_with_its_function(tmp_path: Path) -> None:
+    found = places(
+        tmp_path,
+        """
+        def zero():
+            first = 1
+        # old = 1
+            return first
+        def next_one():
+            return 1
+        def next_two():
+            return 2
+        """,
+    )
+    assert found == []
+
+
+@pytest.mark.parametrize(
+    "word", ["noqa", "type:", "pragma", "pylint", "pyright", "nosec", "fmt:"]
+)
+def test_lines_addressed_to_a_tool_are_not_a_comment(tmp_path: Path, word: str) -> None:
+    lines = f"    # {word} a\n" * 3
+    assert places(tmp_path, f"def load(path):\n{lines}    return path\n") == []
+
+
+def test_an_excerpt_is_at_most_20_lines_of_160_characters(tmp_path: Path) -> None:
+    long = "# " + "w" * 300
+    source = "def load(path):\n" + f"    {long}\n" * 40 + "    return path\n"
+    (found,) = explaining_comments(index_of(tmp_path, mod=source).modules())
+    lines = found.excerpt.split("\n")
+    assert (len(lines), max(map(len, lines))) == (20, 160)

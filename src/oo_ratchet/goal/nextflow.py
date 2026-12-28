@@ -14,7 +14,7 @@ from oo_ratchet.core.adapters.proposalsession import ProposalSession
 from oo_ratchet.core.adapters.smellsession import SmellSession, smell_candidates
 from oo_ratchet.core.application.proposals import Proposal
 
-from .measured import project_file, standings_of
+from .measured import project_file, smell_reviews, standings_of
 from .scanmodules import scanned_modules
 
 if TYPE_CHECKING:
@@ -68,7 +68,8 @@ class NextFlow:
             root,
         )
         session.permit()
-        candidates = smell_candidates(selection, root, llm.exclude, config.reviews())
+        reviews = smell_reviews(selection, config)
+        candidates = smell_candidates(selection, root, llm.exclude, reviews)
         smells = SmellSession(session, candidates)
         return self._ask(NextStepSession(session, standings), smells)
 

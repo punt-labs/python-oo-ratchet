@@ -174,11 +174,8 @@ class DesignGauge(Gauge):
         """
         self._require_scannable()
         reviews = self._target.reviewed
-        gone = self._paths.missing(reviews)
-        fault = (
-            f"reviewed names {gone[0]}, which is no file of the project; remove it"
-            if gone
-            else reviews.fault(map(self._seen, self._counted()), self._paths.scanned())
+        fault = self._paths.fault(reviews) or reviews.fault(
+            map(self._seen, self._counted()), self._paths.scanned()
         )
         if fault is not None:
             msg = f"[tool.oo-ratchet.goal.{self._check}]: {fault}"

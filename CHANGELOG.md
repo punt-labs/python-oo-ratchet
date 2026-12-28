@@ -12,7 +12,9 @@
   `--cause` this is one more request. `--shortlist` lists the places without a
   key or a model. A place recorded under its smell's name in the
   `design-advisory` `reviewed` list is left out, and the next one moves up.
-  `design list` and every gate are unchanged.
+  `design list` and every gate are unchanged. Short names a reader knows by
+  convention, such as `i`, `x`, `fd` or a type variable, are not
+  shortlisted.
 
 ## [0.16.1] - 2026-12-27
 

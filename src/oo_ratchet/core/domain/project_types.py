@@ -5,11 +5,15 @@ from __future__ import annotations
 import ast
 from typing import Self
 
+from .astnames import name_of
 from .declaration import Declaration
 from .layer_imports import LayerImports
 from .modules import Module, ModuleIndex
 from .scopes import binding_counts, bound_names, module_nodes
 from .type_reference import type_name
+
+# Bases that give a class no public method, so a lineage is whole without them.
+_NEUTRAL_BASES = frozenset({"object", "Generic", "Protocol", "ABC"})
 
 
 def _alias_prefix(name: str, aliases: dict[str, set[str]]) -> str:
@@ -49,6 +53,34 @@ class ProjectTypes:
         if self._is_ambiguous(local):
             return None
         return self._lookup(local) or self._lookup(name)
+
+    def lineage(self, owner: Declaration) -> tuple[Declaration, ...] | None:
+        """Return ``owner`` and every class it inherits from, nearest first.
+
+        None when a base is neither a class of the tree nor one that gives no
+        method: what the class inherits is then unknown.
+        """
+        pending, found = [owner], {owner.key: owner}
+        for current in pending:
+            node = current.node
+            for base in node.bases if isinstance(node, ast.ClassDef) else []:
+                parents = self._parents(current.module, base)
+                if parents is None:
+                    return None
+                pending += [p for p in parents if p.key not in found]
+                found.update((p.key, p) for p in parents)
+        return tuple(found.values())
+
+    def _parents(self, module: Module, base: ast.expr) -> list[Declaration] | None:
+        """Return the class ``base`` names, or none for a base that adds no method.
+
+        None when the base cannot be told.
+        """
+        named = base.value if isinstance(base, ast.Subscript) else base
+        parent = self.resolve(module, named)
+        if parent:
+            return [parent]
+        return [] if name_of(named) in _NEUTRAL_BASES else None
 
     def import_targets(self, module: Module, node: ast.AST) -> list[tuple[str, str]]:
         """Return each name an import binds with the full name it stands for."""

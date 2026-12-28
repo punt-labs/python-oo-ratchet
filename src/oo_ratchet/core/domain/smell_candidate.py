@@ -13,7 +13,8 @@ if TYPE_CHECKING:
 
 EXCERPT_LINES = 20
 """The most source lines one candidate shows, so a request stays bounded."""
-_LINE_CHARS = 160
+LINE_CHARS = 160
+"""The most characters of a line shown, and of a ``detail`` compared."""
 
 
 class Smell(StrEnum):
@@ -34,17 +35,12 @@ class Candidate:
     symbol: str
     hint: str
     excerpt: str
+    detail: str = ""
+    """What a ``reviewed`` record may add to name this one place.
 
-    @property
-    def detail(self) -> str:
-        """Return what a ``reviewed`` record may add to name this one place.
-
-        A function can hold several comments, so a comment is named by its
-        first line, up to a ``;``. The symbol names every other place.
-        """
-        if self.smell is not Smell.COMMENTS:
-            return ""
-        return self.excerpt.split("\n")[0].strip().partition(";")[0]
+    A function can hold several comments, so a comment is named by its first
+    line. The symbol names every other place.
+    """
 
     def under(self, root: Path) -> Candidate:
         """Return this candidate with its path relative to ``root``.
@@ -81,7 +77,7 @@ class Span:
             wanted = (focus or self.first) - self.first - 2
             start = max(1, min(wanted, len(shown) - EXCERPT_LINES + 1))
             shown = [shown[0], *shown[start : start + EXCERPT_LINES - 1]]
-        return "\n".join(line[:_LINE_CHARS] for line in shown)
+        return "\n".join(line[:LINE_CHARS] for line in shown)
 
 
 def interleaved(*groups: Sequence[Candidate]) -> tuple[Candidate, ...]:

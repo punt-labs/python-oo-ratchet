@@ -4,46 +4,62 @@ from __future__ import annotations
 
 import ast
 from collections import Counter, defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from itertools import combinations, islice
+from itertools import chain, combinations, islice
 from typing import Self
 
 from .astnames import Method, is_classvar, is_property, is_setter
 from .declaration import Declaration
 from .modules import Module, ModuleIndex
 from .project_types import ProjectTypes
-from .smell_candidate import Candidate, Skip, Smell, Span, skip_none
+from .scopes import module_nodes
+from .smell_candidate import (
+    EXCERPT_LINES,
+    LINE_CHARS,
+    Candidate,
+    Skip,
+    Smell,
+    skip_none,
+)
+from .type_reference import unions
 
 MOST_PAIRS = 5
 """The most pairs one request asks about: each shows two class outlines."""
+
+# The field of each node that holds an annotation.
+_ANNOTATION_FIELDS: dict[type[ast.AST], str] = {
+    ast.arg: "annotation",
+    ast.FunctionDef: "returns",
+    ast.AsyncFunctionDef: "returns",
+    ast.AnnAssign: "annotation",
+    ast.TypeAlias: "value",
+}
 
 type _Key = tuple[str, str]
 type _Pair = tuple[_Key, _Key]
 
 
 @dataclass(frozen=True, slots=True)
-class _Class:
-    """A project class with its public method names and its field types."""
+class _ClassInterface:
+    """A project class with everything it inherits from, ``lineage`` first itself."""
 
-    declaration: Declaration
-    node: ast.ClassDef
+    lineage: tuple[Declaration, ...]
 
     @property
-    def key(self) -> _Key:
+    def declaration(self) -> Declaration:
+        """Return the class itself."""
+        return self.lineage[0]
+
+    @property
+    def key(self) -> tuple[str, str]:
         """Return the module key and the class name."""
         return self.declaration.key
 
     @property
     def functions(self) -> list[Method]:
-        """Return the public methods, properties left out."""
-        return [
-            item
-            for item in self.node.body
-            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and not item.name.startswith("_")
-            and not (is_property(item) or is_setter(item))
-        ]
+        """Return the public methods, inherited ones too, properties left out."""
+        return [f for f in _nearest(self.lineage) if _is_public_call(f)]
 
     @property
     def methods(self) -> frozenset[str]:
@@ -52,68 +68,70 @@ class _Class:
 
     @property
     def field_types(self) -> tuple[str, ...]:
-        """Return the annotations of the instance fields, sorted."""
+        """Return the annotations of the class's own instance fields, sorted."""
         return tuple(
             sorted(
                 ast.unparse(item.annotation)
-                for item in self.node.body
+                for item in self.declaration.node.body
                 if isinstance(item, ast.AnnAssign) and not is_classvar(item.annotation)
             )
         )
 
-    def outline(self) -> str:
+    def outline(self) -> list[str]:
         """Return the class as its fields and method signatures."""
-        module = self.declaration.module
+        module, line = self.declaration.module, self.declaration.node.lineno
         fields = [f"    field: {kind}" for kind in self.field_types]
         signatures = [
             f"    def {f.name}({ast.unparse(f.args)})  # {_summary(f)}"
             for f in self.functions
         ]
-        head = f"class {self.node.name}  # {module.key}:{self.node.lineno}"
-        lines = [head, *fields, *signatures]
-        return Span(1, len(lines)).excerpt(lines)
+        head = f"class {self.declaration.symbol}  # {module.key}:{line}"
+        return [text[:LINE_CHARS] for text in (head, *fields, *signatures)]
 
-    def differs_from(self, other: _Class) -> bool:
-        """Return whether each has a method the other lacks and neither is a base."""
+    def differs_from(self, other: _ClassInterface) -> bool:
+        """Return whether each has a method the other lacks and neither inherits."""
         ours, theirs = self.methods, other.methods
-        bases = {ast.unparse(b) for c in (self, other) for b in c.node.bases}
-        related = bases & {self.node.name, other.node.name}
-        return bool(ours - theirs) and bool(theirs - ours) and not related
+        kin = self.key in {d.key for d in other.lineage}
+        kin = kin or other.key in {d.key for d in self.lineage}
+        return bool(ours - theirs) and bool(theirs - ours) and not kin
 
-    def paired_with(self, other: _Class, uses: int) -> Candidate:
-        """Return the shortlist entry for this class and ``other``."""
+    def paired_with(self, other: _ClassInterface, uses: int) -> Candidate:
+        """Return the shortlist entry for this class and ``other``.
+
+        The two outlines share the excerpt's lines; a short one leaves the other
+        more.
+        """
+        first, second = self.outline(), other.outline()
+        room = EXCERPT_LINES - min(len(second), EXCERPT_LINES // 2)
+        shown = first[:room]
+        shown += second[: EXCERPT_LINES - len(shown)]
         return Candidate(
             Smell.ALTERNATIVE_CLASSES,
             self.declaration.module.path,
-            self.node.lineno,
-            f"{self.node.name} / {other.node.name}",
+            self.declaration.node.lineno,
+            f"{self.declaration.symbol} / {other.declaration.symbol}",
             f"used in the same position {uses} time(s)",
-            f"{self.outline()}\n{other.outline()}",
+            "\n".join(shown),
         )
 
 
 class _Classes:
     """The project classes an alternative could be among: no errors, no interfaces."""
 
-    _by_key: dict[_Key, _Class]
+    _by_key: dict[_Key, _ClassInterface]
     _types: ProjectTypes
     _index: ModuleIndex
 
     def __new__(cls, index: ModuleIndex) -> Self:
         self = super().__new__(cls)
         self._index = index
-        found = [
-            (module, node)
-            for module in index.modules()
-            for node in module.tree.body
-            if isinstance(node, ast.ClassDef)
-        ]
-        declarations = [Declaration(m, n, n.name, "class") for m, n in found]
+        declarations = _top_classes(index)
         self._types = ProjectTypes(index, declarations)
         self._by_key = {
-            d.key: _Class(d, node)
-            for d, (module, node) in zip(declarations, found, strict=True)
-            if not _is_set_apart(module, node)
+            d.key: _ClassInterface(lineage)
+            for d in declarations
+            if (lineage := self._types.lineage(d))
+            and not _is_set_apart(d.module, d.symbol)
         }
         return self
 
@@ -122,11 +140,7 @@ class _Classes:
         """Return the modules the classes come from."""
         return self._index
 
-    def all(self) -> list[_Class]:
-        """Return the classes in the order of their module and name."""
-        return [self._by_key[k] for k in sorted(self._by_key)]
-
-    def get(self, key: _Key) -> _Class | None:
+    def get(self, key: _Key) -> _ClassInterface | None:
         """Return the class named by ``key``, if it can be an alternative."""
         return self._by_key.get(key)
 
@@ -155,25 +169,32 @@ def alternative_classes(
     have a public method the other lacks, and neither may name the other as a
     base. A pair ``skip`` accepts is left out before the cap.
     """
-    classes = _Classes(index)
-    ranked: list[tuple[int, int, _Pair, Candidate]] = []
-    for pair, uses in Counter(_positions(classes)).items():
-        first, second = classes.get(pair[0]), classes.get(pair[1])
-        if first and second and first.differs_from(second):
-            unlike = -len(first.methods ^ second.methods)
-            ranked.append((-uses, unlike, pair, first.paired_with(second, uses)))
-    ranked.sort(key=lambda entry: entry[:3])
+    ranked = sorted(_ranked(_Classes(index)), key=lambda entry: entry[:3])
     wanted = (entry[3] for entry in ranked if not skip(entry[3]))
     return tuple(islice(wanted, MOST_PAIRS))
 
 
-def _summary(method: Method) -> str:
-    """Return the first line of the docstring, else the empty string."""
-    return (ast.get_docstring(method) or "").split("\n")[0]
+def _ranked(classes: _Classes) -> Iterator[tuple[int, int, _Pair, Candidate]]:
+    """Yield each pair that differs, with what orders it: uses, then unlikeness."""
+    for pair, uses in Counter(_positions(classes)).items():
+        first, second = classes.get(pair[0]), classes.get(pair[1])
+        if first and second and first.differs_from(second):
+            unlike = -len(first.methods ^ second.methods)
+            yield -uses, unlike, pair, first.paired_with(second, uses)
 
 
-def _is_set_apart(module: Module, node: ast.ClassDef) -> bool:
-    shape = module.classes[node.name]
+def _top_classes(index: ModuleIndex) -> list[Declaration]:
+    """Return every class defined at the top of a module."""
+    return [
+        Declaration(module, node, node.name, "class")
+        for module in index.modules()
+        for node in module.tree.body
+        if isinstance(node, ast.ClassDef)
+    ]
+
+
+def _is_set_apart(module: Module, name: str) -> bool:
+    shape = module.classes[name]
     return shape.is_error or shape.is_abstract
 
 
@@ -185,48 +206,65 @@ def _positions(classes: _Classes) -> Iterator[_Pair]:
     """Yield a pair each time one position takes either class."""
     for module in classes.index.modules():
         for node in ast.walk(module.tree):
-            for union in _unions(node):
-                yield from _united(classes, module, union)
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                yield from _chosen(classes, module, node)
+            taken = chain(
+                _annotated(classes, module, node), _chosen(classes, module, node)
+            )
+            for keys in taken:
+                yield from _pairs(keys)
 
 
-def _united(classes: _Classes, module: Module, union: ast.expr) -> Iterator[_Pair]:
-    """Yield the pairs a ``A | B`` annotation accepts."""
-    named = [classes.named(module, part) for part in _arms(union)]
-    yield from _pairs([key for key in named if key])
+def _annotated(
+    classes: _Classes, module: Module, node: ast.AST
+) -> Iterator[list[_Key]]:
+    """Yield the classes each union in ``node``'s annotation accepts."""
+    for annotation in _annotations(node):
+        for members in unions(annotation):
+            yield [key for part in members if (key := classes.named(module, part))]
 
 
-def _chosen(classes: _Classes, module: Module, function: Method) -> Iterator[_Pair]:
-    """Yield the pairs one function returns, or binds to one name."""
+def _chosen(classes: _Classes, module: Module, node: ast.AST) -> Iterator[list[_Key]]:
+    """Yield the classes a function returns, and those it binds to each name."""
+    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return
     slots: defaultdict[str, list[_Key]] = defaultdict(list)
-    for node in ast.walk(function):
-        if isinstance(node, ast.Return):
-            slots["return"] += classes.built(module, node.value)
-        elif isinstance(node, ast.Assign):
-            built = classes.built(module, node.value)
-            for target in node.targets:
-                slots[ast.unparse(target)] += built
-    for keys in slots.values():
-        yield from _pairs(keys)
+    for inner in module_nodes(ast.Module(node.body, [])):
+        for slot, value in _filled(inner):
+            slots[slot] += classes.built(module, value)
+    yield from slots.values()
 
 
-def _unions(node: ast.AST) -> list[ast.expr]:
+def _filled(node: ast.AST) -> list[tuple[str, ast.expr | None]]:
+    """Return the places ``node`` puts a value in, each with that value."""
+    if isinstance(node, ast.Return):
+        return [("return", node.value)]
+    if isinstance(node, ast.Assign):
+        return [(ast.unparse(target), node.value) for target in node.targets]
+    return []
+
+
+def _annotations(node: ast.AST) -> list[ast.expr]:
     """Return the annotations ``node`` holds."""
-    found: list[ast.expr | None] = []
-    if isinstance(node, ast.arg):
-        found = [node.annotation]
-    elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-        found = [node.returns]
-    elif isinstance(node, ast.AnnAssign):
-        found = [node.annotation]
-    elif isinstance(node, ast.TypeAlias):
-        found = [node.value]
-    return [f for f in found if f is not None]
+    field = _ANNOTATION_FIELDS.get(type(node))
+    found: ast.expr | None = getattr(node, field) if field else None
+    return [found] if found else []
 
 
-def _arms(annotation: ast.expr) -> list[ast.expr]:
-    """Return the members of a ``A | B`` union, else the annotation itself."""
-    if isinstance(annotation, ast.BinOp) and isinstance(annotation.op, ast.BitOr):
-        return [*_arms(annotation.left), *_arms(annotation.right)]
-    return [annotation]
+def _nearest(lineage: Sequence[Declaration]) -> list[Method]:
+    """Return each method of the lineage once, the nearest definition of each."""
+    named: dict[str, Method] = {}
+    for owner in lineage:
+        for item in owner.node.body:
+            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                named.setdefault(item.name, item)
+    return list(named.values())
+
+
+def _is_public_call(method: Method) -> bool:
+    """Return whether callers call ``method``: public, and no property."""
+    private = method.name.startswith("_")
+    return not (private or is_property(method) or is_setter(method))
+
+
+def _summary(method: Method) -> str:
+    """Return the first line of the docstring, else the empty string."""
+    return (ast.get_docstring(method) or "").split("\n")[0]

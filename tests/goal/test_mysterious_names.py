@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from oo_ratchet.core.domain.mysterious_names import MOST_NAMES, mysterious_names
 from tests.goal.smell_support import index_of
 
@@ -81,3 +83,48 @@ def test_the_list_is_capped_and_both_kinds_keep_a_place(tmp_path: Path) -> None:
     found = mysterious_names(index_of(tmp_path, mod=source).modules())
     assert len(found) == MOST_NAMES
     assert "read.fh" in [c.symbol for c in found]
+
+
+def test_a_form_feed_does_not_move_the_lines(tmp_path: Path) -> None:
+    feeds = "\x0c\n" * 30
+    source = f"def a(path):\n    return path\n{feeds}def load(path):\n    data = path\n"
+    (found,) = mysterious_names(index_of(tmp_path, mod=source).modules())
+    assert "    data = path" in found.excerpt
+
+
+def test_a_vague_function_or_method_name_is_shortlisted(tmp_path: Path) -> None:
+    source = """
+    def do_it():
+        return 1
+
+    class Box:
+        def stuff(self):
+            self.data = 1
+    """
+    assert sorted(symbols(tmp_path, source)) == ["Box.stuff", "do_it"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [*"efijknxyztEFXT", "fd", "id", "io", "ok", "db", "os", "re", "ws", "FD", "Id"],
+)
+def test_a_conventional_short_name_is_left_alone_wherever_it_is(
+    tmp_path: Path, name: str
+) -> None:
+    source = f"def load({name}):\n    other_{name} = {name}\n    return {name}\n"
+    assert symbols(tmp_path, source) == []
+
+
+def test_a_type_variable_is_left_alone(tmp_path: Path) -> None:
+    source = "from typing import TypeVar\nKT = TypeVar('KT')\nP = ParamSpec('P')\n"
+    assert symbols(tmp_path, source) == []
+
+
+@pytest.mark.parametrize("name", ["q", "xs", "fh", "KV"])
+def test_another_short_name_is_shortlisted(tmp_path: Path, name: str) -> None:
+    source = f"def load({name}):\n    return {name}\n"
+    assert symbols(tmp_path, source) == [f"load.{name}"]
+
+
+def test_a_short_function_name_is_not_judged(tmp_path: Path) -> None:
+    assert symbols(tmp_path, "def go():\n    return 1\n") == []

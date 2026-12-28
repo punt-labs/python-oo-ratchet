@@ -10,7 +10,7 @@ from oo_ratchet.core.adapters.smellsession import smell_candidates
 from oo_ratchet.core.adapters.smellview import ShortlistView
 
 from .failures import GoalInputError
-from .measured import project_file
+from .measured import project_file, smell_reviews
 from .nextflow import NextFlow
 from .proposeflow import ProposeFlow
 
@@ -65,7 +65,8 @@ class _ShortlistFlow:
         pyproject = project_file(self._selection)
         config = GoalConfig(pyproject)
         root = pyproject.absolute().parent
-        exclude, reviews = config.llm().exclude, config.reviews()
+        exclude = config.llm().exclude
+        reviews = smell_reviews(self._selection, config)
         found = smell_candidates(self._selection, root, exclude, reviews)
         view = ShortlistView(found)
         return ([view.json_text()] if self._json else view.lines()), 0

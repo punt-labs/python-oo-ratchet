@@ -264,3 +264,87 @@ def test_a_smell_record_of_a_missing_file_is_reported(
     capsys.readouterr()
     assert dispatch(["goal", "show", str(repo.root / "src" / "app")]) == 2
     assert "src/app/gone.py, which is no file" in capsys.readouterr().err
+
+
+def commented(repo: LayersRepo, comment: str) -> None:
+    """Write a service whose one function holds a long comment."""
+    body = f"def load(path):\n    {comment}\n    # a\n    # b\n    return path\n"
+    repo.write("src/app/service.py", body)
+
+
+@pytest.mark.parametrize(
+    ("comment", "detail"),
+    [
+        ("# " + "w" * 300, "# " + "w" * 300),
+        ("# first; measured 3", "# first; measured 4"),
+    ],
+)
+def test_a_detail_matches_a_long_or_a_measured_line(
+    propose: Propose, repo: LayersRepo, comment: str, detail: str
+) -> None:
+    commented(repo, comment)
+    assert listed(propose) == ["load"]
+    record(repo, "Comments", "src/app/service.py", "load", f'detail = "{detail}"\n')
+    assert listed(propose) == []
+
+
+def two_long_places(propose: Propose, repo: LayersRepo, limit: str) -> None:
+    """Leave no gap and two long places to judge, under ``limit``."""
+    body = "".join(
+        f"def load_{n}(path):\n    data = path\n" + f"    path = '{'p' * 140}'\n" * 15
+        for n in range(2)
+    )
+    propose.configure(limit)
+    repo.write("src/app/kernel.py", "")
+    repo.write("src/app/service.py", body)
+
+
+def smell_bytes(propose: Propose) -> int:
+    """Return the size of the whole smell request, from a dry run."""
+    _, out, _ = propose.whole("--dry-run-prompt", "--json")
+    return int(json.loads(out)["smells"]["prompt_bytes"])
+
+
+def test_places_that_do_not_fit_are_counted(
+    propose: Propose, fake: FakeOpenAi, repo: LayersRepo
+) -> None:
+    two_long_places(propose, repo, "")
+    limit = f"max-prompt-bytes = {smell_bytes(propose) - 100}\n"
+    two_long_places(propose, repo, limit)
+    note = "[1 place(s) left out to fit the limit]"
+    _, dry, _ = propose.whole("--dry-run-prompt")
+    _, dry_json, _ = propose.whole("--dry-run-prompt", "--json")
+    fake.script('{"smells": []}')
+    _, judged, _ = propose.whole()
+    assert note in dry
+    assert json.loads(dry_json)["smells"]["left_out"] == 1
+    assert note in judged
+
+
+def test_a_dry_run_exits_1_when_no_place_fits(
+    propose: Propose, repo: LayersRepo
+) -> None:
+    two_long_places(propose, repo, "max-prompt-bytes = 1500\n")
+    code, out, _ = propose.whole("--dry-run-prompt")
+    assert code == 1
+    assert "No smell review: no candidate fits" in out
+
+
+@pytest.mark.parametrize("args", [("--shortlist",), (), ("--dry-run-prompt",)])
+def test_a_smell_record_of_a_missing_file_stops_propose(
+    smelly: Propose, fake: FakeOpenAi, repo: LayersRepo, args: tuple[str, ...]
+) -> None:
+    record(repo, "Mysterious Name", "src/app/gone.py", "load.data")
+    code, _, err = smelly.whole(*args)
+    assert code == 2
+    assert "src/app/gone.py, which is no file" in err
+    assert fake.requests == []
+
+
+def test_a_file_that_does_not_parse_is_logged_once(
+    smelly: Propose, repo: LayersRepo, caplog: pytest.LogCaptureFixture
+) -> None:
+    repo.write("src/app/broken.py", "def (:\n")
+    _, _, err = smelly.whole("--shortlist")
+    assert (err + caplog.text).count("broken.py") >= 1
+    assert err.count("broken.py") == 1

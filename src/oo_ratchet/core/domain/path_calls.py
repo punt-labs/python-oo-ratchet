@@ -6,6 +6,8 @@ import ast
 from collections.abc import Iterator
 from typing import ClassVar, Self
 
+from .type_reference import quoted
+
 _METHODS: frozenset[str] = frozenset(
     {
         "read_text",
@@ -219,7 +221,7 @@ class _PathTypes:
 def _parts(node: ast.expr) -> list[ast.expr]:
     """Return what a quoted, union, ``Optional`` or tuple annotation holds."""
     if isinstance(node, ast.Constant):
-        return _quoted(node.value)
+        return quoted(node.value)
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
         return [node.left, node.right]
     if isinstance(node, ast.Subscript) and _optional(node.value):
@@ -231,16 +233,6 @@ def _optional(node: ast.expr) -> bool:
     """Return whether ``node`` names ``Optional`` or ``Union``."""
     name = node.attr if isinstance(node, ast.Attribute) else getattr(node, "id", "")
     return name in {"Optional", "Union"}
-
-
-def _quoted(value: object) -> list[ast.expr]:
-    """Return the expression a quoted annotation spells, if it is one."""
-    if not isinstance(value, str):
-        return []
-    try:
-        return [ast.parse(value, mode="eval").body]
-    except SyntaxError:
-        return []
 
 
 def path_calls(tree: ast.Module) -> list[ast.Call]:

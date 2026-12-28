@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.goalconfig import GoalConfig
+from oo_ratchet.core.adapters.goalpost import GoalPost
 from oo_ratchet.core.adapters.smellsession import smell_candidates
 from oo_ratchet.core.adapters.smellview import ShortlistView
 
@@ -63,6 +64,7 @@ class _ShortlistFlow:
     def report(self) -> tuple[list[str], int]:
         """Return the shortlist lines and exit code 0."""
         pyproject = project_file(self._selection)
+        GoalPost(self._selection).spec()  # refuse what the other flows refuse
         config = GoalConfig(pyproject)
         root = pyproject.absolute().parent
         exclude = config.llm().exclude

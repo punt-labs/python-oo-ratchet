@@ -15,6 +15,8 @@ OPTIONAL = "detail"
 FindingKey = tuple[str, str, str]
 # A smell the advisor judges is left out by its name. No design rule finds it.
 _SMELLS = frozenset(str(smell) for smell in Smell)
+# The one smell whose symbol can hold several places, so a detail picks one.
+_BY_LINE = str(Smell.COMMENTS)
 
 
 class ReviewedError(ValueError):
@@ -97,9 +99,11 @@ class Reviewed:
         """Return the detail up to a ``;``, as ``Seen.names`` holds a finding's.
 
         A comment is named by the first ``LINE_CHARS`` characters of its line.
+        The detail of any other smell's record names nothing.
         """
-        comment = self.rule in _SMELLS
-        text = self.detail.strip()[:LINE_CHARS] if comment else self.detail
+        text = self.detail
+        if self.rule in _SMELLS:
+            text = text.strip()[:LINE_CHARS] if self.rule == _BY_LINE else ""
         return text.partition(";")[0]
 
     def names(self, seen: Seen) -> bool:

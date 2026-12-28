@@ -120,6 +120,12 @@ def test_a_type_variable_is_left_alone(tmp_path: Path) -> None:
     assert symbols(tmp_path, source) == []
 
 
+@pytest.mark.parametrize("kind", ["TypeVar", "ParamSpec", "TypeVarTuple"])
+def test_an_annotated_type_variable_is_left_alone(tmp_path: Path, kind: str) -> None:
+    source = f"KT: {kind} = {kind}('KT')\nVT: {kind}\n"
+    assert symbols(tmp_path, source) == ["VT"]
+
+
 @pytest.mark.parametrize("name", ["q", "xs", "fh", "KV"])
 def test_another_short_name_is_shortlisted(tmp_path: Path, name: str) -> None:
     source = f"def load({name}):\n    return {name}\n"

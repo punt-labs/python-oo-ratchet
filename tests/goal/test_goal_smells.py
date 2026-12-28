@@ -13,7 +13,7 @@ import pytest
 from oo_ratchet.__main__ import main as dispatch
 from tests.goal.fake_openai import FakeOpenAi
 from tests.goal.propose_support import CAUSE, Propose, plan_reply
-from tests.layers_repo import LayersRepo
+from tests.layers_repo import PYPROJECT, LayersRepo
 
 SMELLY = """\
 def load(path):
@@ -209,6 +209,59 @@ def test_a_reviewed_place_is_left_out_and_the_next_moves_up(
     after = listed(propose)
     assert "load_00.data" not in after
     assert "load_15.data" in after
+
+
+SENDERS = """\
+class Mailer:
+    def send(self, text): ...
+
+
+class Pager:
+    def transmit(self, text): ...
+
+
+def notify(by: Mailer | Pager): ...
+"""
+
+
+@pytest.mark.parametrize(
+    ("rule", "source", "symbol"),
+    [
+        ("Mysterious Name", SMELLY, "load.data"),
+        ("Alternative Classes with Different Interfaces", SENDERS, "Mailer / Pager"),
+    ],
+)
+def test_a_detail_does_not_stop_a_record_of_a_smell_other_than_comments(
+    propose: Propose, repo: LayersRepo, rule: str, source: str, symbol: str
+) -> None:
+    repo.write("src/app/service.py", source)
+    assert symbol in listed(propose)
+    record(repo, rule, "src/app/service.py", symbol, 'detail = "a note"\n')
+    assert symbol not in listed(propose)
+
+
+def test_two_records_of_one_name_are_twice_whatever_their_details(
+    smelly: Propose, repo: LayersRepo
+) -> None:
+    for detail in ("one", "two"):
+        more = f'detail = "{detail}"\n'
+        record(repo, "Mysterious Name", "src/app/service.py", "load.data", more)
+    code, _, err = smelly.whole("--shortlist")
+    assert code == 2
+    assert "is recorded twice" in err
+
+
+@pytest.mark.usefixtures("fake")
+@pytest.mark.parametrize("goal", ["", "[tool.oo-ratchet.goal]\n"])
+def test_the_shortlist_refuses_a_missing_or_empty_goal_as_propose_does(
+    smelly: Propose, repo: LayersRepo, goal: str
+) -> None:
+    repo.write("pyproject.toml", f"{PYPROJECT}\n{goal}")
+    code, out, err = smelly.whole("--shortlist")
+    other_code, _, other_err = smelly.whole("--dry-run-prompt")
+    assert (code, err) == (other_code, other_err)
+    assert code == 2
+    assert out == ""
 
 
 def test_a_reviewed_place_is_not_sent(

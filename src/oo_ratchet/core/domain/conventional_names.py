@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterator
 
 from .astnames import name_of
 
@@ -14,12 +15,11 @@ _TYPE_VARIABLES = frozenset({"TypeVar", "ParamSpec", "TypeVarTuple"})
 
 def type_variables(tree: ast.Module) -> frozenset[str]:
     """Return the names ``tree`` binds to a type variable."""
-    assigned = (n for n in ast.walk(tree) if isinstance(n, ast.Assign))
     return frozenset(
         target.id
-        for node in assigned
-        if name_of(node.value) in _TYPE_VARIABLES
-        for target in node.targets
+        for value, targets in _assignments(tree)
+        if name_of(value) in _TYPE_VARIABLES
+        for target in targets
         if isinstance(target, ast.Name)
     )
 
@@ -33,3 +33,15 @@ def is_conventional(name: str, types: frozenset[str], *, local: bool) -> bool:
     if local and name.startswith("_"):
         return True
     return name in types or name.lstrip("_").lower() in _SHORT_NAMES
+
+
+def _assignments(tree: ast.Module) -> Iterator[tuple[ast.expr, list[ast.expr]]]:
+    """Yield each value ``tree`` assigns and its targets, annotated or not."""
+    for node in ast.walk(tree):
+        match node:
+            case ast.Assign(value=value, targets=targets):
+                yield value, targets
+            case ast.AnnAssign(value=ast.expr() as value, target=target):
+                yield value, [target]
+            case _:
+                pass

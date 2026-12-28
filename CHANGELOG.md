@@ -43,15 +43,13 @@
   neither the base commit, the tip of `origin/main` (also with `--base-ref`) nor
   a commit being merged has it, and no baseline committed there or at HEAD has a
   row for it. It is written with its current scores, and `check` judges it. Any
-  other file is refused when worse. A corrupt baseline at HEAD now stops every
-  `oo update`, `oo reconcile` and `coupling update`.
+  other file is refused when worse. Those baselines are read only when a file
+  would otherwise be refused; an unreadable one then stops the run.
   One limit: once the row of a new file is committed on the branch, `update`
   compares with it again.
 - `coupling update` and `oo reconcile` no longer record a worse row for a file
   that was deleted and added again; they compare it with the base row.
 - A base baseline that is not valid UTF-8 is reported with its commit and path.
-  `oo reconcile` and `coupling update` now read the base baseline, so a corrupt
-  one stops them.
 - `design` no longer reports `misplaced-function` when the move would make an
   import circle through the function's own module: the function reads a name
   that module defines, such as a constant or a helper beside it, and the module

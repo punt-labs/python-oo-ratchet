@@ -215,23 +215,90 @@ def test_the_gain_an_in_tree_row_locked_is_kept(
     assert code == kept, out
 
 
+def _corrupt_base(branch: Branch, box: GitSandbox, gate: str, bad: bytes) -> str:
+    """Start with ``OLD`` and commit ``bad`` as the base baseline; return the base.
+
+    The work tree keeps the good baseline.
+    """
+    branch.start({OLD: SHAPES[gate][0](8)})
+    baseline = box.root / ".punt-labs" / "oo-ratchet" / f"{gate}-baseline.json"
+    good = baseline.read_bytes()
+    baseline.write_bytes(bad)
+    base = box.commit("corrupt base")
+    box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    baseline.write_bytes(good)
+    return base.strip()
+
+
+@pytest.mark.parametrize("bad", [b"not json\n", b"\xff\xfe{"], ids=["json", "utf8"])
 @writes
-def test_a_write_fails_closed_on_a_corrupt_base_baseline(
+def test_a_corrupt_base_baseline_fails_closed_where_a_file_would_be_refused(
+    request: pytest.FixtureRequest,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+    gate: str,
+    verb: str,
+    bad: bytes,
+) -> None:
+    branch: Branch = request.getfixturevalue(gate)
+    base = _corrupt_base(branch, git_sandbox, gate, bad)
+    name = f".punt-labs/oo-ratchet/{gate}-baseline.json"
+    good = (git_sandbox.root / name).read_text()
+    branch.edit(OLD, SHAPES[gate][0](12))
+    capsys.readouterr()
+    code = main([gate, verb, "pkg"])
+    said = "".join(capsys.readouterr())
+    assert code != 0, said
+    assert f"{base}:{name}" in said
+    assert (git_sandbox.root / name).read_text() == good
+
+
+@pytest.mark.parametrize(
+    ("gate", "verb"), [("oo", "reconcile"), ("coupling", "update")]
+)
+def test_an_unread_corrupt_base_baseline_does_not_stop_a_write(
     request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str, verb: str
 ) -> None:
-    make, _ = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    _corrupt_base(branch, git_sandbox, gate, b"not json\n")
+    git_sandbox.commit("baseline repaired")
+    branch.edit(NEW, SHAPES[gate][0](1))
+    code, out = branch.run(verb)
+    assert code == 0, out
+
+
+@writes
+def test_an_unread_corrupt_tip_baseline_does_not_stop_a_write(
+    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str, verb: str
+) -> None:
     branch: Branch = request.getfixturevalue(gate)
     branch.start({})
-    baseline = f".punt-labs/oo-ratchet/{gate}-baseline.json"
-    good = (git_sandbox.root / baseline).read_text()
-    git_sandbox.write(baseline, "not json\n")
-    git_sandbox.commit("corrupt base")
-    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
-    git_sandbox.write(baseline, good)
-    branch.edit(NEW, make(1))
+    name = f".punt-labs/oo-ratchet/{gate}-baseline.json"
+    git_sandbox.run_git("checkout", "-q", "-b", "tip")
+    git_sandbox.write(name, "not json\n")
+    git_sandbox.commit("corrupt tip")
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", "tip")
+    git_sandbox.run_git("checkout", "-q", "feature")
+    branch.edit(NEW, SHAPES[gate][0](1))
     code, out = branch.run(verb)
-    assert code != 0, out
-    assert git_sandbox.root.joinpath(baseline).read_text() == good
+    assert code == 0, out
+
+
+@pytest.mark.parametrize("gate", ["oo", "coupling"])
+def test_an_unborn_head_has_no_committed_baseline(
+    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str
+) -> None:
+    make, metric = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({})
+    git_sandbox.run_git("checkout", "-q", "--orphan", "lone")
+    branch.edit(NEW, make(8))
+    code, out = branch.run("update", "--base-ref", "origin/main")
+    assert code == 0, out
+    branch.edit(NEW, make(12))
+    code, out = branch.run("update", "--base-ref", "origin/main")
+    assert code == 1, out
+    assert f"{NEW}: {metric}" in out
 
 
 @writes
@@ -343,37 +410,11 @@ def test_a_file_deleted_and_added_again_is_compared_with_the_base_row(
     assert OLD not in json.loads((git_sandbox.root / baseline).read_text())
 
 
-@writes
-def test_a_base_baseline_that_is_not_utf8_is_named(
-    request: pytest.FixtureRequest,
-    git_sandbox: GitSandbox,
-    capsys: pytest.CaptureFixture[str],
-    gate: str,
-    verb: str,
+def test_oo_update_compares_a_base_row_whose_file_the_base_tree_lacks(
+    oo: Branch, git_sandbox: GitSandbox
 ) -> None:
-    make, _ = SHAPES[gate]
-    branch: Branch = request.getfixturevalue(gate)
-    branch.start({})
-    name = f".punt-labs/oo-ratchet/{gate}-baseline.json"
-    good = (git_sandbox.root / name).read_text()
-    (git_sandbox.root / name).write_bytes(b"\xff\xfe{")
-    base = git_sandbox.commit("corrupt base")
-    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
-    git_sandbox.write(name, good)
-    branch.edit(NEW, make(1))
-    capsys.readouterr()
-    code = main([gate, verb, "pkg"])
-    said = "".join(capsys.readouterr())
-    assert code != 0, said
-    assert f"{base.strip()}:{name}" in said
-
-
-@writes
-def test_a_base_row_binds_even_when_the_base_tree_lacks_the_file(
-    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str, verb: str
-) -> None:
-    make, metric = SHAPES[gate]
-    branch: Branch = request.getfixturevalue(gate)
+    make, metric = SHAPES["oo"]
+    gate, verb, branch = "oo", "update", oo
     branch.start({OLD: make(12)})
     git_sandbox.run_git("rm", "-q", OLD)
     git_sandbox.commit("file gone, row stays")

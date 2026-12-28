@@ -111,9 +111,7 @@ class Update(Operation):
         current = measured.metrics()
         diff = self._history.changes_since(base)
         compares_base = not self._policy.in_tree_only
-        record = BaseRecord.read(
-            self._history, base, diff.renames, compares_base=compares_base
-        )
+        record = BaseRecord(self._history, diff.renames, base, compares_base)
         base_rows = record.base_rows or {}
         scored = current.keys()
         stored = self._store.rows()

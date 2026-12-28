@@ -91,15 +91,6 @@ def _uses(use: _Use, read: set[str]) -> bool:
     return any(c.startswith(bound) or bound.startswith(c) for c in dotted)
 
 
-def _code(owner: Declaration) -> ast.AST:
-    """Return the code of ``owner``: a whole module stands in a class node.
-
-    Python reads some statements in a module that it refuses in a class.
-    """
-    whole = owner.kind == "module"
-    return ast.Module(owner.node.body, []) if whole else owner.node
-
-
 class MoveImports:
     """Find the imports a function needs and what they cost the module it moves to."""
 
@@ -149,9 +140,10 @@ class MoveImports:
         ``home``, directly or through the modules it imports. The function's
         own name is not counted: it moves with the function.
         """
-        defined = definitions(owner.module.tree) - {owner.node.name}
-        read = {chain.split(".")[0] for chain in chains(_code(owner), names)}
-        return bool(defined & read) and self.reaches([owner.module], home)
+        module = owner.module
+        defined = definitions(module.tree) - {owner.node.name}
+        read = {chain.split(".")[0] for chain in chains(owner.code, names)}
+        return bool(defined & read) and self.reaches([module], home)
 
     def reaches(self, pending: list[Module], home: str) -> bool:
         """Return whether importing any ``pending`` module loads the module ``home``.
@@ -226,7 +218,7 @@ class MoveImports:
         self, owner: Declaration, names: list[ast.expr], nodes: list[_Import]
     ) -> Iterator[_Use]:
         """Yield each import among ``nodes``, one name at a time, that ``names`` use."""
-        read = chains(_code(owner), names)
+        read = chains(owner.code, names)
         for node in nodes:
             for alias in node.names:
                 use = (node, alias, self._module(owner.module, node, alias))

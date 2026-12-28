@@ -6,7 +6,7 @@ import ast
 from collections.abc import Generator
 from contextlib import contextmanager
 
-__all__ = ["parse_expression", "parse_module"]
+__all__ = ["depth_as_syntax_error", "parse_expression", "parse_module"]
 
 _UNBUILDABLE = "too deeply nested for Python to build its syntax tree"
 
@@ -17,19 +17,22 @@ def parse_module(text: str, filename: str = "<unknown>") -> ast.Module:
     Raises ``SyntaxError`` for a syntax error, and for source nested past what
     this interpreter builds: neither gives a tree to scan.
     """
-    with _as_syntax_error(filename):
+    with depth_as_syntax_error(filename):
         return ast.parse(text, filename=filename)
 
 
 def parse_expression(text: str) -> ast.Expression:
     """Return the tree of the expression ``text``; raise as ``parse_module`` does."""
-    with _as_syntax_error("<annotation>"):
+    with depth_as_syntax_error("<annotation>"):
         return ast.parse(text, mode="eval")
 
 
 @contextmanager
-def _as_syntax_error(filename: str) -> Generator[None]:
-    """Raise what the parser says of a source too deep for it as ``SyntaxError``."""
+def depth_as_syntax_error(filename: str) -> Generator[None]:
+    """Raise what Python says of code too deeply nested for it as ``SyntaxError``.
+
+    A ``MemoryError`` with no message is the machine out of memory, and passes.
+    """
     try:
         yield
     except (RecursionError, MemoryError) as exc:

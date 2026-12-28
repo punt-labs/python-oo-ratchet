@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import logging
 from collections.abc import Callable
 from typing import ClassVar, Self
 
@@ -16,6 +17,9 @@ from oo_ratchet.oo.thresholds import OO_METRICS
 
 from .module_names import ModuleNames
 from .move_imports import MoveImports, typing_only
+from .name_bindings import has_symbols
+
+_LOG = logging.getLogger(__name__)
 
 
 def _walk(
@@ -74,6 +78,7 @@ class Placement:
     """The keys of the modules that import each module, by its dotted name."""
     _layers: LayerConfig | None
     _moves: MoveImports
+    _judged: dict[tuple[str, str], bool]
     FILL: ClassVar[float] = 0.9
     """The share of the module size target a merged module may reach."""
 
@@ -103,6 +108,7 @@ class Placement:
                 self._importers.setdefault(target, set()).add(module.key)
         self._layers = layers
         self._moves = MoveImports(index, caps)
+        self._judged = {}
         return self
 
     def allows(self, owner: Declaration, target: Declaration) -> bool:
@@ -119,7 +125,8 @@ class Placement:
         lines = owner.module.definition_lines(owner.node)
         excess = complexity_excess(moved)
         return (
-            self._within(target.module, lines, excess)
+            self._can_judge(owner)
+            and self._within(target.module, lines, excess)
             and self._may_import(owner, target)
             and not self._moves.imports_back(
                 owner,
@@ -127,6 +134,24 @@ class Placement:
                 self._imports.canonical_name(target.module),
             )
         )
+
+    def _can_judge(self, owner: Declaration) -> bool:
+        """Return whether what ``owner`` reads from its module can be told.
+
+        It cannot when Python builds no symbol table for it, and then nothing
+        is said of a move of ``owner``. One warning names each such function.
+        """
+        key = owner.key
+        if key not in self._judged:
+            self._judged[key] = has_symbols(owner.code)
+            if not self._judged[key]:
+                _LOG.warning(
+                    "%s in %s nests too deeply for a symbol table; "
+                    "it is not judged as misplaced",
+                    key[1],
+                    key[0],
+                )
+        return self._judged[key]
 
     def _may_import(self, owner: Declaration, target: Declaration) -> bool:
         """Return whether the module of ``target`` may take the imports of ``owner``.
@@ -187,6 +212,7 @@ class Placement:
             and not self._clash(module, user)
             and self._leaves_room(module, user)
             and self._within(user, module.code_lines(), complexity_excess(module.tree))
+            and self._can_judge(moved)
             and self._may_import(moved, target)
             and not self._moves.exceeds(
                 user, self._moves.counted(moved, _names(moved.node)) - {module.key}

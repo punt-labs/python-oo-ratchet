@@ -1029,7 +1029,8 @@ scan as an improvement.
 **Under `design list`**, a module that does not parse is listed under
 `skipped (unparseable)` (the `skipped` array in `--json`) and the run still
 exits 0. A module too deeply nested for Python to build its syntax tree is a
-parse error, under `design list`, `diff` and `check` alike. A module or
+parse error, under `design list`, `diff` and `check` alike. A module that
+parses but is nested too deeply to walk stops the run with an error. A module or
 directory the scan cannot read (no read permission, not
 UTF-8) exits **2** with `cannot read <path>: <reason>`: the findings of such a
 scan would describe only part of the package.

@@ -7,6 +7,7 @@ every size here is measured on the running interpreter.
 from __future__ import annotations
 
 import ast
+import sys
 import warnings
 from collections.abc import Callable
 from functools import cache
@@ -14,6 +15,7 @@ from functools import cache
 import pytest
 
 from oo_ratchet.__main__ import main
+from oo_ratchet.core.domain.parsing import parse_module
 from tests.conftest import GitSandbox
 
 FUTURE = "from __future__ import annotations\n"
@@ -83,6 +85,12 @@ def _deep(shape: str) -> str:
         fits = _builds(SHAPES[shape](middle))
         low, high = (middle, high) if fits else (low, middle)
     return SHAPES[shape](low * 9 // 10)
+
+
+@pytest.fixture(autouse=True)
+def _writes_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Let ``update`` write its baseline when the suite runs in CI."""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
 
 
 def _package(box: GitSandbox, source: str) -> None:
@@ -175,41 +183,78 @@ def test_a_deep_module_that_parses_is_scanned(
     assert code in {0, 1}, out
 
 
-WALKED = [
-    ("oo check pkg --base-ref HEAD", "oo_ratchet.oo.tree.module_metrics"),
-    (
-        "coupling check pkg --base-ref HEAD",
-        "oo_ratchet.coupling.trees.module_coupling_metrics",
-    ),
-]
+def _nested_fee(repeats: int) -> str:
+    """Return a module whose function belongs on the class of another module.
+
+    Its expression parses, and written out from the tree it gains a pair of
+    parentheses for every repeat.
+    """
+    return (
+        f"{FUTURE}from .model import Loan\n\n\n"
+        "def fee(loan: Loan) -> int:\n"
+        f"    return loan.days * loan.rate * ({'1**-' * repeats}1)\n"
+    )
 
 
-def _too_deep_to_walk(*_: object) -> None:
-    raise RecursionError("maximum recursion depth exceeded")
+def _overflows_when_written_out() -> str | None:
+    """Return a module that parses, though its tree written out does not."""
+    for repeats in range(50, 3_000, 50):
+        source = _nested_fee(repeats)
+        if not _builds(source):
+            return None
+        limit = sys.getrecursionlimit()
+        sys.setrecursionlimit(20_000)  # writing a tree out nests calls
+        written = ast.unparse(ast.parse(source))
+        sys.setrecursionlimit(limit)
+        if not _builds(written):
+            return source
+    return None
 
 
-@pytest.mark.parametrize(("command", "walker"), WALKED)
-def test_a_module_too_deep_to_walk_is_one_that_could_not_be_parsed(
-    box: GitSandbox,
-    capsys: pytest.CaptureFixture[str],
-    monkeypatch: pytest.MonkeyPatch,
-    command: str,
-    walker: str,
-) -> None:
-    _package(box, f"{FUTURE}X = 1\n")
-    monkeypatch.setattr(walker, _too_deep_to_walk)
-    code, out = _run(capsys, command)
-    assert (code, "could not be parsed" in out) == (2, True), out
+def _loans(box: GitSandbox, fee: str) -> None:
+    box.write("pkg/__init__.py", FUTURE)
+    box.write(
+        "pkg/model.py",
+        f"{FUTURE}from dataclasses import dataclass\n\n\n"
+        "@dataclass(frozen=True)\nclass Loan:\n    days: int\n    rate: int\n",
+    )
+    box.write("pkg/calc.py", fee)
 
 
-def test_a_call_chain_deeper_than_calls_nest_is_not_parsed_by_coupling(
+def test_a_function_without_a_symbol_table_is_not_said_to_be_misplaced(
     box: GitSandbox, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # The class body walker nests one call for each call of the chain, and the
-    # CLI allows 20,000. Only an interpreter that builds a deeper tree gets here.
-    source = f"{FUTURE}class C:\n    x = f{'()' * 40_000}\n"
-    if not _builds(source):
-        pytest.skip("this interpreter builds no tree as deep as calls can nest")
-    _package(box, source)
-    code, out = _run(capsys, "coupling check pkg --base-ref HEAD")
-    assert (code, INCOMPLETE in out) == (2, True), out
+    _loans(box, _nested_fee(5))
+    assert "misplaced-function (1)" in _run(capsys, "design list pkg")[1]
+    source = _overflows_when_written_out()
+    if source is None:
+        pytest.skip("this interpreter reads back every tree it builds")
+    _loans(box, source)
+    code, out = _run(capsys, "design list pkg")
+    assert (code, "failed unexpectedly" in out) == (0, False), out
+    assert "misplaced-function (0)" in out
+    warned = [line for line in out.splitlines() if "symbol table" in line]
+    assert len(warned) == 1, out
+    assert "fee" in warned[0] and "calc" in warned[0]
+
+
+@pytest.mark.parametrize(
+    ("raised", "propagated"),
+    [
+        (MemoryError(), MemoryError),
+        (MemoryError("Parser stack overflowed"), SyntaxError),
+        (RecursionError("maximum recursion depth exceeded"), SyntaxError),
+    ],
+    ids=["out-of-memory", "parser-stack", "recursion"],
+)
+def test_only_a_depth_error_of_the_parser_is_a_syntax_error(
+    monkeypatch: pytest.MonkeyPatch,
+    raised: BaseException,
+    propagated: type[BaseException],
+) -> None:
+    def fail(*_: object, **__: object) -> None:
+        raise raised
+
+    monkeypatch.setattr(ast, "parse", fail)
+    with pytest.raises(propagated):
+        parse_module("X = 1\n")

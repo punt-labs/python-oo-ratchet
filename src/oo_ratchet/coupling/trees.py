@@ -146,14 +146,14 @@ class _TreeScan:
         source = self._tree.source
         try:
             tree = parse_source(py_file)
-            metrics = module_coupling_metrics(
-                tree, self._tree.resolver(py_file), self._config.stateless_values
-            )
-            kind = self._kinds.of(tree, py_file)
-        except (SyntaxError, RecursionError) as exc:  # or too deep to walk
+        except SyntaxError as exc:
             return {"file": key, "error": str(exc)}, ""
-        metrics["circular_imports"] = 1 if source.key_for(py_file) in cycle else 0
-        return {"file": key, **metrics}, kind
+        mod_key = source.key_for(py_file)
+        metrics = module_coupling_metrics(
+            tree, self._tree.resolver(py_file), self._config.stateless_values
+        )
+        metrics["circular_imports"] = 1 if mod_key in cycle else 0
+        return {"file": key, **metrics}, self._kinds.of(tree, py_file)
 
     def _normalize(self, path: Path) -> str:
         resolved = path.resolve()

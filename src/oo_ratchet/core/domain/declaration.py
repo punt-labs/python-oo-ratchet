@@ -21,6 +21,15 @@ class Declaration:
     eligible: bool = True
     """False in a module the data rules skip: the entry and adapter layers."""
 
+    @property
+    def code(self) -> ast.AST:
+        """Return the code: a whole module stands in a class node.
+
+        Python reads some statements in a module that it refuses in a class.
+        """
+        whole = self.kind == "module"
+        return ast.Module(self.node.body, []) if whole else self.node
+
     def finding(self, rule: Rules, detail: str) -> Finding:
         """Attach a rule result to this declaration."""
         return self.module.finding(

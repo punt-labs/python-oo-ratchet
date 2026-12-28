@@ -68,15 +68,12 @@ class Scorer(Scoring):
     def _score_or_error(
         cls, path: Path, root: Path, branches: dict[str, str]
     ) -> dict[str, float | int | str]:
-        """Score one module; a syntax error is a row, an unreadable file stops.
-
-        A module too deeply nested to walk is such a row too.
-        """
+        """Score one module; a syntax error is a row, an unreadable file stops."""
         key = cls._normalize(path, root)
         source = SourceSelection.read_source(path)
         try:
             tree = parse_module(source, key)
             branches[key] = cls._most(tree)
             return {"file": key, **module_metrics(source, tree)}
-        except (SyntaxError, RecursionError) as exc:
+        except SyntaxError as exc:
             return {"file": key, "error": str(exc)}

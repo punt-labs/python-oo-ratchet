@@ -1314,7 +1314,7 @@
     "max_params": 2.0,
     "max_complexity": 3.0,
     "complexity_excess": 0.0,
-    "module_size": 26.0,
+    "module_size": 30.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2523,8 +2523,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 3.0,
     "max_complexity": 7.0,
-    "complexity_excess": 4.17,
-    "module_size": 144.0,
+    "complexity_excess": 4.23,
+    "module_size": 142.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2544,7 +2544,7 @@
     "max_params": 2.0,
     "max_complexity": 7.0,
     "complexity_excess": 3.0,
-    "module_size": 71.0,
+    "module_size": 80.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2602,9 +2602,9 @@
   "src/oo_ratchet/design/placement.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 4.0,
-    "max_complexity": 7.0,
-    "complexity_excess": 1.72,
-    "module_size": 174.0,
+    "max_complexity": 8.0,
+    "complexity_excess": 2.07,
+    "module_size": 193.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

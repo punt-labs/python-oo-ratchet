@@ -1116,9 +1116,10 @@ listed as skipped and the run exits 0 (below).
   `coupling` views print
   `ERROR: pkg/bad.py could not be parsed: too deeply nested for Python to build
   its syntax tree (bad.py)`. How deep Python builds differs between builds and
-  with the stack size. A module Python builds but `oo` or `coupling` cannot
-  walk, nested deeper than calls can, is one that does not parse to those two
-  gates; `design` and `layers suggest` can still fail unexpectedly on one.
+  with the stack size. A module that parses but is nested too deeply for a
+  gate to walk stops the run with an error, in every gate. One exception:
+  where `design` cannot build the symbol table of a function, it says nothing
+  of where that function belongs, warns, and goes on.
 - **A directory the scan cannot list.** Every gate, `goal` included, stops
   before scoring with exit 2 and `oo-ratchet <noun> <verb>: error: incomplete
   scan: cannot read pkg/locked: Permission denied` on stderr. A configured root pattern (`roots =

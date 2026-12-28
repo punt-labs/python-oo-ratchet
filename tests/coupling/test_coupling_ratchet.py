@@ -394,17 +394,20 @@ class TestBaseCommitAuthoritative:
         assert outcome.exit_code == 1
         assert any("empty" in line for line in outcome.lines)
 
-    def test_empty_base_baseline_local_passes_clean(self, fx: GitFixture) -> None:
-        # Empty {} base baseline without --require-base flows through
-        # _check_against: a clean touched file is new/INFO -> no regression ->
-        # pass, matching the OO ratchet (not a bare short-circuit pass).
+    def test_empty_base_baseline_local_compares_with_the_base_tree(
+        self, fx: GitFixture
+    ) -> None:
+        # Without --require-base an empty {} base baseline still flows through
+        # the comparison: a file of the base tree is not new, so it is judged
+        # against its scores there.
         fx.write("pkg/a.py", LOW)
         fx.write_baseline({})
         base = fx.commit("base with empty baseline")
-        fx.write("pkg/a.py", HIGH)  # changed, but new-vs-empty-base is INFO
+        fx.write("pkg/a.py", HIGH)  # worse than in the base tree
         fx.commit("change")
         outcome = fx.ratchet().check(base_ref=base, require_base=False)
-        assert outcome.exit_code == 0
+        assert outcome.exit_code == 1
+        assert any("public_names" in line for line in outcome.lines)
 
     def test_empty_base_baseline_local_still_parses(self, fx: GitFixture) -> None:
         # Empty {} base baseline without --require-base still runs the touched-file

@@ -57,6 +57,18 @@ class RowCompletion:
         absent = frozenset[str]() if path in measured.paths else lacking
         return CompletedRow(filled, absent)
 
+    def unrecorded(self, path: str, current: Row) -> CompletedRow:
+        """Return the base tree's scores of ``path``, a file it has with no row.
+
+        Raises:
+            IncompleteScanError: the file cannot be scored at the base.
+        """
+        scored = self.complete(path, {}, current)
+        if scored is None or scored.absent:
+            msg = f"{path} could not be scored at the base commit {self._ref}"
+            raise IncompleteScanError(msg)
+        return scored
+
     def stranded(self, recorded: Row | None, current: Row) -> str:
         """Return why ``recorded`` cannot be judged with no base, "" when it can."""
         if recorded is None or self._ref is not None:

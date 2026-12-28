@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import posixpath
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from oo_ratchet.core.domain.records import AuditRecord
-from oo_ratchet.core.domain.scores import Measurement, Rows
+from oo_ratchet.core.domain.scores import CompletedRow, Measurement, Rows
 from oo_ratchet.core.domain.verdicts import Failure, Review, Verdict
 
 from .bases import Bases
+from .completion import RowCompletion
 from .operation import Operation
+from .ports import History
 
 
 def _outside(rows: Rows) -> list[str]:
@@ -19,6 +24,49 @@ def _outside(rows: Rows) -> list[str]:
     """
     keys = ((key, PurePosixPath(key)) for key in rows)
     return sorted(k for k, p in keys if p.is_absolute() or ".." in p.parts)
+
+
+def _by_path(rows: Rows) -> Rows:
+    """Key each row by its normalized path too; an exact key wins."""
+    return {**{posixpath.normpath(k): v for k, v in rows.items()}, **rows}
+
+
+@dataclass(frozen=True)
+class _BaseComparison:
+    """What the base commit holds for a file: its recorded row, else its scores.
+
+    Only a file the base tree does not have is new. A missing row, an empty
+    baseline or another spelling of the key never makes a file new.
+    ``rows`` are keyed by normalized path.
+    """
+
+    history: History
+    completion: RowCompletion
+    base: str
+    rows: Rows
+    renames: dict[str, str] = field(default_factory=lambda: dict[str, str]())
+
+    def row(self, path: str, current: Mapping[str, float]) -> CompletedRow | None:
+        """Return what ``path`` is compared with, ``None`` for a new file.
+
+        Raises:
+            IncompleteScanError: the file at the base cannot be scored.
+        """
+        old = self.renames.get(path, path)
+        recorded = self.rows.get(path)
+        if recorded is None:
+            recorded = self.rows.get(old)
+        if recorded is None and self._had(path):
+            return self.completion.unrecorded(path, current)
+        return self.completion.complete(path, recorded, current)
+
+    def _had(self, path: str) -> bool:
+        """Return whether the base tree has the module ``path``, or its source."""
+        old = self.renames.get(path)
+        if old is None:
+            return self.history.exists_at(self.base, path)
+        # A module renamed from a file that was not one has no scores there.
+        return old.endswith(".py")
 
 
 class Check(Operation):
@@ -57,8 +105,9 @@ class Check(Operation):
         return self._judge(base, base_rows, allow_no_improvement=allow_no_improvement)
 
     def _judge(
-        self, base: str, base_rows: Rows, *, allow_no_improvement: bool
+        self, base: str, recorded: Rows, *, allow_no_improvement: bool
     ) -> Verdict:
+        base_rows = _by_path(recorded)
         diff = self._history.changes_since(base)
         measured = self._source.measure()
         touched_py = diff.python_files()
@@ -71,15 +120,15 @@ class Check(Operation):
             self._audit.records(), self._history.audit_at(base)
         )
         stored = self._store.rows()
-        completion = self._completion(base)
+        comparison = _BaseComparison(
+            self._history, self._completion(base), base, base_rows, diff.renames
+        )
         review = Review(
             tuple(
                 self._policy.for_path(p).review(
                     p,
                     current[p],
-                    completion.complete(
-                        p, self._base_row(base_rows, diff.renames, p), current[p]
-                    ),
+                    comparison.row(p, current[p]),
                     stored.get(p),
                     waivers,
                 )
@@ -90,15 +139,6 @@ class Check(Operation):
         return self._verdict(
             review, failures, allow_no_improvement=allow_no_improvement
         )
-
-    @staticmethod
-    def _base_row(
-        base_rows: Rows, renames: dict[str, str], path: str
-    ) -> dict[str, float] | None:
-        row = base_rows.get(path)
-        if row is None and path in renames:
-            row = base_rows.get(renames[path])
-        return row
 
     def _rewritten(
         self, base_rows: Rows, measured: Measurement, touched: list[str]

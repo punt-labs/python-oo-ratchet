@@ -495,7 +495,7 @@ regress --- unless a regression is waived by an audited relaxation.
 
 Under \texttt{-{}-require-base} an empty \texttt{\{\}} base baseline --- a
 truncated write or a bad merge --- fails closed before the comparison;
-otherwise every touched file would look new and no regression could be seen.
+a run that requires a base does not accept one that records nothing.
 
 \begin{schema}{OoEmptyRequire}
 Proceed \\
@@ -509,6 +509,40 @@ baseB = baselineAt~baseCommit \\
 baseB = \emptyset \\
 requireBase = ztrue \\
 out! = fail
+\end{schema}
+
+\subsection{A file with no base row}
+\label{sec:norow}
+
+A base baseline can lack the row of a file that the base tree has: the row was
+never written, the baseline is \texttt{\{\}}, or its key spells the path
+another way. Keys are compared as normalized paths, so \texttt{./pkg/a.py} is
+\texttt{pkg/a.py}. A touched file with no row that the base tree has, under
+its name or the one it was renamed from (\texttt{inBaseF}), is not new. It is
+compared with its scores there (\texttt{judged}). A file the base tree does
+not have is new. A rename source that is not a Python module does not count.
+
+\begin{schema}{BaseJudged}
+baseB : BLINE \\
+baseTree : BLINE \\
+judged : BLINE \\
+touched : \finset FILE \\
+inBaseF : \finset FILE
+\where
+inBaseF \subseteq touched \\
+judged = (inBaseF \dres baseTree) \oplus baseB
+\end{schema}
+
+A file of the base tree that cannot be scored there, because it does not parse
+or git fails, has nothing to compare with. The check fails closed, naming the
+file and the commit; it never reads the file as new.
+
+\begin{schema}{UnscoredBaseFile}
+BaseJudged \\
+out! : OUTCOME
+\where
+inBaseF \setminus (\dom baseB \cup \dom baseTree) \neq \emptyset \\
+out! = failClosedError
 \end{schema}
 
 \subsection{The audited waiver}
@@ -527,11 +561,9 @@ the touched \texttt{(file, metric)} pairs worse than the base-commit baseline
 (\texttt{regressedP}). Only \texttt{regressedP} fails a gate.
 
 \begin{schema}{Waiver}
+BaseJudged \\
 inTree : BLINE \\
 current : BLINE \\
-baseB : BLINE \\
-baseTree : BLINE \\
-touched : \finset FILE \\
 waivable : \finset (FILE \cross METRIC) \\
 wvd : \finset (FILE \cross METRIC) \\
 rawRegressed : \finset (FILE \cross METRIC) \\
@@ -539,7 +571,7 @@ regressedP : \finset (FILE \cross METRIC) \\
 waivedP : \finset (FILE \cross METRIC)
 \where
 wvd = \{ f : touched; m : METRIC | f \in \dom inTree \land m \in \dom (inTree~f) \land inTree~f~m = current~f~m \land (f, m) \in waivable \} \\
-rawRegressed = \{ f : touched; m : METRIC | f \in \dom baseB \land m \in worse(current~f, completed(baseB~f, baseTree, f)) \} \\
+rawRegressed = \{ f : touched; m : METRIC | f \in \dom judged \land m \in worse(current~f, completed(judged~f, baseTree, f)) \} \\
 regressedP = rawRegressed \setminus wvd \\
 waivedP = rawRegressed \cap wvd
 \end{schema}
@@ -583,12 +615,13 @@ baseB = baselineAt~baseCommit \\
 touched \subseteq \dom current \\
 missingF = \{ f : touched | f \notin \dom inTree \} \\
 lockFailF = \{ f : touched | f \in \dom inTree \land (\exists m : \dom (current~f) @ m \notin \dom (inTree~f) \lor inTree~f~m \neq current~f~m) \} \\
-basePresent = touched \cap \dom baseB \\
-newBelowF = \{ f : touched \setminus \dom baseB | allMeet(current~f) = zfalse \} \\
+inBaseF \setminus \dom baseB \subseteq \dom baseTree \\
+basePresent = touched \cap \dom judged \\
+newBelowF = \{ f : touched \setminus \dom judged | allMeet(current~f) = zfalse \} \\
 improvedExisting = ztrue \iff \\
-\quad~ (\exists f : basePresent @ better(current~f, completed(baseB~f, baseTree, f)) \neq \emptyset) \\
+\quad~ (\exists f : basePresent @ better(current~f, completed(judged~f, baseTree, f)) \neq \emptyset) \\
 newPasses = ztrue \iff \\
-\quad~ (\exists f : touched \setminus \dom baseB @ allComplete(current~f) = ztrue) \\
+\quad~ (\exists f : touched \setminus \dom judged @ allComplete(current~f) = ztrue) \\
 allAtTarget = ztrue \iff \\
 \quad~ basePresent \neq \emptyset \land regressedP = \emptyset \\
 \quad~ \land (\forall f : touched @ allComplete(current~f) = ztrue) \\
@@ -609,7 +642,8 @@ out! \in \{ pass, fail \}
 
 \texttt{OoCheck} adds two things to \texttt{Waiver}. A new file must meet
 every absolute threshold ($newBelowF = \emptyset$). And the must-improve gate:
-if any touched file is tracked in the base, the required improvement must come
+if any touched file is judged against the base (it has a base row, or the base
+tree has it), the required improvement must come
 from such a file; a pure-add change is satisfied by a new file that scores every
 configured metric and clears all thresholds; a change carrying a waiver, or run
 with \texttt{-{}-allow-no-improvement}, is exempt; so is a change in which some
@@ -630,8 +664,8 @@ does a recorded, relaxation-blessed increase.
 Coupling shares the empty-baseline intercept with oo
 (\texttt{OoEmptyRequire}). An empty \texttt{\{\}} base baseline (a truncated
 write or a bad merge) under \texttt{-{}-require-base} fails closed before the
-comparison: otherwise every touched file would look new and no regression
-could be seen.
+comparison: a run that requires a base does not accept one that records
+nothing.
 
 \begin{schema}{CplEmptyRequire}
 Proceed \\
@@ -657,8 +691,9 @@ module under its limit may expose one more public name.
 \texttt{circular\_imports} is compared value by value.
 
 The comparison runs when the base baseline is non-empty, or empty without
-\texttt{-{}-require-base} (in which case every file is new and passes). A
-file absent from the base is new: it never regresses. The included
+\texttt{-{}-require-base}. A file with no base row that the base tree does not
+have is new: it never regresses. One that the base tree has is compared with
+its scores there (section~\ref{sec:norow}). The included
 \texttt{Waiver} supplies the same \texttt{regressedP} oo uses: a metric
 that is worse than the base but locked in the in-tree baseline and covered by a
 relaxation recorded since the base commit is waived, and so falls out of
@@ -677,6 +712,7 @@ baseB = baselineAt~baseCommit \\
 \lnot (baseB = \emptyset \land requireBase = ztrue) \\
 \dom current = scored \\
 touched \subseteq \dom current \\
+inBaseF \setminus \dom baseB \subseteq \dom baseTree \\
 touched = \emptyset \implies out! = pass \\
 touched \neq \emptyset \implies \\
 \quad~ (out! = pass \iff regressedP = \emptyset) \\

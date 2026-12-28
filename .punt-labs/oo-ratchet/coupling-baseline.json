@@ -1470,7 +1470,7 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/design/data_rules.py": {
-    "efferent_coupling": 8.0,
+    "efferent_coupling": 9.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -1594,6 +1594,13 @@
     "circular_imports": 0.0,
     "max_lcom": 0.418,
     "avg_lcom": 0.418
+  },
+  "src/oo_ratchet/design/mutable_data.py": {
+    "efferent_coupling": 6.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/oo_ratchet/design/near_copy_rules.py": {
     "efferent_coupling": 4.0,

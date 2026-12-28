@@ -17,7 +17,8 @@ class BlessBase:
     """The baseline at the comparison base, and the renames since it.
 
     A scoped bless judges a file by the row the next check will use: the row of
-    the file at the base, or of the path it was renamed from.
+    the file at the base, or of the path it was renamed from. With the in-tree
+    rows standing in, a row already carried to the new path is found there.
     """
 
     rows: Rows = field(default_factory=lambda: Rows())
@@ -26,7 +27,8 @@ class BlessBase:
 
     def row(self, path: str) -> dict[str, float] | None:
         """Return the base row of ``path``, following a rename."""
-        return self.rows.get(self.renames.get(path, path))
+        row = self.rows.get(self.renames.get(path, path))
+        return self.rows.get(path) if row is None else row
 
     def forget_predecessor(self, rows: Rows, path: str) -> None:
         """Drop from ``rows`` the path ``path`` was renamed from, if it was."""
@@ -51,6 +53,13 @@ class BlessBase:
         if require_base:
             return Verdict.refused(Failure("base-unresolvable"))
         return None
+
+    @classmethod
+    def in_tree(cls, history: History, rows: Rows) -> Self:
+        """Return the in-tree ``rows``, standing in for a base that was not loaded."""
+        ref = history.resolve(None)
+        renames = {} if ref is None else dict(history.changes_since(ref).renames)
+        return cls(rows, renames, ref)
 
     @classmethod
     def load(

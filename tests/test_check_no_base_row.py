@@ -90,7 +90,7 @@ def test_a_worsened_base_file_fails(start: Branch, gate: str) -> None:
     assert "REGRESSED" in out
 
 
-held = pytest.mark.parametrize("route", ["no-row", "dot-key"])
+held = pytest.mark.parametrize("route", ["no-row", "empty", "dot-key"])
 writes = pytest.mark.parametrize(
     ("gate", "verb"), [("oo", "update"), ("oo", "reconcile"), ("coupling", "update")]
 )
@@ -416,3 +416,90 @@ def test_a_rename_between_two_roots_is_compared_with_the_base_score(
     assert code == 1, out
     assert f"{new}: {metric}" in out
     assert "REGRESSED" in out
+
+
+@gates
+@pytest.mark.parametrize("dropped", [True, False], ids=["no-row", "row"])
+def test_a_scoped_bless_follows_a_rename(
+    box: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+    gate: str,
+    *,
+    dropped: bool,
+) -> None:
+    make, metric = SHAPES[gate]
+    branch = Branch(box, capsys, gate)
+    branch.start({OLD: make(12)})
+    if dropped:
+        _spoil_base_rows(box, gate, "no-row")
+    box.run_git("mv", OLD, MOVED)
+    branch.edit(MOVED, make(13))
+    code, out = branch.run("rebaseline", "--file", MOVED, "--reason", "x")
+    assert code == 1, out
+    assert metric in out
+    branch.edit(MOVED, make(11))
+    code, out = branch.run("rebaseline", "--file", MOVED, "--reason", "x")
+    assert code == 0, out
+    rows: dict[str, object] = json.loads((box.root / _baseline(gate)).read_text())
+    assert OLD not in rows
+    code, out = branch.run("check")
+    assert code == 0, out
+
+
+def test_reconcile_refuses_a_worsened_renamed_base_file(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str]
+) -> None:
+    make, metric = SHAPES["oo"]
+    branch = Branch(box, capsys, "oo")
+    branch.start({OLD: make(12)})
+    _spoil_base_rows(box, "oo", "no-row")
+    box.run_git("mv", OLD, MOVED)
+    branch.edit(MOVED, make(13))
+    code, out = branch.run("reconcile")
+    assert code == 1, out
+    assert f"{MOVED}: {metric}" in out
+
+
+@gates
+def test_an_exact_key_wins_over_a_dot_key(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str
+) -> None:
+    make, metric = SHAPES[gate]
+    branch = Branch(box, capsys, gate)
+    branch.start({OLD: make(12)})
+    path = box.root / _baseline(gate)
+    rows: dict[str, dict[str, float]] = json.loads(path.read_text())
+    rows[f"./{OLD}"] = {**rows[OLD], metric: rows[OLD][metric] - 5}
+    box.write(_baseline(gate), json.dumps(rows) + "\n")
+    _commit_main(box, "main: two keys for one file")
+    code, out = _checked(branch, OLD, make(11))
+    assert code == 0, out
+
+
+@gates
+@pytest.mark.parametrize(
+    ("verb", "why"), [("relax", "--justify"), ("rebaseline", "--reason")]
+)
+def test_a_git_failure_stops_a_scoped_waiver(
+    box: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+    gate: str,
+    verb: str,
+    why: str,
+) -> None:
+    make, _ = SHAPES[gate]
+    branch = Branch(box, capsys, gate)
+    branch.start({OLD: make(12)})
+    _spoil_base_rows(box, gate, "no-row")
+    base = box.run_git("rev-parse", "HEAD").strip()
+    hook = box.write(
+        ".git/hooks/post-checkout", "#!/bin/sh\necho hook-says-no >&2\nexit 1\n"
+    )
+    hook.chmod(0o755)
+    box.write(OLD, make(13))
+    capsys.readouterr()
+    code = main([gate, verb, "pkg", "--file", OLD, why, "x"])
+    said = "".join(capsys.readouterr())
+    assert code != 0, said
+    assert f"cannot read {OLD} at the base commit {base}" in said
+    assert "hook-says-no" in said

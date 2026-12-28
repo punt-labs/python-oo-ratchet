@@ -518,16 +518,17 @@ A base baseline can lack the row of a file that the base tree has: the row was
 never written, the baseline is \texttt{\{\}}, or its key spells the path
 another way. Keys are compared as normalized paths, so \texttt{./pkg/a.py} is
 \texttt{pkg/a.py}. A file with no row, under its name or the one it was renamed
-from, that the base tree has (\texttt{inBaseF}) is not new. It is compared
-with its scores there (\texttt{judged}). A file the base tree does not have is
-new. A rename source that is not a Python module does not count, and neither does
-one outside the source selection the gate scans at the base commit: the file
-renamed from it is new, and \texttt{inBaseF} and \texttt{baseTree} leave it
-out. Check, update, reconcile, relax and the scoped bless all read this one row.
-
-A file whose content at the base does not decode or parse has no scores there,
-so \texttt{baseTree} has no entry for it and nothing can be worse than it: it
-is judged by the gate's new-file rule.
+from, is compared with its scores at the base commit (\texttt{judged}) only
+when a valid scan of the source selection at that commit yields them
+(\texttt{inBaseF}, with an entry in \texttt{baseTree}). The selection is the one
+the base commit's own settings name, or the same paths there when the command
+line named the source; a rename never widens it. Every other file is new: one
+added later, one outside that selection, one renamed from a file that is not a
+Python module, one that was a symlink, a directory, or code that does not
+decode or parse, and every file when that selection is not valid (no module, or
+a duplicate module). Nothing can be worse than a file with no scores, so the
+gate's new-file rule judges it. Check, update, reconcile, relax and the scoped
+bless all read this one row, and follow a rename to the old path's row.
 
 \begin{schema}{BaseJudged}
 baseB : BLINE \\

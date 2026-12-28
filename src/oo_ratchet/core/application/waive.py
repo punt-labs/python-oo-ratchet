@@ -238,15 +238,15 @@ class RebaselineFiles(Operation):
     ) -> Verdict:
         """Bless ``paths`` against the current scores.
 
-        A file is judged against its in-tree row. With ``base`` it is judged
-        against its row at the comparison base, and a renamed file's old row
-        is dropped.
+        A file is judged against its in-tree row, with ``base`` against its row
+        at the comparison base. A renamed file is judged by the row of its old
+        path, which is dropped.
         """
         if not reason.strip():
             return Verdict.refused(Failure("blank-reason"))
         current = self._source.measure().complete().metrics()
         stored = self._store.rows()
-        base = base or BlessBase(stored, ref=self._history.resolve(None))
+        base = base or BlessBase.in_tree(self._history, stored)
         accepted, refused = self._partition(paths, current, base)
         if accepted:
             self._write(accepted, current, (stored, base), (reason, source))

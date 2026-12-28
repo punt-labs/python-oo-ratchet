@@ -40,16 +40,16 @@
 
 - `coupling check` no longer passes a worse file because the base baseline has
   no row for it. This happened when the row was missing, when the baseline was
-  `{}`, or when the key was spelled `./pkg/a.py`. A file the base commit has is
-  now compared with its scores there, and only a file it does not have is new.
-  `oo check` makes the same comparison, where it used to judge such a file by
-  the targets. Keys are matched as normalized paths. A module renamed into the
-  scanned source from outside it is still new.
-- `update`, `reconcile`, `relax` and `rebaseline --file` compare such a file the
-  same way. A worse one is refused, and `relax` can waive it.
-- A file whose content does not decode or parse at the base commit has no scores
-  there, so it is judged as a new file. When git cannot read the base, the run
-  fails and names the file and the commit.
+  `{}`, or when the key was spelled `./pkg/a.py`. Such a file is now compared
+  with its scores at the base commit. `oo check` makes the same comparison,
+  where it used to judge such a file by the targets. `update`, `reconcile`,
+  `relax` and `rebaseline --file` compare it the same way.
+- A file is compared with the base tree only when a valid scan of the source
+  selection at the base commit scores it. Otherwise it is new: for example a
+  module moved in from outside the source, or a path that was a symlink there.
+  When git cannot read the base, the run fails and names the file and commit.
+- `oo rebaseline --file` follows a rename: the renamed file is judged by the row
+  of its old path, which is dropped.
 - `oo update`, `oo reconcile` and `coupling update` no longer refuse a new file
   against an uncommitted row that an earlier run wrote for it. A file is new when
   neither the base commit, the tip of `origin/main` (also with `--base-ref`) nor

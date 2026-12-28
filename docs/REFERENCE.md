@@ -792,22 +792,23 @@ regressions, and normally requires at least one improvement across existing
 touched files.
 
 `check`, `update`, `reconcile`, `relax` and `rebaseline --file`, in both gates,
-call a file new only when the base commit does not have it, under its name or
-the one it was renamed from. A file that the base commit has, but that has no
-row in the base baseline, is compared with its scores at that commit. This
-covers a row that was never written and a `{}` baseline without
-`--require-base`. So `update` and `reconcile` refuse it when worse, and `relax`
-waives the regression. Base baseline keys are matched as normalized paths, so a
-`./pkg/a.py` row is the row of `pkg/a.py`. A module renamed from a file that is
-not a `.py` file is new, and so is a module renamed into the source from a path
-that the source selection did not include at the base commit. The base is what the change is measured against, so a
-file added after the base commit is new even when a later commit on
-`origin/main` has it.
+judge a file with no row in the base baseline by one rule. It is compared with
+its scores at the base commit only when a valid scan of the source selection at
+that commit yields a score for it. Otherwise it is new: `oo` judges it by the
+targets, `coupling` reports `NEW` `INFO`. The base commit's selection is the one
+its own settings name, or the same paths there when the command line named the
+source. A rename never widens it. So a module is new when it was added later,
+moved in from outside the selection, renamed from a file that is not `.py`, or
+was a symlink, a directory or unreadable or unparseable code there. Every file
+is new when the base selection is not valid, for example with no module or with
+a duplicate module. Only a failing git command stops the run (exit 1), naming
+the file and the commit.
 
-Such a file whose content does not decode or parse at the base commit has no
-scores there, so nothing can be worse than it. It is judged as a new file: `oo`
-by the targets, `coupling` as `NEW` `INFO`. When git cannot read the base, the
-run fails (exit 1) and names the file and the commit.
+The base row covers a row that was never written and a `{}` baseline without
+`--require-base`. Base baseline keys are matched as normalized paths, so a
+`./pkg/a.py` row is the row of `pkg/a.py`, and an exact key wins. The base is
+what the change is measured against, so a file added after the base commit is
+new even when a later commit on `origin/main` has it.
 
 A gated metric missing from a file's base row, as in a baseline
 an older version wrote, is compared with the score of the file as it was at the

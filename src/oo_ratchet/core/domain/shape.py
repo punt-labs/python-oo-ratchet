@@ -6,6 +6,7 @@ import ast
 from typing import TYPE_CHECKING, ClassVar, Self
 
 from .astnames import Method, is_property, is_setter, name_of, slot_names
+from .quoted import expression_in
 from .state import StateProbe
 
 if TYPE_CHECKING:
@@ -84,10 +85,8 @@ def _constant_names(value: object) -> set[str]:
         return {"None"}
     if not isinstance(value, str):
         return set()
-    try:
-        return _names(ast.parse(value, mode="eval").body)
-    except SyntaxError:
-        return {value}
+    body = expression_in(value)
+    return {value} if body is None else _names(body)
 
 
 class ClassShape:

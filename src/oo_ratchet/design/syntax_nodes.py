@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import ast
-import warnings
 from collections.abc import Iterable, Iterator
 from itertools import chain
 
 from oo_ratchet.core.domain.astnames import Method
+from oo_ratchet.core.domain.quoted import expression_in
 
-_LONGEST = 500
 _BINDINGS = (ast.Assign, ast.AnnAssign, ast.AugAssign)
 
 
@@ -53,23 +52,6 @@ def self_attributes(nodes: Iterable[ast.AST]) -> list[ast.Attribute]:
     """Return each ``self.<name>`` among ``nodes``."""
     owned = [(n, n.value) for n in of_kind(nodes, ast.Attribute)]
     return [n for n, o in owned if isinstance(o, ast.Name) and o.id == "self"]
-
-
-def expression_in(text: str) -> ast.expr | None:
-    """Return the expression ``text`` is, when it reads as one.
-
-    A quoted annotation does. Most strings do not. One that only looks like
-    code can make the parser warn, and one over ``_LONGEST`` can be nested
-    too deep to read.
-    """
-    if len(text) > _LONGEST:
-        return None
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            return ast.parse(text, mode="eval").body
-    except (SyntaxError, ValueError):
-        return None
 
 
 def quoted_names(text: str) -> Iterator[ast.expr]:

@@ -467,6 +467,43 @@ Additional advisory shape checks run with the same syntactic project-class index
   the functions, `changed by clear_caches and get_backend`. Give the name to
   one class that owns it. A class attribute that the class's own methods
   change is that cure and is never reported. Advisory only.
+- `mutable-data`: a function that changes a collection its caller still holds
+  (Fowler's Mutable Data). A parameter is read when its annotation says one
+  collection (`list`, `dict`, `set`, `deque`, `Counter`, `defaultdict`,
+  `OrderedDict` or a `Mutable...` one, also as `X | None`, `Optional[X]` or
+  quoted). `type[dict]` is the class, not a collection, and a name the module
+  imports from anywhere but `collections`, `collections.abc` or `typing` (a
+  metrics library's `Counter`) is not one either. Reported: an entry removed
+  (`remove`, `pop`, `popitem`, `popleft`, `discard`, `clear`,
+  `del names[key]`) or overwritten under a string written in the code
+  (`env["PWD"] = home`). Adding to a collection is not reported: an argument
+  that collects results, a registry or a cache is passed in to be added to.
+  Also not reported: a function whose name says it changes its argument (a word
+  such as `add`, `delete`, `fill`, `update`, `load` or `strip`, between
+  underscores or at a capital letter), a dunder method, a method of a class
+  named `...Builder`; a parameter the function binds again; and a collection
+  the function also adds to or names in a `while` test (a worklist). Handing
+  back is not reported either: the function returns or yields the collection
+  (`yield from` too) or what it took out of it, directly, through a variable,
+  or inside a conditional, `or`, walrus, tuple or list expression. A call
+  around a taken entry (`return Loan(terms.pop("days"))`) is not handing it
+  back. A store into any slice counts as adding.
+  A key written in the code that is removed (`pop` or `del`) and then stored under
+  again, on that line or a later one, is left alone. `*args`, `**kwargs`, an
+  unannotated parameter and a class of the scanned source are not read. There
+  is one finding per function and parameter, at the first change; the symbol is
+  `function.parameter` and the
+  detail reads `removes an entry of names` or `overwrites an entry of env`.
+  Advisory only.
+
+  The rule reads syntax, not the paths a program can take, and stays quiet
+  when that leaves it unsure. Six cases it therefore does not read: a store
+  written before a removal of the same key on one line, taken for a restore; a
+  removal under a condition followed by a store under its key; an early
+  `return names` on one branch with a change on another; a change made before
+  the parameter is bound again; a collection imported under another name
+  (`from typing import List as Names`); and a `while` test that mentions the
+  parameter without draining it.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,
   connected through shared `self` fields or direct calls to each other.
   Static/class methods, property/cached-property accessors (including setters

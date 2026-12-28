@@ -11,6 +11,7 @@ from .data_inventory import DataInventory
 from .envy_rules import envy_findings
 from .insider_trading import insider_trading_findings
 from .message_chain import message_chain_findings
+from .mutable_data import mutable_data_findings
 from .place_rules import place_findings
 from .placement import Placement
 from .shape_rules import shape_findings
@@ -43,6 +44,7 @@ def data_findings(
         envy_findings(declarations, types)
         + message_chain_findings(declarations, types)
         + clump_findings(declarations)
+        + mutable_data_findings(declarations, types)
         + insider_trading_findings(index, declarations, types)
         + place_findings(index, declarations, types, places)
         + shape_findings(declarations, types, index, config)

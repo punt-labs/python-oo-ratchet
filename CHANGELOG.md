@@ -11,6 +11,9 @@
 - `design` reports `insider-trading`: two classes that each use a private field
   of the other, or two modules that each import a private name of the other. It
   is advisory.
+- `design` reports `mutable-data`: a function that removes or overwrites an
+  entry of a collection it was given, under a name that does not say so. Advisory:
+  `design check` never fails on it, and no baseline changes.
 
 ## [0.16.1] - 2026-12-27
 

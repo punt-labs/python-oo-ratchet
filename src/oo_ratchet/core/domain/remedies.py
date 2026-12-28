@@ -221,6 +221,11 @@ DESIGN_ADVICE = {
         "change. Give it to one class that owns it: a field its own methods "
         "change, built once and passed to the code that needs it."
     ),
+    "mutable-data": (
+        "The caller still holds the value this function changes. Return a new "
+        "value instead, move the change into the class that owns it, or name "
+        "the function after the change."
+    ),
     "loop-pipeline": (
         "Replace the loop with the expression it spells out: a list, set or "
         "dictionary comprehension, `sum`, `any`, `all` or a generator."

@@ -789,7 +789,20 @@ spelling.
 It compares those scores against the baseline committed at the merge base,
 never against an intermediate commit on the branch, follows renames, rejects
 regressions, and normally requires at least one improvement across existing
-touched files. A gated metric missing from a file's base row, as in a baseline
+touched files.
+
+`oo check` and `coupling check` call a file new only when the base commit does
+not have it, under its name or the one it was renamed from. A file that the base
+commit has, but that has no row in the base baseline, is compared with its
+scores at that commit. This covers a row that was never written and a `{}`
+baseline without `--require-base`. Base baseline keys are matched as normalized
+paths, so a `./pkg/a.py` row is the row of `pkg/a.py`. When such a file cannot
+be scored there, the run stops with exit 2 and names the file and commit. A
+module renamed from a file that is not a `.py` file is new. The base is what the
+change is measured against, so a file added after the base commit is new even
+when a later commit on `origin/main` has it.
+
+A gated metric missing from a file's base row, as in a baseline
 an older version wrote, is compared with the score of the file as it was at the
 merge base: unmoved it is neither a regression nor an improvement, worse it is
 a regression, better it is an improvement. `update`, `reconcile`, `relax`,

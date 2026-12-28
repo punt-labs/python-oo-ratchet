@@ -201,5 +201,22 @@ def test_an_unparseable_base_file_fails_closed(
     capsys.readouterr()
     code = main([gate, "check", "pkg"])
     said = "".join(capsys.readouterr())
-    assert code != 0, said
+    assert code == 2, said
     assert f"{OLD} could not be read or parsed at the base commit {base}" in said
+
+
+def test_a_file_added_after_the_base_commit_is_new(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str]
+) -> None:
+    make, _ = SHAPES["coupling"]
+    branch = Branch(box, capsys, "coupling")
+    branch.start({})
+    before = box.run_git("rev-parse", "HEAD").strip()
+    branch.edit(OLD, make(12))
+    branch.accept("update")
+    _commit_main(box, "main: a module and its row")
+    branch.edit(OLD, make(13))
+    branch.run("update")
+    code, out = branch.run("check", "--base-ref", before)
+    assert code == 0, out
+    assert "INFO" in out

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-27
+
 ### Changed
 
 - `misplaced-class` is not reported when moving the class would fill its

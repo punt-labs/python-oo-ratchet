@@ -224,20 +224,53 @@ def test_adding_to_the_collection_is_building_it(
     assert found(tmp_path, source) == {}
 
 
-@pytest.mark.parametrize("store", ["names[len(names):] = ['b']", "names[:0] = ['b']"])
-def test_a_slice_insert_is_quiet_when_the_name_says_insert(
-    tmp_path: Path, store: str
-) -> None:
-    source = f"def insert_one(names: list[str]):\n    names.remove('a')\n    {store}\n"
+@pytest.mark.parametrize(
+    "store",
+    ["names[len(names):] = ['b']", "names[:0] = ['b']", "names[1:2] = ['b']"],
+)
+def test_a_store_into_a_slice_is_adding(tmp_path: Path, store: str) -> None:
+    source = f"def less(names: list[str]):\n    names.remove('a')\n    {store}\n"
     assert found(tmp_path, source) == {}
 
 
-@pytest.mark.parametrize("store", ["names[len(names):] = ['b']", "names[:0] = ['b']"])
-def test_a_removal_is_reported_because_a_slice_store_is_not_read_as_adding(
-    tmp_path: Path, store: str
+@pytest.mark.parametrize(
+    "body",
+    [
+        "old = env.pop('A')\n    print()\n    env['A'] = old",
+        "old = env.pop('A', None)\n    env['A'] = old",
+        "del env['A']\n    env['A'] = '1'",
+        "env.pop('A'); env['A'] = '1'",
+        "env['A'] = env.pop('A').strip()",
+        (
+            "old = env.pop('A')\n    try:\n        print()\n    finally:\n"
+            "        env['A'] = old"
+        ),
+    ],
+)
+def test_an_entry_stored_back_under_the_key_it_was_removed_from(
+    tmp_path: Path, body: str
 ) -> None:
-    source = f"def less(names: list[str]):\n    names.remove('a')\n    {store}\n"
-    assert list(found(tmp_path, source)) == ["less.names"]
+    source = f"def less(env: dict[str, str]):\n    {body}\n"
+    assert found(tmp_path, source) == {}
+
+
+@pytest.mark.parametrize(
+    ("body", "detail"),
+    [
+        ("env.pop('A')\n    env['B'] = '1'", "removes an entry of env"),
+        ("env['A'] = '1'\n    env.pop('A')", "overwrites an entry of env"),
+        (
+            "env.pop('A')\n    env['A'] = '1'\n    env.pop('B')",
+            "removes an entry of env",
+        ),
+        ("env.pop(key)\n    env['A'] = '1'", "removes an entry of env"),
+    ],
+)
+def test_only_the_entry_stored_back_is_left_alone(
+    tmp_path: Path, body: str, detail: str
+) -> None:
+    source = f"def less(env: dict[str, str], key: str):\n    {body}\n"
+    assert found(tmp_path, source) == {"less.env": detail}
 
 
 @pytest.mark.parametrize("name", ["delete_user", "updateNames", "HTTPAddRoute"])

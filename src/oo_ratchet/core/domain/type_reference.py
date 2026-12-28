@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ast
 
+from .quoted import expression_in
+
 
 def type_name(node: ast.expr | None) -> str:
     """Return a dotted name, or "" for anything that is not a direct reference.
@@ -23,7 +25,4 @@ def type_name(node: ast.expr | None) -> str:
 def _quoted(value: object) -> str:
     if not isinstance(value, str):
         return ""
-    try:
-        return type_name(ast.parse(value, mode="eval").body)
-    except SyntaxError:
-        return ""
+    return type_name(expression_in(value))

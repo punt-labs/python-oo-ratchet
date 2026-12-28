@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import ast
 import re
-from itertools import chain
+from itertools import chain, product
 from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.findings import Finding, Rules
@@ -110,6 +110,7 @@ _GROWS = frozenset(
         "update",
     ]
 )
+_POPS = frozenset({"pop"})
 _REMOVED = "removes an entry of"
 _OVERWRITTEN = "overwrites an entry of"
 
@@ -139,7 +140,7 @@ def _in_function(owner: Declaration, types: ProjectTypes) -> list[Finding]:
     """Return the findings on the parameters of the function ``owner``."""
     if _says_so(owner):
         return []
-    nodes = FunctionShape(owner).nodes()
+    nodes = _without_bare_annotations(FunctionShape(owner).nodes())
     found: list[Finding] = []
     for name, annotation in _parameters(owner):
         if not _is_collection(owner, types, annotation):
@@ -150,6 +151,13 @@ def _in_function(owner: Declaration, types: ProjectTypes) -> list[Finding]:
             site = Finding.Site(line, f"{owner.symbol}.{name}")
             found.append(owner.module.finding(Rules.MUTABLE_DATA, site, detail))
     return found
+
+
+def _without_bare_annotations(nodes: list[ast.AST]) -> list[ast.AST]:
+    """Return ``nodes`` without each ``x[key]: int``, which stores nothing."""
+    annotated = of_kind(nodes, ast.AnnAssign)
+    bare = {id(a.target) for a in annotated if a.value is None}
+    return [n for n in nodes if id(n) not in bare]
 
 
 def _says_so(owner: Declaration) -> bool:
@@ -218,15 +226,40 @@ def _entry_change(name: str, nodes: list[ast.AST]) -> _Change | None:
     """
     if _is_passed_for_it(name, nodes):
         return None
-    removed = _calls(name, nodes, _REMOVES)
+    restored = _restored(name, nodes)
+    kept = [n for n in nodes if id(n) not in restored]
+    removed = _calls(name, kept, _REMOVES)
     changes = [
         *((n.lineno, n.col_offset, _REMOVED) for n in removed),
-        *_written(name, nodes),
+        *_written(name, kept),
     ]
     if not changes:
         return None
     line, column, done = min(changes)
     return line, column, f"{done} {name}"
+
+
+def _restored(name: str, nodes: list[ast.AST]) -> set[int]:
+    """Return the ids of each removal a store undoes, and of that store."""
+    items = _items(name, nodes)
+    stored = [s for s in items if isinstance(s.ctx, ast.Store)]
+    pairs = product(_taken(name, nodes), stored)
+    undone = [(out, back) for (out, key), back in pairs if _is_restore(out, key, back)]
+    return {id(node) for pair in undone for node in pair}
+
+
+def _taken(name: str, nodes: list[ast.AST]) -> list[tuple[ast.expr, ast.expr]]:
+    """Return each removal of one entry of ``name``, with the key it names."""
+    popped = [(c, c.args[0]) for c in _calls(name, nodes, _POPS) if c.args]
+    items = _items(name, nodes)
+    deleted = [(s, s.slice) for s in items if isinstance(s.ctx, ast.Del)]
+    return [*popped, *deleted]
+
+
+def _is_restore(out: ast.expr, key: ast.expr, back: ast.Subscript) -> bool:
+    """Return whether ``back`` stores under ``key``, on the line of ``out`` or later."""
+    same = _is_fixed(key) and ast.dump(key) == ast.dump(back.slice)
+    return same and back.lineno >= out.lineno
 
 
 def _is_passed_for_it(name: str, nodes: list[ast.AST]) -> bool:
@@ -300,7 +333,7 @@ def _inside(value: ast.expr) -> list[ast.expr]:
 def _is_grown(name: str, nodes: list[ast.AST]) -> bool:
     """Return whether ``nodes`` add to the collection ``name``."""
     keys = [s for s in _items(name, nodes) if not isinstance(s.ctx, ast.Del)]
-    added = any(not isinstance(s.slice, (ast.Constant, ast.Slice)) for s in keys)
+    added = any(not isinstance(s.slice, ast.Constant) for s in keys)
     return added or bool(_calls(name, nodes, _GROWS))
 
 
@@ -323,9 +356,7 @@ def _done(item: ast.Subscript) -> str:
 
 def _items(name: str, nodes: list[ast.AST]) -> list[ast.Subscript]:
     """Return each item of ``name`` that ``nodes`` store or delete."""
-    annotated = of_kind(nodes, ast.AnnAssign)
-    bare = {id(a.target) for a in annotated if a.value is None}
-    found = [s for s in of_kind(nodes, ast.Subscript) if id(s) not in bare]
+    found = of_kind(nodes, ast.Subscript)
     changed = [s for s in found if not isinstance(s.ctx, ast.Load)]
     return [s for s in changed if _is_name(s.value, name)]
 

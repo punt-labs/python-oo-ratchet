@@ -7,6 +7,7 @@ import ast
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.function_shape import FunctionShape
+from oo_ratchet.core.domain.quoted import expression_in
 from oo_ratchet.core.domain.type_reference import type_name
 
 from .tag_switch import has_tag_switch
@@ -79,10 +80,8 @@ def _primitive(annotation: ast.expr | None) -> bool:
 def _type(annotation: ast.expr) -> str:
     """Return the type ``annotation`` names, quoted or not, else ""."""
     if isinstance(annotation, ast.Constant) and isinstance(annotation.value, str):
-        try:
-            return _type(ast.parse(annotation.value, mode="eval").body)
-        except SyntaxError:
-            return ""
+        body = expression_in(annotation.value)
+        return "" if body is None else _type(body)
     if isinstance(annotation, ast.Subscript):
         annotation = annotation.value
     return type_name(annotation)

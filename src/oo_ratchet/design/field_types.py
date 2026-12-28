@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 from typing import TYPE_CHECKING
 
+from oo_ratchet.core.domain.quoted import expression_in
 from oo_ratchet.core.domain.type_reference import type_name
 
 from .syntax_nodes import of_kind
@@ -61,10 +62,8 @@ def _quoted(value: object, through: frozenset[str]) -> list[ast.expr]:
     """Return the direct types of an annotation written as the string ``value``."""
     if not isinstance(value, str):
         return []
-    try:
-        return direct_types(ast.parse(value, mode="eval").body, through)
-    except SyntaxError:
-        return []
+    body = expression_in(value)
+    return [] if body is None else direct_types(body, through)
 
 
 def _subscripted(node: ast.Subscript, through: frozenset[str]) -> list[ast.expr]:

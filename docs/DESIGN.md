@@ -487,7 +487,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   (`yield from` too) or what it took out of it, directly, through a variable,
   or inside a conditional, `or`, walrus, tuple or list expression. A call
   around a taken entry (`return Loan(terms.pop("days"))`) is not handing it
-  back. A store into a slice is not read as adding. `*args`, `**kwargs`, an
+  back. A store into any slice counts as adding.
+  A key written in the code that is removed (`pop` or `del`) and then stored under
+  again, on that line or a later one, is left alone. `*args`, `**kwargs`, an
   unannotated parameter and a class of the scanned source are not read. There
   is one finding per function and parameter, at the first change; the symbol is
   `function.parameter` and the

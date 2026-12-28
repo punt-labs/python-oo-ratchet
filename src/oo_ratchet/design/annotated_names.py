@@ -5,8 +5,10 @@ from __future__ import annotations
 import ast
 from typing import TYPE_CHECKING
 
+from oo_ratchet.core.domain.quoted import expression_in
+
 from .held_names import held_names
-from .syntax_nodes import bare_name, expression_in, of_kind
+from .syntax_nodes import bare_name, of_kind
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

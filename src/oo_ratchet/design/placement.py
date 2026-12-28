@@ -109,16 +109,23 @@ class Placement:
         """Return whether the function ``owner`` could move to the module of ``target``.
 
         The function's own code lines and complexity excess must fit the module
-        of ``target`` (``_within``), and that module must be allowed the imports
-        the function takes along. A function already there stays.
+        of ``target`` (``_within``), that module must be allowed the imports
+        the function takes along, and it must not have to import the module
+        the function leaves in a circle. A function already there stays.
         """
         if owner.module.key == target.module.key:
             return True
         moved = ast.Module([owner.node], [])
         lines = owner.module.definition_lines(owner.node)
         excess = complexity_excess(moved)
-        return self._within(target.module, lines, excess) and self._may_import(
-            owner, target
+        return (
+            self._within(target.module, lines, excess)
+            and self._may_import(owner, target)
+            and not self._moves.imports_back(
+                owner,
+                _run_time_names(owner.node),
+                self._imports.canonical_name(target.module),
+            )
         )
 
     def _may_import(self, owner: Declaration, target: Declaration) -> bool:
@@ -139,7 +146,8 @@ class Placement:
         only in an annotation, an import under ``if TYPE_CHECKING:`` and an
         import inside a function make no circle and are not counted.
         A function already in the module of ``target`` adds no import.
-        A class beside the function could move with it, so it is not counted.
+        What the function reads from its own module is not counted here: a
+        whole module takes it along, and ``allows`` asks it for a function.
         """
         home = self._imports.canonical_name(target.module)
         skipped = {owner.module.key, target.module.key}
@@ -156,7 +164,7 @@ class Placement:
             or self._moves.exceeds(
                 target.module, self._moves.counted(owner, run) - skipped
             )
-            or self._reaches(self._others(at_run_time, skipped), home)
+            or self._moves.reaches(self._others(at_run_time, skipped), home)
         )
 
     def takes_in(self, module: Module, user: Module) -> bool:
@@ -286,20 +294,3 @@ class Placement:
         names = (self._imports.canonical_name(module) for module in needed)
         layers = {self._layers.layer(name) for name in names} - {None}
         return not layers <= self._layers.allowed(layer)
-
-    def _reaches(self, pending: list[Module], home: str) -> bool:
-        """Return whether importing any ``pending`` module loads the module ``home``.
-
-        Imports are followed through the scanned modules they load.
-        """
-        seen: set[str] = set()
-        while pending:
-            module = pending.pop()
-            if module.key in seen:
-                continue
-            seen.add(module.key)
-            loaded = self._moves.loaded(module)
-            if any(name == home or name.startswith(f"{home}.") for name in loaded):
-                return True
-            pending.extend(self._named[name] for name in loaded & self._named.keys())
-        return False

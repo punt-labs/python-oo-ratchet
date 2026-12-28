@@ -27,14 +27,18 @@ class SourceHistory:
         the same paths there. Renames widen neither.
 
         Raises:
-            ValueError: ``tree`` makes no valid selection.
+            ValueError: ``tree`` makes no valid selection, or a root of it
+                resolves outside ``tree``.
         """
+        selected: Path | Sources | None = None
         target = self._target
         if isinstance(target, Sources) and target.configured and target.project:
-            declared = Sources.declared(tree / target.project.relative_to(repo))
-            if declared is not None:
-                return declared
-        return self.at_base(repo, tree, {})
+            selected = Sources.declared(tree / target.project.relative_to(repo))
+        if selected is None:
+            selected = self.at_base(repo, tree, {})
+        for root in Sources.portions(selected):
+            self._resolved(root, tree)
+        return selected
 
     def at_base(
         self, repo: Path, tree: Path, renames: dict[str, str]

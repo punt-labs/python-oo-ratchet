@@ -803,7 +803,8 @@ was a symlink, a directory or unreadable or unparseable code there, or code
 too deeply nested for Python to build its syntax tree. Such a file does not
 stop the scoring of the others. Every file
 is new when the base selection is not valid, for example with no module or with
-a duplicate module; the run then writes one warning on stderr, `no scores from
+a duplicate module, a root that resolves outside the base commit's checkout,
+or base settings that declare only `roots` or only `namespace`; the run then writes one warning on stderr, `no scores from
 the base commit <sha>: <reason>; files without a base row are judged as new`.
 Only a failing git command stops the run (exit 1), naming the file and the
 commit.

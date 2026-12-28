@@ -348,19 +348,23 @@ class Sources:
 
     @classmethod
     def declared(cls, project: Path) -> Sources | None:
-        """Return what the settings of ``project`` select, ``None`` if nothing.
+        """Return what the settings of ``project`` select.
+
+        ``None`` only when they declare no source at all.
 
         Raises:
-            ValueError: the settings make no valid selection there.
+            ValueError: the declaration is incomplete or selects nothing valid.
         """
         file = project / "pyproject.toml"
         if not Presence(file).is_file():
             return None
         config = _settings(file)
+        if not config.keys() & {"roots", "namespace"}:
+            return None
         namespace = config.get("namespace")
         roots = cls._configured(config, project)
         if not roots or not isinstance(namespace, str):
-            return None
+            raise ValueError(f"{file}: a source needs both roots and namespace")
         return cls(tuple(sorted(cls._paths(roots, project))), namespace, project)
 
     @staticmethod

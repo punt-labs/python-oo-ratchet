@@ -6,7 +6,9 @@ the base commit yields one. Otherwise it is new, whatever its history.
 
 from __future__ import annotations
 
+import ast
 import json
+import tempfile
 from typing import TYPE_CHECKING
 
 import pytest
@@ -15,6 +17,8 @@ from oo_ratchet.__main__ import main
 from tests.feature_branch import FUTURE, SHAPES
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from tests.conftest import GitSandbox
 
 pytestmark = pytest.mark.slow
@@ -218,13 +222,39 @@ def test_a_path_that_held_no_module_at_the_base_is_new(
     _assert_new(capsys, gate, 13, "pkg")
 
 
-deep = pytest.mark.parametrize("terms", [5_000, 60_000], ids=["parses", "too-deep"])
+TOO_DEEP = 1_000_000
+
+
+def _expression(terms: int) -> str:
+    return "X = " + "+".join(["1"] * terms) + "\n"
+
+
+def _interpreter_builds(terms: int) -> bool:
+    """Return whether the running interpreter can build that expression's tree.
+
+    The limit differs between Python builds and with the stack size.
+    """
+    try:
+        ast.parse(_expression(terms))
+    except RecursionError:
+        return False
+    return True
+
+
+too_deep = pytest.param(
+    TOO_DEEP,
+    marks=pytest.mark.skipif(
+        _interpreter_builds(TOO_DEEP),
+        reason="this interpreter builds the tree, so the file can be scored",
+    ),
+)
+deep = pytest.mark.parametrize("terms", [5_000, too_deep], ids=["parses", "too-deep"])
 
 
 def _deep(gate: str, terms: int) -> str:
     """Return a module with one expression of ``terms`` terms."""
     make, _ = SHAPES[gate]
-    return make(12) + "X = " + "+".join(["1"] * terms) + "\n"
+    return make(12) + _expression(terms)
 
 
 def _base_holds(box: GitSandbox, gate: str, path: str, text: str) -> None:
@@ -305,3 +335,135 @@ def test_an_invalid_base_selection_is_named_in_one_warning(
     warning = f"no scores from the base commit {base.strip()}"
     assert out.count(warning) == 1, out
     assert "files without a base row are judged as new" in out
+
+
+def _assert_judged_new_with_a_warning(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str, why: str
+) -> None:
+    """Restore good settings on a branch, worsen ``kept``, and read ``check``."""
+    base = box.commit("main: settings that select nothing valid")
+    box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    box.run_git("checkout", "-q", "-b", "feature")
+    for path, text in _leaves("src/ns").items():
+        box.write(path, text)
+    _configure(box, "src/ns")
+    box.write("src/ns/kept.py", _module(gate, 13))
+    box.run_git("add", "-A")
+    _gate(capsys, gate, "update")
+    code, out = _gate(capsys, gate, "check")
+    assert code == (1 if gate == "oo" else 0), out
+    assert "NEW" in out
+    assert "REGRESSED" not in out
+    assert out.count(f"no scores from the base commit {base.strip()}") == 1, out
+    assert why in out
+
+
+def _baselined(box: GitSandbox, gate: str) -> None:
+    """Write good settings and ``kept``, record them, and drop the row of kept."""
+    _configure(box, "src/ns")
+    for path, text in {
+        **_leaves("src/ns"),
+        "src/ns/kept.py": _module(gate, 12),
+    }.items():
+        box.write(path, text)
+    box.run_git("add", "-A")
+    assert main([gate, "update"]) == 0
+    _drop_row(box, gate, "src/ns/kept.py")
+
+
+def _outside_package(tmp_path: Path, gate: str) -> Path:
+    """Return a namespace directory outside the repository, holding ``kept``."""
+    package = tmp_path / "outside" / "ns"
+    package.mkdir(parents=True)
+    (package / "kept.py").write_text(_module(gate, 12))
+    return package
+
+
+@gates
+def test_a_base_root_that_climbs_out_of_the_checkout_is_invalid(
+    box: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    gate: str,
+) -> None:
+    elsewhere = tmp_path_factory.mktemp("elsewhere")
+    _outside_package(elsewhere, gate)
+    scratch = elsewhere / "scratch"
+    scratch.mkdir()
+    # the checkout is <scratch>/oo-scratch-*/<repository>
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    _baselined(box, gate)
+    _configure(box, "../../../outside/ns")
+    _assert_judged_new_with_a_warning(box, capsys, gate, "escapes checkout")
+
+
+@gates
+def test_a_base_root_linked_out_of_the_checkout_is_invalid(
+    box: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path_factory: pytest.TempPathFactory,
+    gate: str,
+) -> None:
+    package = _outside_package(tmp_path_factory.mktemp("elsewhere"), gate)
+    (package / "kept.py").rename(package / "other.py")
+    _baselined(box, gate)
+    (box.root / "linked").mkdir()
+    (box.root / "linked" / "ns").symlink_to(package)
+    _configure(box, "src/ns", "linked/ns")
+    box.run_git("add", "-A")
+    _assert_judged_new_with_a_warning(box, capsys, gate, "escapes checkout")
+
+
+@gates
+@pytest.mark.parametrize(
+    "declared", ['roots = ["src/ns"]', 'namespace = "ns"'], ids=["roots", "namespace"]
+)
+def test_an_incomplete_base_declaration_is_invalid(
+    box: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+    gate: str,
+    declared: str,
+) -> None:
+    _baselined(box, gate)
+    box.write("pyproject.toml", f"[tool.oo-ratchet]\n{declared}\n")
+    _assert_judged_new_with_a_warning(
+        box, capsys, gate, "needs both roots and namespace"
+    )
+
+
+@gates
+def test_a_row_is_not_completed_from_files_outside_the_checkout(
+    box: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path_factory: pytest.TempPathFactory,
+    gate: str,
+) -> None:
+    make, metric = SHAPES[gate]
+    modules = {**_leaves("pkg"), "pkg/__init__.py": FUTURE}
+    elsewhere = tmp_path_factory.mktemp("elsewhere") / "pkg"
+    elsewhere.mkdir()
+    for path, text in {**modules, "pkg/kept.py": make(13)}.items():
+        (elsewhere.parent / path).write_text(text)
+    for path, text in {**modules, "pkg/kept.py": make(12)}.items():
+        box.write(path, text)
+    box.run_git("add", "-A")
+    assert main([gate, "update", "pkg"]) == 0
+    baseline = box.root / ".punt-labs" / "oo-ratchet" / f"{gate}-baseline.json"
+    rows: dict[str, dict[str, float]] = json.loads(baseline.read_text())
+    del rows["pkg/kept.py"][metric]
+    baseline.write_text(json.dumps(rows) + "\n")
+    box.run_git("rm", "-rqf", "pkg")
+    (box.root / "pkg").symlink_to(elsewhere)
+    box.run_git("add", "-A")
+    box.commit("main: pkg is a link out of the repository")
+    box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    box.run_git("checkout", "-q", "-b", "feature")
+    (box.root / "pkg").unlink()
+    for path, text in {**modules, "pkg/kept.py": make(12)}.items():
+        box.write(path, text)
+    box.run_git("add", "-A")
+    _, out = _gate(capsys, gate, "check", "pkg")
+    # the file outside is worse, so reading it would show an improvement
+    assert "IMPROVED" not in out, out
+    assert "failed unexpectedly" not in out, out

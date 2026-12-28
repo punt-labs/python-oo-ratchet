@@ -49,6 +49,7 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
     "check": (
         *(f"Bash(oo-ratchet {gate} check:*)" for gate in GATES_CHECKED),
         "Bash(oo-ratchet design check:*)",
+        "Bash(oo-ratchet goal show:*)",
         "Bash(git merge-base:*)",
         "Bash(git rev-parse:*)",
         "Read",
@@ -583,6 +584,19 @@ def test_check_calls_a_gate_unchecked_only_when_the_gate_says_so() -> None:
     assert f"`{EdgeCli.MESSAGES['base-predates-baseline']}`" in text
     assert "`suppressions` counts the source at `SHA`" in text
     assert "`layers` still judges the tree" in text
+
+
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_check_runs_the_goal_after_the_gates_as_ci_does(suffix: str) -> None:
+    """CI runs `goal show` too, so five passing gates do not mean CI passes."""
+    _, body = _split_command(COMMANDS / f"check{suffix}.md")
+    flat = " ".join(body.split())
+    goal = "Run `oo-ratchet goal show --base-ref SHA SRC`"
+    assert goal in flat
+    assert flat.index("`oo-ratchet design check --base-ref") < flat.index(goal)
+    assert "Exit 0 means the goal is met or only `advise` targets are over" in flat
+    assert "an `enforce` target is over its allowance: report a failed check" in flat
+    assert "Exit 2 means no answer: quote the message" in flat
 
 
 @pytest.mark.parametrize("name", ["setup", "goal", "update"])

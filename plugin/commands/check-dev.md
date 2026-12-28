@@ -1,7 +1,7 @@
 ---
 description: "[dev] Run the ratchet gates exactly as CI runs them"
 argument-hint: "[SRC] [--base BRANCH]"
-allowed-tools: Bash(oo-ratchet oo check:*), Bash(oo-ratchet coupling check:*), Bash(oo-ratchet suppressions check:*), Bash(oo-ratchet layers check:*), Bash(oo-ratchet design check:*), Bash(git merge-base:*), Bash(git rev-parse:*), Read, Glob
+allowed-tools: Bash(oo-ratchet oo check:*), Bash(oo-ratchet coupling check:*), Bash(oo-ratchet suppressions check:*), Bash(oo-ratchet layers check:*), Bash(oo-ratchet design check:*), Bash(oo-ratchet goal show:*), Bash(git merge-base:*), Bash(git rev-parse:*), Read, Glob
 ---
 <!-- markdownlint-disable MD041 -->
 
@@ -66,6 +66,16 @@ exits 1 with `FAIL: no [tool.oo-ratchet.layers] table above SRC`: report that as
 a failure, and say that `/oo-ratchet-dev:setup-dev` writes the
 table.
 
+After the gates, whatever they reported, CI runs the goal too. Run
+`oo-ratchet goal show --base-ref SHA SRC` and report it on a line of its own,
+apart from the gates. Exit 0 means the goal is met or only `advise` targets are
+over. Exit 1 means an `enforce` target is over its allowance: report a failed
+check, not an error, and quote the `Where you are` paragraph. Exit 2 means no
+answer: quote the message. With no goal table it exits 2, and
+`/oo-ratchet-dev:setup-dev` writes the tables. Quote any warning that the goal loosened
+since `SHA`; a warning changes no exit status. Call `goal` a CI check only if the
+repository's CI workflow runs it.
+
 A gate compared nothing only when its output says `first-adoption bootstrap pass`:
 report it as not checked, not as a pass. A baseline missing at `SHA` does not by
 itself excuse a gate (the CLI looks at `origin/main` here whatever `BASE` is):
@@ -87,7 +97,7 @@ means the input was bad: quote the message. `layers` exits 1 for an invalid laye
 table, and `design` exits 2 for one.
 
 Change no file. Apart from that one flag, do not retry with a flag that waives a
-rule. If a gate fails,
+rule. If a gate or the goal check fails,
 say that `/oo-ratchet-dev:improve-dev` works the fixes, and that `/oo-ratchet-dev:update-dev`
 refreshes the baselines once the code is right.
 

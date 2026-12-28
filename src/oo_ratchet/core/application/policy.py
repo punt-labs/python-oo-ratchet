@@ -26,9 +26,9 @@ class GatePolicy:
     tracked file is always judged by its target.
     ``lock_rows``: the in-tree baseline must equal the scores of every touched
     or rewritten file.
-    ``in_tree_only``: an update compares with the in-tree rows alone and never
-    reads the merge-base baseline, and counts every file it writes a delta for
-    as improved, a new file included.
+    ``in_tree_only``: an update compares with the in-tree rows alone, never with
+    the merge-base rows (which only tell it which files are new), and counts
+    every file it writes a delta for as improved, a new file included.
     ``detailed_refusals``: a refused bless names each metric's value and the
     target it broke.
     ``targets``: per-file replacements for a metric's target (see

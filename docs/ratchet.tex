@@ -781,9 +781,24 @@ recorded \neq \emptyset \land allowConfigChange = zfalse \implies \\
 \section{The Never-Loosen Update}
 
 The \texttt{update} verb records improvement and never loosens past the merge base.
-The base ref scopes the touched files. A metric is refused only when it is
-worse than \emph{every} row it can be compared with: the merge-base row and the
-in-tree row, which may hold an audited relaxation or an earlier commit's gain.
+The base ref scopes the touched files. A file the branch added has nothing
+refused for it: no binding commit has it or its rename source in its tree
+(\texttt{boundFiles}), and no binding baseline (\texttt{boundB}) has a row for
+either, so a row the branch wrote and did not commit binds nothing. The binding
+commits are the base, the tip of \texttt{origin/main} and every commit being
+merged; the binding baselines are theirs and the one committed at HEAD
+(\texttt{headB}). The tip holds a squash merge, and the merge heads an
+unfinished merge. A cherry-pick, rebase or stash that brings in a file from a
+commit off the base ref is not covered: that file is new relative to the base.
+No file is added when a binding baseline is absent or empty. A baseline is read
+only when the run needs it, and an unreadable one then fails closed. An in-tree
+row dropped since the base leaves the base row to compare with (\texttt{heldFor})
+when the merge base tree has the file (\texttt{inBaseF}). For any
+other file a
+metric is refused only when it is worse than \emph{every} row it can be compared
+with: the merge-base row and the in-tree row, which may hold an audited
+relaxation or an earlier commit's gain. coupling compares with the in-tree row
+alone (\texttt{inTreeOnly}), or the base row where there is none.
 oo and coupling share the algorithm (\texttt{core/application/update.py});
 suppressions enforces the guarantee on its total (\texttt{SupUpdate}).
 
@@ -813,10 +828,18 @@ refusals : MMAP \cross MMAP \cross MMAP \fun \finset METRIC
 \quad~ \land (b \neq \emptyset \land t \neq \emptyset \implies refusals(c, b, t) = worse(c, b) \cap worse(c, t))
 \end{axdef}
 
+\begin{axdef}
+heldFor : BLINE \cross BLINE \cross (FILE \pinj FILE) \cross FILE \fun MMAP
+\where
+\forall t, b : BLINE; r : FILE \pinj FILE; f : FILE @ \\
+\quad~ (baseFor(t, r, f) \neq \emptyset \implies heldFor(t, b, r, f) = baseFor(t, r, f)) \\
+\quad~ \land (baseFor(t, r, f) = \emptyset \implies heldFor(t, b, r, f) = baseFor(b, r, f))
+\end{axdef}
+
 \subsection{The update operation}
 
-The in-tree baseline is the state. A touched file is \emph{writable} when
-nothing is refused for it; \emph{refused} otherwise (its old entry is kept, so
+The in-tree baseline is the state. A touched file is \emph{writable} when it is
+added or nothing is refused for it; \emph{refused} otherwise (its old entry is kept, so
 the carried base survives to the next run); dropped when it is gone from disk.
 Writing a rename target drops the stale source key. The write is blocked under
 the CI guard, and the operation fails if anything was refused. The scan is
@@ -835,6 +858,14 @@ CompleteScan \\
 githubActions : ZBOOL \\
 allowCiWrite : ZBOOL \\
 guarded : ZBOOL \\
+headB : BLINE \\
+boundB : \finset BLINE \\
+boundFiles : \finset FILE \\
+mergeBaseFiles : \finset FILE \\
+inBaseF : \finset FILE \\
+inTreeOnly : ZBOOL \\
+compared : BLINE \\
+addedF : \finset FILE \\
 writable : \finset FILE \\
 refusedF : \finset FILE \\
 droppedMiss : \finset FILE \\
@@ -844,8 +875,13 @@ out! : OUTCOME
 \where
 guarded = ztrue \iff (githubActions = ztrue \land allowCiWrite = zfalse) \\
 \dom current = scored \\
-writable = \{ f : touched | f \in \dom current \land refusals(current~f, completed(baseFor(baseB, renames, f), baseTree, f), completed(baseFor(inTree, renames, f), baseTree, f)) = \emptyset \} \\
-refusedF = \{ f : touched | f \in \dom current \land refusals(current~f, completed(baseFor(baseB, renames, f), baseTree, f), completed(baseFor(inTree, renames, f), baseTree, f)) \neq \emptyset \} \\
+inTreeOnly = ztrue \implies compared = \emptyset \\
+inTreeOnly = zfalse \implies compared = baseB \\
+baseB \in boundB \land headB \in boundB \\
+inBaseF = \{ f : touched | f \in mergeBaseFiles \lor (f \in \dom renames \land renames~f \in mergeBaseFiles) \} \\
+addedF = \{ f : touched | \emptyset \notin boundB \land f \notin boundFiles \land \lnot (f \in \dom renames \land renames~f \in boundFiles) \land (\forall b : boundB @ baseFor(b, renames, f) = \emptyset) \} \\
+writable = \{ f : touched | f \in \dom current \land (f \in addedF \lor refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, (\IF f \in inBaseF \THEN baseB \ELSE \emptyset), renames, f), baseTree, f)) = \emptyset) \} \\
+refusedF = \{ f : touched | f \in \dom current \land f \notin addedF \land refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, (\IF f \in inBaseF \THEN baseB \ELSE \emptyset), renames, f), baseTree, f)) \neq \emptyset \} \\
 droppedMiss = \{ f : touched | f \notin \dom current \} \\
 droppedSet = droppedMiss \cup \ran (writable \dres renames) \\
 updates = writable \dres current \\
@@ -857,6 +893,20 @@ guarded = zfalse \land refusedF = \emptyset \\
 guarded = zfalse \land refusedF \neq \emptyset \\
 \quad~ \implies out! = fail \\
 out! \neq bootstrapPass \land out! \neq failClosedError
+\end{schema}
+
+\subsection{The reconcile operation}
+
+\texttt{oo reconcile} (\texttt{core/application/reconcile.py}) is the same
+write over the whole scanned source instead of the changed files. It compares
+with the in-tree row, or the base row where there is none, and refuses nothing
+for a file the branch added. coupling has no such verb.
+
+\begin{schema}{ReconcileUpdate}
+NeverLoosenUpdate
+\where
+inTreeOnly = ztrue \\
+scored \subseteq touched
 \end{schema}
 
 \subsection{The never-loosen property}

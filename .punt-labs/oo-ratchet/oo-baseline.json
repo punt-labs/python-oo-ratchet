@@ -373,8 +373,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 4.0,
     "max_complexity": 6.0,
-    "complexity_excess": 0.79,
-    "module_size": 253.0,
+    "complexity_excess": 0.75,
+    "module_size": 268.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -839,6 +839,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/application/baserecord.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 3.0,
+    "max_complexity": 6.0,
+    "complexity_excess": 1.0,
+    "module_size": 63.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/application/bases.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
@@ -1034,7 +1044,7 @@
     "max_params": 3.0,
     "max_complexity": 1.0,
     "complexity_excess": 0.0,
-    "module_size": 59.0,
+    "module_size": 63.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1074,7 +1084,7 @@
     "max_params": 1.0,
     "max_complexity": 8.0,
     "complexity_excess": 3.0,
-    "module_size": 27.0,
+    "module_size": 29.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1142,9 +1152,9 @@
   "src/oo_ratchet/core/application/update.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 5.0,
-    "max_complexity": 6.0,
-    "complexity_excess": 2.11,
-    "module_size": 190.0,
+    "max_complexity": 7.0,
+    "complexity_excess": 2.17,
+    "module_size": 184.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

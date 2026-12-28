@@ -31,6 +31,14 @@ class History(Protocol):
         """Return the audit records committed at ``ref``, ``None`` if absent."""
         ...
 
+    def exists_at(self, ref: str, path: str) -> bool:
+        """Return whether the tree at ``ref`` has ``path``."""
+        ...
+
+    def binding_commits(self, base: str) -> tuple[str, ...]:
+        """Return the commits whose files the branch did not add."""
+        ...
+
     def changes_since(self, base: str) -> Diff:
         """Return the files changed from ``base`` to the work tree."""
         ...

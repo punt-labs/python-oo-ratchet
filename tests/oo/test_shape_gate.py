@@ -15,6 +15,7 @@ from typing import ClassVar
 
 import pytest
 
+from oo_ratchet.core.application.baserecord import BaseRecord
 from oo_ratchet.core.application.update import PlanApplier, UpdatePlan
 from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.oo.cli import POLICY
@@ -134,7 +135,8 @@ class TestUpdateRecords:
         world = World()
         world.store.data = {"sub/new.py": {"max_complexity": 13.0}}
         applier = PlanApplier(*world.args(POLICY))
-        plan = UpdatePlan({}, frozenset(), renames={"sub/new.py": "sub/old.py"})
+        record = BaseRecord(world.history, {"sub/new.py": "sub/old.py"})
+        plan = UpdatePlan({}, frozenset(), record)
         deltas = {"sub/new.py": {"max_complexity": [13.0, 12.0]}}
         assert applier._improved(plan, world.store.rows(), deltas) == 1
 

@@ -6,6 +6,7 @@ from dataclasses import replace
 
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
+from .baserecord import BaseRecord
 from .coverage import Coverage
 from .operation import Operation
 from .update import PlanApplier, UpdatePlan
@@ -23,6 +24,9 @@ class Reconcile(Operation):
     def run(self, *, source: str | None) -> Verdict:
         """Sweep the source; a regression is refused, as in an update.
 
+        As in an update, nothing is refused for a file the base baseline has no
+        row for. Any other file is compared with its in-tree row.
+
         The row of a recorded file outside the source is kept, as
         ``Waive.rebaseline`` keeps it, and the verdict names those rows. A
         file that moved into the source from outside it is not one of them:
@@ -36,10 +40,11 @@ class Reconcile(Operation):
         moved = {old for new, old in renames.items() if new in measured.paths}
         kept = Coverage(stored, measured, self._source).kept()
         outside = tuple(path for path in kept if path not in moved)
+        base = self._history.resolve(None)
+        record = BaseRecord(self._history, renames, base)
         plan = UpdatePlan.reconciling(
-            measured, {p: r for p, r in stored.items() if p not in outside}, renames
+            measured, {p: r for p, r in stored.items() if p not in outside}, record
         )
-        plan = replace(plan, base=self._history.resolve(None))
         verdict = PlanApplier(self._policy, self._ports).apply(plan, source)
         return replace(verdict, kept=outside)
 

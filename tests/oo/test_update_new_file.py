@@ -388,3 +388,102 @@ def test_a_base_row_binds_even_when_the_base_tree_lacks_the_file(
     code, out = branch.run(verb)
     assert code == 1, out
     assert f"{OLD}: {metric}" in out
+
+
+def _incoming(branch: Branch, box: GitSandbox, name: str, path: str, text: str) -> None:
+    """Commit ``path`` on a new branch ``name`` off main, then return to feature."""
+    box.run_git("checkout", "-q", "-b", name, "origin/main")
+    branch.edit(path, text)
+    if path == OLD:
+        branch.accept("update")
+    box.commit(f"{name}: {path}")
+    box.run_git("checkout", "-q", "feature")
+
+
+@pytest.mark.parametrize("others", [(), ("notes",)], ids=["merge", "octopus"])
+@writes
+def test_a_file_an_uncommitted_merge_brings_in_is_not_new(
+    request: pytest.FixtureRequest,
+    git_sandbox: GitSandbox,
+    gate: str,
+    verb: str,
+    others: tuple[str, ...],
+) -> None:
+    make, metric = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({})
+    for name in others:
+        _incoming(branch, git_sandbox, name, f"{name}.txt", "text")
+    _incoming(branch, git_sandbox, "incoming", OLD, make(12))
+    git_sandbox.write("work.txt", "branch work")
+    git_sandbox.commit("branch: work")
+    git_sandbox.run_git("merge", "-q", "--no-commit", "--no-ff", *others, "incoming")
+    branch.edit(OLD, make(13))
+    code, out = branch.run(verb)
+    assert code == 1, out
+    assert f"{OLD}: {metric}" in out
+
+
+@pytest.mark.parametrize("committed", ["{}\n", None], ids=["empty", "absent"])
+@writes
+def test_nothing_is_new_when_head_has_no_baseline_rows(
+    request: pytest.FixtureRequest,
+    git_sandbox: GitSandbox,
+    gate: str,
+    verb: str,
+    committed: str | None,
+) -> None:
+    make, metric = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    before = _added_on_main(branch, git_sandbox, make(12))
+    name = f".punt-labs/oo-ratchet/{gate}-baseline.json"
+    good = (git_sandbox.root / name).read_text()
+    if committed is None:
+        git_sandbox.run_git("rm", "-q", name)
+    else:
+        git_sandbox.write(name, committed)
+    git_sandbox.commit("HEAD: no rows")
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", before)
+    git_sandbox.write(name, good)
+    branch.edit(OLD, make(13))
+    code, out = branch.run(verb)
+    assert code == 1, out
+    assert f"{OLD}: {metric}" in out
+
+
+@writes
+def test_a_file_a_squash_merge_brings_in_is_not_new(
+    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str, verb: str
+) -> None:
+    make, metric = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({})
+    _incoming(branch, git_sandbox, "incoming", OLD, make(12))
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", "incoming")
+    git_sandbox.write("work.txt", "branch work")
+    git_sandbox.commit("branch: work")
+    git_sandbox.run_git("merge", "-q", "--squash", "incoming")
+    branch.edit(OLD, make(13))
+    code, out = branch.run(verb)
+    assert code == 1, out
+    assert f"{OLD}: {metric}" in out
+
+
+@writes
+def test_a_committed_row_under_another_spelling_of_the_path_still_binds(
+    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str, verb: str
+) -> None:
+    make, metric = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({})
+    name = f".punt-labs/oo-ratchet/{gate}-baseline.json"
+    rows: dict[str, object] = json.loads((git_sandbox.root / name).read_text())
+    spelled = {**rows, f"./{NEW}": {metric: 9.0}}
+    git_sandbox.write(name, json.dumps(spelled) + "\n")
+    git_sandbox.commit("a row keyed ./")
+    branch.edit(NEW, make(8))
+    branch.accept("update")
+    branch.edit(NEW, make(12))
+    code, out = branch.run(verb)
+    assert code == 1, out
+    assert f"{NEW}: {metric}" in out

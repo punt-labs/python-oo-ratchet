@@ -35,6 +35,10 @@ class History(Protocol):
         """Return whether the tree at ``ref`` has ``path``."""
         ...
 
+    def binding_commits(self, base: str) -> tuple[str, ...]:
+        """Return the commits whose files the branch did not add."""
+        ...
+
     def changes_since(self, base: str) -> Diff:
         """Return the files changed from ``base`` to the work tree."""
         ...

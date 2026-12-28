@@ -782,13 +782,15 @@ recorded \neq \emptyset \land allowConfigChange = zfalse \implies \\
 
 The \texttt{update} verb records improvement and never loosens past the merge base.
 The base ref scopes the touched files. A file the branch added has nothing
-refused for it: the base tree has neither it nor its rename source, and neither
-the base baseline nor the one committed at HEAD (\texttt{headB}) has a row for
-either, so a row the
-branch wrote and did not commit binds nothing. The HEAD condition holds a file
-that only looks added because \texttt{origin/main} is stale or
-\texttt{-{}-base-ref} names an old commit. No file is added when the base commit
-has no baseline or an empty one (\texttt{baseB} empty). An in-tree row dropped
+refused for it: no binding commit has it or its rename source in its tree
+(\texttt{boundFiles}), and no binding baseline (\texttt{boundB}) has a row for
+either, so a row the branch wrote and did not commit binds nothing. The binding
+commits are the base, the tip of \texttt{origin/main} and every commit being
+merged; the binding baselines are theirs and the one committed at HEAD
+(\texttt{headB}). The tip holds a squash merge, and the merge heads an
+unfinished merge. A cherry-pick, rebase or stash that brings in a file from a
+commit off the base ref is not covered: that file is new relative to the base.
+No file is added when a binding baseline is absent or empty. An in-tree row dropped
 since the base leaves the base row to compare with (\texttt{heldFor}). For any
 other file a
 metric is refused only when it is worse than \emph{every} row it can be compared
@@ -855,7 +857,8 @@ githubActions : ZBOOL \\
 allowCiWrite : ZBOOL \\
 guarded : ZBOOL \\
 headB : BLINE \\
-baseFiles : \finset FILE \\
+boundB : \finset BLINE \\
+boundFiles : \finset FILE \\
 inTreeOnly : ZBOOL \\
 compared : BLINE \\
 addedF : \finset FILE \\
@@ -870,7 +873,8 @@ guarded = ztrue \iff (githubActions = ztrue \land allowCiWrite = zfalse) \\
 \dom current = scored \\
 inTreeOnly = ztrue \implies compared = \emptyset \\
 inTreeOnly = zfalse \implies compared = baseB \\
-addedF = \{ f : touched | baseB \neq \emptyset \land f \notin baseFiles \land baseFor(baseB, renames, f) = \emptyset \land \lnot (f \in \dom renames \land renames~f \in baseFiles) \land baseFor(headB, renames, f) = \emptyset \} \\
+baseB \in boundB \land headB \in boundB \\
+addedF = \{ f : touched | \emptyset \notin boundB \land f \notin boundFiles \land \lnot (f \in \dom renames \land renames~f \in boundFiles) \land (\forall b : boundB @ baseFor(b, renames, f) = \emptyset) \} \\
 writable = \{ f : touched | f \in \dom current \land (f \in addedF \lor refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, baseB, renames, f), baseTree, f)) = \emptyset) \} \\
 refusedF = \{ f : touched | f \in \dom current \land f \notin addedF \land refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, baseB, renames, f), baseTree, f)) \neq \emptyset \} \\
 droppedMiss = \{ f : touched | f \notin \dom current \} \\

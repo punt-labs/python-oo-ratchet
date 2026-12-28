@@ -96,7 +96,7 @@ class GitRepo:
             return Path(result.stdout.strip())
         if "not a git repository (or any" in result.stderr:
             return None
-        detail = cls._detail(result.returncode, result.stderr)
+        detail = _detail(result.returncode, result.stderr)
         unplaced = _unplaced(where)
         cause = detail if unplaced is None else f"{unplaced} (git: {detail})"
         msg = f"git refused the repository at {start}: {cause}"
@@ -207,7 +207,7 @@ class GitRepo:
     @classmethod
     def _stdout(cls, found: subprocess.CompletedProcess[str], what: str) -> str:
         if found.returncode != 0:
-            detail = cls._detail(found.returncode, found.stderr)
+            detail = _detail(found.returncode, found.stderr)
             raise IncompleteScanError(f"git cannot {what}: {detail}")
         return found.stdout.strip()
 
@@ -215,6 +215,16 @@ class GitRepo:
         """Return the abbreviated HEAD commit."""
         out = self.run(["rev-parse", "--short", "HEAD"])
         return out.strip() if out is not None else None
+
+    def binding_commits(self, base: str) -> tuple[str, ...]:
+        """Return ``base``, the tip of origin/main and each commit being merged.
+
+        The tip covers ``git merge --squash``, which leaves no ``MERGE_HEAD``.
+        """
+        if self._root is None:
+            raise GitError("not inside a git repository")
+        found = (base, self._named("origin/main"), *_merge_heads(self._root))
+        return tuple(dict.fromkeys(commit for commit in found if commit))
 
     def changes_since(self, base: str) -> Diff:
         """Return the files changed from ``base`` to the work tree, with renames."""
@@ -266,7 +276,7 @@ class GitRepo:
             return True
         if self._absent(result.returncode, result.stderr):
             return False
-        detail = self._detail(result.returncode, result.stderr.lower())
+        detail = _detail(result.returncode, result.stderr.lower())
         raise GitError(f"git cat-file -e {spec} errored: {detail}")
 
     def archive_paths(self, ref: str, paths: Sequence[str], dest: Path) -> None:
@@ -335,12 +345,8 @@ class GitRepo:
             return result.stdout
         if self._absent(result.returncode, result.stderr):
             return None
-        detail = self._detail(result.returncode, result.stderr)
+        detail = _detail(result.returncode, result.stderr)
         raise GitError(f"git show {ref}:{path} errored: {detail}")
-
-    @staticmethod
-    def _detail(returncode: int, stderr: str) -> str:
-        return stderr.strip() or f"exit {returncode}"
 
     @staticmethod
     def _absent(returncode: int, stderr: str) -> bool:
@@ -365,6 +371,24 @@ def git_output(root: Path, args: list[str], timeout: float = TIMEOUT) -> bytes:
         detail = done.stderr.decode(errors="replace").strip()
         raise GitError(f"{what} errored: {detail or f'exit {done.returncode}'}")
     return done.stdout
+
+
+def _detail(returncode: int, stderr: str) -> str:
+    return stderr.strip() or f"exit {returncode}"
+
+
+def _merge_heads(root: Path) -> tuple[str, ...]:
+    """Return each commit in ``MERGE_HEAD``; an octopus merge has several.
+
+    ``rev-parse MERGE_HEAD`` answers only the first, so the file is read.
+    """
+    where = git_output(root, ["rev-parse", "--git-path", "MERGE_HEAD"])
+    try:
+        return tuple((root / os.fsdecode(where).strip()).read_text().split())
+    except FileNotFoundError:
+        return ()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise GitError(f"cannot read MERGE_HEAD: {exc}") from exc
 
 
 def _c_locale(without: frozenset[str] = frozenset()) -> dict[str, str]:

@@ -39,6 +39,7 @@ class FakeHistory:
     audits: dict[str, tuple[AuditRecord, ...] | None] = field(default_factory=dict)
     trees: dict[str, frozenset[str]] = field(default_factory=dict)
     diff: Diff = field(default_factory=Diff)
+    also_binding: tuple[str, ...] = ()
     short: str | None = "abc1234"
     asked: list[str] = field(default_factory=list)
 
@@ -61,6 +62,10 @@ class FakeHistory:
     def exists_at(self, ref: str, path: str) -> bool:
         """Return whether the tree at ``ref`` has ``path``."""
         return path in self.trees.get(ref, frozenset())
+
+    def binding_commits(self, base: str) -> tuple[str, ...]:
+        """Return ``base`` and the configured other binding commits."""
+        return (base, *self.also_binding)
 
     def changes_since(self, base: str) -> Diff:
         """Return the configured diff."""

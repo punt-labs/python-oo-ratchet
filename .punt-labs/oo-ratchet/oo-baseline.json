@@ -373,8 +373,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 4.0,
     "max_complexity": 6.0,
-    "complexity_excess": 0.78,
-    "module_size": 256.0,
+    "complexity_excess": 0.75,
+    "module_size": 268.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -842,9 +842,9 @@
   "src/oo_ratchet/core/application/baserecord.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 4.0,
-    "max_complexity": 9.0,
-    "complexity_excess": 5.0,
-    "module_size": 39.0,
+    "max_complexity": 4.0,
+    "complexity_excess": 0.0,
+    "module_size": 65.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1044,7 +1044,7 @@
     "max_params": 3.0,
     "max_complexity": 1.0,
     "complexity_excess": 0.0,
-    "module_size": 61.0,
+    "module_size": 63.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

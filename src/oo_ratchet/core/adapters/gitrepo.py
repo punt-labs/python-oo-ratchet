@@ -267,26 +267,33 @@ class GitRepo:
             raise GitError("not inside a git repository")
         if not paths:
             return
+        archive = self.output(["archive", ref, "--", *paths])
         try:
-            archive = run_bytes(
-                ["git", "archive", ref, "--", *paths],
-                cwd=root,
-                timeout=TIMEOUT,
-                env=_c_locale(),
-            )
-        except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
-            raise GitError(f"git archive {ref} failed to run: {exc}") from exc
-        if archive.returncode != 0:
-            err = archive.stderr.decode(errors="replace")
-            detail = self._detail(archive.returncode, err)
-            raise GitError(f"git archive {ref} errored: {detail}")
-        try:
-            with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
+            with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
                 # The "data" filter (PEP 706) refuses links, devices and any
                 # member that escapes ``dest``.
                 tar.extractall(dest, filter="data")
         except (tarfile.TarError, OSError) as exc:
             raise GitError(f"tar extraction of {ref} archive failed: {exc}") from exc
+
+    def output(self, args: list[str], timeout: float = TIMEOUT) -> bytes:
+        """Run one git command that must succeed, and return its exact bytes.
+
+        Raises:
+            GitError: there is no repository, git does not run, or it fails.
+        """
+        root = self._root
+        if root is None:
+            raise GitError("not inside a git repository")
+        what = f"git {' '.join(args[:2])}"
+        try:
+            done = run_bytes(["git", *args], cwd=root, timeout=timeout, env=_c_locale())
+        except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+            raise GitError(f"{what} failed to run: {exc}") from exc
+        if done.returncode != 0:
+            err = done.stderr.decode(errors="replace")
+            raise GitError(f"{what} errored: {self._detail(done.returncode, err)}")
+        return done.stdout
 
     def _git(self, args: list[str]) -> str | None:
         if self._root is None:

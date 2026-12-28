@@ -33,6 +33,9 @@ more. ``main_module_has_relaxed_targets`` and
 ``bless_records_gains_and_rises_within_the_limit`` (recorded as
 ``bless_records_gains_and_waivers``) bless a rise inside the limit, so their
 audit rows list it under ``within_limit`` and count no regressed file.
+
+``check_empty_base_baseline`` differs too (PL-2744): a file of the base tree
+is compared with its scores there, where the recording called it ``NEW``.
 """
 
 from __future__ import annotations

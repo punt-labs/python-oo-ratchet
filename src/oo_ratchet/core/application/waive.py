@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import Self
 
@@ -11,6 +12,7 @@ from oo_ratchet.core.domain.scores import CompletedRow, Rows
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .auditedwrite import AuditedWrite
+from .baserecord import BaseRecord
 from .blessbase import BlessBase
 from .coverage import Coverage
 from .operation import Operation
@@ -137,18 +139,20 @@ class Waive(Operation):
         entry = current.get(path)
         if entry is None:
             return Verdict.refused(Failure("not-scored", (path,)))
-        completion = self._completion(self._history.resolve(base_ref))
-        row = self._store.rows().get(path)
-        if why := completion.stranded(row, entry):
+        base = self._history.resolve(base_ref)
+        stored = self._store.rows()
+        completion = self._completion(base)
+        if why := completion.stranded(stored.get(path), entry):
             return Verdict.refused(Failure("row-without-base", (path, why)))
-        recorded = completion.complete(path, row, entry)
+        renames = {} if base is None else self._history.changes_since(base).renames
+        record = BaseRecord(self._history, renames, base)
+        recorded = record.held_row(completion, stored, path, entry)
         if recorded is None:
             return Verdict.refused(Failure("no-row", (path,)))
         loosened = self._policy.for_path(path).loosened(entry, recorded)
         if not loosened:
             return self._unloosened(path, recorded.absent, entry)
-        rows = dict(self._store.rows())
-        rows[path] = entry
+        rows = {**stored, path: entry}
         AuditedWrite(self._store, self._audit).save(
             rows,
             AuditRecord(
@@ -234,15 +238,15 @@ class RebaselineFiles(Operation):
     ) -> Verdict:
         """Bless ``paths`` against the current scores.
 
-        A file is judged against its in-tree row. With ``base`` it is judged
-        against its row at the comparison base, and a renamed file's old row
-        is dropped.
+        A file is judged against its in-tree row, with ``base`` against its row
+        at the comparison base. A renamed file is judged by the row of its old
+        path, which is dropped.
         """
         if not reason.strip():
             return Verdict.refused(Failure("blank-reason"))
         current = self._source.measure().complete().metrics()
         stored = self._store.rows()
-        base = base or BlessBase(stored, ref=self._history.resolve(None))
+        base = base or BlessBase.in_tree(self._history, stored)
         accepted, refused = self._partition(paths, current, base)
         if accepted:
             self._write(accepted, current, (stored, base), (reason, source))
@@ -290,7 +294,9 @@ class RebaselineFiles(Operation):
         self, base: BlessBase, path: str, entry: dict[str, float]
     ) -> CompletedRow | None:
         """Return the row ``path`` is judged against, completed from the base."""
-        return self._completion(base.ref).complete(path, base.row(path), entry)
+        record = BaseRecord(self._history, base.renames, base.ref)
+        completion = self._completion(base.ref)
+        return record.held_row(completion, base.rows, path, entry)
 
     def _write(
         self,
@@ -304,7 +310,8 @@ class RebaselineFiles(Operation):
         bless = _Bless()
         for path in accepted:
             judged = self._judged_row(base, path, current[path])
-            self._classify(path, current[path], (base.row(path), judged), bless)
+            row = base.row(path) or judged
+            self._classify(path, current[path], (row, judged), bless)
             base.forget_predecessor(rows, path)
             rows[path] = current[path]
         reason, source = meta
@@ -327,7 +334,7 @@ class RebaselineFiles(Operation):
         self,
         path: str,
         entry: dict[str, float],
-        rows: tuple[dict[str, float] | None, CompletedRow | None],
+        rows: tuple[Mapping[str, float] | None, CompletedRow | None],
         bless: _Bless,
     ) -> None:
         """Sort ``path``'s changes against its recorded and judged rows.

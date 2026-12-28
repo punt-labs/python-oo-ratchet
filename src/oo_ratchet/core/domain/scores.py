@@ -34,10 +34,15 @@ class BaselineRow:
 
 @dataclass(frozen=True, slots=True)
 class Measurement:
-    """Everything a scan of the tree found: scores and unparseable files."""
+    """Everything a scan of the tree found: scores and unparseable files.
+
+    ``outside``, in a scan of a base commit, names the files that were not in
+    the source selection there: a rename brought them into it.
+    """
 
     scores: tuple[Score, ...]
     parse_errors: frozenset[str] = frozenset()
+    outside: frozenset[str] = frozenset()
 
     @property
     def paths(self) -> frozenset[str]:

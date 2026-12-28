@@ -38,6 +38,20 @@
 
 ### Fixed
 
+- `coupling check` no longer passes a worse file because the base baseline has
+  no row for it. This happened when the row was missing, when the baseline was
+  `{}`, or when the key was spelled `./pkg/a.py`. Such a file is now compared
+  with its scores at the base commit. `oo check` makes the same comparison,
+  where it used to judge such a file by the targets. `update`, `reconcile`,
+  `relax` and `rebaseline --file` compare it the same way.
+- A file is compared with the base tree only when a valid scan of the source
+  selection at the base commit scores it. Otherwise it is new: for example a
+  module moved in from outside the source, or a path that was a symlink there,
+  or code too deeply nested to parse, which used to stop the run. When the base
+  selection is not valid, a warning on stderr names the commit and the reason.
+  When git cannot read the base, the run fails and names the file and commit.
+- `oo rebaseline --file` follows a rename: the renamed file is judged by the row
+  of its old path, which is dropped.
 - `oo update`, `oo reconcile` and `coupling update` no longer refuse a new file
   against an uncommitted row that an earlier run wrote for it. A file is new when
   neither the base commit, the tip of `origin/main` (also with `--base-ref`) nor

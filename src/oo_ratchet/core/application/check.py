@@ -8,6 +8,7 @@ from oo_ratchet.core.domain.records import AuditRecord
 from oo_ratchet.core.domain.scores import Measurement, Rows
 from oo_ratchet.core.domain.verdicts import Failure, Review, Verdict
 
+from .baserecord import BaseRecord, by_path
 from .bases import Bases
 from .operation import Operation
 
@@ -57,8 +58,9 @@ class Check(Operation):
         return self._judge(base, base_rows, allow_no_improvement=allow_no_improvement)
 
     def _judge(
-        self, base: str, base_rows: Rows, *, allow_no_improvement: bool
+        self, base: str, recorded: Rows, *, allow_no_improvement: bool
     ) -> Verdict:
+        base_rows = by_path(recorded)
         diff = self._history.changes_since(base)
         measured = self._source.measure()
         touched_py = diff.python_files()
@@ -71,15 +73,14 @@ class Check(Operation):
             self._audit.records(), self._history.audit_at(base)
         )
         stored = self._store.rows()
+        record = BaseRecord(self._history, diff.renames, base)
         completion = self._completion(base)
         review = Review(
             tuple(
                 self._policy.for_path(p).review(
                     p,
                     current[p],
-                    completion.complete(
-                        p, self._base_row(base_rows, diff.renames, p), current[p]
-                    ),
+                    record.base_row(completion, p, current[p]),
                     stored.get(p),
                     waivers,
                 )
@@ -90,15 +91,6 @@ class Check(Operation):
         return self._verdict(
             review, failures, allow_no_improvement=allow_no_improvement
         )
-
-    @staticmethod
-    def _base_row(
-        base_rows: Rows, renames: dict[str, str], path: str
-    ) -> dict[str, float] | None:
-        row = base_rows.get(path)
-        if row is None and path in renames:
-            row = base_rows.get(renames[path])
-        return row
 
     def _rewritten(
         self, base_rows: Rows, measured: Measurement, touched: list[str]

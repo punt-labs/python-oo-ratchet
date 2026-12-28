@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Self
 
-from oo_ratchet.core.domain.errors import IncompleteScanError
+from oo_ratchet.core.domain.errors import GitError, IncompleteScanError
 from oo_ratchet.core.domain.scores import CompletedRow
 
 from .ports import BaseTree
@@ -56,6 +56,29 @@ class RowCompletion:
         filled = {**{m: scored[m] for m in lacking if m in scored}, **recorded}
         absent = frozenset[str]() if path in measured.paths else lacking
         return CompletedRow(filled, absent)
+
+    def unrecorded(self, path: str) -> CompletedRow | None:
+        """Return the base tree's scores of ``path``, a file it has with no row.
+
+        ``None`` when the scan of the source selection at the base gives it no
+        score: it was not selected, or what stood there is no readable module,
+        or the selection itself was not valid. Nothing can be worse than that.
+        Also ``None`` with no base.
+
+        Raises:
+            GitError: git cannot read the base.
+        """
+        if self._ref is None:
+            return None
+        try:
+            measured = self._tree.scores_at(self._ref)
+        except GitError as exc:
+            msg = f"cannot read {path} at the base commit {self._ref}: {exc}"
+            raise GitError(msg) from exc
+        if path in measured.outside | measured.parse_errors:
+            return None
+        scored = measured.metrics().get(path)
+        return None if scored is None else CompletedRow(scored)
 
     def stranded(self, recorded: Row | None, current: Row) -> str:
         """Return why ``recorded`` cannot be judged with no base, "" when it can."""

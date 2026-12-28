@@ -495,7 +495,7 @@ regress --- unless a regression is waived by an audited relaxation.
 
 Under \texttt{-{}-require-base} an empty \texttt{\{\}} base baseline --- a
 truncated write or a bad merge --- fails closed before the comparison;
-otherwise every touched file would look new and no regression could be seen.
+a run that requires a base does not accept one that records nothing.
 
 \begin{schema}{OoEmptyRequire}
 Proceed \\
@@ -509,6 +509,50 @@ baseB = baselineAt~baseCommit \\
 baseB = \emptyset \\
 requireBase = ztrue \\
 out! = fail
+\end{schema}
+
+\subsection{A file with no base row}
+\label{sec:norow}
+
+A base baseline can lack the row of a file that the base tree has: the row was
+never written, the baseline is \texttt{\{\}}, or its key spells the path
+another way. Keys are compared as normalized paths, so \texttt{./pkg/a.py} is
+\texttt{pkg/a.py}. A file with no row, under its name or the one it was renamed
+from, is compared with its scores at the base commit (\texttt{judged}) only
+when a valid scan of the source selection at that commit yields them
+(\texttt{inBaseF}, with an entry in \texttt{baseTree}). The selection is the one
+the base commit's own settings name, or the same paths there when the command
+line named the source; a rename never widens it. Every other file is new: one
+added later, one outside that selection, one renamed from a file that is not a
+Python module, one that was a symlink, a directory, or code that does not
+decode or parse, and every file when that selection is not valid (no module, or
+a duplicate module). Nothing can be worse than a file with no scores, so the
+gate's new-file rule judges it. Check, update, reconcile, relax and the scoped
+bless all read this one row, and follow a rename to the old path's row.
+
+\begin{schema}{BaseJudged}
+baseB : BLINE \\
+baseTree : BLINE \\
+judged : BLINE \\
+touched : \finset FILE \\
+inBaseF : \finset FILE \\
+renames : FILE \pinj FILE
+\where
+inBaseF \subseteq touched \\
+judged = \{ f : inBaseF | \lnot (f \in \dom renames \land renames~f \in \dom baseB) \} \dres baseTree \oplus baseB
+\end{schema}
+
+A git failure is different: the content was not read, so nothing says what it
+scores. Every verb that needs it fails closed, naming the file and the commit.
+
+\begin{schema}{UnreadBaseFile}
+BaseJudged \\
+gitReadsBase : ZBOOL \\
+out! : OUTCOME
+\where
+inBaseF \setminus \dom baseB \neq \emptyset \\
+gitReadsBase = zfalse \\
+out! = failClosedError
 \end{schema}
 
 \subsection{The audited waiver}
@@ -527,11 +571,9 @@ the touched \texttt{(file, metric)} pairs worse than the base-commit baseline
 (\texttt{regressedP}). Only \texttt{regressedP} fails a gate.
 
 \begin{schema}{Waiver}
+BaseJudged \\
 inTree : BLINE \\
 current : BLINE \\
-baseB : BLINE \\
-baseTree : BLINE \\
-touched : \finset FILE \\
 waivable : \finset (FILE \cross METRIC) \\
 wvd : \finset (FILE \cross METRIC) \\
 rawRegressed : \finset (FILE \cross METRIC) \\
@@ -539,7 +581,7 @@ regressedP : \finset (FILE \cross METRIC) \\
 waivedP : \finset (FILE \cross METRIC)
 \where
 wvd = \{ f : touched; m : METRIC | f \in \dom inTree \land m \in \dom (inTree~f) \land inTree~f~m = current~f~m \land (f, m) \in waivable \} \\
-rawRegressed = \{ f : touched; m : METRIC | f \in \dom baseB \land m \in worse(current~f, completed(baseB~f, baseTree, f)) \} \\
+rawRegressed = \{ f : touched; m : METRIC | f \in \dom judged \land m \in worse(current~f, completed(judged~f, baseTree, f)) \} \\
 regressedP = rawRegressed \setminus wvd \\
 waivedP = rawRegressed \cap wvd
 \end{schema}
@@ -583,12 +625,12 @@ baseB = baselineAt~baseCommit \\
 touched \subseteq \dom current \\
 missingF = \{ f : touched | f \notin \dom inTree \} \\
 lockFailF = \{ f : touched | f \in \dom inTree \land (\exists m : \dom (current~f) @ m \notin \dom (inTree~f) \lor inTree~f~m \neq current~f~m) \} \\
-basePresent = touched \cap \dom baseB \\
-newBelowF = \{ f : touched \setminus \dom baseB | allMeet(current~f) = zfalse \} \\
+basePresent = touched \cap \dom judged \\
+newBelowF = \{ f : touched \setminus \dom judged | allMeet(current~f) = zfalse \} \\
 improvedExisting = ztrue \iff \\
-\quad~ (\exists f : basePresent @ better(current~f, completed(baseB~f, baseTree, f)) \neq \emptyset) \\
+\quad~ (\exists f : basePresent @ better(current~f, completed(judged~f, baseTree, f)) \neq \emptyset) \\
 newPasses = ztrue \iff \\
-\quad~ (\exists f : touched \setminus \dom baseB @ allComplete(current~f) = ztrue) \\
+\quad~ (\exists f : touched \setminus \dom judged @ allComplete(current~f) = ztrue) \\
 allAtTarget = ztrue \iff \\
 \quad~ basePresent \neq \emptyset \land regressedP = \emptyset \\
 \quad~ \land (\forall f : touched @ allComplete(current~f) = ztrue) \\
@@ -609,7 +651,8 @@ out! \in \{ pass, fail \}
 
 \texttt{OoCheck} adds two things to \texttt{Waiver}. A new file must meet
 every absolute threshold ($newBelowF = \emptyset$). And the must-improve gate:
-if any touched file is tracked in the base, the required improvement must come
+if any touched file is judged against the base (it has a base row, or the base
+tree has it), the required improvement must come
 from such a file; a pure-add change is satisfied by a new file that scores every
 configured metric and clears all thresholds; a change carrying a waiver, or run
 with \texttt{-{}-allow-no-improvement}, is exempt; so is a change in which some
@@ -630,8 +673,8 @@ does a recorded, relaxation-blessed increase.
 Coupling shares the empty-baseline intercept with oo
 (\texttt{OoEmptyRequire}). An empty \texttt{\{\}} base baseline (a truncated
 write or a bad merge) under \texttt{-{}-require-base} fails closed before the
-comparison: otherwise every touched file would look new and no regression
-could be seen.
+comparison: a run that requires a base does not accept one that records
+nothing.
 
 \begin{schema}{CplEmptyRequire}
 Proceed \\
@@ -657,8 +700,9 @@ module under its limit may expose one more public name.
 \texttt{circular\_imports} is compared value by value.
 
 The comparison runs when the base baseline is non-empty, or empty without
-\texttt{-{}-require-base} (in which case every file is new and passes). A
-file absent from the base is new: it never regresses. The included
+\texttt{-{}-require-base}. A file with no base row that the base tree does not
+have is new: it never regresses. One that the base tree has is compared with
+its scores there (section~\ref{sec:norow}). The included
 \texttt{Waiver} supplies the same \texttt{regressedP} oo uses: a metric
 that is worse than the base but locked in the in-tree baseline and covered by a
 relaxation recorded since the base commit is waived, and so falls out of
@@ -793,7 +837,8 @@ commit off the base ref is not covered: that file is new relative to the base.
 No file is added when a binding baseline is absent or empty. A baseline is read
 only when the run needs it, and an unreadable one then fails closed. An in-tree
 row dropped since the base leaves the base row to compare with (\texttt{heldFor})
-when the merge base tree has the file (\texttt{inBaseF}). For any
+when the merge base tree has the file (\texttt{inBaseF}). The base row is
+\texttt{judged} (section~\ref{sec:norow}). For any
 other file a
 metric is refused only when it is worse than \emph{every} row it can be compared
 with: the merge-base row and the in-tree row, which may hold an audited
@@ -854,6 +899,7 @@ baseTree : BLINE \\
 current : BLINE \\
 touched : \finset FILE \\
 renames : FILE \pinj FILE \\
+judged : BLINE \\
 CompleteScan \\
 githubActions : ZBOOL \\
 allowCiWrite : ZBOOL \\
@@ -876,12 +922,13 @@ out! : OUTCOME
 guarded = ztrue \iff (githubActions = ztrue \land allowCiWrite = zfalse) \\
 \dom current = scored \\
 inTreeOnly = ztrue \implies compared = \emptyset \\
-inTreeOnly = zfalse \implies compared = baseB \\
+inTreeOnly = zfalse \implies compared = judged \\
+judged = \{ f : inBaseF | \lnot (f \in \dom renames \land renames~f \in \dom baseB) \} \dres baseTree \oplus baseB \\
 baseB \in boundB \land headB \in boundB \\
 inBaseF = \{ f : touched | f \in mergeBaseFiles \lor (f \in \dom renames \land renames~f \in mergeBaseFiles) \} \\
 addedF = \{ f : touched | \emptyset \notin boundB \land f \notin boundFiles \land \lnot (f \in \dom renames \land renames~f \in boundFiles) \land (\forall b : boundB @ baseFor(b, renames, f) = \emptyset) \} \\
-writable = \{ f : touched | f \in \dom current \land (f \in addedF \lor refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, (\IF f \in inBaseF \THEN baseB \ELSE \emptyset), renames, f), baseTree, f)) = \emptyset) \} \\
-refusedF = \{ f : touched | f \in \dom current \land f \notin addedF \land refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, (\IF f \in inBaseF \THEN baseB \ELSE \emptyset), renames, f), baseTree, f)) \neq \emptyset \} \\
+writable = \{ f : touched | f \in \dom current \land (f \in addedF \lor refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, (\IF f \in inBaseF \THEN judged \ELSE \emptyset), renames, f), baseTree, f)) = \emptyset) \} \\
+refusedF = \{ f : touched | f \in \dom current \land f \notin addedF \land refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, (\IF f \in inBaseF \THEN judged \ELSE \emptyset), renames, f), baseTree, f)) \neq \emptyset \} \\
 droppedMiss = \{ f : touched | f \notin \dom current \} \\
 droppedSet = droppedMiss \cup \ran (writable \dres renames) \\
 updates = writable \dres current \\
@@ -899,8 +946,8 @@ out! \neq bootstrapPass \land out! \neq failClosedError
 
 \texttt{oo reconcile} (\texttt{core/application/reconcile.py}) is the same
 write over the whole scanned source instead of the changed files. It compares
-with the in-tree row, or the base row where there is none, and refuses nothing
-for a file the branch added. coupling has no such verb.
+with the in-tree row, or the \texttt{judged} base row where there is none, and
+refuses nothing for a file the branch added. coupling has no such verb.
 
 \begin{schema}{ReconcileUpdate}
 NeverLoosenUpdate
@@ -918,8 +965,8 @@ no worse than the merge-base row there.
 NeverLoosenUpdate
 \where
 \forall f : writable @ \forall m : worse(current~f, completed(baseFor(inTree, renames, f), baseTree, f)) @ \\
-\quad~ baseFor(baseB, renames, f) \neq \emptyset \implies \\
-\quad~ m \notin worse(current~f, completed(baseFor(baseB, renames, f), baseTree, f))
+\quad~ baseFor(judged, renames, f) \neq \emptyset \implies \\
+\quad~ m \notin worse(current~f, completed(baseFor(judged, renames, f), baseTree, f))
 \end{schema}
 
 \subsection{The suppression update}

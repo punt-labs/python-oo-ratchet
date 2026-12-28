@@ -437,7 +437,7 @@ def test_a_failed_checkout_says_what_git_said_and_why_it_was_wanted(
     said = "".join(capsys.readouterr())
     assert code != 0
     assert "hook-says-no" in said
-    assert "baseline rows lack a metric" in said
+    assert "to score files as they stood there" in said
 
 
 @pytest.mark.parametrize(("first", "expected"), [(9, 1), (7, 0)])

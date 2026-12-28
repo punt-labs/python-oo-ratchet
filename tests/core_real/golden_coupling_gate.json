@@ -1076,11 +1076,7 @@
     "",
     "File                                     Metric                       Baseline    Current    Delta     Status",
     "------------------------------------------------------------------------------------------------------------",
-    "pkg/a.py                                 efferent_coupling                 NEW      0.000       --       INFO",
-    "pkg/a.py                                 public_names                      NEW      2.000       --       INFO",
-    "pkg/a.py                                 circular_imports                  NEW      0.000       --       INFO",
-    "pkg/a.py                                 max_lcom                          NEW      0.000       --       INFO",
-    "pkg/a.py                                 avg_lcom                          NEW      0.000       --       INFO",
+    "pkg/a.py                                 public_names                    1.000      2.000   +1.000       PASS",
     "",
     "PASS: no regressions"
    ],

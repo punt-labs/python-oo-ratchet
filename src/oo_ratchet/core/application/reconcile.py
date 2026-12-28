@@ -24,8 +24,9 @@ class Reconcile(Operation):
     def run(self, *, source: str | None) -> Verdict:
         """Sweep the source; a regression is refused, as in an update.
 
-        As in an update, nothing is refused for a file the base baseline has no
-        row for. Any other file is compared with its in-tree row.
+        As in an update, a file is compared with its in-tree row, or else with
+        the base's row of it, which for a file of the base tree with no recorded
+        row is its scores there. Nothing is refused for a file the branch added.
 
         The row of a recorded file outside the source is kept, as
         ``Waive.rebaseline`` keeps it, and the verdict names those rows. A

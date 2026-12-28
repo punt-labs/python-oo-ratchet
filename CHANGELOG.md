@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `misplaced-class` is not reported when moving the class would fill its
+  user's module past 90% of the module size target (360 of 400 code lines).
+  The rule asked for merges that left about 20 lines of room, which the next
+  change to the module undid. Design findings can only drop: no baseline
+  changes.
+
 ### Fixed
 
 - `coupling show`: a row of the table shows one file's value beside that

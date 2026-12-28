@@ -727,7 +727,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   imports the class's module, both are in the same layer, and the move makes no
   forbidden import or import cycle. A user's module that is, or would then be,
   over the module size or complexity excess target is not named, because that
-  module is to be fixed first. Size is counted in code lines, as the `oo`
+  module is to be fixed first. Nor is one the move would fill past 90% of the
+  module size target (360 of 400 code lines): the next change to it would split
+  it again. Size is counted in code lines, as the `oo`
   gate counts them: no blank lines, comment-only lines or docstrings. The
   finding says the sum of the two modules and the limit (`together they are
   212 code lines, limit 400`), so a count of all lines is not mistaken for it. Nor is it reported when the user imports

@@ -799,6 +799,23 @@ Additional advisory shape checks run with the same syntactic project-class index
   no method and is never reported. Names are matched syntactically, so the
   second half is deliberately quiet: on this package, lux, vox, quarry and
   punt-kit it reports nothing, of 159 subclasses of a tree class.
+- `loop-pipeline`: a `for` loop whose whole body builds one value (Loops). The
+  body is one statement, at most under one `if` with no `else`: it appends to a
+  list, adds to a set, stores a dictionary item, or adds into a number. Write it
+  as a comprehension, `sum` or a generator. The same block must bind the name to
+  an empty value (`[]`, `{}`, `list()`, `set()`, `dict()`), or the number to a
+  constant, and not mention it again before the loop. A loop that adds to
+  something that already holds values, reads what it is building, has an
+  `else`, or uses `await` or `yield`, is not reported. Neither is an
+  `async for`, or a loop outside a function. One finding per function names
+  every value its loops build. Always advice.
+- `insider-trading`: two classes that each read or write a private field of the
+  other, or two modules that each import a private name of the other (Insider
+  Trading). One finding per pair, on the one that comes first by file path. A
+  class is followed through an annotated parameter or local, a constructor call,
+  a field whose type is declared, or the class name itself. A private method is
+  not a field. A class and its own subclass may share. Modules of the tests
+  (`tests`, `test_*`, `conftest`) are left out. Always advice.
 - `size-cap`: modules over 400 code lines, classes over 25 methods, signatures
   over five parameters, or complexity over ten. Code lines and complexity use
   existing ratchet measures; parameter counting excludes receivers and variadics.

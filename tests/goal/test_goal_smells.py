@@ -321,13 +321,24 @@ def test_places_that_do_not_fit_are_counted(
     assert note in judged
 
 
+@pytest.mark.usefixtures("fake")
 def test_a_dry_run_exits_1_when_no_place_fits(
     propose: Propose, repo: LayersRepo
 ) -> None:
     two_long_places(propose, repo, "max-prompt-bytes = 1500\n")
-    code, out, _ = propose.whole("--dry-run-prompt")
-    assert code == 1
+    code, out, err = propose.whole("--dry-run-prompt")
+    assert code == 1, err
     assert "No smell review: no candidate fits" in out
+
+
+def test_a_dry_run_with_no_key_exits_2_and_names_it(
+    propose: Propose, repo: LayersRepo
+) -> None:
+    two_long_places(propose, repo, "max-prompt-bytes = 1500\n")
+    code, out, err = propose.whole("--dry-run-prompt")
+    assert code == 2
+    assert "OPENAI_API_KEY is not set: the advisor sends nothing without it" in err
+    assert out == ""
 
 
 @pytest.mark.parametrize("args", [("--shortlist",), (), ("--dry-run-prompt",)])

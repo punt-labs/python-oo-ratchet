@@ -12,14 +12,24 @@ from tests.layers_repo import LayersRepo
 
 
 @pytest.fixture
-def propose(repo: LayersRepo, capsys: pytest.CaptureFixture[str]) -> Propose:
+def _no_ambient_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Take away the developer's key, so a test passes only with the one it sets."""
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+
+@pytest.fixture
+def propose(
+    _no_ambient_key: None, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> Propose:
     helper = Propose(repo, capsys)
     helper.configure()
     return helper
 
 
 @pytest.fixture
-def fake(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeOpenAi]:
+def fake(
+    _no_ambient_key: None, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[FakeOpenAi]:
     server = FakeOpenAi(plan_reply("src/app/kernel.py"))
     with server.serving():
         monkeypatch.setenv("OPENAI_API_KEY", KEY)

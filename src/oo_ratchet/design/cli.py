@@ -11,6 +11,7 @@ from typing import Annotated, Self
 import typer
 
 from oo_ratchet.cli_verbs import Call, Noun, Verb, option
+from oo_ratchet.core.domain.findings import Rules
 
 from .output import DesignOutput
 
@@ -61,6 +62,9 @@ class DesignVerb:
         return request.run(call.output)
 
 
+_GATE_CAPABLE = ", ".join(r for r in Rules.ordered() if r in Rules.GATE_CAPABLE)
+"""The rules ``design check`` fails on, in report order, for its help."""
+
 NOUN = Noun(
     "design",
     "Advisory OO design findings and optional layer checks.",
@@ -81,8 +85,7 @@ NOUN = Noun(
         Verb(
             "check",
             "As diff, but exit 1 when the change adds a finding of a gate-capable "
-            "rule (layer-import, size-cap, thick-entry, unlayered-module, "
-            "stateless-single-method).",
+            f"rule ({_GATE_CAPABLE}).",
             (REQUIRED_BASE, LAYERS),
             DesignVerb(enforce=True),
         ),

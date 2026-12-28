@@ -586,6 +586,15 @@ def test_check_calls_a_gate_unchecked_only_when_the_gate_says_so() -> None:
     assert "`layers` still judges the tree" in text
 
 
+@pytest.mark.parametrize("name", NAMES)
+def test_the_readme_lists_each_command_with_its_arguments(name: str) -> None:
+    """The plugin README's table shows the arguments the command itself takes."""
+    fields, _ = _split_command(COMMANDS / f"{name}.md")
+    hint = fields["argument-hint"].strip('"')
+    readme = (PLUGIN / "README.md").read_text(encoding="utf-8").replace("\\|", "|")
+    assert f"`/oo-ratchet:{name} {hint}`" in readme
+
+
 @pytest.mark.parametrize("suffix", SUFFIXES)
 def test_check_runs_the_goal_after_the_gates_as_ci_does(suffix: str) -> None:
     """CI runs `goal show` too, so five passing gates do not mean CI passes."""

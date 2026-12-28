@@ -77,8 +77,8 @@ sh install.sh
   and `pyright: ignore` comments and fails when the total rises
 - **Layer rules** --- checks that modules import only from their own layer or
   one nearer the core; the violation baseline grows only by reviewed change
-- **Design check** --- reports design smells such as classes that are only a
-  bag of functions; opt in to fail on a small set of reliable rules
+- **Design check** --- reports [named code smells](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/DESIGN.md#code-smell-coverage), 20 of the 24 in Fowler's catalogue;
+  opt in to fail on a small set of reliable rules
 - **Audited exceptions** --- loosening a baseline needs a named command and
   leaves a row in an audit log
 - **Fails closed** --- an unreadable baseline, a git error or an unresolvable

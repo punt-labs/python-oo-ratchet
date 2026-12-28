@@ -6,9 +6,57 @@ with [Configuring a Repo](CONFIGURING.md).
 
 **Contents:**
 
+- [Code Smell Coverage](#code-smell-coverage)
 - [Advisory Design Check](#advisory-design-check)
 - [Base-ref Design Ratchet](#base-ref-design-ratchet)
 - [Design Evals](#design-evals)
+
+## Code Smell Coverage
+
+Which of the 24 code smells in Fowler's *Refactoring* (second edition) the tool
+reports, and by which rule. A rule name is a `design` rule described under
+[Advisory Design Check](#advisory-design-check); "OO gate" is a metric of
+`oo-ratchet oo` ([Reference](REFERENCE.md)). "Not reported" means no rule and
+no gate looks for it.
+
+| Smell | Reported by |
+|-------|-------------|
+| Mysterious Name | Not reported |
+| Duplicated Code | `near-copy` |
+| Long Function | `thick-entry`, `size-cap`; OO gate `max_complexity` and `complexity_excess` |
+| Long Parameter List | `size-cap`; OO gate `max_params` |
+| Global Data | `global-state` |
+| Mutable Data | `mutable-data`, `global-state` |
+| Divergent Change | Not reported |
+| Shotgun Surgery | Not reported |
+| Feature Envy | `feature-envy`, `misplaced-function` |
+| Data Clumps | `data-clump` |
+| Primitive Obsession | `primitive-params` |
+| Repeated Switches | `tag-switch` |
+| Loops | `loop-pipeline` |
+| Lazy Element | `stateless-single-method`, `stateless-function-bag`, `hollow-class`, `split-class`, `private-bundle`, `empty-subclass`, `thin-wrapper`, `misplaced-class` |
+| Speculative Generality | `lone-implementation` |
+| Temporary Field | `temporary-field` |
+| Message Chains | `message-chain` |
+| Middle Man | `middle-man` |
+| Insider Trading | `insider-trading` |
+| Large Class | `split-cohesion`, `size-cap`; OO gate `module_size` |
+| Alternative Classes with Different Interfaces | Not reported |
+| Data Class | `getter-heavy`, `envied-data` |
+| Refused Bequest | `refused-bequest` |
+| Comments | Not reported |
+
+Four more rules report problems the catalogue does not name:
+
+| Problem | Reported by |
+|---------|-------------|
+| A class more visible than its use needs | `too-visible` |
+| An import against the layer table | `layer-import`, `domain-io` |
+| A module the layer table does not place | `unlayered-module` |
+| A stateful concrete class imported across packages | `concrete-cross-package-import` |
+
+A rule reports only where its evidence is clear. Each rule's entry below says
+what it does not read, so "reported" means the clear cases, never all of them.
 
 ## Advisory Design Check
 

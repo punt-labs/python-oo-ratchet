@@ -98,14 +98,13 @@ type _Change = tuple[int, str]
 def mutable_data_findings(
     declarations: list[Declaration], types: ProjectTypes
 ) -> list[Finding]:
-    """Return a finding for each parameter a function changes for its caller.
+    """Return a finding for each collection a function changes for its caller.
 
-    A field assigned on a parameter that is a class of ``types``, outside that
-    class, or an entry removed from or overwritten in a parameter that is a
-    collection. A function whose name says it changes its argument
-    (``_SAYS``), a dunder and a method of a builder are left alone. There is
-    one finding per function and parameter, at the first change; the symbol
-    is ``function.parameter``.
+    An entry removed from or overwritten in a parameter that is a collection,
+    not a class of ``types``. A function whose name says it changes its
+    argument (``_SAYS``), a dunder and a method of a builder are left alone.
+    There is one finding per function and parameter, at the first change; the
+    symbol is ``function.parameter``.
     """
     functions = (d for d in declarations if d.kind != "class")
     return list(chain.from_iterable(_in_function(d, types) for d in functions))
@@ -118,7 +117,9 @@ def _in_function(owner: Declaration, types: ProjectTypes) -> list[Finding]:
     nodes = FunctionShape(owner).nodes()
     found: list[Finding] = []
     for name, annotation in _parameters(owner):
-        change = _change(owner, types, (name, annotation), nodes)
+        if not _is_collection(owner, types, annotation):
+            continue
+        change = _entry_change(name, nodes)
         if change is not None:
             site = Finding.Site(change[0], f"{owner.symbol}.{name}")
             found.append(owner.module.finding(Rules.MUTABLE_DATA, site, change[1]))
@@ -151,56 +152,15 @@ def _parameters(owner: Declaration) -> list[tuple[str, ast.expr]]:
     ]
 
 
-def _change(
-    owner: Declaration,
-    types: ProjectTypes,
-    parameter: tuple[str, ast.expr],
-    nodes: list[ast.AST],
-) -> _Change | None:
-    """Return the first change the function makes to ``parameter``, or None."""
-    name, annotation = parameter
-    target = types.resolve(owner.module, annotation)
-    if target is None:
-        collection = type_name(annotation).rpartition(".")[2] in _COLLECTIONS
-        return _entry_change(name, nodes) if collection else None
-    own = target.key == (owner.module.key, owner.symbol.rpartition(".")[0])
-    if own or target.symbol.endswith("Builder"):
-        return None
-    return _field_change(name, target.symbol, nodes)
+def _is_collection(
+    owner: Declaration, types: ProjectTypes, annotation: ast.expr
+) -> bool:
+    """Return whether ``annotation`` names a collection that can be changed.
 
-
-def _field_change(name: str, typed: str, nodes: list[ast.AST]) -> _Change | None:
-    """Return the first field of ``name``, a ``typed``, the function assigns.
-
-    None when the function keeps a value once (it tests a field it then
-    assigns) or puts one back (it assigns a field in a ``finally``).
+    A class of the scanned source that shares a collection's name is not one.
     """
-    stores = [n for n in _fields(name, nodes) if not isinstance(n.ctx, ast.Load)]
-    if not stores or _is_kept(name, stores, nodes) or _is_put_back(stores, nodes):
-        return None
-    first = min(stores, key=lambda n: n.lineno)
-    return first.lineno, f"assigns {name}.{first.attr}, a field of {typed}"
-
-
-def _fields(name: str, nodes: list[ast.AST]) -> list[ast.Attribute]:
-    """Return each ``name.<field>`` among ``nodes``."""
-    return [n for n in of_kind(nodes, ast.Attribute) if _is_name(n.value, name)]
-
-
-def _is_kept(name: str, stores: list[ast.Attribute], nodes: list[ast.AST]) -> bool:
-    """Return whether ``nodes`` test a field of ``name`` above where it is stored."""
-    tests = [n.test for n in nodes if isinstance(n, (ast.If, ast.While, ast.IfExp))]
-    tests += of_kind(nodes, ast.Compare)
-    read = _fields(name, list(chain.from_iterable(map(ast.walk, tests))))
-    return any(t.attr == s.attr and t.lineno < s.lineno for t in read for s in stores)
-
-
-def _is_put_back(stores: list[ast.Attribute], nodes: list[ast.AST]) -> bool:
-    """Return whether one of ``stores`` is in the ``finally`` of a ``try``."""
-    tries = of_kind(nodes, ast.Try)
-    final = chain.from_iterable(t.finalbody for t in tries)
-    inside = set(map(id, chain.from_iterable(map(ast.walk, final))))
-    return any(id(store) in inside for store in stores)
+    named = type_name(annotation).rpartition(".")[2] in _COLLECTIONS
+    return named and types.resolve(owner.module, annotation) is None
 
 
 def _entry_change(name: str, nodes: list[ast.AST]) -> _Change | None:

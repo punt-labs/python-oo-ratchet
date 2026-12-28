@@ -13,8 +13,6 @@ from tests.design_runs import design_json
 if TYPE_CHECKING:
     from pathlib import Path
 
-FRAME = "class Frame:\n    active = 0\n\n"
-
 
 def found(tmp_path: Path, source: str, **others: str) -> dict[str, str]:
     """Scan ``model.py`` holding ``source``; return each finding's detail by symbol.
@@ -32,39 +30,6 @@ def found(tmp_path: Path, source: str, **others: str) -> dict[str, str]:
         for row in rows
         if row["rule"] == "mutable-data"
     }
-
-
-def test_a_field_of_a_parameter_assigned_outside_its_class(tmp_path: Path) -> None:
-    source = FRAME + "def paint(frame: Frame):\n    frame.active = 1\n"
-    assert found(tmp_path, source) == {
-        "paint.frame": "assigns frame.active, a field of Frame"
-    }
-
-
-@pytest.mark.parametrize(
-    "change",
-    ["frame.active += 1", "del frame.active", "frame.active: int = 1"],
-)
-def test_every_way_to_assign_the_field_counts(tmp_path: Path, change: str) -> None:
-    source = FRAME + f"def paint(frame: Frame):\n    {change}\n"
-    assert list(found(tmp_path, source)) == ["paint.frame"]
-
-
-@pytest.mark.parametrize("annotation", ["Frame | None", "Optional[Frame]", "'Frame'"])
-def test_an_optional_or_quoted_class_is_that_class(
-    tmp_path: Path, annotation: str
-) -> None:
-    source = FRAME + f"def paint(frame: {annotation}):\n    frame.active = 1\n"
-    assert list(found(tmp_path, source)) == ["paint.frame"]
-
-
-def test_a_class_of_another_module_counts(tmp_path: Path) -> None:
-    source = (
-        "from pkg.frames import Frame\n\n"
-        "class Painter:\n    def paint(self, frame: Frame):\n"
-        "        frame.active = 1\n"
-    )
-    assert list(found(tmp_path, source, frames=FRAME)) == ["Painter.paint.frame"]
 
 
 @pytest.mark.parametrize(
@@ -150,47 +115,30 @@ def test_a_change_a_collection_is_passed_for(tmp_path: Path, source: str) -> Non
 
 
 @pytest.mark.parametrize(
-    "source",
-    [
-        # Construction and copies inside the class.
-        FRAME.replace(
-            "active = 0\n",
-            "active = 0\n\n    def take(self, other: 'Frame'):\n"
-            "        other.active = self.active\n",
-        ),
-        "class Frame:\n    active = 0\n    def one(self):\n        self.active = 1\n",
-        # A local the function builds, and a parameter it rebinds.
-        FRAME + "def make():\n    frame = Frame()\n    frame.active = 1\n",
-        FRAME + "def make(frame: Frame):\n    frame = Frame()\n    frame.active = 1\n",
-        # A builder is there to be changed.
-        (
-            "class FrameBuilder:\n    active = 0\n\n"
-            "def paint(frame: FrameBuilder):\n    frame.active = 1\n"
-        ),
-        # A value kept once: the field is tested before it is assigned.
-        FRAME + "def paint(frame: Frame):\n    if frame.active == 0:\n"
-        "        frame.active = 1\n",
-        # The field is put back before anyone else sees it.
-        FRAME
-        + "def paint(frame: Frame):\n    old = frame.active\n    frame.active = 1\n"
-        "    try:\n        print()\n    finally:\n        frame.active = old\n",
-        # Not a class of the scanned tree.
-        (
-            "from argparse import Namespace\n\n"
-            "def paint(args: Namespace):\n    args.active = 1\n"
-        ),
-    ],
+    "annotation", ["list[str] | None", "Optional[list[str]]", "'list[str]'"]
 )
-def test_a_field_assignment_that_is_left_alone(tmp_path: Path, source: str) -> None:
+def test_an_optional_or_quoted_collection_is_that_collection(
+    tmp_path: Path, annotation: str
+) -> None:
+    source = f"def less(names: {annotation}):\n    names.remove('a')\n"
+    assert list(found(tmp_path, source)) == ["less.names"]
+
+
+def test_a_class_named_like_a_collection_is_not_one(tmp_path: Path) -> None:
+    source = (
+        "class Counter:\n    def pop(self):\n        pass\n\n"
+        "def less(names: Counter):\n    names.pop()\n"
+    )
     assert found(tmp_path, source) == {}
 
 
-def test_a_field_tested_only_after_it_is_assigned_is_reported(tmp_path: Path) -> None:
-    source = FRAME + (
+def test_a_field_assigned_on_a_parameter_is_not_reported(tmp_path: Path) -> None:
+    """Measured right 3 times in 20 on unseen code, so the shape is not read."""
+    source = (
+        "class Frame:\n    active = 0\n\n"
         "def paint(frame: Frame):\n    frame.active = 1\n"
-        "    if frame.active:\n        print()\n"
     )
-    assert list(found(tmp_path, source)) == ["paint.frame"]
+    assert found(tmp_path, source) == {}
 
 
 def test_a_nested_function_is_read_as_its_own(tmp_path: Path) -> None:

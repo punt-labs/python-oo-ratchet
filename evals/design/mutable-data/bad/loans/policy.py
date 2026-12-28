@@ -8,12 +8,12 @@ from dataclasses import dataclass
 @dataclass
 class Loan:
     days: int
-    fee: int = 0
 
 
 def open_loan(terms: dict[str, int]) -> Loan:
     return Loan(terms.pop("days"))
 
 
-def charge(loan: Loan, terms: dict[str, int]) -> None:
-    loan.fee = loan.days * terms["rate"]
+def price(terms: dict[str, int], days: int) -> int:
+    terms["rate"] = 2
+    return days * terms["rate"]

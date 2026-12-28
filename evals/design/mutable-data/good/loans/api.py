@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .policy import open_loan
+from .policy import open_loan, price
 
 
 def quote(days: int) -> int:
@@ -11,4 +11,4 @@ def quote(days: int) -> int:
         raise ValueError("days must be nonnegative")
     terms = {"days": days, "rate": 2}
     loan = open_loan(terms)
-    return loan.charge(terms["rate"])
+    return price(terms, loan.days)

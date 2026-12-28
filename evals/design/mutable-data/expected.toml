@@ -2,8 +2,7 @@
 [bad]
 findings = [
   {rule = "mutable-data", path = "policy.py", symbol = "open_loan.terms"},
-  {rule = "mutable-data", path = "policy.py", symbol = "charge.loan"},
-  {rule = "misplaced-function", path = "policy.py", symbol = "charge"},
+  {rule = "mutable-data", path = "policy.py", symbol = "price.terms"},
 ]
 
 [good]

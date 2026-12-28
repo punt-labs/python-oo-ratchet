@@ -9,9 +9,10 @@ from dataclasses import dataclass
 class Loan:
     days: int
 
-    def charge(self, rate: int) -> int:
-        return self.days * rate
-
 
 def open_loan(terms: dict[str, int]) -> Loan:
     return Loan(terms["days"])
+
+
+def price(terms: dict[str, int], days: int) -> int:
+    return days * terms["rate"]

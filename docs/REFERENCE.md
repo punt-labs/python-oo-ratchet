@@ -391,7 +391,9 @@ implementing class is in its own package and layer, named nowhere else),
 of it), `temporary-field` (a field construction leaves unset, one method sets
 and one or two others read), `global-state` (a module-level name that
 functions or methods change) and `shotgun-surgery` (three or more files that
-most commits change together, read from git history by `design list` only).
+most commits change together, read from git history by `design list` only; a
+module and its own tests count as one file, and a file that two branches
+account for differently is left out).
 [Advisory Design Check](DESIGN.md#advisory-design-check)
 has their exact conditions.
 Three rules are scoped by evidence so they do not report what the architecture

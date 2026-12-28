@@ -6,12 +6,18 @@
 
 - `design list` reports `shotgun-surgery`: three or more files that most
   commits change together (at least 4 shared commits), read from git history.
-  A module and its own test file count as one. It is advisory, and `design
+  A module and its own test file count as one, and a file that two branches
+  account for differently is left out. It is advisory, and `design
   diff`, `design check` and `goal show` do not report it. It says nothing
   outside a repository, in a shallow clone or with fewer than 20 commits.
   `design list` now fails when git fails or refuses the repository.
 - `design list` adds to a `misplaced-class` finding how often the class's file
   and its user's file changed together. The verdict does not change.
+
+### Fixed
+
+- A file name that is not UTF-8 is printed escaped. Text output no longer
+  exits 2 with `UnicodeEncodeError` on one.
 
 ## [0.16.1] - 2026-12-27
 

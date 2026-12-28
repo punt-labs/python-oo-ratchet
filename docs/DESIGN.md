@@ -474,18 +474,25 @@ Additional advisory shape checks run with the same syntactic project-class index
   finding is on the first file of the set, its symbol is that module, and its
   detail names the others: `with keys.key_action and keys.key_listing,
   changed together in 5 of 8 commits`. Leave it when the files are the two
-  sides of a port and its adapter. A module and its own test file
-  (`test_<module>.py` or `<module>_test.py`) are one file, and state files
-  under `.punt-labs/` are not counted. Advisory only.
+  sides of a port and its adapter. A module and its own tests are one file:
+  `test_<module>.py` or `<module>_test.py`, beside it or in a `tests` folder
+  beside it, and their commits are counted together. State files under
+  `.punt-labs/` are not counted. Advisory only.
 
   The history is that of the repository that holds the source, read with one
-  `git log`. Renames are followed. Merge commits are left out, and so is a
-  commit that touches more than 30 of the scanned files; its tests, documents
-  and records do not count, because a squashed pull request carries them
-  along. There is no evidence, and the rule says nothing, outside a
-  repository, in a shallow clone and with fewer than 20 commits. A git error
-  fails the scan. Only `design list` reads history: `design diff`, `design
-  check` and `goal show` do not report this rule.
+  `git log`; with `GIT_DIR` set, as in a git hook, it is the repository git
+  works in from the working directory. Renames are followed along each branch,
+  without git's limit on how many one commit may hold. A file that two
+  branches account for differently (one deleted it and the merge kept it, or
+  one saw a rename the other did not) is left out. Merge commits are not
+  counted, and nor is a commit that touches more than 30 of the scanned files;
+  tests, documents and records do not count toward the 30, because a squashed
+  pull request carries them along. There is no evidence, and the rule says
+  nothing, outside a repository, before the first commit, in a shallow clone
+  and with fewer than 20 commits, merges not counted; the diagnostic log says
+  which. A git error fails the scan, and so does a `HEAD` git cannot read.
+  Only `design list` reads history: `design diff`, `design check` and `goal
+  show` do not report this rule.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,
   connected through shared `self` fields or direct calls to each other.
   Static/class methods, property/cached-property accessors (including setters

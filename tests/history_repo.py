@@ -40,6 +40,31 @@ class HistoryRepo:
             sha = self._sandbox.commit(f"change {self._count}")
         return sha
 
+    def git(self, *args: str) -> str:
+        """Run a git command in the repository."""
+        return self._sandbox.run_git(*args)
+
+    def commit(self, message: str) -> None:
+        """Commit everything in the work tree."""
+        self._sandbox.commit(message)
+
+    def rename(self, old: str, new: str) -> None:
+        """Commit the rename of ``old`` to ``new``."""
+        self.git("mv", old, new)
+        self.commit(f"rename {old}")
+
+    def branch(self, name: str) -> None:
+        """Start the branch ``name`` here and go to it."""
+        self.git("checkout", "-q", "-b", name)
+
+    def back(self) -> None:
+        """Go back to the branch before this one."""
+        self.git("checkout", "-q", "-")
+
+    def merge(self, name: str, *options: str) -> None:
+        """Merge the branch ``name`` with a merge commit."""
+        self.git("merge", "-q", "--no-ff", "-m", f"merge {name}", *options, name)
+
     def pad(self, times: int = 20) -> None:
         """Add ``times`` commits to an unscanned file: history long enough."""
         self.change("notes.txt", times=times)

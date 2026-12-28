@@ -124,9 +124,10 @@ def test_a_repository_without_a_commit_is_no_evidence(history: HistoryRepo) -> N
 
 
 def test_outside_a_repository_is_no_evidence(
-    tmp_path_factory: pytest.TempPathFactory,
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = tmp_path_factory.mktemp("plain")
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(root.parent))
     assert not read(root, "a.py").of(root / "a.py")
 
 

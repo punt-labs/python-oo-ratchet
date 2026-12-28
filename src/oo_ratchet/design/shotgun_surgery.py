@@ -34,7 +34,7 @@ def shotgun_findings(modules: list[Module], history: CoChanges) -> list[Finding]
     commits that touch any of them touch all of them. A file is in one set at
     most. The sets start from the pairs that change together most.
     """
-    judged = {module.path: module for module in _judged(modules)}
+    judged = {module.path: module for module in modules}
     partners = _partners(history, judged)
     found: list[Finding] = []
     taken: set[Path] = set()
@@ -46,25 +46,6 @@ def shotgun_findings(modules: list[Module], history: CoChanges) -> list[Finding]
                 files = [judged[path] for path in sorted(group)]
                 found.append(_finding(files, history))
     return found
-
-
-def _judged(modules: list[Module]) -> list[Module]:
-    """Return ``modules`` without state files and the tests of another of them.
-
-    A module and its own test file are expected to change together.
-    """
-    names = {module.path.stem.lstrip("_") for module in modules}
-    return [
-        module
-        for module in modules
-        if ".punt-labs" not in module.path.parts
-        and not _tests_one_of(module.path.stem, names)
-    ]
-
-
-def _tests_one_of(stem: str, names: set[str]) -> bool:
-    subjects = (stem.removeprefix("test_"), stem.removesuffix("_test"))
-    return any(subject != stem and subject in names for subject in subjects)
 
 
 def _holds(history: CoChanges, paths: Iterable[Path]) -> bool:

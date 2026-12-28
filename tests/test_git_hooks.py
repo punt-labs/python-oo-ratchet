@@ -20,6 +20,13 @@ from tests.programs import program
 
 pytestmark = pytest.mark.slow
 
+
+@pytest.fixture(autouse=True)
+def _writes_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests write baselines; CI sets the variable that refuses writes."""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+
+
 _HEADER = "from __future__ import annotations\n\n\n"
 _STAGED = ["pkg/extra.py", "pkg/m.py"]
 _BASELINE = ".punt-labs/oo-ratchet/oo-baseline.json"

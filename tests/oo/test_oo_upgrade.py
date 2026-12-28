@@ -32,6 +32,12 @@ def _module(first: int = 8, extra: str = "") -> str:
 HARMLESS = "def harmless() -> int:\n    return 1\n"
 
 
+@pytest.fixture(autouse=True)
+def _writes_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests write baselines; CI sets the variable that refuses writes."""
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+
+
 class OldBaseline:
     """A repo whose committed baseline lacks one metric of every row."""
 

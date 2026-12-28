@@ -48,6 +48,13 @@ class ReviewedPaths:
         paths = sorted({record.path for record in reviews.records})
         return [p for p in paths if not self._names_a_file(p)]
 
+    def fault(self, reviews: Reviews) -> str | None:
+        """Return what is wrong when a record of ``reviews`` names no file."""
+        gone = self.missing(reviews)
+        if not gone:
+            return None
+        return f"reviewed names {gone[0]}, which is no file of the project; remove it"
+
     def _names_a_file(self, path: str) -> bool:
         there = self._home / path
         return there.is_file() and self.relative(there) == path

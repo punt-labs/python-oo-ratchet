@@ -23,11 +23,26 @@
   `design list` now fails when git fails or refuses the repository.
 - `design list` adds to a `misplaced-class` finding how often the class's file
   and its user's file changed together. The verdict does not change.
+- `goal propose` asks the model about three code smells that need a reader:
+  Mysterious Name, Comments and Alternative Classes with Different Interfaces.
+  A scan shortlists at most 15, 10 and 5 places, and only those are sent. Two
+  classes are shortlisted only where the same callers use them in the same
+  position. The output names the smell, the symbol, the reason and one change. With no
+  `--cause` this is one more request. `--shortlist` lists the places without a
+  key or a model. A place recorded under its smell's name in the
+  `design-advisory` `reviewed` list is left out, and the next one moves up.
+  `design list` and every gate are unchanged. Short names a reader knows by
+  convention, such as `i`, `x`, `fd` or a type variable, lambda parameters and
+  a function's unused `_` names are not
+  shortlisted.
 
 ### Fixed
 
 - A file name that is not UTF-8 is printed escaped. Text output no longer
   exits 2 with `UnicodeEncodeError` on one.
+- `coupling` no longer fails with exit 2 on a quoted annotation nested too deep
+  for Python to parse. It reads such text, and a quoted annotation over 500
+  characters, as naming no class.
 
 ## [0.16.1] - 2026-12-27
 

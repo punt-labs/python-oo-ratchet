@@ -29,6 +29,15 @@ class PlanRejectedError(Exception):
 _CONTROL = frozenset({"Cc", "Cf", "Cs", "Zl", "Zp"})
 
 
+def has_control(*texts: str) -> bool:
+    """Return whether a text holds a control, format, surrogate or break character.
+
+    A model reply is untrusted: such a character can move the cursor, set a
+    terminal title, forge an output line or reorder text with bidi marks.
+    """
+    return any(unicodedata.category(c) in _CONTROL for text in texts for c in text)
+
+
 def _fold(text: str) -> str:
     return unicodedata.normalize("NFC", text).casefold()
 
@@ -89,12 +98,8 @@ class PlanLimits:
 
     @staticmethod
     def _clean(*texts: str) -> None:
-        """Refuse control, format, surrogate and line-break characters.
-
-        The reply is untrusted: such a character can move the cursor, set a
-        terminal title, forge a plan line or reorder text with bidi marks.
-        """
-        if any(unicodedata.category(c) in _CONTROL for text in texts for c in text):
+        """Refuse control, format, surrogate and line-break characters."""
+        if has_control(*texts):
             raise PlanRejectedError("rejected-reply", "control-character")
 
     @staticmethod

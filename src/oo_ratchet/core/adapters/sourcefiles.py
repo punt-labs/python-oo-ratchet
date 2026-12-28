@@ -150,6 +150,14 @@ class RootedSourceFiles:
                 budget -= len(file.text.encode("utf-8"))
         return SourceRead(tuple(files), excluded)
 
+    def permits(self, rel: str) -> bool:
+        """Return whether ``read`` would show the file ``rel`` names."""
+        try:
+            real, _ = self._locate(_checked(rel))
+        except PlanRefusedError:
+            return False
+        return real is not None
+
     def _locate(self, rel: str) -> tuple[Path | None, bool]:
         """Return the file ``rel`` names (if any) and whether it is hidden."""
         if self._hidden.matches(PurePosixPath(rel)):

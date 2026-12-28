@@ -31,8 +31,10 @@ EACH ROUND
    the next step, or the next few, with a plan. The summary ends with
    "Predicted impact on the score:", a guess, not a measurement. Do not try
    to prove it before you do the work. Take the first step of the plan.
+   Code smells printed after the plan are unchecked advice: fix one only where
+   it is in code that step already changes.
    If it exits 2 (no key, the advisor switched off, or a setting refused) or
-   exits 1 (no usable plan), run instead: oo-ratchet goal show SOURCE_DIR
+   exits 1 with no usable plan, run instead: oo-ratchet goal show SOURCE_DIR
    --next 3
    It prints where the code stands and the next fixes in order. Take the
    first one. Either way, say in one line which of the two chose the cause.

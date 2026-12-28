@@ -7,6 +7,7 @@ from collections import Counter
 from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method
+from oo_ratchet.core.domain.quoted import expression_in
 
 from .scopes import sole_definitions
 
@@ -104,10 +105,6 @@ def _unquoted(annotation: ast.expr | None) -> ast.expr | None:
     """Return the expression a quoted annotation spells; else ``annotation``."""
     match annotation:
         case ast.Constant(value=str(text)):
-            try:
-                return ast.parse(text, mode="eval").body
-            except (SyntaxError, ValueError):
-                return None
+            return expression_in(text)
         case _:
-            pass
-    return annotation
+            return annotation

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
@@ -138,6 +139,7 @@ class ModuleIndex:
         source: ModuleSource,
         *,
         package_name: str | None = None,
+        keep: Callable[[Path], bool] | None = None,
         history: CoChanges | None = None,
     ) -> Self:
         """Parse every file ``source`` lists, ``__init__.py`` files first.
@@ -145,6 +147,7 @@ class ModuleIndex:
         ``package_name`` overrides the scan name; it defaults to the source's.
         ``history`` holds the commits that touched the files, when known.
         A file that does not parse is recorded in ``skipped``, not raised.
+        A file ``keep`` turns down is not read at all.
         """
         self = super().__new__(cls)
         self._source = source
@@ -152,7 +155,7 @@ class ModuleIndex:
         self._package_name = package_name or source.package_name
         self._modules = {}
         self._skipped = []
-        paths = source.files()
+        paths = [p for p in source.files() if keep is None or keep(p)]
         for path in sorted(paths, key=lambda p: (p.name != "__init__.py", p)):
             self._add(path)
         return self

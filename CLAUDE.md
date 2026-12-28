@@ -203,6 +203,10 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   `shotgun-surgery`, is `core/domain/commitgraph.py`, `cochange.py` and
   `cochangepolicy.py` with `core/adapters/commitlog.py` and `commithistory.py`;
   `design list` fails when git fails.
+  `goal propose`'s smell review has its shortlist rules in `core/domain`
+  (`smell_shortlist.py` and the modules it calls), its asking in
+  `core/application/smellreview.py`, and its wiring and output in
+  `core/adapters/smellsession.py` and `smellview.py`.
 - Each gate subpackage holds its `cli.py` and what measures the tree: `oo/`
   (`thresholds.py` holds the targets), `coupling/`, `suppression/`. A ceiling
   metric (`module_size`, `max_params`, `complexity_excess`, `max_complexity`,

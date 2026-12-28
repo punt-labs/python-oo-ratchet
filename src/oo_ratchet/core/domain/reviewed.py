@@ -8,10 +8,15 @@ from typing import Self
 
 from .findings import Rules
 from .parsed import is_list, is_table
+from .smell_candidate import LINE_CHARS, Smell
 
 NEEDED = ("rule", "path", "symbol", "reason")
 OPTIONAL = "detail"
 FindingKey = tuple[str, str, str]
+# A smell the advisor judges is left out by its name. No design rule finds it.
+_SMELLS = frozenset(str(smell) for smell in Smell)
+# The one smell whose symbol can hold several places, so a detail picks one.
+_BY_LINE = str(Smell.COMMENTS)
 
 
 class ReviewedError(ValueError):
@@ -91,8 +96,15 @@ class Reviewed:
 
     @property
     def stem(self) -> str:
-        """Return the detail up to a ``;``, as ``Seen.names`` holds a finding's."""
-        return self.detail.partition(";")[0]
+        """Return the detail up to a ``;``, as ``Seen.names`` holds a finding's.
+
+        A comment is named by the first ``LINE_CHARS`` characters of its line.
+        The detail of any other smell's record names nothing.
+        """
+        text = self.detail
+        if self.rule in _SMELLS:
+            text = text.strip()[:LINE_CHARS] if self.rule == _BY_LINE else ""
+        return text.partition(";")[0]
 
     def names(self, seen: Seen) -> bool:
         """Return whether this record names the finding ``seen``."""
@@ -138,12 +150,12 @@ class Reviews:
         return reviews
 
     def _require_leavable(self, record: Reviewed, counted: frozenset[str]) -> None:
-        known = {str(rule) for rule in Rules}
+        known = {str(rule) for rule in Rules} | _SMELLS
         rule = record.rule
         faults = {
             f": unknown rule; known rules are {sorted(known)}": rule not in known,
             f": a {rule} finding is always fixed, never left": rule in Rules.TIER0,
-            f": design-advisory does not count {rule}": rule not in counted,
+            f": design-advisory does not count {rule}": rule not in counted | _SMELLS,
             " is recorded twice": self._twins(record) > 1,
         }
         fault = next((text for text, wrong in faults.items() if wrong), None)
@@ -164,8 +176,8 @@ class Reviews:
         )
 
     def __len__(self) -> int:
-        """Return how many findings are recorded."""
-        return len(self.records)
+        """Return how many design findings are recorded, smells left out."""
+        return sum(record.rule not in _SMELLS for record in self.records)
 
     def covers(self, seen: Seen) -> bool:
         """Return whether a record names the finding ``seen``."""
@@ -175,12 +187,14 @@ class Reviews:
         """Return what is wrong with the first record that names no one finding.
 
         Only a record of a file in ``scanned`` is held to it: a scan of one
-        package says nothing about a record of another.
+        package says nothing about a record of another. A smell record names no
+        design finding, so it is not held to it either.
         """
         every = tuple(found)
         for record in self.records:
             hits = [seen.names for seen in every if record.names(seen)]
-            if record.path in scanned and len(hits) != 1:
+            held = record.path in scanned and record.rule not in _SMELLS
+            if held and len(hits) != 1:
                 return _mismatch(record, hits)
         return None
 

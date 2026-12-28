@@ -18,11 +18,12 @@ reports, and by which rule. A rule name is a `design` rule described under
 [Advisory Design Check](#advisory-design-check); "OO gate" is a metric of
 `oo-ratchet oo` and "coupling gate" one of `oo-ratchet coupling`
 ([Reference](REFERENCE.md)). "Not reported" means no rule and no gate looks for
-it. A rule is listed under the smell `design list` prints for it.
+it. Three smells need a reader: `goal propose` reviews them
+([Goal Advisor](CONFIGURING.md#goal-advisor-goal-propose)), and no rule reports them. A rule is listed under the smell `design list` prints for it.
 
 | Smell | Reported by |
 |-------|-------------|
-| Mysterious Name | Not reported |
+| Mysterious Name | `goal propose` smell review: a scan shortlists places and a model judges them |
 | Duplicated Code | `near-copy` |
 | Long Function | `thick-entry`, `size-cap`; OO gate `max_complexity` and `complexity_excess` |
 | Long Parameter List | `size-cap`; OO gate `max_params` |
@@ -42,10 +43,10 @@ it. A rule is listed under the smell `design list` prints for it.
 | Middle Man | `middle-man` |
 | Insider Trading | `insider-trading` |
 | Large Class | `split-cohesion`, `size-cap`; OO gate `module_size`; coupling gate `max_lcom` and `avg_lcom` |
-| Alternative Classes with Different Interfaces | Not reported |
+| Alternative Classes with Different Interfaces | `goal propose` smell review: a scan shortlists places and a model judges them |
 | Data Class | `getter-heavy`, `envied-data` |
 | Refused Bequest | `refused-bequest` |
-| Comments | Not reported |
+| Comments | `goal propose` smell review: a scan shortlists places and a model judges them |
 
 Four more rules report problems the catalogue does not name:
 

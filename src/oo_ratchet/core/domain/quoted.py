@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 import warnings
 
-__all__ = ["expression_in"]
+__all__ = ["expression_in", "expressions_in"]
 
 _LONGEST = 500
 
@@ -25,3 +25,9 @@ def expression_in(text: str) -> ast.expr | None:
             return ast.parse(text, mode="eval").body
     except (SyntaxError, ValueError):
         return None
+
+
+def expressions_in(value: object) -> list[ast.expr]:
+    """Return the expression a constant spells, as a list of none or one."""
+    body = expression_in(value) if isinstance(value, str) else None
+    return [] if body is None else [body]

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 from oo_ratchet.core.application.modelplanner import ModelPlanner
 from oo_ratchet.core.application.proposals import Proposals
+from oo_ratchet.core.application.smellreview import SmellReview
 from oo_ratchet.core.domain.modelerror import ModelError
 from oo_ratchet.core.domain.plans import PlanRefusedError
 
@@ -23,6 +24,11 @@ if TYPE_CHECKING:
     from oo_ratchet.core.domain.causes import Cause
     from oo_ratchet.core.domain.llmspec import LlmSpec
     from oo_ratchet.core.domain.planlimits import PlanLimits
+
+
+def _without_timeout(request: Mapping[str, Any]) -> dict[str, Any]:
+    """Return ``request`` as sent: ``timeout`` is an SDK option, not a body field."""
+    return {k: v for k, v in request.items() if k != "timeout"}
 
 
 class ProposalRefusedError(Exception):
@@ -87,7 +93,24 @@ class ProposalSession:
             request = model.request(prompt.text)
         except (ModelError, PlanRefusedError) as exc:
             raise ProposalRefusedError(str(exc)) from exc
-        return prompt.size, {k: v for k, v in request.items() if k != "timeout"}
+        return prompt.size, _without_timeout(request)
+
+    def body(self, prompt: str) -> dict[str, Any]:
+        """Return the request body that would carry ``prompt``; send nothing."""
+        model = self.built()[1]
+        try:
+            return _without_timeout(model.request(prompt))
+        except ModelError as exc:
+            raise ProposalRefusedError(str(exc)) from exc
+
+    def reviewer(self) -> SmellReview:
+        """Return the smell review that asks the model, under the same limits."""
+        return SmellReview(
+            self.built()[1],
+            self._llm.max_prompt_bytes,
+            self._llm.max_reply_bytes,
+            self._llm.limits().attempts,
+        )
 
     def ask(self, cause: Cause, advice: str, sink: ProposalSink | None) -> Proposal:
         """Return the proposal for ``cause``; ``sink`` is told how it ended."""

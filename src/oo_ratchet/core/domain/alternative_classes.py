@@ -17,7 +17,6 @@ from .smell_candidate import Candidate, Skip, Smell, Span, skip_none
 
 MOST_PAIRS = 5
 """The most pairs one request asks about: each shows two class outlines."""
-_LEAST_FIELDS = 2
 
 type _Key = tuple[str, str]
 type _Pair = tuple[_Key, _Key]
@@ -53,15 +52,12 @@ class _Class:
 
     @property
     def field_types(self) -> tuple[str, ...]:
-        """Return the annotations of the public instance fields, sorted."""
+        """Return the annotations of the instance fields, sorted."""
         return tuple(
             sorted(
                 ast.unparse(item.annotation)
                 for item in self.node.body
-                if isinstance(item, ast.AnnAssign)
-                and isinstance(item.target, ast.Name)
-                and not item.target.id.startswith("_")
-                and not is_classvar(item.annotation)
+                if isinstance(item, ast.AnnAssign) and not is_classvar(item.annotation)
             )
         )
 
@@ -84,37 +80,16 @@ class _Class:
         related = bases & {self.node.name, other.node.name}
         return bool(ours - theirs) and bool(theirs - ours) and not related
 
-    def paired_with(self, other: _Class, evidence: _Evidence) -> Candidate:
+    def paired_with(self, other: _Class, uses: int) -> Candidate:
         """Return the shortlist entry for this class and ``other``."""
         return Candidate(
             Smell.ALTERNATIVE_CLASSES,
             self.declaration.module.path,
             self.node.lineno,
             f"{self.node.name} / {other.node.name}",
-            evidence.hint,
+            f"used in the same position {uses} time(s)",
             f"{self.outline()}\n{other.outline()}",
         )
-
-
-@dataclass(frozen=True, slots=True)
-class _Evidence:
-    """Why a pair was picked: positions that take either, and alike fields."""
-
-    uses: int
-    shaped: bool
-
-    @property
-    def hint(self) -> str:
-        """Return the evidence as words."""
-        used = f"used in the same position {self.uses} time(s)"
-        return " and ".join(
-            [used] * bool(self.uses) + ["the same public field types"] * self.shaped
-        )
-
-    @property
-    def rank(self) -> tuple[int, int]:
-        """Return a key that sorts both kinds first, then the most positions."""
-        return -(bool(self.uses) + self.shaped), -self.uses
 
 
 class _Classes:
@@ -173,25 +148,20 @@ class _Classes:
 def alternative_classes(
     index: ModuleIndex, skip: Skip = skip_none
 ) -> tuple[Candidate, ...]:
-    """Return at most ``MOST_PAIRS`` class pairs to judge, most evidence first.
+    """Return at most ``MOST_PAIRS`` class pairs to judge, most used first.
 
-    A pair is evidence when one caller takes either class in the same position
-    (a union annotation, or one function that returns or names either), or when
-    both classes have the same two or more public field types. Each must have a
-    public method the other lacks, and neither may name the other as a base. A
-    pair ``skip`` accepts is left out before the cap.
+    A pair is picked when one caller takes either class in the same position: a
+    union annotation, or one function that returns or names either. Each must
+    have a public method the other lacks, and neither may name the other as a
+    base. A pair ``skip`` accepts is left out before the cap.
     """
     classes = _Classes(index)
-    positions = Counter(_positions(classes))
-    shaped = set(_same_shapes(classes))
-    ranked: list[tuple[tuple[int, int], int, _Pair, Candidate]] = []
-    for pair in positions.keys() | shaped:
+    ranked: list[tuple[int, int, _Pair, Candidate]] = []
+    for pair, uses in Counter(_positions(classes)).items():
         first, second = classes.get(pair[0]), classes.get(pair[1])
         if first and second and first.differs_from(second):
-            evidence = _Evidence(positions[pair], pair in shaped)
             unlike = -len(first.methods ^ second.methods)
-            found = first.paired_with(second, evidence)
-            ranked.append((evidence.rank, unlike, pair, found))
+            ranked.append((-uses, unlike, pair, first.paired_with(second, uses)))
     ranked.sort(key=lambda entry: entry[:3])
     wanted = (entry[3] for entry in ranked if not skip(entry[3]))
     return tuple(islice(wanted, MOST_PAIRS))
@@ -209,15 +179,6 @@ def _is_set_apart(module: Module, node: ast.ClassDef) -> bool:
 
 def _pairs(keys: list[_Key]) -> Iterator[_Pair]:
     return iter(combinations(sorted(set(keys)), 2))
-
-
-def _same_shapes(classes: _Classes) -> Iterator[_Pair]:
-    shapes: defaultdict[tuple[str, ...], list[_Key]] = defaultdict(list)
-    for found in classes.all():
-        if len(found.field_types) >= _LEAST_FIELDS:
-            shapes[found.field_types].append(found.key)
-    for keys in shapes.values():
-        yield from _pairs(keys)
 
 
 def _positions(classes: _Classes) -> Iterator[_Pair]:

@@ -317,7 +317,7 @@ those places only, in one further request.
 |-------|-------------|------|------------------|
 | Mysterious Name | a name `data`, `info`, `tmp`, `temp`, `mgr`, `obj`, `do_it`, `stuff` or `thing`; a name of one or two letters bound outside a loop or comprehension | 15 | whether the name says what the code does, and a better name |
 | Comments | inside a function body, a comment of three or more lines, or one followed by five or more lines of code | 10 | whether it explains what the code does where a named function would, as opposed to why |
-| Alternative Classes with Different Interfaces | two classes that one union annotation accepts, or one function returns or binds to the same name; or with the same two or more public field types; each with a public method the other lacks; errors and interfaces left out | 5 | whether the methods do the same job under different names |
+| Alternative Classes with Different Interfaces | two classes that one union annotation accepts, or one function returns or binds to the same name; each with a public method the other lacks; errors and interfaces left out | 5 | whether the methods do the same job under different names |
 
 The caps bound the request: each place shows at most 20 lines of at most 160
 characters. A full shortlist of 30 places on this tool's own package makes a
@@ -327,13 +327,13 @@ A place the repository has looked at and left is recorded in the
 `reviewed` list of `[tool.oo-ratchet.goal.design-advisory]`, with the smell's
 name as the `rule`, and the `path` and `symbol` the output prints. It is left
 out of the shortlist and the next place moves up
-([Recording a Reviewed Design Finding](CONFIGURING.md#recording-a-reviewed-design-finding)). Within a cap the
-clearest or largest come first: the two kinds of name take turns, then the
-widest scope; the longest comment with its code; the pair with both kinds of
-evidence, then the most positions. When the places still do not fit in
-`max-prompt-bytes`, the last are left out and the output counts them. A file
-that `exclude` hides, or that is outside the project, is neither shortlisted
-nor sent.
+([Recording a Reviewed Design Finding](CONFIGURING.md#recording-a-reviewed-design-finding)).
+
+Within a cap the clearest or largest come first: the two kinds of name take
+turns, then the widest scope; the longest comment with its code; the pair used
+in the most positions. When the places still do not fit in `max-prompt-bytes`,
+the last are left out and the output counts them. A file that `exclude` hides,
+or that is outside the project, is neither shortlisted nor sent.
 
 For each smell the output gives the smell, the symbol with its file and line,
 the reason and one concrete change. The smell, symbol and place come from the

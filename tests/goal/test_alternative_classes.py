@@ -55,28 +55,44 @@ def test_classes_one_name_is_bound_to_are_a_pair(tmp_path: Path) -> None:
     assert pairs(tmp_path, senders=SENDERS, use=use) == ["Mailer / Pager"]
 
 
-SHAPES = """
-class Circle:
-    {p}x: int
-    {p}name: str
-    def draw(self): ...
+def test_classes_sharing_only_field_types_are_not_a_pair(tmp_path: Path) -> None:
+    mod = """
+    class Circle:
+        x: int
+        name: str
+        def draw(self): ...
 
-class Square:
-    {p}side: int
-    {p}label: str
-    def paint(self): ...
-"""
-
-
-def test_classes_with_the_same_public_field_types_are_a_pair(tmp_path: Path) -> None:
-    (pair,) = alternative_classes(index_of(tmp_path, mod=SHAPES.format(p="")))
-    assert (pair.symbol, pair.line) == ("Circle / Square", 2)
-    assert "def paint(self)" in pair.excerpt
-    assert "same public field types" in pair.hint
+    class Square:
+        side: int
+        label: str
+        def paint(self): ...
+    """
+    assert pairs(tmp_path, mod=mod) == []
 
 
-def test_private_fields_of_the_same_types_are_not_evidence(tmp_path: Path) -> None:
-    assert pairs(tmp_path, mod=SHAPES.format(p="_")) == []
+def test_a_pair_shows_both_outlines_and_why_it_was_picked(tmp_path: Path) -> None:
+    mod = SENDERS + "def notify(by: Mailer | Pager): ...\n"
+    (pair,) = alternative_classes(index_of(tmp_path, mod=mod))
+    assert (pair.symbol, pair.line) == ("Mailer / Pager", 2)
+    assert "def transmit(self, text)" in pair.excerpt
+    assert pair.hint == "used in the same position 1 time(s)"
+
+
+def test_private_fields_show_in_the_outline(tmp_path: Path) -> None:
+    mod = """
+    class Mailer:
+        _host: str
+        def send(self, text): ...
+
+    class Pager:
+        _number: int
+        def transmit(self, text): ...
+
+    def notify(by: Mailer | Pager): ...
+    """
+    (pair,) = alternative_classes(index_of(tmp_path, mod=mod))
+    assert "field: str" in pair.excerpt
+    assert "field: int" in pair.excerpt
 
 
 def test_shared_method_names_and_parents_are_not_alternatives(tmp_path: Path) -> None:
@@ -102,11 +118,9 @@ def test_shared_method_names_and_parents_are_not_alternatives(tmp_path: Path) ->
     assert pairs(tmp_path, mod=mod) == []
 
 
-def test_the_pairs_with_most_evidence_come_first_and_are_capped(tmp_path: Path) -> None:
-    classes = "".join(
-        f"class C{n}:\n    a: int\n    b: str\n    def m{n}(self): ...\n"
-        for n in range(8)
-    )
-    mod = classes + "def pick(x: C6 | C7): ...\n"
+def test_the_pairs_used_most_come_first_and_are_capped(tmp_path: Path) -> None:
+    classes = "".join(f"class C{n}:\n    def m{n}(self): ...\n" for n in range(8))
+    every = " | ".join(f"C{n}" for n in range(8))
+    mod = f"{classes}def pick(x: {every}): ...\ndef again(x: C6 | C7): ...\n"
     found = pairs(tmp_path, mod=mod)
     assert (len(found), found[0]) == (MOST_PAIRS, "C6 / C7")

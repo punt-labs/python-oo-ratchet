@@ -6,8 +6,9 @@
 
 - `goal propose` asks the model about three code smells that need a reader:
   Mysterious Name, Comments and Alternative Classes with Different Interfaces.
-  A scan shortlists at most 15, 10 and 5 places, and only those are sent. The
-  output names the smell, the symbol, the reason and one change. With no
+  A scan shortlists at most 15, 10 and 5 places, and only those are sent. Two
+  classes are shortlisted only where the same callers use them in the same
+  position. The output names the smell, the symbol, the reason and one change. With no
   `--cause` this is one more request. `--shortlist` lists the places without a
   key or a model. A place recorded under its smell's name in the
   `design-advisory` `reviewed` list is left out, and the next one moves up.

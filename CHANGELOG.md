@@ -38,6 +38,9 @@
 
 ### Fixed
 
+- `/oo-ratchet:check` now runs `goal show` after the gates, as CI does, and
+  reports it apart from them. It could report a pass on a change CI would fail
+  for an enforced goal over its allowance.
 - A file name that is not UTF-8 is printed escaped. Text output no longer
   exits 2 with `UnicodeEncodeError` on one.
 - `coupling` no longer fails with exit 2 on a quoted annotation nested too deep

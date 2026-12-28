@@ -799,7 +799,8 @@ covers a row that was never written and a `{}` baseline without
 `--require-base`. So `update` and `reconcile` refuse it when worse, and `relax`
 waives the regression. Base baseline keys are matched as normalized paths, so a
 `./pkg/a.py` row is the row of `pkg/a.py`. A module renamed from a file that is
-not a `.py` file is new. The base is what the change is measured against, so a
+not a `.py` file is new, and so is a module renamed into the source from a path
+that the source selection did not include at the base commit. The base is what the change is measured against, so a
 file added after the base commit is new even when a later commit on
 `origin/main` has it.
 

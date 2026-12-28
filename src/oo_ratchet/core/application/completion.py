@@ -60,8 +60,9 @@ class RowCompletion:
     def unrecorded(self, path: str) -> CompletedRow | None:
         """Return the base tree's scores of ``path``, a file it has with no row.
 
-        ``None`` when its content there does not decode or parse: it has no
-        scores, so nothing can be worse than it. Also ``None`` with no base.
+        ``None`` when it was not in the source selection there, or its content
+        there does not decode or parse: it has no scores, so nothing can be
+        worse than it. Also ``None`` with no base.
 
         Raises:
             GitError: git cannot read the base.
@@ -74,7 +75,7 @@ class RowCompletion:
         except GitError as exc:
             msg = f"cannot read {path} at the base commit {self._ref}: {exc}"
             raise GitError(msg) from exc
-        if path in measured.parse_errors:
+        if path in measured.outside | measured.parse_errors:
             return None
         scored = measured.metrics().get(path)
         if scored is None:

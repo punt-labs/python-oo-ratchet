@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from oo_ratchet.__main__ import main
-from tests.feature_branch import SHAPES, Branch
+from tests.feature_branch import FUTURE, SHAPES, Branch
 
 if TYPE_CHECKING:
     from tests.conftest import GitSandbox
@@ -336,3 +336,83 @@ def test_a_file_added_after_the_base_commit_is_new(
     code, out = branch.run("check", "--base-ref", before)
     assert code == 0, out
     assert "INFO" in out
+
+
+OUTSIDE = "tools/kept.py"
+
+
+def _moved_in(
+    box: GitSandbox, branch: Branch, gate: str, files: dict[str, str]
+) -> None:
+    """Move a module from outside the scanned ``pkg`` into it."""
+    make, _ = SHAPES[gate]
+    branch.start({OUTSIDE: make(12), **files})
+    box.run_git("mv", OUTSIDE, OLD)
+
+
+@gates
+def test_a_module_moved_into_the_source_is_new(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str
+) -> None:
+    branch = Branch(box, capsys, gate)
+    _moved_in(box, branch, gate, {})
+    over = 1 if gate == "oo" else 0  # over its targets
+    for verb in ("relax", "rebaseline"):
+        text = "--justify" if verb == "relax" else "--reason"
+        code, out = branch.run(verb, "--file", OLD, text, "x")
+        assert code == 1, out  # as for any new file
+    code, out = branch.run("update")
+    assert code == 0, out
+    if gate == "oo":
+        code, out = branch.run("reconcile")
+        assert code == 0, out
+    code, out = branch.run("check")
+    assert code == over, out
+    assert "NEW" in out
+    assert "REGRESSED" not in out
+
+
+def test_a_moved_in_module_over_target_fails_beside_an_improvement(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str]
+) -> None:
+    make, metric = SHAPES["oo"]
+    branch = Branch(box, capsys, "oo")
+    _moved_in(box, branch, "oo", {"pkg/helper.py": make(12)})
+    code, out = _checked(branch, "pkg/helper.py", make(11))
+    assert code == 1, out
+    assert f"{OLD}: {metric}" in out
+
+
+@gates
+def test_a_rename_between_two_roots_is_compared_with_the_base_score(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str
+) -> None:
+    make, metric = SHAPES[gate]
+    old, new = "pkg/ns/old.py", "lib/ns/old.py"
+    box.write(
+        "pyproject.toml",
+        '[project]\nname = "x"\nversion = "0"\n\n'
+        '[tool.oo-ratchet]\nnamespace = "ns"\nroots = ["lib/ns", "pkg/ns"]\n',
+    )
+    box.write("lib/ns/stay.py", FUTURE)
+    for n in range(14):
+        box.write(f"lib/ns/m{n}.py", FUTURE)
+    box.write(old, make(12).replace("from pkg import", "from ns import"))
+    box.run_git("add", "-A")
+    capsys.readouterr()
+    assert main([gate, "update"]) == 0
+    rows: dict[str, object] = json.loads((box.root / _baseline(gate)).read_text())
+    del rows[old]
+    box.write(_baseline(gate), json.dumps(rows) + "\n")
+    _commit_main(box, "main: no row for old.py")
+    box.run_git("checkout", "-q", "-b", "feature")
+    box.run_git("mv", old, new)
+    box.write(new, make(13).replace("from pkg import", "from ns import"))
+    box.run_git("add", "-A")
+    main([gate, "update"])
+    capsys.readouterr()
+    code = main([gate, "check"])
+    out = capsys.readouterr().out
+    assert code == 1, out
+    assert f"{new}: {metric}" in out
+    assert "REGRESSED" in out

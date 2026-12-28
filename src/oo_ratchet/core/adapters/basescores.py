@@ -59,9 +59,14 @@ class BaseScores:
             if then.anchor.exists():
                 measured = self._measure(then, top)
             measured = self._with_strays(measured, top, renames)
+
+        def current(paths: frozenset[str]) -> frozenset[str]:
+            return frozenset(now.get(p, p) for p in paths)
+
         return Measurement(
             tuple(Score(now.get(s.path, s.path), s.metrics) for s in measured.scores),
-            frozenset(now.get(p, p) for p in measured.parse_errors),
+            current(measured.parse_errors),
+            current(measured.outside),
         )
 
     def _with_strays(
@@ -87,7 +92,7 @@ class BaseScores:
             scores += [s for s in there.scores if s.path in strays - found]
             errors |= there.parse_errors & strays
             found |= there.paths
-        return Measurement(tuple(scores), frozenset(errors))
+        return Measurement(tuple(scores), frozenset(errors), frozenset(strays))
 
     def _measure(self, source: SourceSelection, top: Path) -> Measurement:
         """Score ``source``, a file that cannot be read standing as unparseable.

@@ -520,8 +520,10 @@ another way. Keys are compared as normalized paths, so \texttt{./pkg/a.py} is
 \texttt{pkg/a.py}. A file with no row, under its name or the one it was renamed
 from, that the base tree has (\texttt{inBaseF}) is not new. It is compared
 with its scores there (\texttt{judged}). A file the base tree does not have is
-new. A rename source that is not a Python module does not count. Check, update,
-reconcile, relax and the scoped bless all read this one row.
+new. A rename source that is not a Python module does not count, and neither does
+one outside the source selection the gate scans at the base commit: the file
+renamed from it is new, and \texttt{inBaseF} and \texttt{baseTree} leave it
+out. Check, update, reconcile, relax and the scoped bless all read this one row.
 
 A file whose content at the base does not decode or parse has no scores there,
 so \texttt{baseTree} has no entry for it and nothing can be worse than it: it

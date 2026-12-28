@@ -43,7 +43,8 @@
   `{}`, or when the key was spelled `./pkg/a.py`. A file the base commit has is
   now compared with its scores there, and only a file it does not have is new.
   `oo check` makes the same comparison, where it used to judge such a file by
-  the targets. Keys are matched as normalized paths.
+  the targets. Keys are matched as normalized paths. A module renamed into the
+  scanned source from outside it is still new.
 - `update`, `reconcile`, `relax` and `rebaseline --file` compare such a file the
   same way. A worse one is refused, and `relax` can waive it.
 - A file whose content does not decode or parse at the base commit has no scores

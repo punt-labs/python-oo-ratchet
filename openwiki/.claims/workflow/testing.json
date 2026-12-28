@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3b575ab307d27f9afd06e2b8ea13a02fc2e7e80c49f803d572bee344ce06b045",
+  "pageVersion": "sha256:a9c646f78cf81cc54b497ad6845a5bd4807aacf8332f1039b7f1e03fe9c17d68",
   "claims": [
     {
       "id": "claim_0c6a79c45ae143ac8723dce0d0a58c96",
@@ -11,7 +11,7 @@
           "version": "repo-lines-v1:sha256:f57a844875876fce76939edc1832cb4557b81adb6e6ba463e35282288eec495e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2U0NTk0ZTdkOTk2OTQ5MDM0YzdkYTRjNjM3ZTdhZWI2OWYyZmEzNDU0OGZiMTFjYjdkNDg3MGU5ZmM0YzBjNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDVkNjQwOTljZTQ0YTA3OTk1NGEzMGE1ZDA3YjRlNWZmZmQyODA5N2VlNTA4MDRmNTZiOGIwNzMzMmE0NGJiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTcwZDcxODkxMmU2N2FlOGQ4ZmZiOWExZWYwMDNmMWI5OGM2YjVlZDllNmQzNDdlMjU3NDE0ZWFiNDViMDJmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGE5ODJlZjI1N2NmZWU2ODc0NzBhZmM2MzczYTA5MmJmOGVmYzQ0Y2MwZjk3YTg2Y2IyOGFjYzUzZGVlZmY3MiJ9"
         },
         {
-          "resource": "repo://pyproject.toml#L46-L52",
+          "resource": "repo://pyproject.toml#L48-L54",
           "version": "repo-lines-v1:sha256:7242811d6e527cfb73a2479f3cffb96940e4dbaeca24087400d2a5aea08dc20d:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY3NmU2NDE0NjVhNjU1MWU5ZTljZmZkN2ZhYTFlNmE0MmY5YjcyNDgwOTgxM2M5MDNkN2VkY2I1MmYzMDA2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjk0MTZlMDlmNzhiYTMxNmMwMzI1NjgyMTNiODU1ZWU3NTZlNDE1NjVkOTE4ZjA5NTE5YzgxZmQ2MjBmNDA2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTA1MmZhNDljYzQ4Y2FiYzgzNTA3YTczNDBlZWE4Zjk4M2ZjZjBkOGFjN2E3NTJlZWUxNmI2YTcwZTg3YWYzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODY4ZDJiMjFjZGNhOGQxMTRiYzhmYjViYmNmNTY5YzVhYzRhNjQ3ZGM1ZjUxNDQyYzdkYTc4ZGI2NTc0YzEyOSJ9"
         }
       ]
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://tests/core/doubles.py",
-          "version": "repo-file-v1:sha256:078f679ab172b88bfb57bff127a325be49d28f9d476037681e911625cec33c5d"
+          "version": "repo-file-v1:sha256:ec7df3d91da8bd0a1ce90f8e7e70a11236b065f7dbf3053e9556913c435dfab5"
         }
       ]
     },
@@ -154,11 +154,11 @@
     },
     {
       "id": "claim_d45a99492eda44b8b4e3089a0a99cbec",
-      "statement": "tests/plugin/test_layout.py pins each command's allowed-tools, that only setup, update and improve may hold an update verb, that no command pre-approves or mentions relax or rebaseline, that each -dev twin is its command with follow-ups renamed into the dev namespace plus the doctor rule, and that the improve guide asks the advisor before the ranking; tests/scripts/test_release_plugin.py and test_install.py run the release scripts and install.sh against a throwaway repository and stub commands.",
+      "statement": "tests/plugin/test_layout.py pins each command's allowed-tools, that only setup, update and improve may hold an update verb, that no command pre-approves or mentions relax or rebaseline, that each -dev twin is its command with follow-ups renamed into the dev namespace plus the doctor rule, that check runs goal show after the gates, and that the improve guide asks the advisor before the ranking; tests/scripts/test_release_plugin.py and test_install.py run the release scripts and install.sh against a throwaway repository and stub commands.",
       "evidence": [
         {
           "resource": "repo://tests/plugin/test_layout.py",
-          "version": "repo-file-v1:sha256:952921d7c14737979bbfa396aae7c3c5b8b088082d942c926dd4c5a53246d7bd"
+          "version": "repo-file-v1:sha256:4802d95f0fa55d766059f9751ff33c2acc133a621b2b8fb102911bc12e0973d4"
         },
         {
           "resource": "repo://tests/scripts/test_install.py",
@@ -175,7 +175,7 @@
       "statement": "tests/plugin/test_layout.py checks that the release sections of CLAUDE.md and docs/WORKFLOW.md name every version file, say a release runs through punt release, and say never by hand.",
       "evidence": [
         {
-          "resource": "repo://tests/plugin/test_layout.py#L812-L823",
+          "resource": "repo://tests/plugin/test_layout.py#L835-L846",
           "version": "repo-lines-v1:sha256:b1be9cb63815cf9d9e56d0d14a746bdd6574febcd23b8a9c6dc85e665dd2022a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxZDRmMmM4NmZkMjQwZmM4MWM1YjMxNjg1YjlmZDdmYzA4MGNmZGRmODY5MTY5Njk4OWFhNzQ2ODU3ZWJlZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlN2QxMzA4ZDNjYmE3NzdlZmIyOTBiYmY5ZThkMjcxNjdlZmFmZDRlMjc4NjA1ZmYxYjkxYzRjYTBlOWY0NjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0MjgwYjNmMmU5NGVlZDFmNjgxMjM0YWMxOGVhMTA0M2QxMTYyMzE0ODg2ZDkzMDU1NmUxNTZkZDNjM2Y2ZTYifQ"
         }
       ]
@@ -209,7 +209,7 @@
       "statement": "The OO gate's GitFixture disables git auto-maintenance and auto gc in its repositories so copying the sandbox is not racy.",
       "evidence": [
         {
-          "resource": "repo://tests/oo/test_oo_ratchet.py#L100-L110",
+          "resource": "repo://tests/oo/test_oo_ratchet.py#L143-L153",
           "version": "repo-lines-v1:sha256:7408d3c5d095c86c303549c26a4ffb6d16c3890e8906b47b2437dad8c950182b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhNTYyMWJkYjZlM2JiZTc0YzM5ODU0NTY5Zjc4NWUzOTgyOTIxNTBlY2Q1OGFlNGExODhiMWFkMDg2ZjdlNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzZjBhM2YzZGU3OGUzNjFmZDk4NzFiYjU5MzhiNjdhODk2MTM5MzVjYTZkYzkxYzk2ZWUyNzMxMGQzNWM4NWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2ZjUxYzgzNmUxNmM4ZTg4MDQ1MmFjNDU2YmFhNzhkZWJiZmMwZGU3YTUyMWFlOTM2MWI2Y2RiNTI3ZjZkNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5ODkxNzM4NDRmNGY4ZDVjYjA3ZDJkZDhiODFmOGVjZDYxMDU0MDc2OGRmNTRjZjJhMTQwNTZjOWYzYmM0NTYifQ"
         }
       ]
@@ -223,10 +223,50 @@
           "version": "repo-file-v1:sha256:d5166a6562b4fdb3554bb702173223ea2d01b453cda7b5ef39eda7bf28ff0a3c"
         }
       ]
+    },
+    {
+      "id": "claim_30faedd667f5455e8baac92aca2200b0",
+      "statement": "Branch in tests/feature_branch.py commits a package on main with or without its baseline, points origin/main at it, starts a feature branch and runs one gate's verbs through the real command.",
+      "evidence": [
+        {
+          "resource": "repo://tests/feature_branch.py#L37-L84",
+          "version": "repo-lines-v1:sha256:8021eb24d036aac92fa89240dbe53ef1510f7a377188f123108b5c53b4b111a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjM2U0YmUxMDYzM2U4ZTgwZmE4MzE3OGFlZDkwYTA1YTNjMDRkMmQ4MjI5Njg5NDVlYTFiZTc1ZTNmY2QxYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNjZkNzZmM2I4NDNhOTY5MTY1NTZkOWM0NmI0NjcxMmZhMDMyNGQ2YzIzYjc2NzBiYjM2ZDBmMzEyNTMzMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5ZjkzMDgzYzE5NzEyMWI5ODI3MDBiYThhZmFiZDE3MjJjZjFkM2U3NDA0NTA5ZTgwZWZhMjcyNDdmNjJmMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d9cf2c50291d43588820852f1409f821",
+      "statement": "HistoryRepo in tests/history_repo.py commits chosen sets of files with renames, branches and merge commits for the commit-history tests.",
+      "evidence": [
+        {
+          "resource": "repo://tests/history_repo.py#L13-L70",
+          "version": "repo-lines-v1:sha256:fd1e42b2e710638f181aa4f5263d07696bb75cf511a9f3b5fbf8e2e20c538122:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkNGU3Y2Q5YTJkMjc0MTJkZTJjZjlkZmQ3MDVkZTEwZTZhOGM2MTEwYjk3ZGQwYmQ2YzI0MmU2YTE3NWM4MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxOGVjOWY4ZjI5NWJlOGM5Mjk3NDIwNzQ2YTM0YTk5M2RkNjQ1YzUyODdlYjQ1NWQ0ZGI5NDRjMDViNTMyOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhNzkyZTg3YjE5ZDVkMmJjMThkYWFhYTQyZTg0MDhlYTc1MDU4NmQzZjcwOTNhMDhiZTc1ZjZlZjNhNjNmMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ee3cfd929c4a4155af200343249731db",
+      "statement": "tests/test_git_hooks.py runs gates from real pre-commit hooks to prove a gate does not hand git's index variables to the scratch checkout of the base commit.",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_git_hooks.py#L1-L21",
+          "version": "repo-lines-v1:sha256:9309d4937641d8ee2c46489107f55b899e3c87b382c66eab3d54b9a8f6fd564f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3NTMzYjI4NGY5MTI3Y2RiZGM1NTFkMTdjYjVhNTJhOTBiYjBiOGJjMzk3YWJjNmNiNGU4MmNlNDU1ZmI0YmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExMWM5ODBjNzJkZmVkNmE0MTFjOWU4MGE0NjYyM2UyMTBkNzc4YTVjNDc5MmZhMTVlZGFmOTNmOGQyY2Q2NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlZjExYzliNzE2N2MwYWRjNDJmZWE4NTRhYjYzNDk5NzcwODE0YjBlNzE4MTAzYTllYzBmOWJlN2FmNjk5NzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_61fac0c8c2ab4999b109c5eb97f50f8a",
+      "statement": "tests/plugin/test_layout.py requires the plugin README's table to show each command with the arguments its argument-hint gives.",
+      "evidence": [
+        {
+          "resource": "repo://tests/plugin/test_layout.py#L588-L596",
+          "version": "repo-lines-v1:sha256:50985281c4475314a2697ab9b5d98aabc5a7399bcbf995c054b1d174be06cc6a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDQ3ZjMxZjg5ZWYyN2Y4MWY0Y2FhNGFhNjAwNjhiMWMyZmUwNzkyN2I4ZDRhMjVkMzI5MTQwM2M3ZmUxNWI2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTc4NWVjNzA1NjgxYWY5NTkwZGM0ZmFjZGIzYzY4MWI3NWU5NTcwMjBmNzlmYzk2MmU5ZGRiYjQ2YjE1ZjIyYSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-09T00:02:52.850Z"
+    "at": "2026-12-28T23:41:38.428Z"
   }
 }

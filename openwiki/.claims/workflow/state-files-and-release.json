@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6f515010467d6eba8e70d320afae7b3a12707a9f986dac046009963a64101101",
+  "pageVersion": "sha256:91043fa804f1858af6d8bf5ff50c08db7cb33eca0ddd51a69cc1974e764d785e",
   "claims": [
     {
       "id": "claim_47ab5fa50d534f049c59937f1d1bc9c1",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:beed5647736df8823a584aa7fd4a4d223b9a02fc7aaebc3d4405be1cb92b973e"
+          "version": "repo-file-v1:sha256:1ca69019aa4ad1503fd17547d76bdf9f9266b364e0a21be8523a66b494534c5c"
         },
         {
           "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L70-L94",
@@ -21,11 +21,11 @@
       "statement": "The baseline and audit file names and formats are a compatibility contract with adopter repositories that switched over without rebaselining, and changing them requires a release note naming each adopter.",
       "evidence": [
         {
-          "resource": "repo://CLAUDE.md#L228-L231",
+          "resource": "repo://CLAUDE.md#L253-L256",
           "version": "repo-lines-v1:sha256:1230de787d4125e1518ee6a0240ff0fbc3d0814870b76919fd7d205d9dc92820:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGZkYTA5NWY1OTlkM2IwNjA2NDY5ZTFiMmMxNDUzZmQ1OGI5MjdmNjIxNGY1NmI0M2FhYzhjMzVkMDY4MTA5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDI2OTQ4NTIzNjkxMzk2YThhOTYzMDA1OWQ2MmFlZmRlYmJkN2UxZDcyNWMwNDRkZTEzMDgzZDliODVmMzRiMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWY2MGZlZGEyN2NlMGEzNTJiZWZkMjc5YWM0OTU1ZDg4MWJiMWE1MTlhMjY5NzJkZTI4OGNlNmUzNzY0OWJhMyJ9"
         },
         {
-          "resource": "repo://docs/WORKFLOW.md#L210-L212",
+          "resource": "repo://docs/WORKFLOW.md#L286-L288",
           "version": "repo-lines-v1:sha256:4bb57b56a16dd165a1b3d37bd0df47f6d83f9a0aa4904c2e81329304eb8c641d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODhmMDEzNGMyMzQ3OGVhODg0YTYwOGM3NGEyZmI4MGY2M2YzMTE0ZjkxMDRiZWEyZjhjYjY0YzUxZGQxNDE3OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGE0ZjRkNmZhNWY0NjY0ZDA0OTRlZjRlZWNhNmJkODFiMmM4OGFmMjc3OWMxNzVlOTYyZDk0YmRiNTFhOGM0MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWZkY2UyNmU1ZjRhYzRkYzdlOTJjZjYzZGRmM2Q2YjZlM2UzMjU1MWIyODI1NGE3NzFlMjlmMzE4ZmZiODk3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
@@ -35,8 +35,8 @@
       "statement": "OO and coupling audit files append one JSON object per write with fields including ts, commit, source, files_scored, files_improved, files_regressed, verdict, reason, deltas, removed, improved, within_limit and backfilled.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L660-L677",
-          "version": "repo-lines-v1:sha256:7ed7b3ab8b8331b82b84299fbfc7c1cf983069072c79213f6579dbd9096da2d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmOTk5OGQzODZhMWNmZjMxZTY1MDVkOTQ0MWMyYjFmNWYxODkyMzEzYWMzYzFkM2FkOTk5MjQ5YmYyYWNkNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwZGZiMzA5M2M5ZWMxMGM1YzdjN2NjMWZjNGFjNjY1YjQ1NDY2OGMzMGQ0Y2MzOTQ0MGQxYTRhZWQxNjllMzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzZjI2YTkwZjI5MWQ2YzI3MWUzZWZlYmFkM2I5MDhiMTBlNzdiZmUwMWM4YTNlNzA0NWU2ZmE1MzgwZGE4ZWUifQ"
+          "resource": "repo://docs/REFERENCE.md#L915-L932",
+          "version": "repo-lines-v1:sha256:2e8716ddf52b0ea6bca2a8252636e92935ff0950fdfe33d419dd9143dbe1c207:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhYjExMzgyZmU3N2RlNjIyODI1ODE1YmEyMWM3OGFmMGRjMDg2ZDc0MDZiMzYwYjkxODIyZTlmNDQ4NmM0NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4ZGZlZDI2YTNiMjBhMTJkYWNkMjUxNDRhOTYzODZhZjMyNzc3M2Y0OWM3MWVhZTg4ODFkMDk3MjIwNDZiNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4MDkxOGFjNjQzMDcwNDAzMDA0MzI3OGFiYjE2NzAwMWM2ODM0M2ZjNWEzYWRmN2Y4MmI2MTY5NTI5Yjg0YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2NDBjOTYxNjg2ODUyYWVmZjE3ZTcyMDViZGUwODBlODBiYTIxNmI2NjQ2ZjU1NGYxYjdhYzcyMmU4YTgzYzgifQ"
         }
       ]
     },
@@ -100,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:beed5647736df8823a584aa7fd4a4d223b9a02fc7aaebc3d4405be1cb92b973e"
+          "version": "repo-file-v1:sha256:1ca69019aa4ad1503fd17547d76bdf9f9266b364e0a21be8523a66b494534c5c"
         },
         {
           "resource": "repo://Makefile#L19-L31",
@@ -117,7 +117,7 @@
       "statement": "Any gate run moves legacy root state files into .punt-labs/oo-ratchet/ through StateMigration; a name present in both places is an error that moves nothing, a symbolic link at .punt-labs or .punt-labs/oo-ratchet is refused, and a check reads a base commit that still holds the legacy names.",
       "evidence": [
         {
-          "resource": "repo://docs/REFERENCE.md#L618-L626",
+          "resource": "repo://docs/REFERENCE.md#L872-L880",
           "version": "repo-lines-v1:sha256:7f6fff85f6d3ca3252ae84c668c60380a0bf9e9443e13a498a9616f1d60350cc:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTgzYjdjNzE0YzkwNTBhOWQzMWVlZTk2NTEzODBlNTY2NmQ2NTMxODdjOGM1MTBmZDZlMjBlYTlkMmY2OGM2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc5MGMwMWIyZmM3NWMzOTY1OThkMmE1ODA2YTIyYjJhMmRmMWEyZDQ4ZGMyNWY1NDFkMmEzMjgxNDVhMDNhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFhM2RmMjNmYTFkNDkzNDdiMDdlYWViNjJkZWQ5MDA0N2ZmYmI2ZDVmYjljZWNiM2YyMzU5YjM3YzVlMWEwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWI3NmQ3MGU0N2M4ODBhOWNlYzlmZGMxOGNiNDE2NzNkODFiYzEwZjIyYWUxNzZlZmJiOGE3ZTE5NGI2NDQxMSJ9"
         },
         {
@@ -191,11 +191,11 @@
       "statement": "An OO or coupling audit line fails closed as a malformed entry when it is not a JSON object, has a wrongly typed field, holds a non-number in a delta list or is nested too deeply to parse or compare; a delta value that is not a table or list (a hand-written marker such as {\"new\": true}) is dropped from the record's deltas but kept in its extra fields, so the record's identity and re-encoded line still read the line as written.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/formats.py#L72-L184",
+          "resource": "repo://src/oo_ratchet/core/adapters/formats.py#L69-L181",
           "version": "repo-lines-v1:sha256:30130920115a59f4f7a188ea6a53def9077358bdf8d089751da40901e5ee455d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxN2VjOThmMWQ3ZGMxODUyNjA4MWZlYzdlN2UwNjJkZWUzZTI4ZTNkOTk4ZTJmZWRkYTAzYTgwMjJkY2MxYjMyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1NTA2YWU1ZTg2MjQ4NTEzMWJhOTA5MGY4ODk1MjliMjBjNzAwNzNiMGE1ODc2MDAzMWY1YjhmM2Y0MTgwNTk0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhZmFiYzhhZDVjNjM5YzUzNThlMzA0ZDA1YmU1MTFlMDkxMzQ3YmNhN2MyM2NjNmM2Mzg0ZmU5NGM0YjM0NjdlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIzYjY4ZDk1YmFjNGU2YTlmOTJjYjdmMzEyNDBlNDNhNDg0NGMxZTg3NTg3NTE4MDQ3NzFlYzI4NGM2MjIxMDg4In0"
         },
         {
-          "resource": "repo://tests/core/test_adapters.py#L84-L160",
+          "resource": "repo://tests/core/test_adapters.py#L88-L164",
           "version": "repo-lines-v1:sha256:545b597644d98b6aa85e99bea108caa21aa88a7f2d9d5328cfbd6688c4ff752e:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmMzQ1ODNhNTk4NzY3YmY1NmFlZmViNjVlMjAzM2ExNjUxY2M0YzhkN2U2ZjBhZjNlNWNmZDMyOTNmOTMzYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMGY5NDhkN2U1ZjhkNGY5MTJjYzU1Yjk3ZTNkNmQxYmIyOTBkZmM2ZDMzYTdkZGVhODU3MmRhNDk0ZGU2MDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5MDlhYmI4ODI4MThmMDZjMWVjOTE5ZGFmZGJhYTRkM2IwZjVjMjJkOGY3ZDRkOTBiNmQ2Y2RhODQ1OWVmYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4NDlkYjA3Yjc1YWZhYmFmNTUzODNkNDMzODQ0NjBjMzZiOWNiNmU2ZTc4MmViNmQ5ZWM4NzU2ZTkzOWY2MmQifQ"
         }
       ]
@@ -213,6 +213,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T22:36:00.915Z"
+    "at": "2026-12-28T23:41:38.428Z"
   }
 }

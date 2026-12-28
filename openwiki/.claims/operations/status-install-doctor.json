@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ddc493561ee58278732faf6237adf743ea064ff978317182284ffa1746262c8b",
+  "pageVersion": "sha256:2780781ba1dbf3e0bbd0f957280da2ea4d4a6211ffee3c436d4e416578148402",
   "claims": [
     {
       "id": "claim_47474b7046954701a3bd7dc78f982e54",
@@ -16,7 +16,7 @@
         },
         {
           "resource": "repo://tests/status/test_status_cli.py",
-          "version": "repo-file-v1:sha256:8a507a8c72655d08d42e3504e58dc72e51b75e2b53773337d40b8970c755bc1c"
+          "version": "repo-file-v1:sha256:2b5c349a73496240a107b1324091d409dafa6e273c46f1f4f56479d2d72690d3"
         }
       ]
     },
@@ -26,7 +26,7 @@
       "evidence": [
         {
           "resource": "repo://src/oo_ratchet/setup/cli.py#L33-L66",
-          "version": "repo-lines-v1:sha256:93eb8d52f2ccbaa8842b9b4d2488c86358ca216f9e883d7519b10c40871344bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjA5MzRjOGFhZTdmZGQyODQyMzFjMTI3ZDExYTgxM2E3ZjhjN2NmYjljM2MzODZlZDI5M2JlMjYwZmJkM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyNzk4OGU5ODQ4M2M1NTUyYzExMWQzY2NlNTEwOWQwNjk2ODFjNGVhMzIxNmM1YTFhNDM1Y2EyMWZhZGMyMzAifQ"
+          "version": "repo-lines-v1:sha256:61d86498ea03de0511a296893571c13c5c0cec9368a38a8d00c0e9b320bc46fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NjA5MzRjOGFhZTdmZGQyODQyMzFjMTI3ZDExYTgxM2E3ZjhjN2NmYjljM2MzODZlZDI5M2JlMjYwZmJkM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyNzk4OGU5ODQ4M2M1NTUyYzExMWQzY2NlNTEwOWQwNjk2ODFjNGVhMzIxNmM1YTFhNDM1Y2EyMWZhZGMyMzAifQ"
         },
         {
           "resource": "repo://src/oo_ratchet/setup/plugin.py#L189-L318",
@@ -49,8 +49,8 @@
       "statement": "uninstall removes the user-scope plugin when present (absence is success) and then removes the punt-labs marketplace only when no punt-labs plugin of any scope remains, leaving a punt-labs marketplace from another source as it is.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/setup/plugin.py#L320-L395",
-          "version": "repo-lines-v1:sha256:f00b94f08a4963b39720c3ae03ea31d3d83f1198aa4707d24d4ccfdb47a70d65:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4YTM4MWI4ZTNjMzVkYTY2YjllYjU1YmZkYTBhOTE5OThiMDIwMjVhMGI0YzIxNTYzMjBmMzQ2ZTVlNGQzNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmODhiNzM0ZGJjNjk4N2FjYjVjOWYxYmE0NDNhODhiMjA1MTBmZWFhZGM0NzdjMmZjNzIzMWM3OWVhMzMxOTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmNjcxZDliNjRhNWExNGZkOTNjZmQxNTIxN2E3MTcyYmRiZDIyNTMwNjg3YzZiOTY4YjExNmMzNGNhODNhMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/setup/plugin.py#L320-L387",
+          "version": "repo-lines-v1:sha256:0ccbcd1bf3fbca8368520de4f50fe9e74fa19b23eb1a37b4e8215454ecd5760f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhNjNmOWY4YTZjMjM2ZmU5NTE3MjM3MmI0MmM5NjQwMDUzZWMyNzIxM2YzNDNlZWUxMzg4MjU1NTEwYzUyNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmODhiNzM0ZGJjNjk4N2FjYjVjOWYxYmE0NDNhODhiMjA1MTBmZWFhZGM0NzdjMmZjNzIzMWM3OWVhMzMxOTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmNjcxZDliNjRhNWExNGZkOTNjZmQxNTIxN2E3MTcyYmRiZDIyNTMwNjg3YzZiOTY4YjExNmMzNGNhODNhMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -70,21 +70,21 @@
     },
     {
       "id": "claim_52e46dbc4d3f466288ede42fa58dd12f",
-      "statement": "doctor prints one line per probe and exits 1 only when a required check fails.",
+      "statement": "doctor prints one line per check and exits 1 only when a required check fails; the project checks run only where the working directory holds a pyproject.toml.",
       "evidence": [
         {
           "resource": "repo://src/oo_ratchet/doctor/cli.py#L24-L35",
-          "version": "repo-lines-v1:sha256:cea2651494929a06aa95d285385ac468bb44562e835abe7ba09898769e0f0b43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNjA1NjVlYWJhNGMyZGE0Mzc0ZGRmOTg1MTg0M2JmY2JlNzUwMTNlNjU5OGVjNzEyYWQzM2JhMmE5ZjM2NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZDI0NjI5OTNiYmQ3YTRhNThiYzQzZjQ3ZTE5MDk1MjZkMzg2YTNlNWNiNTBiYTMxYTYyOTFhZTM4YmZlNzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:ca04f5eb81b1d609eedd603dd1432b6239e0125ae085446ee75d1be5b139997e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNjA1NjVlYWJhNGMyZGE0Mzc0ZGRmOTg1MTg0M2JmY2JlNzUwMTNlNjU5OGVjNzEyYWQzM2JhMmE5ZjM2NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZDI0NjI5OTNiYmQ3YTRhNThiYzQzZjQ3ZTE5MDk1MjZkMzg2YTNlNWNiNTBiYTMxYTYyOTFhZTM4YmZlNzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/doctor/probes.py#L44-L122",
-          "version": "repo-lines-v1:sha256:08fb19ce97024137d293002205f64f4822b62162e3798282442f25c34f7db161:eyJzZWxlY3RlZExpbmVDb3VudCI6NzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMDAzMTM0MjZmMTA5MmM1NWQ1MTBiMjk0MmRjZDIyNTI4ZjRmMjY1YzBiZjFiMTQ0NjM4MzRhMjJkYTQ4YjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYmJiM2M3MDdjMDIzODJmM2YxM2MwYzY5NmM0ODkzZTEwZjZhMzM3MzdhZDYxOGU3YzM0ZDQ2ZDAwMmIwZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkODRjMDhlNDA3ODJkZWYyZjNhYTA4N2Q1MWFhZGVkZGEyNDhmODFkYWJiZjk5N2Q5ZGM0MDBmZDhkZTkyMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5OGUwNTczODI0ZDQ4YTQ5NzM1NGQ5OTJlYzQwZTczNjM4OGZhNzk3YjU3MTgxYWQzZjYxNDI4Y2VkZDU1MzcifQ"
+          "resource": "repo://src/oo_ratchet/doctor/probes.py#L27-L175",
+          "version": "repo-lines-v1:sha256:db347410d32ad278e12add73df464db0fcb04f2fcaf2b8844c6752a05f942d37:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5NDlkYTEzOGEwMGU2MGUwNTZiZDZjZDU1NTIyOGZiZWZiMmM1ZDlmYmZmODc5YjM5NmZhZjRjZjc0MzJlNTBjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmM2JlZTZiYmEzY2NlYjZiNTgyODU5NjIwMDMzNzZhNTY2YTBmZmFkMzQ4MzI1NjJlNzJkYWZmNGZlZTNiMGIzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyN2YxODQ4MzhkMWRlNmFjYjJmZDA0MzkyMjA5ZTcyYTk2MDU5OTcyNWZkYjc0NTUxNmE2N2Y3ZGJiOTgxNjA5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T22:36:00.915Z"
+    "at": "2026-12-28T21:56:10.703Z"
   }
 }

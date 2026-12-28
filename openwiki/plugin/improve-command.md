@@ -6,12 +6,14 @@ tags: [plugin, commands, release]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T23:44:05.107Z
+    at: 2026-12-28T23:41:38.428Z
 sources:
   - id: openwiki-source-03ffc32a0ca502ab67c54b25
     resource: repo://install.sh
   - id: openwiki-source-983ee1e3d7bec6683235a129
     resource: repo://plugin/.claude-plugin/plugin.json
+  - id: openwiki-source-276ebbfa6062f4adbf0230f6
+    resource: repo://plugin/commands/advise.md
   - id: openwiki-source-38f342c50737cd015ad4ab22
     resource: repo://plugin/commands/check.md
   - id: openwiki-source-ffb6a3e10f91dd937409814a
@@ -34,7 +36,7 @@ sources:
     resource: repo://tests/scripts/test_install.py
   - id: openwiki-source-97a56f5982ee237460abf935
     resource: repo://tests/scripts/test_release_plugin.py
-generated: { by: "claude-code", at: "2026-12-08T23:44:05.107Z" }
+generated: { by: "claude-code", at: "2026-12-28T21:56:10.703Z" }
 ---
 
 # The oo-ratchet plugin and improve command
@@ -70,15 +72,15 @@ The plugin README says the plugin needs the `oo-ratchet` command-line tool on th
 | Command | Runs | Writes files |
 | --- | --- | --- |
 | `setup` | `layers suggest`, the first `update` of each gate (`suppressions`, `oo`, `coupling`, `layers`), then the goal tables checked with `goal show` | `pyproject.toml`, `.punt-labs/oo-ratchet/` |
-| `check` | `oo check`, `coupling check`, `suppressions check` and `layers check`, each `--base-ref SHA --require-base`, then `design check --base-ref SHA` | no |
+| `check` | `oo check`, `coupling check`, `suppressions check` and `layers check`, each `--base-ref SHA --require-base`, then `design check --base-ref SHA`, then `goal show --base-ref SHA` | no |
 | `status` | `goal show` | no |
 | `summary` | `goal summary --since SHA` | no |
 | `update` | `suppressions update`, `oo update --base-ref SHA`, `coupling update --base-ref SHA`, `layers update` | `.punt-labs/oo-ratchet/` |
 | `goal` | `goal show`, then an edit of one goal table that never raises an allowance | `pyproject.toml` |
-| `advise` | `goal propose` | no |
+| `advise` | `goal propose`, passing `--cause ID`, `--dry-run-prompt` and `--shortlist` through as typed | no |
 | `improve` | `goal guide`, then the loop it prints, which records each round's scores with each gate's `update` verb | source, tests, baselines and audit logs, `pyproject.toml` allowances, one commit per round |
 
-`check` and `update` first run `git merge-base origin/main HEAD` and pass that SHA, as CI does. `check` also reads the branch with `git rev-parse --abbrev-ref HEAD`: on a `release/*` or `post-release/*` branch it adds `--allow-no-improvement` to `oo check` only, as CI does; on a detached `HEAD` it runs `oo check` without that flag, the stricter reading, and says that a release branch must be checked out by name to get the waiver. `setup` leaves a module that `layers suggest` lists under `# Unclassified:` unassigned, whatever its evidence says, and keeps the `layers` allowance at 0 while any module is unassigned, reporting setup as not complete. `check` runs `layers check` even with no ring table, and reports that failure as CI would. It calls a gate unchecked only when the gate prints `first-adoption bootstrap pass`. No command pre-approves or asks for `relax` or `rebaseline`, so no command can loosen a gate.
+`check` and `update` first run `git merge-base origin/main HEAD` and pass that SHA, as CI does. `check` also reads the branch with `git rev-parse --abbrev-ref HEAD`: on a `release/*` or `post-release/*` branch it adds `--allow-no-improvement` to `oo check` only, as CI does; on a detached `HEAD` it runs `oo check` without that flag, the stricter reading, and says that a release branch must be checked out by name to get the waiver. `setup` leaves a module that `layers suggest` lists under `# Unclassified:` unassigned, whatever its evidence says, and keeps the `layers` allowance at 0 while any module is unassigned, reporting setup as not complete. `check` runs `layers check` even with no ring table, and reports that failure as CI would. It calls a gate unchecked only when the gate prints `first-adoption bootstrap pass`. After the gates, whatever they reported, `check` runs `goal show --base-ref SHA` and reports it on a line of its own, because CI runs it too: exit 1 is a failed check (an enforced target is over its allowance), exit 2 is no answer, and a warning that the goal loosened is quoted. `advise` shows the plan and the "Code smells" lines as printed and says that both are the model's unchecked judgement; a plan can be printed with exit 1 when only the smell review got no answer. No command pre-approves or asks for `relax` or `rebaseline`, so no command can loosen a gate.
 
 ## How every command finds the source and where it runs
 

@@ -41,12 +41,12 @@ advisor's, is `advise` and `improve`, and it also needs the key variable.
 | Command | Runs | Pre-approved `oo-ratchet` prefixes | Writes |
 |---------|------|------------------------------------|--------|
 | `setup` | `layers suggest`, the first `update` of each gate, the goal tables | `layers suggest`, each gate's `update`, `goal show` | `pyproject.toml`, the state directory |
-| `check` | each gate's `check --base-ref SHA --require-base`, then `design check --base-ref SHA` | each gate's `check`, `design check` | nothing |
+| `check` | each gate's `check --base-ref SHA --require-base`, then `design check --base-ref SHA`, then `goal show --base-ref SHA`, as CI does | each gate's `check`, `design check`, `goal show` | nothing |
 | `status` | `goal show` | `goal show` | nothing |
 | `summary` | `goal summary [--since SHA]` | `goal summary` | nothing |
 | `update` | each gate's `update` | each gate's `update` | the state directory |
 | `goal` | `goal show`, then an edit of one goal table | `goal show` | `pyproject.toml` |
-| `advise` | `goal propose` | `goal propose` | nothing |
+| `advise` | `goal propose`, with `--cause ID`, `--dry-run-prompt` and `--shortlist` passed through as typed | `goal propose` | nothing |
 | `improve` | `goal guide`, then the loop it prints | `goal`, each gate's `update` | source, tests, baselines, commits |
 
 `tests/plugin/test_layout.py` pins each command's `allowed-tools` exactly, and

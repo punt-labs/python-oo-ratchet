@@ -27,6 +27,12 @@
   a function's unused `_` names are not
   shortlisted.
 
+### Fixed
+
+- `coupling` no longer fails with exit 2 on a quoted annotation nested too deep
+  for Python to parse. It reads such text, and a quoted annotation over 500
+  characters, as naming no class.
+
 ## [0.16.1] - 2026-12-27
 
 ### Changed

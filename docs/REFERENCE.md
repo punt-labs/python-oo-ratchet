@@ -390,7 +390,9 @@ implementing class is in its own package and layer, named nowhere else),
 `refused-bequest` (a subclass that refuses a method of its base, or uses nothing
 of it), `temporary-field` (a field construction leaves unset, one method sets
 and one or two others read) and `global-state` (a module-level name that
-functions or methods change). [Advisory Design Check](DESIGN.md#advisory-design-check)
+functions or methods change). So do `loop-pipeline` (a `for` loop whose whole
+body builds one value) and `insider-trading` (two classes or modules that use
+each other's private names). [Advisory Design Check](DESIGN.md#advisory-design-check)
 has their exact conditions.
 Three rules are scoped by evidence so they do not report what the architecture
 allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an

@@ -60,13 +60,13 @@ class RowCompletion:
     def unrecorded(self, path: str) -> CompletedRow | None:
         """Return the base tree's scores of ``path``, a file it has with no row.
 
-        ``None`` when it was not in the source selection there, or its content
-        there does not decode or parse: it has no scores, so nothing can be
-        worse than it. Also ``None`` with no base.
+        ``None`` when the scan of the source selection at the base gives it no
+        score: it was not selected, or what stood there is no readable module,
+        or the selection itself was not valid. Nothing can be worse than that.
+        Also ``None`` with no base.
 
         Raises:
             GitError: git cannot read the base.
-            IncompleteScanError: the base was scanned without the file.
         """
         if self._ref is None:
             return None
@@ -78,10 +78,7 @@ class RowCompletion:
         if path in measured.outside | measured.parse_errors:
             return None
         scored = measured.metrics().get(path)
-        if scored is None:
-            msg = f"{path} could not be scored at the base commit {self._ref}"
-            raise IncompleteScanError(msg)
-        return CompletedRow(scored)
+        return None if scored is None else CompletedRow(scored)
 
     def stranded(self, recorded: Row | None, current: Row) -> str:
         """Return why ``recorded`` cannot be judged with no base, "" when it can."""

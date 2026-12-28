@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from shutil import rmtree
 from typing import Self
 
-from oo_ratchet.core.domain.errors import IncompleteScanError
+from oo_ratchet.core.domain.errors import GitError, IncompleteScanError
 from oo_ratchet.core.domain.scores import Measurement, Score
 from oo_ratchet.source_history import SourceHistory
 from oo_ratchet.source_set import Source, SourceSelection
+from oo_ratchet.sources import Sources
 
 from .gitrepo import GitRepo
 from .scratchtree import GitScratchTree
 
 _PURPOSE = "to score files whose baseline rows lack a metric"
+_LOG = logging.getLogger(__name__)
 
 type TreeScorer = Callable[[Source, Path], Measurement]
 """Score the source selection of the tree rooted at the given path."""
@@ -54,11 +58,10 @@ class BaseScores:
         history = SourceHistory(SourceSelection(self._source).target)
         with GitScratchTree(self._root).open(ref, _PURPOSE) as checkout:
             top = checkout.root.resolve()
-            then = SourceSelection(history.as_committed(self._root.resolve(), top))
-            measured = Measurement(())
-            if then.anchor.exists():
-                measured = self._measure(then, top)
-            measured = self._with_strays(measured, top, renames)
+            then = self._scored(
+                lambda: history.as_committed(self._root.resolve(), top), top
+            )
+            measured = self._with_strays(then, top, renames)
 
         def current(paths: frozenset[str]) -> frozenset[str]:
             return frozenset(now.get(p, p) for p in paths)
@@ -68,6 +71,23 @@ class BaseScores:
             current(measured.parse_errors),
             current(measured.outside),
         )
+
+    def _scored(self, select: Callable[[], Path | Sources], top: Path) -> Measurement:
+        """Score what ``select`` picks in the tree at ``top``, if it can be.
+
+        A tree whose content or layout makes no valid scan gives no scores, so
+        its files are judged as new. A git failure still stops the run.
+        """
+        try:
+            source = SourceSelection(select())
+            if not source.anchor.exists():
+                return Measurement(())
+            return self._measure(source, top)
+        except GitError:
+            raise  # a BoundaryError is also a ValueError
+        except (ValueError, IncompleteScanError) as exc:
+            _LOG.info("no scores from the base commit: %s", exc)
+            return Measurement(())
 
     def _with_strays(
         self, measured: Measurement, top: Path, renames: dict[str, str]
@@ -89,7 +109,7 @@ class BaseScores:
         }
         scores, errors = list(measured.scores), set(measured.parse_errors)
         for home in sorted({self._home(top, old) for old in strays}):
-            there = self._measure(SourceSelection(home), top)
+            there = self._scored(partial(Path, home), top)
             scores += [s for s in there.scores if s.path in strays - found]
             errors |= there.parse_errors & strays
             found |= there.paths

@@ -57,10 +57,7 @@ def _main_branch(
     box.run_git("add", "-A")
     assert main([gate, "update"]) == 0
     if drop:
-        path_ = box.root / ".punt-labs" / "oo-ratchet" / f"{gate}-baseline.json"
-        rows: dict[str, object] = json.loads(path_.read_text())
-        del rows[drop]
-        path_.write_text(json.dumps(rows) + "\n")
+        _drop_row(box, gate, drop)
     box.commit("main")
     box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
     box.run_git("checkout", "-q", "-b", "feature")
@@ -72,6 +69,14 @@ def _gate(
     capsys.readouterr()
     code = main([gate, verb, *options])
     return code, "".join(capsys.readouterr())
+
+
+def _drop_row(box: GitSandbox, gate: str, path: str) -> None:
+    """Remove the row of ``path``, if there is one, from the baseline."""
+    baseline = box.root / ".punt-labs" / "oo-ratchet" / f"{gate}-baseline.json"
+    rows: dict[str, object] = json.loads(baseline.read_text())
+    rows.pop(path, None)
+    baseline.write_text(json.dumps(rows) + "\n")
 
 
 def _leaves(root: str) -> dict[str, str]:
@@ -127,3 +132,87 @@ def test_a_moved_configured_root_is_compared_with_its_base_scores(
     assert code == 1, out
     assert f"{new}: {SHAPES[gate][1]}" in out
     assert "REGRESSED" in out
+
+
+def _assert_new(
+    capsys: pytest.CaptureFixture[str], gate: str, count: int, *source: str
+) -> None:
+    """``update`` and ``check`` judge the module of ``count`` as a new file."""
+    _gate(capsys, gate, "update", *source)
+    code, out = _gate(capsys, gate, "check", *source)
+    assert code == (1 if gate == "oo" and count >= 10 else 0), out
+    assert "NEW" in out
+    assert "REGRESSED" not in out
+    assert "failed unexpectedly" not in out
+
+
+@gates
+@pytest.mark.parametrize("count", [8, 12], ids=["at-target", "over-target"])
+def test_a_base_root_with_no_module_gives_no_scores(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str, count: int
+) -> None:
+    box.write("src/ns/py.typed", "")
+    box.write("tools/kept.py", _module(gate, count))
+    box.write("pkg/__init__.py", FUTURE)
+    box.run_git("add", "-A")
+    assert main([gate, "update", "pkg"]) == 0
+    box.commit("main")
+    box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    box.run_git("checkout", "-q", "-b", "feature")
+    _configure(box, "src/ns")
+    box.run_git("mv", "tools/kept.py", "src/ns/kept.py")
+    box.run_git("add", "-A")
+    _assert_new(capsys, gate, count)
+
+
+@gates
+def test_a_base_selection_with_a_duplicate_module_gives_no_scores(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str
+) -> None:
+    kept = "lib/ns/kept.py"
+    _configure(box, "lib/ns", "pkg/ns")
+    for path, text in {
+        **_leaves("lib/ns"),
+        "pkg/ns/other.py": FUTURE,
+        kept: _module(gate, 12),
+    }.items():
+        box.write(path, text)
+    box.run_git("add", "-A")
+    assert main([gate, "update"]) == 0
+    _drop_row(box, gate, kept)
+    box.write("pkg/ns/m0.py", FUTURE)
+    box.commit("main: m0 in both roots")
+    box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    box.run_git("checkout", "-q", "-b", "feature")
+    box.run_git("rm", "-q", "pkg/ns/m0.py")
+    box.write(kept, _module(gate, 13))
+    box.run_git("add", "-A")
+    _assert_new(capsys, gate, 13)
+
+
+@gates
+@pytest.mark.parametrize("was", ["link-outside", "link-inside", "directory"])
+def test_a_path_that_held_no_module_at_the_base_is_new(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str, was: str
+) -> None:
+    kept = "pkg/kept.py"
+    make, _ = SHAPES[gate]
+    files = {**_leaves("pkg"), "pkg/__init__.py": FUTURE}
+    files |= {"pkg/real.py": make(12), "tools/real.py": make(12)}
+    for path, text in files.items():
+        box.write(path, text)
+    box.run_git("add", "-A")
+    assert main([gate, "update", "pkg"]) == 0
+    link = box.root / kept
+    if was == "directory":
+        box.write(f"{kept}/note.txt", "not a module\n")
+    else:
+        link.symlink_to("real.py" if was == "link-inside" else "../tools/real.py")
+    _drop_row(box, gate, kept)
+    box.commit("main: kept.py is no module")
+    box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    box.run_git("checkout", "-q", "-b", "feature")
+    box.run_git("rm", "-rq", kept)
+    box.write(kept, make(13))
+    box.run_git("add", "-A")
+    _assert_new(capsys, gate, 13, "pkg")

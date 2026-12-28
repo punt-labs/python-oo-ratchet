@@ -622,6 +622,17 @@ class TestMisplacedClassAndModuleSize:
     ) -> None:
         assert scan(tmp_path, rate=self.RATE_60, bill=sized(BILL, 100)) == MISPLACED
 
+    def test_a_merge_that_would_fill_the_user_to_the_limit_is_not_asked_for(
+        self, tmp_path: Path
+    ) -> None:
+        """Over 90% of the size target leaves no room for the next change."""
+        assert not scan(tmp_path, rate=self.RATE_60, bill=sized(BILL, 301))
+
+    def test_a_merge_that_leaves_a_tenth_of_the_limit_is_asked_for(
+        self, tmp_path: Path
+    ) -> None:
+        assert scan(tmp_path, rate=self.RATE_60, bill=sized(BILL, 300)) == MISPLACED
+
     def test_the_finding_says_how_long_the_two_modules_are_together(
         self, tmp_path: Path
     ) -> None:

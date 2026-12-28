@@ -1549,16 +1549,6 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
-  "src/oo_ratchet/core/domain/scope.py": {
-    "encapsulation_ratio": 1.0,
-    "max_params": 2.0,
-    "max_complexity": 7.0,
-    "complexity_excess": 3.23,
-    "module_size": 124.0,
-    "init_violations": 0.0,
-    "public_attr_violations": 0.0,
-    "future_annotations": 1.0
-  },
   "src/oo_ratchet/core/domain/scopes.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 1.0,
@@ -1633,8 +1623,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
     "max_complexity": 7.0,
-    "complexity_excess": 1.67,
-    "module_size": 120.0,
+    "complexity_excess": 2.51,
+    "module_size": 239.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1713,8 +1703,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 3.0,
     "max_complexity": 7.0,
-    "complexity_excess": 5.0,
-    "module_size": 84.0,
+    "complexity_excess": 4.97,
+    "module_size": 161.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1785,16 +1775,6 @@
     "max_complexity": 7.0,
     "complexity_excess": 2.0,
     "module_size": 85.0,
-    "init_violations": 0.0,
-    "public_attr_violations": 0.0,
-    "future_annotations": 1.0
-  },
-  "src/oo_ratchet/coupling/holdings.py": {
-    "encapsulation_ratio": 1.0,
-    "max_params": 2.0,
-    "max_complexity": 7.0,
-    "complexity_excess": 3.0,
-    "module_size": 86.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2353,8 +2333,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 4.0,
     "max_complexity": 7.0,
-    "complexity_excess": 2.31,
-    "module_size": 173.0,
+    "complexity_excess": 2.78,
+    "module_size": 180.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

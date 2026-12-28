@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import ast
 from collections.abc import Callable
-from typing import Self
+from typing import ClassVar, Self
 
 from oo_ratchet.core.domain.declaration import Declaration
 from oo_ratchet.core.domain.layer_config import LayerConfig
@@ -74,6 +74,8 @@ class Placement:
     """The keys of the modules that import each module, by its dotted name."""
     _layers: LayerConfig | None
     _moves: MoveImports
+    FILL: ClassVar[float] = 0.9
+    """The share of the module size target a merged module may reach."""
 
     def __new__(
         cls,
@@ -166,7 +168,7 @@ class Placement:
         defines may mean something else in the other. Both must be in one layer,
         the imports the code needs must be allowed in ``user`` (``_may_import``),
         and ``user`` must have room for the size and complexity of ``module``
-        (``_within``).
+        (``_within``) and still have room afterwards (``_leaves_room``).
         The import limit holds for the imports of ``module`` as they are written,
         those only its annotations need included.
         """
@@ -175,6 +177,7 @@ class Placement:
             self._loads(user, module)
             and self._layer(module) == self._layer(user)
             and not self._clash(module, user)
+            and self._leaves_room(module, user)
             and self._within(user, module.code_lines(), complexity_excess(module.tree))
             and self._may_import(moved, target)
             and not self._moves.exceeds(
@@ -211,6 +214,16 @@ class Placement:
         if self._layers is None:
             return None
         return self._layers.layer(self._imports.canonical_name(module))
+
+    @classmethod
+    def _leaves_room(cls, module: Module, user: Module) -> bool:
+        """Return whether the two together leave ``user`` room to grow.
+
+        A merge that fills a module to its size target is undone by the next
+        change to it, so the two may reach ``FILL`` of the target and no more.
+        """
+        limit = OO_METRICS.metric("module_size").target
+        return module.code_lines() + user.code_lines() <= cls.FILL * limit
 
     @staticmethod
     def size_together(module: Module, user: Module) -> str:

@@ -119,7 +119,7 @@ class GateVerb:
         values = dict(call.values)
         if self._action:
             values[self._action] = True
-        self._narrow(values)
+        values = self._narrowed(values)
         values["json"] = all((self._native, call.output.json))
         options = Call(values, call.output, call.sink).options()
         return GateCommand(self._gate, self._build).main(
@@ -127,20 +127,21 @@ class GateVerb:
         )
 
     @staticmethod
-    def _narrow(values: dict[str, Any]) -> None:
-        """Turn ``rebaseline --file`` into a reset of those files only.
+    def _narrowed(values: Mapping[str, Any]) -> dict[str, Any]:
+        """Return ``values`` with ``rebaseline --file`` as a reset of those files only.
 
         No ``--file`` resets every row of the source. Either reset needs a non-blank
         reason, which the audit entry records.
         """
         if not values.get("files"):
-            values["files"] = None
             GateVerb._reasoned(values)
-            return
-        values.pop("rebaseline", None)
+            return {**values, "files": None}
         if not str(values.get("reason") or "").strip():
             msg = "rebaseline --file requires a non-blank --reason TEXT"
             raise typer.BadParameter(msg)
+        narrowed = dict(values)
+        narrowed.pop("rebaseline", None)
+        return narrowed
 
     @staticmethod
     def _reasoned(values: Mapping[str, Any]) -> None:

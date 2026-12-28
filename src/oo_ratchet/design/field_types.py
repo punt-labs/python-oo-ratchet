@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 from typing import TYPE_CHECKING
 
+from oo_ratchet.core.domain.quoted import expression_in
 from oo_ratchet.core.domain.type_reference import type_name
 
 from .syntax_nodes import of_kind
@@ -37,39 +38,41 @@ def _constructors(body: list[ast.stmt]) -> list[ast.FunctionDef]:
     return [m for m in of_kind(body, ast.FunctionDef) if m.name in _CONSTRUCTORS]
 
 
-def direct_types(annotation: ast.expr) -> list[ast.expr]:
+def direct_types(
+    annotation: ast.expr, through: frozenset[str] = _OPTIONAL
+) -> list[ast.expr]:
     """Return the class references ``annotation`` says the value itself may be.
 
     ``X | None`` and ``Optional[X]`` give ``X``, and so does ``type[X]``, the
     class ``X`` itself; ``Box[int]`` gives ``Box``; a quoted annotation is read
     as written. ``list[X]`` gives ``list``, never ``X``: the value is the list.
+    ``through`` names the subscripted names whose arguments are read.
     """
     if isinstance(annotation, ast.Constant):
-        return _quoted(annotation.value)
+        return _quoted(annotation.value, through)
     if isinstance(annotation, ast.BinOp):
-        return direct_types(annotation.left) + direct_types(annotation.right)
+        left = direct_types(annotation.left, through)
+        return left + direct_types(annotation.right, through)
     if isinstance(annotation, ast.Subscript):
-        return _subscripted(annotation)
+        return _subscripted(annotation, through)
     return [annotation] if isinstance(annotation, (ast.Name, ast.Attribute)) else []
 
 
-def _quoted(value: object) -> list[ast.expr]:
+def _quoted(value: object, through: frozenset[str]) -> list[ast.expr]:
     """Return the direct types of an annotation written as the string ``value``."""
     if not isinstance(value, str):
         return []
-    try:
-        return direct_types(ast.parse(value, mode="eval").body)
-    except SyntaxError:
-        return []
+    body = expression_in(value)
+    return [] if body is None else direct_types(body, through)
 
 
-def _subscripted(node: ast.Subscript) -> list[ast.expr]:
+def _subscripted(node: ast.Subscript, through: frozenset[str]) -> list[ast.expr]:
     """Return the direct types of ``X[...]``: its alternatives, or ``X``."""
-    if type_name(node.value).rpartition(".")[2] not in _OPTIONAL:
-        return direct_types(node.value)
+    if type_name(node.value).rpartition(".")[2] not in through:
+        return direct_types(node.value, through)
     inner = node.slice
     parts = inner.elts if isinstance(inner, ast.Tuple) else [inner]
-    return [t for part in parts for t in direct_types(part)]
+    return [t for part in parts for t in direct_types(part, through)]
 
 
 def _assigned_type(method: ast.FunctionDef, field: str) -> ast.expr | None:

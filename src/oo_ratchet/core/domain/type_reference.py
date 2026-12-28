@@ -5,6 +5,8 @@ from __future__ import annotations
 import ast
 from collections.abc import Iterator
 
+from .quoted import expressions_in
+
 
 def type_name(node: ast.expr | None) -> str:
     """Return a dotted name, or "" for anything that is not a direct reference.
@@ -17,18 +19,8 @@ def type_name(node: ast.expr | None) -> str:
     if isinstance(node, ast.Attribute):
         return f"{type_name(node.value)}.{node.attr}"
     if isinstance(node, ast.Constant):
-        return _quoted(node.value)
+        return next(map(type_name, expressions_in(node.value)), "")
     return ""
-
-
-def quoted(value: object) -> list[ast.expr]:
-    """Return the expression a quoted annotation spells, if it is one."""
-    if not isinstance(value, str):
-        return []
-    try:
-        return [ast.parse(value, mode="eval").body]
-    except SyntaxError:
-        return []
 
 
 def unions(annotation: ast.expr) -> Iterator[list[ast.expr]]:
@@ -62,7 +54,7 @@ def _within(node: ast.expr) -> list[ast.expr]:
     The text of a ``Literal`` is a value, not an annotation.
     """
     if isinstance(node, ast.Constant):
-        return quoted(node.value)
+        return expressions_in(node.value)
     if _is_form(node, "Literal"):
         return []
     return [c for c in ast.iter_child_nodes(node) if isinstance(c, ast.expr)]
@@ -73,7 +65,3 @@ def _is_form(node: ast.expr, form: str) -> bool:
     if not isinstance(node, ast.Subscript):
         return False
     return type_name(node.value).rsplit(".", 1)[-1] == form
-
-
-def _quoted(value: object) -> str:
-    return next((type_name(found) for found in quoted(value)), "")

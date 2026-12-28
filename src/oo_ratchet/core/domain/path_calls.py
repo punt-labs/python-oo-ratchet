@@ -6,7 +6,7 @@ import ast
 from collections.abc import Iterator
 from typing import ClassVar, Self
 
-from .type_reference import quoted
+from .quoted import expressions_in
 
 _METHODS: frozenset[str] = frozenset(
     {
@@ -221,7 +221,7 @@ class _PathTypes:
 def _parts(node: ast.expr) -> list[ast.expr]:
     """Return what a quoted, union, ``Optional`` or tuple annotation holds."""
     if isinstance(node, ast.Constant):
-        return quoted(node.value)
+        return expressions_in(node.value)
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
         return [node.left, node.right]
     if isinstance(node, ast.Subscript) and _optional(node.value):

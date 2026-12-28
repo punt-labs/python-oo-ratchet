@@ -440,8 +440,11 @@ module uses) stays advisory, and so do `lone-implementation` (an interface whose
 implementing class is in its own package and layer, named nowhere else),
 `refused-bequest` (a subclass that refuses a method of its base, or uses nothing
 of it), `temporary-field` (a field construction leaves unset, one method sets
-and one or two others read) and `global-state` (a module-level name that
-functions or methods change). So do `loop-pipeline` (a `for` loop whose whole
+and one or two others read), `global-state` (a module-level name that
+functions or methods change) and `mutable-data` (a function that removes or
+overwrites an entry of a parameter annotated as a collection; an unannotated
+parameter is not read).
+So do `loop-pipeline` (a `for` loop whose whole
 body builds one value) and `insider-trading` (two classes or modules that use
 each other's private names). [Advisory Design Check](DESIGN.md#advisory-design-check)
 has their exact conditions.

@@ -267,6 +267,18 @@ def test_a_literal_string_is_not_a_union(tmp_path: Path) -> None:
     assert pairs(tmp_path, mod=mod) == []
 
 
+@pytest.mark.parametrize(
+    "unreadable",
+    [r'"\ud800"', '"' + "-" * 20000 + '1"'],
+    ids=["surrogate", "too-deep"],
+)
+def test_a_quoted_annotation_that_cannot_be_read_is_passed_over(
+    tmp_path: Path, unreadable: str
+) -> None:
+    mod = SENDERS + f"def pick(y: list[{unreadable}], x: Mailer | Pager): ...\n"
+    assert pairs(tmp_path, mod=mod) == ["Mailer / Pager"]
+
+
 @pytest.mark.parametrize("sizes", [(30, 30), (30, 2), (2, 30)])
 def test_a_pair_excerpt_is_at_most_20_lines(
     tmp_path: Path, sizes: tuple[int, int]

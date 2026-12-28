@@ -1,8 +1,8 @@
 """PL-2588: update and reconcile judge a file with no base row as check does.
 
-A row the branch itself recorded for a new file is not a comparison: check
-never reads it, so neither write may refuse the file against it. A file that has
-a row at the base is refused when worse, as before.
+A row the branch recorded for a file it added, and did not commit, is not a
+comparison: neither write may refuse the file against it. A file the base tree
+has, or whose row is committed, is refused when worse.
 """
 
 from __future__ import annotations
@@ -86,10 +86,10 @@ class Branch:
         self._box.write(path, text)
         self._box.run_git("add", "-A")
 
-    def run(self, verb: str) -> tuple[int, str]:
+    def run(self, verb: str, *options: str) -> tuple[int, str]:
         """Run one gate verb; return its exit code and report."""
         self._capsys.readouterr()
-        code = main([self._gate, verb, "pkg"])
+        code = main([self._gate, verb, "pkg", *options])
         return code, self._capsys.readouterr().out
 
     def accept(self, verb: str) -> None:
@@ -141,17 +141,6 @@ def test_coupling_update_records_a_reworked_new_file(
     coupling.accept("check")
 
 
-def test_coupling_update_ignores_a_row_the_branch_committed(
-    coupling: Branch, git_sandbox: GitSandbox
-) -> None:
-    coupling.start({})
-    coupling.edit(NEW, _imports(8))
-    coupling.accept("update")
-    git_sandbox.commit("new module and its row")
-    coupling.edit(NEW, _imports(12))
-    coupling.accept("update")
-
-
 @oo_writes
 def test_oo_records_a_reworked_new_file_and_check_refuses_it(
     oo: Branch, verb: str
@@ -167,16 +156,20 @@ def test_oo_records_a_reworked_new_file_and_check_refuses_it(
     assert f"{NEW}: max_complexity" in out
 
 
-@oo_writes
-def test_oo_ignores_a_row_the_branch_committed(
-    oo: Branch, git_sandbox: GitSandbox, verb: str
+@writes
+def test_a_row_head_committed_still_binds(
+    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str, verb: str
 ) -> None:
-    oo.start({})
-    oo.edit(NEW, _branches(1))
-    oo.accept("update")
+    make, metric = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({})
+    branch.edit(NEW, make(8))
+    branch.accept("update")
     git_sandbox.commit("new module and its row")
-    oo.edit(NEW, _branches(12))
-    oo.accept(verb)
+    branch.edit(NEW, make(12))
+    code, out = branch.run(verb)
+    assert code == 1, out
+    assert f"{NEW}: {metric}" in out
 
 
 @writes
@@ -253,3 +246,145 @@ def test_the_in_tree_row_is_compared_when_the_base_has_no_baseline(
     branch.edit(NEW, make(12))
     code, out = branch.run(verb)
     assert code == 1, out
+
+
+def _main_baseline(box: GitSandbox, gate: str, rows: dict[str, object]) -> None:
+    """Commit ``rows`` as the baseline and move origin/main to that commit."""
+    box.write(f".punt-labs/oo-ratchet/{gate}-baseline.json", json.dumps(rows) + "\n")
+    box.commit("main: another baseline")
+    box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+
+@pytest.mark.parametrize("shape", ["no-row", "empty", "dot-key"])
+@pytest.mark.parametrize("backfill", ["committed", "uncommitted"])
+@writes
+def test_a_file_of_the_base_tree_is_refused_whatever_the_base_rows_say(
+    request: pytest.FixtureRequest,
+    git_sandbox: GitSandbox,
+    gate: str,
+    verb: str,
+    shape: str,
+    backfill: str,
+) -> None:
+    make, metric = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({OLD: make(12)})
+    name = f".punt-labs/oo-ratchet/{gate}-baseline.json"
+    rows: dict[str, object] = json.loads((git_sandbox.root / name).read_text())
+    kept = rows.pop(OLD)
+    changed = {
+        "no-row": rows,
+        "empty": {},
+        "dot-key": {**rows, f"./{OLD}": kept},
+    }[shape]
+    _main_baseline(git_sandbox, gate, changed)
+    branch.accept("update")
+    if backfill == "committed":
+        git_sandbox.commit("backfilled row")
+    branch.edit(OLD, make(13))
+    code, out = branch.run(verb)
+    assert code == 1, out
+    assert f"{OLD}: {metric}" in out
+
+
+def _added_on_main(branch: Branch, box: GitSandbox, text: str) -> str:
+    """Add ``OLD`` and its row on main; return the commit before it."""
+    branch.start({})
+    before = box.run_git("rev-parse", "HEAD").strip()
+    branch.edit(OLD, text)
+    branch.accept("update")
+    box.commit("main: kept.py and its row")
+    box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    return before
+
+
+@writes
+def test_a_stale_origin_main_does_not_make_a_recorded_file_new(
+    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str, verb: str
+) -> None:
+    make, metric = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    before = _added_on_main(branch, git_sandbox, make(12))
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", before)
+    branch.edit(OLD, make(13))
+    code, out = branch.run(verb)
+    assert code == 1, out
+    assert f"{OLD}: {metric}" in out
+
+
+@pytest.mark.parametrize("gate", ["oo", "coupling"])
+def test_an_old_base_ref_does_not_make_a_recorded_file_new(
+    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str
+) -> None:
+    make, metric = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    before = _added_on_main(branch, git_sandbox, make(12))
+    branch.edit(OLD, make(13))
+    code, out = branch.run("update", "--base-ref", before)
+    assert code == 1, out
+    assert f"{OLD}: {metric}" in out
+
+
+@writes
+def test_a_file_deleted_and_added_again_is_compared_with_the_base_row(
+    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str, verb: str
+) -> None:
+    make, metric = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({OLD: make(12)})
+    git_sandbox.run_git("rm", "-q", OLD)
+    branch.accept("update")
+    git_sandbox.commit("deleted")
+    branch.edit(OLD, make(13))
+    code, out = branch.run(verb)
+    assert code == 1, out
+    assert f"{OLD}: {metric}" in out
+    baseline = f".punt-labs/oo-ratchet/{gate}-baseline.json"
+    assert OLD not in json.loads((git_sandbox.root / baseline).read_text())
+
+
+@writes
+def test_a_base_baseline_that_is_not_utf8_is_named(
+    request: pytest.FixtureRequest,
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+    gate: str,
+    verb: str,
+) -> None:
+    make, _ = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({})
+    name = f".punt-labs/oo-ratchet/{gate}-baseline.json"
+    good = (git_sandbox.root / name).read_text()
+    (git_sandbox.root / name).write_bytes(b"\xff\xfe{")
+    base = git_sandbox.commit("corrupt base")
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    git_sandbox.write(name, good)
+    branch.edit(NEW, make(1))
+    capsys.readouterr()
+    code = main([gate, verb, "pkg"])
+    said = "".join(capsys.readouterr())
+    assert code != 0, said
+    assert f"{base.strip()}:{name}" in said
+
+
+@writes
+def test_a_base_row_binds_even_when_the_base_tree_lacks_the_file(
+    request: pytest.FixtureRequest, git_sandbox: GitSandbox, gate: str, verb: str
+) -> None:
+    make, metric = SHAPES[gate]
+    branch: Branch = request.getfixturevalue(gate)
+    branch.start({OLD: make(12)})
+    git_sandbox.run_git("rm", "-q", OLD)
+    git_sandbox.commit("file gone, row stays")
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    branch.accept("update")
+    name = f".punt-labs/oo-ratchet/{gate}-baseline.json"
+    rows: dict[str, object] = json.loads((git_sandbox.root / name).read_text())
+    rows.pop(OLD, None)
+    git_sandbox.write(name, json.dumps(rows) + "\n")
+    git_sandbox.commit("row dropped")
+    branch.edit(OLD, make(13))
+    code, out = branch.run(verb)
+    assert code == 1, out
+    assert f"{OLD}: {metric}" in out

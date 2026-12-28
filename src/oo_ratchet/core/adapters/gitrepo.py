@@ -327,7 +327,10 @@ class GitRepo:
         """
         if self._root is None:
             return None
-        result = self._call(["git", "show", f"{ref}:{path}"], self._root)
+        try:
+            result = self._call(["git", "show", f"{ref}:{path}"], self._root)
+        except GitError as exc:  # the decode error names neither
+            raise GitError(f"{ref}:{path}: {exc}") from exc
         if result.returncode == 0:
             return result.stdout
         if self._absent(result.returncode, result.stderr):

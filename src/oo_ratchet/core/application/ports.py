@@ -31,6 +31,10 @@ class History(Protocol):
         """Return the audit records committed at ``ref``, ``None`` if absent."""
         ...
 
+    def exists_at(self, ref: str, path: str) -> bool:
+        """Return whether the tree at ``ref`` has ``path``."""
+        ...
+
     def changes_since(self, base: str) -> Diff:
         """Return the files changed from ``base`` to the work tree."""
         ...

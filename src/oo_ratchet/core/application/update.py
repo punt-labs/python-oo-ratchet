@@ -12,6 +12,7 @@ from oo_ratchet.core.domain.verdicts import Failure, Verdict
 from .auditedwrite import AuditedWrite
 from .bases import Bases
 from .operation import Operation
+from .ports import History
 
 Deltas = dict[str, dict[str, list[float]]]
 
@@ -59,9 +60,8 @@ class UpdatePlan:
     the baseline at the merge base; rows are compared against it as Check
     does, so a later commit may give back part of an earlier commit's gain
     while no worse than the base. ``base`` is that commit, ``None`` when none
-    resolves; a row lacking a metric is completed from its tree. ``new`` holds
-    the files the base baseline has no row for: Check reads no in-tree row for
-    them, so none refuses them here either.
+    resolves; a row lacking a metric is completed from its tree. ``recorded``
+    is the whole base baseline, whether or not the gate compares with it.
     """
 
     current: Rows
@@ -69,7 +69,7 @@ class UpdatePlan:
     renames: dict[str, str] = field(default_factory=lambda: dict[str, str]())
     base_rows: Rows | None = None
     base: str | None = None
-    new: frozenset[str] = frozenset()
+    recorded: Rows | None = None
 
     @classmethod
     def reconciling(
@@ -84,20 +84,37 @@ class UpdatePlan:
         return cls(plan.rows(), plan.touched(), renames)
 
     def at_base(self, base: str | None, recorded: Rows | None) -> UpdatePlan:
-        """Return this plan at ``base``, whose baseline is ``recorded``.
+        """Return this plan at ``base``, whose baseline is ``recorded``."""
+        return replace(self, base=base, recorded=recorded)
 
-        A touched file is new when ``recorded`` has no row for it, under its
-        name or its rename source's. A base with no baseline at all names no
-        file new: the in-tree rows are then the only ratchet there is.
+    def comparison_rows(self, stored: Rows, path: str) -> list[dict[str, float]]:
+        """Return the merge-base row, then the in-tree row; a rename uses its source.
+
+        An in-tree row dropped since the base (its file was deleted) leaves the
+        base row to compare with.
         """
-        new = frozenset[str]()
-        if recorded is not None:
-            new = frozenset(
-                p
-                for p in self.touched
-                if p not in recorded and self.renames.get(p, p) not in recorded
-            )
-        return replace(self, base=base, new=new)
+        old = self.renames.get(path, path)
+        held = path in stored or old in stored
+        kept = stored if held else self.recorded or {}
+        sources = (self.base_rows or {}, kept)
+        found = ((rows.get(path) or rows.get(old)) for rows in sources)
+        return [row for row in found if row is not None]
+
+    def adds(self, history: History, path: str) -> bool:
+        """Return whether the branch added ``path``, so no recorded row binds it.
+
+        The base tree has neither it nor its rename source, and neither has a row
+        in the baseline committed at the base or at HEAD: a stale base makes a
+        file main already scored look added, and that row still binds. With no
+        base, or a base baseline that is absent or ``{}``, nothing is added.
+        """
+        base = self.base
+        if base is None or not self.recorded:
+            return False
+        names = {path, self.renames.get(path, path)}
+        if any(history.exists_at(base, name) for name in names):
+            return False
+        return names.isdisjoint({*self.recorded, *(history.baseline_at("HEAD") or {})})
 
 
 class Update(Operation):
@@ -267,24 +284,15 @@ class PlanApplier(Operation):
         completion = self._completion(plan.base)
         compared = [
             done
-            for row in self._comparison_rows(plan, stored, path)
+            for row in plan.comparison_rows(stored, path)
             if (done := completion.complete(path, row, entry)) is not None
         ]
-        judged = [] if path in plan.new else compared
-        regressed = self._policy.for_path(path).refusals(entry, judged)
+        regressed = self._policy.for_path(path).refusals(entry, compared)
+        if regressed and plan.adds(self._history, path):
+            regressed = []
         changes = self._policy.deltas(entry, compared[-1] if compared else None)
         absent = compared[0].absent if compared else frozenset[str]()
         tally.settle(path, entry, regressed, changes, absent)
-
-    @staticmethod
-    def _comparison_rows(
-        plan: UpdatePlan, stored: Rows, path: str
-    ) -> list[dict[str, float]]:
-        """Return the merge-base row, then the in-tree row; a rename uses its source."""
-        old = plan.renames.get(path, path)
-        sources = (plan.base_rows or {}, stored)
-        found = ((rows.get(path) or rows.get(old)) for rows in sources)
-        return [row for row in found if row is not None]
 
     def _improved(self, plan: UpdatePlan, stored: Rows, deltas: Deltas) -> int:
         """Count the files with a strictly better metric.

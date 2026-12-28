@@ -7,7 +7,7 @@ from typing import Self
 
 from oo_ratchet.core.application.policy import GatePolicy
 from oo_ratchet.core.domain.records import AuditRecord
-from oo_ratchet.core.domain.scores import Rows
+from oo_ratchet.core.domain.scores import CompletedRow, Rows
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .auditedwrite import AuditedWrite
@@ -138,12 +138,15 @@ class Waive(Operation):
         if entry is None:
             return Verdict.refused(Failure("not-scored", (path,)))
         completion = self._completion(self._history.resolve(base_ref))
-        recorded = completion.complete(path, self._store.rows().get(path), entry)
+        row = self._store.rows().get(path)
+        if why := completion.stranded(row, entry):
+            return Verdict.refused(Failure("row-without-base", (path, why)))
+        recorded = completion.complete(path, row, entry)
         if recorded is None:
             return Verdict.refused(Failure("no-row", (path,)))
         loosened = self._policy.for_path(path).loosened(entry, recorded)
         if not loosened:
-            return Verdict.refused(Failure("nothing-to-relax", (path,)))
+            return self._unloosened(path, recorded.absent, entry)
         rows = dict(self._store.rows())
         rows[path] = entry
         AuditedWrite(self._store, self._audit).save(
@@ -159,6 +162,17 @@ class Waive(Operation):
             ),
         )
         return Verdict.ok(f"relaxed {path}", written=(path,))
+
+    def _unloosened(
+        self, path: str, absent: frozenset[str], entry: dict[str, float]
+    ) -> Verdict:
+        """Say why nothing of ``path`` can be waived."""
+        policy = self._policy.for_path(path)
+        failing = [m for m in policy.regressed(entry, {}) if m in absent]
+        if not failing:
+            return Verdict.refused(Failure("nothing-to-relax", (path,)))
+        named = f"{path}: {', '.join(failing)}"
+        return Verdict.refused(Failure("relax-not-in-base", (named,)))
 
     def rebaseline(self, *, reason: str, source: str | None) -> Verdict:
         """Replace the source's rows; the audit names the reason and what changed.
@@ -246,22 +260,35 @@ class RebaselineFiles(Operation):
         refused: list[str] = []
         for requested in paths:
             path = self._source.key(requested)
-            entry = current.get(path, {})
-            policy = self._policy.for_path(path)
-            gated = policy.over_cap_and_regressed(
-                entry, self._judged_row(base, path, entry)
-            )
             if path not in current:
                 refused.append(f"{requested}: not found in scored tree")
-            elif gated:
-                refused.append(f"{requested}: {policy.refusal(entry, gated)}")
+                continue
+            entry = current[path]
+            policy = self._policy.for_path(path)
+            if why := self._completion(base.ref).stranded(base.row(path), entry):
+                refused.append(f"{requested}: {why}")
+                continue
+            old = self._judged_row(base, path, entry)
+            if gated := policy.over_cap_and_regressed(entry, old):
+                why = self._placed(old, policy.refusal(entry, gated))
+                refused.append(f"{requested}: {why}")
             elif path not in accepted:
                 accepted.append(path)
         return accepted, refused
 
+    @staticmethod
+    def _placed(old: CompletedRow | None, why: str) -> str:
+        """Return ``why``, saying instead when the base tree has no such file."""
+        if old is None or not old.absent:
+            return why
+        return (
+            f"{', '.join(sorted(old.absent))} not in the base tree, so the target "
+            "judges it: bring the file within the target"
+        )
+
     def _judged_row(
         self, base: BlessBase, path: str, entry: dict[str, float]
-    ) -> dict[str, float] | None:
+    ) -> CompletedRow | None:
         """Return the row ``path`` is judged against, completed from the base."""
         return self._completion(base.ref).complete(path, base.row(path), entry)
 
@@ -300,7 +327,7 @@ class RebaselineFiles(Operation):
         self,
         path: str,
         entry: dict[str, float],
-        rows: tuple[dict[str, float] | None, dict[str, float] | None],
+        rows: tuple[dict[str, float] | None, CompletedRow | None],
         bless: _Bless,
     ) -> None:
         """Sort ``path``'s changes against its recorded and judged rows.

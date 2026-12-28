@@ -1159,10 +1159,21 @@ improvement, one it made worse is `REGRESSED`, and one it made better counts.
 the new metric into that file's row. A row of an untouched file gets it when
 the file is next touched.
 
-Two cases differ. When the file is not in the base commit under the selected
-source (a new file, a source directory you moved, or one renamed file named as
-the whole source), the missing metric is judged by its target. When a file at
-the base cannot be parsed, the gate cannot score it and exits 2.
+A renamed or moved file is compared with the file under its old name, wherever
+it was, when git reports the move as a rename.
+
+Three cases differ:
+
+- When the base commit has no such file, the missing metric is judged by its
+  target. The report says "not in the base tree". No waiver covers it: bring
+  the file within the target.
+- When that file cannot be read or parsed at the base, the gate cannot score it
+  and exits 2. Another file's problem at the base does not stop the run.
+- When no base commit resolves, `relax` and `rebaseline --file` refuse a row
+  that lacks a metric. Fetch `origin/main`.
+
+To score the base, the gate checks the base commit out in a temporary
+directory. That runs the repository's `post-checkout` hook.
 
 This covers a metric the old baseline lacks. When a release changes how an
 existing metric is counted, its release notes say what to do.

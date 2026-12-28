@@ -90,8 +90,12 @@ class Metric:
     def classify(self, reading: Metric.Reading, *, waived: bool) -> str:
         """Return the status of ``current`` against ``base``.
 
-        A metric missing from the base row is judged by what ``grants``: a
-        hand-edited row cannot hide a regression or earn must-improve credit.
+        A metric missing from the base row is judged by what ``grants``. A
+        caller first completes the row from the base tree (``RowCompletion``),
+        an empty row in full, so one is still missing only for a file that
+        tree does not have. A hand-edited row is then judged against the base
+        code: it hides no regression, and it earns must-improve credit only
+        for a metric the change did improve.
         """
         if reading.base is None:
             refused = ("REGRESSED", "RELAXED")[waived]

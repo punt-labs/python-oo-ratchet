@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Self
 
 from oo_ratchet.core.domain.errors import IncompleteScanError
+from oo_ratchet.core.domain.scores import CompletedRow
 
 from .ports import BaseTree
 
@@ -32,24 +33,42 @@ class RowCompletion:
 
     def complete(
         self, path: str, recorded: Row | None, current: Row
-    ) -> dict[str, float] | None:
+    ) -> CompletedRow | None:
         """Return ``recorded`` with each metric of ``current`` it lacks filled in.
 
         ``path`` is the file's current path. A file the base tree does not have
-        keeps its row, and the gap is judged by the metric's target.
+        keeps its row, and the result names the metrics that tree cannot give.
 
         Raises:
             IncompleteScanError: the file at the base cannot be parsed.
         """
         if recorded is None:
             return None
-        lacking = current.keys() - recorded.keys()
+        lacking = self._lacking(recorded, current)
         if not lacking or self._ref is None:
             # Nothing to score, or no base to score it from.
-            return dict(recorded)
+            return CompletedRow(dict(recorded))
         measured = self._tree.scores_at(self._ref)
         if path in measured.parse_errors:
-            msg = f"{path} could not be parsed at the base {self._ref}"
+            msg = f"{path} could not be read or parsed at the base commit {self._ref}"
             raise IncompleteScanError(msg)
         scored = measured.metrics().get(path, {})
-        return {**{m: scored[m] for m in lacking if m in scored}, **recorded}
+        filled = {**{m: scored[m] for m in lacking if m in scored}, **recorded}
+        absent = frozenset[str]() if path in measured.paths else lacking
+        return CompletedRow(filled, absent)
+
+    def stranded(self, recorded: Row | None, current: Row) -> str:
+        """Return why ``recorded`` cannot be judged with no base, "" when it can."""
+        if recorded is None or self._ref is not None:
+            return ""
+        lacking = self._lacking(recorded, current)
+        if not lacking:
+            return ""
+        return (
+            f"its baseline row lacks {', '.join(sorted(lacking))} and no base "
+            "commit resolves to compare with; fetch origin/main"
+        )
+
+    @staticmethod
+    def _lacking(recorded: Row, current: Row) -> frozenset[str]:
+        return frozenset(current.keys() - recorded.keys())

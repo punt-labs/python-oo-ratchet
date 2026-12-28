@@ -53,6 +53,7 @@ class OoCli:
             "and --require-base is set"
         ),
         "regression": "regression detected",
+        "not-in-base": "not in the base tree, so the target judges these",
         "no-improvement": "no metric improved on any touched file",
         "outside-row": (
             "baseline holds rows for files outside the repository; drop them "
@@ -91,7 +92,7 @@ class OoCli:
         "no Python files touched": "No Python files touched -- trivial pass",
     }
     FIX: ClassVar[str] = "make update-oo"
-    REFUSALS: ClassVar[frozenset[str]] = frozenset({"regression"})
+    REFUSALS: ClassVar[frozenset[str]] = frozenset({"regression", "not-in-base"})
 
     _baseline: Path
 
@@ -156,6 +157,11 @@ class OoCli:
             "no-row": (
                 f"{file} has no baseline entry to relax; "
                 "run `oo update` or `oo reconcile` to add a new file"
+            ),
+            "row-without-base": "{0}: {1}",
+            "relax-not-in-base": (
+                "not in the base tree, so no waiver covers {0}: bring the file "
+                "within the target"
             ),
             "nothing-to-relax": (
                 f"nothing to relax for {file} (no metric is worse than its baseline)"
@@ -236,9 +242,12 @@ class OoCli:
     def _refusal(failure: Failure) -> list[str]:
         subjects = failure.subjects
         files = {s.split(": ")[0] for s in subjects}
+        how = "regressed"
+        if failure.kind == "not-in-base":
+            how = "fails its target and is not in the base tree"
         return [
             f"  REFUSED ({len(files)} files):",
-            *(f"    {s} regressed" for s in subjects),
+            *(f"    {s} {how}" for s in subjects),
         ]
 
     @classmethod

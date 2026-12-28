@@ -41,7 +41,11 @@
 - `oo` and `coupling` no longer report a metric as regressed, or refuse to
   `update` it, because the baseline was written by an older version that did not
   score it. The metric is compared with the file as it was at the base commit,
-  so an upgrade needs no baseline reset.
+  so an upgrade needs no baseline reset. A renamed file is compared under its
+  old name. A file the base commit does not have is judged by the target and
+  reported as `not in the base tree`; `relax` and `rebaseline --file` with no
+  base commit refuse, naming that cause.
+- A base checkout that fails says what git said.
 - `design check` or `design diff` run from a `pre-commit` hook no longer writes
   the base commit over the index being committed. In a linked worktree the
   commit succeeded empty, and in a main checkout the hook failed with "cannot

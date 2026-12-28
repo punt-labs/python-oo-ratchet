@@ -127,18 +127,19 @@ class GitRepo:
             ["git", "-c", "core.quotePath=false", *args], self._root, timeout
         )
 
-    def worktree(self, args: list[str], timeout: float = TIMEOUT) -> str | None:
+    def worktree(
+        self, args: list[str], timeout: float = TIMEOUT
+    ) -> subprocess.CompletedProcess[str]:
         """Run ``git worktree`` apart from the caller's index and work tree.
 
         The repository stays the one the environment names (``GIT_DIR``).
-        Returns stdout, or ``None`` on failure.
+        The caller reads the return code; git's own words are in ``stderr``.
         """
         if self._root is None:
-            return None
+            raise GitError("not inside a git repository")
         command = ["git", "-c", "core.quotePath=false", "worktree", *args]
         apart = checkoutroot.CHECKOUT_BOUND
-        result = self._call(command, self._root, timeout, apart)
-        return result.stdout if result.returncode == 0 else None
+        return self._call(command, self._root, timeout, apart)
 
     @staticmethod
     def _refuse_named(ref: str | None, start: Path) -> None:

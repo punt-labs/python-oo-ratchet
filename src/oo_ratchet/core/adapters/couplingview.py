@@ -57,6 +57,12 @@ class CouplingView(GateCli):
             "rebaseline needs a non-blank --reason once a baseline exists"
         ),
         "not-scored": "not a scored file: {0}",
+        "not-in-base": "not in the base tree, so the target judges these",
+        "row-without-base": "{0}: {1}",
+        "relax-not-in-base": (
+            "not in the base tree, so no waiver covers {0}: bring the file "
+            "within the target"
+        ),
         "no-row": (
             "{0} has no baseline entry to relax; "
             "run `coupling update` or `coupling rebaseline` to add a new file"
@@ -97,7 +103,9 @@ class CouplingView(GateCli):
         ),
         "no scored Python files touched": "No scored Python files touched",
     }
-    REPORTED: ClassVar[frozenset[str]] = frozenset({"regression", "refused"})
+    REPORTED: ClassVar[frozenset[str]] = frozenset(
+        {"regression", "not-in-base", "refused"}
+    )
 
     _baseline: Path
 
@@ -120,7 +128,10 @@ class CouplingView(GateCli):
         if review.has_regression:
             lines.append("\nFAIL: regression detected")
             lines += [f"  {path}: {metric}" for path, metric in review.regressions]
-        else:
+        absent = [f for f in verdict.failures if f.kind == "not-in-base"]
+        for failure in absent:
+            lines += cls.refusal(failure, f"\nFAIL: {cls.FAILS[failure.kind]}")
+        if not review.has_regression and not absent:
             lines.append("\nPASS: no regressions")
         return lines
 
@@ -200,7 +211,10 @@ class CouplingView(GateCli):
     def _refusal(failure: Failure) -> list[str]:
         subjects = failure.subjects
         files = len({s.split(": ")[0] for s in subjects})
+        how = "regressed"
+        if failure.kind == "not-in-base":
+            how = "fails its target and is not in the base tree"
         return [
             f"  REFUSED ({files} files):",
-            *(f"    {s} regressed" for s in subjects),
+            *(f"    {s} {how}" for s in subjects),
         ]

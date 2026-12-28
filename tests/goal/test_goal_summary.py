@@ -365,9 +365,9 @@ def test_a_failed_worktree_removal_warns_with_the_path_and_the_prune_command(
 
     def refuse_remove(
         self: GitRepo, args: list[str], timeout: float = 10
-    ) -> str | None:
+    ) -> subprocess.CompletedProcess[str]:
         if args[0] == "remove":
-            return None
+            return subprocess.CompletedProcess(args, 1, "", "no")
         return real(self, args, timeout)
 
     monkeypatch.setattr(GitRepo, "worktree", refuse_remove)

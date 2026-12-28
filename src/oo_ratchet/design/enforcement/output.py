@@ -73,16 +73,17 @@ class _ShadowTree:
         try:
             with temporary:
                 args = ["add", "--quiet", "--detach", str(tree), base]
-                if self._git.worktree(args, _CHECKOUT_TIMEOUT) is None:
+                if self._git.worktree(args, _CHECKOUT_TIMEOUT).returncode:
                     raise GitError("--base-ref cannot check out the merge base")
                 yield tree
         finally:
             self._unregister(tree)
 
     def _unregister(self, tree: Path) -> None:
-        listing = self._git.worktree(["list", "--porcelain", "-z"])
-        if listing is None:
+        listed = self._git.worktree(["list", "--porcelain", "-z"])
+        if listed.returncode:
             raise GitError("--base-ref cannot inspect merge-base worktrees")
+        listing = listed.stdout
         record = next(
             (
                 r
@@ -96,9 +97,9 @@ class _ShadowTree:
         locked = any(
             f == "locked" or f.startswith("locked ") for f in record.split("\0")
         )
-        if locked and self._git.worktree(["unlock", str(tree)]) is None:
+        if locked and self._git.worktree(["unlock", str(tree)]).returncode:
             raise GitError("--base-ref cannot unlock the merge-base worktree")
-        if self._git.worktree(["remove", str(tree)]) is None:
+        if self._git.worktree(["remove", str(tree)]).returncode:
             raise GitError("--base-ref cannot unregister the merge-base worktree")
 
 

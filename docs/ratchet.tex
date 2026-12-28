@@ -277,7 +277,9 @@ A row written by an older version, or edited by hand, can lack a metric. A
 non-empty row \texttt{b} of file \texttt{f} is completed from \texttt{s}, the
 scores of the base tree (\texttt{core/application/completion.py}): a recorded
 value stands, and a lacking one takes the score of \texttt{f} there. An empty
-\texttt{b} is a file with no row and stays empty. \texttt{s} has no entry for a
+\texttt{b} is a file with no row and stays empty; a recorded row that holds no
+metric, which this model does not tell apart from no row, is completed in
+full. \texttt{s} has no entry for a
 file the base tree does not have, and that row stays as written. A file there
 that cannot be parsed fails closed. Every comparison below takes the completed
 row.

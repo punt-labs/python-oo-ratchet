@@ -25,10 +25,15 @@ class OoRebaselineFiles(RebaselineFiles):
             if path not in current:
                 refused.append(f"{requested}: not found in scored tree")
                 continue
+            completion = self._completion(base.ref)
+            if why := completion.stranded(base.row(path), current[path]):
+                refused.append(f"{requested}: {why}")
+                continue
             old = self._judged_row(base, path, current[path])
             gated = self._policy.over_cap_and_regressed(current[path], old)
             if gated:
-                refused.append(f"{requested}: {self._why(current[path], gated)}")
+                why = self._placed(old, self._why(current[path], gated))
+                refused.append(f"{requested}: {why}")
             else:
                 accepted.append(path)
         return accepted, refused

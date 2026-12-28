@@ -51,7 +51,13 @@ class GateCli:
         "nothing-to-relax": "nothing to relax: no metric is worse than its baseline",
     }
     INLINE: ClassVar[frozenset[str]] = frozenset(
-        {"base-ref-stale", "base-ref-unresolvable", "bless-bad-ref"}
+        {
+            "base-ref-stale",
+            "base-ref-unresolvable",
+            "bless-bad-ref",
+            "row-without-base",
+            "relax-not-in-base",
+        }
     )
     """The kinds whose message names its subjects itself, so none follow it."""
     HEADER: ClassVar[str] = (

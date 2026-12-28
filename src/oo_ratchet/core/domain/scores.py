@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Self
 
@@ -58,3 +58,24 @@ class Measurement:
     def metrics(self) -> dict[str, dict[str, float]]:
         """Return the scores as path to metric values."""
         return {score.path: dict(score.metrics) for score in self.scores}
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class CompletedRow(Mapping[str, float]):
+    """A baseline row, what it was written without filled from the base tree.
+
+    ``absent`` names the metrics it still lacks because that tree does not
+    have the file; only their targets can judge them.
+    """
+
+    scores: Mapping[str, float]
+    absent: frozenset[str] = frozenset()
+
+    def __getitem__(self, metric: str) -> float:
+        return self.scores[metric]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.scores)
+
+    def __len__(self) -> int:
+        return len(self.scores)

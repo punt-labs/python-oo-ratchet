@@ -225,6 +225,14 @@ DESIGN_ADVICE = {
         "One kind of change edits all these files. Move what changes together "
         "into one module, so that the next change edits one file."
     ),
+    "loop-pipeline": (
+        "Replace the loop with the expression it spells out: a list, set or "
+        "dictionary comprehension, `sum`, `any`, `all` or a generator."
+    ),
+    "insider-trading": (
+        "Move what each takes from the other to the side that uses it, or "
+        "give the owner a public method that does the work."
+    ),
     "split-cohesion": (
         "The methods form groups that share no field. Split the class along "
         "those groups."

@@ -394,7 +394,9 @@ functions or methods change) and `shotgun-surgery` (three or more files that
 most commits change together, read from git history by `design list` only; a
 module and its own tests count as one file, and a file that two branches
 account for differently is left out).
-[Advisory Design Check](DESIGN.md#advisory-design-check)
+So do `loop-pipeline` (a `for` loop whose whole
+body builds one value) and `insider-trading` (two classes or modules that use
+each other's private names). [Advisory Design Check](DESIGN.md#advisory-design-check)
 has their exact conditions.
 Three rules are scoped by evidence so they do not report what the architecture
 allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an

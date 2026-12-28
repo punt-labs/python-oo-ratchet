@@ -4,6 +4,13 @@
 
 ### Added
 
+- `design` reports `loop-pipeline`: a `for` loop whose whole body builds one
+  list, set, dictionary or number that started empty, which a comprehension,
+  `sum` or a generator can build. It is advisory: `design check` never fails on
+  it.
+- `design` reports `insider-trading`: two classes that each use a private field
+  of the other, or two modules that each import a private name of the other. It
+  is advisory.
 - `design list` reports `shotgun-surgery`: three or more files that most
   commits change together (at least 4 shared commits), read from git history.
   A module and its own test file count as one, and a file that two branches

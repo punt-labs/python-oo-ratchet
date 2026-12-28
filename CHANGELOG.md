@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-28
+
 ### Added
 
 - `design` reports `loop-pipeline`: a `for` loop whose whole body builds one

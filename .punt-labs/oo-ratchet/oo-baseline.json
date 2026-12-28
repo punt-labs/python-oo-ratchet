@@ -1264,7 +1264,7 @@
     "max_params": 4.0,
     "max_complexity": 2.0,
     "complexity_excess": 0.0,
-    "module_size": 136.0,
+    "module_size": 138.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1523,8 +1523,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 3.0,
     "max_complexity": 8.0,
-    "complexity_excess": 1.52,
-    "module_size": 330.0,
+    "complexity_excess": 1.5,
+    "module_size": 334.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1594,7 +1594,7 @@
     "max_params": 0.0,
     "max_complexity": 0.0,
     "complexity_excess": 0.0,
-    "module_size": 162.0,
+    "module_size": 166.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2104,7 +2104,7 @@
     "max_params": 4.0,
     "max_complexity": 1.0,
     "complexity_excess": 0.0,
-    "module_size": 30.0,
+    "module_size": 32.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2195,6 +2195,26 @@
     "max_complexity": 10.0,
     "complexity_excess": 5.0,
     "module_size": 38.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/design/insider_imports.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 4.0,
+    "max_complexity": 5.0,
+    "complexity_excess": 0.0,
+    "module_size": 48.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/design/insider_trading.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 4.0,
+    "max_complexity": 7.0,
+    "complexity_excess": 3.67,
+    "module_size": 109.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2555,6 +2575,16 @@
     "max_complexity": 8.0,
     "complexity_excess": 2.73,
     "module_size": 110.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/design/trading_pairs.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 2.0,
+    "max_complexity": 4.0,
+    "complexity_excess": 0.0,
+    "module_size": 16.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

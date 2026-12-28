@@ -159,6 +159,10 @@ SMELLS: dict[str, tuple[str, str]] = {
         "Loops",
         "the loop reads more clearly than the comprehension, as with a long condition.",
     ),
+    "insider-trading": (
+        "Insider Trading",
+        "the two are one idea split across two files and always change together.",
+    ),
     "size-cap": (
         "Large Class, Long Function or Long Parameter List",
         (

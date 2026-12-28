@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from shutil import rmtree
 from typing import Self
 
 from oo_ratchet.core.domain.errors import IncompleteScanError
@@ -100,9 +101,17 @@ class BaseScores:
             except IncompleteScanError:
                 if not path.parent.resolve().is_relative_to(top):
                     raise
-                path.unlink()  # a link is replaced, never written through
-                path.write_text("(\n", encoding="utf-8")
+                self._blank(path)
         return self._score(source, top)
+
+    @staticmethod
+    def _blank(path: Path) -> None:
+        """Put an unparseable file at ``path``, whatever stood there."""
+        if path.is_dir() and not path.is_symlink():
+            rmtree(path)
+        else:
+            path.unlink()  # a link is replaced, never written through
+        path.write_text("(\n", encoding="utf-8")
 
     @staticmethod
     def _home(top: Path, old: str) -> Path:

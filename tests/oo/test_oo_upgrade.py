@@ -445,3 +445,19 @@ def test_an_emptied_base_row_is_judged_against_the_base_code(
     old.run("update", "pkg")
     code, out = old.run("check", "pkg")
     assert code == expected, out
+
+
+@pytest.mark.usefixtures("old")
+def test_a_directory_named_like_a_module_at_the_base_does_not_stop_the_run(
+    git_sandbox: GitSandbox, capsys: pytest.CaptureFixture[str]
+) -> None:
+    git_sandbox.write("pkg/thing.py/data.txt", "not source\n")
+    git_sandbox.commit("a directory named like a module")
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    git_sandbox.run_git("rm", "-q", "-r", "pkg/thing.py")
+    _edit(git_sandbox, _module(extra=HARMLESS))
+    capsys.readouterr()
+    code = main(["oo", "update", "pkg"])
+    said = "".join(capsys.readouterr())
+    assert code == 0, said
+    assert "oo-scratch" not in said

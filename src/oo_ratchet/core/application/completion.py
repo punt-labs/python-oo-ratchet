@@ -66,7 +66,8 @@ class RowCompletion:
             return ""
         return (
             f"its baseline row lacks {', '.join(sorted(lacking))} and no base "
-            "commit resolves to compare with; fetch origin/main"
+            "commit resolves to compare with; fetch origin/main, or reset the "
+            "baseline with rebaseline --reason TEXT, without --file"
         )
 
     @staticmethod

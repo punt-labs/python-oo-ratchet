@@ -494,8 +494,8 @@ class TestRefusedFileNamesTheVerbThatRecordsIt:
         capsys.readouterr()
         assert main(bless) == 1
         out = capsys.readouterr().out
-        assert "complexity_excess=10 fails <= 5" in out
-        assert "`oo rebaseline --reason TEXT`, without --file" in out
+        assert "lacks complexity_excess and no base commit resolves" in out
+        assert "rebaseline --reason TEXT, without --file" in out
         assert main(["oo", "rebaseline", "pkg", "--reason", "upgrade"]) == 0
         row = _rows(fx, OO_STATE)["pkg/a.py"]
         assert isinstance(row, dict)

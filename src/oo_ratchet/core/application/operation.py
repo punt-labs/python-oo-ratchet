@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Self
 
+from .completion import RowCompletion
 from .policy import GatePolicy
 from .ports import AuditSink, BaselineStore, History, SourceReader
 
@@ -47,3 +48,7 @@ class Operation:
     @property
     def _source(self) -> SourceReader:
         return self._ports.source
+
+    def _completion(self, ref: str | None) -> RowCompletion:
+        """Return what completes rows with the base tree's scores at ``ref``."""
+        return RowCompletion(self._source, ref)

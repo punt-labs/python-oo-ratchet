@@ -38,6 +38,10 @@
 
 ### Fixed
 
+- `oo` and `coupling` no longer report a metric as regressed, or refuse to
+  `update` it, because the baseline was written by an older version that did not
+  score it. The metric is compared with the file as it was at the base commit,
+  so an upgrade needs no baseline reset.
 - A file name that is not UTF-8 is printed escaped. Text output no longer
   exits 2 with `UnicodeEncodeError` on one.
 - `coupling` no longer fails with exit 2 on a quoted annotation nested too deep

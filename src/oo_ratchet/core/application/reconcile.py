@@ -39,6 +39,7 @@ class Reconcile(Operation):
         plan = UpdatePlan.reconciling(
             measured, {p: r for p, r in stored.items() if p not in outside}, renames
         )
+        plan = replace(plan, base=self._history.resolve(None))
         verdict = PlanApplier(self._policy, self._ports).apply(plan, source)
         return replace(verdict, kept=outside)
 

@@ -22,6 +22,7 @@ class BlessBase:
 
     rows: Rows = field(default_factory=lambda: Rows())
     renames: dict[str, str] = field(default_factory=lambda: dict[str, str]())
+    ref: str | None = None
 
     def row(self, path: str) -> dict[str, float] | None:
         """Return the base row of ``path``, following a rename."""
@@ -73,4 +74,5 @@ class BlessBase:
         reference = history.baseline_at(base)
         if not reference and require_base:
             return Verdict.refused(Failure("bless-no-base-baseline"))
-        return cls(reference or {}, dict(history.changes_since(base).renames))
+        renames = dict(history.changes_since(base).renames)
+        return cls(reference or {}, renames, base)

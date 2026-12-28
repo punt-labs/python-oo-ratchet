@@ -118,7 +118,14 @@ class _Bless:
 class Waive(Operation):
     """Loosen the baseline with a stated reason: one file, or the whole tree."""
 
-    def relax(self, path: str, *, justify: str, source: str | None) -> Verdict:
+    def relax(
+        self,
+        path: str,
+        *,
+        justify: str,
+        source: str | None,
+        base_ref: str | None = None,
+    ) -> Verdict:
         """Record ``path``'s scores and a waiver for each metric they loosen.
 
         Write one file's current metrics even if looser, with a justification.
@@ -130,7 +137,8 @@ class Waive(Operation):
         entry = current.get(path)
         if entry is None:
             return Verdict.refused(Failure("not-scored", (path,)))
-        recorded = self._store.rows().get(path)
+        completion = self._completion(self._history.resolve(base_ref))
+        recorded = completion.complete(path, self._store.rows().get(path), entry)
         if recorded is None:
             return Verdict.refused(Failure("no-row", (path,)))
         loosened = self._policy.for_path(path).loosened(entry, recorded)
@@ -220,7 +228,7 @@ class RebaselineFiles(Operation):
             return Verdict.refused(Failure("blank-reason"))
         current = self._source.measure().complete().metrics()
         stored = self._store.rows()
-        base = base or BlessBase(stored)
+        base = base or BlessBase(stored, ref=self._history.resolve(None))
         accepted, refused = self._partition(paths, current, base)
         if accepted:
             self._write(accepted, current, (stored, base), (reason, source))
@@ -240,7 +248,9 @@ class RebaselineFiles(Operation):
             path = self._source.key(requested)
             entry = current.get(path, {})
             policy = self._policy.for_path(path)
-            gated = policy.over_cap_and_regressed(entry, base.row(path))
+            gated = policy.over_cap_and_regressed(
+                entry, self._judged_row(base, path, entry)
+            )
             if path not in current:
                 refused.append(f"{requested}: not found in scored tree")
             elif gated:
@@ -248,6 +258,12 @@ class RebaselineFiles(Operation):
             elif path not in accepted:
                 accepted.append(path)
         return accepted, refused
+
+    def _judged_row(
+        self, base: BlessBase, path: str, entry: dict[str, float]
+    ) -> dict[str, float] | None:
+        """Return the row ``path`` is judged against, completed from the base."""
+        return self._completion(base.ref).complete(path, base.row(path), entry)
 
     def _write(
         self,
@@ -260,6 +276,7 @@ class RebaselineFiles(Operation):
         rows = dict(stored)
         bless = _Bless()
         for path in accepted:
+            # The audit names what the recorded row gains, so it takes the raw row.
             self._classify(path, current[path], base.row(path), bless)
             base.forget_predecessor(rows, path)
             rows[path] = current[path]

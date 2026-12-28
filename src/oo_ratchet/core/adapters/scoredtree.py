@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.scores import Measurement
+from oo_ratchet.source_set import SourceSelection
 
+from .basescores import BaseScores
 from .exactpath import ExactPath
 from .scanroots import ScanRoots
+
+if TYPE_CHECKING:
+    from oo_ratchet.source_set import Source
+
+    from .basescores import TreeScorer
 
 
 class ScoredTree:
@@ -24,24 +30,29 @@ class ScoredTree:
     _root: Path
     _measurement: Measurement
     _scope: ScanRoots
+    _base: BaseScores
 
     def __new__(
-        cls, root: Path, measurement: Measurement, roots: Iterable[Path] = ()
+        cls, root: Path, measurement: Measurement, source: Source, score: TreeScorer
     ) -> Self:
-        """Hold the tree at ``root``, its ``measurement`` and the scanned ``roots``.
+        """Hold the tree at ``root`` and the ``measurement`` of its ``source``.
 
-        ``roots`` are the directories or files the scan was given; none means
-        the whole repository.
+        ``score`` scores the source as it stood at a commit.
         """
         self = super().__new__(cls)
         self._root = root
         self._measurement = measurement
-        self._scope = ScanRoots(root, roots)
+        self._scope = ScanRoots(root, SourceSelection(source).roots)
+        self._base = BaseScores(root, source, score)
         return self
 
     def measure(self) -> Measurement:
         """Return the scan the gate started with."""
         return self._measurement
+
+    def scores_at(self, ref: str) -> Measurement:
+        """Return the scores of the source as it stood at ``ref``."""
+        return self._base.scores_at(ref)
 
     def exists(self, path: str) -> bool:
         """Return whether the repo-relative ``path`` is on disk, by exact name.

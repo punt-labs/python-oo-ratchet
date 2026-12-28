@@ -71,12 +71,15 @@ class Check(Operation):
             self._audit.records(), self._history.audit_at(base)
         )
         stored = self._store.rows()
+        completion = self._completion(base)
         review = Review(
             tuple(
                 self._policy.for_path(p).review(
                     p,
                     current[p],
-                    self._base_row(base_rows, diff.renames, p),
+                    completion.complete(
+                        p, self._base_row(base_rows, diff.renames, p), current[p]
+                    ),
                     stored.get(p),
                     waivers,
                 )

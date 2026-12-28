@@ -227,7 +227,7 @@ def test_pyproject_table(tmp_path: Path) -> None:
 def test_scored_tree_keys_and_existence(tmp_path: Path) -> None:
     (tmp_path / "a.py").write_text("")
     scan = Measurement((Score("a.py", {"m": 1.0}),))
-    tree = ScoredTree(tmp_path, scan)
+    tree = ScoredTree(tmp_path, scan, tmp_path, lambda _source, _root: scan)
     assert tree.measure() is scan
     assert tree.exists("a.py")
     assert not tree.exists("b.py")

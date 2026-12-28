@@ -218,7 +218,8 @@ def test_a_scored_tree_names_a_file_by_any_spelling(
 ) -> None:
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pkg" / "a.py").write_text("x = 1\n")
-    tree = ScoredTree(tmp_path, Measurement((Score("pkg/a.py", {"m": 1.0}),)))
+    scan = Measurement((Score("pkg/a.py", {"m": 1.0}),))
+    tree = ScoredTree(tmp_path, scan, tmp_path, lambda _source, _root: scan)
     monkeypatch.chdir(tmp_path / "pkg")
     assert tree.key("pkg/a.py") == "pkg/a.py"
     assert tree.key("./pkg/a.py") == "pkg/a.py"

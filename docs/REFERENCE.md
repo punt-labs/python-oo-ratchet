@@ -576,7 +576,8 @@ raises a file's cap and uses the room records the rise with
 under it pass by themselves. A cap tighter than the default that is on the base
 still binds a change that deletes it, and follows its file through a rename. If
 the base's coupling settings cannot be parsed, no import count and no cohesion
-score may rise. A cap must be a finite number. A metric missing from a baseline row is judged by the
+score may rise. A cap must be a finite number. A metric missing from a baseline row is compared with
+the file's score at the comparison base; when the base tree does not have the file, it is judged by the
 same limit.
 
 [`LCOM`](../src/oo_ratchet/coupling/metrics.py) is the fraction of instance-method
@@ -788,8 +789,14 @@ spelling.
 It compares those scores against the baseline committed at the merge base,
 never against an intermediate commit on the branch, follows renames, rejects
 regressions, and normally requires at least one improvement across existing
-touched files. A gated metric missing from a file's base row is judged by its
-target and never counts as an improvement. If all files are new, passing
+touched files. A gated metric missing from a file's base row, as in a baseline
+an older version wrote, is compared with the score of the file as it was at the
+merge base: unmoved it is neither a regression nor an improvement, worse it is
+a regression, better it is an improvement. `update`, `reconcile`, `relax`,
+`rebaseline --file` and `coupling` do the same. A file the base tree does not
+have under the selected source keeps the row as written, and the missing metric
+is judged by its target. A file that cannot be parsed there stops the run with
+exit 2. If all files are new, passing
 their targets suffices. If every touched file already in the base meets all
 eight targets and nothing regressed, the requirement
 is met, because at target no metric can improve further, and the gate prints `PASS: all touched files at target, no

@@ -58,13 +58,15 @@ class UpdatePlan:
     did not parse stops the update before a plan exists. ``base_rows`` is
     the baseline at the merge base; rows are compared against it as Check
     does, so a later commit may give back part of an earlier commit's gain
-    while no worse than the base.
+    while no worse than the base. ``base`` is that commit, ``None`` when none
+    resolves; a row lacking a metric is completed from its tree.
     """
 
     current: Rows
     touched: frozenset[str]
     renames: dict[str, str] = field(default_factory=lambda: dict[str, str]())
     base_rows: Rows | None = None
+    base: str | None = None
 
     @classmethod
     def reconciling(
@@ -124,6 +126,7 @@ class Update(Operation):
             frozenset(touched),
             diff.renames,
             base_rows=base_rows,
+            base=base,
         )
 
     def _vanished(self, stored: Rows, carried: set[str]) -> set[str]:
@@ -235,7 +238,12 @@ class PlanApplier(Operation):
 
     def _write(self, plan: UpdatePlan, stored: Rows, tally: _Tally, path: str) -> None:
         entry = plan.current[path]
-        compared = self._comparison_rows(plan, stored, path)
+        completion = self._completion(plan.base)
+        compared = [
+            done
+            for row in self._comparison_rows(plan, stored, path)
+            if (done := completion.complete(path, row, entry)) is not None
+        ]
         regressed = self._policy.for_path(path).refusals(entry, compared)
         changes = self._policy.deltas(entry, compared[-1] if compared else None)
         tally.settle(path, entry, regressed, changes, plan.renames.get(path))

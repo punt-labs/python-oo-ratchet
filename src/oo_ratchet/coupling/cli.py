@@ -16,8 +16,12 @@ from .report import CouplingReport
 from .trees import score_path
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from oo_ratchet.core.application.proposalports import ProposalSink
+    from oo_ratchet.core.domain.scores import Measurement
     from oo_ratchet.gate_options import GateOptions
+    from oo_ratchet.source_set import Source
 
     from .scorer import CouplingScorer
 
@@ -51,7 +55,11 @@ class CouplingRun:
             committed = CouplingConfig.at_base(self._gate.root, self._opts.base_ref)
             gate_input = GateInput(config, scorer, committed)
             measured = gate_input.measurement
-            self._gate.prepare(gate_input.policy, measured, self._opts.roots)
+
+            def rescore(source: Source, root: Path) -> Measurement:
+                return GateInput(config, score_path(source, root, config)).measurement
+
+            self._gate.prepare(gate_input.policy, measured, self._opts.src, rescore)
             return self._dispatch(scorer)
         except (StateError, CouplingConfigError, OSError, UnicodeDecodeError) as exc:
             OutcomeLog.unreadable(exc)

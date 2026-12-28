@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
@@ -22,7 +21,9 @@ from .scoredtree import ScoredTree
 if TYPE_CHECKING:
     from oo_ratchet.core.application.policy import GatePolicy
     from oo_ratchet.core.domain.scores import Measurement
+    from oo_ratchet.source_set import Source
 
+    from .basescores import TreeScorer
     from .gitrepo import GitRepo
 
 
@@ -94,18 +95,19 @@ class MetricGate:
         self,
         policy: GatePolicy,
         measurement: Measurement,
-        roots: Iterable[Path] = (),
+        source: Source,
+        score: TreeScorer,
     ) -> None:
         """Bind the policy and the scored tree, and read the recorded rows.
 
-        ``roots`` are the directories or files that were scanned; none means
-        the whole repository. A corrupt in-tree baseline fails here, whichever
-        operation follows.
+        ``source`` is what was scanned, ``score`` scores it as it stood at a
+        commit. A corrupt in-tree baseline fails here, whichever operation
+        follows.
         """
         store = self._state.baseline()
         store.rows()
         audit = self._state.audit()
-        self._tree = ScoredTree(self._state.root, measurement, roots)
+        self._tree = ScoredTree(self._state.root, measurement, source, score)
         self._run = (policy, Ports(self._git, store, audit, self._tree))
 
     def check(
@@ -159,7 +161,12 @@ class MetricGate:
             )
             if verdict is None:
                 waiver = Waive(policy, ports)
-                verdict = waiver.relax(file, justify=justify, source=request.source)
+                verdict = waiver.relax(
+                    file,
+                    justify=justify,
+                    source=request.source,
+                    base_ref=request.base_ref,
+                )
         return self._view.relax(verdict, file, justify), self._code(verdict)
 
     def rebaseline(self, request: MetricGate.ResetRequest) -> Report:

@@ -273,10 +273,28 @@ MMAP == METRIC \pfun \num
 BLINE == FILE \pfun MMAP
 \end{zed}
 
+A row written by an older version, or edited by hand, can lack a metric. A
+non-empty row \texttt{b} of file \texttt{f} is completed from \texttt{s}, the
+scores of the base tree (\texttt{core/application/completion.py}): a recorded
+value stands, and a lacking one takes the score of \texttt{f} there. An empty
+\texttt{b} is a file with no row and stays empty. \texttt{s} has no entry for a
+file the base tree does not have, and that row stays as written. A file there
+that cannot be parsed fails closed. Every comparison below takes the completed
+row.
+
+\begin{axdef}
+completed : MMAP \cross BLINE \cross FILE \fun MMAP
+\where
+\forall b : MMAP; s : BLINE; f : FILE @ \\
+\quad~ (b = \emptyset \implies completed(b, s, f) = \emptyset) \\
+\quad~ \land (b \neq \emptyset \land f \in \dom s \implies completed(b, s, f) = s~f \oplus b) \\
+\quad~ \land (b \neq \emptyset \land f \notin \dom s \implies completed(b, s, f) = b)
+\end{axdef}
+
 The metrics of \texttt{c} that are worse than \texttt{b} --- the regressed
 set. An empty \texttt{b} is a file with no row, and nothing regresses against
-it. A metric that a row lacks is judged by its target, so a hand-edited row
-cannot hide a regression.
+it. A metric that a completed row still lacks is judged by its target, so a
+hand-edited row cannot hide a regression.
 
 \begin{axdef}
 worse : MMAP \cross MMAP \fun \finset METRIC
@@ -510,6 +528,7 @@ the touched \texttt{(file, metric)} pairs worse than the base-commit baseline
 inTree : BLINE \\
 current : BLINE \\
 baseB : BLINE \\
+baseTree : BLINE \\
 touched : \finset FILE \\
 waivable : \finset (FILE \cross METRIC) \\
 wvd : \finset (FILE \cross METRIC) \\
@@ -518,7 +537,7 @@ regressedP : \finset (FILE \cross METRIC) \\
 waivedP : \finset (FILE \cross METRIC)
 \where
 wvd = \{ f : touched; m : METRIC | f \in \dom inTree \land m \in \dom (inTree~f) \land inTree~f~m = current~f~m \land (f, m) \in waivable \} \\
-rawRegressed = \{ f : touched; m : METRIC | f \in \dom baseB \land m \in worse(current~f, baseB~f) \} \\
+rawRegressed = \{ f : touched; m : METRIC | f \in \dom baseB \land m \in worse(current~f, completed(baseB~f, baseTree, f)) \} \\
 regressedP = rawRegressed \setminus wvd \\
 waivedP = rawRegressed \cap wvd
 \end{schema}
@@ -565,7 +584,7 @@ lockFailF = \{ f : touched | f \in \dom inTree \land (\exists m : \dom (current~
 basePresent = touched \cap \dom baseB \\
 newBelowF = \{ f : touched \setminus \dom baseB | allMeet(current~f) = zfalse \} \\
 improvedExisting = ztrue \iff \\
-\quad~ (\exists f : basePresent @ better(current~f, baseB~f) \neq \emptyset) \\
+\quad~ (\exists f : basePresent @ better(current~f, completed(baseB~f, baseTree, f)) \neq \emptyset) \\
 newPasses = ztrue \iff \\
 \quad~ (\exists f : touched \setminus \dom baseB @ allComplete(current~f) = ztrue) \\
 allAtTarget = ztrue \iff \\
@@ -806,6 +825,7 @@ stopped the run before this schema, with nothing written.
 inTree : BLINE \\
 inTree' : BLINE \\
 baseB : BLINE \\
+baseTree : BLINE \\
 current : BLINE \\
 touched : \finset FILE \\
 renames : FILE \pinj FILE \\
@@ -822,8 +842,8 @@ out! : OUTCOME
 \where
 guarded = ztrue \iff (githubActions = ztrue \land allowCiWrite = zfalse) \\
 \dom current = scored \\
-writable = \{ f : touched | f \in \dom current \land refusals(current~f, baseFor(baseB, renames, f), baseFor(inTree, renames, f)) = \emptyset \} \\
-refusedF = \{ f : touched | f \in \dom current \land refusals(current~f, baseFor(baseB, renames, f), baseFor(inTree, renames, f)) \neq \emptyset \} \\
+writable = \{ f : touched | f \in \dom current \land refusals(current~f, completed(baseFor(baseB, renames, f), baseTree, f), completed(baseFor(inTree, renames, f), baseTree, f)) = \emptyset \} \\
+refusedF = \{ f : touched | f \in \dom current \land refusals(current~f, completed(baseFor(baseB, renames, f), baseTree, f), completed(baseFor(inTree, renames, f), baseTree, f)) \neq \emptyset \} \\
 droppedMiss = \{ f : touched | f \notin \dom current \} \\
 droppedSet = droppedMiss \cup \ran (writable \dres renames) \\
 updates = writable \dres current \\
@@ -845,9 +865,9 @@ no worse than the merge-base row there.
 \begin{schema}{NeverLoosensPastBase}
 NeverLoosenUpdate
 \where
-\forall f : writable @ \forall m : worse(current~f, baseFor(inTree, renames, f)) @ \\
+\forall f : writable @ \forall m : worse(current~f, completed(baseFor(inTree, renames, f), baseTree, f)) @ \\
 \quad~ baseFor(baseB, renames, f) \neq \emptyset \implies \\
-\quad~ m \notin worse(current~f, baseFor(baseB, renames, f))
+\quad~ m \notin worse(current~f, completed(baseFor(baseB, renames, f), baseTree, f))
 \end{schema}
 
 \subsection{The suppression update}

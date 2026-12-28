@@ -467,3 +467,40 @@ def test_a_directory_named_like_a_module_at_the_base_does_not_stop_the_run(
     said = "".join(capsys.readouterr())
     assert code == 0, said
     assert "oo-scratch" not in said
+
+
+@pytest.mark.parametrize(
+    ("gate", "path", "within", "over", "metric"),
+    [
+        ("oo", MODULE, _module(first=4), _module(first=9), "complexity_excess"),
+        ("coupling", HUB, _hub(3), _hub(12), "efferent_coupling"),
+    ],
+)
+def test_no_waiver_covers_a_metric_the_base_tree_cannot_give(
+    request: pytest.FixtureRequest,
+    git_sandbox: GitSandbox,
+    gate: str,
+    path: str,
+    within: str,
+    over: str,
+    metric: str,
+) -> None:
+    name = "old" if gate == "oo" else "old_coupling"
+    repo: OldBaseline = request.getfixturevalue(name)
+    git_sandbox.run_git("rm", "-q", path)
+    git_sandbox.commit("file gone, row stays")
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    for text, verb in (
+        (within, ("update", "pkg")),
+        (over, ("relax", "--file", path, "--justify", "needed", "pkg")),
+    ):
+        git_sandbox.write(path, text)
+        git_sandbox.run_git("add", "-A")
+        code, out = repo.run(verb[0], *verb[1:])
+        assert code == 0, out
+
+    code, out = repo.run("check", "pkg")
+
+    assert code == 1, out
+    assert "not in base" in out
+    assert f"{path}: {metric}" in out

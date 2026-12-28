@@ -262,7 +262,7 @@ class GatePolicy:
             waived = locked and Waiver(path, m.name) in waivers
             reading = Metric.Reading(cur, base.get(m.name))
             status, shown = m.classify(reading, waived=waived), reading.shown()
-            if m.name in absent and status == "REGRESSED":
+            if m.name in absent and status != "PASS":  # no waiver covers it
                 status, shown = "FAIL", ("not in base", *shown[1:])
             by_status.setdefault(status, []).append(m.name)
             if cur != base.get(m.name, cur) or status not in ("PASS", "IMPROVED"):

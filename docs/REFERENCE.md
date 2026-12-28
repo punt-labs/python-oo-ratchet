@@ -799,10 +799,14 @@ targets, `coupling` reports `NEW` `INFO`. The base commit's selection is the one
 its own settings name, or the same paths there when the command line named the
 source. A rename never widens it. So a module is new when it was added later,
 moved in from outside the selection, renamed from a file that is not `.py`, or
-was a symlink, a directory or unreadable or unparseable code there. Every file
+was a symlink, a directory or unreadable or unparseable code there, or code
+too deeply nested for Python to build its syntax tree. Such a file does not
+stop the scoring of the others. Every file
 is new when the base selection is not valid, for example with no module or with
-a duplicate module. Only a failing git command stops the run (exit 1), naming
-the file and the commit.
+a duplicate module; the run then writes one warning on stderr, `no scores from
+the base commit <sha>: <reason>; files without a base row are judged as new`.
+Only a failing git command stops the run (exit 1), naming the file and the
+commit.
 
 The base row covers a row that was never written and a `{}` baseline without
 `--require-base`. Base baseline keys are matched as normalized paths, so a

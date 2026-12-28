@@ -216,3 +216,92 @@ def test_a_path_that_held_no_module_at_the_base_is_new(
     box.write(kept, make(13))
     box.run_git("add", "-A")
     _assert_new(capsys, gate, 13, "pkg")
+
+
+deep = pytest.mark.parametrize("terms", [5_000, 60_000], ids=["parses", "too-deep"])
+
+
+def _deep(gate: str, terms: int) -> str:
+    """Return a module with one expression of ``terms`` terms."""
+    make, _ = SHAPES[gate]
+    return make(12) + "X = " + "+".join(["1"] * terms) + "\n"
+
+
+def _base_holds(box: GitSandbox, gate: str, path: str, text: str) -> None:
+    """Commit main with a row for no ``pkg/kept.py`` and ``text`` at ``path``."""
+    make, _ = SHAPES[gate]
+    for name, module in {**_leaves("pkg"), "pkg/__init__.py": FUTURE}.items():
+        box.write(name, module)
+    box.write("pkg/kept.py", make(12))
+    box.run_git("add", "-A")
+    assert main([gate, "update", "pkg"]) == 0
+    _drop_row(box, gate, "pkg/kept.py")
+    box.write(path, text)
+    box.commit("main: a deep expression")
+    box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    box.run_git("checkout", "-q", "-b", "feature")
+
+
+@gates
+@deep
+def test_a_base_file_too_deep_to_score_is_new(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str, terms: int
+) -> None:
+    make, _ = SHAPES[gate]
+    _base_holds(box, gate, "pkg/kept.py", _deep(gate, terms))
+    box.write("pkg/kept.py", make(13))
+    box.run_git("add", "-A")
+    if terms > 10_000:
+        _assert_new(capsys, gate, 13, "pkg")
+    else:  # it can be scored, so the worse file is a regression
+        code, out = _gate(capsys, gate, "check", "pkg")
+        assert code == 1, out
+        assert "REGRESSED" in out
+
+
+@gates
+@deep
+def test_a_base_file_too_deep_to_score_does_not_hide_the_others(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str, terms: int
+) -> None:
+    make, metric = SHAPES[gate]
+    _base_holds(box, gate, "pkg/gen.py", _deep(gate, terms))
+    box.write("pkg/gen.py", make(8))
+    box.write("pkg/kept.py", make(13))
+    box.run_git("add", "-A")
+    code, out = _gate(capsys, gate, "check", "pkg")
+    assert code == 1, out
+    assert f"pkg/kept.py: {metric}" in out
+    assert "REGRESSED" in out
+    assert "failed unexpectedly" not in out
+
+
+@gates
+@pytest.mark.parametrize("at_base", ["bad-toml", "roots-match-nothing"])
+def test_an_invalid_base_selection_is_named_in_one_warning(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str, at_base: str
+) -> None:
+    kept = "src/ns/kept.py"
+    _configure(box, "src/ns")
+    for path, text in {**_leaves("src/ns"), kept: _module(gate, 12)}.items():
+        box.write(path, text)
+    box.run_git("add", "-A")
+    assert main([gate, "update"]) == 0
+    _drop_row(box, gate, kept)
+    if at_base == "bad-toml":
+        box.write("pyproject.toml", "[tool.oo-ratchet\n")
+    else:
+        _configure(box, "nowhere/ns")
+    base = box.commit("main: settings that select nothing")
+    box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    box.run_git("checkout", "-q", "-b", "feature")
+    _configure(box, "src/ns")
+    box.write(kept, _module(gate, 13))
+    box.run_git("add", "-A")
+    _gate(capsys, gate, "update")
+    code, out = _gate(capsys, gate, "check")
+    assert code == (1 if gate == "oo" else 0), out
+    assert "NEW" in out
+    warning = f"no scores from the base commit {base.strip()}"
+    assert out.count(warning) == 1, out
+    assert "files without a base row are judged as new" in out

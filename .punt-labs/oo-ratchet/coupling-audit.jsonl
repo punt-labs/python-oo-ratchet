@@ -981,3 +981,4 @@
 {"ts":"2026-12-28T13:09:18Z","commit":"0513bdd","source":null,"files_scored":353,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/core/adapters/basescores.py":{"efferent_coupling":[6.0,7.0]}}}
 {"ts":"2026-12-28T13:09:29Z","commit":"0513bdd","source":null,"files_scored":353,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-28T13:13:38Z","commit":"5e90417","source":null,"files_scored":353,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-28T13:41:47Z","commit":"c0f2fca","source":null,"files_scored":353,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/core/adapters/basescores.py":{"efferent_coupling":[7.0,6.0]}}}

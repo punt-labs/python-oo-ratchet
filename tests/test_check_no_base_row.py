@@ -304,6 +304,7 @@ def test_a_git_failure_at_the_base_fails_closed(
         assert code != 0, said
         assert f"cannot read {OLD} at the base commit {base}" in said
         assert "hook-says-no" in said
+        assert "to score files as they stood there" in said
 
 
 @gates

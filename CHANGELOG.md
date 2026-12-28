@@ -46,7 +46,9 @@
   `relax` and `rebaseline --file` compare it the same way.
 - A file is compared with the base tree only when a valid scan of the source
   selection at the base commit scores it. Otherwise it is new: for example a
-  module moved in from outside the source, or a path that was a symlink there.
+  module moved in from outside the source, or a path that was a symlink there,
+  or code too deeply nested to parse, which used to stop the run. When the base
+  selection is not valid, a warning on stderr names the commit and the reason.
   When git cannot read the base, the run fails and names the file and commit.
 - `oo rebaseline --file` follows a rename: the renamed file is judged by the row
   of its old path, which is dropped.

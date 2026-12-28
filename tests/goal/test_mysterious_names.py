@@ -42,32 +42,19 @@ def test_loop_and_comprehension_names_are_left_alone(tmp_path: Path) -> None:
     assert found == []
 
 
-def test_a_function_named_without_a_verb_is_shortlisted(tmp_path: Path) -> None:
+def test_a_function_name_is_not_judged_for_having_no_verb(tmp_path: Path) -> None:
     found = symbols(
         tmp_path,
         """
         def the_summary():
             return 1
 
-        def build_report():
-            return 2
-
-        def from_text():
-            return 3
-
         class Box:
-            @property
-            def size(self):
-                return 1
-
-            def __len__(self):
-                return 1
-
             def standings(self):
                 return []
         """,
     )
-    assert sorted(found) == ["Box.standings", "the_summary"]
+    assert found == []
 
 
 def test_each_name_is_reported_once_with_its_place(tmp_path: Path) -> None:
@@ -86,12 +73,11 @@ def test_each_name_is_reported_once_with_its_place(tmp_path: Path) -> None:
     assert "tmp = tmp.strip()" in found.excerpt
 
 
-def test_the_list_is_capped_and_every_kind_keeps_a_place(tmp_path: Path) -> None:
+def test_the_list_is_capped_and_both_kinds_keep_a_place(tmp_path: Path) -> None:
     vague = "".join(
         f"def load_{n}(path):\n    data = path\n    return data\n" for n in range(40)
     )
-    found = mysterious_names(
-        index_of(tmp_path, mod=vague + "def the_summary():\n    return 1\n").modules()
-    )
+    source = vague + "def read(fh):\n    return fh\n"
+    found = mysterious_names(index_of(tmp_path, mod=source).modules())
     assert len(found) == MOST_NAMES
-    assert "the_summary" in [c.symbol for c in found]
+    assert "read.fh" in [c.symbol for c in found]

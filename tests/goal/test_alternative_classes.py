@@ -55,39 +55,40 @@ def test_classes_one_name_is_bound_to_are_a_pair(tmp_path: Path) -> None:
     assert pairs(tmp_path, senders=SENDERS, use=use) == ["Mailer / Pager"]
 
 
-def test_classes_with_the_same_field_types_are_a_pair(tmp_path: Path) -> None:
-    found = alternative_classes(
-        index_of(
-            tmp_path,
-            mod="""
-            class Circle:
-                _x: int
-                _name: str
-                def draw(self): ...
+SHAPES = """
+class Circle:
+    {p}x: int
+    {p}name: str
+    def draw(self): ...
 
-            class Square:
-                _side: int
-                _label: str
-                def paint(self): ...
-            """,
-        )
-    )
-    (pair,) = found
+class Square:
+    {p}side: int
+    {p}label: str
+    def paint(self): ...
+"""
+
+
+def test_classes_with_the_same_public_field_types_are_a_pair(tmp_path: Path) -> None:
+    (pair,) = alternative_classes(index_of(tmp_path, mod=SHAPES.format(p="")))
     assert (pair.symbol, pair.line) == ("Circle / Square", 2)
     assert "def paint(self)" in pair.excerpt
-    assert "same field types" in pair.hint
+    assert "same public field types" in pair.hint
+
+
+def test_private_fields_of_the_same_types_are_not_evidence(tmp_path: Path) -> None:
+    assert pairs(tmp_path, mod=SHAPES.format(p="_")) == []
 
 
 def test_shared_method_names_and_parents_are_not_alternatives(tmp_path: Path) -> None:
     mod = """
     class Same:
-        _a: int
-        _b: str
+        a: int
+        b: str
         def run(self): ...
 
     class Twin:
-        _a: int
-        _b: str
+        a: int
+        b: str
         def run(self): ...
 
     class Child(Same):
@@ -103,7 +104,7 @@ def test_shared_method_names_and_parents_are_not_alternatives(tmp_path: Path) ->
 
 def test_the_pairs_with_most_evidence_come_first_and_are_capped(tmp_path: Path) -> None:
     classes = "".join(
-        f"class C{n}:\n    _a: int\n    _b: str\n    def m{n}(self): ...\n"
+        f"class C{n}:\n    a: int\n    b: str\n    def m{n}(self): ...\n"
         for n in range(8)
     )
     mod = classes + "def pick(x: C6 | C7): ...\n"

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.modules import ModuleIndex
 from oo_ratchet.core.domain.plans import PlanRefusedError
+from oo_ratchet.core.domain.reviewed import Seen
 from oo_ratchet.core.domain.smell_shortlist import shortlist
 
 from .smellview import SmellPreview, SmellView
@@ -16,17 +17,19 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from oo_ratchet.core.domain.modulesource import ModuleSource
+    from oo_ratchet.core.domain.reviewed import Reviews
     from oo_ratchet.core.domain.smell_candidate import Candidate
 
     from .proposalsession import ProposalSession
 
 
 def smell_candidates(
-    source: ModuleSource, root: Path, exclude: Sequence[str]
+    source: ModuleSource, root: Path, exclude: Sequence[str], reviews: Reviews
 ) -> tuple[Candidate, ...]:
     """Return the shortlist, paths relative to ``root``.
 
-    A file outside ``root``, or one the advisor never sends, is not read.
+    A file outside ``root``, or one the advisor never sends, is not read. A
+    place ``reviews`` records under its smell's name is left out.
     """
     files = RootedSourceFiles(root, exclude)
 
@@ -36,8 +39,13 @@ def smell_candidates(
             return False
         return files.permits(absolute.relative_to(root).as_posix())
 
+    def reviewed(candidate: Candidate) -> bool:
+        place = candidate.under(root)
+        key = (str(place.smell), place.path.as_posix(), place.symbol)
+        return reviews.covers(Seen(key, place.detail))
+
     index = ModuleIndex(source, keep=sendable)
-    return tuple(c.under(root) for c in shortlist(index))
+    return tuple(c.under(root) for c in shortlist(index, reviewed))
 
 
 class SmellSession:

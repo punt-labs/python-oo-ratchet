@@ -63,7 +63,9 @@ class _ShortlistFlow:
     def report(self) -> tuple[list[str], int]:
         """Return the shortlist lines and exit code 0."""
         pyproject = project_file(self._selection)
-        exclude = GoalConfig(pyproject).llm().exclude
+        config = GoalConfig(pyproject)
         root = pyproject.absolute().parent
-        view = ShortlistView(smell_candidates(self._selection, root, exclude))
+        exclude, reviews = config.llm().exclude, config.reviews()
+        found = smell_candidates(self._selection, root, exclude, reviews)
+        view = ShortlistView(found)
         return ([view.json_text()] if self._json else view.lines()), 0

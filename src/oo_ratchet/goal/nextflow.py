@@ -59,7 +59,8 @@ class NextFlow:
         pyproject = project_file(selection)
         standings = standings_of(GoalPost(selection).spec(), selection)
         root = pyproject.absolute().parent
-        llm = GoalConfig(pyproject).llm()
+        config = GoalConfig(pyproject)
+        llm = config.llm()
         session = ProposalSession(
             llm,
             scanned_modules(selection, root),
@@ -67,7 +68,7 @@ class NextFlow:
             root,
         )
         session.permit()
-        candidates = smell_candidates(selection, root, llm.exclude)
+        candidates = smell_candidates(selection, root, llm.exclude, config.reviews())
         smells = SmellSession(session, candidates)
         return self._ask(NextStepSession(session, standings), smells)
 

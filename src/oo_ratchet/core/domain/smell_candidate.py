@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from itertools import zip_longest
@@ -35,12 +35,32 @@ class Candidate:
     hint: str
     excerpt: str
 
+    @property
+    def detail(self) -> str:
+        """Return what a ``reviewed`` record may add to name this one place.
+
+        A function can hold several comments, so a comment is named by its
+        first line, up to a ``;``. The symbol names every other place.
+        """
+        if self.smell is not Smell.COMMENTS:
+            return ""
+        return self.excerpt.split("\n")[0].strip().partition(";")[0]
+
     def under(self, root: Path) -> Candidate:
         """Return this candidate with its path relative to ``root``.
 
         A file outside ``root`` raises ValueError.
         """
         return replace(self, path=self.path.absolute().relative_to(root))
+
+
+type Skip = Callable[[Candidate], bool]
+"""Says whether a candidate was reviewed already, so a shortlist leaves it out."""
+
+
+def skip_none(_candidate: Candidate) -> bool:
+    """Leave no candidate out."""
+    return False
 
 
 @dataclass(frozen=True, slots=True)

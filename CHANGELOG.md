@@ -9,7 +9,9 @@
   A scan shortlists at most 15, 10 and 5 places, and only those are sent. The
   output names the smell, the symbol, the reason and one change. With no
   `--cause` this is one more request. `--shortlist` lists the places without a
-  key or a model. `design list` and every gate are unchanged.
+  key or a model. A place recorded under its smell's name in the
+  `design-advisory` `reviewed` list is left out, and the next one moves up.
+  `design list` and every gate are unchanged.
 
 ## [0.16.1] - 2026-12-27
 

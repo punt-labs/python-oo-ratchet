@@ -6,14 +6,14 @@ import ast
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
-from itertools import combinations
+from itertools import combinations, islice
 from typing import Self
 
 from .astnames import Method, is_classvar, is_property, is_setter
 from .declaration import Declaration
 from .modules import Module, ModuleIndex
 from .project_types import ProjectTypes
-from .smell_candidate import Candidate, Smell, Span
+from .smell_candidate import Candidate, Skip, Smell, Span, skip_none
 
 MOST_PAIRS = 5
 """The most pairs one request asks about: each shows two class outlines."""
@@ -53,12 +53,15 @@ class _Class:
 
     @property
     def field_types(self) -> tuple[str, ...]:
-        """Return the annotations of the instance fields, sorted."""
+        """Return the annotations of the public instance fields, sorted."""
         return tuple(
             sorted(
                 ast.unparse(item.annotation)
                 for item in self.node.body
-                if isinstance(item, ast.AnnAssign) and not is_classvar(item.annotation)
+                if isinstance(item, ast.AnnAssign)
+                and isinstance(item.target, ast.Name)
+                and not item.target.id.startswith("_")
+                and not is_classvar(item.annotation)
             )
         )
 
@@ -105,7 +108,7 @@ class _Evidence:
         """Return the evidence as words."""
         used = f"used in the same position {self.uses} time(s)"
         return " and ".join(
-            [used] * bool(self.uses) + ["the same field types"] * self.shaped
+            [used] * bool(self.uses) + ["the same public field types"] * self.shaped
         )
 
     @property
@@ -167,13 +170,16 @@ class _Classes:
         return [key] if key else []
 
 
-def alternative_classes(index: ModuleIndex) -> tuple[Candidate, ...]:
+def alternative_classes(
+    index: ModuleIndex, skip: Skip = skip_none
+) -> tuple[Candidate, ...]:
     """Return at most ``MOST_PAIRS`` class pairs to judge, most evidence first.
 
     A pair is evidence when one caller takes either class in the same position
     (a union annotation, or one function that returns or names either), or when
-    both classes have the same two or more field types. Each must have a public
-    method the other lacks, and neither may name the other as a base.
+    both classes have the same two or more public field types. Each must have a
+    public method the other lacks, and neither may name the other as a base. A
+    pair ``skip`` accepts is left out before the cap.
     """
     classes = _Classes(index)
     positions = Counter(_positions(classes))
@@ -187,7 +193,8 @@ def alternative_classes(index: ModuleIndex) -> tuple[Candidate, ...]:
             found = first.paired_with(second, evidence)
             ranked.append((evidence.rank, unlike, pair, found))
     ranked.sort(key=lambda entry: entry[:3])
-    return tuple(entry[3] for entry in ranked[:MOST_PAIRS])
+    wanted = (entry[3] for entry in ranked if not skip(entry[3]))
+    return tuple(islice(wanted, MOST_PAIRS))
 
 
 def _summary(method: Method) -> str:

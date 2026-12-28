@@ -6,11 +6,11 @@ import ast
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from enum import IntEnum
+from itertools import islice
 
-from .astnames import Method, name_of
+from .astnames import Method
 from .modules import Module
-from .name_verbs import has_verb
-from .smell_candidate import Candidate, Smell, Span, interleaved
+from .smell_candidate import Candidate, Skip, Smell, Span, interleaved, skip_none
 
 MOST_NAMES = 15
 """The most names one request asks about: about 20 KB of excerpts at most."""
@@ -26,23 +26,18 @@ _LOOPS = (
     ast.DictComp,
     ast.GeneratorExp,
 )
-# A property names a value; a base class or an overload dictates the rest.
-_DICTATED_WORDS = "property cached_property setter deleter overload override"
-_DICTATED = frozenset(_DICTATED_WORDS.split())
 
 
 class _Kind(IntEnum):
-    """The three reasons a name is picked, clearest first."""
+    """The two reasons a name is picked, clearest first."""
 
     VAGUE = 0
     SHORT = 1
-    VERBLESS = 2
 
 
 _HINTS = {
     _Kind.VAGUE: "a vague name",
     _Kind.SHORT: "a name of one or two letters",
-    _Kind.VERBLESS: "no verb in the name",
 }
 
 
@@ -73,14 +68,8 @@ class _Scope:
     def judge(self, node: ast.AST, *, looped: bool) -> _Found | None:
         """Return the entry for the name ``node`` gives, if it is one to judge.
 
-        ``self`` is the scope ``node`` binds in, or the one it opens when it is
-        a function.
+        ``self`` is the scope ``node`` binds in.
         """
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            says_nothing = _says_nothing(node)
-            return (
-                self._entry(_Kind.VERBLESS, "", node.lineno) if says_nothing else None
-            )
         name = _bound_name(node)
         if name is None or not isinstance(node, (ast.expr, ast.arg, ast.excepthandler)):
             return None
@@ -90,7 +79,7 @@ class _Scope:
         return self._entry(_Kind.SHORT, name, node.lineno) if short else None
 
     def _entry(self, kind: _Kind, name: str, line: int) -> _Found:
-        symbol = ".".join(part for part in (self.dotted, name) if part)
+        symbol = f"{self.dotted}.{name}" if self.dotted else name
         span = self.span if self.dotted else Span(line, line)
         candidate = Candidate(
             Smell.MYSTERIOUS_NAME,
@@ -103,12 +92,14 @@ class _Scope:
         return _Found(kind, candidate, self.span.last - self.span.first + 1)
 
 
-def mysterious_names(modules: Iterable[Module]) -> tuple[Candidate, ...]:
+def mysterious_names(
+    modules: Iterable[Module], skip: Skip = skip_none
+) -> tuple[Candidate, ...]:
     """Return at most ``MOST_NAMES`` names to judge, clearest first.
 
-    Three kinds take turns: a vague name, a name of one or two letters bound
-    outside a loop or comprehension, and a function whose name has no verb.
-    Within a kind the name with the widest scope comes first.
+    A vague name and a name of one or two letters bound outside a loop or
+    comprehension take turns. Within a kind the name with the widest scope
+    comes first. A name ``skip`` accepts is left out before the cap.
     """
     picked: dict[_Kind, dict[tuple[str, str], _Found]] = {k: {} for k in _Kind}
     for module in modules:
@@ -123,7 +114,8 @@ def mysterious_names(modules: Iterable[Module]) -> tuple[Candidate, ...]:
         [f.candidate for f in sorted(group.values(), key=lambda f: -f.size)]
         for group in picked.values()
     )
-    return interleaved(*ranked)[:MOST_NAMES]
+    wanted = (c for c in interleaved(*ranked) if not skip(c))
+    return tuple(islice(wanted, MOST_NAMES))
 
 
 def _bound_name(node: ast.AST) -> str | None:
@@ -133,14 +125,6 @@ def _bound_name(node: ast.AST) -> str | None:
     if isinstance(node, ast.arg):
         return node.arg
     return node.name if isinstance(node, ast.ExceptHandler) else None
-
-
-def _says_nothing(node: Method) -> bool:
-    name = node.name
-    if name.startswith("__") or name in _VAGUE:
-        return False
-    dictated = _DICTATED & {name_of(d) for d in node.decorator_list}
-    return not (dictated or has_verb(name))
 
 
 def _walk(

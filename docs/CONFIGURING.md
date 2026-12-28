@@ -448,7 +448,27 @@ is not blank. These exit 2:
 - an unknown rule or key, and the same record twice.
 
 A record of a file outside the scanned source is left alone, so one goal table
-serves several packages and a scan of one folder. `goal summary` measures
+serves several packages and a scan of one folder. A smell that `goal propose` judges can be left out the same way. The `rule` is
+the smell's name, and `path` and `symbol` are as `goal propose --shortlist`
+prints them, without the line number:
+
+```toml
+[[tool.oo-ratchet.goal.design-advisory.reviewed]]
+rule = "Mysterious Name"
+path = "src/shop/fields.py"
+symbol = "connect.fd"
+reason = "fd is what every reader calls a file descriptor"
+```
+
+The three names are `Mysterious Name`, `Comments` and
+`Alternative Classes with Different Interfaces` (its `symbol` is `First /
+Second`, its `path` the first class's file). A function can hold several
+comments: a `Comments` record leaves out all of them, unless `detail` gives the
+first line of the one meant, up to any `;`. A smell record is not counted in
+`reviewed`, and one whose symbol is gone is not reported; one whose `path` is no
+file of the project exits 2, as any record does.
+
+`goal summary` measures
 each earlier commit with today's records, as it does with today's allowances,
 and does not fail when a commit lacks a recorded finding. `reviewed` is read
 for `design-advisory` only. `design list`, `design diff` and `design check`

@@ -7,10 +7,10 @@ import io
 import tokenize
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from itertools import groupby, takewhile
+from itertools import groupby, islice, takewhile
 
 from .modules import Module
-from .smell_candidate import Candidate, Smell, Span
+from .smell_candidate import Candidate, Skip, Smell, Span, skip_none
 
 MOST_COMMENTS = 10
 """The most comments one request asks about: about 15 KB of excerpts at most."""
@@ -81,11 +81,14 @@ class _Commented:
         return max(holding, default=(0, ""))[1]
 
 
-def explaining_comments(modules: Iterable[Module]) -> tuple[Candidate, ...]:
+def explaining_comments(
+    modules: Iterable[Module], skip: Skip = skip_none
+) -> tuple[Candidate, ...]:
     """Return at most ``MOST_COMMENTS`` comments to judge, largest first.
 
     A comment inside a function counts when it is three or more lines long, or
-    when five or more lines of code follow it. Size is the two together.
+    when five or more lines of code follow it. Size is the two together. A
+    comment ``skip`` accepts is left out before the cap.
     """
     found = [
         sized
@@ -97,7 +100,8 @@ def explaining_comments(modules: Iterable[Module]) -> tuple[Candidate, ...]:
         ).candidates()
     ]
     found.sort(key=lambda sized: -sized[0])
-    return tuple(candidate for _, candidate in found[:MOST_COMMENTS])
+    wanted = (candidate for _, candidate in found if not skip(candidate))
+    return tuple(islice(wanted, MOST_COMMENTS))
 
 
 def _comment_lines(text: str) -> Iterator[tuple[int, int]]:

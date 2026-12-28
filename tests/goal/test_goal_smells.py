@@ -10,6 +10,7 @@ import json
 
 import pytest
 
+from oo_ratchet.__main__ import main as dispatch
 from tests.goal.fake_openai import FakeOpenAi
 from tests.goal.propose_support import CAUSE, Propose, plan_reply
 from tests.layers_repo import LayersRepo
@@ -175,3 +176,91 @@ def test_a_smell_request_that_cannot_fit_leaves_the_plan(
     assert "1. src/app/kernel.py" in out
     assert "No smell review: no candidate fits" in out
     assert len(fake.requests) == 2
+
+
+def record(repo: LayersRepo, rule: str, path: str, symbol: str, more: str = "") -> None:
+    """Add one ``reviewed`` record to the sandbox's pyproject.toml."""
+    body = (repo.root / "pyproject.toml").read_text()
+    if "goal.design-advisory]" not in body:
+        body += "\n[tool.oo-ratchet.goal.design-advisory]\nallow = 9\n"
+    body += (
+        "\n[[tool.oo-ratchet.goal.design-advisory.reviewed]]\n"
+        f'rule = "{rule}"\npath = "{path}"\nsymbol = "{symbol}"\n'
+        f'reason = "the name is right here"\n{more}'
+    )
+    repo.write("pyproject.toml", body)
+
+
+def listed(propose: Propose) -> list[str]:
+    """Return the symbols ``--shortlist`` prints."""
+    _, out, _ = propose.whole("--shortlist", "--json")
+    return [c["symbol"] for c in json.loads(out)["shortlist"]]
+
+
+def test_a_reviewed_place_is_left_out_and_the_next_moves_up(
+    propose: Propose, repo: LayersRepo
+) -> None:
+    body = "".join(
+        f"def load_{n:02}(path):\n    data = path\n    return data\n" for n in range(16)
+    )
+    repo.write("src/app/service.py", body)
+    assert "load_15.data" not in listed(propose)
+    record(repo, "Mysterious Name", "src/app/service.py", "load_00.data")
+    after = listed(propose)
+    assert "load_00.data" not in after
+    assert "load_15.data" in after
+
+
+def test_a_reviewed_place_is_not_sent(
+    smelly: Propose, fake: FakeOpenAi, repo: LayersRepo
+) -> None:
+    record(repo, "Mysterious Name", "src/app/service.py", "load.data")
+    code, _, _ = smelly.whole()
+    assert code == 0
+    assert len(fake.requests) == 2
+
+
+def test_another_smell_of_the_same_symbol_is_still_shortlisted(
+    smelly: Propose, repo: LayersRepo
+) -> None:
+    record(repo, "Comments", "src/app/service.py", "load.data")
+    assert listed(smelly) == ["load.data"]
+
+
+def test_a_detail_leaves_out_the_one_comment_it_names(
+    propose: Propose, repo: LayersRepo
+) -> None:
+    body = (
+        "def load(path):\n    # first\n    # a\n    # b\n    path = 1\n\n"
+        "    # second\n    # c\n    # d\n    return path\n"
+    )
+    repo.write("src/app/service.py", body)
+    detail = 'detail = "# first"\n'
+    record(repo, "Comments", "src/app/service.py", "load", detail)
+    _, out, _ = propose.whole("--shortlist")
+    assert "src/app/service.py:7" in out
+    assert "src/app/service.py:2" not in out
+
+
+@pytest.mark.usefixtures("smelly")
+def test_goal_show_accepts_a_smell_record_and_does_not_count_it(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    record(repo, "Mysterious Name", "src/app/service.py", "load.data")
+    capsys.readouterr()
+    code = dispatch(["goal", "show", str(repo.root / "src" / "app"), "--json"])
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert code in (0, 1)
+    checks = json.loads(captured.out)["targets"]
+    assert [c["reviewed"] for c in checks if c["check"] == "design-advisory"] == [0]
+
+
+@pytest.mark.usefixtures("smelly")
+def test_a_smell_record_of_a_missing_file_is_reported(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    record(repo, "Mysterious Name", "src/app/gone.py", "load.data")
+    capsys.readouterr()
+    assert dispatch(["goal", "show", str(repo.root / "src" / "app")]) == 2
+    assert "src/app/gone.py, which is no file" in capsys.readouterr().err

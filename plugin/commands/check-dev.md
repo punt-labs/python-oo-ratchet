@@ -66,7 +66,7 @@ exits 1 with `FAIL: no [tool.oo-ratchet.layers] table above SRC`: report that as
 a failure, and say that `/oo-ratchet-dev:setup-dev` writes the
 table.
 
-After the gates, whatever they reported, CI runs the goal too. Run
+After the gates, whatever they reported, check the goal as well. Run
 `oo-ratchet goal show --base-ref SHA SRC` and report it on a line of its own,
 apart from the gates. Exit 0 means the goal is met or only `advise` targets are
 over. Exit 1 means an `enforce` target is over its allowance: report a failed

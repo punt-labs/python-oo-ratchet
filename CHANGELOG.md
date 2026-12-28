@@ -51,6 +51,9 @@
   commit succeeded empty, and in a main checkout the hook failed with "cannot
   check out". 0.16.1 has the defect. The scratch checkout now ignores
   `GIT_INDEX_FILE`, `GIT_WORK_TREE` and `GIT_PREFIX`.
+- `/oo-ratchet:check` now runs `goal show` after the gates, as CI does, and
+  reports it apart from them. It could report a pass on a change CI would fail
+  for an enforced goal over its allowance.
 - A file name that is not UTF-8 is printed escaped. Text output no longer
   exits 2 with `UnicodeEncodeError` on one.
 - `coupling` no longer fails with exit 2 on a quoted annotation nested too deep

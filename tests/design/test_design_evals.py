@@ -93,6 +93,8 @@ def test_eval_catalogue() -> None:
         "near-copy",
         "misplaced-class",
         "too-visible",
+        "loop-pipeline",
+        "insider-trading",
     }
     for pair in PAIRS:
         for variant in VARIANTS:

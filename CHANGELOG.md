@@ -4,6 +4,13 @@
 
 ### Added
 
+- `design` reports `loop-pipeline`: a `for` loop whose whole body builds one
+  list, set, dictionary or number that started empty, which a comprehension,
+  `sum` or a generator can build. It is advisory: `design check` never fails on
+  it.
+- `design` reports `insider-trading`: two classes that each use a private field
+  of the other, or two modules that each import a private name of the other. It
+  is advisory.
 - `goal propose` asks the model about three code smells that need a reader:
   Mysterious Name, Comments and Alternative Classes with Different Interfaces.
   A scan shortlists at most 15, 10 and 5 places, and only those are sent. Two

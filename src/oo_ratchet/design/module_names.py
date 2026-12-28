@@ -10,7 +10,7 @@ from oo_ratchet.core.domain.scopes import bound_names, module_nodes
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.modules import Module
 
-__all__ = ["ModuleNames"]
+__all__ = ["ModuleNames", "top_names"]
 
 _IMPORTS = (ast.Import, ast.ImportFrom)
 
@@ -24,6 +24,16 @@ def _own_nodes(node: ast.stmt) -> list[ast.AST]:
     targets = [part.target for part in every if isinstance(part, ast.comprehension)]
     inner = {id(part) for target in targets for part in ast.walk(target)}
     return [part for part in every if id(part) not in inner]
+
+
+def top_names(tree: ast.Module) -> set[str]:
+    """Return the names ``tree`` binds at its top level."""
+    return {
+        name
+        for stmt in tree.body
+        for node in _own_nodes(stmt)
+        for name in bound_names(node)
+    }
 
 
 def _names(nodes: list[ast.AST]) -> set[str]:

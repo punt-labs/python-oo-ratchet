@@ -226,6 +226,14 @@ DESIGN_ADVICE = {
         "value instead, move the change into the class that owns it, or name "
         "the function after the change."
     ),
+    "loop-pipeline": (
+        "Replace the loop with the expression it spells out: a list, set or "
+        "dictionary comprehension, `sum`, `any`, `all` or a generator."
+    ),
+    "insider-trading": (
+        "Move what each takes from the other to the side that uses it, or "
+        "give the owner a public method that does the work."
+    ),
     "split-cohesion": (
         "The methods form groups that share no field. Split the class along "
         "those groups."

@@ -94,6 +94,8 @@ def test_eval_catalogue() -> None:
         "misplaced-class",
         "too-visible",
         "mutable-data",
+        "loop-pipeline",
+        "insider-trading",
     }
     for pair in PAIRS:
         for variant in VARIANTS:

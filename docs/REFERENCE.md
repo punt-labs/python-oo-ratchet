@@ -391,7 +391,10 @@ implementing class is in its own package and layer, named nowhere else),
 of it), `temporary-field` (a field construction leaves unset, one method sets
 and one or two others read), `global-state` (a module-level name that
 functions or methods change) and `mutable-data` (a function that removes or
-overwrites an entry of a collection it was given). [Advisory Design Check](DESIGN.md#advisory-design-check)
+overwrites an entry of a collection it was given).
+So do `loop-pipeline` (a `for` loop whose whole
+body builds one value) and `insider-trading` (two classes or modules that use
+each other's private names). [Advisory Design Check](DESIGN.md#advisory-design-check)
 has their exact conditions.
 Three rules are scoped by evidence so they do not report what the architecture
 allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an

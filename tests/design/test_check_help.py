@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-import pytest
+from typing import TYPE_CHECKING
 
 from oo_ratchet.__main__ import main
 from oo_ratchet.core.domain.findings import Rules
+
+if TYPE_CHECKING:
+    import pytest
 
 
 def test_check_help_names_every_gate_capable_rule(

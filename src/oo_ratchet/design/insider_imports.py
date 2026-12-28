@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.layer_imports import LayerImports
-from oo_ratchet.core.domain.scopes import bound_names, module_nodes
 
+from .module_names import top_names
 from .trading_pairs import is_private_import, is_test_module, mutual_pairs
 
 if TYPE_CHECKING:
@@ -45,18 +45,13 @@ def _taken(
     modules: dict[str, Module], names: LayerImports
 ) -> dict[tuple[str, str], _Taken]:
     """Return what each of ``modules`` imports in private from each other one."""
-    bound = {name: _top_names(module) for name, module in modules.items()}
+    bound = {name: top_names(module.tree) for name, module in modules.items()}
     taken: dict[tuple[str, str], _Taken] = {}
     for name, module in modules.items():
         for target, private, line in _private_imports(module, names):
             if target != name and private in bound.get(target, ()):
                 taken.setdefault((name, target), []).append((private, line))
     return taken
-
-
-def _top_names(module: Module) -> set[str]:
-    """Return the names ``module`` binds at its top level."""
-    return {n for node in module_nodes(module.tree) for n in bound_names(node)}
 
 
 def _private_imports(module: Module, names: LayerImports) -> list[tuple[str, str, int]]:

@@ -405,3 +405,69 @@ def test_a_mangled_attribute_is_not_the_other_classes_field(tmp_path: Path) -> N
                 order.__total = 0
     """
     assert pairs(tmp_path, source) == []
+
+
+def test_a_comprehension_variable_is_not_a_name_of_the_module(tmp_path: Path) -> None:
+    rows = scan(
+        tmp_path,
+        first="from .second import _beta\n_alpha = 1\n",
+        second="from .first import _alpha\n[_beta for _beta in ()]\n",
+    )
+    assert rows == []
+
+
+@pytest.mark.parametrize(
+    "method",
+    [
+        "def read(self, cls: Other) -> int:\n            return cls._ledger._entries",
+        (
+            "@staticmethod\n        def read(cls: Other) -> int:"
+            "\n            return cls._ledger._entries"
+        ),
+    ],
+    ids=["later-parameter", "static-method"],
+)
+def test_an_ordinary_parameter_named_cls_is_not_the_class(
+    tmp_path: Path, method: str
+) -> None:
+    order = f"""
+    class Order:
+        _total: int
+        _ledger: Ledger
+
+        {method}
+"""
+    assert pairs(tmp_path, order + BACK) == []
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        "@classmethod\n        def post(cls)",
+        "def __new__(cls)",
+        "def __init_subclass__(cls)",
+    ],
+)
+def test_cls_in_a_class_method_is_the_class(tmp_path: Path, head: str) -> None:
+    order = f"""
+    class Order:
+        _total: int
+        _ledger: Ledger
+
+        {head}:
+            cls._ledger._entries = 1
+"""
+    assert pairs(tmp_path, order + BACK) == ["Order"]
+
+
+def test_a_pair_in_the_adapters_layer_is_reported(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.oo-ratchet.layers]\nentry = ["pkg"]\n'
+        'adapters = ["pkg.adapters", "pkg.adapters.*"]\n'
+        'application = ["pkg.application"]\ndomain = ["pkg.domain"]\n'
+    )
+    rows = scan(
+        tmp_path,
+        **{"adapters/__init__": "", "adapters/order": ORDER, "adapters/ledger": LEDGER},
+    )
+    assert [row["symbol"] for row in rows] == ["Ledger"]

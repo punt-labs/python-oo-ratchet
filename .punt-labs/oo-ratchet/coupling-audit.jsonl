@@ -905,3 +905,4 @@
 {"ts":"2026-12-28T04:32:53Z","commit":"e6d9f17","source":null,"files_scored":332,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-28T04:34:00Z","commit":"e6d9f17","source":null,"files_scored":332,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-28T04:34:57Z","commit":"e6d9f17","source":null,"files_scored":332,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-28T05:00:00Z","commit":"861b31b","source":null,"files_scored":332,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/design/insider_receivers.py":{"efferent_coupling":[6.0,7.0]},"src/oo_ratchet/design/loop_start.py":{"efferent_coupling":[0.0,2.0],"public_names":[1.0,2.0]},"src/oo_ratchet/design/module_names.py":{"public_names":[1.0,2.0]}}}

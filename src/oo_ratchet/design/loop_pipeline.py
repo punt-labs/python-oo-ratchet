@@ -9,7 +9,7 @@ from oo_ratchet.core.domain.findings import Finding, Rules
 from oo_ratchet.core.domain.function_shape import FunctionShape
 
 from .loop_safety import rewritable
-from .loop_start import starts_empty
+from .loop_start import rebound_names, starts_empty
 from .syntax_nodes import of_kind
 
 __all__ = ["loop_pipeline_findings"]
@@ -34,14 +34,15 @@ def loop_pipeline_findings(declarations: list[Declaration]) -> list[Finding]:
     expressions or target name it, or wait for anything, is left alone, and
     so is one an expression cannot replace (rewritable).
     """
-    found = [_finding(owner) for owner in declarations if owner.kind != "class"]
+    functions = [d for d in declarations if d.kind != "class"]
+    found = map(_finding, functions, rebound_names(functions))
     return [finding for finding in found if finding is not None]
 
 
-def _finding(owner: Declaration) -> Finding | None:
+def _finding(owner: Declaration, rebound: set[str]) -> Finding | None:
     """Return the finding on the loops of ``owner``, at the first of them."""
     blocks = FunctionShape(owner).blocks()
-    found = [pipeline for block in blocks for pipeline in _pipelines(block)]
+    found = [p for block in blocks for p in _pipelines(block, rebound)]
     loops = sorted((loop.lineno, name) for loop, name in rewritable(blocks[0], found))
     if not loops:
         return None
@@ -52,14 +53,14 @@ def _finding(owner: Declaration) -> Finding | None:
     )
 
 
-def _pipelines(block: list[ast.stmt]) -> list[tuple[ast.For, str]]:
+def _pipelines(block: list[ast.stmt], rebound: set[str]) -> list[tuple[ast.For, str]]:
     """Return each loop of ``block`` that builds a value, with the value's name."""
     found: list[tuple[ast.For, str]] = []
     for index, loop in enumerate(block):
         if not isinstance(loop, ast.For) or loop.orelse:
             continue
         step = _step(loop)
-        if step is not None and starts_empty(block[:index], step[0], step[1]):
+        if step is not None and starts_empty(block[:index], step[0], step[1], rebound):
             found.append((loop, step[0]))
     return found
 

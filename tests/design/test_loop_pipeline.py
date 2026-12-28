@@ -186,3 +186,25 @@ def test_a_later_loop_that_reads_the_variable_first_keeps_it_quiet(
         "for i in i.children:\n    print(i)\nreturn out\n"
     )
     assert scan(tmp_path, function(body)) == []
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from typing import List as list\n\n" + function("out = list()\n"),
+        "def set():\n    return Bag()\n\n" + function("out = set()\n"),
+        "class dict(Base):\n    pass\n\n" + function("out = dict()\n"),
+        "list = Stack\n\n" + function("out = list()\n"),
+        function("set = other.factory\nout = set()\n"),
+        "def build(items, list):\n    out = list()\n",
+    ],
+    ids=["import", "def", "class", "assignment", "local", "parameter"],
+)
+def test_a_name_bound_over_a_builtin_is_not_an_empty_value(
+    tmp_path: Path, source: str
+) -> None:
+    add = "add" if "set()" in source else "append"
+    loop = f"    for i in items:\n        out.{add}(i)\n"
+    if "dict()" in source:
+        loop = "    for i in items:\n        out[i] = i\n"
+    assert scan(tmp_path, source + loop) == []

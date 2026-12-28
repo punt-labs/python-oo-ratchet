@@ -803,7 +803,8 @@ Additional advisory shape checks run with the same syntactic project-class index
   body is one statement, at most under one `if` with no `else`: it appends to a
   list, adds to a set, stores a dictionary item, or adds into a number. Write it
   as a comprehension, `sum` or a generator. The same block must bind the name to
-  an empty value (`[]`, `{}`, `list()`, `set()`, `dict()`), or the number to a
+  an empty value (`[]`, `{}`, `list()`, `set()`, `dict()`, the last three only
+  where neither the module nor the function binds that name), or the number to a
   constant (negative too), and not mention it again before the loop. A loop that adds to
   something that already holds values is not reported. Nor is one whose target,
   iterable, filter or value names what it builds, that has an `else`, or that
@@ -836,7 +837,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   resolved, a standard library base included, is left alone. An imported name
   counts when the module it comes from binds it at its top level. Modules of the
   tests (a `test` or `tests` folder, `test_*`, `*_test`, `conftest`) are left
-  out. Always advice.
+  out. The rule covers every layer: privacy between two classes or modules
+  applies in all of them. `cls` means the class only as the first parameter of
+  a class method. Always advice.
 - `size-cap`: modules over 400 code lines, classes over 25 methods, signatures
   over five parameters, or complexity over ten. Code lines and complexity use
   existing ratchet measures; parameter counting excludes receivers and variadics.

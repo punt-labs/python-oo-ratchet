@@ -11,6 +11,9 @@
 - `design` reports `insider-trading`: two classes that each use a private field
   of the other, or two modules that each import a private name of the other. It
   is advisory.
+- `design` reports `mutable-data`: a function that removes or overwrites an
+  entry of a collection it was given, under a name that does not say so. Advisory:
+  `design check` never fails on it, and no baseline changes.
 - `design list` reports `shotgun-surgery`: three or more files that most
   commits change together (at least 4 shared commits), read from git history.
   A module and its own test file count as one, and a file that two branches

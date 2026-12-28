@@ -390,7 +390,9 @@ implementing class is in its own package and layer, named nowhere else),
 `refused-bequest` (a subclass that refuses a method of its base, or uses nothing
 of it), `temporary-field` (a field construction leaves unset, one method sets
 and one or two others read), `global-state` (a module-level name that
-functions or methods change) and `shotgun-surgery` (three or more files that
+functions or methods change), `mutable-data` (a function that removes or
+overwrites an entry of a parameter annotated as a collection; an unannotated
+parameter is not read) and `shotgun-surgery` (three or more files that
 most commits change together, read from git history by `design list` only; a
 module and its own tests count as one file, and a file that two branches
 account for differently is left out).

@@ -93,6 +93,7 @@ def test_eval_catalogue() -> None:
         "near-copy",
         "misplaced-class",
         "too-visible",
+        "mutable-data",
         "loop-pipeline",
         "insider-trading",
     }

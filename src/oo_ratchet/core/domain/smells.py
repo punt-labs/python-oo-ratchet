@@ -106,6 +106,13 @@ SMELLS: dict[str, tuple[str, str]] = {
         "Global Data",
         "the name is a registry filled once at import time and only read after.",
     ),
+    "mutable-data": (
+        "Mutable Data",
+        (
+            "the change is what the function is for: it fills or updates the "
+            "value, and its caller knows."
+        ),
+    ),
     "shotgun-surgery": (
         "Shotgun Surgery",
         "the files are the two sides of a port and its adapter.",

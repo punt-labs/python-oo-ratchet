@@ -6,6 +6,8 @@ import ast
 from collections.abc import Iterator
 from typing import ClassVar, Self
 
+from .quoted import expression_in
+
 _METHODS: frozenset[str] = frozenset(
     {
         "read_text",
@@ -237,10 +239,8 @@ def _quoted(value: object) -> list[ast.expr]:
     """Return the expression a quoted annotation spells, if it is one."""
     if not isinstance(value, str):
         return []
-    try:
-        return [ast.parse(value, mode="eval").body]
-    except SyntaxError:
-        return []
+    body = expression_in(value)
+    return [] if body is None else [body]
 
 
 def path_calls(tree: ast.Module) -> list[ast.Call]:

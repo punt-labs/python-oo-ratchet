@@ -221,6 +221,11 @@ DESIGN_ADVICE = {
         "change. Give it to one class that owns it: a field its own methods "
         "change, built once and passed to the code that needs it."
     ),
+    "mutable-data": (
+        "The caller still holds the value this function changes. Return a new "
+        "value instead, move the change into the class that owns it, or name "
+        "the function after the change."
+    ),
     "shotgun-surgery": (
         "One kind of change edits all these files. Move what changes together "
         "into one module, so that the next change edits one file."

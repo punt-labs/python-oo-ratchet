@@ -73,6 +73,7 @@ class Rules(StrEnum):
     SPLIT_COHESION = "split-cohesion"
     TEMPORARY_FIELD = "temporary-field"
     GLOBAL_STATE = "global-state"
+    SHOTGUN_SURGERY = "shotgun-surgery"
     HOLLOW_CLASS = "hollow-class"
     SPLIT_CLASS = "split-class"
     PRIVATE_BUNDLE = "private-bundle"
@@ -163,6 +164,7 @@ _DESCRIPTIONS: dict[str, str] = {
     "split-cohesion": "instance methods form disconnected LCOM4 components",
     "temporary-field": "field one method sets and few methods of its class read",
     "global-state": "module-level name that functions or methods change",
+    "shotgun-surgery": "three or more files that most commits change together",
     "hollow-class": "a function written as a class, or one that only hands on work",
     "split-class": "one class cut into several subclasses, each built for one call",
     "private-bundle": "small private field bundle held by one class of its module",

@@ -221,6 +221,10 @@ DESIGN_ADVICE = {
         "change. Give it to one class that owns it: a field its own methods "
         "change, built once and passed to the code that needs it."
     ),
+    "shotgun-surgery": (
+        "One kind of change edits all these files. Move what changes together "
+        "into one module, so that the next change edits one file."
+    ),
     "split-cohesion": (
         "The methods form groups that share no field. Split the class along "
         "those groups."

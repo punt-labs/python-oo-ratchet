@@ -106,6 +106,10 @@ SMELLS: dict[str, tuple[str, str]] = {
         "Global Data",
         "the name is a registry filled once at import time and only read after.",
     ),
+    "shotgun-surgery": (
+        "Shotgun Surgery",
+        "the files are the two sides of a port and its adapter.",
+    ),
     "hollow-class": (
         "Lazy Element",
         ("code outside this repository names the class as a type."),

@@ -389,8 +389,10 @@ module uses) stays advisory, and so do `lone-implementation` (an interface whose
 implementing class is in its own package and layer, named nowhere else),
 `refused-bequest` (a subclass that refuses a method of its base, or uses nothing
 of it), `temporary-field` (a field construction leaves unset, one method sets
-and one or two others read) and `global-state` (a module-level name that
-functions or methods change). [Advisory Design Check](DESIGN.md#advisory-design-check)
+and one or two others read), `global-state` (a module-level name that
+functions or methods change) and `shotgun-surgery` (three or more files that
+most commits change together, read from git history by `design list` only).
+[Advisory Design Check](DESIGN.md#advisory-design-check)
 has their exact conditions.
 Three rules are scoped by evidence so they do not report what the architecture
 allows: `feature-envy` skips a parameter typed as a `typing.Protocol` class or an

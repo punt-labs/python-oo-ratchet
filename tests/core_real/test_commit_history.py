@@ -6,8 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from oo_ratchet.core.adapters.commithistory import CommitHistory
-from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.core.adapters.commithistory import read_history
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError
 from tests.conftest import GitSandbox
 from tests.history_repo import HistoryRepo
@@ -28,8 +27,7 @@ def history(git_sandbox: GitSandbox) -> HistoryRepo:
 
 def read(root: Path, *names: str) -> CoChanges:
     """Return the history of the files ``names`` of the repository at ``root``."""
-    reader = CommitHistory(GitRepo.stateless(root))
-    return reader.read([root / name for name in names])
+    return read_history(root, [root / name for name in names])
 
 
 def test_it_counts_the_commits_two_files_share(history: HistoryRepo) -> None:
@@ -58,13 +56,23 @@ def test_a_merge_commit_is_left_out(
 
 
 @pytest.mark.parametrize(("others", "counted"), [(29, 1), (30, 0)])
-def test_a_commit_of_more_than_thirty_files_is_left_out(
+def test_a_commit_of_more_than_thirty_scanned_files_is_left_out(
     history: HistoryRepo, others: int, counted: int
 ) -> None:
     history.pad()
-    history.change("a.py", *(f"f{n}.txt" for n in range(others)))
-    found = read(history.root, "a.py")
+    names = ["a.py", *(f"f{n}.py" for n in range(others))]
+    history.change(*names)
+    found = read(history.root, *names)
     assert len(found.of(history.root / "a.py")) == counted
+
+
+def test_files_that_are_not_scanned_do_not_make_a_commit_too_large(
+    history: HistoryRepo,
+) -> None:
+    history.pad()
+    history.change("a.py", *(f"docs/{n}.md" for n in range(40)))
+    found = read(history.root, "a.py")
+    assert len(found.of(history.root / "a.py")) == 1
 
 
 def test_it_follows_a_rename(history: HistoryRepo, git_sandbox: GitSandbox) -> None:

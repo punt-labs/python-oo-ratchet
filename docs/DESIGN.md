@@ -467,6 +467,25 @@ Additional advisory shape checks run with the same syntactic project-class index
   the functions, `changed by clear_caches and get_backend`. Give the name to
   one class that owns it. A class attribute that the class's own methods
   change is that cure and is never reported. Advisory only.
+- `shotgun-surgery`: three or more files that change together (Fowler's
+  Shotgun Surgery): one kind of change edits all of them. A set is reported
+  when at least 4 commits touch every file of it, and those are more than half
+  of the commits that touch any of them. A file is in one set at most. The
+  finding is on the first file of the set, its symbol is that module, and its
+  detail names the others: `with keys.key_action and keys.key_listing,
+  changed together in 5 of 8 commits`. Leave it when the files are the two
+  sides of a port and its adapter. A module and its own test file
+  (`test_<module>.py` or `<module>_test.py`) are one file, and state files
+  under `.punt-labs/` are not counted. Advisory only.
+
+  The history is that of the repository that holds the source, read with one
+  `git log`. Renames are followed. Merge commits are left out, and so is a
+  commit that touches more than 30 of the scanned files; its tests, documents
+  and records do not count, because a squashed pull request carries them
+  along. There is no evidence, and the rule says nothing, outside a
+  repository, in a shallow clone and with fewer than 20 commits. A git error
+  fails the scan. Only `design list` reads history: `design diff`, `design
+  check` and `goal show` do not report this rule.
 - `split-cohesion` (D8): LCOM4 exceeds one for at least three instance methods,
   connected through shared `self` fields or direct calls to each other.
   Static/class methods, property/cached-property accessors (including setters
@@ -737,7 +756,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   two defines means something else in the other, or when either runs as a script. An interface, a class that implements one,
   an exception, a subclass and a class that the `__init__` of a package imports
   stay where they are. So does a class whose only user is an `__init__.py` or a
-  `__main__.py`.
+  `__main__.py`. When history holds both files, `design list` adds how often
+  they changed together (`the two files changed together in 7 of 8 commits`,
+  counted as for `shotgun-surgery`). The verdict does not depend on it.
 - `too-visible`: a class with a public name that only its own module uses. Give
   it a private name. A class that the `__init__` of a package imports, that
   `__all__` lists, or that a public signature of the package names is not

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from oo_ratchet.__main__ import main
-from tests.feature_branch import FUTURE, SHAPES, Branch
+from tests.feature_branch import SHAPES, Branch
 
 if TYPE_CHECKING:
     from tests.conftest import GitSandbox
@@ -63,9 +63,9 @@ def _spoil_base_rows(box: GitSandbox, gate: str, route: str) -> None:
 
 
 def _checked(branch: Branch, path: str, text: str) -> tuple[int, str]:
-    """Rewrite ``path``, record it, and check the change."""
+    """Rewrite ``path``, try to record it, and check the change."""
     branch.edit(path, text)
-    branch.accept("update")
+    branch.run("update")  # refused when the file is worse
     return branch.run("check")
 
 
@@ -88,6 +88,67 @@ def test_a_worsened_base_file_fails(start: Branch, gate: str) -> None:
     assert code == 1, out
     assert f"{OLD}: {metric}" in out
     assert "REGRESSED" in out
+
+
+held = pytest.mark.parametrize("route", ["no-row", "dot-key"])
+writes = pytest.mark.parametrize(
+    ("gate", "verb"), [("oo", "update"), ("oo", "reconcile"), ("coupling", "update")]
+)
+
+
+@writes
+@held
+def test_a_write_refuses_a_worsened_base_file(
+    start: Branch, gate: str, verb: str
+) -> None:
+    make, metric = SHAPES[gate]
+    start.edit(OLD, make(13))
+    code, out = start.run(verb)
+    assert code == 1, out
+    assert f"{OLD}: {metric}" in out
+
+
+@writes
+@held
+def test_a_write_records_an_improved_base_file(
+    start: Branch, gate: str, verb: str
+) -> None:
+    make, metric = SHAPES[gate]
+    start.edit(OLD, make(11))
+    code, out = start.run(verb)
+    assert code == 0, out
+    assert "files improved: 1" in out
+    # complexity is one more than the branch count
+    assert start.row(OLD)[metric] == (12.0 if gate == "oo" else 11.0)
+
+
+@gates
+@held
+def test_relax_waives_a_worsened_base_file(start: Branch, gate: str) -> None:
+    make, _ = SHAPES[gate]
+    start.edit(OLD, make(13))
+    start.run("update")
+    code, out = start.run("relax", "--file", OLD, "--justify", "a required change")
+    assert code == 0, out
+    code, out = start.run("check")
+    assert code == 0, out
+    assert "RELAXED" in out
+
+
+@gates
+def test_relax_waives_a_renamed_base_file(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str
+) -> None:
+    make, _ = SHAPES[gate]
+    branch = Branch(box, capsys, gate)
+    branch.start({OLD: make(12)})
+    _spoil_base_rows(box, gate, "no-row")
+    box.run_git("mv", OLD, MOVED)
+    branch.edit(MOVED, make(13))
+    code, out = branch.run("relax", "--file", MOVED, "--justify", "a required change")
+    assert code == 0, out
+    code, out = branch.run("check")
+    assert code == 0, out
 
 
 @gates
@@ -187,22 +248,77 @@ def test_a_module_renamed_from_a_text_file_is_new(
     assert "INFO" in out
 
 
+broken = pytest.mark.parametrize(
+    "content", [b"def broken(:\n", b"X = '\xe9'\n"], ids=["syntax", "encoding"]
+)
+
+
 @gates
-def test_an_unparseable_base_file_fails_closed(
-    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str
+@broken
+@pytest.mark.parametrize("count", [8, 12], ids=["at-target", "over-target"])
+def test_a_base_file_with_no_scores_is_judged_as_new(
+    box: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+    gate: str,
+    content: bytes,
+    count: int,
 ) -> None:
     make, _ = SHAPES[gate]
     branch = Branch(box, capsys, gate)
     branch.start({})
-    box.write(OLD, f"{FUTURE}def broken(:\n")
-    base = _commit_main(box, "main: a module that does not parse")
-    branch.edit(OLD, make(8))
-    branch.accept("update")
-    capsys.readouterr()
-    code = main([gate, "check", "pkg"])
-    said = "".join(capsys.readouterr())
-    assert code == 2, said
-    assert f"{OLD} could not be read or parsed at the base commit {base}" in said
+    (box.root / OLD).write_bytes(content)
+    _commit_main(box, "main: a module that cannot be read")
+    branch.edit(OLD, make(count))
+    code, out = branch.run("relax", "--file", OLD, "--justify", "x")
+    assert code == 1, out  # as for any file with no row
+    code, out = branch.run("update")
+    assert code == 0, out
+    if gate == "oo":
+        assert "files improved: 0" in out
+        code, out = branch.run("reconcile")
+        assert code == 0, out
+    code, out = branch.run("check")
+    assert code == (1 if gate == "oo" and count == 12 else 0), out
+    assert "NEW" in out
+    assert ("INFO" in out) == (gate == "coupling")
+
+
+@writes
+def test_a_git_failure_at_the_base_fails_closed(
+    box: GitSandbox, capsys: pytest.CaptureFixture[str], gate: str, verb: str
+) -> None:
+    make, _ = SHAPES[gate]
+    branch = Branch(box, capsys, gate)
+    branch.start({OLD: make(12)})
+    _spoil_base_rows(box, gate, "no-row")
+    base = box.run_git("rev-parse", "HEAD").strip()
+    hook = box.write(
+        ".git/hooks/post-checkout", "#!/bin/sh\necho hook-says-no >&2\nexit 1\n"
+    )
+    hook.chmod(0o755)
+    box.write(OLD, make(11))
+    for command in (verb, "check"):
+        capsys.readouterr()
+        code = main([gate, command, "pkg"])
+        said = "".join(capsys.readouterr())
+        assert code != 0, said
+        assert f"cannot read {OLD} at the base commit {base}" in said
+        assert "hook-says-no" in said
+
+
+@gates
+@held
+def test_a_scoped_bless_compares_a_base_file_with_the_base_tree(
+    start: Branch, gate: str
+) -> None:
+    make, metric = SHAPES[gate]
+    start.edit(OLD, make(13))
+    code, out = start.run("rebaseline", "--file", OLD, "--reason", "x")
+    assert code == 1, out
+    assert metric in out
+    start.edit(OLD, make(11))
+    code, out = start.run("rebaseline", "--file", OLD, "--reason", "x")
+    assert code == 0, out
 
 
 def test_a_file_added_after_the_base_commit_is_new(

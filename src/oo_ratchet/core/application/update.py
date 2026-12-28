@@ -245,11 +245,7 @@ class PlanApplier(Operation):
         entry = plan.current[path]
         record = plan.record
         completion = self._completion(record.base)
-        compared = [
-            done
-            for row in record.comparison_rows(stored, path)
-            if (done := completion.complete(path, row, entry)) is not None
-        ]
+        compared = record.comparison_rows(completion, stored, path, entry)
         regressed = self._policy.for_path(path).refusals(entry, compared)
         if regressed and record.adds(path):
             regressed = []
@@ -260,11 +256,20 @@ class PlanApplier(Operation):
     def _improved(self, plan: UpdatePlan, stored: Rows, deltas: Deltas) -> int:
         """Count the files with a strictly better metric.
 
-        An in-tree-only gate also counts each new file; the others count only
-        files with a prior row.
+        An in-tree-only gate also counts each file with no row to compare; the
+        others count only files with a prior row or base scores.
         """
         record = plan.record
+        completion = self._completion(record.base)
         prior = stored.keys() | (record.base_rows or {}).keys()
-        known = {p: d for p, d in deltas.items() if {p, plan.renames.get(p)} & prior}
+        known = {
+            p: d
+            for p, d in deltas.items()
+            if {p, plan.renames.get(p)} & prior
+            or (
+                record.in_base(p)
+                and record.base_row(completion, p, plan.current[p]) is not None
+            )
+        }
         fresh = len(deltas) - len(known) if self._policy.in_tree_only else 0
         return fresh + self._policy.improved_count(known)

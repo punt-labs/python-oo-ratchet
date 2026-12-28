@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import posixpath
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
 from itertools import product
 
-from oo_ratchet.core.domain.scores import Rows
+from oo_ratchet.core.domain.scores import CompletedRow, Rows
 
+from .completion import RowCompletion
 from .ports import History
+
+
+def by_path(rows: Rows) -> Rows:
+    """Key each row by its normalized path too; an exact key wins."""
+    return {**{posixpath.normpath(k): v for k, v in rows.items()}, **rows}
 
 
 @dataclass(frozen=True)
@@ -40,18 +47,63 @@ class BaseRecord:
         """
         return self.recorded if self.compares_base else None
 
-    def comparison_rows(self, stored: Rows, path: str) -> list[dict[str, float]]:
-        """Return the merge-base row, then the in-tree row; a rename uses its source.
+    def base_row(
+        self, completion: RowCompletion, path: str, current: Mapping[str, float]
+    ) -> CompletedRow | None:
+        """Return the base's row of ``path``: recorded, else scored at the base.
 
-        A file of the base tree whose in-tree row was dropped since (it was
-        deleted and added again) is compared with its base row.
+        A file the base tree has is never new, whatever its baseline lacks: a
+        row, every row (``{}``) or the usual spelling of the key. ``None`` for
+        any other file without a row, for a base with no baseline, and for a
+        file whose content at the base cannot be scored: each is judged as new.
+
+        Raises:
+            GitError: git cannot read the base.
         """
-        old = self.renames.get(path, path)
-        kept = _row(stored, path, old)
-        if kept is None and self.base and self._in_tree((self.base,), {path, old}):
-            kept = _row(self.recorded, path, old)
-        found = (_row(self.base_rows, path, old), kept)
+        recorded = self.recorded
+        row = _row(by_path(recorded or {}), path, self.renames.get(path, path))
+        if row is None and recorded is not None and self.in_base(path):
+            return completion.unrecorded(path)
+        return completion.complete(path, row, current)
+
+    def held_row(
+        self,
+        completion: RowCompletion,
+        stored: Rows,
+        path: str,
+        current: Mapping[str, float],
+    ) -> CompletedRow | None:
+        """Return the in-tree row of ``path``, a rename using its source.
+
+        A file of the base tree with no in-tree row, as after a delete and a
+        re-add, has the base's row.
+        """
+        kept = _row(by_path(stored), path, self.renames.get(path, path))
+        if kept is None and self.in_base(path):
+            return self.base_row(completion, path, current)
+        return completion.complete(path, kept, current)
+
+    def comparison_rows(
+        self,
+        completion: RowCompletion,
+        stored: Rows,
+        path: str,
+        current: Mapping[str, float],
+    ) -> list[CompletedRow]:
+        """Return the base row, if the gate compares it, then the held row."""
+        based = self.base_row(completion, path, current) if self.compares_base else None
+        found = (based, self.held_row(completion, stored, path, current))
         return [row for row in found if row is not None]
+
+    def in_base(self, path: str) -> bool:
+        """Return whether the base tree has the module ``path``, or its source."""
+        if self.base is None:
+            return False
+        old = self.renames.get(path)
+        if old is None:
+            return self.history.exists_at(self.base, path)
+        # A module renamed from a file that was not one has no scores there.
+        return old.endswith(".py")
 
     def adds(self, path: str) -> bool:
         """Return whether the branch added ``path``, so no recorded row binds it.
@@ -86,7 +138,8 @@ class BaseRecord:
 def _row(rows: Rows | None, path: str, old: str) -> dict[str, float] | None:
     """Return the row under ``path``, else under its rename source ``old``."""
     found = rows or {}
-    return found.get(path) or found.get(old)
+    row = found.get(path)
+    return found.get(old) if row is None else row
 
 
 def _bound_paths(

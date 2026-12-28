@@ -517,31 +517,38 @@ out! = fail
 A base baseline can lack the row of a file that the base tree has: the row was
 never written, the baseline is \texttt{\{\}}, or its key spells the path
 another way. Keys are compared as normalized paths, so \texttt{./pkg/a.py} is
-\texttt{pkg/a.py}. A touched file with no row that the base tree has, under
-its name or the one it was renamed from (\texttt{inBaseF}), is not new. It is
-compared with its scores there (\texttt{judged}). A file the base tree does
-not have is new. A rename source that is not a Python module does not count.
+\texttt{pkg/a.py}. A file with no row, under its name or the one it was renamed
+from, that the base tree has (\texttt{inBaseF}) is not new. It is compared
+with its scores there (\texttt{judged}). A file the base tree does not have is
+new. A rename source that is not a Python module does not count. Check, update,
+reconcile, relax and the scoped bless all read this one row.
+
+A file whose content at the base does not decode or parse has no scores there,
+so \texttt{baseTree} has no entry for it and nothing can be worse than it: it
+is judged by the gate's new-file rule.
 
 \begin{schema}{BaseJudged}
 baseB : BLINE \\
 baseTree : BLINE \\
 judged : BLINE \\
 touched : \finset FILE \\
-inBaseF : \finset FILE
+inBaseF : \finset FILE \\
+renames : FILE \pinj FILE
 \where
 inBaseF \subseteq touched \\
-judged = (inBaseF \dres baseTree) \oplus baseB
+judged = \{ f : inBaseF | \lnot (f \in \dom renames \land renames~f \in \dom baseB) \} \dres baseTree \oplus baseB
 \end{schema}
 
-A file of the base tree that cannot be scored there, because it does not parse
-or git fails, has nothing to compare with. The check fails closed, naming the
-file and the commit; it never reads the file as new.
+A git failure is different: the content was not read, so nothing says what it
+scores. Every verb that needs it fails closed, naming the file and the commit.
 
-\begin{schema}{UnscoredBaseFile}
+\begin{schema}{UnreadBaseFile}
 BaseJudged \\
+gitReadsBase : ZBOOL \\
 out! : OUTCOME
 \where
-inBaseF \setminus (\dom baseB \cup \dom baseTree) \neq \emptyset \\
+inBaseF \setminus \dom baseB \neq \emptyset \\
+gitReadsBase = zfalse \\
 out! = failClosedError
 \end{schema}
 
@@ -615,7 +622,6 @@ baseB = baselineAt~baseCommit \\
 touched \subseteq \dom current \\
 missingF = \{ f : touched | f \notin \dom inTree \} \\
 lockFailF = \{ f : touched | f \in \dom inTree \land (\exists m : \dom (current~f) @ m \notin \dom (inTree~f) \lor inTree~f~m \neq current~f~m) \} \\
-inBaseF \setminus \dom baseB \subseteq \dom baseTree \\
 basePresent = touched \cap \dom judged \\
 newBelowF = \{ f : touched \setminus \dom judged | allMeet(current~f) = zfalse \} \\
 improvedExisting = ztrue \iff \\
@@ -712,7 +718,6 @@ baseB = baselineAt~baseCommit \\
 \lnot (baseB = \emptyset \land requireBase = ztrue) \\
 \dom current = scored \\
 touched \subseteq \dom current \\
-inBaseF \setminus \dom baseB \subseteq \dom baseTree \\
 touched = \emptyset \implies out! = pass \\
 touched \neq \emptyset \implies \\
 \quad~ (out! = pass \iff regressedP = \emptyset) \\
@@ -829,7 +834,8 @@ commit off the base ref is not covered: that file is new relative to the base.
 No file is added when a binding baseline is absent or empty. A baseline is read
 only when the run needs it, and an unreadable one then fails closed. An in-tree
 row dropped since the base leaves the base row to compare with (\texttt{heldFor})
-when the merge base tree has the file (\texttt{inBaseF}). For any
+when the merge base tree has the file (\texttt{inBaseF}). The base row is
+\texttt{judged} (section~\ref{sec:norow}). For any
 other file a
 metric is refused only when it is worse than \emph{every} row it can be compared
 with: the merge-base row and the in-tree row, which may hold an audited
@@ -890,6 +896,7 @@ baseTree : BLINE \\
 current : BLINE \\
 touched : \finset FILE \\
 renames : FILE \pinj FILE \\
+judged : BLINE \\
 CompleteScan \\
 githubActions : ZBOOL \\
 allowCiWrite : ZBOOL \\
@@ -912,12 +919,13 @@ out! : OUTCOME
 guarded = ztrue \iff (githubActions = ztrue \land allowCiWrite = zfalse) \\
 \dom current = scored \\
 inTreeOnly = ztrue \implies compared = \emptyset \\
-inTreeOnly = zfalse \implies compared = baseB \\
+inTreeOnly = zfalse \implies compared = judged \\
+judged = \{ f : inBaseF | \lnot (f \in \dom renames \land renames~f \in \dom baseB) \} \dres baseTree \oplus baseB \\
 baseB \in boundB \land headB \in boundB \\
 inBaseF = \{ f : touched | f \in mergeBaseFiles \lor (f \in \dom renames \land renames~f \in mergeBaseFiles) \} \\
 addedF = \{ f : touched | \emptyset \notin boundB \land f \notin boundFiles \land \lnot (f \in \dom renames \land renames~f \in boundFiles) \land (\forall b : boundB @ baseFor(b, renames, f) = \emptyset) \} \\
-writable = \{ f : touched | f \in \dom current \land (f \in addedF \lor refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, (\IF f \in inBaseF \THEN baseB \ELSE \emptyset), renames, f), baseTree, f)) = \emptyset) \} \\
-refusedF = \{ f : touched | f \in \dom current \land f \notin addedF \land refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, (\IF f \in inBaseF \THEN baseB \ELSE \emptyset), renames, f), baseTree, f)) \neq \emptyset \} \\
+writable = \{ f : touched | f \in \dom current \land (f \in addedF \lor refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, (\IF f \in inBaseF \THEN judged \ELSE \emptyset), renames, f), baseTree, f)) = \emptyset) \} \\
+refusedF = \{ f : touched | f \in \dom current \land f \notin addedF \land refusals(current~f, completed(baseFor(compared, renames, f), baseTree, f), completed(heldFor(inTree, (\IF f \in inBaseF \THEN judged \ELSE \emptyset), renames, f), baseTree, f)) \neq \emptyset \} \\
 droppedMiss = \{ f : touched | f \notin \dom current \} \\
 droppedSet = droppedMiss \cup \ran (writable \dres renames) \\
 updates = writable \dres current \\
@@ -935,8 +943,8 @@ out! \neq bootstrapPass \land out! \neq failClosedError
 
 \texttt{oo reconcile} (\texttt{core/application/reconcile.py}) is the same
 write over the whole scanned source instead of the changed files. It compares
-with the in-tree row, or the base row where there is none, and refuses nothing
-for a file the branch added. coupling has no such verb.
+with the in-tree row, or the \texttt{judged} base row where there is none, and
+refuses nothing for a file the branch added. coupling has no such verb.
 
 \begin{schema}{ReconcileUpdate}
 NeverLoosenUpdate
@@ -954,8 +962,8 @@ no worse than the merge-base row there.
 NeverLoosenUpdate
 \where
 \forall f : writable @ \forall m : worse(current~f, completed(baseFor(inTree, renames, f), baseTree, f)) @ \\
-\quad~ baseFor(baseB, renames, f) \neq \emptyset \implies \\
-\quad~ m \notin worse(current~f, completed(baseFor(baseB, renames, f), baseTree, f))
+\quad~ baseFor(judged, renames, f) \neq \emptyset \implies \\
+\quad~ m \notin worse(current~f, completed(baseFor(judged, renames, f), baseTree, f))
 \end{schema}
 
 \subsection{The suppression update}

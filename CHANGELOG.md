@@ -43,8 +43,12 @@
   `{}`, or when the key was spelled `./pkg/a.py`. A file the base commit has is
   now compared with its scores there, and only a file it does not have is new.
   `oo check` makes the same comparison, where it used to judge such a file by
-  the targets. Keys are matched as normalized paths. When such a file cannot be
-  scored at the base commit, the check stops and names the file and commit.
+  the targets. Keys are matched as normalized paths.
+- `update`, `reconcile`, `relax` and `rebaseline --file` compare such a file the
+  same way. A worse one is refused, and `relax` can waive it.
+- A file whose content does not decode or parse at the base commit has no scores
+  there, so it is judged as a new file. When git cannot read the base, the run
+  fails and names the file and the commit.
 - `oo update`, `oo reconcile` and `coupling update` no longer refuse a new file
   against an uncommitted row that an earlier run wrote for it. A file is new when
   neither the base commit, the tip of `origin/main` (also with `--base-ref`) nor

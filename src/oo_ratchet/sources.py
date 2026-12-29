@@ -243,7 +243,7 @@ class Sources:
     @staticmethod
     def directory(path: Path) -> bool:
         """Return whether a source directory is there, on disk or in the index."""
-        return path.is_dir() or bool(SparseCheckout(path).files())
+        return path.is_dir() or any(f != path for f in SparseCheckout(path).files())
 
     @property
     def anchor(self) -> Path:

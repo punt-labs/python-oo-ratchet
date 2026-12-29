@@ -144,7 +144,7 @@ class SourceSelection:
         """Return a legacy single-file target, never a namespace directory."""
         return (
             self._target
-            if isinstance(self._target, Path) and self._target.is_file()
+            if isinstance(self._target, Path) and self._sparse[0].holds_file()
             else None
         )
 

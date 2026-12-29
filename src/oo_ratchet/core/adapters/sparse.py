@@ -35,11 +35,16 @@ class SparseCheckout:
         return Presence(self._path).is_file() or self.contents() is not None
 
     def files(self) -> list[Path]:
-        """Return the Python files left off the disk, spelled under the path."""
+        """Return the Python files left off the disk, spelled under the path.
+
+        The path itself is one when it is such a file, whatever its name, as a
+        file on disk is when it is named.
+        """
         return [
             self._path / name
             for name in self._names
-            if name.suffix == ".py" and not name.name.startswith(".")
+            if not name.parts
+            or (name.suffix == ".py" and not name.name.startswith("."))
         ]
 
     def directories(self, pattern: Path) -> set[Path]:

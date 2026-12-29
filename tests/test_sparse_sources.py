@@ -460,3 +460,44 @@ def test_a_hook_reads_the_callers_hidden_files_from_the_index_being_committed(
     done = _commit_under_hook(git_sandbox, "suppressions", base, shape, NOISY)
     refused = "increased by 2" in done.stdout + done.stderr
     assert (done.returncode, refused) == (refusal, bool(refusal)), done.stderr
+
+
+FILE_COMMANDS = {
+    "suppressions": ("suppressions", "check"),
+    "oo": ("oo", "check"),
+    "coupling": ("coupling", "check"),
+    "design": ("design", "check"),
+    "goal": ("goal", "show"),
+}
+
+
+@pytest.mark.parametrize("pattern", ["src/pkg/other/", "src/pkg/other/a.py"])
+@pytest.mark.parametrize("gate", FILE_COMMANDS)
+def test_a_named_file_left_off_the_disk_answers_as_one_on_disk(
+    cli: Cli, git_sandbox: GitSandbox, gate: str, pattern: str
+) -> None:
+    git_sandbox.write(
+        "pyproject.toml", "[tool.oo-ratchet.goal.suppressions]\nallow = 0\n"
+    )
+    _package(git_sandbox, CLEAN)
+    base = git_sandbox.commit("base")
+    git_sandbox.write(HIDDEN, WORSE + "A = 1  # noqa\n")
+    git_sandbox.commit("worse")
+    base_option = () if gate == "goal" else ("--base-ref", base)
+    args = (*FILE_COMMANDS[gate], HIDDEN, *base_option)
+    full = cli(*args)
+    git_sandbox.run_git("sparse-checkout", "set", "--no-cone", "/*", f"!/{pattern}")
+    assert not (git_sandbox.root / HIDDEN).exists()
+    assert cli(*args) == full
+
+
+@pytest.mark.parametrize("gate", ["suppressions", "oo", "coupling"])
+def test_a_named_file_that_is_not_tracked_is_not_found(
+    cli: Cli, git_sandbox: GitSandbox, gate: str
+) -> None:
+    _package(git_sandbox, CLEAN)
+    base = git_sandbox.commit("base")
+    _hide(git_sandbox)
+    code, out = cli(gate, "check", "src/pkg/other/no.py", "--base-ref", base)
+    assert code == 2, out
+    assert "Not found" in out

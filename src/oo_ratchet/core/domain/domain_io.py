@@ -9,6 +9,7 @@ from typing import ClassVar, Self, TypeGuard
 from oo_ratchet.core.domain.builtin_open import builtin_open_calls
 
 from .findings import Finding, Rules
+from .io_libraries import DOMAIN_IO, IoLibraries
 from .modules import Module
 from .path_calls import path_calls
 from .targets import ImportTargets
@@ -252,36 +253,15 @@ class DomainIO:
     ``from io import`` of a non-member are reported.
     """
 
-    IO: ClassVar[tuple[str, ...]] = (
-        "subprocess",
-        "socket",
-        "shutil",
-        "json",
-        "sqlite3",
-        "httpx",
-        "httpx2",
-        "requests",
-        "urllib.request",
-        "typer",
-        "rich",
-        "mcp",
-        "fastmcp",
-        "logging.handlers",
-        "os",
-        "os.path",
-        "pathlib",
-        "io",
-        "_io",
-        "tempfile",
-        "glob",
-    )
     PATHLIB: ClassVar[str] = "pathlib"
     _module: Module
+    _libraries: IoLibraries
 
-    def __new__(cls, module: Module) -> Self:
-        """Wrap the ``module`` whose IO use is reported."""
+    def __new__(cls, module: Module, libraries: IoLibraries = DOMAIN_IO) -> Self:
+        """Wrap the ``module`` whose use of ``libraries`` is reported."""
         self = super().__new__(cls)
         self._module = module
+        self._libraries = libraries
         return self
 
     def findings(self) -> list[Finding]:
@@ -332,37 +312,27 @@ class DomainIO:
             for name in self._io_names(node, usage)
         ]
 
-    @classmethod
-    def _io_names(cls, node: ast.Import | ast.ImportFrom, usage: _IoUsage) -> list[str]:
+    def _io_names(
+        self, node: ast.Import | ast.ImportFrom, usage: _IoUsage
+    ) -> list[str]:
         return [
             name
-            for name in dict.fromkeys(cls._imported(node))
-            if cls._is_io(name) and usage.counts(node, name)
+            for name in dict.fromkeys(self._imported(node))
+            if self._libraries.covers(name) and usage.counts(node, name)
         ]
 
-    @classmethod
-    def _imported(cls, node: ast.Import | ast.ImportFrom) -> list[str]:
+    def _imported(self, node: ast.Import | ast.ImportFrom) -> list[str]:
         if isinstance(node, ast.Import):
             return [alias.name for alias in node.names]
-        return cls._from_names(node)
+        return self._from_names(node)
 
-    @classmethod
-    def _from_names(cls, node: ast.ImportFrom) -> list[str]:
+    def _from_names(self, node: ast.ImportFrom) -> list[str]:
         if node.level:
             return []
         base = node.module or ""
-        if cls._is_io(base):
+        if self._libraries.covers(base):
             return [base]
         return [f"{base}.{alias.name}" for alias in node.names]
-
-    @classmethod
-    def is_io(cls, name: str) -> bool:
-        """Return whether the dotted module ``name`` is, or is inside, an IO module."""
-        return cls._is_io(name)
-
-    @classmethod
-    def _is_io(cls, name: str) -> bool:
-        return any(name == io or name.startswith(io + ".") for io in cls.IO)
 
     def _finding(self, node: ast.stmt | ast.expr, symbol: str) -> Finding:
         return self._module.finding(

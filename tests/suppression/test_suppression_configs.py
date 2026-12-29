@@ -276,6 +276,48 @@ def test_a_skip_worktree_config_on_disk_is_read_from_disk(
     assert "increased by 2" in out.out
 
 
+@pytest.mark.parametrize("kind", ["file", "symlink"])
+def test_an_ignored_root_pyproject_is_still_read(
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    kind: str,
+) -> None:
+    git_sandbox.write("pkg/__init__.py", "")
+    git_sandbox.write(".gitignore", "pyproject.toml\nlocal/\n")
+    base = git_sandbox.commit("base")
+    if kind == "symlink":
+        git_sandbox.write("local/real.toml", ROOT_PYPROJECT)
+        (git_sandbox.root / "pyproject.toml").symlink_to("local/real.toml")
+    else:
+        git_sandbox.write("pyproject.toml", ROOT_PYPROJECT)
+    monkeypatch.chdir(git_sandbox.root)
+    code = dispatch(["suppressions", "check", "pkg", "--base-ref", base])
+    out = capsys.readouterr()
+    assert code == 1, out
+    assert "increased by 1" in out.out
+
+
+def test_an_extended_file_a_config_links_to_still_counts(
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    git_sandbox.write("pkg/__init__.py", "")
+    git_sandbox.write("base.toml", ONE)
+    git_sandbox.write("ruff.toml", 'extend = "base.toml"\n')
+    (git_sandbox.root / "pkg/ruff.toml").symlink_to("../base.toml")
+    base = git_sandbox.commit("base")
+    git_sandbox.write("base.toml", TWO)
+    monkeypatch.chdir(git_sandbox.root)
+    code = dispatch(["suppressions", "check", "pkg", "--base-ref", base])
+    out = capsys.readouterr()
+    assert code == 1, out
+    assert "Baseline total: 1" in out.out
+    assert "Current total:  2" in out.out
+    assert "increased by 1" in out.out
+
+
 def test_colliding_names_add_up(git_sandbox: GitSandbox) -> None:
     git_sandbox.write(
         "pyproject.toml",

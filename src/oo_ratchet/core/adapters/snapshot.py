@@ -17,6 +17,7 @@ from .presence import Presence
 _SYMLINK = b"120000"
 _SUBMODULE = b"160000"
 _MOST_LINKS = 40
+_ROOT_PYPROJECT = "pyproject.toml"
 
 
 class Snapshot(Protocol):
@@ -61,6 +62,7 @@ class WorkTree:
     """The files of a directory as they are now.
 
     At a repository root git lists them: tracked, or untracked and not ignored.
+    The root ``pyproject.toml`` is listed whenever it is on disk, ignored or not.
     A file a sparse checkout leaves off the disk is read from the index.
     Elsewhere the directory is walked, without virtual environments.
     """
@@ -94,6 +96,9 @@ class WorkTree:
             return os.fsdecode(self.read(path)) if mode == _SYMLINK else None
         here = self._root / path
         if path not in self._names or not here.is_symlink():
+            return None
+        # The root pyproject is read through its link, wherever that leads.
+        if path == _ROOT_PYPROJECT and not self._lists(here.resolve()):
             return None
         return str(here.readlink())
 
@@ -140,6 +145,13 @@ class WorkTree:
                 found[name] = (mode, sha.decode())
         return found
 
+    def _lists(self, file: Path) -> bool:
+        """Return whether the resolved ``file`` is a listed path."""
+        root = self._root.resolve()
+        return file.is_relative_to(root) and (
+            file.relative_to(root).as_posix() in self._names
+        )
+
     def _absent(self, path: str) -> bool:
         """Return whether nothing is at ``path``, not even a broken link."""
         here = self._root / path
@@ -151,7 +163,10 @@ class WorkTree:
             return frozenset(self._walked(self._root))
         args = ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]
         listing = git_output(self._root, args)
-        return frozenset(map(os.fsdecode, filter(None, listing.split(b"\0"))))
+        listed = frozenset(map(os.fsdecode, filter(None, listing.split(b"\0"))))
+        if Presence(self._root / _ROOT_PYPROJECT).is_file():
+            return listed | {_ROOT_PYPROJECT}
+        return listed
 
     @classmethod
     def _walked(cls, root: Path) -> Iterator[str]:

@@ -804,7 +804,7 @@ applies to a file the closest config in its directory or above:
 | Files | A `pyproject.toml`, `ruff.toml` or `.ruff.toml` that git lists, when it is in a directory above a scanned source root (the repository root included) or anywhere inside one. With several roots, any of them |
 | `extend` targets | Every listed file a counted config reaches through `extend`, wherever it is, once |
 | Not read | Any other config, such as one in `spikes/x/` when the source is `src/pkg`: its ignores do not count and it cannot fail the gate |
-| Listed | In the work tree: tracked, or untracked and not ignored; a file a sparse checkout leaves out is read from the index. At the base: tracked at that commit. Submodules and nested repositories are not listed. A directory that is not a repository root is walked, without virtual environments |
+| Listed | In the work tree: tracked, or untracked and not ignored; the root `pyproject.toml` is read from disk whenever it is there, ignored or not; a file a sparse checkout leaves out is read from the index. At the base: tracked at that commit. Submodules and nested repositories are not listed. A directory that is not a repository root is walked, without virtual environments |
 | `extend` | `$VAR`, `${VAR}`, `${VAR:-default}` and a leading `~` are expanded as ruff expands them. Symlinks are followed when git lists them |
 | `pyproject.toml` tables | `per-file-ignores` and `extend-per-file-ignores`, under `[tool.ruff.lint]` or directly under `[tool.ruff]` |
 | Other config tables | The same two, under `[lint]` or at the top level |

@@ -248,11 +248,11 @@ class _PluginSteps:
             raise _StepError(msg)
 
     def _register(self) -> None:
-        """Register the marketplace by its HTTPS URL, or update it.
+        """Add the marketplace by its HTTPS URL, then update it.
 
-        ``add`` over a registration of our repository in another form moves it
-        to the URL; nothing is removed, so its plugins stay. A marketplace of
-        that name from elsewhere is refused.
+        The same two commands run whether or not our repository is registered,
+        and nothing is removed. A failed command fails the install. A
+        marketplace of that name from elsewhere is refused.
         """
         source = _marketplace(self._claude)
         if source is not None and not _ours(source):
@@ -263,10 +263,8 @@ class _PluginSteps:
                 "oo-ratchet install again"
             )
             raise _StepError(msg)
-        if source == _MARKETPLACE_URL:
-            self._claude.plugin("marketplace", "update", _MARKETPLACE)
-        else:
-            self._claude.plugin("marketplace", "add", _MARKETPLACE_URL)
+        self._claude.plugin("marketplace", "add", _MARKETPLACE_URL)
+        self._claude.plugin("marketplace", "update", _MARKETPLACE)
 
 
 def uninstall_plugin(shell: Shell) -> Outcome:

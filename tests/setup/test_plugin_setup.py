@@ -172,8 +172,7 @@ def test_a_missing_claude_or_git_skips_with_the_reason() -> None:
     assert no_claude.lines() == no_git.lines() == []
 
 
-def _claude_lines(shell: FakeShell) -> list[str]:
-    return [line for line in shell.lines() if line.startswith("claude")]
+UPDATE = "claude plugin marketplace update punt-labs"
 
 
 def test_a_fresh_machine_adds_the_marketplace_by_https_url_and_installs() -> None:
@@ -184,51 +183,38 @@ def test_a_fresh_machine_adds_the_marketplace_by_https_url_and_installs() -> Non
         LIST,
         MARKETS,
         ADD,
+        UPDATE,
         f"claude plugin uninstall {PLUGIN} --scope user",
         f"claude plugin install {PLUGIN} --scope user",
         LIST,
     ]
 
 
-def test_a_marketplace_registered_by_the_url_is_updated_not_added() -> None:
-    shell = FakeShell(answers={MARKETS: MARKET, LIST: LISTED})
-    assert _install(shell)[0]
-    assert "claude plugin marketplace update punt-labs" in shell.lines()
-    assert not any("marketplace add" in line for line in shell.lines())
+def test_every_registration_of_our_repository_is_added_by_url_then_updated() -> None:
+    """The shorthand, ssh and https forms all get the same two commands."""
+    registrations = [SHORTHAND, MARKET] + [
+        by_url(url)
+        for url in (
+            "https://github.com/punt-labs/claude-plugins",
+            "git@github.com:punt-labs/claude-plugins",
+            "git@github.com:punt-labs/claude-plugins.git",
+            "punt-labs/claude-plugins.git",
+        )
+    ]
+    for registered in registrations:
+        shell = FakeShell(answers={MARKETS: registered, LIST: LISTED})
+        assert _install(shell)[0], registered.out
+        assert shell.lines()[2:4] == [ADD, UPDATE], registered.out
+        assert not any("marketplace remove" in line for line in shell.lines())
 
 
-def test_a_rerun_over_a_shorthand_registration_adds_the_url_and_removes_nothing() -> (
-    None
-):
-    shell = FakeShell(answers={MARKETS: SHORTHAND, LIST: LISTED})
-    assert _install(shell)[0]
-    assert _claude_lines(shell)[2] == ADD
-    assert not any("marketplace remove" in line for line in shell.lines())
-    assert not any("marketplace update" in line for line in shell.lines())
-
-
-def test_every_other_form_of_our_repository_moves_to_the_https_url() -> None:
-    """The https URL without ``.git`` and the ssh forms are ours, not the URL."""
-    for url in (
-        "https://github.com/punt-labs/claude-plugins",
-        "git@github.com:punt-labs/claude-plugins",
-        "git@github.com:punt-labs/claude-plugins.git",
-        "punt-labs/claude-plugins.git",
-    ):
-        shell = FakeShell(answers={MARKETS: by_url(url), LIST: LISTED})
-        assert _install(shell)[0], url
-        assert ADD in shell.lines(), url
-
-
-def test_a_failed_switch_to_the_url_fails_before_the_plugin_changes() -> None:
-    shell = FakeShell(
-        answers={MARKETS: SHORTHAND, LIST: LISTED, ADD: Ran(1, "", "clone failed")}
-    )
+def test_a_failed_add_over_a_registration_is_reported_and_stops_the_install() -> None:
+    refused = Ran(1, "", "marketplace punt-labs is already registered")
+    shell = FakeShell(answers={MARKETS: SHORTHAND, LIST: LISTED, ADD: refused})
     ok, message = _install(shell)
     assert not ok
-    assert "clone failed" in message
-    assert not any(line.startswith("claude plugin uninstall") for line in shell.lines())
-    assert not any(line.startswith("claude plugin install") for line in shell.lines())
+    assert message == f"{ADD} failed: marketplace punt-labs is already registered"
+    assert shell.lines() == [LIST, MARKETS, ADD]
 
 
 def test_a_marketplace_of_another_name_from_the_same_repo_is_not_ours() -> None:

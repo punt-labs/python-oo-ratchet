@@ -156,13 +156,12 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   `oo-ratchet@punt-labs-dev`, is not it. A listing that fails or is not a JSON
   list of objects exits 1 before anything changes. It then reads
   `claude plugin marketplace list --json`:
-  with no marketplace named `punt-labs` it runs `claude plugin marketplace add
-  https://github.com/punt-labs/claude-plugins.git`; with one registered from
-  that URL it updates it; with one from `punt-labs/claude-plugins` in another
-  form (`owner/repo`, an `https://github.com/` URL without `.git`, or a
-  `git@github.com:` URL) it runs the same `add`, which moves the registration to
-  the URL without removing it; with one of that name from any other source it
-  exits 1, names both sources, and leaves it as it is. It uninstalls
+  with no marketplace named `punt-labs`, or one from `punt-labs/claude-plugins`
+  in any form (`owner/repo`, an `https://github.com/` URL or a
+  `git@github.com:` URL), it runs `claude plugin marketplace add
+  https://github.com/punt-labs/claude-plugins.git` and then `claude plugin
+  marketplace update punt-labs`, removing nothing; with one of that name from
+  any other source it exits 1, names both sources, and leaves it as it is. It uninstalls
   the plugin when the first listing had it, installs it with `--scope user`,
   and checks that the list now has it. Output a `claude` command prints that
   is not UTF-8 is read with each bad byte replaced, so a garbled listing exits

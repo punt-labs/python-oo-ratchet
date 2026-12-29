@@ -16,8 +16,8 @@
 - `oo-ratchet install` registers the plugin marketplace by the HTTPS URL
   `https://github.com/punt-labs/claude-plugins.git`, so no SSH key is needed.
   A marketplace registered as `punt-labs/claude-plugins` or by an SSH URL is
-  moved to the URL on the next install, without being removed. The install no
-  longer probes SSH, rewrites git URLs for `claude`, or sets
+  added again by the URL on the next install, without being removed. The
+  install no longer probes SSH, rewrites git URLs for `claude`, or sets
   `GIT_TERMINAL_PROMPT`.
 
 ### Fixed

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from oo_ratchet.sources import Sources
+
 from .failures import GoalInputError
 from .gaugeset import GaugeSet
 from .reviewedpaths import ReviewedPaths
@@ -25,7 +27,7 @@ def standings_of(spec: GoalSpec, selection: SourceSelection) -> Standings:
 
 def project_file(selection: SourceSelection) -> Path:
     """Return the pyproject.toml that governs a selection that can be scanned."""
-    if not selection.anchor.exists():
+    if not Sources.present(selection.anchor):
         msg = f"Not found: {selection}"
         raise GoalInputError(msg)
     require_directories(selection)
@@ -39,7 +41,7 @@ def project_file(selection: SourceSelection) -> Path:
 def require_directories(selection: SourceSelection) -> None:
     """Refuse a source that is not a directory: a file would be scanned alone."""
     for root in selection.roots:
-        if not root.is_dir():
+        if not Sources.directory(root):
             msg = f"Not a package directory: {root}"
             raise GoalInputError(msg)
 

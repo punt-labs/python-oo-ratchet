@@ -38,9 +38,14 @@ class _ShadowTree:
     _git: GitRepo
 
     def __new__(cls, start: Path) -> Self:
-        """Bind to the repository that contains ``start``."""
+        """Bind to the repository that contains ``start``.
+
+        A sparse checkout can leave ``start`` off the disk, so git is asked
+        from the nearest folder above it that is there.
+        """
         self = super().__new__(cls)
-        self._git = GitRepo.stateless(start)
+        there = next(p for p in (start, *start.parents) if p.is_dir())
+        self._git = GitRepo.stateless(there)
         return self
 
     def root_over(self, paths: list[Path], message: str) -> Path:

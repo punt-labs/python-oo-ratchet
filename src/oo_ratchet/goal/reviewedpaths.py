@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.adapters.sparse import SparseCheckout
+
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.reviewed import Reviews
     from oo_ratchet.source_set import SourceSelection
@@ -57,4 +59,5 @@ class ReviewedPaths:
 
     def _names_a_file(self, path: str) -> bool:
         there = self._home / path
-        return there.is_file() and self.relative(there) == path
+        held = there.is_file() or SparseCheckout(there).contents() is not None
+        return held and self.relative(there) == path

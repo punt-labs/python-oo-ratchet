@@ -26,14 +26,14 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." || exit 1; pwd)"
 PLUGIN_PREFIX=""
 PREFIX_FOUND=0
 for candidate in "plugin/" ""; do
-  if [ -f "${REPO_ROOT}/${candidate}.claude-plugin/plugin.json" ]; then
+  if [[ -f "${REPO_ROOT}/${candidate}.claude-plugin/plugin.json" ]]; then
     PLUGIN_PREFIX="$candidate"
     PREFIX_FOUND=1
     break
   fi
 done
 
-if [ "$PREFIX_FOUND" -eq 0 ]; then
+if [[ "$PREFIX_FOUND" -eq 0 ]]; then
   echo "ERROR: no .claude-plugin/plugin.json under ${REPO_ROOT}/plugin or ${REPO_ROOT}" >&2
   exit 1
 fi
@@ -47,7 +47,7 @@ COMMANDS_DIR="${PLUGIN_PREFIX}commands/"
 # manifest edit. First-parent order follows the released branch's snapshots,
 # including commands added before a squash-merged production swap.
 LOG_OUTPUT="$(git -C "$REPO_ROOT" log --first-parent --format='%H')"
-if [ -z "$LOG_OUTPUT" ]; then
+if [[ -z "$LOG_OUTPUT" ]]; then
   echo "ERROR: No commit history found for ${PLUGIN_JSON} — is the path correct?" >&2
   exit 1
 fi
@@ -59,7 +59,7 @@ DEV_COMMIT=""
 while IFS= read -r sha; do
   show_output=""
   show_output="$(git -C "$REPO_ROOT" show "${sha}:${PLUGIN_JSON}" 2>"$STDERR_FILE")" && rc=0 || rc=$?
-  if [ "$rc" -ne 0 ]; then
+  if [[ "$rc" -ne 0 ]]; then
     show_stderr="$(cat "$STDERR_FILE")"
     if echo "$show_stderr" | grep -qE "does not exist|exists on disk, but not in|not a valid object"; then
       continue
@@ -73,7 +73,7 @@ while IFS= read -r sha; do
   fi
 done <<< "$LOG_OUTPUT"
 
-if [ -z "$DEV_COMMIT" ]; then
+if [[ -z "$DEV_COMMIT" ]]; then
   echo "ERROR: No commit found with dev plugin name in ${PLUGIN_JSON}" >&2
   exit 1
 fi

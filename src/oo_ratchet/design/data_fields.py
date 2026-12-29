@@ -41,7 +41,7 @@ class _AbcImports(ProtocolImports):
     """The same import matching, for ``abc.ABC`` instead of ``Protocol``."""
 
     _MARKERS = frozenset({"ABC"})
-    _MODULES = frozenset({"abc"})
+    _SOURCES = frozenset({"abc"})
 
 
 class _AbstractImports(ProtocolImports):
@@ -51,7 +51,7 @@ class _AbstractImports(ProtocolImports):
         {"abstractmethod", "abstractproperty", "abstractclassmethod",
          "abstractstaticmethod"}
     )  # fmt: skip
-    _MODULES = frozenset({"abc"})
+    _SOURCES = frozenset({"abc"})
 
 
 def _is_interface(module: Module, node: ast.ClassDef) -> bool:

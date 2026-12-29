@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- No class has a method and a constant whose names differ only by case. The
+  constants were renamed; no command, option or output changed.
+
 ### Security
 
 - Writing a state file no longer opens the process's umask to read it. For that

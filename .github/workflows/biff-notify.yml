@@ -37,9 +37,7 @@ jobs:
           # main -- would let that branch introduce or rewrite
           # .punt-labs/biff/config.yaml and redirect the notification (and
           # the github-actions identity) to an attacker-controlled relay.
-          # Always the default branch, named outright: the config a failed
-          # branch carries never decides where the notice goes.
-          ref: main
+          ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .punt-labs/biff
           persist-credentials: false
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2

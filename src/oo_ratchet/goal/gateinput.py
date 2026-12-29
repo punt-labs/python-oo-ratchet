@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 class LayersGauge(Gauge):
     """The layers check as gaps: refused imports, IO imports, unplaced modules."""
 
-    CHECK = "layers"
+    NAME = "layers"
 
     _scan: LayerScan
     _src: SourceTree
@@ -44,7 +44,7 @@ class LayersGauge(Gauge):
     @property
     def check(self) -> str:
         """Return the name of the check this gauge reads."""
-        return self.CHECK
+        return self.NAME
 
     def gaps(self) -> tuple[Gap, ...]:
         """Return a gap for each problem the layers gate fails a scan on."""
@@ -71,7 +71,7 @@ class LayersGauge(Gauge):
         io = self._scan.io_edges
         return tuple(
             Gap(
-                self.CHECK,
+                self.NAME,
                 "io-edge" if v.edge in io else "layer-edge",
                 v.edge.source,
                 v.edge.target,
@@ -83,13 +83,13 @@ class LayersGauge(Gauge):
 
     def _unplaced(self) -> tuple[Gap, ...]:
         return tuple(
-            Gap(self.CHECK, "unassigned-module", m, "", 0, f"no layer claims {m}")
+            Gap(self.NAME, "unassigned-module", m, "", 0, f"no layer claims {m}")
             for m in self._scan.unassigned
         )
 
     def _climbing(self) -> tuple[Gap, ...]:
         return tuple(
-            Gap(self.CHECK, "unresolvable-import", module, target, 0, site)
+            Gap(self.NAME, "unresolvable-import", module, target, 0, site)
             for module, site, target in self._unresolvable()
         )
 
@@ -110,7 +110,7 @@ class LayersGauge(Gauge):
     def _empty(self) -> tuple[Gap, ...]:
         return tuple(
             Gap(
-                self.CHECK,
+                self.NAME,
                 "unmatched-layer",
                 name,
                 "",
@@ -211,7 +211,7 @@ class DesignGauge(Gauge):
 class SuppressionsGauge(Gauge):
     """The suppressions check as gaps: one per suppression comment or ignore."""
 
-    CHECK = "suppressions"
+    NAME = "suppressions"
     TIER = 2
 
     _tally: Tally
@@ -225,7 +225,7 @@ class SuppressionsGauge(Gauge):
     @property
     def check(self) -> str:
         """Return the name of the check this gauge reads."""
-        return self.CHECK
+        return self.NAME
 
     def gaps(self) -> tuple[Gap, ...]:
         """Return one gap per counted suppression, repeated by its count."""
@@ -236,7 +236,7 @@ class SuppressionsGauge(Gauge):
     def _file(self, path: str) -> list[Gap]:
         counts = self._tally.by_file[path]
         return [
-            Gap(self.CHECK, category, path, "", self.TIER, f"{category} in {path}")
+            Gap(self.NAME, category, path, "", self.TIER, f"{category} in {path}")
             for category, count in sorted(counts.items())
             for _ in range(count)
         ]

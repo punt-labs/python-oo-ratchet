@@ -93,7 +93,7 @@ class MetricGauge(Gauge):
 class OoGauge(MetricGauge):
     """The oo check as gaps: each (file, metric) missing its absolute target."""
 
-    CHECK = "oo"
+    NAME = "oo"
     BRANCHES = "complexity_excess"
     """The metric whose gap names functions; one over `max_complexity` misses it too."""
 
@@ -103,7 +103,7 @@ class OoGauge(MetricGauge):
         """Measure ``src`` under ``root`` against the absolute ``oo`` targets."""
         scorer = Scorer(src, root)
         measured = OoTree.scored(scorer, OO_METRICS.names)
-        self = super().__new__(cls, cls.CHECK, measured, GatePolicy(OO_METRICS.items))
+        self = super().__new__(cls, cls.NAME, measured, GatePolicy(OO_METRICS.items))
         self._scorer = scorer
         return self
 
@@ -115,7 +115,7 @@ class OoGauge(MetricGauge):
 class CouplingGauge(MetricGauge):
     """The coupling check as gaps, with the repository's per-file caps applied."""
 
-    CHECK = "coupling"
+    NAME = "coupling"
 
     def __new__(cls, src: Source, root: Path) -> Self:
         """Measure ``src`` under ``root`` with the repository's coupling caps.
@@ -128,6 +128,4 @@ class CouplingGauge(MetricGauge):
         except CouplingConfigError as exc:
             raise GoalConfigError(str(exc)) from exc
         gate_input = GateInput(config, score_path(src, root, config))
-        return super().__new__(
-            cls, cls.CHECK, gate_input.measurement, gate_input.policy
-        )
+        return super().__new__(cls, cls.NAME, gate_input.measurement, gate_input.policy)

@@ -59,7 +59,7 @@ class DesignScanner:
         findings.extend(
             BoundaryCheck(index).findings(skips, LayerCheck.inward(index, config))
         )
-        ordered = LayerTable.ordered(config)
+        ordered = LayerTable.fixed_form(config)
         findings.extend(data_findings(index, ordered, config, settings.import_caps()))
         findings.extend(LayerCheck.configured(index, config))
         findings.extend(global_state_findings(index.modules()))

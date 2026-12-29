@@ -13,7 +13,7 @@ class ProtocolImports:
     """Match import spellings, never evaluate assignments or local scopes."""
 
     _MARKERS: ClassVar[frozenset[str]] = frozenset({"Protocol"})
-    _MODULES: ClassVar[frozenset[str]] = frozenset({"typing", "typing_extensions"})
+    _SOURCES: ClassVar[frozenset[str]] = frozenset({"typing", "typing_extensions"})
 
     _module: Module
 
@@ -54,7 +54,7 @@ class ProtocolImports:
         return [
             (a.asname or a.name, f"{a.asname or a.name}.{marker}", a.name)
             for a in node.names
-            if a.name in cls._MODULES
+            if a.name in cls._SOURCES
             for marker in cls._MARKERS
         ]
 
@@ -63,7 +63,7 @@ class ProtocolImports:
         if (
             not isinstance(node, ast.ImportFrom)
             or node.level
-            or node.module not in cls._MODULES
+            or node.module not in cls._SOURCES
         ):
             return []
         return [

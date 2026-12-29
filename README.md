@@ -134,7 +134,8 @@ is the folder that holds `__init__.py`; without one, a gate uses the configured
 | `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, and how it moved over a session | `show [--base-ref REF]`, `summary [--since SHA]`, `propose`, `guide` |
 
 `show` writes nothing; `check` compares the code with the baseline and exits 1
-on failure; `update` records the current scores and never loosens them. Options:
+on failure; `update` records the current scores and never loosens them
+(`suppressions update` records any total its `check` accepts). Options:
 
 - `--base-ref REF --require-base` compares against a git commit and fails if
   it cannot be found. In a pull request, pass the merge-base commit.

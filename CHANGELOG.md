@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `oo-ratchet suppressions update` records any total that `suppressions check`
+  accepts. It compared with the committed baseline file, so it refused a count
+  that `check` passed when that file was behind the base. It now scans the base
+  commit, as `check` does, and takes `--base-ref` and `--require-base`. With a
+  baseline file present, it refuses when the base cannot be resolved.
+
 ### Changed
 
 - No class has a method and a constant whose names differ only by case. The

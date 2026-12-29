@@ -55,7 +55,7 @@ file.
 Run these from the working directory above, in this order, with that SHA in
 place of `SHA`:
 
-1. `oo-ratchet suppressions update SRC`
+1. `oo-ratchet suppressions update --base-ref SHA SRC`
 2. `oo-ratchet oo update --base-ref SHA SRC`
 3. `oo-ratchet coupling update --base-ref SHA SRC`
 4. `oo-ratchet layers update SRC`

@@ -256,6 +256,22 @@ def test_goal_show_measures_a_hidden_portion_of_a_globbed_namespace(
     assert cli("goal", "show") == full
 
 
+@pytest.mark.parametrize(
+    "layout", [("--index-version", "4"), ("--split-index",)], ids=["v4", "split"]
+)
+def test_every_index_layout_names_the_files_left_out(
+    cli: Cli, git_sandbox: GitSandbox, layout: tuple[str, ...]
+) -> None:
+    _package(git_sandbox, NOISY)
+    base = git_sandbox.commit("base")
+    git_sandbox.run_git("update-index", *layout)
+    _hide(git_sandbox)
+    git_sandbox.write(SEEN, NOISY)
+    code, out = cli("suppressions", "check", "src/pkg", "--base-ref", base)
+    assert code == 1, out
+    assert "increased by 2" in out
+
+
 def test_an_edited_skip_worktree_file_on_disk_is_read_from_disk(
     cli: Cli, git_sandbox: GitSandbox
 ) -> None:

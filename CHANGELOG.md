@@ -7,6 +7,17 @@
 - No class has a method and a constant whose names differ only by case. The
   constants were renamed; no command, option or output changed.
 
+### Security
+
+- Writing a state file no longer opens the process's umask to read it. For that
+  moment a file created by another thread got everyone's permissions; it now
+  gets none.
+- `install.sh` fetches the uv installer over HTTPS only, redirects included, and
+  installs `punt-oo-ratchet` from wheels without running a build script.
+- CI and the release workflow install exactly what `uv.lock` records, by hash
+  in the release's install test, and run no dependency's build script. Every
+  action is referenced by commit.
+
 ## [0.17.1] - 2026-12-28
 
 ### Fixed

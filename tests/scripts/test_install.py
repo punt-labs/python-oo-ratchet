@@ -151,7 +151,7 @@ def test_it_installs_the_pinned_cli_then_runs_install_then_doctor(
     assert run.done.returncode == 0, run.done.stderr
     version = _pinned_version()
     expected = [
-        f"uv tool install --force punt-oo-ratchet=={version}",
+        f"uv tool install --force --no-build punt-oo-ratchet=={version}",
         "uv tool dir --bin",
         "oo-ratchet install",
         "oo-ratchet doctor",

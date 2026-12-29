@@ -200,6 +200,25 @@ class TestFileMode:
         finally:
             os.umask(mask)
 
+    def test_reading_the_umask_never_opens_it(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """No moment of the write leaves the process creating open files."""
+        real = os.umask
+        seen: list[int] = []
+
+        def recording(mask: int) -> int:
+            seen.append(mask)
+            return real(mask)
+
+        mask = real(0o022)
+        monkeypatch.setattr(os, "umask", recording)
+        try:
+            AtomicFile(tmp_path / "baseline.json", "baseline file").write("{}\n")
+        finally:
+            real(mask)
+        assert seen == [0o777, 0o022]
+
 
 def test_a_crlf_file_restores_byte_identical(tmp_path: Path) -> None:
     path = tmp_path / "baseline.json"

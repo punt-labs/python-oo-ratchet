@@ -183,6 +183,48 @@ class TestDesignCheckInAHook:
         assert hooked.git("status", "--porcelain") == []
 
 
+_LAYERS = "[project]\nname = 'pkg'\nversion = '0'\n\n[tool.oo-ratchet.layers]\n"
+_ENTRY = "entry = ['pkg', 'pkg.m', 'pkg.extra']\n"
+_LOOSE = _LAYERS + "domain = ['pkg.core']\nadapters = ['pkg.app']\n" + _ENTRY
+_TIGHT = _LAYERS + "domain = ['pkg.app']\nadapters = ['pkg.core']\n" + _ENTRY
+
+
+class TestLayersCheckInAHook:
+    """A tightened policy makes ``layers check`` scan the base in a scratch tree."""
+
+    def test_the_commit_holds_the_staged_files(
+        self, box: GitSandbox, layout: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        hooked = Hooked(box, "main")
+        box.write("pkg/core.py", _HEADER + "LIMIT = 3\n")
+        box.write("pkg/app.py", _HEADER + "from pkg.core import LIMIT\n\nTOP = LIMIT\n")
+        box.write("pkg/extra.py", _HEADER)
+        box.write("pyproject.toml", _LOOSE)
+        monkeypatch.chdir(box.root)
+        assert main(["layers", "update", "pkg"]) == 0
+        box.commit("layers")
+        box.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+        if layout == "linked":
+            hooked.link()
+        monkeypatch.chdir(hooked.work)
+        (hooked.work / "pyproject.toml").write_text(_TIGHT)
+        (hooked.work / "pkg/extra.py").write_text(_HEADER + "MORE = 1\n")
+        update = ["layers", "update", "pkg", "--allow-config-change", "--source", "t"]
+        assert main(update) == 0
+        hooked.git("add", "--", "pyproject.toml", "pkg/extra.py", ".punt-labs")
+        staged = hooked.git("diff", "--cached", "--name-only")
+        hooked.hook(
+            "layers", "check", "--base-ref", "HEAD", "--allow-config-change", "pkg"
+        )
+
+        done = hooked.commit()
+
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert hooked.git("show", "--name-only", "--format=", "HEAD") == staged
+        assert {"pkg/extra.py", "pyproject.toml"} <= set(staged)
+        assert hooked.git("status", "--porcelain") == []
+
+
 class TestARunUnderGitsVariables:
     def test_git_dir_and_work_tree_still_name_the_repository(
         self,

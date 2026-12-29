@@ -921,6 +921,16 @@ def test_each_round_records_the_new_scores_before_the_checks() -> None:
     assert "revert restores the old one and deletes the new" in each_round
 
 
+def test_each_round_checks_design_against_the_session_start() -> None:
+    """CI compares the whole branch, so a round is judged from START, not HEAD."""
+    each_round = _flat(_round(GUIDE.read_text(encoding="utf-8")))
+    command = "oo-ratchet design check SOURCE_DIR --base-ref START"
+    updates = each_round.index("oo-ratchet layers update SOURCE_DIR")
+    decide = each_round.index("Decide whether to keep the change")
+    assert updates < each_round.index(command) < decide
+    assert f"{command} exits 0" in each_round[decide:]
+
+
 @pytest.mark.parametrize("suffix", SUFFIXES)
 def test_check_says_the_bootstrap_rule_reads_main_whatever_the_base(
     suffix: str,

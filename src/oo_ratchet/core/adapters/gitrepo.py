@@ -90,7 +90,7 @@ class GitRepo:
         if mode is None:
             return None  # nothing on disk to belong to a repository
         # A file source is looked up from its directory.
-        where = start if stat.S_ISDIR(mode) else start.parent
+        where = _asked_from(start if stat.S_ISDIR(mode) else start.parent)
         result = cls._call(["git", "rev-parse", "--show-toplevel"], where)
         if result.returncode == 0:
             return Path(result.stdout.strip())
@@ -399,6 +399,18 @@ def _c_locale(without: frozenset[str] = frozenset()) -> dict[str, str]:
     """
     kept = {k: v for k, v in os.environ.items() if k not in without}
     return {**kept, "LC_ALL": "C", "LANGUAGE": "C"}
+
+
+def _asked_from(where: Path) -> Path:
+    """Return the directory git is asked from for the work tree holding ``where``.
+
+    With ``GIT_DIR`` set and no ``GIT_WORK_TREE``, as in a hook of a linked
+    worktree, git takes the directory it is run in as the top of the work tree,
+    so asked from a package directory it would name that directory. Git runs
+    the hook at the top: the working directory is asked instead.
+    """
+    hooked = "GIT_DIR" in os.environ and "GIT_WORK_TREE" not in os.environ
+    return Path.cwd() if hooked else where
 
 
 def _unplaced(where: Path) -> str | None:

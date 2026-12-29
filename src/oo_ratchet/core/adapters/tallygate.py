@@ -108,7 +108,7 @@ class _TallyCli:
     def text(self, result: TallyVerdict) -> list[str]:
         """Return the report lines."""
         if result.totals is not None:
-            return self._totals(result.totals, result.failures, self._ledger)
+            return self._totals(result.totals, self._ledger)
         if result.record is not None:
             return self._written(result.record, result.verdict.written[0])
         if result.failures:
@@ -122,20 +122,8 @@ class _TallyCli:
         return "FAIL: " + what.format(*failure.subjects)
 
     @classmethod
-    def _totals(
-        cls, review: TotalReview, failures: tuple[Failure, ...], ledger: str
-    ) -> list[str]:
+    def _totals(cls, review: TotalReview, ledger: str) -> list[str]:
         base, raw = review.baseline_total, review.raw_total
-        if any(f.kind == "raise-refused" for f in failures):
-            rise = raw - base
-            return [
-                f"\nBaseline total: {base}",
-                f"Current total:  {raw}",
-                (
-                    f"\nFAIL: refusing to raise the suppression baseline by {rise} "
-                    f"({base} -> {raw}); update never loosens"
-                ),
-            ]
         waived = f" ({review.waived} waived, see {ledger})" if review.waived else ""
         head = [f"\nBaseline total: {base}", f"Current total:  {raw}{waived}"]
         if review.increased:
@@ -315,12 +303,22 @@ class TallyGate:
         """
         return _TallyAuditView(self._session.audit_path, "suppression").lines(), 0
 
-    def update(self, tally: Tally, *, allow_ci_write: bool) -> Report:
-        """Record ``tally`` as the baseline, never loosening it."""
+    def update(
+        self,
+        tally: Tally,
+        *,
+        base_ref: str | None,
+        require_base: bool,
+        allow_ci_write: bool,
+    ) -> Report:
+        """Record ``tally`` as the baseline if ``check`` would accept it."""
         blocked = self._blocked(allow_ci_write=allow_ci_write)
         if blocked is not None:
             return blocked
-        return self._report(TallyOperation(self._open()).update(tally))
+        verdict = TallyOperation(self._open()).update(
+            tally, base_ref=base_ref, require_base=require_base
+        )
+        return self._report(verdict)
 
     def rebaseline(
         self,

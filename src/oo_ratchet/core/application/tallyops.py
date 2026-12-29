@@ -17,8 +17,9 @@ from .tallyports import TallyPorts
 class TallyOperation:
     """The operations over a gate's ports; each is given the tree's measured count.
 
-    ``check`` compares, ``update`` records without loosening, ``relax`` writes
-    an audited ceiling for one file and ``rebaseline`` resets the baseline.
+    ``check`` compares, ``update`` records what ``check`` accepts, ``relax``
+    writes an audited ceiling for one file and ``rebaseline`` resets the
+    baseline.
     """
 
     _ports: TallyPorts
@@ -40,35 +41,52 @@ class TallyOperation:
         suppression into a new one.
         """
         history = self._ports.history
-        bases = Bases(history, self._ports.store)
         base = history.resolve(base_ref)
         if base is None:
+            bases = Bases(history, self._ports.store)
             return TallyVerdict(
                 bases.unresolved(require_base=require_base, base_ref=base_ref)
             )
+        return self._judge(tally, base, tripwire=tripwire)
+
+    def update(
+        self, tally: Tally, *, base_ref: str | None, require_base: bool
+    ) -> TallyVerdict:
+        """Write ``tally`` as the baseline if ``check`` would accept it.
+
+        The comparison is ``check``'s, against the base commit's source; the
+        in-tree baseline's total is never compared. With no in-tree baseline
+        this is first adoption: it writes, unless ``require_base`` is set and
+        the base does not resolve.
+        """
+        history = self._ports.history
+        store = self._ports.store
+        base = history.resolve(base_ref)
+        if base is None:
+            verdict = Bases(history, store).unresolved(
+                require_base=require_base, base_ref=base_ref
+            )
+            if not verdict.passed:
+                return TallyVerdict(verdict)
+        elif store.exists():
+            judged = self._judge(tally, base, tripwire=False)
+            if not judged.passed:
+                return judged
+        record = TallyRecord("update", tally.total, tally.by_category)
+        AuditedWrite(store, self._ports.audit).save(tally, record)
+        return self._written(store.path, record)
+
+    def _judge(self, tally: Tally, base: str, *, tripwire: bool) -> TallyVerdict:
+        """Return the verdict of ``tally`` against the source at commit ``base``."""
+        history = self._ports.history
         base_tally = history.tally_at(base)
         if base_tally is None:
+            bases = Bases(history, self._ports.store)
             return TallyVerdict(bases.undocumented(tripwire=tripwire))
         ledger = self._ports.ledger.surviving(history.ledger_at(base))
         review = TotalReview.of(base_tally, tally, ledger)
         failures = (Failure("suppression-increase"),) if review.increased else ()
         return TallyVerdict(Verdict(failures=failures), totals=review)
-
-    def update(self, tally: Tally) -> TallyVerdict:
-        """Write ``tally``; refuse a rise over the in-tree total.
-
-        Record the current counts as the baseline; never loosen it. First
-        adoption (no in-tree baseline) bootstraps.
-        """
-        store = self._ports.store
-        if store.exists() and tally.total > store.total():
-            review = TotalReview(store.total(), tally.total)
-            return TallyVerdict(
-                Verdict.refused(Failure("raise-refused")), totals=review
-            )
-        record = TallyRecord("update", tally.total, tally.by_category)
-        AuditedWrite(store, self._ports.audit).save(tally, record)
-        return self._written(store.path, record)
 
     def relax(
         self,

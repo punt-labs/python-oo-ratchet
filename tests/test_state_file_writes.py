@@ -73,7 +73,9 @@ class TestSuppressionWritesAreAudited:
         JsonTallyStore(baseline).save(_tally(5))
         before = baseline.read_bytes()
         with pytest.raises(OSError, match="No space"):
-            TallyOperation(_ports(baseline, ledger, _RaisingAudit())).update(_tally(3))
+            TallyOperation(_ports(baseline, ledger, _RaisingAudit())).update(
+                _tally(1), base_ref=None, require_base=False
+            )
         assert baseline.read_bytes() == before
 
     def test_rebaseline_reloads_the_cached_counts(

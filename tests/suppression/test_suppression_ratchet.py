@@ -173,6 +173,15 @@ class GitFixture:
             self._root / ".punt-labs/oo-ratchet/suppression-baseline.json", text
         )
 
+    def publish(self, msg: str) -> None:
+        """Commit the tree and point ``origin/main`` at it."""
+        sha = self.commit(msg)
+        subprocess.run(
+            [program("git"), "update-ref", "refs/remotes/origin/main", sha],
+            cwd=self._root,
+            check=True,
+        )
+
     def commit(self, msg: str) -> str:
         subprocess.run([program("git"), "add", "-A"], cwd=self._root, check=True)
         subprocess.run(
@@ -533,17 +542,18 @@ class TestSuppressionRelaxLedger:
 
 
 class TestUpdateNeverLoosen:
-    """update() writes decreases but refuses any net increase in the total."""
+    """update() writes decreases but refuses a total above the base commit's."""
 
     def test_update_refuses_increase(self, gfx: GitFixture) -> None:
         # A rising total is refused and nothing is written, mirroring the OO and
         # coupling writers that refuse a per-metric regression.
         gfx.write_source("x = 1  # noqa\n")
         gfx.update(allow_ci_write=True)  # bootstrap total 1
+        gfx.publish("base")
         gfx.write_source("x = 1  # noqa\ny = 2  # noqa\n")  # now 2
         outcome = gfx.update(allow_ci_write=True)
         assert outcome.exit_code == 1
-        assert any("never loosens" in line for line in outcome.lines)
+        assert any("increased by 1" in line for line in outcome.lines)
         data = json.loads(
             (gfx.root / ".punt-labs/oo-ratchet/suppression-baseline.json").read_text()
         )
@@ -552,6 +562,7 @@ class TestUpdateNeverLoosen:
     def test_update_writes_decrease(self, gfx: GitFixture) -> None:
         gfx.write_source("x = 1  # noqa\ny = 2  # noqa\n")
         gfx.update(allow_ci_write=True)  # bootstrap total 2
+        gfx.publish("base")
         gfx.write_source("x = 1  # noqa\n")  # now 1
         outcome = gfx.update(allow_ci_write=True)
         assert outcome.exit_code == 0
@@ -563,6 +574,7 @@ class TestUpdateNeverLoosen:
     def test_update_rewrites_equal_total(self, gfx: GitFixture) -> None:
         gfx.write_source("x = 1  # noqa\n")
         gfx.update(allow_ci_write=True)  # bootstrap total 1
+        gfx.publish("base")
         outcome = gfx.update(allow_ci_write=True)
         assert outcome.exit_code == 0
 
@@ -647,8 +659,7 @@ class TestSuppressionFailClosed:
 
     def test_as_int_rejects_bool(self) -> None:
         # bool is an int subclass; a bool count is invalid data -> 0, never
-        # coerced to 1 (which would INFLATE the baseline, a fail-open). This
-        # coercion still guards ``update()``'s in-tree ``_refuse_increase`` read.
+        # coerced to 1 (which would INFLATE the baseline, a fail-open).
         assert tally_total({"total": True}) == 0
         assert tally_total({"total": False}) == 0
 

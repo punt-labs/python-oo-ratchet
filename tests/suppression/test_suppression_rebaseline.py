@@ -21,6 +21,8 @@ def _setup(sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch) -> Path:
     sandbox.write("pkg/a.py", _TWO)
     monkeypatch.chdir(sandbox.root)
     assert main(["suppressions", "update", "pkg"]) == 0
+    base = sandbox.commit("base")
+    sandbox.run_git("update-ref", "refs/remotes/origin/main", base)
     sandbox.write("pkg/a.py", _THREE)
     return sandbox.root
 

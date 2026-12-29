@@ -25,7 +25,6 @@ class OutcomeLog:
             "regression",
             "no-improvement",
             "suppression-increase",
-            "raise-refused",
             "missing-row",
             "stale-row",
             "not-in-base",

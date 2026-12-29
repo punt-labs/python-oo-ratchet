@@ -845,7 +845,7 @@ with: the merge-base row and the in-tree row, which may hold an audited
 relaxation or an earlier commit's gain. coupling compares with the in-tree row
 alone (\texttt{inTreeOnly}), or the base row where there is none.
 oo and coupling share the algorithm (\texttt{core/application/update.py});
-suppressions enforces the guarantee on its total (\texttt{SupUpdate}).
+suppressions applies its check's own verdict to its total (\texttt{SupUpdate}).
 
 The rename-aware base lookup: a file inherits its predecessor's entry when
 it is a rename target absent from the baseline under its new name, so a
@@ -971,38 +971,55 @@ NeverLoosenUpdate
 
 \subsection{The suppression update}
 
-The suppressions \texttt{update} enforces the never-loosen guarantee on its
-total (\texttt{core/application/tallyops.py}). Past the CI guard, an update whose current
-total exceeds the in-tree baseline total is refused: nothing is written and
-the operation fails. A decrease or an unchanged total writes normally.
-The state is the in-tree total; the written total is never larger than the
-prior total.
+The suppressions \texttt{update} records what \texttt{check} accepts
+(\texttt{core/application/tallyops.py}). It judges the current total against a
+fresh count of the base commit's source, with the same waivers; the total in the
+in-tree baseline is never compared, so it may rise. Past the CI guard, a base
+that does not resolve writes only on first adoption: no in-tree baseline and no
+\texttt{-{}-require-base}. With no in-tree baseline and a resolved base, the
+update writes. When the base has no scanned source tree, the update takes the
+outcome of \texttt{AbsentBase} without \texttt{-{}-tripwire}
+(\texttt{absentOut}). A refused update writes nothing.
 
 \begin{schema}{SupUpdate}
 supTotal : \nat \\
 supTotal' : \nat \\
 curTotal : \nat \\
+baseTotal : \nat \\
+waived : \nat \\
+baseResolves : ZBOOL \\
+baseHasTree : ZBOOL \\
+inTreeExists : ZBOOL \\
+requireBase : ZBOOL \\
+absentOut : OUTCOME \\
+accepted : ZBOOL \\
 githubActions : ZBOOL \\
 allowCiWrite : ZBOOL \\
 guarded : ZBOOL \\
 out! : OUTCOME
 \where
 guarded = ztrue \iff (githubActions = ztrue \land allowCiWrite = zfalse) \\
-guarded = ztrue \implies (out! = fail \land supTotal' = supTotal) \\
-guarded = zfalse \land curTotal > supTotal \implies \\
-\quad~ (out! = fail \land supTotal' = supTotal) \\
-guarded = zfalse \land curTotal \leq supTotal \implies \\
-\quad~ (out! = pass \land supTotal' = curTotal)
+accepted = ztrue \iff \\
+\quad~ ((baseResolves = zfalse \land requireBase = zfalse \land inTreeExists = zfalse) \\
+\quad~ \lor (baseResolves = ztrue \land inTreeExists = zfalse) \\
+\quad~ \lor (baseResolves = ztrue \land inTreeExists = ztrue \land baseHasTree = ztrue \\
+\quad~~~ \land curTotal \leq baseTotal + waived) \\
+\quad~ \lor (baseResolves = ztrue \land inTreeExists = ztrue \land baseHasTree = zfalse \\
+\quad~~~ \land absentOut = bootstrapPass)) \\
+guarded = zfalse \land accepted = ztrue \implies \\
+\quad~ (out! = pass \land supTotal' = curTotal) \\
+guarded = ztrue \lor accepted = zfalse \implies \\
+\quad~ (out! = fail \land supTotal' = supTotal)
 \end{schema}
 
-The never-loosen property for the scalar total: the written total is no
-larger than the prior total. This property schema restates it as a
-type-checked predicate over the operation.
+The property: once a baseline exists and the base has the source tree, no total
+is written that \texttt{check} would fail.
 
-\begin{schema}{SupNeverLoosens}
+\begin{schema}{SupWritesOnlyWhatCheckPasses}
 SupUpdate
 \where
-supTotal' \leq supTotal
+out! = pass \land inTreeExists = ztrue \land baseHasTree = ztrue \implies \\
+\quad~ curTotal \leq baseTotal + waived
 \end{schema}
 
 \section{System Invariants}
@@ -1015,8 +1032,8 @@ supTotal' \leq supTotal
 \item \textbf{Own repository only} --- nothing outside it is judged or
   written: \texttt{Contained}.
 \item \textbf{Never-loosen} --- an update gives up nothing past the merge base
-  (\texttt{NeverLoosensPastBase}), never raises the suppression total
-  (\texttt{SupNeverLoosens}), and only shrinks the layer baseline without a
+  (\texttt{NeverLoosensPastBase}), records no suppression total its check would
+  fail (\texttt{SupWritesOnlyWhatCheckPasses}), and only shrinks the layer baseline without a
   reviewed policy change (\texttt{LayersShrinks}).
 \item \textbf{Base-commit-authoritative} --- a check compares with the base
   commit: $\mathit{baselineAt}~\mathit{baseCommit}$ in \texttt{OoCheck} and

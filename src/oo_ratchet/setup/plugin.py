@@ -289,6 +289,49 @@ class _PluginSteps:
             raise _StepError(msg) from exc
 
 
+class PluginSwitch:
+    """Turn the installed plugin on or off in one repository scope.
+
+    ``shell`` runs in the repository's root, where ``claude`` finds the scope's
+    settings file. ``plugin`` in the result is ``on``, ``off``, ``skipped`` (no
+    ``claude``, or the plugin is not installed: not a failure) or ``failed``.
+    """
+
+    _shell: Shell
+    _scope: str
+
+    def __new__(cls, shell: Shell, scope: str) -> Self:
+        """Switch at ``scope``, ``local`` or ``project``, through ``shell``."""
+        self = super().__new__(cls)
+        self._shell = shell
+        self._scope = scope
+        return self
+
+    def turn(self, *, on: bool) -> Outcome:
+        """Run ``claude plugin enable`` or ``disable`` at the scope."""
+        verb, state = ("enable", "on") if on else ("disable", "off")
+        command = f"claude plugin {verb} {_PLUGIN} --scope {self._scope}"
+        if not self._shell.found("claude"):
+            return self._skipped(state, f"claude not found; run: {command}")
+        claude = _Claude(self._shell)
+        try:
+            listed = _entries(claude, "list", "--json")
+            if all(entry.get("id") != _PLUGIN for entry in listed):
+                why = f"not installed; run: oo-ratchet install, then {command}"
+                return self._skipped(state, why)
+            claude.plugin(verb, _PLUGIN, "--scope", self._scope)
+        except _StepError as exc:
+            if f"is already {verb}d at" not in str(exc):
+                return Outcome(ok=False, plugin="failed", message=str(exc))
+        message = f"Claude Code plugin {_PLUGIN} is {state} ({self._scope} scope)."
+        return Outcome(ok=True, plugin=state, message=message)
+
+    @staticmethod
+    def _skipped(state: str, why: str) -> Outcome:
+        message = f"Claude Code plugin not turned {state}: {why}"
+        return Outcome(ok=True, plugin="skipped", message=message)
+
+
 def uninstall_plugin(shell: Shell) -> Outcome:
     """Remove the plugin through ``shell`` when it is installed; absence is success.
 

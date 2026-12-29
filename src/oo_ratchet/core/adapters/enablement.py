@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.domain.enablement_plan import (
+from oo_ratchet.core.application.enablement_plan import (
     DisablePlan,
     Edits,
     EnablePlan,
@@ -55,6 +55,8 @@ class Switched:
     """The local scope's files that git would commit."""
     refresh: bool = False
     """Whether ``enable`` was asked to rewrite the guide."""
+    note: str = ""
+    """What else a person should be told."""
 
     def as_json(self) -> dict[str, object]:
         """Return the one JSON object of the run."""
@@ -66,6 +68,7 @@ class Switched:
             "changed": [asdict(change) for change in self.changes],
             "commit": [change.path for change in committed],
             "not_ignored": list(self.not_ignored),
+            "note": self.note,
         }
 
     def warning(self) -> str:
@@ -74,7 +77,8 @@ class Switched:
             return ""
         return (
             f"oo-ratchet: warning: git would commit {', '.join(self.not_ignored)}; "
-            "add these lines to .gitignore: .punt-labs/local/ and CLAUDE.local.md "
+            "add these lines to .gitignore: .punt-labs/local/, CLAUDE.local.md "
+            "and .claude/settings.local.json "
             "(and git rm --cached a file already tracked)\n"
         )
 
@@ -86,6 +90,8 @@ class Switched:
             lines.append(_STILL_LOADS)
         if covered and self.refresh:
             lines.append(_REFRESH_PROJECT)
+        if self.note:
+            lines.append(self.note)
         return lines
 
     def _summary(self, *, covered: bool) -> list[str]:
@@ -124,6 +130,11 @@ class Enablement:
         self = super().__new__(cls)
         self._root = root
         return self
+
+    @property
+    def root(self) -> Path:
+        """Return the repository's work tree."""
+        return self._root
 
     @classmethod
     def holding(cls, start: Path) -> Self:
@@ -171,16 +182,9 @@ class Enablement:
         files = Checkout(self._root)
         scope = plan.scope
         on = isinstance(plan, EnablePlan)
-        lock = f".{scope.host}.punt-import.lock"
         try:
-            if changes := self._changes(files, plan):
-                if on:  # the approved refusal is enable's alone
-                    files.require_inside({lock: b"", **changes})
-                with files.locked(lock):
-                    changes = self._changes(files, plan)
-                    if on:
-                        files.require_inside(changes)
-                    self._apply(files, scope, changes)
+            note = plan.note(self._present(files, plan))
+            self._write(files, plan)
             not_ignored = self._not_ignored(files, plan)
             shared = files.read(Scope.PROJECT.marker) is not None
         except RefusedError as exc:
@@ -196,7 +200,33 @@ class Enablement:
             changes=files.done,
             shared=shared,
             not_ignored=not_ignored,
+            note=note,
         )
+
+    @classmethod
+    def _write(cls, files: Checkout, plan: Plan) -> None:
+        """Change what ``plan`` asks, from what the files hold under the locks.
+
+        ``enable`` alone refuses a link that leads out of the repository, the
+        settings file's included: Claude Code writes it too, for the plugin.
+        """
+        scope = plan.scope
+        on = isinstance(plan, EnablePlan)
+        if on:
+            files.require_inside({scope.settings: b""})
+        if not (changes := cls._changes(files, plan)):
+            return
+        hosts = [scope.host]
+        if scope.settings in changes or scope.record in changes:
+            hosts.append(scope.settings)
+        if on:
+            locks = {files.lock_of(host): b"" for host in hosts}
+            files.require_inside({**locks, **changes})
+        with files.locked(*hosts):
+            changes = cls._changes(files, plan)
+            if on:
+                files.require_inside(changes)
+            cls._apply(files, scope, changes)
 
     @staticmethod
     def _present(files: Checkout, plan: Plan) -> Present:
@@ -234,7 +264,8 @@ class Enablement:
     @staticmethod
     def _apply(files: Checkout, scope: Scope, edits: Edits) -> None:
         """Check the host file first, then change the files in order."""
-        if scope.host in edits:
-            files.require_writable(scope.host)
+        for path in (scope.host, scope.settings):
+            if path in edits:
+                files.require_writable(path)
         for path, data in edits.items():
             files.put(path, data)

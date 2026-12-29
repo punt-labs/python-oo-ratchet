@@ -9,8 +9,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from .importline import ImportLine
-from .scope import DISABLED, OPT_OUT, Scope
+from oo_ratchet.core.domain.importline import ImportLine
+from oo_ratchet.core.domain.scope import DISABLED, OPT_OUT, Scope
+
+from .grants import Grant, SettingsDocument, SettingsError
 
 type Edits = dict[str, bytes | None]
 """Each path to hold these bytes, or to be removed (``None``)."""
@@ -51,7 +53,8 @@ class EnablePlan:
     def reads(self) -> tuple[str, ...]:
         """Return the paths ``edits`` needs the contents of."""
         own = (self.scope.guide, self.scope.marker, self.scope.host)
-        return (*own, Scope.PROJECT.marker)
+        granted = (self.scope.record, self.scope.settings)
+        return (*own, *granted, Scope.PROJECT.marker)
 
     def edits(self, present: Present) -> Edits:
         """Return what each file should hold, in the order to change them.
@@ -66,6 +69,7 @@ class EnablePlan:
         project = self.scope is Scope.PROJECT
         if project or present.contents[Scope.PROJECT.marker] is None:
             edits.update(self._deposit(present.contents))
+            edits.update(self._grant(present.contents))
         if not project:
             edits[DISABLED] = None
         return edits
@@ -81,6 +85,30 @@ class EnablePlan:
             )
             raise RefusedError(msg)
         return {}
+
+    def note(self, present: Present) -> str:
+        """Return what a person should be told besides the changes: nothing."""
+        del present
+        return ""
+
+    def _grant(self, held: Mapping[str, bytes | None]) -> Edits:
+        """Return the record and the settings file holding every permission rule.
+
+        A record that cannot be read is replaced only by one that holds a rule.
+        """
+        recorded = held[self.scope.record]
+        before = Grant() if recorded is None else Grant.read(recorded)
+        settings = SettingsDocument(held[self.scope.settings])
+        try:
+            text, grant = settings.granted(before or Grant())
+        except SettingsError as exc:
+            msg = f"{self.scope.settings} {exc}"
+            raise RefusedError(msg) from exc
+        edits: Edits = {}
+        if before is not None or grant != Grant():
+            edits[self.scope.record] = grant.encoded()
+        edits[self.scope.settings] = text
+        return edits
 
     def _deposit(self, held: Mapping[str, bytes | None]) -> Edits:
         """Return the scope's guide, marker and host file."""
@@ -108,7 +136,9 @@ class DisablePlan:
     @property
     def reads(self) -> tuple[str, ...]:
         """Return the paths ``edits`` needs the contents of."""
-        return (self.scope.host, Scope.PROJECT.marker, OPT_OUT)
+        own = (self.scope.host, self.scope.marker)
+        granted = (self.scope.record, self.scope.settings)
+        return (*own, *granted, Scope.PROJECT.marker, OPT_OUT)
 
     def edits(self, present: Present) -> Edits:
         """Return what each file should hold, in the order to change them.
@@ -122,12 +152,44 @@ class DisablePlan:
         _require_project(self.scope, "--opt-out", asked=self.opt_out)
         held = present.contents
         edits = self._unimport(present)
+        edits.update(self._withdraw(held))
         edits[self.scope.marker] = None
         if self.scope is Scope.LOCAL and held[Scope.PROJECT.marker] is not None:
             edits[DISABLED] = b""
         if self.opt_out:
             edits[OPT_OUT] = held[OPT_OUT] or b""
         return edits
+
+    def note(self, present: Present) -> str:
+        """Say so when the permission rules are left because no record names them."""
+        recorded = present.contents[self.scope.record]
+        if recorded is None:
+            unknown = present.contents[self.scope.marker] is not None
+        else:
+            unknown = Grant.read(recorded) is None
+        if not unknown:
+            return ""
+        return (
+            f"{self.scope.record} is missing or unreadable, so the permission "
+            f"rules in {self.scope.settings} are left as they are."
+        )
+
+    def _withdraw(self, held: Mapping[str, bytes | None]) -> Edits:
+        """Return the settings file without the recorded rules, and no record.
+
+        Raises:
+            RefusedError: the settings file cannot be read.
+        """
+        recorded = held[self.scope.record]
+        grant = None if recorded is None else Grant.read(recorded)
+        if grant is None:
+            return {}
+        try:
+            text = SettingsDocument(held[self.scope.settings]).withdrawn(grant)
+        except SettingsError as exc:
+            msg = f"{self.scope.settings} {exc}"
+            raise RefusedError(msg) from exc
+        return {self.scope.settings: text, self.scope.record: None}
 
     def _unimport(self, present: Present) -> Edits:
         """Return the host file without the import line, when it has it."""

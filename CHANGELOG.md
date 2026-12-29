@@ -14,6 +14,9 @@
   writes nothing through a symbolic link that leads outside the repository.
   `disable --scope project --opt-out` commits that the project stays off, and
   `enable --scope project --clear-opt-out` lifts it.
+  `enable` also adds the permission rules for `oo-ratchet` and turns the Claude
+  Code plugin on in the same scope; `disable` removes the rules it added and
+  turns the plugin off.
 
 ### Changed
 

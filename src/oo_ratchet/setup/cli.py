@@ -18,11 +18,12 @@ from oo_ratchet.cli_verbs import Verb, option
 from oo_ratchet.core.adapters.enablement import Enablement, EnablementError
 from oo_ratchet.core.domain.scope import Scope
 
-from .plugin import PluginInstall, uninstall_plugin
+from .plugin import PluginInstall, PluginSwitch, uninstall_plugin
 from .process import SystemShell
 
 if TYPE_CHECKING:
     from oo_ratchet.cli_verbs import Call
+    from oo_ratchet.core.adapters.enablement import Switched
 
     from .plugin import Outcome
 
@@ -131,8 +132,21 @@ def _switch(call: Call, *, on: bool) -> int:
     except EnablementError as exc:
         return _refused(call, str(exc))
     sys.stderr.write(done.warning())
-    lines = [json.dumps(done.as_json())] if call.output.json else done.lines()
-    return call.output.report(lines, 0, native=True)
+    shell = SystemShell(cwd=repository.root)
+    return _report(call, done, PluginSwitch(shell, scope.value).turn(on=on))
+
+
+def _report(call: Call, done: Switched, switch: Outcome) -> int:
+    """Print what changed and the plugin's state; return 1 when the plugin failed."""
+    result = {**done.as_json(), "ok": switch.ok, "plugin": switch.plugin}
+    lines = done.lines()
+    if switch.ok:
+        lines.append(switch.message)
+    else:
+        result["error"] = switch.message
+        sys.stderr.write(f"oo-ratchet: error: {switch.message}\n")
+    printed = [json.dumps(result)] if call.output.json else lines
+    return call.output.report(printed, int(not switch.ok), native=True)
 
 
 def _enable(call: Call) -> int:
@@ -156,18 +170,22 @@ def _uninstall(call: Call) -> int:
 ENABLE = Verb(
     "",
     "Turn oo-ratchet on in this git repository: deposit the agent guide, write "
-    "the enabled marker and import the guide. --scope local (the default) uses "
-    ".punt-labs/local/oo-ratchet/ and CLAUDE.local.md; --scope project uses "
-    ".punt-labs/oo-ratchet/ and CLAUDE.md. Commits nothing; exit 2 when it cannot.",
+    "the enabled marker, import the guide, add the permission rules and turn the "
+    "Claude Code plugin on. --scope local (the default) uses "
+    ".punt-labs/local/oo-ratchet/, CLAUDE.local.md and .claude/settings.local.json; "
+    "--scope project uses .punt-labs/oo-ratchet/, CLAUDE.md and "
+    ".claude/settings.json. Commits nothing; exit 2 when it cannot, 1 when claude "
+    "fails.",
     (SCOPE, REFRESH, CLEAR_OPT_OUT),
     _enable,
     sourced=False,
 )
 DISABLE = Verb(
     "",
-    "Turn oo-ratchet off in this git repository: remove the scope's import line "
-    "and enabled marker. The guide, baselines and audit files stay. Commits "
-    "nothing; exit 2 when it cannot.",
+    "Turn oo-ratchet off in this git repository: remove the scope's import line, "
+    "enabled marker and the permission rules enable added, and turn the plugin off. "
+    "The guide, baselines and audit files stay. Commits nothing; exit 2 when it "
+    "cannot, 1 when claude fails.",
     (SCOPE, OPT_OUT),
     _disable,
     sourced=False,

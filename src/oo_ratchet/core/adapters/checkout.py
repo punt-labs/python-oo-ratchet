@@ -7,7 +7,7 @@ import logging
 import os
 import subprocess
 import sys
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
@@ -22,7 +22,7 @@ if sys.platform != "win32":
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable
 
-    from oo_ratchet.core.domain.enablement_plan import Edits
+    from oo_ratchet.core.application.enablement_plan import Edits
 
 logger = logging.getLogger(__name__)
 
@@ -143,17 +143,31 @@ class Checkout:
         if target.exists() and not os.access(target, os.W_OK):
             raise PermissionError(errno.EACCES, "not writable", str(target))
 
-    @contextmanager
-    def locked(self, path: str) -> Generator[None]:
-        """Hold the lock file ``path``, which every tool editing its host takes.
+    @staticmethod
+    def lock_of(host: str) -> str:
+        """Return the lock file every tool editing ``host`` takes, beside it."""
+        path = Path(host)
+        return (path.parent / f".{path.name}.punt-import.lock").as_posix()
 
-        The file stays: a tool waiting on a lock file that another removed would
-        hold a lock nobody else takes. git is told to ignore it instead.
-        win32 has no ``fcntl``; there it holds nothing.
+    @contextmanager
+    def locked(self, *hosts: str) -> Generator[None]:
+        """Hold the lock of each of ``hosts``, in the order given.
+
+        A lock file stays: a tool waiting on one that another removed would hold
+        a lock nobody else takes. git is told to ignore it instead.
         """
+        with ExitStack() as held:
+            for host in hosts:
+                held.enter_context(self._lock(self.lock_of(host)))
+            yield
+
+    @contextmanager
+    def _lock(self, path: str) -> Generator[None]:
+        """Hold the lock file ``path``; win32 has no ``fcntl`` and holds nothing."""
         if sys.platform == "win32":
             yield
             return
+        (self._root / path).parent.mkdir(parents=True, exist_ok=True)
         with (self._root / path).open("ab") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             if self._not_ignored(path):

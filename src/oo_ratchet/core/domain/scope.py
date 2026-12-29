@@ -33,6 +33,17 @@ class Scope(StrEnum):
         return f"{self.home}/enabled"
 
     @property
+    def settings(self) -> str:
+        """Return the Claude Code settings file of the scope."""
+        name = "settings.local.json" if self is Scope.LOCAL else "settings.json"
+        return f".claude/{name}"
+
+    @property
+    def record(self) -> str:
+        """Return the path of the record of the permission rules ``enable`` added."""
+        return f"{self.home}/granted.json"
+
+    @property
     def line(self) -> str:
         """Return the scope's import line."""
         return f"@{self.guide}"

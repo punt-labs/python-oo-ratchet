@@ -123,6 +123,26 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   A link is judged by the file it names. `enable` warns on every run while this
   holds; `disable` warns about the files it changed.
 
+  `enable` also adds these permission rules to the scope's Claude Code settings
+  file, `.claude/settings.local.json` or `.claude/settings.json`, each in its
+  sorted place; every other key, its order and its value stay:
+
+  | List | Rules |
+  |------|-------|
+  | `permissions.allow` | `Bash(oo-ratchet:*)`, `Skill(oo-ratchet:*)` |
+  | `permissions.ask` | `Bash(oo-ratchet <verb>:*)` for `enable`, `disable`, `install`, `uninstall`; `Skill(oo-ratchet:<command>)` for `enable`, `disable`, `setup` |
+
+  It records the rules it added in `granted.json` in the scope's directory, and
+  `disable` removes only those, by exact value, so a rule you had before stays.
+  When the record is missing or unreadable, `disable` leaves the rules alone and
+  says so. A settings file that does not parse exits 2 and is left untouched.
+
+  Then `enable` and `disable` run `claude plugin enable` or `disable
+  oo-ratchet@punt-labs --scope <scope>` at the repository root. Without `claude`,
+  or without the plugin installed, they print the command to run and succeed.
+  When `claude` fails, the files stay changed, the error is printed and the exit
+  status is 1.
+
   `enable` does not write through a symbolic link that leads outside the
   repository, the file itself or a directory on the way to it: it exits 2,
   names the link and where it leads, and writes nothing. A link that stays
@@ -160,7 +180,8 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   "changed": [{"path": ..., "change": "created"}, ...], "commit": [...]}`, with
   `enabled` `false` for `disable`, `change` one of `created`, `updated` and
   `removed`, `commit` the changed paths at project scope and `[]` at local
-  scope, and `not_ignored` the local files git would commit, `[]` when none. Exit 0 when done or nothing was to do. Exit 2, with `oo-ratchet:
+  scope, `plugin` one of `on`, `off`, `skipped` and `failed`, `note` the
+  message about rules left in place or `""`, and `not_ignored` the local files git would commit, `[]` when none. Exit 0 when done or nothing was to do. Exit 2, with `oo-ratchet:
   error: <message>` on stderr (and `{"error": ...}` under `--json`), for an
   unknown scope, outside a git repository, when the host file cannot be read or written (a read-only
   file included) or `enable` would append inside an unclosed code fence, and

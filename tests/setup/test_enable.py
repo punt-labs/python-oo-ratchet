@@ -27,6 +27,8 @@ DISABLE = ("disable", *PROJECT)
 HOME = ".punt-labs/oo-ratchet"
 GUIDE = f"{HOME}/CLAUDE.md"
 MARKER = f"{HOME}/enabled"
+RECORD = f"{HOME}/granted.json"
+SETTINGS = ".claude/settings.json"
 LINE = "@.punt-labs/oo-ratchet/CLAUDE.md"
 BETWEEN = (
     "@.punt-labs/biff/CLAUDE.md\n@.punt-labs/quarry/CLAUDE.md\nend\n",
@@ -141,14 +143,14 @@ def test_json_names_what_changed_and_what_to_commit(
     report = json.loads(capsys.readouterr().out)
     assert report["ok"] is True
     assert report["enabled"] is True
-    assert report["commit"] == [GUIDE, MARKER, "CLAUDE.md"]
+    assert report["commit"] == [GUIDE, MARKER, "CLAUDE.md", RECORD, SETTINGS]
     assert report["changed"][0] == {"path": GUIDE, "change": "created"}
     assert main(["--json", *DISABLE]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["enabled"] is False
     assert report["changed"] == [
-        {"path": "CLAUDE.md", "change": "removed"},
-        {"path": MARKER, "change": "removed"},
+        {"path": path, "change": "removed"}
+        for path in ("CLAUDE.md", SETTINGS, RECORD, MARKER)
     ]
 
 

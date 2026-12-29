@@ -14,6 +14,7 @@ from .plugin import Ran
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from pathlib import Path
 
 _TIMED_OUT = 124
 """The exit code of a program stopped at its timeout, as timeout(1) reports it."""
@@ -25,11 +26,18 @@ class SystemShell:
     """Find and run programs as one environment does."""
 
     _environ: Mapping[str, str]
+    _cwd: Path | None
 
-    def __new__(cls, environ: Mapping[str, str] = os.environ) -> Self:
-        """Find programs on ``environ``'s PATH and run them with ``environ``."""
+    def __new__(
+        cls, environ: Mapping[str, str] = os.environ, cwd: Path | None = None
+    ) -> Self:
+        """Find programs on ``environ``'s PATH and run them with ``environ``.
+
+        ``cwd`` is where they run; ``None`` is this process's directory.
+        """
         self = super().__new__(cls)
         self._environ = environ
+        self._cwd = cwd
         return self
 
     def found(self, name: str) -> bool:
@@ -48,7 +56,7 @@ class SystemShell:
         """
         try:
             done = run_bytes(
-                list(args), cwd=None, timeout=timeout, env=dict(self._environ)
+                list(args), cwd=self._cwd, timeout=timeout, env=dict(self._environ)
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             return _unfinished(args[0], exc)

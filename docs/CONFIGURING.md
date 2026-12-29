@@ -81,13 +81,17 @@ The files go in `.punt-labs/local/oo-ratchet/` and the import line in
 uv run oo-ratchet enable
 ```
 
-`disable` takes the same `--scope`, removes the import line and the marker, and
-keeps the guide and the baselines. Add these lines to `.gitignore`, because
+`enable` also adds the permission rules that let an agent run `oo-ratchet` to
+the scope's `.claude` settings file, and turns the Claude Code plugin on in that
+scope. `disable` takes the same `--scope`, removes the import line, the marker
+and the rules `enable` added, turns the plugin off, and keeps the guide and the
+baselines. Add these lines to `.gitignore`, because
 local scope warns when git would commit one of its files:
 
 ```text
 .punt-labs/local/
 CLAUDE.local.md
+.claude/settings.local.json
 ```
 
 Both scopes leave a lock file, `.*.punt-import.lock`. When git does not already

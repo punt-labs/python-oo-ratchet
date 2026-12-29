@@ -257,6 +257,25 @@ class TestSparseCheckout:
         assert _count(git_sandbox) == 2
 
 
+def test_a_skip_worktree_config_on_disk_is_read_from_disk(
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    git_sandbox.write("pkg/__init__.py", "")
+    git_sandbox.write("pkg/ruff.toml", ONE)
+    base = git_sandbox.commit("base")
+    git_sandbox.run_git("update-index", "--skip-worktree", "pkg/ruff.toml")
+    more = '[lint.per-file-ignores]\n"tests/*" = ["S101", "D", "T20"]\n'
+    git_sandbox.write("pkg/ruff.toml", more)
+    assert git_sandbox.run_git("ls-files", "-t", "pkg/ruff.toml").startswith("S ")
+    monkeypatch.chdir(git_sandbox.root)
+    code = dispatch(["suppressions", "check", "pkg", "--base-ref", base])
+    out = capsys.readouterr()
+    assert code == 1, out
+    assert "increased by 2" in out.out
+
+
 def test_colliding_names_add_up(git_sandbox: GitSandbox) -> None:
     git_sandbox.write(
         "pyproject.toml",

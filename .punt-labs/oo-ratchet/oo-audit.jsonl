@@ -1085,3 +1085,5 @@
 {"ts":"2026-12-29T06:59:33Z","commit":"ff582c1","source":null,"files_scored":355,"files_improved":0,"files_regressed":1,"verdict":"fail","deltas":{"src/oo_ratchet/suppression/gateinput.py":{"module_size":[36.0,45.0]}},"removed":[]}
 {"ts":"2026-12-29T07:00:03Z","commit":"ff582c1","source":null,"files_scored":355,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/suppression/listing.py":{"complexity_excess":[3.45,4.72],"module_size":[116.0,127.0]}},"removed":[]}
 {"ts":"2026-12-29T07:05:08Z","commit":"f9bfcb0","source":null,"files_scored":355,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}
+{"ts":"2026-12-29T07:13:46Z","commit":"beabc3e","source":null,"files_scored":355,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/core/adapters/snapshot.py":{"complexity_excess":[1.89,2.45],"module_size":[159.0,163.0]}},"removed":[]}
+{"ts":"2026-12-29T07:14:45Z","commit":"beabc3e","source":null,"files_scored":355,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}

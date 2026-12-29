@@ -61,8 +61,8 @@ class WorkTree:
     """The files of a directory as they are now.
 
     At a repository root git lists them: tracked, or untracked and not ignored.
-    A file a sparse checkout leaves out is read from the index. Elsewhere the
-    directory is walked, without virtual environments.
+    A file a sparse checkout leaves off the disk is read from the index.
+    Elsewhere the directory is walked, without virtual environments.
     """
 
     _root: Path
@@ -124,7 +124,10 @@ class WorkTree:
 
     @cached_property
     def _skipped_entries(self) -> dict[str, tuple[bytes, str]]:
-        """Map each index entry marked skip-worktree to its mode and object."""
+        """Map each skip-worktree entry absent from disk to its mode and object.
+
+        One that is on disk is read there like any file, edits included.
+        """
         if not self._governed:
             return {}
         listing = git_output(self._root, ["ls-files", "-z", "-t", "--stage"])
@@ -132,9 +135,15 @@ class WorkTree:
         for entry in filter(None, listing.split(b"\0")):
             facts, _, path = entry.partition(b"\t")
             tag, mode, sha, _ = facts.split()
-            if tag == b"S" and mode != _SUBMODULE:
-                found[os.fsdecode(path)] = (mode, sha.decode())
+            name = os.fsdecode(path)
+            if tag == b"S" and mode != _SUBMODULE and self._absent(name):
+                found[name] = (mode, sha.decode())
         return found
+
+    def _absent(self, path: str) -> bool:
+        """Return whether nothing is at ``path``, not even a broken link."""
+        here = self._root / path
+        return not (here.is_symlink() or Presence(here).exists())
 
     @cached_property
     def _names(self) -> frozenset[str]:

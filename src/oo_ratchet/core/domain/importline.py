@@ -70,16 +70,22 @@ class _Host:
 
     _lines: list[bytes]
     _top: list[bool]
-    _fence: _Fence
+    _unclosed: int
+    """The line that opened a block still open at the end, else the line count."""
 
     def __new__(cls, text: bytes) -> Self:
         """Split ``text`` on its line ends, which the lines keep."""
         self = super().__new__(cls)
         self._lines = text.splitlines(keepends=True)
-        self._fence = _Fence()
-        self._top = [
-            self._fence.top_level(line.rstrip(b"\r\n")) for line in self._lines
-        ]
+        fence = _Fence()
+        self._top = []
+        opened = 0
+        for index, line in enumerate(self._lines):
+            was_open = fence.open
+            self._top.append(fence.top_level(line.rstrip(b"\r\n")))
+            if fence.open and not was_open:
+                opened = index
+        self._unclosed = opened if fence.open else len(self._lines)
         return self
 
     def tops(self) -> list[tuple[int, bytes]]:
@@ -96,12 +102,12 @@ class _Host:
         """Return the text with ``line`` in its sorted place among tool imports.
 
         Raises:
-            ImportLineError: a code fence is still open at the end.
+            ImportLineError: the line's place is inside an unclosed code block.
         """
-        if self._fence.open:
+        after = self._place(line)
+        if after > self._unclosed:
             msg = "ends inside an unclosed code fence; close it first"
             raise ImportLineError(msg)
-        after = self._place(line)
         eol = self._eol()
         lines = list(self._lines)
         unended = after and not lines[after - 1].endswith(_ENDS)

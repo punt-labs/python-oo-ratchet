@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import shlex
 from importlib import resources
@@ -10,6 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from oo_ratchet.__main__ import main
+from tests.programs import program
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -106,3 +108,48 @@ def test_every_command_the_guide_names_runs(
     for words in commands:
         real = ["app/" if word == "SRC" else word for word in words]
         assert main(real) in (0, 1), words
+
+
+def test_disable_names_a_tracked_file_it_removes(
+    git_sandbox: GitSandbox,
+    root: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    git_sandbox.write(".gitignore", ".punt-labs/local/\nCLAUDE.local.md\n")
+    assert main(["enable"]) == 0
+    git_sandbox.run_git("add", "-f", "CLAUDE.local.md")
+    capsys.readouterr()
+    assert main(["disable", "--json"]) == 0
+    captured = capsys.readouterr()
+    assert not (root / "CLAUDE.local.md").exists()
+    assert json.loads(captured.out)["not_ignored"] == ["CLAUDE.local.md"]
+    assert "git would commit CLAUDE.local.md" in captured.err
+
+
+def test_enable_inserts_above_a_code_block_that_never_closes(root: Path) -> None:
+    host = root / "CLAUDE.md"
+    host.write_text("@.punt-labs/biff/CLAUDE.md\n\n```\nopen\n")
+    assert main(["enable", *PROJECT]) == 0
+    assert host.read_text() == (f"@.punt-labs/biff/CLAUDE.md\n{LINE}\n\n```\nopen\n")
+
+
+@pytest.mark.usefixtures("root")
+def test_a_failed_check_ignore_counts_as_committable_and_is_logged(
+    tmp_path_factory: pytest.TempPathFactory,
+    private_home: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    stubs = tmp_path_factory.mktemp("stubs")
+    git = stubs / "git"
+    git.write_text(
+        "#!/bin/sh\n"
+        'for word in "$@"; do [ "$word" = check-ignore ] && exit 128; done\n'
+        f'exec {program("git")} "$@"\n'
+    )
+    git.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{stubs}:/usr/bin:/bin")
+    assert main(["enable", "--json"]) == 0
+    assert "CLAUDE.local.md" in json.loads(capsys.readouterr().out)["not_ignored"]
+    log = private_home / ".punt-labs/oo-ratchet/logs/oo-ratchet.log"
+    assert "git check-ignore exited 128" in log.read_text()

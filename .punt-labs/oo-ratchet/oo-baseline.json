@@ -313,8 +313,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 4.0,
     "max_complexity": 7.0,
-    "complexity_excess": 1.86,
-    "module_size": 215.0,
+    "complexity_excess": 1.74,
+    "module_size": 230.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1443,8 +1443,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 1.0,
     "max_complexity": 6.0,
-    "complexity_excess": 1.0,
-    "module_size": 100.0,
+    "complexity_excess": 0.94,
+    "module_size": 106.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

@@ -11,6 +11,7 @@ from __future__ import annotations
 import errno
 import logging
 import os
+import subprocess
 import sys
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
@@ -21,6 +22,7 @@ from oo_ratchet.core.domain.importline import ImportLine, ImportLineError
 from oo_ratchet.core.domain.scope import Scope
 
 from .atomicfile import AtomicFile
+from .gitprocess import run_text
 from .gitrepo import GitRepo
 
 if sys.platform != "win32":
@@ -33,6 +35,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+_GIT_TIMEOUT = 10
 _DISABLED = f"{Scope.LOCAL.home}/disabled"
 
 _STILL_LOADS = (
@@ -120,6 +123,25 @@ class EnablementError(Exception):
         return cls(f"{why} ({state})")
 
 
+def _not_ignored_by_git(root: Path, name: str) -> bool:
+    """Return whether git would take up the untracked file ``name``.
+
+    A question git cannot answer counts as yes.
+    """
+    command = ["git", "check-ignore", "-q", "--", name]
+    try:
+        status = run_text(command, cwd=root, timeout=_GIT_TIMEOUT).returncode
+    except (OSError, subprocess.TimeoutExpired):
+        logger.info("git check-ignore did not run for %s", name, exc_info=True)
+        return True
+    if status == 1:  # git's answer: not ignored
+        return True
+    if status != 0:  # git failed
+        logger.info("git check-ignore exited %d for %s", status, name)
+        return True
+    return False
+
+
 class _Files:
     """Change files under one root, remembering each change made."""
 
@@ -168,7 +190,9 @@ class _Files:
         self._done.append(Change(path, "created" if before is None else "updated"))
 
     def committable(self, paths: Iterable[str]) -> list[str]:
-        """Return the files among ``paths`` that git tracks or does not ignore.
+        """Return the changes among ``paths`` that git would commit.
+
+        That is a tracked file, removed or not, and a file git does not ignore.
 
         A link is judged by the file a write would reach; one outside the work
         tree is no file of this repository. A question git cannot answer counts
@@ -183,7 +207,7 @@ class _Files:
                 continue
             name = target.relative_to(root).as_posix()
             tracked = repo.run(["ls-files", "--", f":(literal){name}"])
-            if tracked != "" or repo.run(["check-ignore", "-q", name]) is None:
+            if tracked != "" or (target.exists() and _not_ignored_by_git(root, name)):
                 found.append(name)
         return found
 
@@ -305,8 +329,7 @@ class Enablement:
         if scope is Scope.PROJECT:
             return ()
         paths = list(wanted(files)) if on else [c.path for c in files.done]
-        present = [path for path in paths if files.read(path) is not None]
-        return tuple(files.committable(present))
+        return tuple(files.committable(paths))
 
     @staticmethod
     def _changes(files: _Files, wanted: Wanted) -> Edits:

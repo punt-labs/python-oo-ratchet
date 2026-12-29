@@ -100,8 +100,7 @@ class TallyRecord:
 
     ``kind`` is ``update``, ``relaxed`` or ``rebaseline``. ``before`` and
     ``after`` are a file's counts for ``relaxed``; ``before`` is the old total
-    (``None`` at first adoption) for ``rebaseline``. ``note`` says why an
-    ``update`` wrote without comparing with a base scan, empty when it compared.
+    (``None`` at first adoption) for ``rebaseline``.
     """
 
     kind: str
@@ -113,4 +112,3 @@ class TallyRecord:
     reason: str | None = None
     source: str | None = None
     commit: str | None = None
-    note: str = ""

@@ -162,9 +162,12 @@ def test_update_without_a_base_scan_refuses_a_rise_over_the_baseline(
     before = project.state()
     refused = project.run("update", target="new")
     assert refused.code == 1
-    assert "1 -> 5" in refused.out
+    assert refused.out.startswith(
+        "FAIL: no source tree at the base to compare with; refusing to raise "
+        "the suppression baseline (1 -> 5)."
+    )
     assert "suppressions rebaseline" in refused.out
-    assert "No source tree at base or origin/main tip" in refused.out
+    assert "bootstrap" not in refused.out
     assert project.state() == before
 
 
@@ -177,22 +180,13 @@ def test_update_without_a_base_scan_writes_a_lower_total_and_says_why(
     assert ran.code == 0
     assert "No source tree at base or origin/main tip" in ran.out
     assert project.recorded() == 1
-    assert project.audit()[-1]["note"] == ("first-adoption: no baseline at base or tip")
+    assert set(project.audit()[-1]) == {"ts", "total", "by_category"}
 
 
-def test_first_adoption_reports_and_audits_why_it_wrote(project: Project) -> None:
+def test_first_adoption_reports_why_it_wrote(project: Project) -> None:
     project.source(2)
-    ran = project.run("update")
-    assert "first-adoption bootstrap pass" in ran.out
-    assert project.audit()[-1]["note"] == (
-        "first-adoption: no base and no in-tree baseline"
-    )
-
-
-def test_a_compared_update_audits_no_note(project: Project) -> None:
-    project.stale(1, 1)
-    assert project.run("update").code == 0
-    assert "note" not in project.audit()[-1]
+    assert "first-adoption bootstrap pass" in project.run("update").out
+    assert set(project.audit()[-1]) == {"ts", "total", "by_category"}
 
 
 def test_update_judges_the_base_when_the_baseline_file_is_gone(

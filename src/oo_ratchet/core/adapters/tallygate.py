@@ -70,9 +70,9 @@ class _TallyCli:
         "relax-absent-base": "{0} does not exist at base {1}; nothing was relaxed",
         "nothing-to-relax": "nothing to relax for {0} (no rise)",
         "raise-uncompared": (
-            "no base scan to compare with; refusing to raise the suppression "
-            "baseline ({0} -> {1}). To record it, run `oo-ratchet suppressions "
-            "rebaseline` with --reason TEXT"
+            "no source tree at the base to compare with; refusing to raise the "
+            "suppression baseline ({0} -> {1}). To record it, run `oo-ratchet "
+            "suppressions rebaseline` with --reason TEXT"
         ),
     }
     BOOTSTRAPS: ClassVar[dict[str, str]] = {
@@ -116,22 +116,15 @@ class _TallyCli:
             return self._totals(result.totals, self._ledger)
         if result.record is not None:
             written = self._written(result.record, result.verdict.written[0])
-            return [*self._note(result.record.note), *written]
+            return [*self._note(result.verdict.note), *written]
         if result.failures:
-            return [line for f in result.failures for line in self._refusal(f)]
+            return [self._failure(f) for f in result.failures]
         return self._note(result.verdict.note)
 
     @classmethod
     def _note(cls, note: str) -> list[str]:
         """Return the line saying why a run passed without a comparison."""
         return [cls.BOOTSTRAPS.get(note, note)] if note else []
-
-    @classmethod
-    def _refusal(cls, failure: Failure) -> list[str]:
-        """Return a failure's line, after the note of an uncompared raise."""
-        if failure.kind != "raise-uncompared":
-            return [cls._failure(failure)]
-        return [*cls._note(failure.subjects[2]), cls._failure(failure)]
 
     @classmethod
     def _failure(cls, failure: Failure) -> str:

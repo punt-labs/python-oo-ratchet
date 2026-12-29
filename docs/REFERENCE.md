@@ -874,9 +874,9 @@ fails is refused with `check`'s report, and nothing is written. A git error, or
 a base that does not resolve while a baseline file exists, also writes nothing.
 
 Some runs pass with nothing compared: no base and no baseline file, or a base
-without the source tree. `update` then prints why and records it as `note` in
-the audit line. It writes the first baseline, or a total no higher than the
-file's. It refuses a higher total, which only `rebaseline` records.
+without the source tree. `update` then writes the first baseline, or a total no higher
+than the file's, and prints why nothing was compared. It refuses a higher
+total, which only `rebaseline` records.
 `--require-base` still needs a base that resolves.
 `suppressions rebaseline --reason TEXT` records a total `check` fails, but does
 not waive the live base-tree increase. `suppressions relax --file FILE --justify TEXT` records a per-file
@@ -973,7 +973,7 @@ both current and base source are scanned with the current counter.
 ```
 
 `.punt-labs/oo-ratchet/suppression-audit.jsonl` uses different records: plain updates contain `ts`,
-`total`, `by_category`, and `note` when nothing was compared; relax records contain `ts`, `verdict: "relaxed"`, `file`,
+`total`, `by_category`; relax records contain `ts`, `verdict: "relaxed"`, `file`,
 `before`, `after` (file counts), `reason`, `commit`; resets contain `ts`,
 `verdict: "rebaseline"`, `before` (old total or null), `total`, `by_category`,
 `reason`, `source`, `commit`. Example plain update:

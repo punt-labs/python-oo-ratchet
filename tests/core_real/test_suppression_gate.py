@@ -382,12 +382,7 @@ def test_update_writes_the_baseline_and_audits_it(gate: Gate) -> None:
         "updated_at": "T",
     }
     assert gate.audit() == [
-        {
-            "ts": "T",
-            "total": 1,
-            "by_category": {**CATEGORIES, "noqa": 1},
-            "note": "first-adoption: no base and no in-tree baseline",
-        }
+        {"ts": "T", "total": 1, "by_category": {**CATEGORIES, "noqa": 1}}
     ]
 
 

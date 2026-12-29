@@ -1,0 +1,268 @@
+"""Source files a sparse checkout leaves off the disk are still measured."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from oo_ratchet.__main__ import main as dispatch
+from oo_ratchet.core.adapters.basescores import BaseScores
+from oo_ratchet.core.adapters.ootree import OoTree
+from oo_ratchet.oo.tree import Scorer
+from tests.conftest import GitSandbox
+
+pytestmark = pytest.mark.slow
+
+FUTURE = "from __future__ import annotations\n\n\n"
+CLEAN = FUTURE + "X = 1\n"
+NOISY = FUTURE + "A = 1  # noqa\nB = 2  # noqa\n"
+WORSE = (
+    FUTURE
+    + "class Big:\n    def __init__(self, a, b, c, d, e, f):\n        self.a = a\n"
+)
+HIDDEN = "src/pkg/other/a.py"
+SEEN = "src/pkg/a.py"
+
+
+class Cli:
+    """Run the CLI in a sandbox, keeping the output for the assert message."""
+
+    _sandbox: GitSandbox
+    _capsys: pytest.CaptureFixture[str]
+
+    def __new__(cls, sandbox: GitSandbox, capsys: pytest.CaptureFixture[str]) -> Cli:
+        self = super().__new__(cls)
+        self._sandbox, self._capsys = sandbox, capsys
+        return self
+
+    def __call__(self, *args: str) -> tuple[int, str]:
+        self._capsys.readouterr()
+        code = dispatch(list(args))
+        out = self._capsys.readouterr()
+        return code, out.out + out.err
+
+
+@pytest.fixture
+def cli(
+    git_sandbox: GitSandbox,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> Cli:
+    monkeypatch.chdir(git_sandbox.root)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    return Cli(git_sandbox, capsys)
+
+
+def _package(sandbox: GitSandbox, hidden: str) -> None:
+    sandbox.write("src/pkg/__init__.py", FUTURE)
+    sandbox.write(SEEN, CLEAN)
+    sandbox.write("src/pkg/other/__init__.py", FUTURE)
+    sandbox.write(HIDDEN, hidden)
+
+
+def _hide(sandbox: GitSandbox, directory: str = "src/pkg/other") -> None:
+    sandbox.run_git("sparse-checkout", "set", "--no-cone", "/*", f"!/{directory}/")
+    assert not (sandbox.root / directory).exists()
+
+
+@pytest.mark.parametrize("cookie", ["", "# -*- coding: latin-1 -*-\n"])
+def test_suppressions_count_a_file_left_off_the_disk(
+    cli: Cli, git_sandbox: GitSandbox, cookie: str
+) -> None:
+    _package(git_sandbox, cookie + NOISY)
+    base = git_sandbox.commit("base")
+    _hide(git_sandbox)
+    git_sandbox.write(SEEN, NOISY)
+    code, out = cli("suppressions", "check", "src/pkg", "--base-ref", base)
+    assert code == 1, out
+    assert "increased by 2" in out
+
+
+def test_suppressions_count_a_whole_hidden_portion_of_a_globbed_namespace(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    git_sandbox.write(
+        "pyproject.toml",
+        '[tool.oo-ratchet]\nnamespace = "ns"\nroots = ["parts/*/ns"]\n',
+    )
+    git_sandbox.write("parts/one/ns/a.py", CLEAN)
+    git_sandbox.write("parts/two/ns/b.py", NOISY)
+    base = git_sandbox.commit("base")
+    _hide(git_sandbox, "parts/two")
+    git_sandbox.write("parts/one/ns/a.py", NOISY)
+    code, out = cli("suppressions", "check", "--base-ref", base)
+    assert code == 1, out
+    assert "increased by 2" in out
+
+
+@pytest.mark.parametrize("gate", ["oo", "coupling"])
+def test_update_keeps_the_rows_of_files_left_off_the_disk(
+    cli: Cli, git_sandbox: GitSandbox, gate: str
+) -> None:
+    _package(git_sandbox, CLEAN)
+    assert cli(gate, "rebaseline", "src/pkg", "--reason", "adopt")[0] == 0
+    base = git_sandbox.commit("base")
+    _hide(git_sandbox)
+    git_sandbox.write(SEEN, CLEAN + "Y = 2\n")
+    code, out = cli(gate, "update", "src/pkg", "--base-ref", base)
+    baseline = git_sandbox.root / f".punt-labs/oo-ratchet/{gate}-baseline.json"
+    assert HIDDEN in baseline.read_text(), out
+    assert "files removed:  0" in out, (code, out)
+
+
+def test_oo_check_judges_a_committed_regression_left_off_the_disk(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    _package(git_sandbox, CLEAN)
+    assert cli("oo", "rebaseline", "src/pkg", "--reason", "adopt")[0] == 0
+    base = git_sandbox.commit("base")
+    git_sandbox.write(HIDDEN, WORSE)
+    git_sandbox.commit("worse")
+    _hide(git_sandbox)
+    code, out = cli("oo", "check", "src/pkg", "--base-ref", base)
+    assert code == 1, out
+    assert f"{HIDDEN}: max_params" in out
+
+
+def test_layers_check_finds_a_forbidden_import_left_off_the_disk(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    git_sandbox.write(
+        "pyproject.toml",
+        '[tool.oo-ratchet.layers]\ndomain = ["pkg.core", "pkg.other", "pkg.other.*"]\n'
+        'application = []\nadapters = ["pkg.a"]\nentry = ["pkg"]\n',
+    )
+    _package(git_sandbox, CLEAN)
+    git_sandbox.write("src/pkg/core.py", CLEAN)
+    assert cli("layers", "update", "src/pkg")[0] == 0
+    base = git_sandbox.commit("base")
+    git_sandbox.write(HIDDEN, FUTURE + "from pkg.a import X\n\nY = X\n")
+    git_sandbox.commit("edge")
+    _hide(git_sandbox)
+    code, out = cli("layers", "check", "src/pkg", "--base-ref", base)
+    assert code == 1, out
+    assert "pkg.other.a -> pkg.a" in out
+
+
+def test_design_check_reports_a_committed_finding_left_off_the_disk(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    _package(git_sandbox, CLEAN)
+    base = git_sandbox.commit("base")
+    git_sandbox.write(
+        HIDDEN, FUTURE + "class Base:\n    pass\n\n\nclass Sub(Base):\n    pass\n"
+    )
+    git_sandbox.commit("finding")
+    _hide(git_sandbox)
+    code, out = cli("design", "check", "src/pkg", "--base-ref", base)
+    assert code == 1, out
+    assert "empty-subclass" in out
+
+
+def test_goal_show_measures_a_file_left_off_the_disk(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    git_sandbox.write(
+        "pyproject.toml", "[tool.oo-ratchet.goal.suppressions]\nallow = 0\n"
+    )
+    _package(git_sandbox, NOISY)
+    git_sandbox.commit("base")
+    full = cli("goal", "show", "src/pkg")
+    _hide(git_sandbox)
+    assert cli("goal", "show", "src/pkg") == full
+
+
+def test_a_hidden_file_unreadable_at_the_base_is_an_unparsed_one(
+    git_sandbox: GitSandbox,
+) -> None:
+    _package(git_sandbox, CLEAN)
+    Path(git_sandbox.root, HIDDEN).write_bytes(b"X = '\xff'\n")
+    base = git_sandbox.commit("unreadable")
+    _hide(git_sandbox)
+    scorer = BaseScores(
+        git_sandbox.root,
+        git_sandbox.root / "src/pkg",
+        lambda source, top: OoTree.scored(Scorer(source, top), ("module_size",)),
+    )
+    assert scorer.scores_at(base).parse_errors == {HIDDEN}
+
+
+@pytest.mark.parametrize("gate", ["oo", "coupling"])
+@pytest.mark.parametrize("hidden", ["src/pkg/other", "src/pkg/__init__.py"])
+def test_a_sparse_scan_scores_what_a_full_one_does(
+    cli: Cli, git_sandbox: GitSandbox, gate: str, hidden: str
+) -> None:
+    _package(git_sandbox, FUTURE + "from pkg import a\n\nY = a.X\n")
+    git_sandbox.write(SEEN, FUTURE + "from pkg.other import a\n\nX = a\n")
+    git_sandbox.commit("base")
+    assert cli(gate, "rebaseline", "src/pkg", "--reason", "adopt")[0] == 0
+    baseline = git_sandbox.root / f".punt-labs/oo-ratchet/{gate}-baseline.json"
+    full = baseline.read_text()
+    git_sandbox.run_git("sparse-checkout", "set", "--no-cone", "/*", f"!/{hidden}")
+    assert not (git_sandbox.root / hidden).exists()
+    code, out = cli(gate, "rebaseline", "src/pkg", "--reason", "again")
+    assert (code, baseline.read_text()) == (0, full), out
+
+
+def test_oo_check_judges_a_hidden_portion_of_a_globbed_namespace(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    git_sandbox.write(
+        "pyproject.toml",
+        '[tool.oo-ratchet]\nnamespace = "ns"\nroots = ["parts/*/ns"]\n',
+    )
+    git_sandbox.write("parts/one/ns/a.py", CLEAN)
+    git_sandbox.write("parts/two/ns/b.py", CLEAN)
+    assert cli("oo", "rebaseline", "--reason", "adopt")[0] == 0
+    base = git_sandbox.commit("base")
+    git_sandbox.write("parts/two/ns/b.py", WORSE)
+    git_sandbox.commit("worse")
+    _hide(git_sandbox, "parts/two")
+    code, out = cli("oo", "check", "--base-ref", base)
+    assert code == 1, out
+    assert "parts/two/ns/b.py: max_params" in out
+
+
+def test_goal_show_accepts_a_review_of_a_file_left_off_the_disk(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    git_sandbox.write(
+        "pyproject.toml",
+        "[tool.oo-ratchet.goal.design-advisory]\nallow = 0\n"
+        'reviewed = [{ rule = "feature-envy", path = "src/pkg/other/a.py", '
+        'symbol = "f", reason = "fine" }]\n',
+    )
+    _package(git_sandbox, CLEAN)
+    git_sandbox.commit("base")
+    full = cli("goal", "show", "src/pkg")
+    _hide(git_sandbox)
+    assert cli("goal", "show", "src/pkg") == full
+
+
+def test_goal_show_measures_a_hidden_portion_of_a_globbed_namespace(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    git_sandbox.write(
+        "pyproject.toml",
+        '[tool.oo-ratchet]\nnamespace = "ns"\nroots = ["parts/*/ns"]\n'
+        "[tool.oo-ratchet.goal.suppressions]\nallow = 0\n",
+    )
+    git_sandbox.write("parts/one/ns/a.py", CLEAN)
+    git_sandbox.write("parts/two/ns/b.py", NOISY)
+    git_sandbox.commit("base")
+    full = cli("goal", "show")
+    _hide(git_sandbox, "parts/two")
+    assert cli("goal", "show") == full
+
+
+def test_an_edited_skip_worktree_file_on_disk_is_read_from_disk(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    _package(git_sandbox, CLEAN)
+    base = git_sandbox.commit("base")
+    git_sandbox.run_git("update-index", "--skip-worktree", HIDDEN)
+    Path(git_sandbox.root, HIDDEN).write_text(NOISY)
+    code, out = cli("suppressions", "check", "src/pkg", "--base-ref", base)
+    assert code == 1, out
+    assert "increased by 2" in out

@@ -1163,6 +1163,16 @@ to the baseline gates; `design diff` and `design check` take `--base-ref REF`.
 A module git reports as renamed keeps its design findings under the new name
 ([Design Check Reference](DESIGN.md)).
 
+### Sparse Checkouts
+
+A sparse checkout does not change what a gate measures. A source file it leaves
+off the disk (a skip-worktree index entry) is read from the index, by every
+gate, along with a namespace root that is left out whole and that a `roots`
+pattern matches. A file that is on disk is read from disk, edits included.
+
+The source named on the command line must be on disk: `check src/pkg/sub`
+fails when the checkout leaves `sub` out.
+
 ## Paths Outside the Repository
 
 A gate judges and records only its own repository. `oo`, `coupling` and

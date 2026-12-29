@@ -13,6 +13,12 @@
 
 ### Fixed
 
+- In a sparse checkout, every gate measures the committed source files that are
+  not checked out, reading them from the index. Before, they dropped out of the
+  current scan: `suppressions check` passed when as many new suppressions were
+  added elsewhere, `oo check`, `layers check` and `design check` passed
+  regressions committed in those files, and `oo update` and `coupling update`
+  removed their baseline rows.
 - The improve guide (`oo-ratchet goal guide`, the `/oo-ratchet:improve` loop)
   runs `oo-ratchet design check SOURCE_DIR --base-ref START` every round and
   keeps a change only when it exits 0. A round that swapped one finding for

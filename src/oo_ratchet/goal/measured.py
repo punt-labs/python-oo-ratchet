@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from oo_ratchet.sources import Sources
+
 from .failures import GoalInputError
 from .gaugeset import GaugeSet
 from .reviewedpaths import ReviewedPaths
@@ -39,7 +41,7 @@ def project_file(selection: SourceSelection) -> Path:
 def require_directories(selection: SourceSelection) -> None:
     """Refuse a source that is not a directory: a file would be scanned alone."""
     for root in selection.roots:
-        if not root.is_dir():
+        if not Sources.directory(root):
             msg = f"Not a package directory: {root}"
             raise GoalInputError(msg)
 

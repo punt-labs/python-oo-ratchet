@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 import fnmatch
+import io
 import keyword
 import logging
 import os
 import re
+import tokenize
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TextIO
 
 from oo_ratchet.core.adapters import checkoutroot
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
+from oo_ratchet.core.adapters.sparse import SparseCheckout
 
 from .core.domain.errors import IncompleteScanError
 from .core.domain.parsed import as_strings, is_table
@@ -218,7 +222,7 @@ class Sources:
         if not self.roots:
             raise ValueError("namespace scan needs at least one root")
         for root in self.roots:
-            if not root.is_dir() or root.name != self.namespace:
+            if not self.directory(root) or root.name != self.namespace:
                 raise ValueError(f"{root}: expected a directory named {self.namespace}")
         self._validate_modules()
 
@@ -232,6 +236,11 @@ class Sources:
                 )
         if not keys:
             raise ValueError("namespace roots contain no Python modules")
+
+    @staticmethod
+    def directory(path: Path) -> bool:
+        """Return whether a source directory is there, on disk or in the index."""
+        return path.is_dir() or bool(SparseCheckout(path).files())
 
     @property
     def anchor(self) -> Path:
@@ -263,6 +272,7 @@ class Sources:
     def files(target: Path | Sources) -> list[Path]:
         """Enumerate each Python file once, retaining legacy discovery rules.
 
+        A file a sparse checkout leaves off the disk is listed with the rest.
         A directory that cannot be listed raises ``IncompleteScanError``: a
         scan that silently skips part of the package would pass unmeasured code.
         """
@@ -272,6 +282,7 @@ class Sources:
                 files.add(root)
             elif root.is_dir():
                 files.update(Sources._modules_under(root))
+            files.update(SparseCheckout(root).files())
         return sorted(files)
 
     @staticmethod
@@ -309,9 +320,23 @@ class Sources:
         different failure from a module that reads but does not parse.
         """
         try:
-            return path.read_text(encoding="utf-8")
+            blob = SparseCheckout(path).contents()
+            if blob is None:
+                return path.read_text(encoding="utf-8")
+            return io.TextIOWrapper(io.BytesIO(blob), encoding="utf-8").read()
         except (OSError, UnicodeDecodeError) as exc:
             raise Sources._cannot_read(str(path), exc) from exc
+
+    @staticmethod
+    def opened(path: Path) -> TextIO:
+        """Open one listed module under its coding cookie, as ``tokenize.open``."""
+        blob = SparseCheckout(path).contents()
+        if blob is None:
+            return tokenize.open(path)
+        raw = io.BytesIO(blob)
+        encoding, _ = tokenize.detect_encoding(raw.readline)
+        raw.seek(0)
+        return io.TextIOWrapper(raw, encoding)
 
     @staticmethod
     def present(path: Path) -> bool:
@@ -411,7 +436,9 @@ class Sources:
     def _paths(roots: list[str], project: Path) -> set[Path]:
         paths: set[Path] = set()
         for pattern in roots:
-            matches = _expand_root_pattern(Path(pattern).absolute(), project)
+            wanted = Path(pattern).absolute()
+            matches = _expand_root_pattern(wanted, project)
+            matches += SparseCheckout(project).directories(wanted)
             if not matches:
                 raise ValueError(f"source root matches nothing: {pattern}")
             paths.update(p.resolve() for p in matches)

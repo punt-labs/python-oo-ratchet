@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Self
 
+from .core.adapters.sparse import SparseCheckout
 from .sources import Sources
 
 
@@ -68,7 +69,10 @@ class SourceHistory:
             for pattern in patterns
             for p in tree.glob(pattern)
         }
-        return {p for p in roots if p.is_dir()}
+        hidden = SparseCheckout(tree)
+        return {p for p in roots if p.is_dir()}.union(
+            *(hidden.directories(tree / pattern) for pattern in patterns)
+        )
 
     @staticmethod
     def _resolved(path: Path, tree: Path) -> Path:

@@ -8,11 +8,12 @@ from __future__ import annotations
 import os.path
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Self, TextIO
 
 from .core.adapters import layertablefile
 from .core.adapters.commithistory import read_history
 from .core.adapters.layertablefile import LayerRead
+from .core.adapters.sparse import SparseCheckout
 from .core.domain.parsing import parse_module
 from .sources import Sources
 
@@ -40,10 +41,16 @@ def parse_source(path: Path) -> ast.Module:
     return parse_module(Sources.text(path), str(path))
 
 
+def open_source(path: Path) -> TextIO:
+    """Open the Python file ``path`` under its coding cookie."""
+    return Sources.opened(path)
+
+
 class SourceSelection:
     """Resolve one legacy target or the physical portions of one namespace."""
 
     _target: Path | Sources
+    _sparse: tuple[SparseCheckout, ...]
 
     def __new__(cls, target: Path | Sources | Self) -> Self:
         """Wrap ``target``; a ``SourceSelection`` is returned as it is."""
@@ -51,6 +58,7 @@ class SourceSelection:
             return target
         self = super().__new__(cls)
         self._target = target._target if isinstance(target, SourceSelection) else target
+        self._sparse = tuple(map(SparseCheckout, Sources.portions(self._target)))
         return self
 
     @classmethod
@@ -164,8 +172,10 @@ class SourceSelection:
 
     def contains(self, component: str) -> bool:
         """Return whether any selected portion owns this component directory."""
+        roots = Sources.portions(self._target)
         return any(
-            (root / component).is_dir() for root in Sources.portions(self._target)
+            (root / component).is_dir() or sparse.directories(root / component)
+            for root, sparse in zip(roots, self._sparse, strict=True)
         )
 
     @staticmethod
@@ -201,7 +211,10 @@ class SourceSelection:
         to the script that writes it.
         """
         target = self._target
-        return isinstance(target, Path) and not (target / "__init__.py").is_file()
+        if not isinstance(target, Path):
+            return False
+        init = target / "__init__.py"
+        return not (init.is_file() or init in self._sparse[0].files())
 
     def __str__(self) -> str:
         return str(self._target)

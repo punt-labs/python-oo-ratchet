@@ -156,7 +156,8 @@ class BaseScores:
         if path.is_dir() and not path.is_symlink():
             rmtree(path)
         else:
-            path.unlink()  # a link is replaced, never written through
+            path.unlink(missing_ok=True)  # a link is replaced, not written through
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("(\n", encoding="utf-8")
 
     @staticmethod

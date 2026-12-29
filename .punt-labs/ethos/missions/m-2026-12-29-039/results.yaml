@@ -1,0 +1,81 @@
+results:
+    - mission: m-2026-12-29-039
+      round: 1
+      created_at: "2026-12-29T20:32:19Z"
+      author: claude
+      verdict: pass
+      confidence: 0.85
+      files_changed:
+        - path: src/oo_ratchet/core/domain/receiver.py
+          added: 154
+          removed: 0
+        - path: src/oo_ratchet/core/domain/state.py
+          added: 17
+          removed: 185
+        - path: src/oo_ratchet/coupling/metrics.py
+          added: 61
+          removed: 79
+        - path: src/oo_ratchet/coupling/receivers.py
+          added: 0
+          removed: 45
+        - path: src/oo_ratchet/coupling/bundles.py
+          added: 14
+          removed: 8
+        - path: src/oo_ratchet/coupling/local_names.py
+          added: 5
+          removed: 6
+        - path: src/oo_ratchet/design/class_uses.py
+          added: 11
+          removed: 10
+        - path: src/oo_ratchet/design/own_instance.py
+          added: 45
+          removed: 86
+        - path: tests/core/test_receiver.py
+          added: 305
+          removed: 0
+        - path: tests/core/test_receiver_review.py
+          added: 156
+          removed: 0
+        - path: tests/core/test_syntax_readers.py
+          added: 1
+          removed: 1
+        - path: tests/design/test_own_instance.py
+          added: 45
+          removed: 0
+        - path: tests/design/test_own_instance_scope.py
+          added: 52
+          removed: 0
+      evidence:
+        - name: 'tests core, coupling, design, layers and goal after merging main: exit 0, 1 skipped (live OpenAI)'
+          status: pass
+        - name: 'make check-gates on the pull request head: exit 0'
+          status: pass
+        - name: 'CI on pull request 286: green'
+          status: pass
+      prose: |
+        Merged as pull request 286, commit 39119401. The leader files this result for
+        the worker, gvr. Line counts are those of the merged commit.
+
+        The change went beyond the approved write set. files_changed lists only files
+        inside it, because ethos accepts no others there. Jim approved filing it this
+        way on 2026-12-29. These files outside the write set also changed:
+        - src/oo_ratchet/core/domain/allocation.py (+101 -0, new)
+        - src/oo_ratchet/core/domain/instance_exprs.py (+87 -0, new)
+        - src/oo_ratchet/core/domain/namescope.py (+130 -0, new)
+        - src/oo_ratchet/core/domain/shape.py (+1 -1)
+        - src/oo_ratchet/coupling/class_body.py (+22 -22)
+        - src/oo_ratchet/coupling/field_names.py (+17 -9)
+        - tests/coupling/test_coupling_lux_fixes.py (+3 -1), which the contract's context allows
+        - tests/coupling/test_coupling_metrics.py (+15 -5), which the contract's context allows
+        - CHANGELOG.md (+21 -0)
+        - CLAUDE.md (+16 -6)
+        - docs/DESIGN.md (+13 -8)
+        - docs/REFERENCE.md (+33 -13)
+        - .punt-labs/oo-ratchet/coupling-audit.jsonl (+52 -39)
+        - .punt-labs/oo-ratchet/coupling-baseline.json (+32 -11)
+        - .punt-labs/oo-ratchet/oo-audit.jsonl (+54 -41)
+        - .punt-labs/oo-ratchet/oo-baseline.json (+61 -31)
+
+        A comparison of 19,153 classes found none that lost its score. It ran before
+        the last fix (7fde2f2e, static helpers). After that fix it was repeated on
+        lux, vox and quarry only.

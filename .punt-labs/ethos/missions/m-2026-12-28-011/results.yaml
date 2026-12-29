@@ -1,0 +1,13 @@
+results:
+    - mission: m-2026-12-28-011
+      round: 1
+      created_at: "2026-12-28T05:22:47Z"
+      author: gvr
+      verdict: pass
+      confidence: 0.9
+      files_changed: []
+      evidence:
+        - name: code-reviewer and silent-failure-hunter reproduced 7 wrong findings and 15 misses; verdict was "must change"
+          status: pass
+      prose: |
+        Local review ran on the full diff. Findings were returned in the reviewers' reports, not in a review.md file, and went to the fix stage.

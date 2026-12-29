@@ -1,0 +1,23 @@
+results:
+    - mission: m-2026-12-28-039
+      round: 1
+      created_at: "2026-12-28T14:57:05Z"
+      author: rmh
+      verdict: pass
+      confidence: 0.9
+      files_changed: []
+      evidence:
+        - name: make check-gates on 1115fda (leader re-run)
+          status: pass
+        - name: make test with GITHUB_ACTIONS=true on Python 3.13, 6954 passed 9 skipped (leader re-run)
+          status: pass
+        - name: CI on pull request 259, Python 3.13 and 3.14, 6954 passed each
+          status: pass
+        - name: CLI demo, worsened row-less base file refused, exit 1
+          status: pass
+      prose: |
+        coupling check and oo check compare a file that exists at the base commit and has no base row
+        with its scores at the base commit. update, reconcile, relax and rebaseline --file read the same
+        row. A file is compared only when a valid scan of the base selection scores it; otherwise it is
+        new. Merged as beee32d (pull request 259) after three reviews by execution and two review-bot
+        findings, all fixed with failing tests first.

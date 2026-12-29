@@ -1,0 +1,37 @@
+mission_id: m-2026-12-28-040
+status: closed
+type: implement
+created_at: "2026-12-28T14:58:17Z"
+updated_at: "2026-12-28T17:03:11Z"
+closed_at: "2026-12-28T17:03:11Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: gvr
+    pinned_at: "2026-12-28T14:58:17Z"
+    hash: fc9c81d8fc251f046b3475819db7212b9fff3d24256897203cf289f46f548b78
+inputs:
+    ticket: PL-2589
+write_set:
+    - src/oo_ratchet/
+    - tests/
+    - docs/REFERENCE.md
+    - docs/DESIGN.md
+    - CHANGELOG.md
+    - .punt-labs/oo-ratchet/
+success_criteria:
+    - 'A file whose syntax tree Python cannot build is handled exactly as a file with a syntax error is in each gate (oo, coupling, design): same verdict, same exit status, a message naming the file; no ''failed unexpectedly'''
+    - One shared place decides this for all three scans, not a fix per walker
+    - No recursive walker in src/oo_ratchet crashes on any expression size that Python can parse on 3.13 and 3.14; proven by tests at sizes just under the parse limit, with the premise computed from the running interpreter
+    - Failing tests first through the CLI, failing and passing output saved under .tmp/
+    - make check-gates exit 0 and full make test pass, output saved under .tmp/
+    - docs/REFERENCE.md, docs/DESIGN.md and CHANGELOG.md state the behaviour
+budget:
+    rounds: 2
+    reflection_after_each: true
+    minutes: 60
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: A source file Python cannot build a syntax tree for (RecursionError during ast construction, or MemoryError from the parser) makes design list, oo and coupling verbs exit 2 with 'failed unexpectedly'. Reproduced on main beee32d with one expression of 60,000 '+' terms. The 1,100-term inputs in the issue no longer crash on main.

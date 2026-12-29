@@ -1,0 +1,44 @@
+mission_id: m-2026-12-28-016
+status: closed
+type: implement
+created_at: "2026-12-28T03:42:11Z"
+updated_at: "2026-12-28T06:29:30Z"
+closed_at: "2026-12-28T06:29:30Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: gvr
+    pinned_at: "2026-12-28T03:42:11Z"
+    hash: fc9c81d8fc251f046b3475819db7212b9fff3d24256897203cf289f46f548b78
+inputs:
+    ticket: PL-2570
+write_set:
+    - src/oo_ratchet/core/adapters/
+    - src/oo_ratchet/core/application/
+    - src/oo_ratchet/design/
+    - src/oo_ratchet/core/domain/findings.py
+    - src/oo_ratchet/core/domain/smells.py
+    - src/oo_ratchet/core/domain/remedies.py
+    - tests/design/
+    - tests/core/
+    - tests/core_real/
+    - docs/DESIGN.md
+    - docs/REFERENCE.md
+    - CHANGELOG.md
+    - .punt-labs/oo-ratchet/
+success_criteria:
+    - A commit-history reader returns, for the scanned files, which commits touched each file; it leaves out merge commits and commits over 30 files, follows renames, fails closed on a git error, and reports a shallow clone or under 20 commits as no evidence
+    - An advisory rule shotgun-surgery reports a set of three or more files that mostly change together, naming the files and counts, with a failing test first on a GitSandbox repository
+    - misplaced-class detail and design list --json carry the co-change count of the two files
+    - Finding counts and how many are right are recorded for this repository, vox and lux, and the scan time on lux is measured
+    - make check-gates exits 0 with output saved under .tmp/
+budget:
+    rounds: 2
+    reflection_after_each: true
+    minutes: 150
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: 'Epic PL-2567, issue PL-2570: read commit history in the design scanner; report Shotgun Surgery; show co-change counts in misplaced-class.'
+pipeline: smells-wave-1

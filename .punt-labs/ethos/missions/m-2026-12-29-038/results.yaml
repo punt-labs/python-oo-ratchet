@@ -1,0 +1,242 @@
+results:
+    - mission: m-2026-12-29-038
+      round: 1
+      created_at: "2026-12-29T17:28:14Z"
+      author: mdm
+      verdict: pass
+      confidence: 0.85
+      files_changed:
+        - path: README.md
+          added: 1
+          removed: 1
+        - path: plugin/README.md
+          added: 2
+          removed: 0
+        - path: plugin/commands/disable-dev.md
+          added: 32
+          removed: 0
+        - path: plugin/commands/disable.md
+          added: 22
+          removed: 0
+        - path: plugin/commands/enable-dev.md
+          added: 32
+          removed: 0
+        - path: plugin/commands/enable.md
+          added: 22
+          removed: 0
+        - path: plugin/commands/setup-dev.md
+          added: 1
+          removed: 2
+        - path: plugin/commands/setup.md
+          added: 1
+          removed: 2
+        - path: src/oo_ratchet/core/adapters/enablement.py
+          added: 134
+          removed: 213
+        - path: src/oo_ratchet/core/domain/scope.py
+          added: 18
+          removed: 0
+        - path: src/oo_ratchet/doctor/cli.py
+          added: 11
+          removed: 3
+        - path: src/oo_ratchet/doctor/probes.py
+          added: 9
+          removed: 0
+        - path: src/oo_ratchet/doctor/results.py
+          added: 23
+          removed: 6
+        - path: src/oo_ratchet/setup/cli.py
+          added: 73
+          removed: 13
+        - path: src/oo_ratchet/setup/guide.md
+          added: 1
+          removed: 1
+        - path: src/oo_ratchet/setup/plugin.py
+          added: 64
+          removed: 0
+        - path: src/oo_ratchet/setup/process.py
+          added: 11
+          removed: 3
+        - path: src/oo_ratchet/status/cli.py
+          added: 16
+          removed: 4
+        - path: tests/plugin/test_layout.py
+          added: 23
+          removed: 7
+        - path: tests/setup/test_enable.py
+          added: 7
+          removed: 5
+        - path: tests/setup/test_enable_claude.py
+          added: 143
+          removed: 0
+        - path: tests/setup/test_enable_links.py
+          added: 95
+          removed: 0
+        - path: tests/setup/test_enable_locks.py
+          added: 29
+          removed: 0
+        - path: tests/setup/test_enable_opt_out.py
+          added: 69
+          removed: 0
+        - path: tests/setup/test_enable_refresh.py
+          added: 62
+          removed: 0
+        - path: tests/setup/test_enable_scopes.py
+          added: 7
+          removed: 2
+        - path: tests/setup/test_enable_state.py
+          added: 82
+          removed: 0
+        - path: tests/status/test_status_cli.py
+          added: 1
+          removed: 0
+      evidence:
+        - name: make check-gates on the final tree, .tmp/gates.txt
+          status: pass
+        - name: tests/setup tests/plugin tests/doctor tests/status tests/core, .tmp/green-all.txt
+          status: pass
+        - name: real run of enable, disable, opt-out, refresh and refused link in throwaway repositories
+          status: pass
+        - name: status and doctor JSON keys compared with main on one scratch repository
+          status: pass
+      open_questions:
+        - 'design diff reports one new tier-1 advisory finding: split-cohesion on EnablePlan'
+        - disable in a never-enabled repository with the plugin installed still writes enabledPlugins false
+      prose: |
+        Commits 0c924f4d..374020ac on feat/finish-enable-disable.
+        Changed outside the write set: core/adapters/checkout.py (new),
+        core/application/enablement_plan.py and grants.py (new),
+        core/domain/enablestate.py (new), tests/conftest.py, tests/core/test_grants.py,
+        docs/REFERENCE.md, docs/CONFIGURING.md, CHANGELOG.md and the ratchet state
+        files written by make update-branch.
+        Not checked: a real installed plugin, the full test suite, two runs at once.
+    - mission: m-2026-12-29-038
+      round: 2
+      created_at: "2026-12-29T20:32:41Z"
+      author: claude
+      verdict: pass
+      confidence: 0.85
+      files_changed:
+        - path: README.md
+          added: 2
+          removed: 2
+        - path: plugin/README.md
+          added: 3
+          removed: 1
+        - path: plugin/commands/disable-dev.md
+          added: 36
+          removed: 0
+        - path: plugin/commands/disable.md
+          added: 26
+          removed: 0
+        - path: plugin/commands/enable-dev.md
+          added: 36
+          removed: 0
+        - path: plugin/commands/enable.md
+          added: 26
+          removed: 0
+        - path: plugin/commands/setup-dev.md
+          added: 7
+          removed: 5
+        - path: plugin/commands/setup.md
+          added: 7
+          removed: 5
+        - path: src/oo_ratchet/core/adapters/enablement.py
+          added: 148
+          removed: 217
+        - path: src/oo_ratchet/core/domain/scope.py
+          added: 18
+          removed: 0
+        - path: src/oo_ratchet/doctor/cli.py
+          added: 11
+          removed: 3
+        - path: src/oo_ratchet/doctor/probes.py
+          added: 22
+          removed: 0
+        - path: src/oo_ratchet/doctor/results.py
+          added: 23
+          removed: 6
+        - path: src/oo_ratchet/setup/cli.py
+          added: 82
+          removed: 14
+        - path: src/oo_ratchet/setup/guide.md
+          added: 1
+          removed: 1
+        - path: src/oo_ratchet/setup/plugin.py
+          added: 177
+          removed: 0
+        - path: src/oo_ratchet/setup/process.py
+          added: 11
+          removed: 3
+        - path: src/oo_ratchet/status/cli.py
+          added: 16
+          removed: 4
+        - path: tests/plugin/test_layout.py
+          added: 37
+          removed: 7
+        - path: tests/setup/test_enable.py
+          added: 7
+          removed: 5
+        - path: tests/setup/test_enable_claude.py
+          added: 292
+          removed: 0
+        - path: tests/setup/test_enable_links.py
+          added: 166
+          removed: 0
+        - path: tests/setup/test_enable_locks.py
+          added: 29
+          removed: 0
+        - path: tests/setup/test_enable_opt_out.py
+          added: 69
+          removed: 0
+        - path: tests/setup/test_enable_refresh.py
+          added: 62
+          removed: 0
+        - path: tests/setup/test_enable_review.py
+          added: 79
+          removed: 133
+        - path: tests/setup/test_enable_scopes.py
+          added: 7
+          removed: 2
+        - path: tests/setup/test_enable_state.py
+          added: 82
+          removed: 0
+        - path: tests/status/test_status_cli.py
+          added: 1
+          removed: 0
+      evidence:
+        - name: 'worker''s report: make check-gates on 4486aead'
+          status: pass
+        - name: 'worker''s report: tests/setup tests/plugin tests/doctor tests/status tests/core'
+          status: pass
+        - name: 'tests/setup tests/plugin tests/doctor tests/status rerun on main plus the PL-2818 change, 2026-12-29: exit 0'
+          status: pass
+      prose: |
+        Merged as pull request 284, commit cf2ba08e. The leader files this result for
+        the worker, mdm. Line counts are those of the merged commit, which holds both
+        rounds and the changes made during the pull request.
+
+        Round 2 fixed review items 1-5 and 7-15 and the narrowed item 6. Deliberate
+        difference: a dangling link holding '..' that the system can open or create
+        through is written; only a broken one is an error.
+
+        One criterion is not met as written: "no lock file is left behind". The lock
+        file stays on purpose, because removing it would let two tools write at once.
+        git is told to ignore it instead (docs/REFERENCE.md).
+
+        The change went beyond the approved write set. files_changed lists only files
+        inside it, because ethos accepts no others there. Jim approved filing it this
+        way on 2026-12-29. These files outside the write set also changed:
+        - src/oo_ratchet/core/adapters/checkout.py (+279 -0, new)
+        - src/oo_ratchet/core/application/enablement_plan.py (+220 -0, new)
+        - src/oo_ratchet/core/application/grants.py (+245 -0, new)
+        - src/oo_ratchet/core/domain/enablestate.py (+60 -0, new)
+        - tests/conftest.py (+78 -0)
+        - tests/core/test_grants.py (+118 -0, new)
+        - CHANGELOG.md (+11 -1)
+        - docs/CONFIGURING.md (+17 -6)
+        - docs/REFERENCE.md (+81 -8)
+        - .punt-labs/oo-ratchet/coupling-audit.jsonl (+24 -6)
+        - .punt-labs/oo-ratchet/coupling-baseline.json (+43 -15)
+        - .punt-labs/oo-ratchet/oo-audit.jsonl (+27 -6)
+        - .punt-labs/oo-ratchet/oo-baseline.json (+58 -18)

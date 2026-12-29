@@ -1,0 +1,32 @@
+mission_id: m-2026-12-28-028
+status: closed
+type: implement
+created_at: "2026-12-28T07:05:11Z"
+updated_at: "2026-12-28T07:33:28Z"
+closed_at: "2026-12-28T07:33:28Z"
+leader: claude
+worker: mdm
+evaluator:
+    handle: rop
+    pinned_at: "2026-12-28T07:05:11Z"
+    hash: 20189642facff1b82f8ffacc47f3b7a939d5cf355ef6322e1df534a55f0e2808
+inputs:
+    ticket: PL-2609
+write_set:
+    - plugin/commands/
+    - tests/plugin/
+    - README.md
+success_criteria:
+    - 'A failing test in tests/plugin first: the check command runs goal show --base-ref after the five gates and reports its exit status separately'
+    - The production command and its dev twin match as the twin test requires; allowed-tools includes the goal show invocation
+    - The command is followed by hand on a package whose enforced goal is over its allowance and the output is recorded
+    - make check-gates exit 0 with output saved under .tmp/
+budget:
+    rounds: 2
+    reflection_after_each: true
+    minutes: 60
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: /oo-ratchet:check says it runs the gates as CI does but leaves out goal show, so it can report a pass on a change CI fails.

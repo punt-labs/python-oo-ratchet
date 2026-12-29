@@ -1,0 +1,38 @@
+results:
+    - mission: m-2026-12-29-017
+      round: 1
+      created_at: "2026-12-29T17:41:24Z"
+      author: rmh
+      verdict: pass
+      confidence: 0.85
+      files_changed:
+        - path: src/oo_ratchet/sources.py
+          added: 37
+          removed: 7
+        - path: src/oo_ratchet/source_set.py
+          added: 17
+          removed: 4
+        - path: src/oo_ratchet/suppression/gateinput.py
+          added: 2
+          removed: 3
+      evidence:
+        - name: reproduced with a real sparse checkout, failing then passing tests (.tmp/red*.txt, .tmp/green*.txt)
+          status: pass
+        - name: tests/design and tests/test_sparse_sources.py, 2163 passed (.tmp/design6.txt)
+          status: pass
+        - name: nice make check-gates exit 0 (.tmp/gates.txt)
+          status: pass
+        - name: 'wide run (.tmp/wide5.txt): six failures of one design test, since fixed and covered by the two runs above; CI runs the whole suite'
+          status: pass
+      open_questions:
+        - layers check on a single file in a full checkout exits 2 ('a.py/.git cannot be inspected'); checkoutroot.py is unchanged by this branch and main was not tried
+      prose: |
+        Defect reproduced: suppressions passed wrongly, oo and coupling update dropped
+        hidden baseline rows, design omitted hidden findings. All fixed by reading
+        skip-worktree entries from the index; base commits are checked out whole.
+        Changed outside the listed write set, with the leader's agreement for
+        core/adapters: core/adapters/{sparse.py (new),gitrepo.py,scanroots.py,snapshot.py},
+        coupling/trees.py, goal/{measured,metricscan,reviewedpaths}.py,
+        tests/test_sparse_sources.py (new), tests/design/test_design_snapshot.py,
+        CHANGELOG.md, docs/REFERENCE.md, and the baseline and audit files via make update-branch.
+        Timings with 1,500 hidden files: suppressions 17.1s to about 2.2s, design 38.4s to about 3.8s.

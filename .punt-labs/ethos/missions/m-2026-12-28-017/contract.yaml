@@ -1,0 +1,41 @@
+mission_id: m-2026-12-28-017
+status: closed
+type: implement
+created_at: "2026-12-28T03:42:12Z"
+updated_at: "2026-12-28T05:48:15Z"
+closed_at: "2026-12-28T05:48:15Z"
+leader: claude
+worker: gvr
+evaluator:
+    handle: rmh
+    pinned_at: "2026-12-28T03:42:12Z"
+    hash: 0916074c8019e94695cd4e20e50f7139684da9a87a6ad5522928f7ea3ae2e516
+inputs:
+    ticket: PL-2571
+write_set:
+    - src/oo_ratchet/design/
+    - src/oo_ratchet/core/domain/findings.py
+    - src/oo_ratchet/core/domain/smells.py
+    - src/oo_ratchet/core/domain/remedies.py
+    - tests/design/
+    - tests/core_real/
+    - evals/design/
+    - docs/DESIGN.md
+    - docs/REFERENCE.md
+    - CHANGELOG.md
+    - .punt-labs/oo-ratchet/
+    - .tmp/
+success_criteria:
+    - A detector script for the two Mutable Data shapes is run on this repository, vox and lux and 30 findings are judged by hand, with the table of verdicts saved under .tmp/
+    - If at least two in three are right, the advisory rule mutable-data exists with a failing test first, an eval pair, and rows in smells.py, docs/DESIGN.md and CHANGELOG.md; otherwise the shapes are tightened and re-measured, or the result says stop with the numbers
+    - make check-gates exits 0 with output saved under .tmp/
+budget:
+    rounds: 2
+    reflection_after_each: true
+    minutes: 120
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: 'Epic PL-2567, issue PL-2571: decide by measurement whether a Mutable Data rule is worth having, then add it.'
+pipeline: smells-wave-1

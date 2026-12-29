@@ -1,0 +1,33 @@
+mission_id: m-2026-12-28-038
+status: closed
+type: implement
+created_at: "2026-12-28T08:58:53Z"
+updated_at: "2026-12-28T09:39:38Z"
+closed_at: "2026-12-28T09:39:38Z"
+leader: claude
+worker: gvr
+evaluator:
+    handle: rmh
+    pinned_at: "2026-12-28T08:58:53Z"
+    hash: 0916074c8019e94695cd4e20e50f7139684da9a87a6ad5522928f7ea3ae2e516
+inputs:
+    ticket: PL-2587
+write_set:
+    - src/oo_ratchet/design/
+    - tests/design/
+    - docs/DESIGN.md
+success_criteria:
+    - 'A failing test first: module a imports b; a function in a takes a class of b first and uses a name of a; no misplaced-function finding'
+    - The same function with no dependency back on a is still reported
+    - misplaced-class checked for the same gap
+    - Finding counts before and after on this repository, vox and lux
+    - make check-gates exit 0 saved under .tmp/
+budget:
+    rounds: 2
+    reflection_after_each: true
+    minutes: 60
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: 'PL-2587: misplaced-function can advise a move that would create an import cycle. A wrong finding is the worst defect; when evidence is unclear the rule stays quiet. First commit within 30 minutes.'

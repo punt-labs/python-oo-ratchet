@@ -204,11 +204,6 @@ class A:
 class A:
     def f(self, other): other._x = 1
 """,
-    "a static method's parameter named self": """
-class A:
-    @staticmethod
-    def f(self): self._x = 1
-""",
 }
 
 
@@ -225,6 +220,33 @@ def test_a_store_on_what_a_classmethod_builds_counts(source: str) -> None:
 @pytest.mark.parametrize("source", _NOT_THE_INSTANCE.values(), ids=_NOT_THE_INSTANCE)
 def test_a_store_on_anything_else_does_not(source: str) -> None:
     assert _stores(source) == _UNSTORED
+
+
+_HANDED_TO_A_STATIC_METHOD = {
+    "the first parameter": """
+class A:
+    def __new__(cls, x):
+        self = super().__new__(cls)
+        cls._fill(self, x)
+        return self
+    @staticmethod
+    def _fill(self, x):
+        self._x = x
+        self._y = x
+""",
+    "a later parameter": """
+class A:
+    @staticmethod
+    def _fill(x, self): self._x = x
+""",
+}
+
+
+@pytest.mark.parametrize(
+    "source", _HANDED_TO_A_STATIC_METHOD.values(), ids=_HANDED_TO_A_STATIC_METHOD
+)
+def test_a_static_methods_self_parameter_is_the_instance(source: str) -> None:
+    assert _stores(source) == _STORED
 
 
 def test_a_lambda_of_the_class_body_still_stores_on_its_instance() -> None:

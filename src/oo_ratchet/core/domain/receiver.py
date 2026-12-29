@@ -26,7 +26,7 @@ class MethodScope:
     The instance is the first parameter, or the first name unpacked from
     ``*args`` when there is none. ``__new__``, a class method and a static
     method are given no instance: there it is each local they assign a new
-    one, and a local named ``self`` that they assign.
+    one, a local named ``self`` that they assign and a ``self`` they are handed.
 
     A lambda stands for a method when it becomes one (``Receivers``).
     """
@@ -140,9 +140,11 @@ class MethodScope:
         found = {"self"}
         found.update(n.id for n in self._allocated() if isinstance(n, ast.Name))
         found = set(filter(self._assigns, found))
-        parameters = self._method.args.args[1:] + self._method.args.kwonlyargs
-        static = self._is_decorated("staticmethod")
-        if not static and any(p.arg == "self" for p in parameters):
+        args = self._method.args
+        # A static method is given no class: each of its parameters was handed it.
+        given = int(not self._is_decorated("staticmethod"))
+        handed = (args.posonlyargs + args.args)[given:] + args.kwonlyargs
+        if any(p.arg == "self" for p in handed):
             found.add("self")
         return frozenset(found)
 

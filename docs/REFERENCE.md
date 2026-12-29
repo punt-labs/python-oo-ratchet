@@ -666,7 +666,8 @@ name unpacked from `*args` when there is none. `__new__`, classmethods and
 staticmethods are not given one: there it is each local they assign a new
 instance of their own class (`super().__new__(cls)`, `object.__new__(cls)`,
 `cls(...)`, the class called by name, each also as one item of a tuple
-assignment), and a local named `self` that they assign. A `__new__` that
+assignment), and a local named `self` that they assign. A parameter named `self` is the instance too
+in a staticmethod, and after the first in `__new__` or a classmethod. A `__new__` that
 allocates nothing is read with `self`. A nested function, lambda or class body
 shares the instance unless it binds the name itself; a nested class's methods
 have their own. A lambda of the class body is a method when it is bound to a
@@ -676,10 +677,12 @@ instance.
 The stateless exemptions, and the design rules
 `concrete-cross-package-import`, `stateless-single-method`,
 `stateless-function-bag`, `near-copy` and `hollow-class`, read the instance this
-way, so a store on `error._x` in a factory is a store of state. A store on a
-`self` that is not the instance is not one: in a method whose first parameter has
-another name, on a staticmethod's `self` parameter, or on a nested function's
-own `self`. A class with no other store is exempt as stateless.
+way, so a store on `error._x` in a factory is a store of state.
+
+Only a store on the instance as read above counts, and a class with none is
+exempt as stateless. An instance reached in another way is not followed: for
+example one taken with `self = args.pop(0)`, or the parameter of a
+`cached_property(lambda self: ...)`.
 
 - The methods counted are every `def` in the class body except
   `@staticmethod` and `@classmethod` ones. `__init__`, `__new__`,

@@ -72,8 +72,10 @@
   `stateless-function-bag`, `near-copy` and `hollow-class` see a store on the
   instance whatever it is called: a local of `__new__` or of a factory
   (`error._x = x`), or a receiver not named `self`. A class that was wrongly
-  exempt is now scored. A class can also become exempt: a store on a `self` that
-  is not the instance no longer counts, such as a nested function's own `self`.
+  exempt is now scored. Only a store on the instance counts, so a class can also
+  become exempt. An instance reached in another way is not followed: for example
+  one taken with `self = args.pop(0)`, or the parameter of a
+  `cached_property(lambda self: ...)`.
 - `hollow-class` reads the same instance: a class whose factory or `__new__`
   stores, passes or yields what it built is no longer reported as short-lived.
 - The cohesion score reads the same instance: a field reached through a

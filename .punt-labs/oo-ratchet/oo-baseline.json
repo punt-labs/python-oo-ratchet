@@ -784,7 +784,7 @@
     "max_params": 5.0,
     "max_complexity": 5.0,
     "complexity_excess": 0.0,
-    "module_size": 302.0,
+    "module_size": 296.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -3504,7 +3504,7 @@
     "max_params": 2.0,
     "max_complexity": 3.0,
     "complexity_excess": 0.0,
-    "module_size": 128.0,
+    "module_size": 129.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

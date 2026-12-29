@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import subprocess
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Self
@@ -158,14 +159,45 @@ def repo(
     return LayersRepo(git_sandbox, capsys, monkeypatch)
 
 
-_STUB = """#!/bin/sh
-printf '%s|%s\\n' "$PWD" "$*" >> "$CLAUDE_STUB/calls"
-if [ "$2" = list ]; then
-    cat "$CLAUDE_STUB/list" 2>/dev/null || printf '[]'
-    exit 0
-fi
-cat "$CLAUDE_STUB/says" 2>/dev/null
-exit "$(cat "$CLAUDE_STUB/code" 2>/dev/null || printf 0)"
+_STUB = """#!PYTHON
+import json, os, sys
+from pathlib import Path
+
+stub = Path(os.environ["CLAUDE_STUB"])
+with (stub / "calls").open("a") as calls:
+    calls.write(os.getcwd() + "|" + " ".join(sys.argv[1:]) + "\\n")
+
+
+def held(name, otherwise):
+    file = stub / name
+    return file.read_text() if file.exists() else otherwise
+
+
+verb = sys.argv[2]
+if verb == "list":
+    sys.stdout.write(held("list", "[]"))
+    sys.exit(0)
+if (stub / "says").exists() or (stub / "code").exists():
+    sys.stdout.write(held("says", ""))
+    sys.exit(int(held("code", "0")))
+plugin, scope, want = sys.argv[3], sys.argv[5], verb == "enable"
+file = Path(".claude/settings.json")
+if scope == "local":
+    file = Path(".claude/settings.local.json")
+settings = json.loads(file.read_text()) if file.exists() else {}
+user = any(
+    e.get("scope") == "user" and e.get("enabled") is True
+    for e in json.loads(held("list", "[]"))
+)
+# Claude Code judges "already" by the effective state, not by this file.
+if (stub / "stubborn").exists() or settings.get("enabledPlugins", {}).get(
+    plugin, user
+) is want:
+    sys.stdout.write(f'Plugin "{plugin}" is already {verb}d at {scope} scope\\n')
+    sys.exit(1)
+settings.setdefault("enabledPlugins", {})[plugin] = want
+file.parent.mkdir(exist_ok=True)
+file.write_text(json.dumps(settings, indent=2) + "\\n")
 """
 
 
@@ -180,7 +212,7 @@ def claude_stub(
     """
     stub = tmp_path_factory.mktemp("claude")
     program = stub / "claude"
-    program.write_text(_STUB)
+    program.write_text(_STUB.replace("PYTHON", sys.executable, 1))
     program.chmod(0o755)
     monkeypatch.setenv("CLAUDE_STUB", str(stub))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(stub / "config"))

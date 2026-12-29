@@ -112,12 +112,12 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   command says so. Local `enable` removes that marker.
 
   Local scope is meant for files git ignores, so ignore `.punt-labs/local/`
-  and `CLAUDE.local.md`. When git would commit one of them (not ignored, or
+  `CLAUDE.local.md` and `.claude/settings.local.json`. When git would commit one of them (not ignored, or
   already tracked), the command still writes it, exits 0 and prints one warning
-  on stderr naming the files and the two ignore lines:
+  on stderr naming the files and the three ignore lines:
 
   ```text
-  oo-ratchet: warning: git would commit CLAUDE.local.md; add these lines to .gitignore: .punt-labs/local/ and CLAUDE.local.md (and git rm --cached a file already tracked)
+  oo-ratchet: warning: git would commit CLAUDE.local.md; add these lines to .gitignore: .punt-labs/local/, CLAUDE.local.md and .claude/settings.local.json (and git rm --cached a file already tracked)
   ```
 
   A link is judged by the file it names. `enable` warns on every run while this
@@ -136,6 +136,16 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   `disable` removes only those, by exact value, so a rule you had before stays.
   When the record is missing or unreadable, `disable` leaves the rules alone and
   says so. A settings file that does not parse exits 2 and is left untouched.
+
+  `claude` answers "already" from every scope together and then writes nothing.
+  When the scope's settings file has no entry after that answer, the command
+  switches the plugin the other way and back, so the file records it for a clone.
+  When the entry is still missing, it exits 1. Only `claude` writes
+  `enabledPlugins`. What it writes counts among the changes.
+
+  A settings file holding a key twice is treated as one that does not parse. A
+  dangling link whose target holds `..` is refused by `enable`, as a link
+  leading outside the repository is.
 
   Then `enable` and `disable` run `claude plugin enable` or `disable
   oo-ratchet@punt-labs --scope <scope>` at the repository root. Without `claude`,
@@ -164,9 +174,13 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   oo-ratchet enabled (project scope). Commit these changes:
     created .punt-labs/oo-ratchet/CLAUDE.md
     created .punt-labs/oo-ratchet/enabled
-    updated CLAUDE.md
+    created CLAUDE.md
+    created .punt-labs/oo-ratchet/granted.json
+    created .claude/settings.json
+  Claude Code plugin oo-ratchet@punt-labs is on (project scope).
   $ oo-ratchet enable
   oo-ratchet is already enabled for the project; nothing changed.
+  Claude Code plugin oo-ratchet@punt-labs is on (local scope).
   ```
 
   `disable --scope project --opt-out` also writes the committed file

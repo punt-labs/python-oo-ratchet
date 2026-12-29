@@ -60,6 +60,27 @@ class Checkout:
         """Return the changes made so far, in order."""
         return tuple(self._done)
 
+    @contextmanager
+    def watched(self, path: str) -> Generator[None]:
+        """Count what another program does to ``path`` meanwhile as a change."""
+        before = self.read(path)
+        yield
+        after = self.read(path)
+        if after == before:
+            return
+        ours = next((c for c in self._done if c.path == path), None)
+        if ours is None:
+            verb = "removed" if after is None else "updated"
+            self._done.append(Change(path, "created" if before is None else verb))
+            return
+        at = self._done.index(ours)
+        if after is None:
+            self._done[at : at + 1] = (
+                [] if ours.change == "created" else [Change(path, "removed")]
+            )
+        elif ours.change == "removed":
+            self._done[at] = Change(path, "updated")
+
     def read(self, path: str) -> bytes | None:
         """Return the bytes at ``path``, ``None`` when there is no file."""
         try:
@@ -118,6 +139,9 @@ class Checkout:
 
     def require_inside(self, edits: Edits) -> None:
         """Refuse ``edits`` that would follow a link out of the repository.
+
+        So is a link to nothing whose target holds ``..``: past a missing
+        directory, where that leads cannot be known.
 
         A removal takes the entry itself, so only the directories above it count.
 
@@ -184,7 +208,11 @@ class Checkout:
             OSError: git names no such file, or it cannot be written.
         """
         command = ["git", "rev-parse", "--git-path", "info/exclude"]
-        ran = run_text(command, cwd=self._root, timeout=_GIT_TIMEOUT)
+        try:
+            ran = run_text(command, cwd=self._root, timeout=_GIT_TIMEOUT)
+        except subprocess.TimeoutExpired as exc:
+            msg = f"git did not name info/exclude in {_GIT_TIMEOUT} s"
+            raise OSError(msg) from exc
         if ran.returncode != 0:
             msg = f"git cannot name info/exclude: {ran.stderr.strip()}"
             raise OSError(msg)
@@ -202,6 +230,12 @@ class Checkout:
         link = self._root / entry
         if not link.is_symlink():
             return
+        if self._climbs_to_nothing(link):
+            msg = (
+                f"{entry.as_posix()} is a symbolic link to nothing by way of '..', "
+                "so where a write would go cannot be known"
+            )
+            raise LinkOutsideError(msg)
         target = link.resolve()
         if target.is_relative_to(root):
             return
@@ -211,6 +245,23 @@ class Checkout:
             f"repository, to {shown}"
         )
         raise LinkOutsideError(msg)
+
+    @staticmethod
+    def _climbs_to_nothing(link: Path) -> bool:
+        """Return whether ``link`` ends nowhere and a step of it holds ``..``.
+
+        A target outside is refused as such by the caller when nothing climbs.
+        """
+        if link.exists():
+            return False
+        seen: set[Path] = set()
+        while link.is_symlink() and link not in seen:
+            seen.add(link)
+            target = link.readlink()
+            if ".." in target.parts:
+                return True
+            link = link.parent / target
+        return False
 
     def _not_ignored(self, name: str) -> bool:
         """Return whether git would take up the untracked file ``name``.

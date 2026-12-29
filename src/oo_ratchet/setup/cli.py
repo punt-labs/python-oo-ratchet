@@ -16,6 +16,7 @@ import typer
 
 from oo_ratchet.cli_verbs import Verb, option
 from oo_ratchet.core.adapters.enablement import Enablement, EnablementError
+from oo_ratchet.core.application.enablement_plan import DisablePlan, EnablePlan
 from oo_ratchet.core.domain.scope import Scope
 
 from .plugin import PluginInstall, PluginSwitch, uninstall_plugin
@@ -119,21 +120,26 @@ def _switch(call: Call, *, on: bool) -> int:
     scope = Scope(call.values["scope"])
     try:
         repository = Enablement.holding(Path.cwd())
-        done = (
-            repository.enable(
+        plan = (
+            EnablePlan(
                 guide.read_bytes(),
                 scope,
                 refresh=bool(call.values.get("refresh")),
                 clear_opt_out=bool(call.values.get("clear_opt_out")),
             )
             if on
-            else repository.disable(scope, opt_out=bool(call.values.get("opt_out")))
+            else DisablePlan(scope, opt_out=bool(call.values.get("opt_out")))
         )
+        switch = PluginSwitch(
+            SystemShell(cwd=repository.root),
+            scope.value,
+            repository.root / scope.settings,
+        )
+        done, outcome = repository.switch(plan, lambda: switch.turn(on=on))
     except EnablementError as exc:
         return _refused(call, str(exc))
     sys.stderr.write(done.warning())
-    shell = SystemShell(cwd=repository.root)
-    return _report(call, done, PluginSwitch(shell, scope.value).turn(on=on))
+    return _report(call, done, outcome)
 
 
 def _report(call: Call, done: Switched, switch: Outcome) -> int:

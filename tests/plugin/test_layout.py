@@ -512,8 +512,19 @@ def test_every_plugin_oo_ratchet_command_is_real(
 
 
 REQUIRED_TEXT: dict[str, tuple[str, ...]] = {
-    "disable": ("`oo-ratchet disable`", "--opt-out"),
-    "enable": ("`oo-ratchet enable`", "--clear-opt-out", "--refresh"),
+    "disable": (
+        "`oo-ratchet disable`",
+        "--opt-out",
+        "bare word `project` or `local`",
+        "Exit 1 means",
+    ),
+    "enable": (
+        "`oo-ratchet enable`",
+        "--clear-opt-out",
+        "--refresh",
+        "bare word `project` or `local`",
+        "Exit 1 means",
+    ),
     "advise": (
         "`oo-ratchet goal propose",
         "--dry-run-prompt",
@@ -594,6 +605,9 @@ def test_setup_installs_the_agent_guide_for_the_whole_repository() -> None:
     assert ".punt-labs/oo-ratchet/CLAUDE.md" in text
     assert "`No such command 'enable'`" in text
     assert "say the guide is not fully installed" in text
+    assert "permission rules" in text
+    assert "Exit 1 means" in text
+    assert "`.claude/settings.json`" in text
 
 
 def test_setup_covers_a_repository_with_several_packages() -> None:

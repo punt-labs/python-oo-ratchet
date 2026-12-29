@@ -187,7 +187,7 @@ working tree, then reports which findings were added or removed.
 
 ## Setup
 
-`/oo-ratchet:setup` does a repository's first run: the layers table, the first baselines, the goal tables and the agent guide. By hand, record today's scores as the first baseline:
+`/oo-ratchet:setup` does a repository's first run: the layers table, the first baselines, the goal tables, and the agent guide with its permission rules and plugin. By hand, record today's scores as the first baseline:
 
 ```bash
 uv run oo-ratchet oo update src/pkg/

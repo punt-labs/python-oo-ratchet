@@ -12,7 +12,10 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, Self, cast
+
+from oo_ratchet.core.domain.parsed import is_table
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -293,18 +296,21 @@ class PluginSwitch:
     """Turn the installed plugin on or off in one repository scope.
 
     ``shell`` runs in the repository's root, where ``claude`` finds the scope's
-    settings file. ``plugin`` in the result is ``on``, ``off``, ``skipped`` (no
-    ``claude``, or the plugin is not installed: not a failure) or ``failed``.
+    ``settings`` file. ``plugin`` in the result is ``on``, ``off``, ``skipped``
+    (no ``claude``, or the plugin is not installed: not a failure) or ``failed``.
+    ``claude`` alone writes the settings file's ``enabledPlugins``.
     """
 
     _shell: Shell
     _scope: str
+    _settings: Path
 
-    def __new__(cls, shell: Shell, scope: str) -> Self:
+    def __new__(cls, shell: Shell, scope: str, settings: Path) -> Self:
         """Switch at ``scope``, ``local`` or ``project``, through ``shell``."""
         self = super().__new__(cls)
         self._shell = shell
         self._scope = scope
+        self._settings = settings
         return self
 
     def turn(self, *, on: bool) -> Outcome:
@@ -319,12 +325,51 @@ class PluginSwitch:
             if all(entry.get("id") != _PLUGIN for entry in listed):
                 why = f"not installed; run: oo-ratchet install, then {command}"
                 return self._skipped(state, why)
+            self._recorded(claude, on=on)
+        except _StepError as exc:
+            return Outcome(ok=False, plugin="failed", message=str(exc))
+        message = f"Claude Code plugin {_PLUGIN} is {state} ({self._scope} scope)."
+        return Outcome(ok=True, plugin=state, message=message)
+
+    def _recorded(self, claude: _Claude, *, on: bool) -> None:
+        """Have the scope's settings file say ``on``.
+
+        ``claude`` answers "already" from every scope together and then writes
+        nothing, so a clone would not get the choice: switching the other way
+        and back writes it.
+        """
+        verb, other = ("enable", "disable") if on else ("disable", "enable")
+        if not self._already(claude, verb) or self._says(on=on):
+            return
+        self._already(claude, other)
+        self._already(claude, verb)
+        if not self._says(on=on):
+            msg = (
+                f"claude says {_PLUGIN} is already {verb}d at {self._scope} scope, "
+                f"but {self._settings} has no entry saying so"
+            )
+            raise _StepError(msg)
+
+    def _already(self, claude: _Claude, verb: str) -> bool:
+        """Run ``claude plugin VERB``; return whether it answered "already"."""
+        try:
             claude.plugin(verb, _PLUGIN, "--scope", self._scope)
         except _StepError as exc:
             if f"is already {verb}d at" not in str(exc):
-                return Outcome(ok=False, plugin="failed", message=str(exc))
-        message = f"Claude Code plugin {_PLUGIN} is {state} ({self._scope} scope)."
-        return Outcome(ok=True, plugin=state, message=message)
+                raise
+            return True
+        return False
+
+    def _says(self, *, on: bool) -> bool:
+        """Return whether the settings file records the plugin as ``on``."""
+        try:
+            held: object = json.loads(self._settings.read_bytes())
+        except (OSError, ValueError):
+            return False
+        if not is_table(held):
+            return False
+        plugins = held.get("enabledPlugins")
+        return is_table(plugins) and plugins.get(_PLUGIN) is on
 
     @staticmethod
     def _skipped(state: str, why: str) -> Outcome:
@@ -332,8 +377,12 @@ class PluginSwitch:
         return Outcome(ok=True, plugin="skipped", message=message)
 
 
-def plugin_state(shell: Shell) -> Outcome:
-    """Say whether the plugin is on where ``shell`` runs; off is not a failure."""
+def plugin_state(shell: Shell, root: Path) -> Outcome:
+    """Say whether the plugin is on in the repository at ``root``.
+
+    ``shell`` runs there. Off is not a failure, and another project's install
+    does not count.
+    """
     command = f"claude plugin enable {_PLUGIN} --scope local"
     if not shell.found("claude"):
         message = f"claude not found, so {_PLUGIN} is not loaded"
@@ -342,7 +391,11 @@ def plugin_state(shell: Shell) -> Outcome:
         listed = _entries(_Claude(shell), "list", "--json")
     except _StepError as exc:
         return Outcome(ok=False, plugin="failed", message=str(exc))
-    ours = [entry for entry in listed if entry.get("id") == _PLUGIN]
+    ours = [
+        entry
+        for entry in listed
+        if entry.get("id") == _PLUGIN and _applies(entry, root)
+    ]
     if not ours:
         message = f"{_PLUGIN} is not installed; run: oo-ratchet install"
         return Outcome(ok=True, plugin="skipped", message=message)
@@ -351,6 +404,14 @@ def plugin_state(shell: Shell) -> Outcome:
         return Outcome(ok=True, plugin="on", message=message)
     message = f"{_PLUGIN} is off in this repository; run: {command}"
     return Outcome(ok=True, plugin="off", message=message)
+
+
+def _applies(entry: Mapping[str, object], root: Path) -> bool:
+    """Return whether a listed install is for every project or the one at ``root``."""
+    project = entry.get("projectPath")
+    if not isinstance(project, str):
+        return True
+    return Path(project).resolve() == root.resolve()
 
 
 def uninstall_plugin(shell: Shell) -> Outcome:

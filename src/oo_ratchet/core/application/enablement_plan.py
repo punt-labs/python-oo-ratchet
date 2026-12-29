@@ -54,7 +54,7 @@ class EnablePlan:
         """Return the paths ``edits`` needs the contents of."""
         own = (self.scope.guide, self.scope.marker, self.scope.host)
         granted = (self.scope.record, self.scope.settings)
-        return (*own, *granted, Scope.PROJECT.marker)
+        return (*own, *granted, Scope.PROJECT.marker, DISABLED)
 
     def edits(self, present: Present) -> Edits:
         """Return what each file should hold, in the order to change them.
@@ -87,14 +87,19 @@ class EnablePlan:
         return {}
 
     def note(self, present: Present) -> str:
-        """Return what a person should be told besides the changes: nothing."""
-        del present
-        return ""
+        """Say so when a local marker keeps a project-enabled checkout off."""
+        if self.scope is not Scope.PROJECT or present.contents[DISABLED] is None:
+            return ""
+        return (
+            f"oo-ratchet stays off in this checkout: {DISABLED} is there; run "
+            "oo-ratchet enable to lift it."
+        )
 
     def _grant(self, held: Mapping[str, bytes | None]) -> Edits:
         """Return the record and the settings file holding every permission rule.
 
-        A record that cannot be read is replaced only by one that holds a rule.
+        A record that cannot be read, or that is gone although the scope was
+        enabled, is replaced only by one that holds a rule.
         """
         recorded = held[self.scope.record]
         before = Grant() if recorded is None else Grant.read(recorded)
@@ -105,7 +110,10 @@ class EnablePlan:
             msg = f"{self.scope.settings} {exc}"
             raise RefusedError(msg) from exc
         edits: Edits = {}
-        if before is not None or grant != Grant():
+        lost = before is None or (
+            recorded is None and held[self.scope.marker] is not None
+        )
+        if grant != Grant() or not lost:
             edits[self.scope.record] = grant.encoded()
         edits[self.scope.settings] = text
         return edits

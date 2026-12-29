@@ -183,7 +183,9 @@ class SettingsDocument:
         if self._text is None:
             return {}
         try:
-            document: object = json.loads(self._text)
+            document: object = json.loads(
+                self._text, object_pairs_hook=self._unrepeated
+            )
         except ValueError as exc:
             msg = f"is not valid JSON: {exc}"
             raise SettingsError(msg) from exc
@@ -191,6 +193,17 @@ class SettingsDocument:
             msg = "does not hold a JSON object"
             raise SettingsError(msg)
         return cast("dict[str, object]", document)
+
+    @staticmethod
+    def _unrepeated(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        """Return the object of ``pairs``; a repeated key would lose a value."""
+        found: dict[str, object] = {}
+        for key, value in pairs:
+            if key in found:
+                msg = f"the key {key!r} appears twice"
+                raise ValueError(msg)
+            found[key] = value
+        return found
 
     @staticmethod
     def _permissions(document: dict[str, object]) -> dict[str, object]:
@@ -214,5 +227,12 @@ class SettingsDocument:
         out = json.dumps(
             document, indent=indent[1] if indent else 2, ensure_ascii=False
         )
-        ended = self._text is None or self._text.endswith(b"\n")
-        return (out + ("\n" if ended else "")).encode()
+        if text[-1:] in ("", "\n"):  # a new file, or one that ends its last line
+            out += "\n"
+        if "\r\n" in text:
+            out = out.replace("\n", "\r\n")
+        try:
+            return out.encode()
+        except UnicodeEncodeError as exc:
+            msg = "holds a lone surrogate, which is not valid text"
+            raise SettingsError(msg) from exc

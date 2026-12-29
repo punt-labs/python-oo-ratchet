@@ -9,9 +9,9 @@ a file is not made.
 from __future__ import annotations
 
 import logging
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Protocol, Self
 
 from oo_ratchet.core.application.enablement_plan import (
     DisablePlan,
@@ -29,6 +29,8 @@ from .checkout import Change, Checkout
 from .gitrepo import GitRepo
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     type Plan = EnablePlan | DisablePlan
 
 logger = logging.getLogger(__name__)
@@ -122,6 +124,15 @@ class EnablementError(Exception):
         return cls(f"{why} ({state})")
 
 
+class Told(Protocol):
+    """What a step after the writes reports."""
+
+    @property
+    def message(self) -> str:
+        """Return the line a person reads."""
+        ...
+
+
 class Enablement:
     """The files that record oo-ratchet as on in the repository at one root."""
 
@@ -173,64 +184,56 @@ class Enablement:
             msg = f"cannot read whether oo-ratchet is enabled: {exc}"
             raise EnablementError(msg) from exc
 
-    def enable(
-        self,
-        guide: bytes,
-        scope: Scope,
-        *,
-        refresh: bool = False,
-        clear_opt_out: bool = False,
-    ) -> Switched:
-        """Turn oo-ratchet on as ``EnablePlan`` says.
+    def switch[T: Told](self, plan: Plan, then: Callable[[], T]) -> tuple[Switched, T]:
+        """Make the files differ as ``plan`` asks, run ``then``, and say what changed.
+
+        ``then`` may write the scope's settings file, which counts as a change of
+        this run. A run with nothing to change locks nothing.
 
         Raises:
-            EnablementError: the plan refuses, or a file cannot take the change.
-        """
-        plan = EnablePlan(guide, scope, refresh=refresh, clear_opt_out=clear_opt_out)
-        return replace(self._switched(plan), refresh=refresh)
-
-    def disable(self, scope: Scope, *, opt_out: bool = False) -> Switched:
-        """Turn oo-ratchet off as ``DisablePlan`` says.
-
-        Raises:
-            EnablementError: the plan refuses, or a file cannot take the change.
-        """
-        return self._switched(DisablePlan(scope, opt_out=opt_out))
-
-    def _switched(self, plan: Plan) -> Switched:
-        """Make the files differ as ``plan`` asks.
-
-        A run with nothing to change locks nothing. A run that changes something
-        reads again under the lock and applies what that read asks for.
+            EnablementError: the plan refuses, a file cannot take the change, or
+                git fails; the message names what was already done.
         """
         files = Checkout(self._root)
         scope = plan.scope
-        on = isinstance(plan, EnablePlan)
+        told = "The Claude Code plugin step was skipped."
         try:
             note = plan.note(self._present(files, plan))
             self._write(files, plan)
+            with files.watched(scope.settings):
+                after = then()
+            told = after.message
             not_ignored = self._not_ignored(files, plan)
             shared = files.read(Scope.PROJECT.marker) is not None
-        except RefusedError as exc:
-            raise EnablementError.after(str(exc), files.done) from exc
-        except (OSError, ImportLineError) as exc:
+        except (
+            RefusedError,
+            OSError,
+            ImportLineError,
+            StateError,
+            IncompleteScanError,
+        ) as exc:
             logger.info("Enablement failed", exc_info=True)
             host = isinstance(exc, ImportLineError)
             why = f"{scope.host} {exc}" if host else str(exc)
+            if files.done:
+                why = f"{why}. {told}"
             raise EnablementError.after(why, files.done) from exc
-        return Switched(
-            on=on,
+        done = Switched(
+            on=isinstance(plan, EnablePlan),
             scope=scope,
             changes=files.done,
             shared=shared,
             not_ignored=not_ignored,
+            refresh=isinstance(plan, EnablePlan) and plan.refresh,
             note=note,
         )
+        return done, after
 
     @classmethod
     def _write(cls, files: Checkout, plan: Plan) -> None:
         """Change what ``plan`` asks, from what the files hold under the locks.
 
+        Both files other tools edit are locked, whatever the first read asked.
         ``enable`` alone refuses a link that leads out of the repository, the
         settings file's included: Claude Code writes it too, for the plugin.
         """
@@ -240,9 +243,7 @@ class Enablement:
             files.require_inside({scope.settings: b""})
         if not (changes := cls._changes(files, plan)):
             return
-        hosts = [scope.host]
-        if scope.settings in changes or scope.record in changes:
-            hosts.append(scope.settings)
+        hosts = (scope.host, scope.settings)
         if on:
             locks = {files.lock_of(host): b"" for host in hosts}
             files.require_inside({**locks, **changes})
@@ -271,7 +272,9 @@ class Enablement:
         if plan.scope is Scope.PROJECT:
             return ()
         if isinstance(plan, EnablePlan):
-            paths = list(plan.edits(cls._present(files, plan)))
+            wanted = plan.edits(cls._present(files, plan))
+            written = (change.path for change in files.done)
+            paths = list(dict.fromkeys((*wanted, *written)))
         else:
             paths = [change.path for change in files.done]
         return tuple(files.committable(paths))

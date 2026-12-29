@@ -13,7 +13,9 @@ from typing import cast
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import STATE_DIR, StateMigration
+from oo_ratchet.core.domain.errors import IncompleteScanError, StateError
 from oo_ratchet.core.domain.parsed import is_table
 from oo_ratchet.setup.plugin import plugin_state
 from oo_ratchet.setup.process import SystemShell
@@ -51,9 +53,18 @@ def probe_results(root: Path) -> list[CheckResult]:
 
 
 def _plugin(root: Path) -> CheckResult:
-    outcome = plugin_state(SystemShell(cwd=root))
+    root = _repository(root)
+    outcome = plugin_state(SystemShell(cwd=root), root)
     status = Status.OK if outcome.plugin == "on" else Status.WARN
     return CheckResult("plugin", status, outcome.message)
+
+
+def _repository(start: Path) -> Path:
+    """Return the work tree holding ``start``, else ``start`` itself."""
+    try:
+        return GitRepo.stateless(start).root or start
+    except (StateError, IncompleteScanError):
+        return start
 
 
 def _python() -> CheckResult:

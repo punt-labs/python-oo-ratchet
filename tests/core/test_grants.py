@@ -51,7 +51,7 @@ def test_withdrawing_keeps_the_rule_a_person_had() -> None:
     assert _permissions(left)["allow"] == ["Bash(ls:*)", "Skill(oo-ratchet:*)"]
 
 
-def test_a_file_that_was_not_there_is_left_an_empty_object() -> None:
+def test_withdrawing_from_a_file_it_created_leaves_no_file() -> None:
     text, grant = SettingsDocument(None).granted(Grant())
     assert _permissions(text)["allow"] == ALLOW
     assert SettingsDocument(text).withdrawn(grant) is None
@@ -85,3 +85,25 @@ def test_an_unreadable_record_is_none(record: bytes) -> None:
 def test_a_settings_file_that_cannot_be_read_is_an_error(text: bytes) -> None:
     with pytest.raises(SettingsError):
         SettingsDocument(text).granted(Grant())
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        b'{"permissions": {"deny": ["Read(.env)"]}, "permissions": {}}',
+        b'{"env": {"A": "1", "A": "2"}}',
+        b'{"model": "\\ud800"}',
+    ],
+)
+def test_a_duplicate_key_or_lone_surrogate_is_an_error(text: bytes) -> None:
+    with pytest.raises(SettingsError):
+        SettingsDocument(text).granted(Grant())
+
+
+def test_the_line_endings_are_kept() -> None:
+    mine = MINE.replace(b"\n", b"\r\n")
+    text, grant = SettingsDocument(mine).granted(Grant())
+    assert text.count(b"\r\n") == text.count(b"\n")
+    left = SettingsDocument(text).withdrawn(grant)
+    assert left is not None
+    assert left.count(b"\r\n") == left.count(b"\n") > 0

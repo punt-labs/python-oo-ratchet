@@ -6,7 +6,7 @@ printed.
 
 | Command | What it does | Writes files |
 |---------|--------------|--------------|
-| `/oo-ratchet:setup [SRC]` | A repository's first run: the layer table from `layers suggest`, the first baselines in `.punt-labs/oo-ratchet/`, the goal tables, and the agent guide from `enable --scope project` | `pyproject.toml`, `.punt-labs/oo-ratchet/`, `CLAUDE.md` |
+| `/oo-ratchet:setup [SRC]` | A repository's first run: the layer table from `layers suggest`, the first baselines in `.punt-labs/oo-ratchet/`, the goal tables, and the agent guide, permission rules and plugin from `enable --scope project` | `pyproject.toml`, `.punt-labs/oo-ratchet/`, `CLAUDE.md`, `.claude/settings.json` |
 | `/oo-ratchet:enable [--scope local\|project] [--refresh \| --clear-opt-out]` | `enable`: the agent guide, the permission rules and the plugin, for you or for the project | `.punt-labs/`, `CLAUDE.md` or `CLAUDE.local.md`, `.claude/` settings |
 | `/oo-ratchet:disable [--scope local\|project] [--opt-out]` | `disable`: undoes `enable`; `--opt-out` records that the project does not want it | the same files |
 | `/oo-ratchet:check [SRC] [--base BRANCH]` | Runs the gates and then `goal show` as CI runs them, against the commit where the branch left `main` (or `BRANCH`) | no |

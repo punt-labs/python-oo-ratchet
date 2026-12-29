@@ -1,6 +1,6 @@
 """`install.sh` installs the CLI, runs `oo-ratchet install` and runs `doctor`.
 
-Each test runs the real script in a scratch HOME with stub `uv`, `claude`, `ssh`
+Each test runs the real script in a scratch HOME with stub `uv`, `claude`
 and `oo-ratchet` commands that log their arguments, so nothing real is installed
 and no real git configuration is read or written.
 """
@@ -76,7 +76,6 @@ def _run(
         )
     if "git" in programs:
         _stub(bin_dir / "git", f'echo "git $*" >> "{log}"')
-    _stub(bin_dir / "ssh", f'echo "ssh $*" >> "{log}"\nexit 1')
     _stub(
         bin_dir / "python3",
         'case "$2" in\n  *major*) echo 3 ;;\n  *minor*) echo 13 ;;\nesac',
@@ -98,8 +97,6 @@ def _run(
     environment = {
         "HOME": str(home),
         "PATH": path,
-        "GIT_CONFIG_GLOBAL": str(home / ".gitconfig"),
-        "GIT_CONFIG_NOSYSTEM": "1",
         **(extra or {}),
     }
     done = subprocess.run(
@@ -186,9 +183,9 @@ def test_a_failed_cli_install_stops_the_script(tmp_path: Path) -> None:
 
 
 def test_the_script_runs_no_plugin_command_itself(tmp_path: Path) -> None:
-    """`oo-ratchet install` owns the plugin steps, the SSH probe included."""
+    """`oo-ratchet install` owns the plugin steps, the registration included."""
     calls = _run(tmp_path).calls
-    assert not any(c.startswith(("claude ", "ssh ", "git ")) for c in calls)
+    assert not any(c.startswith(("claude ", "git ")) for c in calls)
 
 
 def _skipped(run: Run) -> None:
@@ -281,11 +278,3 @@ def test_a_failed_plugin_and_doctor_name_both_in_the_last_line(tmp_path: Path) -
     last = run.done.stderr.strip().splitlines()[-1]
     assert "plugin did not install" in last
     assert "doctor reported issues" in last
-
-
-def test_the_https_fallback_for_ssh_is_removed_when_the_script_ends(
-    tmp_path: Path,
-) -> None:
-    _run(tmp_path)
-    config = tmp_path / "home" / ".gitconfig"
-    assert "insteadOf" not in (config.read_text() if config.exists() else "")

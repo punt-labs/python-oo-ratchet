@@ -40,7 +40,7 @@ class SystemShell:
         """Return the environment variable ``name``."""
         return self._environ.get(name)
 
-    def run(self, args: Sequence[str], env: Mapping[str, str], timeout: float) -> Ran:
+    def run(self, args: Sequence[str], timeout: float) -> Ran:
         """Run ``args`` with stdin from /dev/null; a timeout is exit 124, not raised.
 
         Output is UTF-8 with each undecodable byte replaced by U+FFFD, so a
@@ -48,7 +48,7 @@ class SystemShell:
         """
         try:
             done = run_bytes(
-                list(args), cwd=None, timeout=timeout, env={**self._environ, **env}
+                list(args), cwd=None, timeout=timeout, env=dict(self._environ)
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             return _unfinished(args[0], exc)

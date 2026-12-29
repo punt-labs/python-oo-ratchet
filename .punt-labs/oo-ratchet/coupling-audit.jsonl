@@ -1052,3 +1052,8 @@
 {"ts":"2026-12-29T16:12:33Z","commit":"61d967a","source":null,"files_scored":359,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/goal/measured.py":{"efferent_coupling":[3.0,4.0]},"src/oo_ratchet/goal/reviewedpaths.py":{"efferent_coupling":[0.0,1.0]}}}
 {"ts":"2026-12-29T16:13:43Z","commit":"61d967a","source":null,"files_scored":359,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/goal/metricscan.py":{"efferent_coupling":[3.0,4.0]}}}
 {"ts":"2026-12-29T16:31:20Z","commit":"edeb507","source":null,"files_scored":359,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/core/adapters/sparse.py":{"efferent_coupling":[2.0,4.0]}}}
+{"ts":"2026-12-29T16:07:15Z","commit":"61d967a","source":null,"files_scored":358,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-29T16:09:44Z","commit":"5f87d2b","source":null,"files_scored":358,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-29T16:12:16Z","commit":"cfd5bf6","source":null,"files_scored":358,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-29T16:20:54Z","commit":"e6e6905","source":null,"files_scored":358,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-29T16:34:21Z","commit":"3abdb16","source":null,"files_scored":358,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}

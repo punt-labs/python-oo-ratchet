@@ -395,7 +395,7 @@ class _ClassState:
     def _is_private_setattr(self, call: ast.Call) -> bool:
         """Return True for a ``setattr``/``__setattr__`` write of a ``_x`` attr."""
         passed = self._set_on_instance(call)
-        return bool(passed) and self._is_private_name(passed[0])
+        return bool(passed and self._is_private_name(passed[0]))
 
     def _set_on_instance(self, call: ast.Call) -> list[ast.expr] | None:
         """Return what follows the object when ``call`` sets an instance attribute.

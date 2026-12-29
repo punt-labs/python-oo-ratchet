@@ -6,7 +6,9 @@ import ast
 from collections.abc import Iterable
 from itertools import chain
 
+from oo_ratchet.core.domain.allocation import Allocations
 from oo_ratchet.core.domain.astnames import Method
+from oo_ratchet.core.domain.receiver import MethodScope
 
 from .syntax_nodes import arguments, functions_in, of_kind, parameters, reach
 
@@ -17,25 +19,19 @@ _SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
 _BINDINGS = (ast.Assign, ast.AnnAssign, ast.NamedExpr)
 _TYPE_READS = ("isinstance", "issubclass", "type")
 _BY_NAME = ("getattr", "hasattr", "setattr", "object.__init__", "object.__setattr__")
-_CASTS = ("cast", "typing.cast")
 _OWNED = (ast.Attribute, ast.Subscript)
-_UNBOUND = {"staticmethod", "classmethod"}
 
 
 def instances(method: Method) -> set[str]:
     """Return the names ``method`` gives the instance it runs on.
 
-    The first parameter. In ``__new__``, each name bound to a value that
-    holds a ``__new__`` call on the class it was given, and each bare name it
-    returns that is no parameter: an argument handed back is not the
-    instance. A static or class method runs on no instance.
+    ``MethodScope`` says which they are. ``__new__`` adds each bare name it
+    returns that is no parameter: an argument handed back is not the instance.
     """
-    if method.name == "__new__":
-        named = {*_bare(_built(method)), *_bare(_results(method))}
-        return named - parameters(method.args)
-    if _UNBOUND.intersection(map(ast.unparse, method.decorator_list)):
-        return set()
-    return set(_first(method))
+    names = set(MethodScope(method).instance_names)
+    if method.name != "__new__":
+        return names
+    return (names | set(_bare(_results(method)))) - parameters(method.args)
 
 
 def handed_out(tree: ast.Module) -> list[str]:
@@ -45,7 +41,8 @@ def handed_out(tree: ast.Module) -> list[str]:
     built it, and a function has no instance to store, pass or return.
     Reading an attribute or an item of it hands nothing out, nor does asking
     its type (``type``, ``isinstance``, ``issubclass``), nor reaching a
-    field by name (``getattr``, ``setattr``), nor ``__new__`` returning it.
+    field by name (``getattr``, ``setattr``), nor ``__new__`` or a class method
+    returning the one it built.
     """
     classes = of_kind(ast.walk(tree), ast.ClassDef)
     return [c.name for c in classes if any(map(_values, functions_in(c.body)))]
@@ -86,18 +83,8 @@ def _builds(value: ast.expr | None, given: list[str]) -> bool:
 def _results(method: Method) -> list[ast.expr]:
     """Return what ``method`` itself returns, out of any cast or condition."""
     returns = of_kind(reach(method, _SCOPES), ast.Return)
-    return [r for n in returns if n.value for r in _unwrapped(n.value)]
-
-
-def _unwrapped(value: ast.expr) -> list[ast.expr]:
-    """Return the values ``value`` stands for: a branch, a cast or a binding."""
-    if isinstance(value, ast.IfExp):
-        return [*_unwrapped(value.body), *_unwrapped(value.orelse)]
-    if isinstance(value, ast.NamedExpr):
-        return _unwrapped(value.value)
-    if isinstance(value, ast.Call) and ast.unparse(value.func) in _CASTS:
-        return [r for a in value.args[1:] for r in _unwrapped(a)]
-    return [value]
+    values = (n.value for n in returns if n.value)
+    return list(chain.from_iterable(map(Allocations.unwrapped, values)))
 
 
 def _values(method: Method) -> list[ast.AST]:
@@ -123,7 +110,8 @@ def _reads(inside: list[ast.AST], names: set[str]) -> list[ast.Name]:
 def _spared(method: Method, inside: list[ast.AST]) -> list[ast.AST]:
     """Return the nodes in which the instance of ``method`` is no value."""
     owners = [n.value for n in inside if isinstance(n, _OWNED)]
-    made = _results(method) if method.name == "__new__" else []
+    builds = MethodScope(method).class_parameter is not None
+    made = _results(method) if builds else []
     return [*owners, *arguments(inside, _TYPE_READS), *_named(inside), *made]
 
 

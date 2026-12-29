@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 from typing import TYPE_CHECKING, Self
 
+from .allocation import Allocations
 from .astnames import Method
 
 if TYPE_CHECKING:
@@ -61,7 +62,8 @@ class MethodScope:
             return frozenset()
         if self._is_class_method():
             return self._built()
-        return frozenset({self._first_parameter()} - {None})
+        first = self._first_parameter()
+        return frozenset() if first is None else frozenset({first})
 
     @property
     def class_parameter(self) -> str | None:
@@ -104,13 +106,15 @@ class MethodScope:
         assigns that name too. A ``self`` the constructor is handed or assigns
         is the instance however it was made.
         """
-        own = frozenset(map(id, self._own_nodes(self._method)))
-        allocated = {
-            name
-            for node in ast.walk(self._method)
-            for name in self._allocated(node, own=id(node) in own)
-        }
-        found = set(filter(self._assigns, {*allocated, "self"}))
+        found: set[str] = {"self"}
+        if not isinstance(self._method, ast.Lambda):
+            own = frozenset(map(id, self._own_nodes(self._method)))
+            nodes = list(ast.walk(self._method))
+            taken = {n.arg for n in nodes if isinstance(n, ast.arg)}
+            bound = frozenset(map(self._bound, nodes)) | taken
+            allocations = Allocations(self._first_parameter(), bound)
+            found |= allocations.names(self._method, own)
+        found = set(filter(self._assigns, found))
         parameters = self._method.args.args[1:] + self._method.args.kwonlyargs
         if any(p.arg == "self" for p in parameters):
             found.add("self")
@@ -119,54 +123,6 @@ class MethodScope:
     def _assigns(self, name: str) -> bool:
         """Return whether the method's own scope assigns name."""
         return any(self._bound(node) == name for node in self.body_nodes(name))
-
-    def _allocated(self, node: ast.AST, *, own: bool) -> list[str]:
-        """Return the names ``node`` assigns a new instance to."""
-        if not isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
-            return []
-        if not any(self._builds(v, own=own) for v in self._values(node.value)):
-            return []
-        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-        return [t.id for t in targets if isinstance(t, ast.Name)]
-
-    def _builds(self, value: ast.expr, *, own: bool) -> bool:
-        """Return whether ``value`` is a new instance of the class.
-
-        ``cls(...)``, or a ``__new__`` call. In the method's ``own`` scope, a
-        ``__new__`` call on a name the method does not bind builds some other
-        class. A nested factory's call is taken as it stands.
-        """
-        match value:
-            case ast.Call(func=ast.Name(id=name)):
-                return name == self._first_parameter()
-            case ast.Call(func=ast.Attribute(attr="__new__"), args=[ast.Name() as of, *_]):
-                return not own or of.id in self._bound_names()
-            case ast.Call(func=ast.Attribute(attr="__new__")):
-                return True
-            case _:
-                return False
-
-    def _bound_names(self) -> set[str | None]:
-        """Return the parameters and locals of the method."""
-        parameters = {n.arg for n in ast.walk(self._method.args) if isinstance(n, ast.arg)}
-        return parameters | {self._bound(n) for n in ast.walk(self._method)}
-
-    @classmethod
-    def _values(cls, value: ast.expr | None) -> list[ast.expr]:
-        """Return what ``value`` may be: a branch, a cast or a binding opened."""
-        match value:
-            case ast.IfExp(body=body, orelse=orelse):
-                return [*cls._values(body), *cls._values(orelse)]
-            case ast.BoolOp(values=values):
-                return [found for part in values for found in cls._values(part)]
-            case ast.NamedExpr(value=inner) | ast.Call(
-                func=ast.Name(id="cast"), args=[_, inner]
-            ):
-                return cls._values(inner)
-            case None:
-                return []
-            case _:
-                return [value]
 
     @classmethod
     def _reach(cls, name: str, roots: Iterable[ast.AST]) -> Iterator[ast.AST]:

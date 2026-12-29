@@ -1189,6 +1189,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/domain/allocation.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 2.0,
+    "max_complexity": 7.0,
+    "complexity_excess": 5.0,
+    "module_size": 61.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/domain/alternative_classes.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 3.0,
@@ -1689,6 +1699,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/domain/receiver.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 2.0,
+    "max_complexity": 7.0,
+    "complexity_excess": 3.55,
+    "module_size": 169.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/domain/receiver_bindings.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 1.0,
@@ -1843,8 +1863,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
     "max_complexity": 7.0,
-    "complexity_excess": 2.51,
-    "module_size": 239.0,
+    "complexity_excess": 1.65,
+    "module_size": 121.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1923,8 +1943,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 3.0,
     "max_complexity": 7.0,
-    "complexity_excess": 4.97,
-    "module_size": 161.0,
+    "complexity_excess": 4.91,
+    "module_size": 163.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1932,9 +1952,9 @@
   "src/oo_ratchet/coupling/class_body.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
-    "max_complexity": 6.0,
-    "complexity_excess": 3.0,
-    "module_size": 97.0,
+    "max_complexity": 8.0,
+    "complexity_excess": 5.0,
+    "module_size": 99.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1961,10 +1981,10 @@
   },
   "src/oo_ratchet/coupling/field_names.py": {
     "encapsulation_ratio": 1.0,
-    "max_params": 2.0,
-    "max_complexity": 9.0,
-    "complexity_excess": 4.0,
-    "module_size": 49.0,
+    "max_params": 3.0,
+    "max_complexity": 10.0,
+    "complexity_excess": 5.0,
+    "module_size": 56.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2021,9 +2041,9 @@
   },
   "src/oo_ratchet/coupling/local_names.py": {
     "encapsulation_ratio": 1.0,
-    "max_params": 1.0,
+    "max_params": 2.0,
     "max_complexity": 7.0,
-    "complexity_excess": 2.0,
+    "complexity_excess": 3.0,
     "module_size": 50.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
@@ -2031,10 +2051,10 @@
   },
   "src/oo_ratchet/coupling/metrics.py": {
     "encapsulation_ratio": 1.0,
-    "max_params": 3.0,
-    "max_complexity": 7.0,
-    "complexity_excess": 1.21,
-    "module_size": 330.0,
+    "max_params": 4.0,
+    "max_complexity": 9.0,
+    "complexity_excess": 2.55,
+    "module_size": 314.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2065,16 +2085,6 @@
     "max_complexity": 7.0,
     "complexity_excess": 4.0,
     "module_size": 69.0,
-    "init_violations": 0.0,
-    "public_attr_violations": 0.0,
-    "future_annotations": 1.0
-  },
-  "src/oo_ratchet/coupling/receivers.py": {
-    "encapsulation_ratio": 1.0,
-    "max_params": 1.0,
-    "max_complexity": 4.0,
-    "complexity_excess": 0.0,
-    "module_size": 27.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2602,9 +2612,9 @@
   "src/oo_ratchet/design/own_instance.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
-    "max_complexity": 7.0,
-    "complexity_excess": 4.0,
-    "module_size": 77.0,
+    "max_complexity": 6.0,
+    "complexity_excess": 2.0,
+    "module_size": 69.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

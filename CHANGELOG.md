@@ -72,6 +72,8 @@
   factory (`error._x = x`), or a receiver not named `self`. A store on a
   nested function's own `self` no longer counts as the outer instance's. A
   class that was wrongly exempt is now scored.
+- `hollow-class` reads the same instance: a class whose classmethod factory
+  stores, passes or yields what it built is no longer reported as short-lived.
 - The cohesion score reads the same instance: a field reached through a
   receiver not named `self`, or stored by a classmethod factory, counts, and
   one read only on a nested function's own `self` does not. A score can rise

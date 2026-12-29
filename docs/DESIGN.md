@@ -639,10 +639,12 @@ Additional advisory shape checks run with the same syntactic project-class index
   returns it) is not this shape either: the instance can outlive the call,
   and a function has none to hand on. Reading a field or an item, asking the
   type (`type(self)`, `isinstance`, `issubclass`), reaching a field by name
-  (`getattr`, `setattr`, `object.__setattr__`) and `__new__` returning the
-  instance (bare, through `cast` or as a branch of a conditional) hand nothing
-  out; `return register(self)` passes it on. In `__new__` the instance is
-  every name bound to a value that holds a `__new__` call on `cls`, and every
+  (`getattr`, `setattr`, `object.__setattr__`) and `__new__` or a classmethod
+  returning the instance (bare, through `cast`, as a branch of a conditional
+  or as an operand of `and`/`or`) hand nothing out; `return register(self)`
+  passes it on. The instance is the one the coupling exemption reads
+  (REFERENCE.md), so a classmethod factory that stores, passes or yields what
+  it built hands it out. `__new__` adds every
   bare name returned that is no parameter; a new instance stored without a
   name (`cls._one = super().__new__(cls)`) is handed out. A nested function with a parameter of the same name
   reads its own in its body, and the method's in its defaults. Three mentions of the class's own name inside its own body

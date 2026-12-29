@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+from itertools import pairwise
 from pathlib import Path
 from unittest.mock import patch
 
@@ -11,6 +12,11 @@ import pytest
 from oo_ratchet.core.domain.errors import GitError
 from oo_ratchet.design.enforcement.output import _ShadowTree
 from tests.design.test_design_shadow import git, seed
+
+
+def is_worktree_add(args: list[str]) -> bool:
+    """Return whether args run git worktree add, whatever options come first."""
+    return ("worktree", "add") in pairwise(args)
 
 
 @pytest.fixture
@@ -43,7 +49,7 @@ def test_checkout_timeout_and_cleanup(repo: _ShadowTree, mode: str) -> None:
         env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         calls.append((args, timeout))
-        adding = args[3:5] == ["worktree", "add"]
+        adding = is_worktree_add(args)
         if adding:
             trees.append(Path(args[-2]))
             if mode == "early-error":
@@ -80,9 +86,5 @@ def test_checkout_timeout_and_cleanup(repo: _ShadowTree, mode: str) -> None:
 
     assert git(root, "worktree", "list", "--porcelain") == before
     assert all(not tree.exists() for tree in trees)
-    assert [timeout for args, timeout in calls if args[3:5] == ["worktree", "add"]] == [
-        300
-    ]
-    assert all(
-        timeout == 10 for args, timeout in calls if args[3:5] != ["worktree", "add"]
-    )
+    assert [timeout for args, timeout in calls if is_worktree_add(args)] == [300]
+    assert all(timeout == 10 for args, timeout in calls if not is_worktree_add(args))

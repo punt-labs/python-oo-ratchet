@@ -33,7 +33,7 @@ jobs:
             exit 1
           fi
       - run: uv build
-      - run: uvx twine check dist/*
+      - run: uvx --no-build --from twine==7.0.0 twine check dist/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
@@ -64,6 +64,15 @@ jobs:
     # tries (60s timeout + 30s wait each), then the PyPI dependency install.
     timeout-minutes: 30
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Only the lock and the project table: the dependency versions and
+          # hashes the install below must match.
+          sparse-checkout: |
+            pyproject.toml
+            uv.lock
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -121,14 +130,16 @@ jobs:
       - name: Install the verified wheel alone
         # --no-deps: nothing but punt-oo-ratchet may come from TestPyPI, where
         # anyone can publish a higher version of a dependency's name.
-        run: uv pip install --system --no-deps verified/*.whl
+        run: uv pip install --system --no-deps --no-build ./verified/*.whl
       - name: Install its dependencies from PyPI only
-        # The requirement list comes from the installed package's own metadata,
-        # so it never drifts from pyproject.toml.
+        # The versions and hashes come from uv.lock, so nothing but the locked
+        # files is installed and no build script runs. `uv pip check` then
+        # fails when the wheel's own metadata asks for something the lock
+        # does not satisfy, so the lock cannot drift from the package.
         run: |
-          python -c "import importlib.metadata as m; print('\n'.join(m.requires('punt-oo-ratchet') or []))" > requirements.txt
-          cat requirements.txt
-          uv pip install --system --index-url https://pypi.org/simple/ -r requirements.txt
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt --output-file requirements.txt
+          uv pip install --system --no-build --require-hashes --index-url https://pypi.org/simple/ -r requirements.txt
+          uv pip check --system
       - name: Verify CLI
         run: oo-ratchet --help
 

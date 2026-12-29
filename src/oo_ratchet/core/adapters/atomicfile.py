@@ -223,7 +223,10 @@ class AtomicFile:
         """Return the target's mode, or the umask's default for a new file."""
         if self.exists():
             return stat.S_IMODE(self._path.stat().st_mode)
-        mask = os.umask(0)
+        # The umask can only be read by setting it. Closing it for that moment,
+        # not opening it, means a file another thread creates meanwhile gets no
+        # permissions instead of everyone's.
+        mask = os.umask(0o777)
         os.umask(mask)
         return 0o666 & ~mask
 

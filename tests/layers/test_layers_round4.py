@@ -155,7 +155,7 @@ class TestAtomicFiles:
 
 def _default_mode() -> int:
     """Return the mode a new file gets: 0666 under this process's umask."""
-    umask = os.umask(0)
+    umask = os.umask(0o777)
     os.umask(umask)
     return 0o666 & ~umask
 

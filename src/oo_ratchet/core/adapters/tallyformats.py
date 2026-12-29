@@ -105,6 +105,8 @@ def encode_tally_audit(record: TallyRecord, stamp: str) -> str:
     entry: dict[str, object] = {"ts": stamp}
     if record.kind == "update":
         entry |= {"total": record.total, "by_category": record.by_category}
+        if record.note:
+            entry["note"] = record.note
     elif record.kind == "relaxed":
         entry |= {
             "verdict": "relaxed",

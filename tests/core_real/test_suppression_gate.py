@@ -361,6 +361,7 @@ def test_update_writes_the_baseline_and_audits_it(gate: Gate) -> None:
     assert (code, text) == (
         0,
         out(
+            "No base and no in-tree baseline -- first-adoption bootstrap pass",
             f"\nBaseline updated: {baseline}",
             "  total: 1",
             "  file_level: 0",
@@ -381,7 +382,12 @@ def test_update_writes_the_baseline_and_audits_it(gate: Gate) -> None:
         "updated_at": "T",
     }
     assert gate.audit() == [
-        {"ts": "T", "total": 1, "by_category": {**CATEGORIES, "noqa": 1}}
+        {
+            "ts": "T",
+            "total": 1,
+            "by_category": {**CATEGORIES, "noqa": 1},
+            "note": "first-adoption: no base and no in-tree baseline",
+        }
     ]
 
 

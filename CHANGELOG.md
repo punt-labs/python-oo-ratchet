@@ -8,7 +8,11 @@
   accepts. It compared with the committed baseline file, so it refused a count
   that `check` passed when that file was behind the base. It now scans the base
   commit, as `check` does, and takes `--base-ref` and `--require-base`. With a
-  baseline file present, it refuses when the base cannot be resolved.
+  baseline file present, it refuses when the base cannot be resolved, and
+  refuses a higher total when there is no base source to compare with.
+- Audit format: a `suppressions update` that compared with nothing adds a
+  `note` key to its line in `suppression-audit.jsonl`. This reaches vox,
+  quarry, lux and z-spec; existing keys are unchanged.
 
 ### Changed
 

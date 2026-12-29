@@ -972,15 +972,18 @@ NeverLoosenUpdate
 \subsection{The suppression update}
 
 The suppressions \texttt{update} records what \texttt{check} accepts
-(\texttt{core/application/tallyops.py}). It judges the current total against a
-fresh count of the base commit's source, with the same waivers; the total in the
-in-tree baseline is never compared, so it may rise. The written total may exceed
-the base total by the waived count (\texttt{waived}). Past the CI guard, a base
-that does not resolve writes only on first adoption: no in-tree baseline and no
-\texttt{-{}-require-base}. With no in-tree baseline and a resolved base, the
-update writes. When the base has no scanned source tree, the update takes the
-outcome of \texttt{AbsentBase} without \texttt{-{}-tripwire}
-(\texttt{absentOut}). A refused update writes nothing.
+(\texttt{core/application/tallyops.py}). It judges the current total as
+\texttt{check} does: against a fresh count of the base commit's source, with the
+same waivers, whether or not an in-tree baseline exists. The total in the in-tree
+baseline is not compared then, so it may rise, and the written total may exceed
+the base total by the waived count (\texttt{waived}).
+
+Two judgements compare with no base count: a base that does not resolve
+(\texttt{Bases.unresolved}), and a base with no scanned source tree, whose
+outcome is that of \texttt{AbsentBase} without \texttt{-{}-tripwire}
+(\texttt{absentOut}). When such a judgement passes and an in-tree baseline
+exists, the update refuses a total above the in-tree total; \texttt{rebaseline}
+is the audited raise. Past the CI guard, a refused update writes nothing.
 
 \begin{schema}{SupUpdate}
 supTotal : \nat \\
@@ -993,6 +996,7 @@ baseHasTree : ZBOOL \\
 inTreeExists : ZBOOL \\
 requireBase : ZBOOL \\
 absentOut : OUTCOME \\
+compared : ZBOOL \\
 accepted : ZBOOL \\
 githubActions : ZBOOL \\
 allowCiWrite : ZBOOL \\
@@ -1000,27 +1004,33 @@ guarded : ZBOOL \\
 out! : OUTCOME
 \where
 guarded = ztrue \iff (githubActions = ztrue \land allowCiWrite = zfalse) \\
+compared = ztrue \iff (baseResolves = ztrue \land baseHasTree = ztrue) \\
 accepted = ztrue \iff \\
-\quad~ ((baseResolves = zfalse \land requireBase = zfalse \land inTreeExists = zfalse) \\
-\quad~ \lor (baseResolves = ztrue \land inTreeExists = zfalse) \\
-\quad~ \lor (baseResolves = ztrue \land inTreeExists = ztrue \land baseHasTree = ztrue \\
-\quad~~~ \land curTotal \leq baseTotal + waived) \\
-\quad~ \lor (baseResolves = ztrue \land inTreeExists = ztrue \land baseHasTree = zfalse \\
-\quad~~~ \land absentOut = bootstrapPass)) \\
+\quad~ ((compared = ztrue \land curTotal \leq baseTotal + waived) \\
+\quad~ \lor (compared = zfalse \\
+\quad~~~ \land ((baseResolves = zfalse \land requireBase = zfalse \land inTreeExists = zfalse) \\
+\quad~~~~~ \lor (baseResolves = ztrue \land absentOut = bootstrapPass)) \\
+\quad~~~ \land (inTreeExists = ztrue \implies curTotal \leq supTotal))) \\
 guarded = zfalse \land accepted = ztrue \implies \\
 \quad~ (out! = pass \land supTotal' = curTotal) \\
 guarded = ztrue \lor accepted = zfalse \implies \\
 \quad~ (out! = fail \land supTotal' = supTotal)
 \end{schema}
 
-The property: once a baseline exists and the base has the source tree, no total
-is written that \texttt{check} would fail.
+Two properties: no total is written that \texttt{check} would fail, and no
+baseline is raised without a base count to compare with.
 
 \begin{schema}{SupWritesOnlyWhatCheckPasses}
 SupUpdate
 \where
-out! = pass \land inTreeExists = ztrue \land baseHasTree = ztrue \implies \\
-\quad~ curTotal \leq baseTotal + waived
+out! = pass \land compared = ztrue \implies curTotal \leq baseTotal + waived
+\end{schema}
+
+\begin{schema}{SupNoUncomparedRaise}
+SupUpdate
+\where
+out! = pass \land compared = zfalse \land inTreeExists = ztrue \implies \\
+\quad~ supTotal' \leq supTotal
 \end{schema}
 
 \section{System Invariants}
@@ -1034,7 +1044,8 @@ out! = pass \land inTreeExists = ztrue \land baseHasTree = ztrue \implies \\
   written: \texttt{Contained}.
 \item \textbf{Never-loosen} --- an update gives up nothing past the merge base
   (\texttt{NeverLoosensPastBase}), records no suppression total its check would
-  fail (\texttt{SupWritesOnlyWhatCheckPasses}), and only shrinks the layer baseline without a
+  fail (\texttt{SupWritesOnlyWhatCheckPasses}) and raises no baseline without a
+  base count (\texttt{SupNoUncomparedRaise}), and only shrinks the layer baseline without a
   reviewed policy change (\texttt{LayersShrinks}).
 \item \textbf{Base-commit-authoritative} --- a check compares with the base
   commit: $\mathit{baselineAt}~\mathit{baseCommit}$ in \texttt{OoCheck} and

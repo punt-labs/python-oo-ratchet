@@ -40,48 +40,53 @@ class TallyOperation:
         in-tree baseline file, so a stale file cannot turn an existing
         suppression into a new one.
         """
-        history = self._ports.history
-        base = history.resolve(base_ref)
-        if base is None:
-            bases = Bases(history, self._ports.store)
-            return TallyVerdict(
-                bases.unresolved(require_base=require_base, base_ref=base_ref)
-            )
-        return self._judge(tally, base, tripwire=tripwire)
+        return self._judged(
+            tally, base_ref=base_ref, require_base=require_base, tripwire=tripwire
+        )
 
     def update(
         self, tally: Tally, *, base_ref: str | None, require_base: bool
     ) -> TallyVerdict:
         """Write ``tally`` as the baseline if ``check`` would accept it.
 
-        The comparison is ``check``'s, against the base commit's source; the
-        in-tree baseline's total is never compared. With no in-tree baseline
-        this is first adoption: it writes, unless ``require_base`` is set and
-        the base does not resolve.
+        The judgement is ``check``'s, against the base commit's source. When it
+        passed without comparing with a base scan, a baseline file that exists
+        is not raised: ``rebaseline`` is the audited raise. The judgement's
+        pass note is reported and audited.
         """
-        history = self._ports.history
+        judged = self._judged(
+            tally, base_ref=base_ref, require_base=require_base, tripwire=False
+        )
+        if not judged.passed:
+            return judged
         store = self._ports.store
-        base = history.resolve(base_ref)
-        if base is None:
-            verdict = Bases(history, store).unresolved(
-                require_base=require_base, base_ref=base_ref
+        note = judged.verdict.note
+        if judged.totals is None and store.exists() and tally.total > store.total():
+            return self._refused(
+                "raise-uncompared", str(store.total()), str(tally.total), note
             )
-            if not verdict.passed:
-                return TallyVerdict(verdict)
-        elif store.exists():
-            judged = self._judge(tally, base, tripwire=False)
-            if not judged.passed:
-                return judged
-        record = TallyRecord("update", tally.total, tally.by_category)
+        record = TallyRecord("update", tally.total, tally.by_category, note=note)
         AuditedWrite(store, self._ports.audit).save(tally, record)
         return self._written(store.path, record)
 
-    def _judge(self, tally: Tally, base: str, *, tripwire: bool) -> TallyVerdict:
-        """Return the verdict of ``tally`` against the source at commit ``base``."""
+    def _judged(
+        self,
+        tally: Tally,
+        *,
+        base_ref: str | None,
+        require_base: bool,
+        tripwire: bool,
+    ) -> TallyVerdict:
+        """Judge ``tally`` against the base; only a comparison sets ``totals``."""
         history = self._ports.history
+        bases = Bases(history, self._ports.store)
+        base = history.resolve(base_ref)
+        if base is None:
+            return TallyVerdict(
+                bases.unresolved(require_base=require_base, base_ref=base_ref)
+            )
         base_tally = history.tally_at(base)
         if base_tally is None:
-            bases = Bases(history, self._ports.store)
             return TallyVerdict(bases.undocumented(tripwire=tripwire))
         ledger = self._ports.ledger.surviving(history.ledger_at(base))
         review = TotalReview.of(base_tally, tally, ledger)

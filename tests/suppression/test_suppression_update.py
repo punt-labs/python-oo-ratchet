@@ -55,10 +55,14 @@ class Project:
         self._box.run_git("update-ref", "refs/remotes/origin/main", sha)
         return sha
 
-    def run(self, verb: str, *argv: str) -> Ran:
-        """Run ``suppressions VERB pkg ARGV``."""
+    def write(self, relpath: str, text: str) -> None:
+        """Write an uncommitted file."""
+        self._box.write(relpath, text)
+
+    def run(self, verb: str, *argv: str, target: str = "pkg") -> Ran:
+        """Run ``suppressions VERB TARGET ARGV``."""
         self._capsys.readouterr()
-        code = main(["suppressions", verb, "pkg", *argv])
+        code = main(["suppressions", verb, target, *argv])
         return Ran(code, self._capsys.readouterr().out)
 
     def stale(self, recorded: int, actual: int) -> None:
@@ -149,12 +153,72 @@ def test_first_adoption_bootstraps_without_origin_main(project: Project) -> None
     assert project.recorded() == 2
 
 
-def test_first_adoption_bootstraps_over_a_published_base(project: Project) -> None:
+def test_update_without_a_base_scan_refuses_a_rise_over_the_baseline(
+    project: Project,
+) -> None:
+    project.stale(1, 1)
+    for n in range(5):
+        project.write(f"new/m{n}.py", "x = 0  # noqa\n")
+    before = project.state()
+    refused = project.run("update", target="new")
+    assert refused.code == 1
+    assert "1 -> 5" in refused.out
+    assert "suppressions rebaseline" in refused.out
+    assert "No source tree at base or origin/main tip" in refused.out
+    assert project.state() == before
+
+
+def test_update_without_a_base_scan_writes_a_lower_total_and_says_why(
+    project: Project,
+) -> None:
+    project.stale(3, 3)
+    project.write("new/a.py", "x = 0  # noqa\n")
+    ran = project.run("update", target="new")
+    assert ran.code == 0
+    assert "No source tree at base or origin/main tip" in ran.out
+    assert project.recorded() == 1
+    assert project.audit()[-1]["note"] == ("first-adoption: no baseline at base or tip")
+
+
+def test_first_adoption_reports_and_audits_why_it_wrote(project: Project) -> None:
+    project.source(2)
+    ran = project.run("update")
+    assert "first-adoption bootstrap pass" in ran.out
+    assert project.audit()[-1]["note"] == (
+        "first-adoption: no base and no in-tree baseline"
+    )
+
+
+def test_a_compared_update_audits_no_note(project: Project) -> None:
+    project.stale(1, 1)
+    assert project.run("update").code == 0
+    assert "note" not in project.audit()[-1]
+
+
+def test_update_judges_the_base_when_the_baseline_file_is_gone(
+    project: Project,
+) -> None:
+    project.stale(1, 1)
+    (project.root / _STATE / "suppression-baseline.json").unlink()
+    project.source(2)
+    before = project.state()
+    checked = project.run("check")
+    assert checked.code == 1
+    assert project.run("update") == checked
+    assert project.state() == before
+
+
+def test_first_adoption_over_a_published_base_writes_what_check_accepts(
+    project: Project,
+) -> None:
     project.source(1)
     project.publish()
     project.source(2)
+    assert project.run("update").code == 1
+    assert not (project.root / _STATE / "suppression-baseline.json").exists()
+    project.source(1)
     assert project.run("update").code == 0
-    assert project.recorded() == 2
+    assert project.recorded() == 1
 
 
 @pytest.mark.parametrize(

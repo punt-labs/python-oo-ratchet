@@ -867,13 +867,17 @@ changed metric.
 
 `suppressions update` judges the counts as `suppressions check` does: against a
 fresh scan of the base tree (the merge base of `origin/main` and `HEAD`, or
-`--base-ref`), with the same waivers, so the written total may exceed the base
-total by the waived count. It writes any total `check` accepts, also
-one above the total in the baseline file. A total `check` fails is refused with
-`check`'s report, and nothing is written. When a baseline file exists, a base
-that does not resolve, or a git error, also writes nothing. With no baseline
-file, `update` writes the first one; `--require-base` then still needs a base
-that resolves.
+`--base-ref`), with the same waivers, whether or not a baseline file exists. It
+writes any total `check` accepts, also one above the total in the baseline file;
+the written total may exceed the base total by the waived count. A total `check`
+fails is refused with `check`'s report, and nothing is written. A git error, or
+a base that does not resolve while a baseline file exists, also writes nothing.
+
+Some runs pass with nothing compared: no base and no baseline file, or a base
+without the source tree. `update` then prints why and records it as `note` in
+the audit line. It writes the first baseline, or a total no higher than the
+file's. It refuses a higher total, which only `rebaseline` records.
+`--require-base` still needs a base that resolves.
 `suppressions rebaseline --reason TEXT` records a total `check` fails, but does
 not waive the live base-tree increase. `suppressions relax --file FILE --justify TEXT` records a per-file
 ceiling in `.punt-labs/oo-ratchet/suppression-relax.json`; only the current change can use it, and
@@ -969,7 +973,7 @@ both current and base source are scanned with the current counter.
 ```
 
 `.punt-labs/oo-ratchet/suppression-audit.jsonl` uses different records: plain updates contain `ts`,
-`total`, `by_category`; relax records contain `ts`, `verdict: "relaxed"`, `file`,
+`total`, `by_category`, and `note` when nothing was compared; relax records contain `ts`, `verdict: "relaxed"`, `file`,
 `before`, `after` (file counts), `reason`, `commit`; resets contain `ts`,
 `verdict: "rebaseline"`, `before` (old total or null), `total`, `by_category`,
 `reason`, `source`, `commit`. Example plain update:

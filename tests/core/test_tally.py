@@ -208,7 +208,7 @@ def update(w: World, now: Tally) -> TallyVerdict:
 def test_update_accepts_what_check_accepts_and_audits_what_it_writes() -> None:
     w = World()
     w.history.tallies[BASE] = tally(a_py=5)
-    first = update(w, tally(a_py=9))  # first adoption bootstraps
+    first = update(w, tally(a_py=5))  # no baseline file yet
     assert first.passed and first.verdict.written == ("baseline.json",)
     w.store.recorded = 3  # behind the base
     assert update(w, tally(a_py=5)).passed

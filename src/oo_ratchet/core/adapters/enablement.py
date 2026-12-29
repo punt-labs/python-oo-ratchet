@@ -9,26 +9,36 @@ a file is not made.
 from __future__ import annotations
 
 import logging
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.domain.importline import ImportLine, ImportLineError
-from oo_ratchet.core.domain.scope import DISABLED, OPT_OUT, Scope
+from oo_ratchet.core.domain.enablement_plan import (
+    DisablePlan,
+    Edits,
+    EnablePlan,
+    Present,
+    RefusedError,
+)
+from oo_ratchet.core.domain.importline import ImportLineError
+from oo_ratchet.core.domain.scope import OPT_OUT, Scope
 
-from .checkout import Change, Checkout, Edits
+from .checkout import Change, Checkout
 from .gitrepo import GitRepo
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
-    type Wanted = Callable[[Checkout], Edits]
+    type Plan = EnablePlan | DisablePlan
 
 logger = logging.getLogger(__name__)
 
 _STILL_LOADS = (
     "The project's guide still loads from CLAUDE.md; "
     "--scope project turns oo-ratchet off for everyone."
+)
+
+_REFRESH_PROJECT = (
+    "The project's guide is committed; to rewrite it run "
+    "oo-ratchet enable --scope project --refresh"
 )
 
 
@@ -43,6 +53,8 @@ class Switched:
     """Whether the project is enabled, which a local run does not change."""
     not_ignored: tuple[str, ...]
     """The local scope's files that git would commit."""
+    refresh: bool = False
+    """Whether ``enable`` was asked to rewrite the guide."""
 
     def as_json(self) -> dict[str, object]:
         """Return the one JSON object of the run."""
@@ -72,6 +84,8 @@ class Switched:
         lines = self._summary(covered=covered)
         if covered and not self.on:
             lines.append(_STILL_LOADS)
+        if covered and self.refresh:
+            lines.append(_REFRESH_PROJECT)
         return lines
 
     def _summary(self, *, covered: bool) -> list[str]:
@@ -125,87 +139,52 @@ class Enablement:
         return cls(root)
 
     def enable(
-        self, guide: bytes, scope: Scope, *, clear_opt_out: bool = False
+        self,
+        guide: bytes,
+        scope: Scope,
+        *,
+        refresh: bool = False,
+        clear_opt_out: bool = False,
     ) -> Switched:
-        """Deposit ``guide``, write the scope's marker and import the guide.
-
-        At local scope in a project-enabled repository the project's files
-        already cover the checkout: only a local ``disabled`` marker is removed.
-        ``clear_opt_out`` lifts the project's opt-out, at project scope only.
+        """Turn oo-ratchet on as ``EnablePlan`` says.
 
         Raises:
-            EnablementError: the project opted out, or a file cannot take the change.
+            EnablementError: the plan refuses, or a file cannot take the change.
         """
-        self._require_project(scope, "--clear-opt-out", asked=clear_opt_out)
-
-        def wanted(files: Checkout) -> Edits:
-            edits: Edits = {}
-            if clear_opt_out:
-                edits[OPT_OUT] = None
-            elif not files.holds(OPT_OUT, None):
-                msg = (
-                    f"{OPT_OUT} exists: this project keeps oo-ratchet off. To lift "
-                    "it, run oo-ratchet enable --scope project --clear-opt-out"
-                )
-                raise EnablementError.after(msg, ())
-            if scope is Scope.PROJECT or files.read(Scope.PROJECT.marker) is None:
-                edits[scope.guide] = guide
-                edits[scope.marker] = files.read(scope.marker) or b""
-                line = ImportLine(scope.line)
-                edits[scope.host] = line.added(files.read(scope.host) or b"")
-            if scope is Scope.LOCAL:
-                edits[DISABLED] = None
-            return edits
-
-        return self._switched(scope, wanted, on=True)
+        plan = EnablePlan(guide, scope, refresh=refresh, clear_opt_out=clear_opt_out)
+        return replace(self._switched(plan), refresh=refresh)
 
     def disable(self, scope: Scope, *, opt_out: bool = False) -> Switched:
-        """Remove the scope's import line and marker; guides and state stay.
-
-        At local scope in a project-enabled repository a ``disabled`` marker
-        records that this checkout is off. ``opt_out`` also records, at project
-        scope only, that the project keeps oo-ratchet off.
+        """Turn oo-ratchet off as ``DisablePlan`` says.
 
         Raises:
-            EnablementError: a file cannot take the change.
+            EnablementError: the plan refuses, or a file cannot take the change.
         """
-        self._require_project(scope, "--opt-out", asked=opt_out)
+        return self._switched(DisablePlan(scope, opt_out=opt_out))
 
-        def wanted(files: Checkout) -> Edits:
-            edits: Edits = {}
-            host = files.read(scope.host)
-            if host is not None:
-                left = ImportLine(scope.line).removed(host)
-                if left != host:
-                    edits[scope.host] = files.emptied(scope.host, left)
-            edits[scope.marker] = None
-            if scope is Scope.LOCAL and files.read(Scope.PROJECT.marker) is not None:
-                edits[DISABLED] = b""
-            if opt_out:
-                edits[OPT_OUT] = files.read(OPT_OUT) or b""
-            return edits
+    def _switched(self, plan: Plan) -> Switched:
+        """Make the files differ as ``plan`` asks.
 
-        return self._switched(scope, wanted, on=False)
-
-    @staticmethod
-    def _require_project(scope: Scope, flag: str, *, asked: bool) -> None:
-        """Raise when the opt-out option ``flag`` was asked outside project scope."""
-        if asked and scope is not Scope.PROJECT:
-            msg = f"{flag} changes a committed file; add --scope project"
-            raise EnablementError(msg)
-
-    def _switched(self, scope: Scope, wanted: Wanted, *, on: bool) -> Switched:
-        """Make the files ``wanted`` differ; a run with none to change locks nothing."""
+        A run with nothing to change locks nothing. A run that changes something
+        reads again under the lock and applies what that read asks for.
+        """
         files = Checkout(self._root)
+        scope = plan.scope
+        on = isinstance(plan, EnablePlan)
         lock = f".{scope.host}.punt-import.lock"
         try:
-            if changes := self._changes(files, wanted):
+            if changes := self._changes(files, plan):
                 if on:  # the approved refusal is enable's alone
                     files.require_inside({lock: b"", **changes})
                 with files.locked(lock):
-                    self._apply(files, scope, self._changes(files, wanted))
-            not_ignored = self._not_ignored(files, scope, wanted, on=on)
+                    changes = self._changes(files, plan)
+                    if on:
+                        files.require_inside(changes)
+                    self._apply(files, scope, changes)
+            not_ignored = self._not_ignored(files, plan)
             shared = files.read(Scope.PROJECT.marker) is not None
+        except RefusedError as exc:
+            raise EnablementError.after(str(exc), files.done) from exc
         except (OSError, ImportLineError) as exc:
             logger.info("Enablement failed", exc_info=True)
             host = isinstance(exc, ImportLineError)
@@ -220,25 +199,35 @@ class Enablement:
         )
 
     @staticmethod
-    def _not_ignored(
-        files: Checkout, scope: Scope, wanted: Wanted, *, on: bool
-    ) -> tuple[str, ...]:
+    def _present(files: Checkout, plan: Plan) -> Present:
+        """Return what the files ``plan`` reads hold now."""
+        return Present(
+            contents={path: files.read(path) for path in plan.reads},
+            opted_out=not files.holds(OPT_OUT, None),
+            host_linked=files.linked(plan.scope.host),
+        )
+
+    @classmethod
+    def _not_ignored(cls, files: Checkout, plan: Plan) -> tuple[str, ...]:
         """Return the local files of this run that git would commit.
 
         ``enable`` answers for every file it wants there, so a run that changes
         nothing warns again; ``disable`` only for the files it changed.
         """
-        if scope is Scope.PROJECT:
+        if plan.scope is Scope.PROJECT:
             return ()
-        paths = list(wanted(files)) if on else [c.path for c in files.done]
+        if isinstance(plan, EnablePlan):
+            paths = list(plan.edits(cls._present(files, plan)))
+        else:
+            paths = [change.path for change in files.done]
         return tuple(files.committable(paths))
 
-    @staticmethod
-    def _changes(files: Checkout, wanted: Wanted) -> Edits:
-        """Return the wanted edits that would change a file, in order."""
+    @classmethod
+    def _changes(cls, files: Checkout, plan: Plan) -> Edits:
+        """Return the planned edits that would change a file, in order."""
         return {
             path: data
-            for path, data in wanted(files).items()
+            for path, data in plan.edits(cls._present(files, plan)).items()
             if not files.holds(path, data)
         }
 

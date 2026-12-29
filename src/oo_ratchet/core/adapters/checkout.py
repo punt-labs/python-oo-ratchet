@@ -22,13 +22,12 @@ if sys.platform != "win32":
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable
 
+    from oo_ratchet.core.domain.enablement_plan import Edits
+
 logger = logging.getLogger(__name__)
 
 _GIT_TIMEOUT = 10
 _LOCKS = ".*.punt-import.lock"
-
-type Edits = dict[str, bytes | None]
-"""Each path to hold these bytes, or to be removed (``None``)."""
 
 
 class LinkOutsideError(OSError):
@@ -78,16 +77,9 @@ class Checkout:
             return not (entry.exists() or entry.is_symlink())
         return self.read(path) == data
 
-    def emptied(self, path: str, left: bytes) -> bytes | None:
-        """Return what ``path`` holds once it is left with ``left``.
-
-        A host file left empty is removed (``None``), unless it is a symbolic
-        link, which is kept and its target emptied.
-        """
-        is_left_empty = left == b""
-        is_link = (self._root / path).is_symlink()
-        is_removed = is_left_empty and not is_link
-        return None if is_removed else left
+    def linked(self, path: str) -> bool:
+        """Return whether ``path`` is a symbolic link."""
+        return (self._root / path).is_symlink()
 
     def put(self, path: str, data: bytes | None) -> None:
         """Make ``path`` hold ``data``, or remove it when ``data`` is ``None``.

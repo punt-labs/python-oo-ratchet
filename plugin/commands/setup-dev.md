@@ -113,8 +113,7 @@ still missing.
 
 5. **Report.** Run `git status` and list what changed: `PYPROJECT`, the
    files in `.punt-labs/oo-ratchet/`, and `CLAUDE.md`. Tell the person to commit
-   them, and to leave a `.CLAUDE.md.punt-import.lock` file out of the commit if
-   one is listed. Then say what is still to do. Search the files under
+   them. Then say what is still to do. Search the files under
    `.github/workflows/` for `oo-ratchet` and for a `make` target that runs it
    (`make check`, `make check-oo` and the like; read the `Makefile` to see which
    targets call `oo-ratchet`). If a workflow already runs the gates, say which

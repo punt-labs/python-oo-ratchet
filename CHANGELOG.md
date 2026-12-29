@@ -9,7 +9,8 @@
   By default this is for your checkout only and nothing is committed; with
   `--scope project` it is committed and applies to everyone.
   `oo-ratchet disable` removes the import and the marker of the same scope.
-  A local run warns when git would commit one of your own files. `enable`
+  A local run warns when git would commit one of your own files. After an
+  upgrade, `enable --refresh` rewrites an older guide. `enable`
   writes nothing through a symbolic link that leads outside the repository.
   `disable --scope project --opt-out` commits that the project stays off, and
   `enable --scope project --clear-opt-out` lifts it.

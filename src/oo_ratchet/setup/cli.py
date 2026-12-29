@@ -99,6 +99,19 @@ OPT_OUT = option(
 )
 
 
+REFRESH = option(
+    "refresh",
+    Annotated[
+        bool,
+        typer.Option(
+            "--refresh",
+            help="rewrite a deposited guide that differs from this version's",
+        ),
+    ],
+    default=False,
+)
+
+
 def _switch(call: Call, *, on: bool) -> int:
     """Turn oo-ratchet on or off in the repository holding the working directory."""
     guide = resources.files("oo_ratchet.setup").joinpath("guide.md")
@@ -109,6 +122,7 @@ def _switch(call: Call, *, on: bool) -> int:
             repository.enable(
                 guide.read_bytes(),
                 scope,
+                refresh=bool(call.values.get("refresh")),
                 clear_opt_out=bool(call.values.get("clear_opt_out")),
             )
             if on
@@ -145,7 +159,7 @@ ENABLE = Verb(
     "the enabled marker and import the guide. --scope local (the default) uses "
     ".punt-labs/local/oo-ratchet/ and CLAUDE.local.md; --scope project uses "
     ".punt-labs/oo-ratchet/ and CLAUDE.md. Commits nothing; exit 2 when it cannot.",
-    (SCOPE, CLEAR_OPT_OUT),
+    (SCOPE, REFRESH, CLEAR_OPT_OUT),
     _enable,
     sourced=False,
 )

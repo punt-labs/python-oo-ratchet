@@ -45,7 +45,7 @@ def _tree(*tops: Path) -> dict[str, bytes]:
     [
         ("project", "CLAUDE.md"),
         ("local", "CLAUDE.local.md"),
-        ("project", ".punt-labs/oo-ratchet/CLAUDE.md"),
+        ("project --refresh", ".punt-labs/oo-ratchet/CLAUDE.md"),
         ("project", ".CLAUDE.md.punt-import.lock"),
     ],
 )
@@ -61,7 +61,7 @@ def test_a_file_linked_outside_is_refused_and_nothing_is_written(
     (root / link).parent.mkdir(parents=True, exist_ok=True)
     (root / link).symlink_to(target)
     before = _tree(root, outside)
-    assert main(["enable", "--scope", scope]) == 2
+    assert main(["enable", "--scope", *scope.split()]) == 2
     err = capsys.readouterr().err
     assert f"{link} is a symbolic link" in err
     assert str(target) in err

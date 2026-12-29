@@ -104,13 +104,13 @@ def test_enable_creates_claude_md_from_a_subdirectory(
     assert (root / "CLAUDE.md").read_bytes() == f"{LINE}\n".encode()
 
 
-def test_enable_replaces_an_out_of_date_guide(
+def test_enable_refresh_replaces_an_out_of_date_guide(
     root: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main([*ENABLE]) == 0
     (root / GUIDE).write_text("old\n")
     capsys.readouterr()
-    assert main([*ENABLE]) == 0
+    assert main([*ENABLE, "--refresh"]) == 0
     packaged = resources.files("oo_ratchet.setup").joinpath("guide.md")
     assert (root / GUIDE).read_bytes() == packaged.read_bytes()
     assert f"updated {GUIDE}" in capsys.readouterr().out

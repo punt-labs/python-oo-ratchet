@@ -88,7 +88,7 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   | `project` | everyone who clones; commit the changes | `.punt-labs/oo-ratchet/` | `@.punt-labs/oo-ratchet/CLAUDE.md` in `CLAUDE.md` |
 
   `enable` writes the agent guide shipped with the installed version as
-  `CLAUDE.md` in the scope's directory (a guide that differs is replaced), an
+  `CLAUDE.md` in the scope's directory (a guide already there is kept), an
   empty `enabled` marker beside it, and the import line in the host file, which
   it creates when there is none. The line goes among the other top-level
   `@.punt-labs/<tool>/CLAUDE.md` lines in code-point order, or at the end of
@@ -98,6 +98,12 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   inside a code block is not an import: `disable` leaves it and the block as
   they are. The guide, the baselines and the audit files
   stay. Neither scope touches the other's files.
+
+  `enable --refresh` rewrites a deposited guide that differs from the installed
+  version's, at the scope given, and lists it; a guide that matches is left and
+  nothing is reported changed for it. Run it after an upgrade. A local
+  `--refresh` in a project-enabled repository changes no guide and names the
+  project command.
 
   In a repository enabled at project scope, local `enable` writes none of
   those files, because the project's cover the checkout. Local `disable` there

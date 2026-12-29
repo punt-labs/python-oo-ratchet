@@ -70,8 +70,8 @@ uv run oo-ratchet enable --scope project
 
 It deposits a short agent guide at `.punt-labs/oo-ratchet/CLAUDE.md`, writes the
 marker `.punt-labs/oo-ratchet/enabled` and adds
-`@.punt-labs/oo-ratchet/CLAUDE.md` to the root `CLAUDE.md`. Run it again after
-an upgrade to bring the guide up to date.
+`@.punt-labs/oo-ratchet/CLAUDE.md` to the root `CLAUDE.md`. After an upgrade, run it
+with `--refresh` to bring the guide up to date.
 
 Without `--scope`, the scope is `local`: only your checkout, nothing to commit.
 The files go in `.punt-labs/local/oo-ratchet/` and the import line in

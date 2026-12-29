@@ -126,3 +126,10 @@ def test_a_dangling_link_that_ends_inside_keeps_working(
     (root / "CLAUDE.md").symlink_to(target.format(name=root.name))
     assert main(["enable", *PROJECT]) == 0
     assert (root / "x.md").is_file()
+
+
+def test_a_file_reached_only_by_resolving_the_link_keeps_its_text(root: Path) -> None:
+    (root / "AGENTS.md").write_text("# Mine\n")
+    (root / "CLAUDE.md").symlink_to("missing/../AGENTS.md")
+    assert main(["enable", *PROJECT]) == 0
+    assert (root / "AGENTS.md").read_text().startswith("# Mine\n")

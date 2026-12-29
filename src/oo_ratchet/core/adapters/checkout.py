@@ -82,9 +82,13 @@ class Checkout:
             self._done[at] = Change(path, "updated")
 
     def read(self, path: str) -> bytes | None:
-        """Return the bytes at ``path``, ``None`` when there is no file."""
+        """Return the bytes at ``path``, ``None`` when there is no file.
+
+        A link is followed as ``put`` follows it, so a write never replaces
+        text that was not read.
+        """
         try:
-            return (self._root / path).read_bytes()
+            return (self._root / path).resolve().read_bytes()
         except FileNotFoundError:
             return None
 

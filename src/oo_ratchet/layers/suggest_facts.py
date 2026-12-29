@@ -71,6 +71,10 @@ SUGGEST_IO = DOMAIN_IO.extended(
         "botocore",
         "redis",
         "psycopg",
+        "psycopg2",
+        "psycopg_pool",
+        "websocket",
+        "serial_asyncio",
         "psutil",
         "serial",
         "sounddevice",
@@ -298,12 +302,17 @@ class SuggestSettings:
 
         Raises:
             LayerConfigError: When the file cannot be read, the table is not a
-                table or ``io`` is not a list of module names.
+                table, ``io`` is not a list or an entry is not a dotted name.
         """
         table = cls._table(pyproject)
         added = as_strings(table.get(IO_KEY, []))
         if added is None or not all(added):
             raise LayerConfigError(f"{WHERE} {IO_KEY} must be a list of module names")
+        for name in added:
+            # A name no import can spell would be listed as counted and match nothing.
+            if not all(part.isidentifier() for part in name.split(".")):
+                msg = f"{WHERE} {IO_KEY}: {name!r} is not a module name"
+                raise LayerConfigError(msg)
         rest = {key: value for key, value in table.items() if key != IO_KEY}
         return cls(rest, SUGGEST_IO.extended(tuple(added)))
 

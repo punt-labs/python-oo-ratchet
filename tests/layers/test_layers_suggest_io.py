@@ -62,6 +62,10 @@ class TestBuiltInIoLibraries:
             "pydub",
             "mutagen",
             "boto3",
+            "psycopg2",
+            "psycopg_pool",
+            "websocket",
+            "serial_asyncio",
         ],
     )
     def test_domain_module_importing_it_is_a_conflict(
@@ -119,6 +123,28 @@ class TestConfiguredIoLibraries:
         domain_module(repo, "import socket\n")
         configure(repo, CONFIGURED)
         assert ring_of(repo.run("suggest")[1], "app.domain.m") != "domain"
+
+    @pytest.mark.parametrize(
+        "name", ["picamera ", "picamera.", "picamera.*", " ", "a..b", "py-serial"]
+    )
+    def test_a_name_that_is_not_a_dotted_identifier_fails_and_is_named(
+        self, repo: LayersRepo, name: str
+    ) -> None:
+        start(repo)
+        configure(repo, f'[tool.oo-ratchet.suggest]\nio = ["{name}"]\n')
+        code, out = repo.run("suggest")
+        assert code == 1
+        assert f"[tool.oo-ratchet.suggest] io: {name!r} is not a module name" in out
+
+    def test_a_name_inside_the_scanned_package_is_not_listed_as_counted(
+        self, repo: LayersRepo
+    ) -> None:
+        domain_module(repo, "")
+        table = '[tool.oo-ratchet.suggest]\nio = ["app.domain.m", "picamera"]\n'
+        configure(repo, table)
+        header = repo.run("suggest")[1].split("\n[tool.oo-ratchet.layers]\n")[0]
+        assert "picamera" in header
+        assert "app.domain.m" not in header
 
     @pytest.mark.parametrize("value", ['"picamera"', '[""]', "[1]"])
     def test_a_value_that_is_not_a_list_of_names_fails(

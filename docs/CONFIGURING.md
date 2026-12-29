@@ -293,12 +293,16 @@ layer names. See [What the Gate Checks](LAYERS.md#what-the-gate-checks).
 ### Suggest Settings
 
 `layers suggest` guesses a ring from a package name. Rename the names it
-looks for with a table of lists. Any other key, or a value that is not a
-list, exits 1:
+looks for with the `domain`, `application` and `adapters` keys. The `io` key
+adds modules that `suggest` counts as IO
+([IO Libraries suggest Counts](LAYERS.md#io-libraries-suggest-counts)). Any
+other key, a value that is not a list, or an `io` entry that is not a dotted
+module name, exits 1:
 
 ```toml
 [tool.oo-ratchet.suggest]
 domain = ["logic"]
+io = ["picamera"]
 ```
 
 ### Telemetry Settings

@@ -57,7 +57,11 @@ class RingLists:
         """Return the comment header, ending with the IO that was counted."""
         safe = SafeText(package).comment()
         intro = tuple(line.format(package=safe) for line in HEADER)
-        names = ", ".join(SafeText(n).comment() for n in libraries.names)
+        # The package's own modules are never IO, so they were not counted.
+        inside = IoLibraries((package,))
+        names = ", ".join(
+            SafeText(n).comment() for n in libraries.names if not inside.covers(n)
+        )
         counted = textwrap.wrap(
             f"IO counted: open(), Path file calls and imports of {names}. "
             '"reaches no IO" means none of these.',

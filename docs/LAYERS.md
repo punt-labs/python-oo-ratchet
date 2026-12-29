@@ -64,7 +64,7 @@ Output is the header, the table, then: `# Ring from declaration, name or entry e
 
 `suggest` counts the gate's IO list (the `domain-io` list behind [Domain Purity Edges](#domain-purity-edges)) and, on top of it, more network, process, hardware and file libraries: `ssl`, `signal`, `selectors`, `socketserver`, `multiprocessing`, `http.client`, `http.server`, `smtplib`, `uvicorn`, `websockets`, `boto3`, `sounddevice`, `pydub`, `mutagen` and others. The header of every run prints the whole list, so "reaches no IO" says what it was judged against. `asyncio` and `threading` are not on it, and neither are `http` and `urllib.parse`.
 
-Add your own with the `io` key. It extends the built-in list; unlike the ring keys, it replaces nothing. A name covers every module inside it.
+Add your own with the `io` key. It extends the built-in list; unlike the ring keys, it replaces nothing. A name covers every module inside it. Each entry must be a dotted module name, such as `acme.hardware`; anything else exits 1 and names the entry. A name inside the scanned package counts for nothing, because the package's own modules are judged by what they import, and the header leaves it out.
 
 ```toml
 [tool.oo-ratchet.suggest]

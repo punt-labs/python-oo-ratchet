@@ -1,7 +1,7 @@
 ---
-description: "Set a repository up for oo-ratchet: layers, baselines and goal"
+description: "Set a repository up for oo-ratchet: layers, baselines, goal and agent guide"
 argument-hint: "[SRC]"
-allowed-tools: Bash(oo-ratchet layers suggest:*), Bash(oo-ratchet oo update:*), Bash(oo-ratchet coupling update:*), Bash(oo-ratchet suppressions update:*), Bash(oo-ratchet layers update:*), Bash(oo-ratchet goal show:*), Bash(git rev-parse:*), Bash(git status:*), Read, Edit, Write, Glob, Grep
+allowed-tools: Bash(oo-ratchet layers suggest:*), Bash(oo-ratchet oo update:*), Bash(oo-ratchet coupling update:*), Bash(oo-ratchet suppressions update:*), Bash(oo-ratchet layers update:*), Bash(oo-ratchet goal show:*), Bash(oo-ratchet enable:*), Bash(git rev-parse:*), Bash(git status:*), Read, Edit, Write, Glob, Grep
 ---
 <!-- markdownlint-disable MD041 -->
 
@@ -32,6 +32,29 @@ entry, and `SRC` is written relative to it. If the shell is elsewhere, run
 that each later command still matches its pre-approval.
 
 ## Task
+
+**Several packages.** A repository can hold more than one package. Look for
+`pyproject.toml` files and `src/*/__init__.py` below the root (`packages/*/`
+is the usual place) before step 1, and say which case applies.
+
+- One import name in several directories, such as `src/shop` and
+  `packages/shop-client/src/shop`: this is one scan. If `[tool.oo-ratchet]`
+  does not yet declare `namespace` and `roots`, add them to the root
+  `pyproject.toml` first (`namespace = "shop"`, `roots` listing each package
+  directory itself, not the `src` above it), then run every step once with `SRC`
+  left out.
+- Different import names, such as `src/shop` and
+  `packages/tools/src/shop_tools`: each is its own scan. Do steps 1 to 3 once
+  for each package, naming its `SRC`; passing two to one command exits 2. The
+  `oo`, `coupling` and `layers` baselines are shared files that keep every
+  package's rows. The `suppressions` baseline holds one total, so run
+  `oo-ratchet suppressions update SRC` for the main package only and leave it
+  out for the others. Each package's tables go in its own `PYPROJECT`, as
+  defined below. When two packages have the same `PYPROJECT`, its tables are
+  shared: add the later package's modules to the same `[tool.oo-ratchet.layers]`
+  table, and for each goal table already there raise `allow` to the later
+  package's count when that count is larger, so that `allow` is the largest
+  count any one package has. Do step 4 once.
 
 `PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
 left out because of `roots`, it is the file declaring them. Otherwise it is the
@@ -78,9 +101,29 @@ still missing.
    so, list the unassigned modules, and say that setup is not complete until the
    person classifies them.
 
-4. **Report.** Run `git status` and list what changed: `PYPROJECT` and the
-   files in `.punt-labs/oo-ratchet/`. Tell the person to commit them, and that
-   `/oo-ratchet:check` runs the gates as CI does, `/oo-ratchet:status` shows the
+4. **Agent guide.** Run `oo-ratchet enable --scope project` from the working
+   directory. It writes the guide `.punt-labs/oo-ratchet/CLAUDE.md` and the
+   marker `.punt-labs/oo-ratchet/enabled`, and adds the line that imports the
+   guide to the `CLAUDE.md` at the root of the checkout, creating that file when
+   there is none. The guide tells every agent working in the repository to run
+   the gates before a commit and to update the baselines after scores move.
+   Running it again changes nothing. Show what it printed. If it exits 2, quote
+   the message, which lists what it had already written, say the guide is not
+   fully installed, and go on to the report.
+
+5. **Report.** Run `git status` and list what changed: `PYPROJECT`, the
+   files in `.punt-labs/oo-ratchet/`, and `CLAUDE.md`. Tell the person to commit
+   them, and to leave a `.CLAUDE.md.punt-import.lock` file out of the commit if
+   one is listed. Then say what is still to do. Search the files under
+   `.github/workflows/` for `oo-ratchet` and for a `make` target that runs it
+   (`make check`, `make check-oo` and the like; read the `Makefile` to see which
+   targets call `oo-ratchet`). If a workflow already runs the gates, say which
+   file. A `Makefile` target that no workflow calls does not count. Otherwise say this: Nothing runs the gates in CI
+   yet; the Makefile targets and the CI steps are in
+   <https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#makefile-targets>
+   and
+   <https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#ci-workflow>.
+   Last, say that `/oo-ratchet:check` runs the gates as CI does, `/oo-ratchet:status` shows the
    goal, and `/oo-ratchet:improve` works the fixes. Do not commit.
 
 If `oo-ratchet` is not on the PATH, tell the person to install it with
@@ -90,3 +133,8 @@ If an `oo-ratchet` command exits 2 with `unrecognized arguments` or
 `invalid choice`, the installed CLI is older than the noun-verb commands
 this plugin runs (0.11.0). Tell the person to run
 `uv tool upgrade punt-oo-ratchet` and stop.
+
+If `oo-ratchet enable` exits 2 with `No such command 'enable'`, the installed
+CLI is older than the `enable` command. Tell the person to run
+`uv tool upgrade punt-oo-ratchet` and then this command again; the steps before
+it are done and are kept.

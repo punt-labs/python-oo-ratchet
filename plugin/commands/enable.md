@@ -11,11 +11,9 @@ Arguments: $ARGUMENTS
 
 ## Task
 
-A bare word `project` or `local` among the arguments means `--scope project` or
-`--scope local`.
-
-Run `oo-ratchet enable` from the root of the repository, followed by every argument
-exactly as typed, and show its output in full. Then say which files changed, and which of them to commit.
+Run `oo-ratchet enable` from the root of the repository, followed by the arguments.
+Replace a bare word `project` or `local` with `--scope project` or `--scope local`,
+and pass every other argument exactly as typed. Show the output in full. Then say which files changed, and which of them to commit.
 
 Options: `--scope local|project`, `--refresh` rewrites an older guide, `--clear-opt-out` lifts a project opt-out (project scope).
 

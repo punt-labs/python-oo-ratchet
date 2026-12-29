@@ -1015,28 +1015,37 @@ _NO_BUNDLE_HELD = """
 
 
 @pytest.mark.parametrize(
-    "other",
+    ("other", "score"),
     [
-        """
+        # m uses no field of C: three of the six pairs share none.
+        (
+            """
         def m(self):
             class Inner:
                 def __init__(self):
                     self._b = _B(1, 2)
             return Inner()
         """,
-        """
+            0.5,
+        ),
+        (
+            """
         @staticmethod
         def m(self):
             self._b = _B(1, 2)
         """,
+            0.0,
+        ),
     ],
     ids=["nested class", "static method"],
 )
-def test_a_store_on_another_receiver_does_not_hold_a_bundle(other: str) -> None:
+def test_a_store_on_another_receiver_does_not_hold_a_bundle(
+    other: str, score: float
+) -> None:
     """A bundle stored on some other object's ``self`` is not this class's field."""
     source = textwrap.dedent(_BUNDLE) + textwrap.dedent(_NO_BUNDLE_HELD)
     source += textwrap.indent(textwrap.dedent(other), "    ")
-    assert _score(source)["max_lcom"] == 0.0
+    assert _score(source)["max_lcom"] == score
 
 
 def test_a_bundle_inside_a_bundle_scores_as_the_fields() -> None:

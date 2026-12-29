@@ -232,7 +232,8 @@ def test_an_enum_whose_methods_read_fields_keeps_its_cohesion_score(
     lcom = _max_lcom(tmp_path, sources)
     assert lcom["planet"] > 0.0
     assert {name: lcom[name] for name in ("coin", "mixed", "own")} == {
-        "coin": 1.0,
+        # __new__ stores label and metal, so it shares one with each.
+        "coin": 0.333,
         "mixed": 1.0,
         "own": 1.0,
     }

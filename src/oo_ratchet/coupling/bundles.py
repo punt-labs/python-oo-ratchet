@@ -11,7 +11,6 @@ from oo_ratchet.core.domain.receiver import Receivers
 
 from .class_body import bare_names
 from .local_names import aliases, bindings
-from .receivers import own_nodes, self_field
 from .scopes import bound_once, class_binds, sole_definitions
 from .statements import annotation_names, assignments, class_assignments, declared
 from .value_classes import ValueClasses
@@ -70,8 +69,9 @@ class FieldBundles:
         if not held:
             return {}
         readers = _readers(method)
-        copies = aliases(method, Receivers([method]))
-        fields = ((node, self_field(node)) for node in ast.walk(method))
+        instance = Receivers([method])
+        copies = aliases(method, instance)
+        fields = ((node, instance.field(node)) for node in ast.walk(method))
         used: dict[int, set[str]] = {}
         for node, name in fields:
             if name in held:
@@ -250,13 +250,14 @@ class _FieldHoldings:
 
         An annotated store ``self.F: B = value`` holds ``B`` whatever the value.
         """
+        instance = Receivers([method])
         bound = bindings(method)
         local = self._values.parameters(method, bound)
         pairs: list[tuple[str, str]] = []
-        for node in own_nodes(method):
+        for node in ast.walk(method):
             named = annotation_names(node)
             for target, value in assignments(node):
-                if field := self_field(target):
+                if field := instance.field(target):
                     built = self._values.of(value, local, bound)
                     pairs.extend((field, name) for name in [*built, *named])
         return pairs

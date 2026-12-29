@@ -13,7 +13,6 @@ from .bundles import FieldBundles
 from .class_body import ClassBody, bare_names
 from .field_names import FieldNames
 from .imports import ImportResolver
-from .receivers import own_nodes, self_field
 
 _TYPE_BASES = frozenset({"Protocol", "TypedDict", "BaseModel"})
 _ENUM_BASES = frozenset({"Enum", "StrEnum", "IntEnum", "Flag", "IntFlag", "ReprEnum"})
@@ -144,9 +143,13 @@ def _instance_method_attrs(
     body = ClassBody(cls_node)
     defs = body.defs
     stored = body.stored_fields()
-    own = [_method_self_attrs(item, stored, bundles.uses(item, held)) for item in defs]
+    instance = Receivers.of_class(cls_node)
+    own = [
+        _method_self_attrs(item, stored, bundles.uses(item, held), instance)
+        for item in defs
+    ]
     targets = _reach_targets(defs)
-    uses = [_sibling_uses(item, targets, stored) for item in defs]
+    uses = [_sibling_uses(item, targets, stored, instance) for item in defs]
     return [
         _reached_fields(index, own, uses)
         for index, item in enumerate(defs)
@@ -174,28 +177,32 @@ def _reach_targets(defs: list[Method]) -> _Targets:
     }
 
 
-def _sibling_uses(method: Method, targets: _Targets, stored: set[str]) -> set[int]:
+def _sibling_uses(
+    method: Method, targets: _Targets, stored: set[str], instance: Receivers
+) -> set[int]:
     """Return the positions of the methods ``method`` reaches through ``self.X``.
 
     A read or call runs the plain method or property getter, a store
     ``@X.setter``, a ``del`` ``@X.deleter``, and ``self.X += 1`` the getter and
     the setter. A name the class stores as data reaches none, and neither does
-    an access under a nested class, function or lambda with its own ``self``.
+    an access that is not on the instance (``Receivers``).
     """
     reached: set[int] = set()
-    for node in own_nodes(method):
-        for key in _access_keys(node, stored):
+    for node in ast.walk(method):
+        for key in _access_keys(node, stored, instance):
             if key in targets:
                 reached.add(targets[key])
     return reached
 
 
-def _access_keys(node: ast.AST, stored: set[str]) -> list[tuple[str, str]]:
+def _access_keys(
+    node: ast.AST, stored: set[str], instance: Receivers
+) -> list[tuple[str, str]]:
     """Return the (name, accessor) pairs ``node`` runs on ``self``, if any."""
     if isinstance(node, ast.AugAssign):
-        name, accessor = self_field(node.target), ""
+        name, accessor = instance.field(node.target), ""
     elif isinstance(node, ast.Attribute):
-        name, accessor = self_field(node), _ACCESSOR.get(type(node.ctx), "")
+        name, accessor = instance.field(node), _ACCESSOR.get(type(node.ctx), "")
     else:
         return []
     return [(name, accessor)] if name and name not in stored else []
@@ -227,6 +234,7 @@ def _method_self_attrs(
     method: ast.FunctionDef | ast.AsyncFunctionDef,
     stored: set[str],
     bundled: dict[int, set[str]],
+    instance: Receivers,
 ) -> set[str]:
     """Return the ``self`` fields ``method`` reads, writes or calls through.
 
@@ -245,21 +253,12 @@ def _method_self_attrs(
     }
     used = [
         node
-        for node in _self_attributes(method)
-        if node not in call_targets or node.attr in stored
+        for node in ast.walk(method)
+        if isinstance(node, ast.Attribute)
+        and instance.field(node)
+        and (node not in call_targets or node.attr in stored)
     ]
     return set[str]().union(*(bundled.get(id(node), {node.attr}) for node in used))
-
-
-def _self_attributes(
-    method: ast.FunctionDef | ast.AsyncFunctionDef,
-) -> list[ast.Attribute]:
-    """Return every ``self.<name>`` attribute node inside ``method``."""
-    return [
-        node
-        for node in ast.walk(method)
-        if isinstance(node, ast.Attribute) and self_field(node)
-    ]
 
 
 def _lcom_from(methods: list[set[str]]) -> float:
@@ -463,9 +462,8 @@ def _is_plain_enum(node: ast.ClassDef) -> bool:
     """
     if not any(map(_is_enum_base, node.bases)):
         return False
-    return not any(
-        isinstance(part, ast.Attribute) and self_field(part) for part in ast.walk(node)
-    )
+    instance = Receivers.of_class(node)
+    return not any(map(instance.field, ast.walk(node)))
 
 
 def _is_enum_base(base: ast.expr) -> bool:

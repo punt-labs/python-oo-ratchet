@@ -7,7 +7,7 @@ import ast
 import pytest
 
 from oo_ratchet.core.domain.state import StateProbe
-from oo_ratchet.coupling.metrics import _ClassState
+from oo_ratchet.coupling.metrics import _ClassState, _lcom_values
 
 _DEFS = (ast.FunctionDef, ast.AsyncFunctionDef)
 
@@ -207,3 +207,53 @@ def test_a_lambda_of_the_class_body_still_stores_on_its_instance() -> None:
     node = _class("class A:\n    f = property(lambda self: setattr(self, '_x', 1))\n")
 
     assert not _ClassState(node).stores_none()
+
+
+_SCORES = {
+    "a nested def's own self is no use of the field": (
+        """
+class A:
+    def a(self): return self.v
+    def b(self):
+        def h(self): return self.v
+        return h
+""",
+        [1.0],
+    ),
+    "a closure's self is one": (
+        """
+class A:
+    def a(self): return self.v
+    def b(self): return lambda: self.v
+""",
+        [0.0],
+    ),
+    "a receiver not named self": (
+        """
+class A:
+    def a(this): return this.v
+    def b(this): return this.v
+""",
+        [0.0],
+    ),
+    "a callable a factory stored is a field": (
+        """
+class A:
+    @classmethod
+    def of(cls, run):
+        made = cls()
+        made._run = run
+        return made
+    def a(self): return self._run()
+    def b(self): return self._run()
+""",
+        [0.0],
+    ),
+}
+
+
+@pytest.mark.parametrize(("source", "scores"), _SCORES.values(), ids=_SCORES)
+def test_cohesion_reads_the_fields_of_the_instance(
+    source: str, scores: list[float]
+) -> None:
+    assert _lcom_values(ast.parse(source), "dataclass") == scores

@@ -98,10 +98,11 @@ class MethodScope:
         return args[0].arg if args else None
 
     def _built(self) -> frozenset[str]:
-        """Return the locals of a constructor that hold the instance it builds.
+        """Return the names of a constructor that hold the instance it builds.
 
         An instance built only in a nested factory counts when the method
-        assigns that name too.
+        assigns that name too. A ``self`` the constructor is handed or assigns
+        is the instance however it was made.
         """
         own = frozenset(map(id, self._own_nodes(self._method)))
         allocated = {
@@ -109,7 +110,11 @@ class MethodScope:
             for node in ast.walk(self._method)
             for name in self._allocated(node, own=id(node) in own)
         }
-        return frozenset(filter(self._assigns, {*allocated, "self"}))
+        found = set(filter(self._assigns, {*allocated, "self"}))
+        parameters = self._method.args.args[1:] + self._method.args.kwonlyargs
+        if any(p.arg == "self" for p in parameters):
+            found.add("self")
+        return frozenset(found)
 
     def _assigns(self, name: str) -> bool:
         """Return whether the method's own scope assigns name."""

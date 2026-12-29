@@ -72,6 +72,13 @@
   factory (`error._x = x`), or a receiver not named `self`. A store on a
   nested function's own `self` no longer counts as the outer instance's. A
   class that was wrongly exempt is now scored.
+- The cohesion score reads the same instance: a field reached through a
+  receiver not named `self`, or stored by a classmethod factory, counts, and
+  one read only on a nested function's own `self` does not. A score can rise
+  where a class was exempt by mistake. The one file known to pass the 0.8 limit
+  this way is lux's `src/punt_lux/terminal/ffi.py` (1.0, because the metric
+  does not follow inherited methods); a cap of
+  `{ max_lcom = 1.0, avg_lcom = 1.0 }` for that file settles it.
 
 
 ### Security

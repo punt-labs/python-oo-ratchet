@@ -20,6 +20,10 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.slow
 
+PROJECT = ("--scope", "project")
+ENABLE = ("enable", *PROJECT)
+DISABLE = ("disable", *PROJECT)
+
 HOME = ".punt-labs/oo-ratchet"
 GUIDE = f"{HOME}/CLAUDE.md"
 MARKER = f"{HOME}/enabled"
@@ -60,9 +64,9 @@ def test_enable_then_disable_returns_claude_md_to_its_bytes(
     root: Path, original: bytes
 ) -> None:
     (root / "CLAUDE.md").write_bytes(original)
-    assert main(["enable"]) == 0
+    assert main([*ENABLE]) == 0
     assert (root / "CLAUDE.md").read_bytes() != original
-    assert main(["disable"]) == 0
+    assert main([*DISABLE]) == 0
     assert (root / "CLAUDE.md").read_bytes() == original
     assert not (root / MARKER).exists()
     assert (root / GUIDE).is_file()
@@ -73,17 +77,17 @@ def test_a_second_run_changes_nothing(
     root: Path, verb: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (root / "CLAUDE.md").write_bytes(b"# Mine\n")
-    assert main(["enable"]) == 0
-    assert main([verb]) == 0
+    assert main([*ENABLE]) == 0
+    assert main([verb, *PROJECT]) == 0
     before = _snapshot(root)
     capsys.readouterr()
-    assert main([verb]) == 0
+    assert main([verb, *PROJECT]) == 0
     assert _snapshot(root) == before
     assert "nothing changed" in capsys.readouterr().out
 
 
 def test_disable_where_never_enabled_writes_nothing(root: Path) -> None:
-    assert main(["disable"]) == 0
+    assert main([*DISABLE]) == 0
     assert _snapshot(root) == {}
 
 
@@ -92,17 +96,17 @@ def test_enable_creates_claude_md_from_a_subdirectory(
 ) -> None:
     (root / "src").mkdir()
     monkeypatch.chdir(root / "src")
-    assert main(["enable"]) == 0
+    assert main([*ENABLE]) == 0
     assert (root / "CLAUDE.md").read_bytes() == f"{LINE}\n".encode()
 
 
 def test_enable_replaces_an_out_of_date_guide(
     root: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main(["enable"]) == 0
+    assert main([*ENABLE]) == 0
     (root / GUIDE).write_text("old\n")
     capsys.readouterr()
-    assert main(["enable"]) == 0
+    assert main([*ENABLE]) == 0
     packaged = resources.files("oo_ratchet.setup").joinpath("guide.md")
     assert (root / GUIDE).read_bytes() == packaged.read_bytes()
     assert f"updated {GUIDE}" in capsys.readouterr().out
@@ -121,7 +125,7 @@ def test_the_import_line_takes_its_sorted_top_level_place(
     root: Path, host: str, expected: str
 ) -> None:
     (root / "CLAUDE.md").write_bytes(host.encode())
-    assert main(["enable"]) == 0
+    assert main([*ENABLE]) == 0
     assert (root / "CLAUDE.md").read_bytes() == expected.encode()
 
 
@@ -129,13 +133,13 @@ def test_the_import_line_takes_its_sorted_top_level_place(
 def test_json_names_what_changed_and_what_to_commit(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    assert main(["enable", "--json"]) == 0
+    assert main([*ENABLE, "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["ok"] is True
     assert report["enabled"] is True
     assert report["commit"] == [GUIDE, MARKER, "CLAUDE.md"]
     assert report["changed"][0] == {"path": GUIDE, "change": "created"}
-    assert main(["--json", "disable"]) == 0
+    assert main(["--json", *DISABLE]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["enabled"] is False
     assert report["changed"] == [
@@ -154,7 +158,7 @@ def test_outside_a_git_repository_is_an_input_error(
     outside = tmp_path_factory.mktemp("outside")
     monkeypatch.chdir(outside)
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(outside.parent))
-    assert main([verb, "--json"]) == 2
+    assert main([verb, *PROJECT, "--json"]) == 2
     captured = capsys.readouterr()
     assert "oo-ratchet: error: not inside a git repository" in captured.err
     assert "not inside a git repository" in json.loads(captured.out)["error"]
@@ -172,7 +176,7 @@ def test_a_claude_md_that_cannot_take_the_line_changes_nothing(
         host.write_bytes(b"```\n" if fault == "open fence" else b"# Mine\n")
     if fault == "read-only":
         host.chmod(0o444)
-    assert main(["enable"]) == 2
+    assert main([*ENABLE]) == 2
     err = capsys.readouterr().err
     assert "oo-ratchet: error: " in err
     assert "CLAUDE.md" in err
@@ -183,18 +187,20 @@ def test_a_claude_md_that_cannot_take_the_line_changes_nothing(
 def test_a_failed_step_names_the_steps_already_done(
     root: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (root / MARKER).mkdir(parents=True)
-    assert main(["disable"]) == 2
-    assert "nothing was changed" in capsys.readouterr().err
-    (root / "CLAUDE.md").write_bytes(f"{LINE}\n".encode())
-    assert main(["disable"]) == 2
+    assert main([*ENABLE]) == 0
+    capsys.readouterr()
+    (root / HOME).chmod(0o555)  # the marker cannot be removed
+    try:
+        assert main([*DISABLE]) == 2
+    finally:
+        (root / HOME).chmod(0o755)
     assert "already done: updated CLAUDE.md" in capsys.readouterr().err
 
 
 def test_a_linked_claude_md_stays_a_link(root: Path) -> None:
     (root / "AGENTS.md").write_bytes(b"# Mine\n")
     (root / "CLAUDE.md").symlink_to("AGENTS.md")
-    assert main(["enable"]) == 0
+    assert main([*ENABLE]) == 0
     assert (root / "CLAUDE.md").is_symlink()
     assert (root / "AGENTS.md").read_bytes() == f"# Mine\n{LINE}\n".encode()
 

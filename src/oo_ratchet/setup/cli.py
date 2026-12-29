@@ -16,6 +16,7 @@ import typer
 
 from oo_ratchet.cli_verbs import Verb, option
 from oo_ratchet.core.adapters.enablement import Enablement, EnablementError
+from oo_ratchet.core.domain.scope import Scope
 
 from .plugin import PluginInstall, uninstall_plugin
 from .process import SystemShell
@@ -52,6 +53,20 @@ def _print(call: Call, command: str, outcome: Outcome) -> int:
     return int(not outcome.ok)
 
 
+SCOPE = option(
+    "scope",
+    Annotated[
+        Scope,
+        typer.Option(
+            "--scope",
+            help="local: this checkout only, nothing to commit; "
+            "project: committed, for everyone",
+        ),
+    ],
+    default=Scope.LOCAL,
+)
+
+
 def _refused(call: Call, message: str) -> int:
     """Report a repository that cannot be changed: exit 2, an input error."""
     sys.stderr.write(f"oo-ratchet: error: {message}\n")
@@ -63,9 +78,14 @@ def _refused(call: Call, message: str) -> int:
 def _switch(call: Call, *, on: bool) -> int:
     """Turn oo-ratchet on or off in the repository holding the working directory."""
     guide = resources.files("oo_ratchet.setup").joinpath("guide.md")
+    scope = Scope(call.values["scope"])
     try:
         repository = Enablement.holding(Path.cwd())
-        done = repository.enable(guide.read_bytes()) if on else repository.disable()
+        done = (
+            repository.enable(guide.read_bytes(), scope)
+            if on
+            else repository.disable(scope)
+        )
     except EnablementError as exc:
         return _refused(call, str(exc))
     lines = [json.dumps(done.as_json())] if call.output.json else done.lines()
@@ -92,19 +112,20 @@ def _uninstall(call: Call) -> int:
 
 ENABLE = Verb(
     "",
-    "Turn oo-ratchet on in this git repository: deposit the agent guide "
-    ".punt-labs/oo-ratchet/CLAUDE.md, write the marker .punt-labs/oo-ratchet/enabled "
-    "and import the guide from CLAUDE.md. Runs no git; exit 2 when it cannot.",
-    (),
+    "Turn oo-ratchet on in this git repository: deposit the agent guide, write "
+    "the enabled marker and import the guide. --scope local (the default) uses "
+    ".punt-labs/local/oo-ratchet/ and CLAUDE.local.md; --scope project uses "
+    ".punt-labs/oo-ratchet/ and CLAUDE.md. Commits nothing; exit 2 when it cannot.",
+    (SCOPE,),
     _enable,
     sourced=False,
 )
 DISABLE = Verb(
     "",
-    "Turn oo-ratchet off in this git repository: remove the import line from "
-    "CLAUDE.md and the enabled marker. The guide, baselines and audit files stay. "
-    "Runs no git; exit 2 when it cannot.",
-    (),
+    "Turn oo-ratchet off in this git repository: remove the scope's import line "
+    "and enabled marker. The guide, baselines and audit files stay. Commits "
+    "nothing; exit 2 when it cannot.",
+    (SCOPE,),
     _disable,
     sourced=False,
 )

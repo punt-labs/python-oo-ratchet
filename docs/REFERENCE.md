@@ -149,27 +149,25 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   changed`.
 - `install [--no-plugin]` registers the Claude Code plugin
   `oo-ratchet@punt-labs` at user scope from the marketplace
-  `punt-labs/claude-plugins`. It first reads `claude plugin list --json`, where
+  `https://github.com/punt-labs/claude-plugins.git`. It first reads
+  `claude plugin list --json`, where
   the plugin is the entry whose `id` is `oo-ratchet@punt-labs` and whose
   `scope` is `user`, enabled or not; a project-scope or local-scope entry, or
   `oo-ratchet@punt-labs-dev`, is not it. A listing that fails or is not a JSON
   list of objects exits 1 before anything changes. It then reads
   `claude plugin marketplace list --json`:
-  with no marketplace named `punt-labs` it adds it; with one from
-  `punt-labs/claude-plugins` (as `owner/repo`, an `https://github.com/` URL or
-  a `git@github.com:` URL) it updates it; with one of that name from any other
-  source it exits 1, names both sources, and leaves it as it is. It uninstalls
+  with no marketplace named `punt-labs` it runs `claude plugin marketplace add
+  https://github.com/punt-labs/claude-plugins.git`; with one registered from
+  that URL it updates it; with one from `punt-labs/claude-plugins` in another
+  form (`owner/repo`, an `https://github.com/` URL without `.git`, or a
+  `git@github.com:` URL) it runs the same `add`, which moves the registration to
+  the URL without removing it; with one of that name from any other source it
+  exits 1, names both sources, and leaves it as it is. It uninstalls
   the plugin when the first listing had it, installs it with `--scope user`,
   and checks that the list now has it. Output a `claude` command prints that
   is not UTF-8 is read with each bad byte replaced, so a garbled listing exits
   1 as one that is not JSON. Every `claude` command runs with stdin from /dev/null and
-  `GIT_TERMINAL_PROMPT=0`, so git fails instead of asking for a password. When
-  SSH to GitHub does not authenticate within 15 seconds, it prints `SSH auth
-  to GitHub unavailable, using HTTPS fallback` on stderr and the `claude`
-  commands get the HTTPS rewrite as one more `GIT_CONFIG_KEY_<n>` /
-  `GIT_CONFIG_VALUE_<n>` entry after any the caller set, with
-  `GIT_CONFIG_COUNT` raised by one; a `GIT_CONFIG_COUNT` that is not ASCII
-  decimal digits (`two`, `-1`, `²`) exits 1. Global git configuration is never written. The plugin is skipped,
+  the caller's environment. Git configuration is never written. The plugin is skipped,
   with exit 0 and the reason, under `--no-plugin`, when `OO_RATCHET_NO_PLUGIN`
   is exactly `1`, or when `claude` or `git` is not on PATH; the message ends
   `Add it later with: oo-ratchet install`. Any other non-empty value of

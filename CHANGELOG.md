@@ -11,6 +11,15 @@
   `oo-ratchet disable` removes the import and the marker of the same scope.
   A local run warns when git would commit one of your own files.
 
+### Changed
+
+- `oo-ratchet install` registers the plugin marketplace by the HTTPS URL
+  `https://github.com/punt-labs/claude-plugins.git`, so no SSH key is needed.
+  A marketplace registered as `punt-labs/claude-plugins` or by an SSH URL is
+  moved to the URL on the next install, without being removed. The install no
+  longer probes SSH, rewrites git URLs for `claude`, or sets
+  `GIT_TERMINAL_PROMPT`.
+
 ### Fixed
 
 - The improve guide (`oo-ratchet goal guide`, the `/oo-ratchet:improve` loop)

@@ -37,6 +37,15 @@ class LayerViolations:
         rows = self._imports.imports(module)
         return [(node, symbol, target) for node, symbol, target in rows]
 
+    def names_module(self, module: Module, node: Site, target: str) -> bool:
+        """Return whether the symbol of an import names ``target`` itself.
+
+        It does not when the statement imports an object from ``target``.
+        """
+        if not isinstance(node, ast.ImportFrom):
+            return True
+        return target != self._imports.base(module, node)
+
     def refused(self, module: Module, layer: str) -> list[Refusal]:
         """Return ``(site, symbol, target, target layer)`` per refused import."""
         rows: list[Refusal] = []

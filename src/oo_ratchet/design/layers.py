@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 from collections.abc import Callable
+from dataclasses import replace
 from typing import ClassVar, Self
 
 from oo_ratchet.core.domain.complexity import cyclomatic_complexity
@@ -141,10 +142,13 @@ class LayerCheck:
     def _dependencies(self, module: Module, layer: str) -> list[Finding]:
         way = "outer " if self._config.ORDERED else ""
         return [
-            module.finding(
-                Rules.LAYER_IMPORT,
-                Finding.Site(node.lineno, symbol),
-                f"{layer} imports {way}{imported} module {target}",
+            replace(
+                module.finding(
+                    Rules.LAYER_IMPORT,
+                    Finding.Site(node.lineno, symbol),
+                    f"{layer} imports {way}{imported} module {target}",
+                ),
+                target=target if self._found.names_module(module, node, target) else "",
             )
             for node, symbol, target, imported in self._found.refused(module, layer)
         ]

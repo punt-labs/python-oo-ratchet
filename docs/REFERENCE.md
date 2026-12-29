@@ -435,7 +435,9 @@ module that one other module uses). `empty-subclass` (a subclass of a class of
 the tree that adds nothing to it) and `thin-wrapper` (a class of one field and
 no behaviour that one class holds) are gate-capable too. Only a class the change itself adds is
 refused as misplaced; an existing class that becomes misplaced, because another
-user went away or its user got room for it, is not. `too-visible` (a public class only its own
+user went away or its user got room for it, is not. A class of a renamed module
+is excused only when it was already misplaced at the base, so a move that
+misplaces it is refused. `too-visible` (a public class only its own
 module uses) stays advisory, and so do `lone-implementation` (an interface whose one
 implementing class is in its own package and layer, named nowhere else),
 `refused-bequest` (a subclass that refuses a method of its base, or uses nothing
@@ -1071,6 +1073,8 @@ ignores.
 
 The usual `check` and `update` verbs and their `--base-ref` and `--require-base` options apply
 to the baseline gates; `design diff` and `design check` take `--base-ref REF`.
+A module git reports as renamed keeps its design findings under the new name
+([Design Check Reference](DESIGN.md)).
 
 ## Paths Outside the Repository
 

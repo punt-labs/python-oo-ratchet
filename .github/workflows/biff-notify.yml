@@ -37,8 +37,9 @@ jobs:
           # main -- would let that branch introduce or rewrite
           # .punt-labs/biff/config.yaml and redirect the notification (and
           # the github-actions identity) to an attacker-controlled relay.
-          # No `ref:` on purpose: a workflow_run job's default checkout is the
-          # head of the default branch, which is the commit wanted here.
+          # Always the default branch, named outright: the config a failed
+          # branch carries never decides where the notice goes.
+          ref: main
           sparse-checkout: .punt-labs/biff
           persist-credentials: false
       - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2

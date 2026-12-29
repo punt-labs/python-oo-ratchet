@@ -225,6 +225,28 @@ class TestLayersCheckInAHook:
         assert hooked.git("status", "--porcelain") == []
 
 
+class TestANestedRepositoryInAHook:
+    """A hook's ``GIT_DIR`` names the outer repository, not the one nested in it."""
+
+    def test_the_commit_is_refused(
+        self, box: GitSandbox, layout: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        hooked = Hooked(box, layout)
+        monkeypatch.chdir(hooked.work)
+        vendor = hooked.work / "pkg/vendor"
+        vendor.mkdir()
+        (vendor / "v.py").write_text(_module(12))
+        GitSandbox(vendor).commit("vendored")
+        hooked.stage(first=7)
+        hooked.hook("oo", "check", "pkg")
+
+        done = hooked.commit()
+
+        assert done.returncode != 0
+        assert "nested repository" in done.stderr, done.stderr
+        assert hooked.git("diff", "--cached", "--name-only") == _STAGED
+
+
 class TestARunUnderGitsVariables:
     def test_git_dir_and_work_tree_still_name_the_repository(
         self,

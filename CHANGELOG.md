@@ -13,6 +13,7 @@
   root when it is given a package directory. Git sets `GIT_DIR` there, and the
   gate took the package directory for the root: `layers check` failed with "the
   base has a layers baseline but the tree has none".
+  A repository nested in the package is still refused there.
 
 ### Changed
 

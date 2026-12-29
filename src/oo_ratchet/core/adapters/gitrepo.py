@@ -91,16 +91,7 @@ class GitRepo:
             return None  # nothing on disk to belong to a repository
         # A file source is looked up from its directory.
         where = _asked_from(start if stat.S_ISDIR(mode) else start.parent)
-        result = cls._call(["git", "rev-parse", "--show-toplevel"], where)
-        if result.returncode == 0:
-            return Path(result.stdout.strip())
-        if "not a git repository (or any" in result.stderr:
-            return None
-        detail = _detail(result.returncode, result.stderr)
-        unplaced = _unplaced(where)
-        cause = detail if unplaced is None else f"{unplaced} (git: {detail})"
-        msg = f"git refused the repository at {start}: {cause}"
-        raise IncompleteScanError(msg)
+        return _work_tree(start, where, frozenset())
 
     @classmethod
     def stateless(cls, start: Path) -> Self:
@@ -312,22 +303,8 @@ class GitRepo:
         timeout: float = TIMEOUT,
         without: frozenset[str] = frozenset(),
     ) -> subprocess.CompletedProcess[str]:
-        """Run git in the C locale; a git that cannot run stops the scan.
-
-        The callers read git's messages ("not a git repository", a missing
-        ref), so they must stay untranslated whatever the user's locale.
-        """
-        try:
-            return run_text(args, cwd=cwd, timeout=timeout, env=_c_locale(without))
-        except FileNotFoundError as exc:
-            msg = f"git did not run ({' '.join(args[:3])}): {exc}"
-            raise IncompleteScanError(msg) from exc
-        except subprocess.TimeoutExpired as exc:
-            # A failed call, never an answer: ``run`` callers read it as a
-            # failure, ``resolve`` and ``_toplevel`` raise with this message.
-            return subprocess.CompletedProcess(args, -1, "", f"timed out: {exc}")
-        except UnicodeDecodeError as exc:
-            raise GitError(f"git output is not valid UTF-8: {exc}") from exc
+        """Run git in the C locale, as ``_call_git`` does."""
+        return _call_git(args, cwd, timeout, without)
 
     def show(self, ref: str, path: str) -> str | None:
         """Return ``git show ref:path``, ``None`` only when the path is absent.
@@ -401,16 +378,68 @@ def _c_locale(without: frozenset[str] = frozenset()) -> dict[str, str]:
     return {**kept, "LC_ALL": "C", "LANGUAGE": "C"}
 
 
+def _call_git(
+    args: list[str],
+    cwd: Path,
+    timeout: float = TIMEOUT,
+    without: frozenset[str] = frozenset(),
+) -> subprocess.CompletedProcess[str]:
+    """Run git in the C locale; a git that cannot run stops the scan.
+
+    The callers read git's messages ("not a git repository", a missing
+    ref), so they must stay untranslated whatever the user's locale.
+    """
+    try:
+        return run_text(args, cwd=cwd, timeout=timeout, env=_c_locale(without))
+    except FileNotFoundError as exc:
+        msg = f"git did not run ({' '.join(args[:3])}): {exc}"
+        raise IncompleteScanError(msg) from exc
+    except subprocess.TimeoutExpired as exc:
+        # A failed call, never an answer: ``run`` callers read it as a
+        # failure, ``resolve`` and ``_toplevel`` raise with this message.
+        return subprocess.CompletedProcess(args, -1, "", f"timed out: {exc}")
+    except UnicodeDecodeError as exc:
+        raise GitError(f"git output is not valid UTF-8: {exc}") from exc
+
+
+def work_tree_holding(directory: Path) -> Path | None:
+    """Return the work tree git places ``directory`` in, asked there.
+
+    The variables that name another repository (a hook's ``GIT_DIR``) are left
+    out, so a repository nested in the caller's answers for itself.
+
+    Raises:
+        IncompleteScanError: Git refuses the repository there.
+    """
+    return _work_tree(directory, directory, checkoutroot.REDIRECTS)
+
+
+def _work_tree(start: Path, where: Path, without: frozenset[str]) -> Path | None:
+    """Ask git at ``where`` for its work tree; ``None`` outside any repository."""
+    command = ["git", "rev-parse", "--show-toplevel"]
+    result = _call_git(command, where, TIMEOUT, without)
+    if result.returncode == 0:
+        return Path(result.stdout.strip())
+    if "not a git repository (or any" in result.stderr:
+        return None
+    detail = _detail(result.returncode, result.stderr)
+    unplaced = _unplaced(where)
+    cause = detail if unplaced is None else f"{unplaced} (git: {detail})"
+    msg = f"git refused the repository at {start}: {cause}"
+    raise IncompleteScanError(msg)
+
+
 def _asked_from(where: Path) -> Path:
     """Return the directory git is asked from for the work tree holding ``where``.
 
     With ``GIT_DIR`` set and no ``GIT_WORK_TREE``, as in a hook of a linked
     worktree, git takes the directory it is run in as the top of the work tree,
     so asked from a package directory it would name that directory. Git runs
-    the hook at the top: the working directory is asked instead.
+    the hook at the top: the working directory is asked for a directory below it.
     """
     hooked = "GIT_DIR" in os.environ and "GIT_WORK_TREE" not in os.environ
-    return Path.cwd() if hooked else where
+    below = hooked and where.resolve().is_relative_to(Path.cwd().resolve())
+    return Path.cwd() if below else where
 
 
 def _unplaced(where: Path) -> str | None:

@@ -19,7 +19,7 @@ _HARDENED = ("-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null")
 # the index being committed, and a call for another work tree must not write it.
 CHECKOUT_BOUND = frozenset({"GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_PREFIX"})
 # The variables that make git look at another repository than the one asked.
-_REDIRECTS = frozenset(
+REDIRECTS = frozenset(
     {
         "GIT_DIR",
         "GIT_WORK_TREE",
@@ -135,5 +135,5 @@ def _environment() -> dict[str, str]:
     ``GIT_CEILING_DIRECTORIES`` are kept; only the variables that point git
     at a different repository than the one being classified are dropped.
     """
-    kept = {k: v for k, v in os.environ.items() if k not in _REDIRECTS}
+    kept = {k: v for k, v in os.environ.items() if k not in REDIRECTS}
     return {**kept, "LC_ALL": "C"}

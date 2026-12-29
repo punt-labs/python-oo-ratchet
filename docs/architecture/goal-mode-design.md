@@ -732,7 +732,8 @@ EACH ROUND
    It compares the whole session with START, as CI compares the whole
    branch. Exit 1 means the session added a finding CI rejects, even when
    the repository's own design check, which may compare with the last
-   commit only, passes. It counts as a failed check.
+   commit only, passes. It counts as a failed check. When the repository's
+   gates scan more sources than SOURCE_DIR, run it for each of them as well.
    Then run the repository's own checks, then run oo-ratchet goal show
    again.
 4. Decide whether to keep the change. Keep it only if all of these hold:

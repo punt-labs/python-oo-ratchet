@@ -61,10 +61,12 @@ class Switched:
     """Whether ``enable`` was asked to rewrite the guide."""
     note: str = ""
     """What else a person should be told."""
+    held_back: str = ""
+    """A changed file to keep out of the commit."""
 
     def as_json(self) -> dict[str, object]:
         """Return the one JSON object of the run."""
-        committed = self.changes if self.scope is Scope.PROJECT else ()
+        committed = self._to_commit() if self.scope is Scope.PROJECT else ()
         return {
             "ok": True,
             "enabled": self.on,
@@ -98,6 +100,9 @@ class Switched:
             lines.append(self.note)
         return lines
 
+    def _to_commit(self) -> tuple[Change, ...]:
+        return tuple(c for c in self.changes if c.path != self.held_back)
+
     def _summary(self, *, covered: bool) -> list[str]:
         state = "enabled" if self.on else "disabled"
         where = f"({self.scope.value} scope)"
@@ -109,7 +114,8 @@ class Switched:
             if self.scope is Scope.PROJECT
             else "Changed, nothing to commit:"
         )
-        changed = [f"  {change.change} {change.path}" for change in self.changes]
+        listed = self._to_commit()
+        changed = [f"  {change.change} {change.path}" for change in listed]
         return [f"oo-ratchet {state} {where}. {then}", *changed]
 
 

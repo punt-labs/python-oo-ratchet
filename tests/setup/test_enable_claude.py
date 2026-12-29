@@ -222,3 +222,71 @@ def test_a_settings_file_linked_outside_is_refused_though_it_needs_no_rule(
     (root / ".claude/settings.json").rename(outside)
     (root / ".claude/settings.json").symlink_to(outside)
     assert main(["enable", "--scope", "project"]) == 2
+
+
+@pytest.mark.parametrize("held", [True, False])
+@pytest.mark.parametrize("verb", ["enable", "disable"])
+def test_an_entry_of_your_own_that_stops_the_project_entry_is_named(
+    root: Path,
+    claude_stub: Path,
+    verb: str,
+    held: object,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    (claude_stub / "list").write_text(LISTED)
+    own = root / ".claude/settings.local.json"
+    own.parent.mkdir()
+    mine = json.dumps({"enabledPlugins": {PLUGIN: held}})
+    own.write_text(mine)
+    assert main([verb, "--scope", "project"]) == 1
+    err = capsys.readouterr().err
+    assert "was not written because your own .claude/settings.local.json" in err
+    assert f"Remove {PLUGIN} from enabledPlugins in that file" in err
+    assert "run the same command again" in err
+    assert own.read_text() == mine
+    own.write_text("{}")
+    assert main([verb, "--scope", "project"]) == 0
+    assert _entry(root, "project") is (verb == "enable")
+
+
+def _switched_back(stub: Path, verb: str, fails: int) -> list[str]:
+    """Return the arguments of a run whose user scope already says the choice."""
+    listed = [{"id": PLUGIN, "scope": "user", "enabled": verb == "enable"}]
+    (stub / "list").write_text(json.dumps(listed))
+    (stub / "fails").write_text(str(fails))
+    return [verb, "--scope", "project"]
+
+
+@pytest.mark.parametrize("verb", ["enable", "disable"])
+def test_a_failed_switch_back_is_tried_once_more(
+    root: Path, claude_stub: Path, verb: str
+) -> None:
+    assert main(_switched_back(claude_stub, verb, 1)) == 0
+    assert _entry(root, "project") is (verb == "enable")
+
+
+@pytest.mark.parametrize(("verb", "now"), [("enable", "off"), ("disable", "on")])
+def test_a_file_left_saying_the_opposite_is_named_and_not_to_commit(
+    root: Path,
+    claude_stub: Path,
+    verb: str,
+    now: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main([*_switched_back(claude_stub, verb, 2), "--json"]) == 1
+    captured = capsys.readouterr()
+    settings = ".claude/settings.json"
+    assert f"{settings} now turns the plugin {now} for everyone" in captured.err
+    assert f"run oo-ratchet {verb} --scope project again" in captured.err
+    assert settings not in json.loads(captured.out)["commit"]
+    assert _entry(root, "project") is (verb != "enable")
+
+
+def test_a_file_left_saying_the_opposite_is_not_listed_to_commit(
+    root: Path, claude_stub: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(_switched_back(claude_stub, "enable", 2)) == 1
+    out = capsys.readouterr().out
+    assert "Commit these changes:" in out
+    assert ".claude/settings.json" not in out
+    assert (root / ".claude/settings.json").is_file()

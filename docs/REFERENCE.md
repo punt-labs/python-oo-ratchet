@@ -143,6 +143,13 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   When the entry is still missing, it exits 1. Only `claude` writes
   `enabledPlugins`. What it writes counts among the changes.
 
+  When your own `.claude/settings.local.json` holds an entry for the plugin and
+  the project's file holds none, `claude` will not write the project's entry:
+  the command exits 1 and asks you to remove `oo-ratchet@punt-labs` from
+  `enabledPlugins` in the local file and run it again. When the switch back
+  fails twice, the error says the file now holds the opposite choice, and it is
+  not listed among the files to commit.
+
   A settings file holding a key twice is treated as one that does not parse.
 
   A link that cannot be opened, because a directory before a `..` in its target

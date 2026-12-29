@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import replace
 from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -144,8 +145,9 @@ def _switch(call: Call, *, on: bool) -> int:
 
 def _report(call: Call, done: Switched, switch: Outcome) -> int:
     """Print what changed and the plugin's state; return 1 when the plugin failed."""
-    result = {**done.as_json(), "ok": switch.ok, "plugin": switch.plugin}
-    lines = done.lines()
+    kept = replace(done, held_back=switch.held_back)
+    result = {**kept.as_json(), "ok": switch.ok, "plugin": switch.plugin}
+    lines = kept.lines()
     if switch.ok:
         lines.append(switch.message)
     else:

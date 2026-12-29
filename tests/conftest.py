@@ -189,6 +189,21 @@ user = any(
     e.get("scope") == "user" and e.get("enabled") is True
     for e in json.loads(held("list", "[]"))
 )
+own = Path(".claude/settings.local.json")
+held_locally = json.loads(own.read_text()) if own.exists() else {}
+if (
+    scope == "project"
+    and plugin in held_locally.get("enabledPlugins", {})
+    and plugin not in settings.get("enabledPlugins", {})
+):
+    sys.stderr.write(f'Plugin "{plugin}" is installed at local scope, not project.\\n')
+    sys.exit(1)
+# A write over the opposite entry fails as many times as "fails" says.
+left = int(held("fails", "0"))
+if left and settings.get("enabledPlugins", {}).get(plugin) is (not want):
+    (stub / "fails").write_text(str(left - 1))
+    sys.stderr.write("network is down\\n")
+    sys.exit(1)
 # Claude Code judges "already" by the effective state, not by this file.
 if (stub / "stubborn").exists() or settings.get("enabledPlugins", {}).get(
     plugin, user

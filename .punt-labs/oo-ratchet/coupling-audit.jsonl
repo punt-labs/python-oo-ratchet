@@ -1066,3 +1066,4 @@
 {"ts":"2026-12-29T17:41:26Z","commit":"805b4b08","source":null,"files_scored":362,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-29T17:43:55Z","commit":"cabef09c","source":null,"files_scored":362,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-29T17:48:10Z","commit":"5ad4a477","source":null,"files_scored":362,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-29T17:54:41Z","commit":"4486aead","source":null,"files_scored":362,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/setup/plugin.py":{"max_lcom":[0.1,0.321],"avg_lcom":[0.025,0.08]}}}

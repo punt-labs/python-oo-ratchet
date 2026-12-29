@@ -36,6 +36,8 @@ _SWITCH = "OO_RATCHET_NO_PLUGIN"
 
 _COMMAND_TIMEOUT = 600.0
 """Seconds one ``claude plugin`` command may take: a clone over a slow link."""
+_HELD_LOCALLY = "is installed at local scope, not project"
+"""claude's refusal to write a project entry over one in settings.local.json."""
 _LATER = "Add it later with: oo-ratchet install"
 _REMOVE_CLI = "Remove the CLI with: uv tool uninstall punt-oo-ratchet"
 
@@ -82,6 +84,8 @@ class Outcome:
     ok: bool
     plugin: str
     message: str
+    held_back: str = ""
+    """A settings file to keep out of the commit: it says the opposite."""
 
     def as_json(self) -> dict[str, object]:
         """Return the one JSON object: the result, or ``{"error": ...}``."""
@@ -92,6 +96,10 @@ class Outcome:
 
 class _StepError(Exception):
     """A ``claude`` command failed; the message names it and its output."""
+
+
+class _ReversedError(_StepError):
+    """The settings file was left saying the opposite of what was asked."""
 
 
 def _source(entry: Mapping[str, object]) -> str:
@@ -326,8 +334,11 @@ class PluginSwitch:
                 why = f"not installed; run: oo-ratchet install, then {command}"
                 return self._skipped(state, why)
             self._recorded(claude, on=on)
+        except _ReversedError as exc:
+            return self._failed(str(exc), held_back=self._file)
         except _StepError as exc:
-            return Outcome(ok=False, plugin="failed", message=str(exc))
+            why = self._held_locally(verb) if _HELD_LOCALLY in str(exc) else str(exc)
+            return self._failed(why)
         message = f"Claude Code plugin {_PLUGIN} is {state} ({self._scope} scope)."
         return Outcome(ok=True, plugin=state, message=message)
 
@@ -342,13 +353,54 @@ class PluginSwitch:
         if not self._already(claude, verb) or self._says(on=on):
             return
         self._already(claude, other)
-        self._already(claude, verb)
-        if not self._says(on=on):
-            msg = (
-                f"claude says {_PLUGIN} is already {verb}d at {self._scope} scope, "
-                f"but {self._settings} has no entry saying so"
-            )
-            raise _StepError(msg)
+        self._switch_back(claude, on=on)
+
+    def _switch_back(self, claude: _Claude, *, on: bool) -> None:
+        """Write the choice over its opposite, trying a failed call once more."""
+        verb, now = ("enable", "off") if on else ("disable", "on")
+        why = (
+            f"claude says {_PLUGIN} is already {verb}d at {self._scope} scope, "
+            f"but {self._settings} has no entry saying so"
+        )
+        for _ in range(2):
+            try:
+                self._already(claude, verb)
+                break
+            except _StepError as exc:
+                _logger.info("Switching back failed", exc_info=True)
+                why = str(exc)
+        if self._says(on=on):
+            return
+        if not self._says(on=not on):
+            raise _StepError(why)
+        whom = "everyone" if self._scope == "project" else "this checkout"
+        msg = (
+            f"{why}\n{self._file} now turns the plugin {now} for {whom}; run "
+            f"oo-ratchet {verb} --scope {self._scope} again"
+        )
+        raise _ReversedError(msg)
+
+    def _held_locally(self, verb: str) -> str:
+        """Say what is in place, why the project entry is not, and the way out."""
+        done = (
+            "The guide, marker and permission rules are in place"
+            if verb == "enable"
+            else "The import line, marker and recorded rules are removed"
+        )
+        return (
+            f"{done}, but the project's plugin entry was not written because your "
+            f"own .claude/settings.local.json holds one. Remove {_PLUGIN} from "
+            "enabledPlugins in that file, then run the same command again."
+        )
+
+    @property
+    def _file(self) -> str:
+        """Return the settings file as the repository names it."""
+        return f".claude/{self._settings.name}"
+
+    @staticmethod
+    def _failed(why: str, held_back: str = "") -> Outcome:
+        return Outcome(ok=False, plugin="failed", message=why, held_back=held_back)
 
     def _already(self, claude: _Claude, verb: str) -> bool:
         """Run ``claude plugin VERB``; return whether it answered "already"."""

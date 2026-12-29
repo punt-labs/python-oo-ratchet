@@ -46,7 +46,7 @@ class GoalPost:
         if ref is None:
             return None
         selection = self._selection
-        root = GitRepo.stateless(selection.anchor).root
+        root = GitRepo(selection.anchor).root
         if root is None or not selection.inside(root):
             msg = f"--base-ref needs {selection} inside a git repository"
             raise GitError(msg)

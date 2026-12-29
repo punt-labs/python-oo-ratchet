@@ -13,22 +13,10 @@ from oo_ratchet.core.domain.scores import Measurement, Rows
 
 
 class History(Protocol):
-    """The repository's past: the base, and the state recorded at it."""
+    """The repository's past: the base, its trees and the changes since."""
 
     def resolve(self, ref: str | None) -> str | None:
         """Return the comparison base: ``ref``, else the merge base of main."""
-        ...
-
-    def baseline_at(self, ref: str) -> Rows | None:
-        """Return the baseline committed at ``ref``, ``None`` if absent."""
-        ...
-
-    def adopted_at(self, ref: str) -> bool:
-        """Return whether the gate's recorded state exists at ``ref``."""
-        ...
-
-    def audit_at(self, ref: str) -> tuple[AuditRecord, ...] | None:
-        """Return the audit records committed at ``ref``, ``None`` if absent."""
         ...
 
     def exists_at(self, ref: str, path: str) -> bool:
@@ -45,6 +33,22 @@ class History(Protocol):
 
     def head(self) -> str | None:
         """Return the abbreviated HEAD commit, ``None`` outside a repo."""
+        ...
+
+
+class CommittedState(Protocol):
+    """The state a gate committed, as a commit holds it."""
+
+    def baseline_at(self, ref: str) -> Rows | None:
+        """Return the baseline committed at ``ref``, ``None`` if absent."""
+        ...
+
+    def adopted_at(self, ref: str) -> bool:
+        """Return whether the gate's recorded state exists at ``ref``."""
+        ...
+
+    def audit_at(self, ref: str) -> tuple[AuditRecord, ...] | None:
+        """Return the audit records committed at ``ref``, ``None`` if absent."""
         ...
 
 

@@ -51,7 +51,7 @@ class GitScratchTree:
     def __new__(cls, start: Path) -> Self:
         """Bind to the repository that contains ``start``."""
         self = super().__new__(cls)
-        self._git = GitRepo.stateless(start)
+        self._git = GitRepo(start)
         return self
 
     @contextmanager
@@ -109,7 +109,7 @@ def commits_since(start: Path, ref: str) -> tuple[Commit, ...]:
     Raises GitError naming ``ref`` when it is not a commit, or is not an
     ancestor of HEAD.
     """
-    git = GitRepo.stateless(start)
+    git = GitRepo(start)
     sha = git.resolve(ref)
     if sha is None:
         raise GitError(f"{ref} does not name a commit")

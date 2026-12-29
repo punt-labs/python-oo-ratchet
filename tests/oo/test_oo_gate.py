@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from oo_ratchet.__main__ import main as oo_main
+from oo_ratchet.core.adapters.committedstate import GitCommittedState
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
 from oo_ratchet.core.domain.changes import Diff
@@ -380,26 +381,26 @@ class TestFailClosedOnCorruptBlob:
 
     def test_non_dict_entry_raises(self, git_sandbox: GitSandbox) -> None:
         sha = self._commit_baseline(git_sandbox, '{"src/mod.py": "not-a-dict"}\n')
-        git = GitRepo(git_sandbox.root, OO_BASELINE, OO_AUDIT)
+        committed = GitCommittedState(GitRepo(git_sandbox.root), OO_BASELINE, OO_AUDIT)
         with pytest.raises(StateError, match="non-dict entry"):
-            git.baseline_at(sha)
+            committed.baseline_at(sha)
 
     def test_non_numeric_metric_raises(self, git_sandbox: GitSandbox) -> None:
         sha = self._commit_baseline(
             git_sandbox, '{"src/mod.py": {"module_size": "big"}}\n'
         )
-        git = GitRepo(git_sandbox.root, OO_BASELINE, OO_AUDIT)
+        committed = GitCommittedState(GitRepo(git_sandbox.root), OO_BASELINE, OO_AUDIT)
         with pytest.raises(StateError, match="non-numeric metric"):
-            git.baseline_at(sha)
+            committed.baseline_at(sha)
 
     def test_bool_metric_raises(self, git_sandbox: GitSandbox) -> None:
         # A bool is an int subclass that would compare as 0/1 (fail-open).
         sha = self._commit_baseline(
             git_sandbox, '{"src/mod.py": {"future_annotations": true}}\n'
         )
-        git = GitRepo(git_sandbox.root, OO_BASELINE, OO_AUDIT)
+        committed = GitCommittedState(GitRepo(git_sandbox.root), OO_BASELINE, OO_AUDIT)
         with pytest.raises(StateError, match="non-numeric metric"):
-            git.baseline_at(sha)
+            committed.baseline_at(sha)
 
     def test_check_reports_nonzero_not_fail_open(
         self,

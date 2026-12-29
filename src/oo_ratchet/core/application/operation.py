@@ -7,14 +7,21 @@ from typing import Self
 
 from .completion import RowCompletion
 from .policy import GatePolicy
-from .ports import AuditSink, BaselineStore, History, SourceReader
+from .ports import (
+    AuditSink,
+    BaselineStore,
+    CommittedState,
+    History,
+    SourceReader,
+)
 
 
 @dataclass(frozen=True, slots=True)
 class Ports:
-    """The four ports a gate's adapters fill."""
+    """The five ports a gate's adapters fill."""
 
     history: History
+    committed: CommittedState
     store: BaselineStore
     audit: AuditSink
     source: SourceReader
@@ -36,6 +43,10 @@ class Operation:
     @property
     def _history(self) -> History:
         return self._ports.history
+
+    @property
+    def _committed(self) -> CommittedState:
+        return self._ports.committed
 
     @property
     def _store(self) -> BaselineStore:

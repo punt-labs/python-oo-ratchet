@@ -6,7 +6,7 @@ from typing import Self
 
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
-from .adoption import Adoption, Presence
+from .adoption import Adoption, Presence, Refs
 
 TIP = "origin/main"
 
@@ -19,13 +19,15 @@ class Bases:
     trust a hand-editable file.
     """
 
-    _history: Adoption
+    _refs: Refs
+    _adoption: Adoption
     _store: Presence
 
-    def __new__(cls, history: Adoption, store: Presence) -> Self:
-        """Build the decider from the git ``history`` and the baseline ``store``."""
+    def __new__(cls, refs: Refs, adoption: Adoption, store: Presence) -> Self:
+        """Build the decider over ``refs``, ``adoption`` and the baseline ``store``."""
         self = super().__new__(cls)
-        self._history = history
+        self._refs = refs
+        self._adoption = adoption
         self._store = store
         return self
 
@@ -80,11 +82,11 @@ class Bases:
             if not self._store.exists():
                 return Verdict.refused(Failure("tripwire-no-baseline"))
             return Verdict.ok("tripwire: base predates baseline adoption")
-        tip = self._history.resolve(TIP)
+        tip = self._refs.resolve(TIP)
         if tip is None:
             if self._store.exists():
                 return Verdict.refused(Failure("tip-unresolvable"))
             return Verdict.ok("first-adoption: no base baseline and no tip")
-        if self._history.adopted_at(tip):
+        if self._adoption.adopted_at(tip):
             return Verdict.refused(Failure("base-predates-baseline"))
         return Verdict.ok("first-adoption: no baseline at base or tip")

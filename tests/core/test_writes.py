@@ -26,7 +26,7 @@ WORSE = {"max_complexity": 16.0}
 
 def world(current: dict[str, float], stored: dict[str, float] = OLD) -> World:
     w = World()
-    w.history.baselines[BASE] = {"a.py": dict(OLD)}
+    w.committed.baselines[BASE] = {"a.py": dict(OLD)}
     w.history.diff = Diff(frozenset({"a.py"}))
     w.source.scores = {"a.py": dict(current)}
     w.store.data = {"a.py": dict(stored)}
@@ -82,7 +82,7 @@ def test_update_backfills_missing_rows_without_inventing_gains() -> None:
 
 def test_update_carries_a_rename_and_drops_the_source_row() -> None:
     w = World()
-    w.history.baselines[BASE] = {"old.py": dict(OLD)}
+    w.committed.baselines[BASE] = {"old.py": dict(OLD)}
     w.history.diff = Diff(frozenset({"new.py"}), {"new.py": "old.py"})
     w.source.scores = {"new.py": dict(BETTER)}
     w.store.data = {"old.py": dict(OLD)}
@@ -94,7 +94,7 @@ def test_update_carries_a_rename_and_drops_the_source_row() -> None:
 
 def test_update_refuses_a_regressed_rename_and_keeps_the_carried_row() -> None:
     w = World()
-    w.history.baselines[BASE] = {"old.py": dict(OLD)}
+    w.committed.baselines[BASE] = {"old.py": dict(OLD)}
     w.history.diff = Diff(frozenset({"new.py"}), {"new.py": "old.py"})
     w.source.scores = {"new.py": dict(WORSE)}
     w.store.data = {"old.py": dict(OLD)}

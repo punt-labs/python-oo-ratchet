@@ -145,7 +145,7 @@ class Waive(Operation):
         if why := completion.stranded(stored.get(path), entry):
             return Verdict.refused(Failure("row-without-base", (path, why)))
         renames = {} if base is None else self._history.changes_since(base).renames
-        record = BaseRecord(self._history, renames, base)
+        record = BaseRecord(self._history, self._committed, renames, base)
         recorded = record.held_row(completion, stored, path, entry)
         if recorded is None:
             return Verdict.refused(Failure("no-row", (path,)))
@@ -294,7 +294,7 @@ class RebaselineFiles(Operation):
         self, base: BlessBase, path: str, entry: dict[str, float]
     ) -> CompletedRow | None:
         """Return the row ``path`` is judged against, completed from the base."""
-        record = BaseRecord(self._history, base.renames, base.ref)
+        record = BaseRecord(self._history, self._committed, base.renames, base.ref)
         completion = self._completion(base.ref)
         return record.held_row(completion, base.rows, path, entry)
 

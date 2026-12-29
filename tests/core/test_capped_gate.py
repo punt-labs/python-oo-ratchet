@@ -86,7 +86,7 @@ def test_a_metric_missing_from_the_recorded_row_is_judged_by_its_target() -> Non
 
 def test_an_in_tree_update_ignores_the_base_baseline_and_counts_new_files() -> None:
     w = world(a_py={"efferent": 5.0}, new_py={"efferent": 9.0})
-    w.history.baselines[BASE] = {"a.py": {"efferent": 4.0}}  # tighter than in-tree
+    w.committed.baselines[BASE] = {"a.py": {"efferent": 4.0}}  # tighter than in-tree
     w.history.diff = Diff(frozenset({"a.py", "new.py"}))
     w.store.data = {"a.py": {"efferent": 6.0}}
     verdict = Update(*w.args(policy())).run(
@@ -103,7 +103,7 @@ def test_only_an_update_on_merge_base_rows_accepts_what_loosens_the_in_tree_row(
     """Worse than the in-tree row, better than the base row."""
     for in_tree_only, passes in ((True, False), (False, True)):
         w = world(a_py={"efferent": 7.0})
-        w.history.baselines[BASE] = {"a.py": {"efferent": 8.0}}
+        w.committed.baselines[BASE] = {"a.py": {"efferent": 8.0}}
         w.history.diff = Diff(frozenset({"a.py"}))
         w.store.data = {"a.py": {"efferent": 6.0}}
         verdict = Update(*w.args(policy(in_tree_only=in_tree_only))).run(
@@ -141,20 +141,20 @@ def test_a_bless_over_the_cap_and_worse_than_the_base_is_refused_with_detail() -
 def test_the_base_a_bless_needs() -> None:
     w = World()
     w.history.refs = {None: BASE, BASE: BASE}
-    w.history.baselines[BASE] = {}
+    w.committed.baselines[BASE] = {}
     w.history.diff = Diff(renames={"b.py": "a.py"})
-    bad = BlessBase.load(w.history, "nope", require_base=False)
+    bad = BlessBase.load(w.history, w.committed, "nope", require_base=False)
     assert isinstance(bad, Verdict)
     assert bad.failures[0].kind == "bless-bad-ref"
-    empty = BlessBase.load(w.history, BASE, require_base=True)
+    empty = BlessBase.load(w.history, w.committed, BASE, require_base=True)
     assert isinstance(empty, Verdict)
     assert empty.failures[0].kind == "bless-no-base-baseline"
-    found = BlessBase.load(w.history, BASE, require_base=False)
+    found = BlessBase.load(w.history, w.committed, BASE, require_base=False)
     assert isinstance(found, BlessBase)
     assert found.renames == {"b.py": "a.py"}
     w.history.refs = {}
-    assert BlessBase.load(w.history, None, require_base=False) is None
-    unresolved = BlessBase.load(w.history, None, require_base=True)
+    assert BlessBase.load(w.history, w.committed, None, require_base=False) is None
+    unresolved = BlessBase.load(w.history, w.committed, None, require_base=True)
     assert isinstance(unresolved, Verdict)
     assert unresolved.failures[0].kind == "base-unresolvable"
 

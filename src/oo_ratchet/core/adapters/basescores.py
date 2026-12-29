@@ -51,7 +51,7 @@ class BaseScores:
         return self._scanned[ref]
 
     def _scan(self, ref: str) -> Measurement:
-        renames = GitRepo.stateless(self._root).changes_since(ref).renames
+        renames = GitRepo(self._root).changes_since(ref).renames
         now = {old: new for new, old in renames.items()}
         history = SourceHistory(SourceSelection(self._source).target)
         with GitScratchTree(self._root).open(ref, _PURPOSE) as checkout:

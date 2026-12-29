@@ -71,7 +71,7 @@ class BaseGoal:
     def _merge_base(self, ref: str) -> str:
         if ref.startswith("-"):
             raise GitError(f"{ref} is not a commit: a ref cannot start with '-'")
-        git = GitRepo.stateless(self._repo)
+        git = GitRepo(self._repo)
         commit = git.resolve(ref)
         if commit is None:
             raise GitError(f"{ref} does not name a commit")

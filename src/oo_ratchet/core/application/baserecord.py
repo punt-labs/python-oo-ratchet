@@ -11,7 +11,7 @@ from itertools import product
 from oo_ratchet.core.domain.scores import CompletedRow, Rows
 
 from .completion import RowCompletion
-from .ports import History
+from .ports import CommittedState, History
 
 
 def by_path(rows: Rows) -> Rows:
@@ -29,6 +29,7 @@ class BaseRecord:
     """
 
     history: History
+    committed: CommittedState
     renames: dict[str, str] = field(default_factory=lambda: dict[str, str]())
     base: str | None = None
     compares_base: bool = False
@@ -36,7 +37,7 @@ class BaseRecord:
     @cached_property
     def recorded(self) -> Rows | None:
         """Return the whole base baseline, whether or not the gate compares it."""
-        return None if self.base is None else self.history.baseline_at(self.base)
+        return None if self.base is None else self.committed.baseline_at(self.base)
 
     @property
     def base_rows(self) -> Rows | None:
@@ -127,7 +128,7 @@ class BaseRecord:
     @cached_property
     def _bound(self) -> frozenset[str] | None:
         """Return the paths the binding baselines record."""
-        return _bound_paths(self.history, self._commits, self.recorded)
+        return _bound_paths(self.history, self.committed, self._commits, self.recorded)
 
     def _in_tree(self, commits: tuple[str, ...], names: set[str]) -> bool:
         """Return whether a tree of ``commits`` has one of ``names``."""
@@ -143,7 +144,10 @@ def _row(rows: Rows | None, path: str, old: str) -> dict[str, float] | None:
 
 
 def _bound_paths(
-    history: History, commits: tuple[str, ...], recorded: Rows | None
+    history: History,
+    committed: CommittedState,
+    commits: tuple[str, ...],
+    recorded: Rows | None,
 ) -> frozenset[str] | None:
     """Return the paths that have a row in a binding baseline.
 
@@ -152,22 +156,25 @@ def _bound_paths(
     """
     if not commits:
         return None
-    baselines = _binding_baselines(history, commits, recorded)
+    baselines = _binding_baselines(history, committed, commits, recorded)
     if not all(baselines):
         return None
     return _normalized_keys(baselines)
 
 
 def _binding_baselines(
-    history: History, commits: tuple[str, ...], recorded: Rows | None
+    history: History,
+    committed: CommittedState,
+    commits: tuple[str, ...],
+    recorded: Rows | None,
 ) -> list[Rows]:
     """Return the baselines of ``commits`` and HEAD, ``{}`` for an absent one.
 
     The first commit is the base, whose baseline is ``recorded``. An unborn HEAD
     has no committed baseline.
     """
-    later = [history.baseline_at(commit) for commit in commits[1:]]
-    at_head = None if history.head() is None else history.baseline_at("HEAD")
+    later = [committed.baseline_at(commit) for commit in commits[1:]]
+    at_head = None if history.head() is None else committed.baseline_at("HEAD")
     return [rows or {} for rows in (recorded, *later, at_head)]
 
 

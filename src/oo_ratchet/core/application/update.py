@@ -101,7 +101,7 @@ class Update(Operation):
                 return Verdict.refused(Bases.required(base_ref))
             if self._store.exists():
                 return Verdict.refused(Bases.stale(base_ref))
-            record = BaseRecord(self._history)
+            record = BaseRecord(self._history, self._committed)
             plan = UpdatePlan(current, frozenset(current), record)
         else:
             plan = self._scoped(base, measured)
@@ -111,7 +111,9 @@ class Update(Operation):
         current = measured.metrics()
         diff = self._history.changes_since(base)
         compares_base = not self._policy.in_tree_only
-        record = BaseRecord(self._history, diff.renames, base, compares_base)
+        record = BaseRecord(
+            self._history, self._committed, diff.renames, base, compares_base
+        )
         base_rows = record.base_rows or {}
         scored = current.keys()
         stored = self._store.rows()

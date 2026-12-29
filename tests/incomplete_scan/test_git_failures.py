@@ -155,7 +155,7 @@ def test_a_translated_git_still_reads_a_missing_path_as_absent(
     for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
         monkeypatch.setenv(name, "de_DE.UTF-8")
     monkeypatch.setenv("LANGUAGE", "de")
-    repo = GitRepo.stateless(root)
+    repo = GitRepo(root)
     assert repo.show("HEAD", "missing.json") is None
     assert repo.exists_at("HEAD", "missing.json") is False
     assert repo.exists_at("HEAD", "pkg/__init__.py") is True
@@ -224,7 +224,7 @@ def test_archive_paths_runs_git_in_the_c_locale(
 ) -> None:
     root = commit(git_sandbox, {"pkg/__init__.py": CLEAN})
     _german(monkeypatch)
-    repo = GitRepo.stateless(root)
+    repo = GitRepo(root)
     seen = _spy(monkeypatch)
     repo.archive_paths("HEAD", ["pkg/__init__.py"], tmp_path / "out")
     archives = [env for argv, env in seen if _is_git(argv) and argv[1] == "archive"]

@@ -46,11 +46,11 @@ class Check(Operation):
         outside = _outside(self._store.rows())
         if outside:
             return Verdict.refused(Failure("outside-row", tuple(outside)))
-        bases = Bases(self._history, self._store)
+        bases = Bases(self._history, self._committed, self._store)
         base = self._history.resolve(base_ref)
         if base is None:
             return bases.unresolved(require_base=require_base, base_ref=base_ref)
-        base_rows = self._history.baseline_at(base)
+        base_rows = self._committed.baseline_at(base)
         if base_rows is None:
             return bases.undocumented(tripwire=tripwire)
         if not base_rows and require_base:
@@ -70,10 +70,10 @@ class Check(Operation):
         if not touched:
             return self._untouched(rewritten, current)
         waivers = AuditRecord.waivers_since(
-            self._audit.records(), self._history.audit_at(base)
+            self._audit.records(), self._committed.audit_at(base)
         )
         stored = self._store.rows()
-        record = BaseRecord(self._history, diff.renames, base)
+        record = BaseRecord(self._history, self._committed, diff.renames, base)
         completion = self._completion(base)
         review = Review(
             tuple(

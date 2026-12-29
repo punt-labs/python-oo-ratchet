@@ -54,7 +54,7 @@ class EdgeRepo:
 
     def adopted_at(self, ref: str) -> bool:
         """Return whether a layers baseline is committed at ``ref``."""
-        return self._git.adopted_at(ref)
+        return self._baseline.committed_at(self._git, ref) is not None
 
     def head(self) -> str | None:
         """Return the abbreviated HEAD commit."""

@@ -55,9 +55,9 @@ class TallyState:
         return self
 
     @staticmethod
-    def history(start: Path, files: GateFiles) -> GitRepo:
-        """Return the git adapter that reads these files at a commit."""
-        return GitRepo(start, files.baseline, files.audit)
+    def history(start: Path) -> GitRepo:
+        """Return the git adapter for the repository holding ``start``."""
+        return GitRepo(start)
 
     def baseline(self) -> JsonTallyStore:
         """Return the baseline store."""

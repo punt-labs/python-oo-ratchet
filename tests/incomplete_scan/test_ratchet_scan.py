@@ -210,4 +210,4 @@ def test_repository_lookup_under_an_unlistable_parent_raises(
     with pytest.raises(
         IncompleteScanError, match=r"cannot tell whether .*: Permission denied"
     ):
-        GitRepo.stateless(unlistable_parent / "outer" / "pkg")
+        GitRepo(unlistable_parent / "outer" / "pkg")

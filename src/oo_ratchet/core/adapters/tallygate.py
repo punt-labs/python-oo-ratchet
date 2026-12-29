@@ -209,7 +209,7 @@ class _TallySession:
         self._files = files
         self._target = target
         self._scan = scan
-        self._git = TallyState.history(Path.cwd(), files)
+        self._git = TallyState.history(Path.cwd())
         self._root = self._git.project_root()
         self._state = TallyState(self._root, files)
         self._ports = None

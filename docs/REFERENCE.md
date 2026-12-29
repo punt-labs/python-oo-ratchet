@@ -88,7 +88,7 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   | `project` | everyone who clones; commit the changes | `.punt-labs/oo-ratchet/` | `@.punt-labs/oo-ratchet/CLAUDE.md` in `CLAUDE.md` |
 
   `enable` writes the agent guide shipped with the installed version as
-  `CLAUDE.md` in the scope's directory (a guide that differs is replaced), an
+  `CLAUDE.md` in the scope's directory (a guide already there is kept), an
   empty `enabled` marker beside it, and the import line in the host file, which
   it creates when there is none. The line goes among the other top-level
   `@.punt-labs/<tool>/CLAUDE.md` lines in code-point order, or at the end of
@@ -99,6 +99,12 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   they are. The guide, the baselines and the audit files
   stay. Neither scope touches the other's files.
 
+  `enable --refresh` rewrites a deposited guide that differs from the installed
+  version's, at the scope given, and lists it; a guide that matches is left and
+  nothing is reported changed for it. Run it after an upgrade. A local
+  `--refresh` in a project-enabled repository changes no guide and names the
+  project command.
+
   In a repository enabled at project scope, local `enable` writes none of
   those files, because the project's cover the checkout. Local `disable` there
   also writes `.punt-labs/local/oo-ratchet/disabled`, which records that this
@@ -106,24 +112,70 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   command says so. Local `enable` removes that marker.
 
   Local scope is meant for files git ignores, so ignore `.punt-labs/local/`
-  and `CLAUDE.local.md`. When git would commit one of them (not ignored, or
+  `CLAUDE.local.md` and `.claude/settings.local.json`. When git would commit one of them (not ignored, or
   already tracked), the command still writes it, exits 0 and prints one warning
-  on stderr naming the files and the two ignore lines:
+  on stderr naming the files and the three ignore lines:
 
   ```text
-  oo-ratchet: warning: git would commit CLAUDE.local.md; add these lines to .gitignore: .punt-labs/local/ and CLAUDE.local.md (and git rm --cached a file already tracked)
+  oo-ratchet: warning: git would commit CLAUDE.local.md; add these lines to .gitignore: .punt-labs/local/, CLAUDE.local.md and .claude/settings.local.json (and git rm --cached a file already tracked)
   ```
 
   A link is judged by the file it names. `enable` warns on every run while this
   holds; `disable` warns about the files it changed.
+
+  `enable` also adds these permission rules to the scope's Claude Code settings
+  file, `.claude/settings.local.json` or `.claude/settings.json`, each in its
+  sorted place; every other key, its order and its value stay:
+
+  | List | Rules |
+  |------|-------|
+  | `permissions.allow` | `Bash(oo-ratchet:*)`, `Skill(oo-ratchet:*)` |
+  | `permissions.ask` | `Bash(oo-ratchet <verb>:*)` for `enable`, `disable`, `install`, `uninstall`; `Skill(oo-ratchet:<command>)` for `enable`, `disable`, `setup` |
+
+  It records the rules it added in `granted.json` in the scope's directory, and
+  `disable` removes only those, by exact value, so a rule you had before stays.
+  When the record is missing or unreadable, `disable` leaves the rules alone and
+  says so. A settings file that does not parse exits 2 and is left untouched.
+
+  `claude` answers "already" from every scope together and then writes nothing.
+  When the scope's settings file has no entry after that answer, the command
+  switches the plugin the other way and back, so the file records it for a clone.
+  When the entry is still missing, it exits 1. Only `claude` writes
+  `enabledPlugins`. What it writes counts among the changes.
+
+  When your own `.claude/settings.local.json` holds an entry for the plugin and
+  the project's file holds none, `claude` will not write the project's entry:
+  the command exits 1 and asks you to remove `oo-ratchet@punt-labs` from
+  `enabledPlugins` in the local file and run it again. When the switch back
+  fails twice, the error says the file now holds the opposite choice, and it is
+  not listed among the files to commit.
+
+  A settings file holding a key twice is treated as one that does not parse.
+
+  A link that cannot be opened, because a directory before a `..` in its target
+  is missing, cannot be written: `enable` exits 2 naming the link and its target,
+  and `disable` leaves it and the file behind it alone.
+
+  Then `enable` and `disable` run `claude plugin enable` or `disable
+  oo-ratchet@punt-labs --scope <scope>` at the repository root. Without `claude`,
+  or without the plugin installed, they print the command to run and succeed.
+  When `claude` fails, the files stay changed, the error is printed and the exit
+  status is 1.
+
+  `enable` does not write through a symbolic link that leads outside the
+  repository, the file itself or a directory on the way to it: it exits 2,
+  names the link and where it leads, and writes nothing. A link that stays
+  inside the repository keeps working.
 
   Both change no other byte of the host file, keep its line ends and mode, and
   write through a link to the file it names. `enable` adds a newline first when
   the file does not end in one, and `disable` leaves it. A run with nothing to
   change writes nothing. A run that changes something holds the lock
   `.CLAUDE.md.punt-import.lock` (local: `.CLAUDE.local.md.punt-import.lock`),
-  shared with other tools that edit the file; the lock file stays, so ignore
-  `.*.punt-import.lock`. Neither runs `git add` or `git commit`; each prints
+  shared with other tools that edit the file. The lock file stays: removing it
+  would let a tool already waiting on it and a newer one both write. When git
+  does not ignore it, the run adds `.*.punt-import.lock` to `.git/info/exclude`,
+  which no commit carries. Neither runs `git add` or `git commit`; each prints
   what changed:
 
   ```text
@@ -131,16 +183,28 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   oo-ratchet enabled (project scope). Commit these changes:
     created .punt-labs/oo-ratchet/CLAUDE.md
     created .punt-labs/oo-ratchet/enabled
-    updated CLAUDE.md
+    created CLAUDE.md
+    created .punt-labs/oo-ratchet/granted.json
+    created .claude/settings.json
+  Claude Code plugin oo-ratchet@punt-labs is on (project scope).
   $ oo-ratchet enable
   oo-ratchet is already enabled for the project; nothing changed.
+  Claude Code plugin oo-ratchet@punt-labs is on (local scope).
   ```
+
+  `disable --scope project --opt-out` also writes the committed file
+  `.punt-labs/oo-ratchet/opt-out`, which records that the project stays off. Its
+  content, if any, is a note and is not read. While it exists, `enable` in either
+  scope exits 2, names the file and writes nothing. `enable --scope project
+  --clear-opt-out` removes it and enables; so does deleting the file and running
+  `enable`. Both options are refused without `--scope project`.
 
   Under `--json` each prints `{"ok": true, "enabled": true, "scope": "local",
   "changed": [{"path": ..., "change": "created"}, ...], "commit": [...]}`, with
   `enabled` `false` for `disable`, `change` one of `created`, `updated` and
   `removed`, `commit` the changed paths at project scope and `[]` at local
-  scope, and `not_ignored` the local files git would commit, `[]` when none. Exit 0 when done or nothing was to do. Exit 2, with `oo-ratchet:
+  scope, `plugin` one of `on`, `off`, `skipped` and `failed`, `note` the
+  message about rules left in place or `""`, and `not_ignored` the local files git would commit, `[]` when none. Exit 0 when done or nothing was to do. Exit 2, with `oo-ratchet:
   error: <message>` on stderr (and `{"error": ...}` under `--json`), for an
   unknown scope, outside a git repository, when the host file cannot be read or written (a read-only
   file included) or `enable` would append inside an unclosed code fence, and
@@ -213,6 +277,15 @@ ends with `punt-oo-ratchet is ready!`. It exits 1, with a last stderr line
 (with or without `--no-plugin`), or when `doctor` failed; `doctor` runs in
 every case. It exits 0 otherwise. An
 unknown option exits 2.
+
+`status` and `doctor` also say whether oo-ratchet is on in the checkout. It is
+on when a project or local `enabled` marker is there, with no project
+`opt-out` and no local `disabled` marker. Both add an `enabled` line, and under
+`--json` an `enablement` object with `on`, `scope` (`project`, `local` or `null`),
+`opted_out` and `decided_by` (the deciding file, or `null`). Off is not a
+failure. `doctor` also has a `plugin` check, which warns when the Claude Code
+plugin is not on in this repository, and fails the `enabled` check when the state
+cannot be read.
 
 ### Global options
 

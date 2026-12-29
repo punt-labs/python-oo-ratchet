@@ -70,8 +70,8 @@ uv run oo-ratchet enable --scope project
 
 It deposits a short agent guide at `.punt-labs/oo-ratchet/CLAUDE.md`, writes the
 marker `.punt-labs/oo-ratchet/enabled` and adds
-`@.punt-labs/oo-ratchet/CLAUDE.md` to the root `CLAUDE.md`. Run it again after
-an upgrade to bring the guide up to date.
+`@.punt-labs/oo-ratchet/CLAUDE.md` to the root `CLAUDE.md`. After an upgrade, run it
+with `--refresh` to bring the guide up to date.
 
 Without `--scope`, the scope is `local`: only your checkout, nothing to commit.
 The files go in `.punt-labs/local/oo-ratchet/` and the import line in
@@ -81,15 +81,26 @@ The files go in `.punt-labs/local/oo-ratchet/` and the import line in
 uv run oo-ratchet enable
 ```
 
-`disable` takes the same `--scope`, removes the import line and the marker, and
-keeps the guide and the baselines. Add these lines to `.gitignore`: local scope
-warns when git would commit one of its files, and both scopes leave a lock file:
+`enable` also adds the permission rules that let an agent run `oo-ratchet` to
+the scope's `.claude` settings file, and turns the Claude Code plugin on in that
+scope. `disable` takes the same `--scope`, removes the import line, the marker
+and the rules `enable` added, turns the plugin off, and keeps the guide and the
+baselines. Add these lines to `.gitignore`, because
+local scope warns when git would commit one of its files:
 
 ```text
 .punt-labs/local/
 CLAUDE.local.md
-.*.punt-import.lock
+.claude/settings.local.json
 ```
+
+Both scopes leave a lock file, `.*.punt-import.lock`. When git does not already
+ignore it, they list it in `.git/info/exclude`, so there is nothing to add.
+
+To record that a repository keeps oo-ratchet off, run
+`uv run oo-ratchet disable --scope project --opt-out` and commit the result.
+`enable` then stops until someone runs
+`enable --scope project --clear-opt-out`.
 
 Neither command sets up a gate; the sections below do. Details:
 [Commands and Options](REFERENCE.md#commands-and-options).

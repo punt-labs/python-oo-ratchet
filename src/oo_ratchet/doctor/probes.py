@@ -13,8 +13,12 @@ from typing import cast
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import STATE_DIR, StateMigration
+from oo_ratchet.core.domain.errors import IncompleteScanError, StateError
 from oo_ratchet.core.domain.parsed import is_table
+from oo_ratchet.setup.plugin import plugin_state
+from oo_ratchet.setup.process import SystemShell
 
 from .results import CheckResult, Status
 
@@ -44,7 +48,25 @@ def probe_results(root: Path) -> list[CheckResult]:
     if (root / "pyproject.toml").is_file():
         found.extend(_project(root))
     found.append(_advisor())
+    found.append(_plugin(root))
     return found
+
+
+def _plugin(root: Path) -> CheckResult:
+    root = _repository(root)
+    outcome = plugin_state(SystemShell(cwd=root), root)
+    status = Status.OK if outcome.plugin == "on" else Status.WARN
+    if not outcome.ok:  # the check could not be made
+        status = Status.FAIL
+    return CheckResult("plugin", status, outcome.message)
+
+
+def _repository(start: Path) -> Path:
+    """Return the work tree holding ``start``, else ``start`` itself."""
+    try:
+        return GitRepo.stateless(start).root or start
+    except (StateError, IncompleteScanError):
+        return start
 
 
 def _python() -> CheckResult:

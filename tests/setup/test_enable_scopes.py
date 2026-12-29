@@ -16,7 +16,10 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.slow
 
-IGNORE = ".punt-labs/local/\nCLAUDE.local.md\n.*.punt-import.lock\n"
+IGNORE = (
+    ".punt-labs/local/\nCLAUDE.local.md\n.claude/settings.local.json\n"
+    ".*.punt-import.lock\n"
+)
 LINE = "@.punt-labs/oo-ratchet/CLAUDE.md"
 LOCAL_LINE = "@.punt-labs/local/oo-ratchet/CLAUDE.md"
 LOCAL = ".punt-labs/local/oo-ratchet"
@@ -62,8 +65,10 @@ def test_project_scope_writes_the_committed_marker_and_import(box: GitSandbox) -
     assert _project_on(box.root)
     assert _status(box).splitlines() == [
         " M CLAUDE.md",
+        "?? .claude/settings.json",
         f"?? {PROJECT}/CLAUDE.md",
         f"?? {PROJECT}/enabled",
+        f"?? {PROJECT}/granted.json",
     ]
     assert not (box.root / "CLAUDE.local.md").exists()
 
@@ -137,7 +142,7 @@ def test_bare_enable_writes_and_warns_about_a_path_git_would_commit(
     box: GitSandbox, fault: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     if fault == "not ignored":
-        box.write(".gitignore", ".punt-labs/local/\n")
+        box.write(".gitignore", ".punt-labs/local/\n.claude/settings.local.json\n")
     elif fault == "tracked":
         box.write("CLAUDE.local.md", "mine\n")
         box.run_git("add", "-f", "CLAUDE.local.md")

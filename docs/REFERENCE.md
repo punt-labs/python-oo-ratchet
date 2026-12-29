@@ -117,6 +117,11 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   A link is judged by the file it names. `enable` warns on every run while this
   holds; `disable` warns about the files it changed.
 
+  `enable` does not write through a symbolic link that leads outside the
+  repository, the file itself or a directory on the way to it: it exits 2,
+  names the link and where it leads, and writes nothing. A link that stays
+  inside the repository keeps working.
+
   Both change no other byte of the host file, keep its line ends and mode, and
   write through a link to the file it names. `enable` adds a newline first when
   the file does not end in one, and `disable` leaves it. A run with nothing to

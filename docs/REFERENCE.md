@@ -145,6 +145,10 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
 
   A settings file holding a key twice is treated as one that does not parse.
 
+  A link that cannot be opened, because a directory before a `..` in its target
+  is missing, cannot be written: `enable` exits 2 naming the link and its target,
+  and `disable` leaves it and the file behind it alone.
+
   Then `enable` and `disable` run `claude plugin enable` or `disable
   oo-ratchet@punt-labs --scope <scope>` at the repository root. Without `claude`,
   or without the plugin installed, they print the command to run and succeed.

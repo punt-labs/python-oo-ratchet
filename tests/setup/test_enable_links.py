@@ -118,18 +118,49 @@ def test_a_dangling_link_that_ends_outside_is_refused(
 
 
 @pytest.mark.parametrize(
-    "target", ["nodir/../../{name}/x.md", "../{name}/nowhere/../x.md"]
+    "target",
+    [
+        "missing/../AGENTS.md",
+        "nodir/../../{name}/x.md",
+        "../{name}/nowhere/../x.md",
+        "nodir/..",
+    ],
 )
-def test_a_dangling_link_that_ends_inside_keeps_working(
-    root: Path, target: str
+def test_a_broken_link_cannot_be_written(
+    root: Path, target: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (root / "CLAUDE.md").symlink_to(target.format(name=root.name))
-    assert main(["enable", *PROJECT]) == 0
-    assert (root / "x.md").is_file()
-
-
-def test_a_file_reached_only_by_resolving_the_link_keeps_its_text(root: Path) -> None:
     (root / "AGENTS.md").write_text("# Mine\n")
-    (root / "CLAUDE.md").symlink_to("missing/../AGENTS.md")
+    shown = target.format(name=root.name)
+    (root / "CLAUDE.md").symlink_to(shown)
+    before = _tree(root)
+    assert main(["enable", *PROJECT]) == 2
+    err = capsys.readouterr().err
+    assert f"CLAUDE.md is a broken link to {shown}" in err
+    assert "nothing was changed" in err
+    assert _tree(root) == before
+    assert not (root / ".punt-labs").exists()
+
+
+def test_a_link_to_a_file_not_yet_there_is_written_through(root: Path) -> None:
+    (root / ".claude").mkdir()
+    (root / "shared").mkdir()
+    (root / ".claude/settings.json").symlink_to("../shared/settings.json")
     assert main(["enable", *PROJECT]) == 0
-    assert (root / "AGENTS.md").read_text().startswith("# Mine\n")
+    assert (root / ".claude/settings.json").is_symlink()
+    assert (root / "shared/settings.json").is_file()
+
+
+@pytest.mark.parametrize("host", ["CLAUDE.md", ".claude/settings.json"])
+def test_disable_leaves_a_broken_link_and_the_file_behind_it(
+    root: Path, host: str
+) -> None:
+    assert main(["enable", *PROJECT]) == 0
+    behind = (root / host).parent / "behind"
+    behind.write_bytes((root / host).read_bytes())
+    (root / host).unlink()
+    (root / host).symlink_to("missing/../behind")
+    held = behind.read_bytes()
+    assert main(["disable", *PROJECT]) == 0
+    assert behind.read_bytes() == held
+    assert (root / host).is_symlink()
+    assert not (root / ".punt-labs/oo-ratchet/enabled").exists()

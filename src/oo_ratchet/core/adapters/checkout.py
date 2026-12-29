@@ -82,13 +82,9 @@ class Checkout:
             self._done[at] = Change(path, "updated")
 
     def read(self, path: str) -> bytes | None:
-        """Return the bytes at ``path``, ``None`` when there is no file.
-
-        A link is followed as ``put`` follows it, so a write never replaces
-        text that was not read.
-        """
+        """Return the bytes at ``path``, ``None`` when there is no file."""
         try:
-            return (self._root / path).resolve().read_bytes()
+            return (self._root / path).read_bytes()
         except FileNotFoundError:
             return None
 
@@ -148,6 +144,7 @@ class Checkout:
 
         Raises:
             LinkOutsideError: a link on the way to a path leads outside.
+            OSError: a link on the way is broken, so it cannot be written.
         """
         root = self._root.resolve()
         for path, data in edits.items():
@@ -233,6 +230,7 @@ class Checkout:
             return
         target = link.resolve()
         if target.is_relative_to(root):
+            self._require_openable(link, entry)
             return
         shown = str(target) if str(target).isprintable() else repr(str(target))
         msg = (
@@ -240,6 +238,27 @@ class Checkout:
             f"repository, to {shown}"
         )
         raise LinkOutsideError(msg)
+
+    @staticmethod
+    def _require_openable(link: Path, entry: Path) -> None:
+        """Raise when a directory before a ``..`` of ``link``'s chain is missing.
+
+        The system cannot open such a link, so what is written where it
+        resolves to would never be read through it.
+        """
+        step, seen = link, set[Path]()
+        while step.is_symlink() and step not in seen:
+            seen.add(step)
+            target = step.readlink()
+            parts = target.parts
+            ups = (i for i, part in enumerate(parts) if part == "..")
+            if not all(step.parent.joinpath(*parts[:i]).is_dir() for i in ups):
+                msg = (
+                    f"{entry.as_posix()} is a broken link to {link.readlink()}: a "
+                    "directory on the way is missing, so it cannot be written"
+                )
+                raise OSError(msg)
+            step = step.parent / target
 
     def _not_ignored(self, name: str) -> bool:
         """Return whether git would take up the untracked file ``name``.

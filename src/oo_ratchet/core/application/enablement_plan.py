@@ -192,6 +192,8 @@ class DisablePlan:
         grant = None if recorded is None else Grant.read(recorded)
         if grant is None:
             return {}
+        if held[self.scope.settings] is None:  # nothing to read the rules from
+            return {self.scope.record: None}
         try:
             text = SettingsDocument(held[self.scope.settings]).withdrawn(grant)
         except SettingsError as exc:

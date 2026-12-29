@@ -11,7 +11,7 @@ from oo_ratchet.core.domain.errors import BoundaryError, IncompleteScanError
 from oo_ratchet.source_set import Source, SourceSelection
 
 from .exactpath import ExactPath
-from .gitrepo import GitRepo
+from .gitrepo import GitRepo, work_tree_holding
 from .presence import Presence, PresenceError
 
 
@@ -181,5 +181,5 @@ class Containment:
         """
         if not Presence(directory / ".git").exists():
             return False
-        found = GitRepo.stateless(directory).root
+        found = work_tree_holding(directory)
         return found is not None and found.resolve() != root

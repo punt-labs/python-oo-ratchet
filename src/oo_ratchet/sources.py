@@ -23,6 +23,7 @@ from .core.domain.errors import IncompleteScanError
 from .core.domain.parsed import as_strings, is_table
 
 _LOG = logging.getLogger(__name__)
+_WILDCARDS = frozenset("*?[")
 
 
 _SEVERAL_ROOTS = (
@@ -57,9 +58,23 @@ def _pattern_step(base: Path, part: str) -> list[Path]:
     """Return the entries one pattern segment matches below ``base``."""
     if part == "**":
         return [base, *_directories_under(base)]
-    if not set("*?[") & set(part):
+    if not _WILDCARDS & set(part):
         return _literal_entry(base / part)
     return [base / name for name in _listing(base) if fnmatch.fnmatch(name, part)]
+
+
+def _fixed_above(pattern: Path, project: Path) -> Path:
+    """Return the deepest folder above ``pattern`` that no wildcard can move.
+
+    The checkout holding it lists the roots a sparse checkout leaves off the
+    disk, wherever the command runs. ``project`` is a path, not a pattern.
+    """
+    fixed = project if pattern.is_relative_to(project) else Path(pattern.anchor)
+    for part in pattern.relative_to(fixed).parts[:-1]:
+        if _WILDCARDS & set(part):
+            break
+        fixed /= part
+    return fixed
 
 
 def _literal_entry(path: Path) -> list[Path]:
@@ -243,7 +258,7 @@ class Sources:
     @staticmethod
     def directory(path: Path) -> bool:
         """Return whether a source directory is there, on disk or in the index."""
-        return path.is_dir() or any(f != path for f in SparseCheckout(path).files())
+        return path.is_dir() or SparseCheckout(path).holds_directory()
 
     @property
     def anchor(self) -> Path:
@@ -441,7 +456,8 @@ class Sources:
         for pattern in roots:
             wanted = Path(pattern).absolute()
             matches = _expand_root_pattern(wanted, project)
-            matches += SparseCheckout(project).directories(wanted)
+            above = _fixed_above(wanted, project)
+            matches += SparseCheckout(above).directories(wanted)
             if not matches:
                 raise ValueError(f"source root matches nothing: {pattern}")
             paths.update(p.resolve() for p in matches)

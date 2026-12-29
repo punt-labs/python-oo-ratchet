@@ -27,7 +27,7 @@ def standings_of(spec: GoalSpec, selection: SourceSelection) -> Standings:
 
 def project_file(selection: SourceSelection) -> Path:
     """Return the pyproject.toml that governs a selection that can be scanned."""
-    if not selection.anchor.exists():
+    if not Sources.present(selection.anchor):
         msg = f"Not found: {selection}"
         raise GoalInputError(msg)
     require_directories(selection)

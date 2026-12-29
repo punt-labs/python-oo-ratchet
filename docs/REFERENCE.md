@@ -1175,6 +1175,7 @@ pattern matches. A file that is on disk is read from disk, edits included.
 A source directory left out whole is measured too, whether it is named on the
 command line, matched by a `roots` pattern or found when no source is named.
 The base commit is checked out without the checkout's sparse patterns.
+An index whose header is not one git writes stops the scan with exit 2.
 
 ## Paths Outside the Repository
 

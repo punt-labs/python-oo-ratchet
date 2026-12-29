@@ -13,6 +13,9 @@ from .checkoutroot import ends_search
 from .presence import Presence
 from .snapshot import WorkTree, real_path
 
+# Bytes 4 to 8 of an index, after its signature, in each format git writes.
+_INDEX_VERSIONS = frozenset(version.to_bytes(4) for version in (2, 3, 4))
+
 
 class SparseCheckout:
     """The source a git checkout holds at a path only in its index.
@@ -40,12 +43,14 @@ class SparseCheckout:
         The path itself is one when it is such a file, whatever its name, as a
         file on disk is when it is named.
         """
-        return [
-            self._path / name
-            for name in self._names
-            if not name.parts
-            or (name.suffix == ".py" and not name.name.startswith("."))
-        ]
+        return [self._path / name for name in self._names if self._is_source(name)]
+
+    def holds_directory(self) -> bool:
+        """Return whether the path is a directory left off the disk.
+
+        Any file below makes it one, Python or not, as it would on disk.
+        """
+        return any(name.parts for name in self._names)
 
     def directories(self, pattern: Path) -> set[Path]:
         """Return the directories left off the disk that ``pattern`` matches.
@@ -75,6 +80,13 @@ class SparseCheckout:
             return None
         found = real_path(self._tree, name)
         return None if found is None else self._tree.read(found)
+
+    @staticmethod
+    def _is_source(name: PurePosixPath) -> bool:
+        """Return whether an entry, relative to the path, is a file to measure."""
+        is_the_path = not name.parts
+        is_module = name.suffix == ".py" and not name.name.startswith(".")
+        return is_the_path or is_module
 
     @cached_property
     def _spot(self) -> Path:
@@ -129,7 +141,8 @@ def _skipping_index(checkout: Path) -> _Version | None:
 
     ``None`` when it cannot: git records skip-worktree from index version 3 on,
     so a version 2 index that shares no other answers without starting git. A
-    ``.git`` entry that cannot be classified raises ``BoundaryError``.
+    ``.git`` entry that cannot be classified raises ``BoundaryError``, and an
+    index that does not start as one raises ``IncompleteScanError``.
     """
     ends_search(checkout)
     marker = checkout / ".git"
@@ -146,7 +159,15 @@ def _skipping_index(checkout: Path) -> _Version | None:
     except OSError as exc:
         msg = f"cannot read the index of {checkout}: {exc.strerror or exc}"
         raise IncompleteScanError(msg) from exc
-    if not (shared or int.from_bytes(header[4:8]) > 2):
+    if not (_format_of(header, checkout) > 2 or shared):
         return None
     named_index = os.environ.get("GIT_INDEX_FILE")
     return named_index, state.st_mtime_ns, state.st_size, state.st_ino
+
+
+def _format_of(header: bytes, checkout: Path) -> int:
+    """Return the index format ``header`` declares, one git writes."""
+    if header[:4] != b"DIRC" or header[4:] not in _INDEX_VERSIONS:
+        msg = f"cannot read the index of {checkout}: not a git index header"
+        raise IncompleteScanError(msg)
+    return int.from_bytes(header[4:])

@@ -501,3 +501,69 @@ def test_a_named_file_that_is_not_tracked_is_not_found(
     code, out = cli(gate, "check", "src/pkg/other/no.py", "--base-ref", base)
     assert code == 2, out
     assert "Not found" in out
+
+
+@pytest.mark.parametrize(
+    "header",
+    [b"", b"DI", b"JUNK" * 8, b"DIRC" + (9).to_bytes(4) + bytes(8)],
+    ids=["empty", "truncated", "signature", "version"],
+)
+def test_a_damaged_index_header_stops_the_scan(
+    cli: Cli, git_sandbox: GitSandbox, header: bytes
+) -> None:
+    _package(git_sandbox, NOISY)
+    git_sandbox.commit("base")
+    _hide(git_sandbox)
+    (git_sandbox.root / ".git/index").write_bytes(header)
+    code, out = cli("design", "list", "src/pkg")
+    assert code == 2, out
+    assert "index" in out
+
+
+@pytest.mark.parametrize(
+    "roots",
+    [("../parts/one/ns", "../parts/two/ns"), ("../parts/*/ns",)],
+    ids=["literal", "glob"],
+)
+def test_a_hidden_root_outside_the_current_folder_is_measured(
+    cli: Cli,
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    roots: tuple[str, ...],
+) -> None:
+    git_sandbox.write("parts/one/ns/a.py", CLEAN)
+    git_sandbox.write("parts/two/ns/b.py", NOISY)
+    git_sandbox.write("tools/readme", "x\n")
+    git_sandbox.commit("base")
+    _hide(git_sandbox, "parts/two")
+    monkeypatch.chdir(git_sandbox.root / "tools")
+    args = ("suppressions", "rebaseline", "--namespace", "ns", "--reason", "adopt")
+    code, out = cli(*args, *roots)
+    assert code == 0, out
+    assert "-> 2" in out
+
+
+def test_goal_propose_reads_a_package_left_off_the_disk(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    git_sandbox.write(
+        "pyproject.toml",
+        '[tool.oo-ratchet.goal.design]\nmode = "advise"\nallow = 0\n',
+    )
+    _package(git_sandbox, CLEAN)
+    git_sandbox.commit("base")
+    _hide(git_sandbox, "src")
+    code, out = cli("goal", "propose", "--shortlist", "src/pkg")
+    assert code == 0, out
+
+
+def test_a_hidden_namespace_part_without_python_is_accepted(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    git_sandbox.write("parts/one/ns/a.py", CLEAN)
+    git_sandbox.write("parts/two/ns/data.txt", "x\n")
+    git_sandbox.commit("base")
+    _hide(git_sandbox, "parts/two")
+    args = ("design", "list", "--namespace", "ns")
+    code, out = cli(*args, "parts/one/ns", "parts/two/ns")
+    assert code == 0, out

@@ -332,6 +332,27 @@ class PluginSwitch:
         return Outcome(ok=True, plugin="skipped", message=message)
 
 
+def plugin_state(shell: Shell) -> Outcome:
+    """Say whether the plugin is on where ``shell`` runs; off is not a failure."""
+    command = f"claude plugin enable {_PLUGIN} --scope local"
+    if not shell.found("claude"):
+        message = f"claude not found, so {_PLUGIN} is not loaded"
+        return Outcome(ok=True, plugin="skipped", message=message)
+    try:
+        listed = _entries(_Claude(shell), "list", "--json")
+    except _StepError as exc:
+        return Outcome(ok=False, plugin="failed", message=str(exc))
+    ours = [entry for entry in listed if entry.get("id") == _PLUGIN]
+    if not ours:
+        message = f"{_PLUGIN} is not installed; run: oo-ratchet install"
+        return Outcome(ok=True, plugin="skipped", message=message)
+    if any(entry.get("enabled") is True for entry in ours):
+        message = f"{_PLUGIN} is on in this repository"
+        return Outcome(ok=True, plugin="on", message=message)
+    message = f"{_PLUGIN} is off in this repository; run: {command}"
+    return Outcome(ok=True, plugin="off", message=message)
+
+
 def uninstall_plugin(shell: Shell) -> Outcome:
     """Remove the plugin through ``shell`` when it is installed; absence is success.
 

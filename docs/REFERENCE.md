@@ -255,6 +255,15 @@ ends with `punt-oo-ratchet is ready!`. It exits 1, with a last stderr line
 every case. It exits 0 otherwise. An
 unknown option exits 2.
 
+`status` and `doctor` also say whether oo-ratchet is on in the checkout. It is
+on when a project or local `enabled` marker is there, with no project
+`opt-out` and no local `disabled` marker. Both add an `enabled` line, and under
+`--json` an `enablement` object with `on`, `scope` (`project`, `local` or `null`),
+`opted_out` and `decided_by` (the deciding file, or `null`). Off is not a
+failure. `doctor` also has a `plugin` check, which warns when the Claude Code
+plugin is not on in this repository, and fails the `enabled` check when the state
+cannot be read.
+
 ### Global options
 
 | Option | Meaning |

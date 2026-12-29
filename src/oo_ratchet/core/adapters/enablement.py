@@ -20,8 +20,10 @@ from oo_ratchet.core.application.enablement_plan import (
     Present,
     RefusedError,
 )
+from oo_ratchet.core.domain.enablestate import EnableState
+from oo_ratchet.core.domain.errors import IncompleteScanError, StateError
 from oo_ratchet.core.domain.importline import ImportLineError
-from oo_ratchet.core.domain.scope import OPT_OUT, Scope
+from oo_ratchet.core.domain.scope import DISABLED, OPT_OUT, Scope
 
 from .checkout import Change, Checkout
 from .gitrepo import GitRepo
@@ -148,6 +150,28 @@ class Enablement:
             msg = f"not inside a git repository: {start}"
             raise EnablementError(msg)
         return cls(root)
+
+    @classmethod
+    def state_of(cls, start: Path) -> EnableState:
+        """Return the state in the checkout holding ``start``; off outside one.
+
+        Raises:
+            EnablementError: a file that decides it cannot be read.
+        """
+        try:
+            root = GitRepo.stateless(start).root
+            if root is None:
+                return EnableState()
+            files = Checkout(root)
+            return EnableState(
+                project=files.read(Scope.PROJECT.marker) is not None,
+                local=files.read(Scope.LOCAL.marker) is not None,
+                opted_out=not files.holds(OPT_OUT, None),
+                local_off=not files.holds(DISABLED, None),
+            )
+        except (OSError, StateError, IncompleteScanError) as exc:
+            msg = f"cannot read whether oo-ratchet is enabled: {exc}"
+            raise EnablementError(msg) from exc
 
     def enable(
         self,

@@ -15,6 +15,8 @@ from urllib.request import url2pathname
 
 from oo_ratchet.core.adapters.statefiles import STATE_DIR, StateMigration
 from oo_ratchet.core.domain.parsed import is_table
+from oo_ratchet.setup.plugin import plugin_state
+from oo_ratchet.setup.process import SystemShell
 
 from .results import CheckResult, Status
 
@@ -44,7 +46,14 @@ def probe_results(root: Path) -> list[CheckResult]:
     if (root / "pyproject.toml").is_file():
         found.extend(_project(root))
     found.append(_advisor())
+    found.append(_plugin(root))
     return found
+
+
+def _plugin(root: Path) -> CheckResult:
+    outcome = plugin_state(SystemShell(cwd=root))
+    status = Status.OK if outcome.plugin == "on" else Status.WARN
+    return CheckResult("plugin", status, outcome.message)
 
 
 def _python() -> CheckResult:

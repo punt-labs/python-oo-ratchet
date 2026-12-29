@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- `oo-ratchet enable` gives coding agents a short guide to the tool: it writes
+  the guide and a marker, and imports the guide into the file Claude Code reads.
+  By default this is for your checkout only and nothing is committed; with
+  `--scope project` it is committed and applies to everyone.
+  `oo-ratchet disable` removes the import and the marker of the same scope.
+  A local run warns when git would commit one of your own files.
+
 ### Fixed
 
 - The improve guide (`oo-ratchet goal guide`, the `/oo-ratchet:improve` loop)

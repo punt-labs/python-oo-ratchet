@@ -11,6 +11,7 @@ and the merge-base SHA differ in your repo.
 **Contents:**
 
 - [Install](#install)
+- [Enabling oo-ratchet in a Repository](#enabling-oo-ratchet-in-a-repository)
 - [Choose Gates and Their Order](#choose-gates-and-their-order)
 - [Adopt the Baseline Gates](#adopt-the-baseline-gates)
 - [Settings in pyproject.toml](#settings-in-pyprojecttoml)
@@ -56,6 +57,42 @@ usage or input error. A gate with no verb is a usage error:
 oo-ratchet: error: oo needs a command: show, check, update, reconcile, audit, rebaseline, relax, log
 Run oo-ratchet -h, or the command with -h, for its usage.
 ```
+
+## Enabling oo-ratchet in a Repository
+
+A coding agent working in your repository does not know about the gates until
+you tell it. To turn that on for everyone who clones, run this once, anywhere
+inside the repository, and commit the files it names:
+
+```bash
+uv run oo-ratchet enable --scope project
+```
+
+It deposits a short agent guide at `.punt-labs/oo-ratchet/CLAUDE.md`, writes the
+marker `.punt-labs/oo-ratchet/enabled` and adds
+`@.punt-labs/oo-ratchet/CLAUDE.md` to the root `CLAUDE.md`. Run it again after
+an upgrade to bring the guide up to date.
+
+Without `--scope`, the scope is `local`: only your checkout, nothing to commit.
+The files go in `.punt-labs/local/oo-ratchet/` and the import line in
+`CLAUDE.local.md`:
+
+```bash
+uv run oo-ratchet enable
+```
+
+`disable` takes the same `--scope`, removes the import line and the marker, and
+keeps the guide and the baselines. Add these lines to `.gitignore`: local scope
+warns when git would commit one of its files, and both scopes leave a lock file:
+
+```text
+.punt-labs/local/
+CLAUDE.local.md
+.*.punt-import.lock
+```
+
+Neither command sets up a gate; the sections below do. Details:
+[Commands and Options](REFERENCE.md#commands-and-options).
 
 ## Choose Gates and Their Order
 

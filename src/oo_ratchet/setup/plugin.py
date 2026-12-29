@@ -27,12 +27,7 @@ _MARKETPLACE_URL = f"https://github.com/{_MARKETPLACE_REPO}.git"
 """The source a new registration gets: it clones with no SSH key."""
 _SOURCE_FIELDS = {"github": "repo", "git": "url"}
 """The entry field naming the repository, for the source types that can be ours."""
-_GITHUB_PREFIXES = (
-    "https://github.com/",
-    "http://github.com/",
-    "ssh://git@github.com/",
-    "git@github.com:",
-)
+_GITHUB_HOSTS = ("github.com/", "github.com:")
 _SWITCH = "OO_RATCHET_NO_PLUGIN"
 """The environment variable that skips the plugin when it is exactly ``1``."""
 
@@ -144,11 +139,11 @@ def _marketplace(claude: _Claude) -> dict[str, object] | None:
 
 
 def _repository(location: str) -> str:
-    """Return ``location`` lower-cased, less a GitHub prefix, ``.git`` and ``/``."""
-    name = location.lower().rstrip("/").removesuffix(".git")
-    for prefix in _GITHUB_PREFIXES:
-        if name.startswith(prefix):
-            return name.removeprefix(prefix)
+    """Return ``owner/repo`` in lower case, whatever the scheme of ``location``."""
+    address = location.lower().rstrip("/").removesuffix(".git")
+    name = address.rpartition("://")[2].removeprefix("git@")
+    for host in _GITHUB_HOSTS:
+        name = name.removeprefix(host)
     return name
 
 

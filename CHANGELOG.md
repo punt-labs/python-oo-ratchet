@@ -17,6 +17,7 @@
   `enable` also adds the permission rules for `oo-ratchet` and turns the Claude
   Code plugin on in the same scope; `disable` removes the rules it added and
   turns the plugin off.
+  `/oo-ratchet:enable` and `/oo-ratchet:disable` run the two from Claude Code.
   `status` and `doctor` say whether oo-ratchet is on, at which scope, and
   whether the project opted out; `doctor` also checks the plugin.
 

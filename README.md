@@ -177,7 +177,7 @@ It writes no file; it sends source only with `OPENAI_API_KEY` set. [Goal Advisor
 
 ### Claude Code Plugin
 
-The installer adds the plugin: slash commands from `/oo-ratchet:setup` to the `/oo-ratchet:improve` loop (`oo-ratchet goal guide` prints
+The installer adds the plugin: slash commands, `/oo-ratchet:enable` and `/oo-ratchet:disable` among them, from `/oo-ratchet:setup` to the `/oo-ratchet:improve` loop (`oo-ratchet goal guide` prints
 its instructions); see the [plugin guide](https://github.com/punt-labs/python-oo-ratchet/blob/main/plugin/README.md).
 
 A ring is a named layer of the package: `entry`, `adapters`, `application` or

@@ -30,7 +30,19 @@ IMPROVE = COMMANDS / "improve.md"
 PLACEHOLDER_FLAGS = {"-h", "--help"}
 
 # Every slash command the plugin ships; each has a `-dev` twin in the dev tree.
-NAMES = ("advise", "check", "goal", "improve", "setup", "status", "summary", "update")
+SOURCE_NAMES = (
+    "advise",
+    "check",
+    "goal",
+    "improve",
+    "setup",
+    "status",
+    "summary",
+    "update",
+)
+"""The commands that run over a package's source."""
+
+NAMES = (*SOURCE_NAMES, "disable", "enable")
 
 GIT_READ = ("Bash(git rev-parse:*)", "Bash(git status:*)", "Bash(git diff:*)")
 GATES_CHECKED = ("oo", "coupling", "suppressions", "layers")
@@ -39,6 +51,8 @@ GATES_CHECKED = ("oo", "coupling", "suppressions", "layers")
 # oo-ratchet verbs it needs, and only `update`, `setup` and `improve` may write a
 # baseline.
 EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
+    "disable": ("Read",),
+    "enable": ("Read",),
     "advise": (
         "Bash(oo-ratchet goal propose:*)",
         "Bash(git rev-parse:*)",
@@ -475,10 +489,10 @@ def _assert_commands_are_real(body: str, capsys: pytest.CaptureFixture[str]) -> 
     commands = _commands(body)
     assert commands
     for words in commands:
-        if words[0] == "enable":
+        if words[0] in ("enable", "disable"):
             # A command without a verb: its flags follow it directly.
             capsys.readouterr()
-            assert main(["enable", "-h"]) == 0
+            assert main([words[0], "-h"]) == 0
             _assert_flags_are_known(words[:1], words[1:], capsys.readouterr().out)
             continue
         assert words[0] in GATES, words
@@ -498,6 +512,8 @@ def test_every_plugin_oo_ratchet_command_is_real(
 
 
 REQUIRED_TEXT: dict[str, tuple[str, ...]] = {
+    "disable": ("`oo-ratchet disable`", "--opt-out"),
+    "enable": ("`oo-ratchet enable`", "--clear-opt-out", "--refresh"),
     "advise": (
         "`oo-ratchet goal propose",
         "--dry-run-prompt",
@@ -673,7 +689,7 @@ def test_the_tables_are_read_and_written_where_the_cli_reads_them(name: str) -> 
         assert root_only.lower() not in text.lower(), root_only
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", SOURCE_NAMES)
 def test_configured_roots_are_used_by_leaving_the_source_out(name: str) -> None:
     """One `SRC` on the command line makes the CLI ignore `roots`."""
     text = _text(name)
@@ -723,7 +739,7 @@ WORKING_DIRECTORY = (
 )
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", SOURCE_NAMES)
 def test_every_command_carries_the_one_working_directory_rule(name: str) -> None:
     assert _commands(_split_command(COMMANDS / f"{name}.md")[1])
     assert _text(name).count(WORKING_DIRECTORY) == 1
@@ -1116,7 +1132,7 @@ def test_improve_command_points_at_the_clean_tree_stop() -> None:
 FETCH_COMMANDS = ("check", "summary", "update")
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", SOURCE_NAMES)
 def test_no_command_asks_for_a_source_directory_it_can_find(name: str) -> None:
     _, body = _split_command(COMMANDS / f"{name}.md")
     flat = " ".join(body.split())
@@ -1205,7 +1221,7 @@ def test_guide_defaults_to_one_round_without_asking() -> None:
     assert "if it is not, use 1" in guide
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", SOURCE_NAMES)
 @pytest.mark.parametrize("suffix", SUFFIXES)
 def test_a_command_never_guesses_a_source_the_cli_would_refuse(
     name: str, suffix: str

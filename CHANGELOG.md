@@ -14,6 +14,13 @@
   gate took the package directory for the root: `layers check` failed with "the
   base has a layers baseline but the tree has none".
   A repository nested in the package is still refused there.
+- `oo-ratchet design check` and `design diff` follow git renames. Renaming or
+  moving a module no longer lists its findings as added and removed, so it no
+  longer fails the check. That includes a `layer-import` finding that names the
+  renamed module, and renaming the scanned source directory itself. A finding
+  the change really adds still fails.
+- `oo-ratchet design diff` on one source directory compares a renamed file's OO
+  metrics with its old file, not as a new file.
 
 ### Changed
 

@@ -59,6 +59,10 @@
   which has tests, instead of a script inside the workflow. It retries a response
   cut short or a connection reset, stops retrying after 20 minutes, and fetches
   only over HTTPS.
+- `/oo-ratchet:setup` also runs `oo-ratchet enable --scope project`, so a
+  repository it sets up has the agent guide. Its report now says that the gates
+  do not run in CI until the Makefile targets and CI steps are added, and links
+  the two sections of the configuring guide.
 - No class has a method and a constant whose names differ only by case. The
   constants were renamed; no command, option or output changed.
 

@@ -61,6 +61,8 @@ class Switched:
     changes: tuple[Change, ...]
     shared: bool
     """Whether the project is enabled, which a local run does not change."""
+    not_ignored: tuple[str, ...]
+    """The local scope's files that git would commit."""
 
     def as_json(self) -> dict[str, object]:
         """Return the one JSON object of the run."""
@@ -71,7 +73,18 @@ class Switched:
             "scope": self.scope.value,
             "changed": [asdict(change) for change in self.changes],
             "commit": [change.path for change in committed],
+            "not_ignored": list(self.not_ignored),
         }
+
+    def warning(self) -> str:
+        """Return the line for stderr about files git would commit, else nothing."""
+        if not self.not_ignored:
+            return ""
+        return (
+            f"oo-ratchet: warning: git would commit {', '.join(self.not_ignored)}; "
+            "add these lines to .gitignore: .punt-labs/local/ and CLAUDE.local.md "
+            "(and git rm --cached a file already tracked)\n"
+        )
 
     def lines(self) -> list[str]:
         """Return the report a person reads."""
@@ -254,13 +267,35 @@ class Enablement:
             if self._changes(files, wanted):
                 with self._locked(scope):
                     self._apply(files, scope, self._changes(files, wanted))
+            not_ignored = self._not_ignored(files, scope, wanted, on=on)
             shared = files.read(Scope.PROJECT.marker) is not None
         except (OSError, UnclosedFenceError) as exc:
             logger.info("Enablement failed", exc_info=True)
             fence = isinstance(exc, UnclosedFenceError)
             why = f"{scope.host} {exc}" if fence else str(exc)
             raise EnablementError.after(why, files.done) from exc
-        return Switched(on=on, scope=scope, changes=files.done, shared=shared)
+        return Switched(
+            on=on,
+            scope=scope,
+            changes=files.done,
+            shared=shared,
+            not_ignored=not_ignored,
+        )
+
+    @staticmethod
+    def _not_ignored(
+        files: _Files, scope: Scope, wanted: Wanted, *, on: bool
+    ) -> tuple[str, ...]:
+        """Return the local files of this run that git would commit.
+
+        ``enable`` answers for every file it wants there, so a run that changes
+        nothing warns again; ``disable`` only for the files it changed.
+        """
+        if scope is Scope.PROJECT:
+            return ()
+        paths = list(wanted(files)) if on else [c.path for c in files.done]
+        present = [path for path in paths if files.read(path) is not None]
+        return tuple(files.committable(present))
 
     @staticmethod
     def _changes(files: _Files, wanted: Wanted) -> Edits:
@@ -271,17 +306,9 @@ class Enablement:
             if files.read(path) != data
         }
 
-    def _apply(self, files: _Files, scope: Scope, edits: Edits) -> None:
-        """Check every file first, then change them in order."""
-        if scope is Scope.LOCAL:
-            committable = files.committable(edits)
-            if committable:
-                why = (
-                    f"git would commit {', '.join(committable)}; local scope writes "
-                    "only ignored files: add .punt-labs/local/ and CLAUDE.local.md "
-                    "to .gitignore, or use --scope project"
-                )
-                raise EnablementError.after(why, files.done)
+    @staticmethod
+    def _apply(files: _Files, scope: Scope, edits: Edits) -> None:
+        """Check the host file first, then change the files in order."""
         if scope.host in edits:
             files.require_writable(scope.host)
         for path, data in edits.items():

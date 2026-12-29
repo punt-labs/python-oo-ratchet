@@ -82,8 +82,8 @@ uv run oo-ratchet enable
 ```
 
 `disable` takes the same `--scope`, removes the import line and the marker, and
-keeps the guide and the baselines. Add these lines to `.gitignore`; local scope
-refuses to write a file git would commit, and both scopes leave a lock file:
+keeps the guide and the baselines. Add these lines to `.gitignore`: local scope
+warns when git would commit one of its files, and both scopes leave a lock file:
 
 ```text
 .punt-labs/local/

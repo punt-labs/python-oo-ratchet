@@ -102,9 +102,17 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   checkout is off; the project's guide still loads from `CLAUDE.md`, and the
   command says so. Local `enable` removes that marker.
 
-  Local scope writes only files git ignores and does not track. Ignore
-  `.punt-labs/local/` and `CLAUDE.local.md`; otherwise the command exits 2,
-  naming the files, and changes nothing. A link is judged by the file it names.
+  Local scope is meant for files git ignores, so ignore `.punt-labs/local/`
+  and `CLAUDE.local.md`. When git would commit one of them (not ignored, or
+  already tracked), the command still writes it, exits 0 and prints one warning
+  on stderr naming the files and the two ignore lines:
+
+  ```text
+  oo-ratchet: warning: git would commit CLAUDE.local.md; add these lines to .gitignore: .punt-labs/local/ and CLAUDE.local.md (and git rm --cached a file already tracked)
+  ```
+
+  A link is judged by the file it names. `enable` warns on every run while this
+  holds; `disable` warns about the files it changed.
 
   Both change no other byte of the host file, keep its line ends and mode, and
   write through a link to the file it names. `enable` adds a newline first when
@@ -128,11 +136,10 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   Under `--json` each prints `{"ok": true, "enabled": true, "scope": "local",
   "changed": [{"path": ..., "change": "created"}, ...], "commit": [...]}`, with
   `enabled` `false` for `disable`, `change` one of `created`, `updated` and
-  `removed`, and `commit` the changed paths at project scope and `[]` at local
-  scope. Exit 0 when done or nothing was to do. Exit 2, with `oo-ratchet:
+  `removed`, `commit` the changed paths at project scope and `[]` at local
+  scope, and `not_ignored` the local files git would commit, `[]` when none. Exit 0 when done or nothing was to do. Exit 2, with `oo-ratchet:
   error: <message>` on stderr (and `{"error": ...}` under `--json`), for an
-  unknown scope, outside a git repository, when local scope would write a file
-  git would commit, when the host file cannot be read or written (a read-only
+  unknown scope, outside a git repository, when the host file cannot be read or written (a read-only
   file included) or `enable` would append inside an unclosed code fence, and
   when another file cannot be written. Files are checked before anything
   changes; the message ends with the changes already made, or `nothing was

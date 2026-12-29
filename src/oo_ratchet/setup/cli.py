@@ -88,6 +88,7 @@ def _switch(call: Call, *, on: bool) -> int:
         )
     except EnablementError as exc:
         return _refused(call, str(exc))
+    sys.stderr.write(done.warning())
     lines = [json.dumps(done.as_json())] if call.output.json else done.lines()
     return call.output.report(lines, 0, native=True)
 

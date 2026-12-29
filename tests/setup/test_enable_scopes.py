@@ -133,7 +133,7 @@ def test_json_names_the_scope(
 
 
 @pytest.mark.parametrize("fault", ["not ignored", "tracked", "linked"])
-def test_bare_enable_refuses_a_path_git_would_commit(
+def test_bare_enable_writes_and_warns_about_a_path_git_would_commit(
     box: GitSandbox, fault: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     if fault == "not ignored":
@@ -143,13 +143,28 @@ def test_bare_enable_refuses_a_path_git_would_commit(
         box.run_git("add", "-f", "CLAUDE.local.md")
     else:
         (box.root / "CLAUDE.local.md").symlink_to("CLAUDE.md")
-    assert main(["enable"]) == 2
-    err = capsys.readouterr().err
-    assert "oo-ratchet: error: " in err
-    assert ("CLAUDE.md" if fault == "linked" else "CLAUDE.local.md") in err
-    assert "nothing was changed" in err
-    assert not (box.root / ".punt-labs").exists()
-    assert (box.root / "CLAUDE.md").read_text() == "# Mine\n"
+    named = "CLAUDE.md" if fault == "linked" else "CLAUDE.local.md"
+    for _ in range(2):  # a run that changes nothing warns again
+        capsys.readouterr()
+        assert main(["enable", "--json"]) == 0
+        captured = capsys.readouterr()
+        assert json.loads(captured.out)["not_ignored"] == [named]
+        warnings = captured.err.splitlines()
+        assert len(warnings) == 1
+        assert warnings[0].startswith("oo-ratchet: warning: ")
+        for needle in (named, ".punt-labs/local/", "CLAUDE.local.md"):
+            assert needle in warnings[0]
+    assert _local_on(box.root)
+
+
+@pytest.mark.usefixtures("box")
+def test_ignored_local_files_draw_no_warning(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["enable", "--json"]) == 0
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)["not_ignored"] == []
+    assert captured.err == ""
 
 
 def test_an_unknown_scope_is_a_usage_error(

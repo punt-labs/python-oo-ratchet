@@ -24,9 +24,10 @@ class PyprojectError(Exception):
 class PerFileIgnoresCounter:
     """Count the rule codes one ruff config file waives per file pattern.
 
-    A file named ``pyproject.toml`` holds them under ``[tool.ruff.lint]``; any
-    other name is in ``ruff.toml`` form, under ``[lint]`` or the top level.
-    Both ``per-file-ignores`` and ``extend-per-file-ignores`` count.
+    Ruff's settings are under ``[tool.ruff]`` in a file named
+    ``pyproject.toml`` and are the whole file under any other name. Among them,
+    ``per-file-ignores`` and ``extend-per-file-ignores`` count, under ``lint``
+    or above it.
     """
 
     _codes: dict[str, tuple[str, ...]]
@@ -69,24 +70,22 @@ class PerFileIgnoresCounter:
             msg = f"invalid TOML in {path}: {exc}"
             raise PyprojectError(msg) from exc
         if path.name == "pyproject.toml":
-            self._read_pyproject(data, path)
+            self._read_ruff(self._tool_ruff(data), "tool.ruff.", path)
         else:
-            self._read_ruff(data, path)
+            self._read_ruff(data, "", path)
 
-    def _read_pyproject(self, data: dict[str, object], path: Path) -> None:
+    @staticmethod
+    def _tool_ruff(data: dict[str, object]) -> dict[str, object]:
         # Navigate defensively: a non-table ancestor (e.g. `tool = "x"`) means
         # there is no ruff section to count -> 0.
         tool = data.get("tool")
         ruff = tool.get("ruff") if is_table(tool) else None
-        if not is_table(ruff):
-            return
-        self._read_extends(ruff, path)
-        self._count_ignores(ruff.get("lint"), "tool.ruff.lint.", path)
+        return ruff if is_table(ruff) else {}
 
-    def _read_ruff(self, data: dict[str, object], path: Path) -> None:
-        self._read_extends(data, path)
-        self._count_ignores(data, "", path)
-        self._count_ignores(data.get("lint"), "lint.", path)
+    def _read_ruff(self, ruff: dict[str, object], prefix: str, path: Path) -> None:
+        self._read_extends(ruff, path)
+        self._count_ignores(ruff, prefix, path)
+        self._count_ignores(ruff.get("lint"), f"{prefix}lint.", path)
 
     def _read_extends(self, ruff: dict[str, object], path: Path) -> None:
         if "extend" not in ruff:

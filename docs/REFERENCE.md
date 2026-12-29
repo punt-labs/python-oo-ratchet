@@ -727,8 +727,8 @@ matching file, in every ruff config of the repository:
 | Read | Rule |
 |------|------|
 | Files | Every `pyproject.toml`, `ruff.toml` and `.ruff.toml` at any depth, and every file inside the repository that one of them reaches through `extend`. Each file counts once |
-| `pyproject.toml` tables | `[tool.ruff.lint.per-file-ignores]` and `[tool.ruff.lint.extend-per-file-ignores]` |
-| Other config tables | `per-file-ignores` and `extend-per-file-ignores`, under `[lint]` or at the top level |
+| `pyproject.toml` tables | `per-file-ignores` and `extend-per-file-ignores`, under `[tool.ruff.lint]` or directly under `[tool.ruff]` |
+| Other config tables | The same two, under `[lint]` or at the top level |
 | Names in reports | The pattern alone for the root `pyproject.toml`; `config:pattern` elsewhere, such as `pkg/ruff.toml:tests/*` |
 | Left out | Files git ignores, submodules and nested repositories. A directory that is not a repository root is walked, without virtual environments |
 

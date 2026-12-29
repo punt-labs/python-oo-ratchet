@@ -70,6 +70,13 @@ class TestConfigFiles:
         git_sandbox.write(name, text)
         assert _count(git_sandbox) == 1
 
+    @pytest.mark.parametrize("key", ["per-file-ignores", "extend-per-file-ignores"])
+    def test_the_tables_above_lint_in_pyproject_are_counted(
+        self, git_sandbox: GitSandbox, key: str
+    ) -> None:
+        git_sandbox.write("pyproject.toml", f'[tool.ruff.{key}]\n"a/*" = ["D"]\n')
+        assert _report(git_sandbox).by_file == {"a/*": {"per_file_ignores": 1}}
+
     def test_one_pattern_in_both_tables_adds_up(self, git_sandbox: GitSandbox) -> None:
         extra = '[lint.extend-per-file-ignores]\n"tests/*" = ["E501"]\n'
         git_sandbox.write("ruff.toml", ONE + extra)

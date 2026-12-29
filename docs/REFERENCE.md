@@ -78,47 +78,65 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   {"checks": N, "met": M}}`; `baseline`, `last_audit` and `goal` are `null`
   when absent, and `legacy` lists the legacy root files read (baseline, audit
   and, for `suppressions`, the relax ledger), `[]` when none.
-- `enable` turns oo-ratchet on in the git repository holding the working
-  directory, so that a coding agent there knows how to use it. It writes, at
-  the root of the work tree:
-  - `.punt-labs/oo-ratchet/CLAUDE.md`, the agent guide shipped with the
-    installed version; a guide that differs is replaced;
-  - `.punt-labs/oo-ratchet/enabled`, an empty marker;
-  - the line `@.punt-labs/oo-ratchet/CLAUDE.md` in `CLAUDE.md`, which it
-    creates when there is none. The line goes among the other top-level
-    `@.punt-labs/<tool>/CLAUDE.md` lines in code-point order, or at the end of
-    the file when there are none. A copy inside a code block does not count.
-- `disable` removes that line and the marker. The guide, the baselines and the
-  audit files stay.
+- `enable [--scope local|project]` turns oo-ratchet on in the git repository
+  holding the working directory, so that a coding agent there knows how to use
+  it. `disable [--scope local|project]` turns it off. The default is `local`:
 
-  Both change no other byte of `CLAUDE.md`, keep its line ends and mode, and
+  | Scope | For | Guide and `enabled` marker | Import line, in |
+  |-------|-----|----------------------------|-----------------|
+  | `local` | you, in this checkout; nothing to commit | `.punt-labs/local/oo-ratchet/` | `@.punt-labs/local/oo-ratchet/CLAUDE.md` in `CLAUDE.local.md` |
+  | `project` | everyone who clones; commit the changes | `.punt-labs/oo-ratchet/` | `@.punt-labs/oo-ratchet/CLAUDE.md` in `CLAUDE.md` |
+
+  `enable` writes the agent guide shipped with the installed version as
+  `CLAUDE.md` in the scope's directory (a guide that differs is replaced), an
+  empty `enabled` marker beside it, and the import line in the host file, which
+  it creates when there is none. The line goes among the other top-level
+  `@.punt-labs/<tool>/CLAUDE.md` lines in code-point order, or at the end of
+  the file when there are none. A copy inside a code block does not count.
+  `disable` removes the scope's line and marker. The guide, the baselines and
+  the audit files stay. Neither scope touches the other's files.
+
+  In a repository enabled at project scope, local `enable` writes none of
+  those files, because the project's cover the checkout. Local `disable` there
+  also writes `.punt-labs/local/oo-ratchet/disabled`, which records that this
+  checkout is off; the project's guide still loads from `CLAUDE.md`, and the
+  command says so. Local `enable` removes that marker.
+
+  Local scope writes only files git ignores and does not track. Ignore
+  `.punt-labs/local/` and `CLAUDE.local.md`; otherwise the command exits 2,
+  naming the files, and changes nothing. A link is judged by the file it names.
+
+  Both change no other byte of the host file, keep its line ends and mode, and
   write through a link to the file it names. `enable` adds a newline first when
   the file does not end in one, and `disable` leaves it. A run with nothing to
-  change writes none of those files. Each holds the lock
-  `.CLAUDE.md.punt-import.lock`, shared with other tools that edit the file;
-  the lock file stays, so ignore `.*.punt-import.lock` in git. Neither runs
-  `git add` or `git commit`; each prints what changed, which is what to commit:
+  change writes nothing. A run that changes something holds the lock
+  `.CLAUDE.md.punt-import.lock` (local: `.CLAUDE.local.md.punt-import.lock`),
+  shared with other tools that edit the file; the lock file stays, so ignore
+  `.*.punt-import.lock`. Neither runs `git add` or `git commit`; each prints
+  what changed:
 
   ```text
-  $ oo-ratchet enable
-  oo-ratchet enabled. Commit these changes:
+  $ oo-ratchet enable --scope project
+  oo-ratchet enabled (project scope). Commit these changes:
     created .punt-labs/oo-ratchet/CLAUDE.md
     created .punt-labs/oo-ratchet/enabled
     updated CLAUDE.md
   $ oo-ratchet enable
-  oo-ratchet is already enabled; nothing changed.
+  oo-ratchet is already enabled for the project; nothing changed.
   ```
 
-  Under `--json` each prints `{"ok": true, "enabled": true, "changed":
-  [{"path": ..., "change": "created"}, ...], "commit": [...]}`, with `enabled`
-  `false` for `disable`, `change` one of `created`, `updated` and `removed`, and
-  `commit` the changed paths. Exit 0 when done or nothing was to do. Exit 2,
-  with `oo-ratchet: error: <message>` on stderr (and `{"error": ...}` under
-  `--json`), outside a git repository, when `CLAUDE.md` cannot be read or
-  written (a read-only file included) or `enable` would append inside an
-  unclosed code fence, and when another file cannot be written. `CLAUDE.md` is
-  checked before anything changes; the message ends with the changes already
-  made, or `nothing was changed`.
+  Under `--json` each prints `{"ok": true, "enabled": true, "scope": "local",
+  "changed": [{"path": ..., "change": "created"}, ...], "commit": [...]}`, with
+  `enabled` `false` for `disable`, `change` one of `created`, `updated` and
+  `removed`, and `commit` the changed paths at project scope and `[]` at local
+  scope. Exit 0 when done or nothing was to do. Exit 2, with `oo-ratchet:
+  error: <message>` on stderr (and `{"error": ...}` under `--json`), for an
+  unknown scope, outside a git repository, when local scope would write a file
+  git would commit, when the host file cannot be read or written (a read-only
+  file included) or `enable` would append inside an unclosed code fence, and
+  when another file cannot be written. Files are checked before anything
+  changes; the message ends with the changes already made, or `nothing was
+  changed`.
 - `install [--no-plugin]` registers the Claude Code plugin
   `oo-ratchet@punt-labs` at user scope from the marketplace
   `punt-labs/claude-plugins`. It first reads `claude plugin list --json`, where
@@ -255,8 +273,8 @@ the work proves depends on the verb:
 | `goal propose` | The model's plan was printed, and its answer on the shortlisted code smells when there were any; or there was nothing to propose and the output says so; or, under `--dry-run-prompt` or `--shortlist`, the requests or the shortlist were printed and no model was called. It changes no file and proves nothing about the plan or the smells |
 | `goal guide`, `version` | The text was printed |
 | `status` | The source is a package directory; under each gate's own root (the working directory's repository for `oo`, `coupling` and `suppressions`, the source's repository for `layers`) the state layout is one the gates accept, and every state file that is there, in the state directory or at its legacy root path, was a regular file (or a link to one) and was opened and decoded by its gate's own decoder: each baseline, each audit, and the suppressions relax ledger; and the goal table, when present even empty, was validated and measured as `goal show` loads it. Only a path with no directory entry is reported as `none`, and only a missing goal table as `none declared`; that is not a failure, and it proves nothing about whether a check would pass |
-| `enable` | The guide matches the installed version, the marker is there and `CLAUDE.md` has the import line at top level. Nothing was committed |
-| `disable` | The marker is gone and `CLAUDE.md` has no top-level import line. Nothing was committed |
+| `enable` | The scope's guide matches the installed version, its marker is there and its host file has the import line at top level; or, for `local` in a project-enabled repository, no `disabled` marker is left. Nothing was committed |
+| `disable` | The scope's marker is gone and its host file has no top-level import line; for `local` in a project-enabled repository the `disabled` marker is there. Nothing was committed |
 | `install` | `claude plugin list --json` has `oo-ratchet@punt-labs` at `user` scope after the install, and the `punt-labs` marketplace comes from `punt-labs/claude-plugins`; or the plugin was skipped and the output names the reason (`--no-plugin`, `OO_RATCHET_NO_PLUGIN=1`, no `claude` or no `git` on PATH) |
 | `uninstall` | `claude plugin uninstall oo-ratchet@punt-labs --scope user` succeeded and the list read again after it printed a JSON list; when that list held no `@punt-labs` plugin in any scope, `claude plugin marketplace list --json` also printed a JSON list, and `claude plugin marketplace remove punt-labs` succeeded when it ran (the marketplace from `punt-labs/claude-plugins`); while a `@punt-labs` plugin remains, the marketplace listing is not read; or `claude plugin list --json` printed a JSON list with no user-scope `oo-ratchet@punt-labs` entry, and the same marketplace step ran and succeeded; or there is no `claude` on PATH. A project-scope entry is not touched |
 | `doctor` | No check reported `FAIL`. A check that reports `warn` does not change the exit code |

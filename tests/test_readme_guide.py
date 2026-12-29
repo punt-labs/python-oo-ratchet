@@ -46,11 +46,11 @@ def _known_flags(help_text: str) -> set[str]:
 
 
 def _help(words: list[str], capsys: pytest.CaptureFixture[str]) -> str:
-    """Return the help of ``oo-ratchet NOUN VERB``, failing on an unknown verb."""
+    """Return the help of ``oo-ratchet COMMAND``, failing on an unknown one."""
     capsys.readouterr()
-    code = main([*words[:2], "-h"])
+    code = main([*words, "-h"])
     captured = capsys.readouterr()
-    assert code == 0, f"not a command: {words[:2]}: {captured.err}"
+    assert code == 0, f"not a command: {words}: {captured.err}"
     return captured.out
 
 
@@ -97,11 +97,10 @@ def test_every_guide_command_uses_real_gates_and_flags(
         gate = words[0]
         if gate in PLACEHOLDER_FLAGS:
             continue
-        if gate in ("enable", "disable"):
-            _help(words, capsys)
-            continue
-        assert gate in GATES, words
-        known = _known_flags(_help(words, capsys))
-        for word in words[2:]:
+        tool = gate in ("enable", "disable")
+        assert tool or gate in GATES, words
+        command = words[:1] if tool else words[:2]
+        known = _known_flags(_help(command, capsys))
+        for word in words[len(command) :]:
             if word.startswith("-") and word not in PLACEHOLDER_FLAGS:
                 assert word in known, f"{gate}: unknown flag {word} in {words}"

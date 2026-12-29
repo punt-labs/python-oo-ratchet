@@ -4,9 +4,11 @@
 
 ### Added
 
-- `oo-ratchet enable` gives coding agents in a repository a short guide to the
-  tool: it writes `.punt-labs/oo-ratchet/CLAUDE.md` and a marker, and imports the
-  guide from `CLAUDE.md`. `oo-ratchet disable` removes the import and the marker.
+- `oo-ratchet enable` gives coding agents a short guide to the tool: it writes
+  the guide and a marker, and imports the guide into the file Claude Code reads.
+  By default this is for your checkout only and nothing is committed; with
+  `--scope project` it is committed and applies to everyone.
+  `oo-ratchet disable` removes the import and the marker of the same scope.
 
 ### Changed
 

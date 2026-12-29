@@ -61,20 +61,37 @@ Run oo-ratchet -h, or the command with -h, for its usage.
 ## Enabling oo-ratchet in a Repository
 
 A coding agent working in your repository does not know about the gates until
-you tell it. Run this once, anywhere inside the repository:
+you tell it. To turn that on for everyone who clones, run this once, anywhere
+inside the repository, and commit the files it names:
+
+```bash
+uv run oo-ratchet enable --scope project
+```
+
+It deposits a short agent guide at `.punt-labs/oo-ratchet/CLAUDE.md`, writes the
+marker `.punt-labs/oo-ratchet/enabled` and adds
+`@.punt-labs/oo-ratchet/CLAUDE.md` to the root `CLAUDE.md`. Run it again after
+an upgrade to bring the guide up to date.
+
+Without `--scope`, the scope is `local`: only your checkout, nothing to commit.
+The files go in `.punt-labs/local/oo-ratchet/` and the import line in
+`CLAUDE.local.md`:
 
 ```bash
 uv run oo-ratchet enable
 ```
 
-It deposits a short agent guide at `.punt-labs/oo-ratchet/CLAUDE.md`, writes the
-marker `.punt-labs/oo-ratchet/enabled` and adds
-`@.punt-labs/oo-ratchet/CLAUDE.md` to the root `CLAUDE.md`. Commit the files it
-names. Run it again after an upgrade to bring the guide up to date.
-`uv run oo-ratchet disable` removes the import line and the marker, and keeps
-the guide and the baselines. Add `.*.punt-import.lock` to `.gitignore`: both
-commands leave a lock file beside `CLAUDE.md`. Neither command sets up a gate;
-the sections below do. Details:
+`disable` takes the same `--scope`, removes the import line and the marker, and
+keeps the guide and the baselines. Add these lines to `.gitignore`; local scope
+refuses to write a file git would commit, and both scopes leave a lock file:
+
+```text
+.punt-labs/local/
+CLAUDE.local.md
+.*.punt-import.lock
+```
+
+Neither command sets up a gate; the sections below do. Details:
 [Commands and Options](REFERENCE.md#commands-and-options).
 
 ## Choose Gates and Their Order

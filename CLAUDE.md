@@ -186,8 +186,8 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
 
 - `__main__.py` holds the Typer command tree `app`, `oo-ratchet <noun> <verb>`:
   one noun per gate (each gate's `cli.py` defines its `app`), plus `status`
-  (`status/`), `enable` and `disable` (the agent guide, marker and `CLAUDE.md`
-  import line: `setup/guide.md`, `core/adapters/enablement.py`,
+  (`status/`), `enable` and `disable` (the agent guide, marker and import line,
+  at local or project scope: `setup/guide.md`, `core/domain/scope.py`, `core/adapters/enablement.py`,
   `core/domain/importline.py`), `install` and `uninstall` (`setup/`, whose
   `plugin.py` runs `claude` through the `Shell` port), `doctor` and `version`. `main(argv)` runs it. Bare `oo-ratchet` prints help and exits 0;
   `-h` answers at every path. A usage error prints `oo-ratchet: error: <message>`

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -10,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
+from oo_ratchet.core.adapters import gitrepo
 from oo_ratchet.core.adapters.basescores import BaseScores
 from oo_ratchet.core.adapters.ootree import OoTree
 from oo_ratchet.oo.tree import Scorer
@@ -27,6 +29,7 @@ WORSE = (
 )
 HIDDEN = "src/pkg/other/a.py"
 SEEN = "src/pkg/a.py"
+_TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d ", re.MULTILINE)
 
 
 class Cli:
@@ -44,7 +47,8 @@ class Cli:
         self._capsys.readouterr()
         code = dispatch(list(args))
         out = self._capsys.readouterr()
-        return code, out.out + out.err
+        # Two runs are compared, so a warning loses the time it was written.
+        return code, _TIMESTAMP.sub("", out.out + out.err)
 
 
 @pytest.fixture
@@ -352,3 +356,70 @@ def test_oo_check_in_a_hook_scores_a_hidden_file_with_no_base_row(
     done = _commit_under_hook(git_sandbox, "oo", base, shape)
     assert done.returncode != 0, done.stdout + done.stderr
     assert f"{HIDDEN}: max_params" in done.stdout + done.stderr, done.stdout
+
+
+@pytest.mark.parametrize("name", ['[project]\nname = "pkg"\n', ""])
+def test_a_hidden_package_is_not_passed_over_by_discovery(
+    cli: Cli, git_sandbox: GitSandbox, name: str
+) -> None:
+    git_sandbox.write("pyproject.toml", name)
+    _package(git_sandbox, CLEAN)
+    git_sandbox.write("src/tools/__init__.py", FUTURE)
+    base = git_sandbox.commit("base")
+    git_sandbox.write(HIDDEN, NOISY)
+    git_sandbox.commit("noisy")
+    args = ("suppressions", "check", "--base-ref", base)
+    full = cli(*args)
+    assert full[0] == (1 if name else 2), full[1]
+    _hide(git_sandbox, "src/pkg")
+    assert cli(*args) == full
+
+
+def test_a_nested_source_is_refused_when_the_package_above_is_hidden(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    _package(git_sandbox, CLEAN)
+    git_sandbox.commit("base")
+    args = ("coupling", "rebaseline", "src/pkg/other", "--reason", "adopt")
+    full = cli(*args)
+    assert full[0] == 2, full[1]
+    git_sandbox.run_git(
+        "sparse-checkout", "set", "--no-cone", "/*", "!/src/pkg/__init__.py"
+    )
+    assert not (git_sandbox.root / "src/pkg/__init__.py").exists()
+    code, out = cli(*args)
+    assert code == 2, out
+    assert "part of a package" in out
+
+
+@pytest.mark.parametrize("gate", ["suppressions", "oo"])
+def test_a_named_source_left_off_the_disk_is_measured(
+    cli: Cli, git_sandbox: GitSandbox, gate: str
+) -> None:
+    _package(git_sandbox, NOISY)
+    base = git_sandbox.commit("base")
+    args = (gate, "check", "src/pkg/other", "--base-ref", base)
+    full = cli(*args)
+    _hide(git_sandbox)
+    assert cli(*args) == full
+
+
+def test_the_index_is_listed_once_for_a_run(
+    cli: Cli, git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _package(git_sandbox, CLEAN)
+    for number in range(5):
+        git_sandbox.write(f"src/pkg/other/m{number}.py", CLEAN)
+    base = git_sandbox.commit("base")
+    _hide(git_sandbox)
+    listings: list[list[str]] = []
+    real = gitrepo.git_output
+
+    def counted(root: Path, args: list[str]) -> bytes:
+        if "--stage" in args:
+            listings.append(args)
+        return real(root, args)
+
+    monkeypatch.setattr("oo_ratchet.core.adapters.snapshot.git_output", counted)
+    code, out = cli("suppressions", "check", "src/pkg", "--base-ref", base)
+    assert (code, len(listings)) == (0, 1), out

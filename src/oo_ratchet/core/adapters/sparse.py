@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from functools import cached_property
+import os
+from functools import cached_property, lru_cache
 from pathlib import Path, PurePosixPath
 from typing import Self
 
@@ -28,6 +29,10 @@ class SparseCheckout:
         self = super().__new__(cls)
         self._path = path
         return self
+
+    def holds_file(self) -> bool:
+        """Return whether the path is a file, on disk or left in the index."""
+        return Presence(self._path).is_file() or self.contents() is not None
 
     def files(self) -> list[Path]:
         """Return the Python files left off the disk, spelled under the path."""
@@ -58,7 +63,7 @@ class SparseCheckout:
 
         A symlink gives the contents of the file it leads to.
         """
-        if self._tree is None or Presence(self._path).exists():
+        if Presence(self._path).exists() or self._tree is None:
             return None
         name = self._inside.as_posix()
         if not self._tree.holds(name):
@@ -75,7 +80,8 @@ class SparseCheckout:
         """Return the checkout holding the path, if it can leave files out."""
         for directory in (self._spot, *self._spot.parents):
             if Presence(directory / ".git").exists():
-                return WorkTree(directory) if _may_skip(directory) else None
+                version = _skipping_index(directory)
+                return None if version is None else _listed((directory, version))
         return None
 
     @property
@@ -98,12 +104,27 @@ class SparseCheckout:
         ]
 
 
-def _may_skip(checkout: Path) -> bool:
-    """Return whether the index of ``checkout`` can hold a skip-worktree entry.
+type _Version = tuple[str | None, int, int, int]
+"""Which index a listing was read from: its name and its file's state."""
 
-    Git records the flag from index version 3 on, so a version 2 index that
-    shares no other index answers without starting git. A ``.git`` entry that
-    cannot be classified raises ``BoundaryError``.
+
+@lru_cache(maxsize=4)
+def _listed(index: tuple[Path, _Version]) -> WorkTree:
+    """Return the one reader of a checkout while its index is one version.
+
+    A reader lists the index once, so a run that asks about many files asks git
+    once. A rewritten index is another version, read afresh.
+    """
+    checkout, _ = index
+    return WorkTree(checkout)
+
+
+def _skipping_index(checkout: Path) -> _Version | None:
+    """Return the version of an index of ``checkout`` that can skip a file.
+
+    ``None`` when it cannot: git records skip-worktree from index version 3 on,
+    so a version 2 index that shares no other answers without starting git. A
+    ``.git`` entry that cannot be classified raises ``BoundaryError``.
     """
     ends_search(checkout)
     marker = checkout / ".git"
@@ -113,10 +134,14 @@ def _may_skip(checkout: Path) -> bool:
             marker = checkout / named.strip()
         with (marker / "index").open("rb") as index:
             header = index.read(8)
+            state = os.fstat(index.fileno())
         shared = any(marker.glob("sharedindex.*"))
     except FileNotFoundError:
-        return False  # no index, so no entry in it
+        return None  # no index, so no entry in it
     except OSError as exc:
         msg = f"cannot read the index of {checkout}: {exc.strerror or exc}"
         raise IncompleteScanError(msg) from exc
-    return shared or int.from_bytes(header[4:8]) > 2
+    if not (shared or int.from_bytes(header[4:8]) > 2):
+        return None
+    named_index = os.environ.get("GIT_INDEX_FILE")
+    return named_index, state.st_mtime_ns, state.st_size, state.st_ino

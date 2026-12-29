@@ -1058,3 +1058,7 @@
 {"ts":"2026-12-29T16:20:54Z","commit":"e6e6905","source":null,"files_scored":358,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-29T16:34:21Z","commit":"3abdb16","source":null,"files_scored":358,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-29T16:57:18Z","commit":"3805990c","source":null,"files_scored":359,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-29T17:00:49Z","commit":"94af2a59","source":null,"files_scored":359,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/core/adapters/scanroots.py":{"efferent_coupling":[0.0,1.0]}}}
+{"ts":"2026-12-29T17:00:59Z","commit":"94af2a59","source":null,"files_scored":359,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-29T17:01:14Z","commit":"94af2a59","source":null,"files_scored":359,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-29T17:02:58Z","commit":"94af2a59","source":null,"files_scored":359,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}

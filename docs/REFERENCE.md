@@ -1172,9 +1172,9 @@ A sparse checkout does not change what a gate measures. A source file it leaves
 off the disk (a skip-worktree index entry) is read from the index, by every
 gate, along with a namespace root that is left out whole and that a `roots`
 pattern matches. A file that is on disk is read from disk, edits included.
-
-The source named on the command line must be on disk: `check src/pkg/sub`
-fails when the checkout leaves `sub` out.
+A source directory left out whole is measured too, whether it is named on the
+command line, matched by a `roots` pattern or found when no source is named.
+The base commit is checked out without the checkout's sparse patterns.
 
 ## Paths Outside the Repository
 

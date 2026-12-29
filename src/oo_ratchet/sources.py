@@ -161,7 +161,9 @@ def _normal(name: str) -> str:
 
 
 def _packages(code: dict[str, Path]) -> set[str]:
-    return {n for n, p in code.items() if Presence(p / "__init__.py").is_file()}
+    return {
+        n for n, p in code.items() if SparseCheckout(p / "__init__.py").holds_file()
+    }
 
 
 def _named(entry: Path, *, is_package: bool) -> Path:
@@ -178,15 +180,16 @@ def _code(base: Path) -> dict[str, Path]:
     being skipped, so a readable sibling cannot stand in for it.
     """
     src = base / "src"
+    hidden = {f.relative_to(src).parts[0] for f in SparseCheckout(src).files()}
     return {
         name.removesuffix(".py"): src / name
-        for name in _listing(src)
+        for name in hidden.union(_listing(src))
         if name.removesuffix(".py").isidentifier() and _holds_code(src / name)
     }
 
 
 def _holds_code(entry: Path) -> bool:
-    if not entry.is_dir():
+    if not Sources.directory(entry):
         return entry.suffix == ".py"
     return bool(Sources.files(entry))
 
@@ -347,7 +350,7 @@ class Sources:
         found". That is an incomplete scan, not a missing source.
         """
         try:
-            return Presence(path).exists()
+            return Presence(path).exists() or bool(SparseCheckout(path).files())
         except PresenceError as exc:
             raise IncompleteScanError(str(exc)) from exc
 

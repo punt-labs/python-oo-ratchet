@@ -1,3 +1,3 @@
-"""``oo-ratchet install`` and ``uninstall``: the Claude Code plugin on this machine."""
+"""``oo-ratchet enable``, ``disable``, ``install`` and ``uninstall``."""
 
 from __future__ import annotations

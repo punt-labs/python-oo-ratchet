@@ -318,7 +318,7 @@ def test_main_reports_failure_as_a_ci_error(
 ) -> None:
     net = _Net({_META: [_metadata(wheel=b"other")]})
     monkeypatch.setattr(ReleaseVerifier, "http_get", staticmethod(_fake_http(net)))
-    code = main(["punt-oo-ratchet", "9.9.9", str(dist), str(dist.parent / "verified")])
+    code = main(["punt-oo-ratchet", "9.9.9", str(dist)])
     assert code == 1
     wheel = "punt_oo_ratchet-9.9.9-py3-none-any.whl"
     assert (
@@ -331,9 +331,10 @@ def test_main_succeeds_and_writes_the_wheel(
 ) -> None:
     net = _Net({_META: [_metadata()], _WHEEL_URL: [_WHEEL]})
     monkeypatch.setattr(ReleaseVerifier, "http_get", staticmethod(_fake_http(net)))
-    dest = dist.parent / "verified"
-    assert main(["punt-oo-ratchet", "9.9.9", str(dist), str(dest)]) == 0
-    assert (dest / "punt_oo_ratchet-9.9.9-py3-none-any.whl").read_bytes() == _WHEEL
+    monkeypatch.chdir(dist.parent)
+    assert main(["punt-oo-ratchet", "9.9.9", str(dist)]) == 0
+    wheel = dist.parent / "verified" / "punt_oo_ratchet-9.9.9-py3-none-any.whl"
+    assert wheel.read_bytes() == _WHEEL
 
 
 def test_main_waits_a_minute_between_polls_by_default(
@@ -345,6 +346,6 @@ def test_main_waits_a_minute_between_polls_by_default(
     waits: list[float] = []
     monkeypatch.setattr(ReleaseVerifier, "http_get", staticmethod(_fake_http(net)))
     monkeypatch.setattr("time.sleep", waits.append)
-    dest = dist.parent / "verified"
-    assert main(["punt-oo-ratchet", "9.9.9", str(dist), str(dest)]) == 0
+    monkeypatch.chdir(dist.parent)
+    assert main(["punt-oo-ratchet", "9.9.9", str(dist)]) == 0
     assert waits == [60.0]

@@ -29,6 +29,8 @@ type Clock = Callable[[], float]
 _TRANSIENT: Final = (OSError, http.client.HTTPException)
 _METADATA_TIMEOUT: Final = 30.0
 _DOWNLOAD_TIMEOUT: Final = 60.0
+# Where the release job's install step looks for the wheel.
+_VERIFIED: Final = Path("verified")
 # An opener with only an HTTPS handler: http://, ftp:// and file:// cannot be
 # fetched at all, even through a redirect. UnknownHandler turns any other
 # scheme into URLError("unknown url type") instead of a silent None.
@@ -300,12 +302,11 @@ def main(argv: list[str] | None = None) -> int:  # None: use sys.argv
         0 when TestPyPI serves this run's build and the wheel is written, else 1.
     """
     parser = argparse.ArgumentParser(
-        description="Verify TestPyPI serves this run's build; download its wheel."
+        description="Verify TestPyPI serves this run's build; save it to verified/."
     )
     parser.add_argument("package")
     parser.add_argument("version")
     parser.add_argument("dist", type=Path)
-    parser.add_argument("dest", type=Path)
     parser.add_argument("--budget", type=float, default=1200.0)
     parser.add_argument("--poll-wait", type=float, default=60.0)
     args = parser.parse_args(argv)
@@ -319,7 +320,7 @@ def main(argv: list[str] | None = None) -> int:  # None: use sys.argv
         budget=args.budget,
     )
     try:
-        verifier.run(args.dest, RetryPolicy(10, args.poll_wait), RetryPolicy(5, 30.0))
+        verifier.run(_VERIFIED, RetryPolicy(10, args.poll_wait), RetryPolicy(5, 30.0))
     except VerificationError as err:
         ReleaseVerifier.say(f"::error::{err}")
         return 1

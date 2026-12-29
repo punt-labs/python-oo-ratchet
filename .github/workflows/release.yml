@@ -88,7 +88,7 @@ jobs:
         # bytes match this run's build. skip-existing keeps reruns working;
         # the hash comparison keeps them honest. Standard library only; no
         # package code runs here. Tested in tests/test_verify_testpypi.py.
-        run: python tools/verify_testpypi.py punt-oo-ratchet "${GITHUB_REF_NAME#v}" dist verified
+        run: python tools/verify_testpypi.py punt-oo-ratchet "${GITHUB_REF_NAME#v}" dist
       - name: Install the verified wheel alone
         # --no-deps: nothing but punt-oo-ratchet may come from TestPyPI, where
         # anyone can publish a higher version of a dependency's name.

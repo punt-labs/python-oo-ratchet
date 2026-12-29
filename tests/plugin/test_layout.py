@@ -88,6 +88,7 @@ EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
         "Bash(oo-ratchet layers suggest:*)",
         *(f"Bash(oo-ratchet {gate} update:*)" for gate in GATES_CHECKED),
         "Bash(oo-ratchet goal show:*)",
+        "Bash(oo-ratchet enable:*)",
         *GIT_READ[:2],
         "Read",
         "Edit",
@@ -318,10 +319,12 @@ def _bash_verb(tool: str) -> str | None:
 def _oo_ratchet_entry_is_allowed(words: list[str]) -> bool:
     """Whether a prefix of an `oo-ratchet` command may be pre-approved.
 
-    The goal verbs, a gate's `check` or `update`, `layers suggest` and
-    `design check` are. `rebaseline` and `relax` loosen a baseline, so they are
-    never granted, and neither is a bare noun, a prefix of every verb.
+    The goal verbs, a gate's `check` or `update`, `layers suggest`,
+    `design check` and `enable` are. `rebaseline` and `relax` loosen a baseline,
+    so they are never granted, and neither is a bare noun, a prefix of every verb.
     """
+    if words == ["oo-ratchet", "enable"]:
+        return True
     if words[:2] == ["oo-ratchet", "goal"]:
         return len(words) == 2 or (len(words) == 3 and words[2] in GOAL_VERBS)
     if len(words) != 3 or words[1] not in {*GATES_CHECKED, "design"}:
@@ -461,10 +464,23 @@ def _verb_help(words: list[str], capsys: pytest.CaptureFixture[str]) -> str:
     return captured.out
 
 
+def _assert_flags_are_known(words: list[str], flags: list[str], help_text: str) -> None:
+    known = _known_flags(help_text)
+    for word in flags:
+        if word.startswith("-") and word not in PLACEHOLDER_FLAGS:
+            assert word in known, f"{' '.join(words)}: unknown flag {word}"
+
+
 def _assert_commands_are_real(body: str, capsys: pytest.CaptureFixture[str]) -> None:
     commands = _commands(body)
     assert commands
     for words in commands:
+        if words[0] == "enable":
+            # A command without a verb: its flags follow it directly.
+            capsys.readouterr()
+            assert main(["enable", "-h"]) == 0
+            _assert_flags_are_known(words[:1], words[1:], capsys.readouterr().out)
+            continue
         assert words[0] in GATES, words
         assert len(words) > 1, f"no verb in {words}"
         known = _known_flags(_verb_help(words, capsys))
@@ -510,6 +526,7 @@ REQUIRED_TEXT: dict[str, tuple[str, ...]] = {
         "`oo-ratchet coupling update",
         "`oo-ratchet layers update",
         "`oo-ratchet goal show",
+        "`oo-ratchet enable --scope project`",
         ".punt-labs/oo-ratchet/",
     ),
     "status": ("`oo-ratchet goal show", "--all", "--next"),
@@ -552,6 +569,21 @@ def test_setup_does_not_call_unresolved_layers_a_met_goal() -> None:
     assert "gap to resolve, not an allowance" in text
     assert "setup is not complete" in text
     assert "confirm that every check is met" not in text
+
+
+def test_setup_installs_the_agent_guide_for_the_whole_repository() -> None:
+    """A repository that is set up tells every agent working in it to run the gates."""
+    text = _text("setup")
+    assert "`oo-ratchet enable --scope project`" in text
+    assert ".punt-labs/oo-ratchet/CLAUDE.md" in text
+    assert "`No such command 'enable'`" in text
+
+
+def test_setup_says_the_gates_do_not_run_in_ci_yet() -> None:
+    text = _text("setup")
+    assert "Nothing runs the gates in CI yet" in text
+    assert "docs/CONFIGURING.md#makefile-targets" in text
+    assert "docs/CONFIGURING.md#ci-workflow" in text
 
 
 def test_check_waives_the_must_improve_rule_only_where_ci_does() -> None:
@@ -745,6 +777,14 @@ def test_command_check_rejects_a_flag_the_verb_lacks(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     body = "Run `oo-ratchet goal guide --since x`.\n"
+    with pytest.raises(AssertionError, match="unknown flag"):
+        _assert_commands_are_real(body, capsys)
+
+
+def test_command_check_rejects_a_flag_enable_lacks(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    body = "Run `oo-ratchet enable --everywhere`.\n"
     with pytest.raises(AssertionError, match="unknown flag"):
         _assert_commands_are_real(body, capsys)
 

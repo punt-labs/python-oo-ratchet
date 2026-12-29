@@ -1,7 +1,7 @@
 ---
-description: "Set a repository up for oo-ratchet: layers, baselines and goal"
+description: "Set a repository up for oo-ratchet: layers, baselines, goal and agent guide"
 argument-hint: "[SRC]"
-allowed-tools: Bash(oo-ratchet layers suggest:*), Bash(oo-ratchet oo update:*), Bash(oo-ratchet coupling update:*), Bash(oo-ratchet suppressions update:*), Bash(oo-ratchet layers update:*), Bash(oo-ratchet goal show:*), Bash(git rev-parse:*), Bash(git status:*), Read, Edit, Write, Glob, Grep
+allowed-tools: Bash(oo-ratchet layers suggest:*), Bash(oo-ratchet oo update:*), Bash(oo-ratchet coupling update:*), Bash(oo-ratchet suppressions update:*), Bash(oo-ratchet layers update:*), Bash(oo-ratchet goal show:*), Bash(oo-ratchet enable:*), Bash(git rev-parse:*), Bash(git status:*), Read, Edit, Write, Glob, Grep
 ---
 <!-- markdownlint-disable MD041 -->
 
@@ -78,9 +78,24 @@ still missing.
    so, list the unassigned modules, and say that setup is not complete until the
    person classifies them.
 
-4. **Report.** Run `git status` and list what changed: `PYPROJECT` and the
-   files in `.punt-labs/oo-ratchet/`. Tell the person to commit them, and that
-   `/oo-ratchet:check` runs the gates as CI does, `/oo-ratchet:status` shows the
+4. **Agent guide.** Run `oo-ratchet enable --scope project` from the working
+   directory. It writes the guide `.punt-labs/oo-ratchet/CLAUDE.md` and the
+   marker `.punt-labs/oo-ratchet/enabled`, and adds the line that imports the
+   guide to the `CLAUDE.md` at the root of the checkout, creating that file when
+   there is none. The guide tells every agent working in the repository to run
+   the gates before a commit and to update the baselines after scores move.
+   Running it again changes nothing. Show what it printed. If it exits 2, quote
+   the message, say the guide is not installed, and go on to the report.
+
+5. **Report.** Run `git status` and list what changed: `PYPROJECT`, the
+   files in `.punt-labs/oo-ratchet/`, and `CLAUDE.md`. Tell the person to commit
+   them, and to leave a `.CLAUDE.md.punt-import.lock` file out of the commit if
+   one is listed. Then say what is still to do. Nothing runs the gates in CI
+   yet: the Makefile targets and the CI steps are in
+   <https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#makefile-targets>
+   and
+   <https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#ci-workflow>.
+   Last, say that `/oo-ratchet:check` runs the gates as CI does, `/oo-ratchet:status` shows the
    goal, and `/oo-ratchet:improve` works the fixes. Do not commit.
 
 If `oo-ratchet` is not on the PATH, tell the person to install it with
@@ -90,3 +105,8 @@ If an `oo-ratchet` command exits 2 with `unrecognized arguments` or
 `invalid choice`, the installed CLI is older than the noun-verb commands
 this plugin runs (0.11.0). Tell the person to run
 `uv tool upgrade punt-oo-ratchet` and stop.
+
+If `oo-ratchet enable` exits 2 with `No such command 'enable'`, the installed
+CLI is older than the `enable` command. Tell the person to run
+`uv tool upgrade punt-oo-ratchet` and then this command again; the steps before
+it are done and are kept.

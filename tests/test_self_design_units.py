@@ -11,6 +11,7 @@ from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.layers.scan import LayerScan
+from oo_ratchet.layers.suggest_facts import SUGGEST_IO
 from oo_ratchet.layers.suggest_lists import RingLists
 from oo_ratchet.source_set import SourceSelection
 from tests.test_hollow_classes import own_findings
@@ -77,4 +78,4 @@ def test_tally_store_total_follows_the_last_save(tmp_path: Path) -> None:
 
 
 def test_ring_header_names_the_package() -> None:
-    assert any("pkg" in line for line in RingLists.header("pkg"))
+    assert any("pkg" in line for line in RingLists.header("pkg", SUGGEST_IO))

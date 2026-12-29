@@ -588,12 +588,14 @@ def test_setup_covers_a_repository_with_several_packages() -> None:
     assert "Do steps 1 to 3 once for each package" in text
     assert "for the main package only" in text
     assert "Do step 4 once" in text
+    assert "count any one package has" in text
 
 
 def test_setup_says_the_gates_do_not_run_in_ci_yet() -> None:
     text = _text("setup")
     assert "Nothing runs the gates in CI yet" in text
-    assert "If a workflow already runs the gates, say which file" in text
+    assert "If a workflow already runs the gates, say which" in text
+    assert "A `Makefile` target that no workflow calls does not count" in text
     assert "docs/CONFIGURING.md#makefile-targets" in text
     assert "docs/CONFIGURING.md#ci-workflow" in text
 

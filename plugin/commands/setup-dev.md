@@ -50,7 +50,11 @@ is the usual place) before step 1, and say which case applies.
   package's rows. The `suppressions` baseline holds one total, so run
   `oo-ratchet suppressions update SRC` for the main package only and leave it
   out for the others. Each package's tables go in its own `PYPROJECT`, as
-  defined below. Do step 4 once.
+  defined below. When two packages have the same `PYPROJECT`, its tables are
+  shared: add the later package's modules to the same `[tool.oo-ratchet.layers]`
+  table, and for each goal table already there raise `allow` to the later
+  package's count when that count is larger, so that `allow` is the largest
+  count any one package has. Do step 4 once.
 
 `PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
 left out because of `roots`, it is the file declaring them. Otherwise it is the
@@ -110,9 +114,11 @@ still missing.
 5. **Report.** Run `git status` and list what changed: `PYPROJECT`, the
    files in `.punt-labs/oo-ratchet/`, and `CLAUDE.md`. Tell the person to commit
    them, and to leave a `.CLAUDE.md.punt-import.lock` file out of the commit if
-   one is listed. Then say what is still to do. Search the `Makefile` and the
-   files under `.github/workflows/` for `oo-ratchet`. If a workflow already
-   runs the gates, say which file. Otherwise say this: Nothing runs the gates in CI
+   one is listed. Then say what is still to do. Search the files under
+   `.github/workflows/` for `oo-ratchet` and for a `make` target that runs it
+   (`make check`, `make check-oo` and the like; read the `Makefile` to see which
+   targets call `oo-ratchet`). If a workflow already runs the gates, say which
+   file. A `Makefile` target that no workflow calls does not count. Otherwise say this: Nothing runs the gates in CI
    yet; the Makefile targets and the CI steps are in
    <https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#makefile-targets>
    and

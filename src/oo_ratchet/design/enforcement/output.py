@@ -227,7 +227,9 @@ def _legacy_shadow(source: Path, layers: Path | None, ref: str) -> ShadowReport:
     renames = git.renames(base)
     override = layers.resolve() if layers is not None else None
     with git.checkout(base) as tree:
-        before = _shadow_scan(tree / relative, tree, override, package_name=source.name)
+        home = SourceHistory.former(relative, tree, renames)
+        name = source.name if home == relative else home.name
+        before = _shadow_scan(tree / home, tree, override, package_name=name)
     after = _shadow_scan(source, root, override, package_name=source.name)
     return ShadowReport(
         before.changes_to(after, renames),

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.domain.errors import GitError
 from tests.design.test_design_enforce import SHOP, STOCK, run
@@ -165,3 +166,15 @@ def test_a_run_that_cannot_read_renames_fails(
     monkeypatch.setattr(GitRepo, "changes_since", refuse)
     assert run(repo, "check") == 2
     assert "git diff against" in capsys.readouterr().err
+
+
+def test_renaming_the_scanned_directory_adds_no_finding(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    use = USE.format(module="core")
+    seed(repo, {"__init__.py": "", "core.py": GREETER, "use.py": use})
+    git(repo, "mv", "pkg", "lib")
+    moved = use.replace("pkg.", "lib.")
+    (repo / "lib" / "use.py").write_text(moved)
+    assert main(["design", "check", str(repo / "lib"), "--base-ref", "base"]) == 0
+    assert not capsys.readouterr().err

@@ -984,7 +984,8 @@ that git reports as renamed since the base is compared under the new module name
 so a rename or a directory move alone adds and removes nothing. A `layer-import`
 symbol that names a renamed module is renamed with it. Findings are matched one
 for one: two at the base and three now is one added. A removed finding is listed
-under the module name it had at the base. Git compares the base with tracked
+under the module name it had at the base. A renamed source directory is scanned
+at the base where its renamed files were. Git compares the base with tracked
 files, so stage a new path (`git mv`) for a local run to see the rename.
 
 ```bash

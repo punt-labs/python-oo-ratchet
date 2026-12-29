@@ -93,6 +93,11 @@ CLAUDE.local.md
 Both scopes leave a lock file, `.*.punt-import.lock`. When git does not already
 ignore it, they list it in `.git/info/exclude`, so there is nothing to add.
 
+To record that a repository keeps oo-ratchet off, run
+`uv run oo-ratchet disable --scope project --opt-out` and commit the result.
+`enable` then stops until someone runs
+`enable --scope project --clear-opt-out`.
+
 Neither command sets up a gate; the sections below do. Details:
 [Commands and Options](REFERENCE.md#commands-and-options).
 

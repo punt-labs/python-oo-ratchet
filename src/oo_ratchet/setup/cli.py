@@ -75,6 +75,30 @@ def _refused(call: Call, message: str) -> int:
     return 2
 
 
+CLEAR_OPT_OUT = option(
+    "clear_opt_out",
+    Annotated[
+        bool,
+        typer.Option(
+            "--clear-opt-out",
+            help="lift the project's opt-out, then enable; needs --scope project",
+        ),
+    ],
+    default=False,
+)
+OPT_OUT = option(
+    "opt_out",
+    Annotated[
+        bool,
+        typer.Option(
+            "--opt-out",
+            help="also commit that the project stays off; needs --scope project",
+        ),
+    ],
+    default=False,
+)
+
+
 def _switch(call: Call, *, on: bool) -> int:
     """Turn oo-ratchet on or off in the repository holding the working directory."""
     guide = resources.files("oo_ratchet.setup").joinpath("guide.md")
@@ -82,9 +106,13 @@ def _switch(call: Call, *, on: bool) -> int:
     try:
         repository = Enablement.holding(Path.cwd())
         done = (
-            repository.enable(guide.read_bytes(), scope)
+            repository.enable(
+                guide.read_bytes(),
+                scope,
+                clear_opt_out=bool(call.values.get("clear_opt_out")),
+            )
             if on
-            else repository.disable(scope)
+            else repository.disable(scope, opt_out=bool(call.values.get("opt_out")))
         )
     except EnablementError as exc:
         return _refused(call, str(exc))
@@ -117,7 +145,7 @@ ENABLE = Verb(
     "the enabled marker and import the guide. --scope local (the default) uses "
     ".punt-labs/local/oo-ratchet/ and CLAUDE.local.md; --scope project uses "
     ".punt-labs/oo-ratchet/ and CLAUDE.md. Commits nothing; exit 2 when it cannot.",
-    (SCOPE,),
+    (SCOPE, CLEAR_OPT_OUT),
     _enable,
     sourced=False,
 )
@@ -126,7 +154,7 @@ DISABLE = Verb(
     "Turn oo-ratchet off in this git repository: remove the scope's import line "
     "and enabled marker. The guide, baselines and audit files stay. Commits "
     "nothing; exit 2 when it cannot.",
-    (SCOPE,),
+    (SCOPE, OPT_OUT),
     _disable,
     sourced=False,
 )

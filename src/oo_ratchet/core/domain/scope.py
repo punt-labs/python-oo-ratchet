@@ -36,3 +36,10 @@ class Scope(StrEnum):
     def line(self) -> str:
         """Return the scope's import line."""
         return f"@{self.guide}"
+
+
+DISABLED = f"{Scope.LOCAL.home}/disabled"
+"""Turns a project-enabled oo-ratchet off in one checkout."""
+
+OPT_OUT = f"{Scope.PROJECT.home}/opt-out"
+"""The project's committed decision that oo-ratchet stays off."""

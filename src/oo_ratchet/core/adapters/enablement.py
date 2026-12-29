@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.importline import ImportLine, ImportLineError
-from oo_ratchet.core.domain.scope import Scope
+from oo_ratchet.core.domain.scope import DISABLED, OPT_OUT, Scope
 
 from .checkout import Change, Checkout, Edits
 from .gitrepo import GitRepo
@@ -25,8 +25,6 @@ if TYPE_CHECKING:
     type Wanted = Callable[[Checkout], Edits]
 
 logger = logging.getLogger(__name__)
-
-_DISABLED = f"{Scope.LOCAL.home}/disabled"
 
 _STILL_LOADS = (
     "The project's guide still loads from CLAUDE.md; "
@@ -126,38 +124,52 @@ class Enablement:
             raise EnablementError(msg)
         return cls(root)
 
-    def enable(self, guide: bytes, scope: Scope) -> Switched:
+    def enable(
+        self, guide: bytes, scope: Scope, *, clear_opt_out: bool = False
+    ) -> Switched:
         """Deposit ``guide``, write the scope's marker and import the guide.
 
         At local scope in a project-enabled repository the project's files
         already cover the checkout: only a local ``disabled`` marker is removed.
+        ``clear_opt_out`` lifts the project's opt-out, at project scope only.
 
         Raises:
-            EnablementError: a file cannot take the change.
+            EnablementError: the project opted out, or a file cannot take the change.
         """
+        self._require_project(scope, "--clear-opt-out", asked=clear_opt_out)
 
         def wanted(files: Checkout) -> Edits:
             edits: Edits = {}
+            if clear_opt_out:
+                edits[OPT_OUT] = None
+            elif not files.holds(OPT_OUT, None):
+                msg = (
+                    f"{OPT_OUT} exists: this project keeps oo-ratchet off. To lift "
+                    "it, run oo-ratchet enable --scope project --clear-opt-out"
+                )
+                raise EnablementError.after(msg, ())
             if scope is Scope.PROJECT or files.read(Scope.PROJECT.marker) is None:
                 edits[scope.guide] = guide
                 edits[scope.marker] = files.read(scope.marker) or b""
                 line = ImportLine(scope.line)
                 edits[scope.host] = line.added(files.read(scope.host) or b"")
             if scope is Scope.LOCAL:
-                edits[_DISABLED] = None
+                edits[DISABLED] = None
             return edits
 
         return self._switched(scope, wanted, on=True)
 
-    def disable(self, scope: Scope) -> Switched:
+    def disable(self, scope: Scope, *, opt_out: bool = False) -> Switched:
         """Remove the scope's import line and marker; guides and state stay.
 
         At local scope in a project-enabled repository a ``disabled`` marker
-        records that this checkout is off.
+        records that this checkout is off. ``opt_out`` also records, at project
+        scope only, that the project keeps oo-ratchet off.
 
         Raises:
             EnablementError: a file cannot take the change.
         """
+        self._require_project(scope, "--opt-out", asked=opt_out)
 
         def wanted(files: Checkout) -> Edits:
             edits: Edits = {}
@@ -168,10 +180,19 @@ class Enablement:
                     edits[scope.host] = files.emptied(scope.host, left)
             edits[scope.marker] = None
             if scope is Scope.LOCAL and files.read(Scope.PROJECT.marker) is not None:
-                edits[_DISABLED] = b""
+                edits[DISABLED] = b""
+            if opt_out:
+                edits[OPT_OUT] = files.read(OPT_OUT) or b""
             return edits
 
         return self._switched(scope, wanted, on=False)
+
+    @staticmethod
+    def _require_project(scope: Scope, flag: str, *, asked: bool) -> None:
+        """Raise when the opt-out option ``flag`` was asked outside project scope."""
+        if asked and scope is not Scope.PROJECT:
+            msg = f"{flag} changes a committed file; add --scope project"
+            raise EnablementError(msg)
 
     def _switched(self, scope: Scope, wanted: Wanted, *, on: bool) -> Switched:
         """Make the files ``wanted`` differ; a run with none to change locks nothing."""

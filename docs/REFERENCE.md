@@ -143,6 +143,13 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   oo-ratchet is already enabled for the project; nothing changed.
   ```
 
+  `disable --scope project --opt-out` also writes the committed file
+  `.punt-labs/oo-ratchet/opt-out`, which records that the project stays off. Its
+  content, if any, is a note and is not read. While it exists, `enable` in either
+  scope exits 2, names the file and writes nothing. `enable --scope project
+  --clear-opt-out` removes it and enables; so does deleting the file and running
+  `enable`. Both options are refused without `--scope project`.
+
   Under `--json` each prints `{"ok": true, "enabled": true, "scope": "local",
   "changed": [{"path": ..., "change": "created"}, ...], "commit": [...]}`, with
   `enabled` `false` for `disable`, `change` one of `created`, `updated` and

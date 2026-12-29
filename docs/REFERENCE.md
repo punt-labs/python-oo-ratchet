@@ -1040,6 +1040,8 @@ ignores.
 
 The usual `check` and `update` verbs and their `--base-ref` and `--require-base` options apply
 to the baseline gates; `design diff` and `design check` take `--base-ref REF`.
+A module git reports as renamed keeps its design findings under the new name
+([Design Check Reference](DESIGN.md)).
 
 ## Paths Outside the Repository
 

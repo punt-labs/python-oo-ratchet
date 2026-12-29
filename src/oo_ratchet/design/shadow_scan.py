@@ -11,16 +11,19 @@ from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.core.domain.layer_config import LayerConfigError
 
 from .scan import DesignScanner
-from .shadow_keys import DesignKey, KeyChanges
+from .shadow_keys import DesignKey, KeyChanges, Moves
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from oo_ratchet.core.application.sourceports import RowScorer, SourceTree
 
 
 class ShadowScan:
     """Reject unreadable Python rather than mistake skipped debt for a trade."""
 
-    _keys: tuple[DesignKey, ...]
+    _found: tuple[tuple[DesignKey, str], ...]
+    _files: dict[str, str]
     _metrics: dict[str, dict[str, float]]
     _classes: dict[tuple[str, str], ast.AST]
 
@@ -43,12 +46,13 @@ class ShadowScan:
         scanner = cls._scanner(source, repo, layers, package_name)
         cls._require_readable(scanner.result.skipped, scorer.parse_errors, repo)
         package = package_name or source.package_name
-        self._keys = tuple(
-            DesignKey(
-                f.rule,
-                cls._module(scanner.module_key(Path(f.path)), package),
-                f.symbol,
-            )
+        modules = {
+            path: cls._module(key, package)
+            for path, key in scanner.module_keys().items()
+        }
+        self._files = cls._by_repo_path(modules, repo)
+        self._found = tuple(
+            (DesignKey(f.rule, modules[Path(f.path)], f.symbol), f.target)
             for f in scanner.findings
         )
         self._classes = {
@@ -58,33 +62,69 @@ class ShadowScan:
         self._metrics = scorer.rows
         return self
 
-    def changes_to(self, after: ShadowScan) -> KeyChanges:
-        """Return how the findings of ``after`` differ from those of this scan."""
-        existing = self._classes.keys() | self._renamed(after)
-        return KeyChanges(self._keys, after._keys, frozenset(existing))
+    def changes_to(self, after: ShadowScan, renames: dict[str, str]) -> KeyChanges:
+        """Return how the findings of ``after`` differ from those of this scan.
 
-    def _renamed(self, after: ShadowScan) -> set[tuple[str, str]]:
-        """Return the misplaced classes of ``after`` whose module got a new name.
+        ``renames`` maps the new path of each renamed file to its old path,
+        both relative to the repository root. A finding of a renamed module is
+        compared under the new module name.
+        """
+        moves = Moves(
+            {
+                self._files[old]: after._files[new]
+                for new, old in renames.items()
+                if old in self._files and new in after._files
+            }
+        )
+        keys = tuple((key.renamed(moves, target), key) for key, target in self._found)
+        classes = {(moves.name(m), n): node for (m, n), node in self._classes.items()}
+        misplaced = self._misplaced(key for key, _ in keys)
+        existing = classes.keys() | self._reshuffled(after, classes, misplaced)
+        current = tuple(key for key, _ in after._found)
+        return KeyChanges(keys, current, frozenset(existing))
 
-        Such a class was misplaced here, its code is the same, and it is gone
-        from its old module. One that went away accounts for one that is new.
+    def _reshuffled(
+        self,
+        after: ShadowScan,
+        classes: dict[tuple[str, str], ast.AST],
+        misplaced: set[tuple[str, str]],
+    ) -> set[tuple[str, str]]:
+        """Return the misplaced classes of ``after`` that moved to a new module.
+
+        ``classes`` and ``misplaced`` are those of this scan, under the names
+        the renames gave. Such a class was misplaced here, its code is the
+        same, and it is gone from its module. One that went away accounts for
+        one that is new.
         """
         gone = Counter(
-            (name, ast.dump(self._classes[module, name]))
-            for module, name in self._misplaced() - after._classes.keys()
+            (name, ast.dump(classes[module, name]))
+            for module, name in misplaced - after._classes.keys()
         )
         found: set[tuple[str, str]] = set()
-        for key in sorted(after._misplaced() - self._classes.keys()):
+        now = self._misplaced(key for key, _ in after._found)
+        for key in sorted(now - classes.keys()):
             same = (key[1], ast.dump(after._classes[key]))
             if gone[same]:
                 gone[same] -= 1
                 found.add(key)
         return found
 
-    def _misplaced(self) -> set[tuple[str, str]]:
-        """Return the module and name of each misplaced class."""
+    @staticmethod
+    def _misplaced(keys: Iterable[DesignKey]) -> set[tuple[str, str]]:
+        """Return the module and name of each misplaced class among ``keys``."""
         rule = Rules.MISPLACED_CLASS
-        return {(k.module, k.symbol) for k in self._keys if k.rule == rule}
+        return {(k.module, k.symbol) for k in keys if k.rule == rule}
+
+    @staticmethod
+    def _by_repo_path(modules: dict[Path, str], repo: Path) -> dict[str, str]:
+        """Return the module names by the path git gives each file of ``repo``."""
+        root = repo.resolve()
+        resolved = ((path.resolve(), name) for path, name in modules.items())
+        return {
+            path.relative_to(root).as_posix(): name
+            for path, name in resolved
+            if path.is_relative_to(root)
+        }
 
     @property
     def metrics(self) -> dict[str, dict[str, float]]:

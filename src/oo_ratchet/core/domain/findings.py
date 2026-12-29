@@ -23,6 +23,8 @@ class Finding:
     detail: str
     size: float = 1.0
     """How far over its limit it is, as a share of it; 1 when unsized."""
+    target: str = ""
+    """The scanned module an import finding points at; its symbol may name it."""
 
     @dataclass(frozen=True, slots=True)
     class Site:

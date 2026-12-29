@@ -979,6 +979,14 @@ All design findings remain advisory and exit 0, except under `design check`
 `design diff --base-ref REF` scans the base commit and reports only the findings
 the change adds and removes. `design check --base-ref REF` prints the same report.
 
+A finding is identified by its rule, module and symbol. A finding of a module
+that git reports as renamed since the base is compared under the new module name,
+so a rename or a directory move alone adds and removes nothing. A `layer-import`
+symbol that names a renamed module is renamed with it. Findings are matched one
+for one: two at the base and three now is one added. A removed finding is listed
+under the module name it had at the base. Git compares the base with tracked
+files, so stage a new path (`git mv`) for a local run to see the rename.
+
 ```bash
 oo-ratchet design diff src/pkg/ --base-ref origin/main
 oo-ratchet design diff src/pkg/ --base-ref origin/main --layers layers.toml --json
@@ -997,8 +1005,8 @@ diagnostic detail do not participate. Each finding contributes one occurrence;
 an increased count adds debt even when that key already exists. Reports repeat
 a key once per added or removed occurrence, in sorted order.
 Modules are dotted names rooted at the scanned
-package (`pkg.sub`, including its `__init__.py`), not checkout paths. Renames are
-reported as added and removed keys, never matched or netted against each other.
+package (`pkg.sub`, including its `__init__.py`), not checkout paths. Only a git
+rename matches keys of two module names; no other finding offsets another.
 If a module and a package share an import name (`foo.py` and `foo/__init__.py`),
 both are scanned. The package retains `pkg.foo`; the shadowed file uses a
 source-relative identity such as `pkg:foo.py`. Layer matching and relative
@@ -1015,8 +1023,8 @@ The ordered, unweighted verdict is:
 5. A Tier 2 improvement and no regression: **`good-deed`**; else **`neutral`**.
 
 Removing only Tier 0 debt does not buy a trade. Tier 2 reuses the existing OO
-comparison and new-file absolute checks, with no rename matching or weighted
-sum. Text prints the verdict, added/removed keys for each design tier, then
+comparison and new-file absolute checks, comparing a renamed file with its old
+one, with no weighted sum. Text prints the verdict, added/removed keys for each design tier, then
 per-file OO metric deltas; JSON includes the same content, improved/regressed
 lists and accepted regressions. Both formats have deterministic ordering and
 are byte-identical on repeat runs against unchanged inputs.
@@ -1043,9 +1051,9 @@ writes the added keys to stderr. `design diff` and `design check` require
 Added findings of every other rule still exit 0.
 
 Limits of the comparison: it matches findings by key (rule, module, symbol), so
-moving a file that already has a finding reads as one removed and one added key
-(exit 1), and swapping one forbidden import for another with the same exported
-name reads as unchanged (exit 0). For an exact edge-by-edge check of forbidden
+moving code to another module without a rename git can detect reads as one
+removed and one added key (exit 1), and swapping one forbidden import for another
+with the same exported name reads as unchanged (exit 0). For an exact edge-by-edge check of forbidden
 imports use the `layers` gate, which baselines module-pair edges.
 
 Gate-capable rules are the ones measured right at least 90% of the time on vox,
@@ -1066,7 +1074,7 @@ read from names, and no measured precision record exists for it.
 and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
 right. A change is refused for a misplaced class only when it adds that class:
 `diff` and `check` leave out a class of the base tree that becomes misplaced,
-and one that was misplaced, unchanged, before its module got a new name,
+and one that was misplaced and whose unchanged code now sits in another module,
 and `design list` and `goal show` still report it. `too-visible` was right 13
 times of 13 there and stays advisory.
 The first four state a fact about the code, rechecked by an independent count;

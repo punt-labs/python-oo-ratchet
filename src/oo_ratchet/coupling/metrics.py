@@ -7,6 +7,7 @@ from itertools import combinations
 from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method, is_static_or_class
+from oo_ratchet.core.domain.receiver import Receivers
 
 from .bundles import FieldBundles
 from .class_body import ClassBody, bare_names
@@ -292,18 +293,18 @@ def _is_exempt(
 class _ClassState:
     """The instance-state writes of one class body, read from its AST."""
 
-    _node: ast.ClassDef
     _nodes: list[ast.AST]
+    _instance: Receivers
     _fields: FieldNames
 
     def __new__(
         cls, node: ast.ClassDef, held: dict[str, tuple[str, ...]] | None = None
     ) -> Self:
-        """Index the own-body nodes of ``node`` for the store checks."""
+        """Index the nodes of ``node`` and its methods' instance."""
         self = super().__new__(cls)
-        self._node = node
-        self._nodes = self._own_nodes(node)
-        self._fields = FieldNames(node, held or {})
+        self._nodes = list(ast.walk(node))
+        self._instance = Receivers.of_class(node)
+        self._fields = FieldNames(node, held or {}, self._instance)
         return self
 
     def stores_none(self) -> bool:
@@ -322,18 +323,6 @@ class _ClassState:
         ``object.__setattr__(self, ...)`` call counts as a store.
         """
         return not any(self._stores_self(sub) for sub in self._nodes)
-
-    @staticmethod
-    def _own_nodes(node: ast.ClassDef) -> list[ast.AST]:
-        """Return the class's AST nodes, not descending into nested classes."""
-        out: list[ast.AST] = []
-        stack: list[ast.AST] = list(node.body)
-        while stack:
-            sub = stack.pop()
-            out.append(sub)
-            if not isinstance(sub, ast.ClassDef):
-                stack.extend(ast.iter_child_nodes(sub))
-        return out
 
     def _writes_private_state(self, sub: ast.AST) -> bool:
         if isinstance(sub, ast.Call):
@@ -369,12 +358,11 @@ class _ClassState:
             return func.value
         return None
 
-    @classmethod
-    def _is_self_dict(cls, node: ast.expr) -> bool:
+    def _is_self_dict(self, node: ast.expr) -> bool:
         return (
             isinstance(node, ast.Attribute)
             and node.attr == "__dict__"
-            and cls._is_self(node.value)
+            and node.value in self._instance
         )
 
     @classmethod
@@ -402,42 +390,36 @@ class _ClassState:
         return name.startswith("_") and not name.endswith("__")
 
     @staticmethod
-    def _is_self(node: ast.expr) -> bool:
-        return isinstance(node, ast.Name) and node.id == "self"
-
-    @staticmethod
     def _is_private_name(node: ast.expr) -> bool:
         return isinstance(node, ast.Constant) and str(node.value).startswith("_")
 
-    @classmethod
-    def _is_private_setattr(cls, call: ast.Call) -> bool:
+    def _is_private_setattr(self, call: ast.Call) -> bool:
         """Return True for a ``setattr``/``__setattr__`` write of a ``_x`` attr."""
-        args = cls._setattr_args(call)
-        if len(args) < 2 or not cls._is_self(args[0]):
-            return False
-        return cls._is_private_name(args[1])
+        passed = self._set_on_instance(call)
+        return bool(passed) and self._is_private_name(passed[0])
 
-    @classmethod
-    def _setattr_args(cls, call: ast.Call) -> list[ast.expr]:
-        """Return the (object, name, value) arguments of a setattr call, else none.
+    def _set_on_instance(self, call: ast.Call) -> list[ast.expr] | None:
+        """Return what follows the object when ``call`` sets an instance attribute.
 
         Unbound forms (``setattr(self, ...)``, ``object``/``type(self)``/a named
-        base ``.__setattr__(self, ...)``) take ``self`` first; bound forms
-        (``super()``/``self`` ``.__setattr__("_x", v)``) leave it out, so it is
-        put back here.
+        base ``.__setattr__(self, ...)``) take the instance first; bound forms
+        (``super()``/``self`` ``.__setattr__("_x", v)``) leave it out. Any
+        other call is ``None``.
         """
         func = call.func
-        if isinstance(func, ast.Name) and func.id == "setattr":
-            return call.args
-        if not isinstance(func, ast.Attribute) or func.attr != "__setattr__":
-            return []
-        bound = cls._is_bound_receiver(func.value)
-        return [ast.Name("self"), *call.args] if bound else call.args
+        if isinstance(func, ast.Attribute) and func.attr == "__setattr__":
+            if self._is_bound(func.value, call):
+                return call.args
+        elif not (isinstance(func, ast.Name) and func.id == "setattr"):
+            return None
+        takes = call.args and call.args[0] in self._instance
+        return call.args[1:] if takes else None
 
-    @classmethod
-    def _is_bound_receiver(cls, receiver: ast.expr) -> bool:
-        """Return True for ``self`` or ``super()``."""
-        return cls._is_self(receiver) or cls._is_call_to(receiver, "super")
+    def _is_bound(self, owner: ast.expr, call: ast.Call) -> bool:
+        """Return whether ``owner.__setattr__`` is bound to the instance."""
+        if owner in self._instance:
+            return True
+        return self._is_call_to(owner, "super") and self._instance.reaches(call)
 
     @staticmethod
     def _is_call_to(node: ast.expr, name: str) -> bool:
@@ -455,13 +437,11 @@ class _ClassState:
             return isinstance(sub.ctx, ast.Store) and self._is_self_dict(sub.value)
         return isinstance(sub, ast.Call) and self._sets_self_attr(sub)
 
-    @classmethod
-    def _sets_self_attr(cls, call: ast.Call) -> bool:
-        args = cls._setattr_args(call)
-        if args:
-            return cls._is_self(args[0])
-        owner = cls._mutated(call)
-        return owner is not None and cls._is_self_dict(owner)
+    def _sets_self_attr(self, call: ast.Call) -> bool:
+        if self._set_on_instance(call) is not None:
+            return True
+        owner = self._mutated(call)
+        return owner is not None and self._is_self_dict(owner)
 
 
 def _declares_value_shape(node: ast.ClassDef) -> bool:

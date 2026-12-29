@@ -67,6 +67,12 @@
   fails on a config that does not parse and holds `per-file-ignores` or
   `extend`, since ruff may still read it. Without those words, a config below the
   root that does not parse counts 0 with a warning.
+- The coupling cohesion exemption and the design rules see a store on the
+  instance whatever it is called: a local of `__new__` or of a classmethod
+  factory (`error._x = x`), or a receiver not named `self`. A store on a
+  nested function's own `self` no longer counts as the outer instance's. A
+  class that was wrongly exempt is now scored.
+
 
 ### Security
 

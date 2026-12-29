@@ -5,8 +5,9 @@ from __future__ import annotations
 import ast
 from typing import Self
 
+from oo_ratchet.core.domain.receiver import Receivers
+
 from .local_names import aliases
-from .receivers import self_field
 
 
 class FieldNames:
@@ -17,14 +18,21 @@ class FieldNames:
     the one the field would have on the class itself.
     """
 
+    _instance: Receivers
     _held: dict[str, tuple[str, ...]]
     _copies: dict[int, str]
 
-    def __new__(cls, node: ast.ClassDef, held: dict[str, tuple[str, ...]]) -> Self:
+    def __new__(
+        cls,
+        node: ast.ClassDef,
+        held: dict[str, tuple[str, ...]],
+        instance: Receivers,
+    ) -> Self:
         """Read the local aliases of the bundle fields ``held`` in ``node``."""
         self = super().__new__(cls)
+        self._instance = instance
         self._held = held
-        self._copies = cls._alias_reads(node, held) if held else {}
+        self._copies = cls._alias_reads(node, held, instance) if held else {}
         return self
 
     def of(self, node: ast.expr) -> str:
@@ -48,21 +56,21 @@ class FieldNames:
         """
         if id(owner) in self._copies:
             return [self._copies[id(owner)]]
-        is_self = isinstance(owner, ast.Name) and owner.id == "self"
-        return [] if is_self else None
+        return [] if owner in self._instance else None
 
     @staticmethod
     def _alias_reads(
-        node: ast.ClassDef, held: dict[str, tuple[str, ...]]
+        node: ast.ClassDef, held: dict[str, tuple[str, ...]], instance: Receivers
     ) -> dict[int, str]:
         """Return, by id, each local read that stands for a field of ``held``."""
         kinds = (ast.FunctionDef, ast.AsyncFunctionDef)
         methods = (m for m in node.body if isinstance(m, kinds))
-        reads = {key: found for m in methods for key, found in aliases(m).items()}
+        copied = (aliases(m, instance).items() for m in methods)
+        reads = {key: found for items in copied for key, found in items}
         return {
-            id(read): self_field(value)
+            id(read): instance.field(value)
             for value in ast.walk(node)
-            if isinstance(value, ast.Attribute) and self_field(value) in held
+            if isinstance(value, ast.Attribute) and instance.field(value) in held
             for read in reads.get(id(value), [])
         }
 

@@ -7,6 +7,7 @@ from collections import Counter
 from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method, is_static_or_class
+from oo_ratchet.core.domain.receiver import Receivers
 
 from .class_body import bare_names
 from .local_names import aliases, bindings
@@ -69,7 +70,7 @@ class FieldBundles:
         if not held:
             return {}
         readers = _readers(method)
-        copies = aliases(method)
+        copies = aliases(method, Receivers([method]))
         fields = ((node, self_field(node)) for node in ast.walk(method))
         used: dict[int, set[str]] = {}
         for node, name in fields:

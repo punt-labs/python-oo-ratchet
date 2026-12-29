@@ -1182,3 +1182,4 @@
 {"ts":"2026-12-29T18:37:47Z","commit":"ac3a236e","source":null,"files_scored":366,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{},"removed":[]}
 {"ts":"2026-12-29T18:52:25Z","commit":"1b51618d","source":null,"files_scored":365,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/design/output.py":{"module_size":[31.0,32.0]}},"removed":[]}
 {"ts":"2026-12-29T18:57:32Z","commit":"1b51618d","source":null,"files_scored":365,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/design/enforcement/output.py":{"complexity_excess":[2.21,2.2],"module_size":[226.0,227.0]}},"removed":[]}
+{"ts":"2026-12-29T19:21:00Z","commit":"c139dac3","source":null,"files_scored":366,"files_improved":0,"files_regressed":0,"verdict":"pass","deltas":{"src/oo_ratchet/core/adapters/gitrepo.py":{"complexity_excess":[0.34,0.4],"module_size":[295.0,251.0]}},"removed":[]}

@@ -6,12 +6,14 @@ tags: [design, advisory, evals]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T22:36:00.915Z
+    at: 2026-12-28T23:41:38.428Z
 sources:
   - id: openwiki-source-f07520170d3d4915ae762528
     resource: repo://docs/DESIGN.md
   - id: openwiki-source-84bf3a90df54b1f0a96eb540
     resource: repo://evals/design/README.md
+  - id: openwiki-source-75a3318521ebfda50fafdefc
+    resource: repo://src/oo_ratchet/core/domain/cochangepolicy.py
   - id: openwiki-source-e398498e72af5e6ad2608626
     resource: repo://src/oo_ratchet/core/domain/findings.py
   - id: openwiki-source-1d4ae46cb9187d3963c05ee1
@@ -20,9 +22,13 @@ sources:
     resource: repo://src/oo_ratchet/design/enforcement/output.py
   - id: openwiki-source-5a8c77825fa4f8c4ccba1073
     resource: repo://src/oo_ratchet/design/shadow_keys.py
+  - id: openwiki-source-46ef0683f2a867a2efcaa74e
+    resource: repo://src/oo_ratchet/design/shotgun_surgery.py
+  - id: openwiki-source-d3f14c074ac0d218d79cff32
+    resource: repo://tests/design/test_check_help.py
   - id: openwiki-source-d8752e1f21447caba2d81bd1
     resource: repo://tests/design/test_design_evals.py
-generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
+generated: { by: "claude-code", at: "2026-12-28T23:41:38.428Z" }
 ---
 
 # The design check
@@ -39,7 +45,7 @@ Related pages: [The layers gate](layers.md), [Goal mode](../goal/goal-mode.md), 
 | --- | --- | --- |
 | `list` | Prints every finding; exit 0. | `--layers FILE` |
 | `diff` | Prints the findings the change adds and removes since the merge base of `REF` and `HEAD`, and the per-file metric deltas; exit 0. | `--base-ref REF` (required), `--layers FILE` |
-| `check` | As `diff`, but exits 1 when the change adds a finding of a gate-capable rule. | `--base-ref REF` (required), `--layers FILE` |
+| `check` | As `diff`, but exits 1 when the change adds a finding of a gate-capable rule. Its help lists those rules, built from `Rules.GATE_CAPABLE` so the list cannot fall behind (`tests/design/test_check_help.py`). | `--base-ref REF` (required), `--layers FILE` |
 
 `--layers FILE` is a TOML layer table used instead of the one found in `pyproject.toml`. `--json` prints the report's JSON document.
 
@@ -53,21 +59,39 @@ Related pages: [The layers gate](layers.md), [Goal mode](../goal/goal-mode.md), 
 
 ## The rules
 
-`Rules` in `core/domain/findings.py` lists the seventeen rules in report order: `stateless-single-method`, `stateless-function-bag`, `getter-heavy`, `concrete-cross-package-import`, `layer-import`, `domain-io`, `unlayered-module`, `thick-entry`, `envied-data`, `feature-envy`, `data-clump`, `misplaced-function`, `primitive-params`, `tag-switch`, `middle-man`, `split-cohesion` and `size-cap`.
+`Rules` in `core/domain/findings.py` lists thirty-four rules in report order. Grouped by what they look for:
 
-Rule modules under `src/oo_ratchet/design/` emit them: class and shape rules (`class_rules.py`, `class_shape_rules.py`, `shape_rules.py`), data-placement rules (`envy_rules.py`, `data_rules.py`, `clump_rules.py`, `misplaced_rule.py`), `middle_man.py`, `tag_switch.py`, `signature_rules.py`, `size_rules.py` and the layer rules (`layers.py` and the `layer_*` modules in `core/domain`). They all work over a syntactic index of the project's classes (`project_types`, receiver binding and type modules); the checks are syntactic, not type or flow analysis. A receiver is typed only by a parameter annotation, a local annotation or a direct assignment from a project class constructor.
+| Group | Rules |
+| --- | --- |
+| Classes that do not carry their weight | `stateless-single-method`, `stateless-function-bag`, `hollow-class`, `split-class`, `private-bundle`, `near-copy`, `empty-subclass`, `thin-wrapper`, `lone-implementation`, `refused-bequest` |
+| Where a class or function lives and who sees it | `misplaced-class`, `too-visible`, `misplaced-function`, `insider-trading` |
+| Data and behaviour apart | `getter-heavy`, `envied-data`, `feature-envy`, `message-chain`, `data-clump`, `primitive-params`, `middle-man` |
+| State | `temporary-field`, `global-state`, `mutable-data` |
+| Control flow and size | `tag-switch`, `loop-pipeline`, `split-cohesion`, `size-cap`, `thick-entry` |
+| Layers and packages | `layer-import`, `domain-io`, `unlayered-module`, `concrete-cross-package-import` |
+| Git history | `shotgun-surgery` |
 
-Layer rules need a `[tool.oo-ratchet.layers]` table, read from the nearest `pyproject.toml` above the scanned package or from `--layers`. With no table there are no layer findings. Data-placement checks run without layer configuration. With the fixed four-ring table, `stateless-single-method` and `stateless-function-bag` are not reported for classes in `adapters` or `entry` modules, and `concrete-cross-package-import` is not reported for entry modules or for imports of a strictly inner ring.
+Each rule carries a one-line description and guidance lines (`Rules.guidance`): the code smell it reports and when to leave the finding alone. `design list` prints them under the rule's heading when the rule has a finding. `docs/DESIGN.md` ("Code Smell Coverage") maps the 24 smells of Fowler's *Refactoring* to rules and metric gates. Three smells (Mysterious Name, Comments, Alternative Classes with Different Interfaces) have no rule; the advisor's smell review covers them (see [The advisor](../goal/advisor.md)). Divergent Change is not reported.
+
+Rule modules under `src/oo_ratchet/design/` emit the findings, mostly one module per rule (`loop_pipeline.py`, `insider_trading.py`, `mutable_data.py`, `global_state.py`, `temporary_field.py`, `refused_bequest.py`, `near_copy_rules.py` and so on). They work over a syntactic index of the project's classes in `core/domain`; the checks are syntactic, not type or flow analysis. A receiver is typed only by a parameter annotation, a local annotation or a direct assignment from a project class constructor. A rule reports only where its evidence is clear: a missed case is accepted, a wrong finding is not.
+
+Layer rules need a `[tool.oo-ratchet.layers]` table, read from the nearest `pyproject.toml` above the scanned package or from `--layers`. With no table there are no layer findings. With the fixed four-ring table, `stateless-single-method` and `stateless-function-bag` are not reported for classes in `adapters` or `entry` modules, and `concrete-cross-package-import` is not reported for entry modules or for imports of a strictly inner ring.
+
+## The commit-history rule
+
+`shotgun-surgery` is the one rule that reads git history, and only `design list` runs it (`DesignScanner` is given `history=selection.history()`; the merge-base comparison is not). It reports a set of three or more files that change together in at least four commits and in more than half of the commits that touch any of them (`MIN_FILES`, `MIN_TOGETHER`, `SHARE` in `design/shotgun_surgery.py`). A file is in at most one set.
+
+`core/adapters/commitlog.py` and `commithistory.py` read the log; `core/domain/commitgraph.py`, `cochange.py` and `cochangepolicy.py` decide what counts. A commit that touches more than 30 of the scanned non-test files is left out (`MAX_FILES`), because it says nothing about which files belong together. A module and its own tests count as one file, and a file whose history two branches tell differently is left out. `design list` fails when git fails.
 
 ## Gate-capable rules
 
-Only five rules can make `design check` fail: `layer-import`, `unlayered-module`, `thick-entry`, `size-cap` and `stateless-single-method`. They are the rules measured right at least 90% of the time on four adopter repositories, per `docs/architecture/b4-design-precision.md`. Every other rule is advisory and cannot fail a build.
+Twelve rules can make `design check` fail (`Rules.GATE_CAPABLE`): `layer-import`, `unlayered-module`, `thick-entry`, `size-cap`, `stateless-single-method`, `hollow-class`, `split-class`, `private-bundle`, `near-copy`, `empty-subclass`, `thin-wrapper` and `misplaced-class`. The first five were measured right at least 90% of the time on four adopter repositories (`docs/architecture/b4-design-precision.md`); the other seven each state a fact about the code. Every other rule is advisory and cannot fail a build. Only an *added* finding fails; existing findings do not.
 
 ## `diff` and `check`: comparing with the merge base
 
 `--base-ref REF` scans the source at the git merge base of `REF` and `HEAD` in an isolated, detached temporary worktree that is removed afterwards, then scans the working tree, including uncommitted Python files. Without `--layers`, each tree discovers its own layer configuration; an explicit override applies to both scans. No baseline file or waiver is read.
 
-Findings become `DesignKey` values of `(rule, module, symbol)` (`design/shadow_keys.py`). Line numbers and detail text do not take part. `KeyChanges` compares the base and current keys as multisets with `collections.Counter`, so an increase in the count of an existing key still counts as added debt. Added and removed keys are sorted. Modules are dotted names rooted at the scanned package, so a rename appears as one removed and one added key.
+Findings become `DesignKey` values of `(rule, module, symbol)` (`design/shadow_keys.py`). Line numbers and detail text do not take part. `KeyChanges` compares the base and current keys as multisets with `collections.Counter`, so an increase in the count of an existing key still counts as added debt. Added and removed keys are sorted. Two adjustments apply to the added keys: a `misplaced-class` key for a class the base tree already had is dropped (its user got room for it, or another user went away, so the change did not add it), and a class the change makes worse by several small-class rules is added once, by the rule reported first. Modules are dotted names rooted at the scanned package, so a rename appears as one removed and one added key.
 
 Keys fall into tiers: tier 0 holds `size-cap`, `layer-import` and `domain-io` (`Rules.TIER0`); every other rule is tier 1. The report's verdict, in order:
 
@@ -81,4 +105,4 @@ Text and JSON output have deterministic ordering. Goal mode reuses this tiering;
 
 ## Design evals
 
-`evals/design/` holds one directory per seeded case; the test's catalogue lists fourteen. Each has paired `bad/loans` and `good/loans` packages, a shared `behavior.py` and an `expected.toml` of `(rule, path, symbol)` keys. Some cases add a `layers.toml`. `tests/design/test_design_evals.py` checks recall, precision and ordering. A known false positive stays a strict `xfail`; a fixture is not edited to hide it. `make type` runs mypy once per variant because every variant uses the package name `loans`.
+`evals/design/` holds one directory per seeded case; the test's catalogue lists twenty-two. Each has paired `bad/loans` and `good/loans` packages, a shared `behavior.py` and an `expected.toml` of `(rule, path, symbol)` keys. Some cases add a `layers.toml`. `tests/design/test_design_evals.py` checks recall, precision and ordering. A known false positive stays a strict `xfail`; a fixture is not edited to hide it. `make type` runs mypy once per variant because every variant uses the package name `loans`.

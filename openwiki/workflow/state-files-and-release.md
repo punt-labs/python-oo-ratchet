@@ -6,7 +6,7 @@ tags: [state, ci, release]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T22:36:00.915Z
+    at: 2026-12-28T23:41:38.428Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -36,7 +36,7 @@ sources:
     resource: repo://tests/scripts/test_release_plugin.py
   - id: openwiki-source-a10574d46567571139916b8b
     resource: repo://tests/test_state_dir.py
-generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
+generated: { by: "claude-code", at: "2026-12-28T21:56:10.703Z" }
 ---
 
 # State files, CI and release
@@ -94,7 +94,7 @@ Writes refuse under `GITHUB_ACTIONS=true` unless `--allow-ci-write` is passed. `
 
 ## `make` targets
 
-`Makefile` wraps every command. `make format` runs `ruff format` over `src`, `tests` and `evals` and rewrites files; `make lint` checks without rewriting. `make check` runs `lint`, `type`, `test` and then the gate targets `check-oo`, `check-coupling`, `check-suppressions`, `check-layers`, `check-design` and `check-goal`. The gate targets run over `src/oo_ratchet/` only, not `tests/` or `evals/`. Their base comparison is set through variables: `OO_BASE`, `COUPLING_BASE`, `SUPPRESSION_BASE`, `LAYERS_BASE`, `DESIGN_BASE` (default `--base-ref origin/main`) and `GOAL_BASE`. `check-design` runs `oo-ratchet design check` and `check-goal` runs `oo-ratchet goal show`. `make check-branch` runs `make check` as CI runs a pull request, against the merge base, niced and with a temporary folder outside the repository; `make check-gates` does the same without the test suite. `test` runs `pytest -m ""`, which includes the slow real-git tier, and `type` runs mypy once per design-eval variant, then mypy on `src tests` and pyright on `tests evals`.
+`Makefile` wraps every command. `make format` runs `ruff format` over `src`, `tests` and `evals` and rewrites files; `make lint` checks without rewriting. `make check` runs `lint`, `type`, `test` and then the gate targets `check-oo`, `check-coupling`, `check-suppressions`, `check-layers`, `check-design` and `check-goal`. The gate targets run over `src/oo_ratchet/` only, not `tests/` or `evals/`. Their base comparison is set through variables: `OO_BASE`, `COUPLING_BASE`, `SUPPRESSION_BASE`, `LAYERS_BASE`, `DESIGN_BASE` (default `--base-ref origin/main`) and `GOAL_BASE`. `check-design` runs `oo-ratchet design check` and `check-goal` runs `oo-ratchet goal show`. `make check-branch` runs `make check` as CI runs a pull request, against the merge base, niced and with a temporary folder outside the repository; `make check-gates` does the same without the test suite. `test` runs `pytest -m ""`, which includes the slow real-git tier, and `type` runs mypy once per design-eval variant, then mypy on `src tests` and pyright on `src tests evals`.
 
 Without `--base-ref`, `check-oo` and `check-coupling` compare the working tree with the merge base of `origin/main` and `HEAD`, so on a clean `main` they see no touched files and pass trivially.
 

@@ -5,7 +5,7 @@ description: How `oo-ratchet <noun> <verb>` is assembled from Typer groups, how 
 tags: [cli, typer, exit-codes, json-output, telemetry]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-09T00:02:52.850Z
+    at: 2026-12-28T21:56:10.703Z
 sources:
   - id: openwiki-source-df48573e9435d2373cb62c49
     resource: repo://src/oo_ratchet/__main__.py
@@ -27,7 +27,7 @@ sources:
     resource: repo://tests/test_cli_contract.py
   - id: openwiki-source-a1bc0173b92087b4499ba20e
     resource: repo://tests/test_cli_verbs.py
-generated: { by: "claude-code", at: "2026-12-09T00:02:52.850Z" }
+generated: { by: "claude-code", at: "2026-12-28T21:56:10.703Z" }
 ---
 
 # The noun-verb command tree
@@ -38,13 +38,19 @@ the six gates in `GATES` (`oo`, `coupling`, `suppressions`, `design`, `layers`,
 `version`. `src/oo_ratchet/__main__.py` builds the tree; `main(argv)` runs it
 and returns the exit code.
 
+`main` raises Python's recursion limit to at least 20,000 for the run and
+restores it afterwards: Python walks a long expression such as `a + b + c`
+one call deeper per term, and the gates walk syntax trees. A module too
+deep even for that is handled as a syntax error; see
+[source selection](source-selection.md).
+
 | Noun | Verbs |
 | --- | --- |
 | `oo` | `show`, `check`, `update`, `reconcile`, `audit`, `rebaseline`, `relax`, `log` |
 | `coupling`, `suppressions` | `show`, `check`, `update`, `rebaseline`, `relax`, `log` |
 | `layers` | `show`, `check`, `update`, `suggest` |
 | `design` | `list`, `diff`, `check` |
-| `goal` | `show`, `summary`, `propose`, `guide` (see [goal mode](../goal/goal-mode.md)) |
+| `goal` | `show`, `summary`, `propose` (with `--cause`, `--dry-run-prompt`, `--shortlist`), `guide` (see [goal mode](../goal/goal-mode.md)) |
 | `status`, `install`, `uninstall`, `doctor`, `version` | none: each is a single command ([tool commands](../operations/status-install-doctor.md)) |
 
 ## How the tree is built
@@ -117,7 +123,9 @@ An unexpected exception inside a verb is caught by `Invocation._recorded`:
 the traceback goes to the log file, stderr gets one line
 `failed unexpectedly: <Type>: <message>`, and the run exits 2. An
 `IncompleteScanError` (the gate could not read all its input) is also exit 2,
-never a pass and never a plain FAIL.
+never a pass and never a plain FAIL. A `typer.BadParameter` a verb
+raises once it runs (a bad source selection, a blank reason) is an input
+error, exit 2, with the verb's own message and no `failed unexpectedly`.
 
 ## Invocation: log and usage event
 

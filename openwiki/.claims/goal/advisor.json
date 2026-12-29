@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1df0fb7236280b4782b1e11468567816bcff5005e5732b8c6a56310777ef0cd5",
+  "pageVersion": "sha256:9780213faa4236f2f78ec50b3e45e84668b776de104a78f42c496869973c05d6",
   "claims": [
     {
       "id": "claim_23c75be8715f414a96c6ebbbc3608fe5",
-      "statement": "flow_for picks NextFlow when no --cause is given and ProposeFlow for --cause ID, and GoalProposeRun turns every refusal into a GoalInputError that exits 2 before any network use.",
+      "statement": "flow_for picks the shortlist flow for --shortlist, NextFlow when no --cause is given and ProposeFlow for --cause ID, and GoalProposeRun turns every refusal into a GoalInputError that exits 2 before any network use.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/goal/flows.py#L25-L35",
-          "version": "repo-lines-v1:sha256:58bc75900b5f3750ea815fc7517b5c8fe674a3ecaee6c3e0afa8540fed8a0180:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNTg5ZTJiMjM1NDAxMTI4MTQ4NzNmZmIyODJlZmQ3ZmY3Y2Q5MzI2MDRmMDExOWRlMjYwNGY2YjdiNzg5MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzNGUxZjIxMDdkZTBkZDhjMGEzMmVlMTc4ODcxYzgyZDNjMGU3ZDU3OTgyYzBkYjVhM2NiODJjZDQyOTJkYTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/goal/flows.py#L33-L48",
+          "version": "repo-lines-v1:sha256:9aa8c070946221895478ecef3467d175ef21c2cb149b6e3aa4cbba359a4bb2ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNTg5ZTJiMjM1NDAxMTI4MTQ4NzNmZmIyODJlZmQ3ZmY3Y2Q5MzI2MDRmMDExOWRlMjYwNGY2YjdiNzg5MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyM2NiZmUzYjRhODczZjI5ZTE0NjdiNDk1ZDg2NTRkMDc5ZTNjMGFhMWIyNDc1Y2U5ZjgyZmMzMmMzYjE5NDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0ZjYwNjNhOWZlMjBiN2MxM2MwMzMwZTBlOWI1NDliMmM3ZjEzYjUyNzJhZWZjMWY4ZTI2ZTJkNWE2ZjE0NmMifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/goal/proposerun.py#L20-L47",
-          "version": "repo-lines-v1:sha256:be281c5c5c060b7dceae6bade1bdbb00a32a2d00bf737bd7601e537145fb774b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4OTY0OTk3OTY0ODNjOTljOWZjNDRjMDE5OGJhYzhhOTQ0MGNlNzFkZGUzMjlkMDg5Y2I1Y2JhMzA4ZTgxZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlMWZiYzdmMjEwMGI5NjMwN2EzMGEzNmI3M2M3MGIyZjUzMjA2N2M5MmNkZmUwNDE1NWFhZTBkN2UyMzVhYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/goal/proposerun.py#L20-L48",
+          "version": "repo-lines-v1:sha256:a7e2d0a8ceab61c3c34a66e802b54209c5423393f2254614abff98423a4ed244:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4OTY0OTk3OTY0ODNjOTljOWZjNDRjMDE5OGJhYzhhOTQ0MGNlNzFkZGUzMjlkMDg5Y2I1Y2JhMzA4ZTgxZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlMWZiYzdmMjEwMGI5NjMwN2EzMGEzNmI3M2M3MGIyZjUzMjA2N2M5MmNkZmUwNDE1NWFhZTBkN2UyMzVhYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhM2ZjNmI1Yjc5MGYyODA3MjVlNTc5YjRmZmI0ZDY0YTI3NWZkMWY1N2U1ZWU1M2UzZjQ4ODIzMzRmZTIwYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -21,16 +21,16 @@
       "statement": "The whole-goal flow asks the model for at most three next steps in a first request that carries every finding but no source, then plans those steps in a second request with the source of the modules involved.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/application/nextsteps.py#L30-L71",
-          "version": "repo-lines-v1:sha256:08787748dd6a287088704e4a03c5894d9fbd733d1b85b316a96d9de79397dda5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxNDBkMWM2YWVkMWVhY2UxMzUzOTEyYWVhYWVmZjE3NGIwMmU5ZTBmYTQ1ZDcyYjViMDg4NWM1OTBiYjgwY2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkZDhlOWM5NmMzMDE2Nzk1ZWJjNDVhNDRmMjEyODI4NjU2MjViNTdhNTcwMDQ4NDU3NzQ0NWM3Yzg1YTg2MjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjN2MxMmUyMDkzYjA5Y2E5MTg3NDExOTdhMjBkYWY5ZjZjNzkxZGZiNTEyYjQ3Y2MyZmEyOWNlYmJmMGQ1MjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhZmU3Y2Y4ZjlkNjA4N2U1NGI3YzkyOWE3ZWJkZmVmOGI4YzUwMTViOGE0YzQ3MDMxNDQ2ODUzZjA3MjY5NWYifQ"
+          "resource": "repo://src/oo_ratchet/core/application/nextsteps.py#L31-L72",
+          "version": "repo-lines-v1:sha256:5da429d9ef1abed471768042a78dbf516e38e0dc8b1513f4175b600589dbcad8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxNDBkMWM2YWVkMWVhY2UxMzUzOTEyYWVhYWVmZjE3NGIwMmU5ZTBmYTQ1ZDcyYjViMDg4NWM1OTBiYjgwY2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2YmRkMzIzYmFkODczMDJhZGZkY2ZkOWZlNmYzOTYyYmJjNjY1NTcxZjJiNTQwZmM4YzA4ZDk0YzdhMzllNmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjN2MxMmUyMDkzYjA5Y2E5MTg3NDExOTdhMjBkYWY5ZjZjNzkxZGZiNTEyYjQ3Y2MyZmEyOWNlYmJmMGQ1MjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhZmU3Y2Y4ZjlkNjA4N2U1NGI3YzkyOWE3ZWJkZmVmOGI4YzUwMTViOGE0YzQ3MDMxNDQ2ODUzZjA3MjY5NWYifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/application/survey.py#L19-L53",
-          "version": "repo-lines-v1:sha256:8dffd441c317e96019c835cbd8ecc016d123c68e1a6c5d05f6420a3c1af0ff9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiY2ExNTNkZmIzZGI1ZDBiOWU2MzNjNGQ4NjgzMjYwYzg4NGMyNTNmM2RiMjNmMGJmNWFkZGE3Mjc3MDVkNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYmEyOTc4MjBkOTYyMTgzMWFjMzM2ZTg3MDMwNTBkYzcyZjM0MWEzZWVlMTgzZDhhNDY3NmJmZmU0MDM3N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMGRmOTMyYmQwMzY4ZTA2ZGQ1NTdmYzQzYjFhMzVmNDgzOTNjNDc5MTk1YzRjM2QwMTc4NDU2ZWMyMTU5YmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/core/application/survey.py#L120-L151",
+          "version": "repo-lines-v1:sha256:d5c1b7439add5b7fcf67280fc50698dd04af3c28007a8628a0de1295c9db52f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxZWQyODE3YmFjZDNhMGU1NmZmNjRjZDBkNzY4YjA5ZTc3MjlkY2VlNGU1YTdkYmQwYTBjNTA3YjQxYWMxMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYmEyOTc4MjBkOTYyMTgzMWFjMzM2ZTg3MDMwNTBkYzcyZjM0MWEzZWVlMTgzZDhhNDY3NmJmZmU0MDM3N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0MTJiMzUzZTBhMmVkOTcwMDkzMDc0MDUyYTBiNzk5YzYwZTBjMmI1NGVlNmU0ODZhZmUxYjcwYjg1NzAyYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/application/surveyprompt.py#L12-L32",
-          "version": "repo-lines-v1:sha256:616d91b64650be8e976618730d81d31e1430af7eb05317e4e8d9d6ff696f3bfa:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NGI5YmI4NWQyMWE0ZDA5MzZhNTgyMGFiNjM1MzQwYjcyZTM0ZDk4YjMzMzhkOTM2NGNlOTRhMGI3NzA5YTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxZmExMGZlMGE1NGJkN2M4ZGMxYzAxNmNkYTIyNGE0ODlhODZiYmRhYzc4M2I4Y2Y0ZjNmOWFlZjQ4YjFhZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiYWUzYmQ1ZjE1NzRlMGE0ZWQwYzBhYjgyM2M4YTUzNTRkZGVlYzM2ODMzNWZiN2VmYzVmNmViZDcxZTU2OTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUifQ"
+          "resource": "repo://src/oo_ratchet/core/application/survey.py#L18-L39",
+          "version": "repo-lines-v1:sha256:7cca15927c3b2468175162ba08546a0769d335d145ef55183aee7eedd93f1d40:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiY2ExNTNkZmIzZGI1ZDBiOWU2MzNjNGQ4NjgzMjYwYzg4NGMyNTNmM2RiMjNmMGJmNWFkZGE3Mjc3MDVkNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJlMGRmOTMyYmQwMzY4ZTA2ZGQ1NTdmYzQzYjFhMzVmNDgzOTNjNDc5MTk1YzRjM2QwMTc4NDU2ZWMyMTU5YmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwYWRjMzIzYWUwMDdiMDdiYTZmZDJjM2JiYWZjZWI1OTg0Y2Q3ZGNkYjZmMjY5YmZmNmI2ZjRiNjA2YmJhOGUifQ"
         }
       ]
     },
@@ -39,8 +39,8 @@
       "statement": "The first reply must be an object with exactly one key steps holding one to three steps, each with exactly causes, why and read; an unoffered cause id is refused and unsafe read paths are dropped, keeping at most eight.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/application/nextsteps.py#L25-L119",
-          "version": "repo-lines-v1:sha256:9c1b6dcf9a583f75800a032d1903d4e754c345fe624ef4b4b11e85899b6cb8dc:eyJzZWxlY3RlZExpbmVDb3VudCI6OTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3NGEzZjE0YmJlM2FiY2Q4N2YzYWNjNWVmNGM2MjZiYzk4Nzg1ZWUwYTBkZjhjZTUzZmJiZTUzZmYxZTMwZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwMjQ0MjI5YjIzYWMzNzEzNmJlM2IwYjU3OTBkY2I2NzdiMDhkNjBmZjgxOGQzMWQ4MDQyOGExODg4ODEwNDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhMWFhYmRiOTI3NDNlYjVjZWRlOWU1MTMxMTRiNDdkNDE5ZDk2MGNmZDcxYmY1NDRlMzlmYmEyMzM0NGY4MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/core/application/nextsteps.py#L26-L127",
+          "version": "repo-lines-v1:sha256:af2cd837e4aee22d56ca8872d90f44e8c6ad93986eb072cefb31ccce645ac631:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5NzRhM2YxNGJiZTNhYmNkODdmM2FjYzVlZjRjNjI2YmM5ODc4NWVlMGEwZGY4Y2U1M2ZiYmU1M2ZmMWUzMGU2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIzMDI0NDIyOWIyM2FjMzcxMzZiZTNiMGI1NzkwZGNiNjc3YjA4ZDYwZmY4MThkMzFkODA0MjhhMTg4ODgxMDQ2IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmYTFhYWJkYjkyNzQzZWI1Y2VkZTllNTEzMTE0YjQ3ZDQxOWQ5NjBjZmQ3MWJmNTQ0ZTM5ZmJhMjMzNDRmODEwIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -49,12 +49,12 @@
       "statement": "The plan reply shape asks for a summary that ends with Predicted impact on the score, a prediction and not a measurement, and PlanLimits only refuses control characters in the summary.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/application/prompts.py#L12-L20",
-          "version": "repo-lines-v1:sha256:447cc24da5ba5c4e05aca454ae346e18c02dedfd3c0dfdb13196d5d8a7b3e9c3:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWVlYzM3YzAzNTAxNGZhN2VhNjcyYmZjZTJiODZjMDNjMWFkMmY2ZDQzMWI5YTA0NzdlMmIyNmNiYzRkMmI0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTM4ZDYyMWY4MTJiNzA2NDEwOTRkNGVjYmY3NjRiYWNhYmQzNTQ1MmY2NTE3MmRlNzViM2QxNmU1MGJiNDZhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDM3OTYzZjBkNjRkNTE1MmJhODg5MDM2Mzg3YWM1NjYyOTNjMGRhOWVkN2E4ZGUzNTVhMjhiZTQxNDI3YWUzYSJ9"
+          "resource": "repo://src/oo_ratchet/core/application/modelplanner.py#L26-L32",
+          "version": "repo-lines-v1:sha256:f7c91aa35e4dbecf3242f35181523b4d84628c0c8dcc80406035625bcbb42385:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGNiN2FhM2NhOGYxNjc5OGY0ZWM5OGFmYmJiZTdlYmFlZTcwZGI0ZDZhZGM5YTgzNTI1MjQ3YTNmMWM4OTQ5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFmYmEwNTI3YzM5NTNjNGI2ZTBlNWI1NzM5YmE4MzYxMmY4MDUzYmNkYzk0NjY3MzAxOTNjZDFkNTkwYjQwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjk0NzVmYzA3NzJhM2ZlY2VlZjI0NDYyYmI3YzY2ZmQ5MmEzYmY4ZmZhZmE3YmYzMjdkNzAyNDU5M2ExODgxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDM3OTYzZjBkNjRkNTE1MmJhODg5MDM2Mzg3YWM1NjYyOTNjMGRhOWVkN2E4ZGUzNTVhMjhiZTQxNDI3YWUzYSJ9"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/domain/planlimits.py#L66-L73",
-          "version": "repo-lines-v1:sha256:c86ae76c984d645c8963484b9d6ace4131bb2a6a68409f83de95cc36414a63da:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGY2ODIwZjVlOGJlMmQwYTEwNjQ4ZTZiMDg0YzY0YjE4MWFhMzdkYmUzZmU2OGM2YTUxMGMxMDNjMTk1OTk5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTQ4OTM1NzhmMzJhN2M5MmExY2NjZTk1N2NlOThhM2JjY2FkZThhNmFhMGFjYzBiNzc4MGFjYTBmM2Y4ODE5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2U5Y2M0MDcxNjExZjliOGNmYWVjODljNTJlNGZiODNhYTRlMWQxZTBhOGM1MzEyOGRjMzIxM2U2ZTE4ZDgzYiJ9"
+          "resource": "repo://src/oo_ratchet/core/domain/planlimits.py#L80-L81",
+          "version": "repo-lines-v1:sha256:36254d418a02e0723d4131ec1c1ad6512070807763cd6da972823cfe9903d500:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDliYzU4NzkzZWY3ODgxMGI0MDZjY2EzZGFkNjQyODU3MzNjZmQ3MTdmNDQwM2Y2MTQzYTc4ZmI5YjliZDE3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzMwYTFkMWQ1MDc2OWJiYjUwZmRkNmFkZDhmNjA4OGE3MDlhMjg4MWY3MDg2MGUyNmM0MWE3ZWE2ZTRlZjMxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWRmODMwMDEyNDg3MmIzMTQwODRlNzEyMmIwMTlhZmJhYzg2ZTM4NzczN2EwOWQyZjU2ZjliYzQwMzIwNjFiMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZThiYjJiZjkxNWQ1OTdhMDhhOWNkNjU2NWRjZWZmOTg4YzQwMWIwYjE0ZGVkZDE1NTY0MDFlMGEwZTdlOTUzZSJ9"
         }
       ]
     },
@@ -63,8 +63,8 @@
       "statement": "PlanLimits rejects plans with no steps, too many steps, blank steps, control characters, the same change to the same file twice and paths that are not plain paths inside the repository, with fixed reason tokens; a plan may name any other file, so no file is protected.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/domain/planlimits.py#L36-L100",
-          "version": "repo-lines-v1:sha256:d49d7654a89d69872745e67f8fad65be979bcf39cc20de5957c27843445578ab:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkZWNmN2EzZmE3YzBkNTc5ZmY5MTcyNWE5M2M0MGNiZjZmNWM5MGY1MzE4ZjM0ZDFiNzIxNDNmZGM5MWJhNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxYWJjZDBjYzY5MTNkNGY1MWViMjFlNGY1YWZjMmU5MGY4NmQzNmE0NTBiYjQyY2IwNWM2ZjNlMGQ3MDZmOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViODE3NTM2ZmE4NWY5NjBjODU1ZThkODZjNGNlOTQ2NWVlMjFhMGMzNGUzN2M3OTE5NjkxMzFmMTlhMWMxYTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlOWYzZTYxMGNjYzFjMmM4NGEzMWEyYmYzMTA0YzM5MWViZmM4OTgyZTE2MjVhZjg3NjZiYTc0NDkzZDQ5MTQifQ"
+          "resource": "repo://src/oo_ratchet/core/domain/planlimits.py#L45-L113",
+          "version": "repo-lines-v1:sha256:9a906e04376a63677ae6918bc556add457d474f28ad9482e6844fc7f1f43ef08:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkZWNmN2EzZmE3YzBkNTc5ZmY5MTcyNWE5M2M0MGNiZjZmNWM5MGY1MzE4ZjM0ZDFiNzIxNDNmZGM5MWJhNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlN2ExNDE1ZjJjZTE0ZWJkNjQxYzg5NzNiZGVmNzIyODJlZTU3NjA4MmNlYjdmOWE2YTdkMzMyMWJmNDNlNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViODE3NTM2ZmE4NWY5NjBjODU1ZThkODZjNGNlOTQ2NWVlMjFhMGMzNGUzN2M3OTE5NjkxMzFmMTlhMWMxYTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -83,16 +83,16 @@
       "statement": "OpenAiText sends store false on every request, reads the key once from the named environment variable into a masked wrapper, resolves the model from config then OO_RATCHET_MODEL then the high tier, and only allows an https base URL or http to loopback.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/openaitext.py#L119-L155",
-          "version": "repo-lines-v1:sha256:923f653a4ee301fc6472b3cba592f954d1a2c8122661ef1f586e9c82955b13ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2OWExMzk3NWMyNTZlYzgzMjBlMjAxNjA4M2M5NmRmNjM3Y2EzZDM1YmViZGUyMzE0YmVlM2E0NzExYjU2Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5ZjkzMDgzYzE5NzEyMWI5ODI3MDBiYThhZmFiZDE3MjJjZjFkM2U3NDA0NTA5ZTgwZWZhMjcyNDdmNjJmMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjMTEwNDNhYzM4MTQwODliMzk0ZGVkN2Y2ZTc4MWVkYWFmOTc0YzIxOWNhM2E4MzU0ZTFjNjRjNTkzOTE5OTgifQ"
+          "resource": "repo://src/oo_ratchet/core/adapters/openaitext.py#L120-L155",
+          "version": "repo-lines-v1:sha256:1589720865621483e8f99862a501d2e91002a0d64b8bee26d0ed19d7ab563177:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5MDIwMmMyM2Y3MzQ0MDVjZTVkMDljZWJlNjRmYWMxYTQ5ZDc5OWNiOGFhYTgyOWZiY2M4OTM2YjdmYWY3NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwY2UzZjI0YWI0N2MyZjVhOWQzMzdmMzc3ZWQ4NTczZmE1NjU4NDA3NjQwMmYxYWYwNTRhM2RlZDYxOTQ2MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4ZDFmZGVmYTk2YmUwY2JiNzcxNTQ0MzNhN2RkZDVjYmVjYmI5ZWUyZDgwMGZkYjViNTQ2ZjNhYWRiMTJiMjkifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/openaitext.py#L244-L293",
-          "version": "repo-lines-v1:sha256:7eab2eaba30e36409ebde51665eff5ef800f8232d9c42766f419e4f9a5d75fb8:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1OTFjNGJjOWZkZTViOTdjYTU1YjQyODRhNDMwNjI2MzY1ZDkwZTkzMmEwYmY3MjBhZDdhZTU0NjdmY2NiNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmMTFlYTExZWYwMWUyZTk2OWU1ZjRjNjI3MmYzZGI2NmRlNWY4ZTU0ZDFjYWFhNGFmZWYyZDIwYmJhMmVmMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzZWY3ODA2NjM2YzFiYmFjMWU3YzMwNGQ0MTI3ODJhYWRjMGY3Y2U3YjM0NTllNTA2MjZjMTcwNTY3NTgxOWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2UzZjI0YWI0N2MyZjVhOWQzMzdmMzc3ZWQ4NTczZmE1NjU4NDA3NjQwMmYxYWYwNTRhM2RlZDYxOTQ2MmYifQ"
+          "resource": "repo://src/oo_ratchet/core/adapters/openaitext.py#L242-L282",
+          "version": "repo-lines-v1:sha256:c1aad7e490bf365ccb73e4c093d463ca56bf72ddbd731d66728f7ed325291628:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiMGVkZTM2NjJjNTFiMzlhMmY3MTc3YjYzNzcyMzgxMGYyMmUyYmVhYjI0MTk0Y2RjYzVmZDNlZjA5YWJkOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkODJlN2Q2ZTcxZDYyZDgxNTU3ODRiZTIwMTg3OGI1MmYyYWU5MTVmMjAyMGQ0MjhkOTFlNDRhZGE5NGQ0NzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZDE1NTU1OGM5MjAxOTIwMjdmNmNhMjU4YzY0NmNmZDFlMDI0NGRmZTNjNTJjMTgxNmY4Zjc1MjQ2MGM3MTAifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/core/adapters/openaitext.py#L319-L409",
-          "version": "repo-lines-v1:sha256:199d85ac66731c5157dd0551ab68952c0eee23838f9bc10ba6f3bd8842a68c34:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZjM4YzRkMDQzMzdhNGEyNmIwNTkzMmM0MWZkOTM4YjU2YTUwYTE1NTgzNTlkZDE4NjU1MTY3Njk0NjY5NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmMGM0YjRmNTczYmQ2MTgyZjc1OWI0NTlkZGRmZWU1MGU5MDE4YjQwZWMwN2QyNzFlNzU5MGUxMzdjNjg1NTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwMzdjZTE4ZmJmZjZhM2NjNTUyMTE3ODM2MzZhOGM5ODQyY2VjYzA1MTViMTVkNWExMjJiNzljMjhkMTFkOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4MGRkNGRkMTQyNjY4YzlkZmMyM2YxM2U4OGE4ODY3NWE1MWFjMDUxYWI5M2RlMGFlMTAxOTA0NDVlYjljYWMifQ"
+          "resource": "repo://src/oo_ratchet/core/adapters/openaitext.py#L296-L420",
+          "version": "repo-lines-v1:sha256:04afc804a33236a437bbeac21a34576fa401b6dc7375d7ece8721faf273d12c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2NjNjYjMwYzhhMWU2YjZmZThlYmVhNjE5YTgxZGM0YjA2ZWQzMTZhZTZhNzMyM2JhNDJiMTFjMmZiMjA3NzA1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIxZTMyZWVkMWVmM2NjNzRiMGFhZDNmZjAwNjhjZGIwYTMzOTAwYWIzZjI2ODhhYzk1MTFhN2IwZjM4Zjk4ZDMzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmYzgyZDdhNzdkMzVjMGQ5Yjc4ZDAyYWU2NGVmNmMwYmFlODUwZGM0Y2I5YTY0ZmU1NmVjZTk5MWExNjFmNjQ3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0MjY1Zjg3OTc5NjY1ZTkwMTlhMDgzODhhYWY1ZDQ0NzI3OWI3MWRlZTAzNTY2NzgyNmE2OTBiZmRlM2UwYzMwIn0"
         }
       ]
     },
@@ -111,8 +111,8 @@
       "statement": "ModelPlanner reads source files with the room the prompt has left and refuses with PlanRefusedError before any call when the prompt without file text is over the limit.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/application/modelplanner.py#L22-L99",
-          "version": "repo-lines-v1:sha256:39fa90abadf1baed5f0b343a8767995eac0aa57eae0f109e6b27442b01c30d1f:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1YTVjZDUzOGE3YmYwYWY4N2Y3MDU2MDA3MTA2NWRiMDNmOTM5NDEzZWI2ZmE4ZWI4NzI1ZWJiMWNlZTc3MWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5MzgwMjQyYTNkN2M1N2Y5YzQ5NWEyNzE5OTAwNzFhM2Q5MjU2OGNiOTczNWUxMDZhYTcyMTEyY2I1MDQ4OWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5NDc1ZmMwNzcyYTNmZWNlZWYyNDQ2MmJiN2M2NmZkOTJhM2JmOGZmYWZhN2JmMzI3ZDcwMjQ1OTNhMTg4MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2NTAyNGYwNDI4MGVkNzI4ZDdkYmFhYWQ5M2Y2ZWYwMTJhZDk0ODRmNDg2Yjg3OTdlY2EwODEyYmIyMzk0OTYifQ"
+          "resource": "repo://src/oo_ratchet/core/application/modelplanner.py#L97-L182",
+          "version": "repo-lines-v1:sha256:e28cb6909632cfb9b55d20134034862f2062d0ec8915c5184f1af29a73cf5765:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1YTVjZDUzOGE3YmYwYWY4N2Y3MDU2MDA3MTA2NWRiMDNmOTM5NDEzZWI2ZmE4ZWI4NzI1ZWJiMWNlZTc3MWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjMGE0OGY3MmYyYzI1YjRhZWJmYmQ0N2ExY2I1ZmFlMDg2YTQ4MTczMDk4NzQxNTFhZjg3YTljOWEyODY4ZjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5ZDZkYmI0NmY3ODcyNmI2OGE5NWMwYTNkMjJiYzgxYWFhZDQ3M2FhMDNmYjZmNzk0ZDk5OGQzZTEwMzRkMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -131,8 +131,8 @@
       "statement": "goal propose records one oo-ratchet.goal.proposal telemetry event per plan with outcome, provider, duration and step count and exits 0, 1 or 2 as documented.",
       "evidence": [
         {
-          "resource": "repo://docs/CONFIGURING.md#L399-L408",
-          "version": "repo-lines-v1:sha256:8472864c5b04ad7d4e91bf256d27073197c6a6f468bf38e253a38568d283c402:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NmM1YzIzZWNkNjYzMmI0NGI2NzJkMzgzZDA5MDM4MGY5Yzk0NTAzOTZmYTUwMjdmZDc4NjNkZTA0YWZjNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZmMxMjNjODI0MzI1N2Y5NjE5ZDdmOWI3OTAwNTc5YzlmNDk0NDk1OWE2ZDliMTkwZTM1NjczMmFkYTFjOGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZTgzM2NhZjBmNDFkMTBjOTQxYTcyNDlmN2RkZTAyZTBlMTBkYWNhNzRiMjA1NWYxN2RlYTY0ZmNjOTE2NmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2YjI3MjEzYTQ1NThlNzM0YmNjY2FkMmE3Yjg2OWQ3Mjg0MTViMjI0ZGZjY2Y0OWM4Mzc4YjY2ODQwYjk2ZjEifQ"
+          "resource": "repo://docs/CONFIGURING.md#L595-L604",
+          "version": "repo-lines-v1:sha256:dfc33fee8d90cbfae819b9bdfc89a68bc3fce51817595ea6c10f481a6e246ae2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NmM1YzIzZWNkNjYzMmI0NGI2NzJkMzgzZDA5MDM4MGY5Yzk0NTAzOTZmYTUwMjdmZDc4NjNkZTA0YWZjNzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZmMxMjNjODI0MzI1N2Y5NjE5ZDdmOWI3OTAwNTc5YzlmNDk0NDk1OWE2ZDliMTkwZTM1NjczMmFkYTFjOGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZTgzM2NhZjBmNDFkMTBjOTQxYTcyNDlmN2RkZTAyZTBlMTBkYWNhNzRiMjA1NWYxN2RlYTY0ZmNjOTE2NmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2YjI3MjEzYTQ1NThlNzM0YmNjY2FkMmE3Yjg2OWQ3Mjg0MTViMjI0ZGZjY2Y0OWM4Mzc4YjY2ODQwYjk2ZjEifQ"
         }
       ]
     },
@@ -151,36 +151,76 @@
       "statement": "A per-file ignore pair named in the goal's suppressions accept table is not counted as a gap and is not offered as an advisor fix.",
       "evidence": [
         {
-          "resource": "repo://CHANGELOG.md#L235-L240",
-          "version": "repo-lines-v1:sha256:a6f38d4575f0f7c8e8db2584fa4377a292fae2cc0014b41491e2c832046c3bf7:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ZlYWRlODc3ZTRhNWFiZTA1NTlhYWU1MjMwMGI3NzE5MmE4MzJkMWUwZDZkMDRhYWViZjk0MWM5MjU1YTgzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdiOGEzNmFjMWY2MTE1MWQwODFhMDk1YmRiMzhmZGFmNDNhYWMxOWRiMDZkMGQxYmEwOThjY2U5ZmU4MWI0MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjA4NzdhN2MzODZhOGUwNDhhYTI5MmUxZGE0ODc3OTAxN2U4ZmQyNWI3ZjI3NGI5OTE5ODM1ZmRhOWM2NjA3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDU4NDhjNzEzYmZjMTZlNzEyODEyMDcxNTZiYzliNDI1NTU2MGZlNDk0ZjBlMTg4NjM1NTAyODIwOTc3NmU5MiJ9"
-        },
-        {
           "resource": "repo://src/oo_ratchet/goal/suppressed.py#L18-L30",
-          "version": "repo-lines-v1:sha256:c39f6e1baa4a5d38688bf27cbb72960c4c3b2881f57ffe304b0a84650b4fe459:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlMzljNTVmN2IzYTIyYzUzODM1YjUzZTM0ZjVkZDRjYTljNGE1MzQ4ODY4YTU1ZmFjNTJiZmU5ODdlNGVlOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5MjgwMTg5NTRkNDc0YjM4MWQ2MzBlMmE3ZmE5MzUwMzZjMmYyMzU1Mzc4NGZmM2QwZWQwZTAwYTM3NDc3ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2ZTA4ZmZhNzQ5OTkyNGUwMGMxNGExNzk1NmIwNjcxYmNmNWEyMWQ0ZjgwMDRhMWVhNmRmNDkyZWM5ZDY4NWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1NjI4NzFmZmIyMTYwMGIyMmM4MjM2NDQzMTBkMzQxZmUwZGNlMTM3ZDVkYjhiNTJjNThjMTBkOTNjZTY0NzcifQ"
+          "version": "repo-lines-v1:sha256:63d0ea2a587c17e5bddc9569e5a8f1f7cf97c82e29bedc98d9994e0b42aecfa0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlMzljNTVmN2IzYTIyYzUzODM1YjUzZTM0ZjVkZDRjYTljNGE1MzQ4ODY4YTU1ZmFjNTJiZmU5ODdlNGVlOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5MjgwMTg5NTRkNDc0YjM4MWQ2MzBlMmE3ZmE5MzUwMzZjMmYyMzU1Mzc4NGZmM2QwZWQwZTAwYTM3NDc3ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2ZTA4ZmZhNzQ5OTkyNGUwMGMxNGExNzk1NmIwNjcxYmNmNWEyMWQ0ZjgwMDRhMWVhNmRmNDkyZWM5ZDY4NWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1NjI4NzFmZmIyMTYwMGIyMmM4MjM2NDQzMTBkMzQxZmUwZGNlMTM3ZDVkYjhiNTJjNThjMTBkOTNjZTY0NzcifQ"
         }
       ]
     },
     {
       "id": "claim_8d9f04e26be4445082880f385788fdd9",
-      "statement": "goal propose is declared in goal/cli.py with --cause and --dry-run-prompt; it runs GoalProposeRun through GoalVerb, which reports a GoalInputError as one stderr line (and an error object under --json) with exit 2 before any network use.",
+      "statement": "goal propose is declared in goal/cli.py with --cause, --dry-run-prompt and --shortlist; it runs GoalProposeRun through GoalVerb, which reports a GoalInputError as one stderr line (and an error object under --json) with exit 2 before any network use.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/goal/cli.py#L175-L180",
-          "version": "repo-lines-v1:sha256:7e3990c012737f9bae44353621a7d451d5035adc4e2f1f263c19ef8c4df2907a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFjNTQ4OWJiOTY1NTNiMDBlMjRmNDI0NTIyODZhOWVlZmU1ZGVhNWEzNmU0MjcxZGYzMzI1OTdhNWE2NjE1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQzM2QwZWE5ZWNmMmYzOWM5YTUwNDA3Mzk1ZWU0MTE3MmZlNjgyYzljODg1YTM1MDhmNzViZGVlMTUxZWZmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M1ZmJjZmJkNDk0N2E4MDc0M2E0MjU0ODE4MWRhYzgwOWVmZDNhNDdmMzM2ZjVkODcyMzM4NTQ2Y2E5Nzg5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRiY2FhNjkzNzM0ZjM1Y2IyYWM2N2ZiYWExYzIxNmVjYmJmMjY3YzYxZmNhNGU0MDJlZWJlODZmMDQ3OTNmMiJ9"
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L183-L188",
+          "version": "repo-lines-v1:sha256:e5256fca5e0b7b80cbb3c6f1ce88fd1bff3dcce252b3cc2bb9db4cf60dd721b5:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFjNTQ4OWJiOTY1NTNiMDBlMjRmNDI0NTIyODZhOWVlZmU1ZGVhNWEzNmU0MjcxZGYzMzI1OTdhNWE2NjE1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQzM2QwZWE5ZWNmMmYzOWM5YTUwNDA3Mzk1ZWU0MTE3MmZlNjgyYzljODg1YTM1MDhmNzViZGVlMTUxZWZmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M1ZmJjZmJkNDk0N2E4MDc0M2E0MjU0ODE4MWRhYzgwOWVmZDNhNDdmMzM2ZjVkODcyMzM4NTQ2Y2E5Nzg5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODRiY2FhNjkzNzM0ZjM1Y2IyYWM2N2ZiYWExYzIxNmVjYmJmMjY3YzYxZmNhNGU0MDJlZWJlODZmMDQ3OTNmMiJ9"
         },
         {
-          "resource": "repo://src/oo_ratchet/goal/cli.py#L71-L95",
-          "version": "repo-lines-v1:sha256:f686b68e6bacaa441756db4940569100d02d7e683a416dcbbc32ea226f8fd493:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlNzc5ODViOGQyMjZmZjVlYjJiZTUwMmZlMTc5ZTIzNTE5YzMwZTY1ZTZjZTFhOWEyOTVkODU0M2NjNzgwNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1MmI5N2YzNDcxOTZlYjczZDNmOTI1ZjRiMjJjYzkwNjg1ZWNiNTFlNTEzMzMzNzY4OGFiNTBmM2VkYzIxNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1ZTExNTE5YTBhMTBlNjgyNmVlMGI5NTY1MmMyZTc3ZDM2MTk3YjhhYjI2ZmQ1ZDI3ODEwMTFmMjBlN2U0OGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzNDg0NDY1MWJkYjVjNGE1NGY0Yzk2ZjQ5YjUwMWE0NjM4ODdhMWUyN2U3NjQ1ZjY2MTc3NTA1M2Y1OWI3NzIifQ"
+          "resource": "repo://src/oo_ratchet/goal/cli.py#L67-L91",
+          "version": "repo-lines-v1:sha256:f686b68e6bacaa441756db4940569100d02d7e683a416dcbbc32ea226f8fd493:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlNzc5ODViOGQyMjZmZjVlYjJiZTUwMmZlMTc5ZTIzNTE5YzMwZTY1ZTZjZTFhOWEyOTVkODU0M2NjNzgwNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1MmI5N2YzNDcxOTZlYjczZDNmOTI1ZjRiMjJjYzkwNjg1ZWNiNTFlNTEzMzMzNzY4OGFiNTBmM2VkYzIxNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkN2QyZTM3NDcxMGNlNzg2OTg0MGM3ODIxOWM4MDNkZDI0MDMxZjU3MzBkNGEwOGViOGRiMTUzNjE1MjNjNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzNDg0NDY1MWJkYjVjNGE1NGY0Yzk2ZjQ5YjUwMWE0NjM4ODdhMWUyN2U3NjQ1ZjY2MTc3NTA1M2Y1OWI3NzIifQ"
         },
         {
-          "resource": "repo://src/oo_ratchet/goal/proposerun.py#L20-L47",
-          "version": "repo-lines-v1:sha256:be281c5c5c060b7dceae6bade1bdbb00a32a2d00bf737bd7601e537145fb774b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4OTY0OTk3OTY0ODNjOTljOWZjNDRjMDE5OGJhYzhhOTQ0MGNlNzFkZGUzMjlkMDg5Y2I1Y2JhMzA4ZTgxZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlMWZiYzdmMjEwMGI5NjMwN2EzMGEzNmI3M2M3MGIyZjUzMjA2N2M5MmNkZmUwNDE1NWFhZTBkN2UyMzVhYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhM2ZjNmI1Yjc5MGYyODA3MjVlNTc5YjRmZmI0ZDY0YTI3NWZkMWY1N2U1ZWU1M2UzZjQ4ODIzMzRmZTIwYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/goal/proposerun.py#L20-L48",
+          "version": "repo-lines-v1:sha256:a7e2d0a8ceab61c3c34a66e802b54209c5423393f2254614abff98423a4ed244:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4OTY0OTk3OTY0ODNjOTljOWZjNDRjMDE5OGJhYzhhOTQ0MGNlNzFkZGUzMjlkMDg5Y2I1Y2JhMzA4ZTgxZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlMWZiYzdmMjEwMGI5NjMwN2EzMGEzNmI3M2M3MGIyZjUzMjA2N2M5MmNkZmUwNDE1NWFhZTBkN2UyMzVhYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhM2ZjNmI1Yjc5MGYyODA3MjVlNTc5YjRmZmI0ZDY0YTI3NWZkMWY1N2U1ZWU1M2UzZjQ4ODIzMzRmZTIwYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2bd7e81a620d4a518f201d7662f99390",
+      "statement": "The whole-goal flow runs a smell review after the next-steps request: it shortlists Mysterious Name, Comments and Alternative Classes candidates from the syntax and asks the model about those places only, and the exit code is 1 when either part got no answer.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/domain/smell_shortlist.py#L12-L22",
+          "version": "repo-lines-v1:sha256:c85e9c8428222d5fb42432c8d2caac1193783c6c83683297f586c45084a4b66b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3YThmN2U1MTQ5ZGUzZGUwYjZhMzBiNTFlZDU5ZThmZjkyMDc4MDM3MjJmNDhlNDJmNmM0ODNiYWMzZmE3YTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3NWQ2NWFkNWQ0NmI4NWNkNDg5NjM0MWM0MmU3NDQzYTBkMzk2YzVmYWU4ZmFkZTIxOGQ2ODc5ZjA2MzMyOWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/goal/nextflow.py#L56-L104",
+          "version": "repo-lines-v1:sha256:4fab5f5a43d8fd52123953b6f85e34af64d28b1a675f0b5b6d8def16bfd92d30:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmZTZmNjQxODQ4YTBmYTFkZDllZjY3NDc4N2U2NzUwOWM2N2IzM2JjYjIwZDEwZjE0YzUwODhmZTNjMzdjZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyMWMwMDJiODYxMzU1ZWFjYTZlMzU1OWRmNGIzNThmZjZmODEyZGZjMjI5YmI4NjM2YjJhNDVmZGE5ZmYxMmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4YTAyNDgxNTFlZmU2ZmRlYjc5NGY0YzVkYjAxOTIxNjJjYjkxMjdiOWUwMGVlOGIwNTI5NGE3OTVhOGM5N2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cdf10e6ffea84a7b8f0fbd701a39ccb4",
+      "statement": "In the smell review the model names a candidate by number only, so the smell, symbol and file of a finding come from the scan; the last candidates are left out until the request fits the prompt limit, and only an unparseable reply is asked again.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/application/smellreview.py#L82-L137",
+          "version": "repo-lines-v1:sha256:596dc8d108193e3a3f2546115bcde2885ef3fcd2095001c5a45c32a23c0fe668:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExMjk5NDY1YzQ2MTdiMzgwMTU4ZDM4N2RmNDI2YTkzODU0YzFkNDQ1MmIwNGQwZDEwMjkxMGNiYjNiNDgxMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiNTczMWJhMzE0YmQwNjRlM2UxMTEyNGE4NTlkMDQ4MTJjNjA1OTU3N2IwZGVjYTVhNGRiMTk4MGZkNTIyOTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmZmI3ZDY4Nzg0ZWYzMWNmNjdjMjYyMTEwMDM2Y2E0ZTQ4MzRjOTVhZmE1NjE4ZDgxZDJmYjI5NjZjNWFkN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1MzY3YWNkMDRhYzgzZDI3NGQ4MmEzZDM2YWIxMTRmYzY1YmIyZTMzYTI2ZjYzMDhiYTIzMzQ1ODg2ODA2Y2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b551840d06254fd29857eaa4b7d7d36e",
+      "statement": "The smell shortlist leaves out a file outside the project root, a file the exclude globs hide, a file that does not parse, and a place recorded as reviewed under its smell's name.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/adapters/smellsession.py#L29-L53",
+          "version": "repo-lines-v1:sha256:14d598c0fd85ff5c57661ac3b3c3e045aef54947f62383c501753723247e4ada:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyYzVkMTk5ZDUyOWM2ZDQzNmYyODY3MWQyZDkyZWNlYTYyZTlmNmI2NmM2NmRiYjZhM2Q3NGYzNTg1ZjRlODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlOThmZTBjMGM4MTExMDJlZjZkYThiMWEwMjRlODNiMWFmZDY0YjkyYTViYWEwZTQxYWQxNzRkNzM4YjJjMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmMDhhNjZhMDY5MTIzZWZmMTM5NTY3ZjQ5ZDQ4Y2YxMzAxY2ZkMDE2NGY3MzFhODRlMTZjNjlkZTBmMTliZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1Zjk1NDNlZTYwZTkxZDY4M2RiODRhODI4MTZmMWQ1ZmJkYWJkNDFjNDM0NGJkNmJhZDNkOGZhMTQ3ZTllZTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6d4eae6a86ff44ba9b31593ab1d78fb0",
+      "statement": "goal propose --shortlist prints the shortlisted places without a key and without sending anything, and refuses --cause and --dry-run-prompt.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/goal/flows.py#L37-L74",
+          "version": "repo-lines-v1:sha256:3849d2867d861c36bb79e5f59e7094fa180ddaf240bf058a2c2a73c8a0f9b49c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyYjI3MGQ5YjlkMDFiYzBkNWFiMGY2MjE4N2Q2YTY2MTk1N2RjNGI1NDY3ZjE4NGUzYjZlNTQ4NDRkMjBiODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3NTgxZjU3NDJlMjhhNjk1YzE1NDVlZmNlMDQ0NjgyMmE5N2U5YWNjMDExZjk3ZDAxNDlmZTkyOGYxNDM5OWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQyYjM2Yzc5ZmEwOGE5NzQxMmFiYWI1ZGFjNzY0YjlkZTRiMDMzYjc1ZDM5YzA2YWZhZTY4ZGMxMzM0NTkzMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T22:36:00.915Z"
+    "at": "2026-12-28T21:56:10.703Z"
   }
 }

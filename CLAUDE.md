@@ -37,6 +37,16 @@ quality got worse:
   allowance at 0 and `layers` as the only enforced target; no test checks the
   advise allowances (design, design-advisory, oo, coupling, suppressions).
   Raising any `allow` is forbidden by the guide. No state files.
+  Causes are ranked by size: each gap's distance over its limit, weighted by
+  tier (`TIER_WEIGHT` in `core/domain/causes.py`), with enforced checks first.
+  The small-class findings of one package are one cause,
+  `design:small-classes:<package>`. An advisory finding that is right as it is
+  gets a record in the `reviewed` list of `[tool.oo-ratchet.goal.design-advisory]`
+  (`docs/CONFIGURING.md`, "Recording a Reviewed Design Finding"); it is then not
+  counted or ranked, and `goal show --base-ref` warns when the list grew.
+  `goal propose` is the model advisor; without `--cause` it also reviews three
+  code smells that need a reader, and `goal propose --shortlist` lists those
+  places and sends nothing.
 
 All state files live in `.punt-labs/oo-ratchet/` under the repository root, never
 in the project root. A run moves a legacy root file (`.oo-baseline.json` and the
@@ -107,7 +117,9 @@ Consequences for any change under `src/oo_ratchet/`:
   and entry rings exempt unless the tree names the class only to call `Name.method(...)`), `hollow-class`, `split-class`, `private-bundle`,
   `near-copy`, `empty-subclass`, `thin-wrapper` or `misplaced-class`.
   Existing findings do not fail, nor does an existing class that becomes
-  misplaced. The
+  misplaced. The help of `design check` builds its rule list from
+  `Rules.GATE_CAPABLE` (`core/domain/findings.py`); a new gate-capable rule is
+  added there and in `docs/REFERENCE.md` and `docs/DESIGN.md`. The
   default base is `origin/main`; CI uses the merge base on a PR and `HEAD~1`
   on main. The `--base-ref` scan reads the working tree, so uncommitted files count.
 - `check-layers` fails on a layer-import edge not in

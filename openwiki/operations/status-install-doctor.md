@@ -5,7 +5,7 @@ description: The oo-ratchet commands that are not gates — status reads each ga
 tags: [status, install, plugin, doctor, operations]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T22:36:00.915Z
+    at: 2026-12-28T21:56:10.703Z
 sources:
   - id: openwiki-source-03ffc32a0ca502ab67c54b25
     resource: repo://install.sh
@@ -25,7 +25,7 @@ sources:
     resource: repo://tests/scripts/test_install.py
   - id: openwiki-source-e85006e99e996394cdfdf1eb
     resource: repo://tests/status/test_status_cli.py
-generated: { by: "claude-code", at: "2026-12-08T22:36:00.915Z" }
+generated: { by: "claude-code", at: "2026-12-28T21:56:10.703Z" }
 ---
 
 # status, install, uninstall, doctor and version
@@ -45,7 +45,7 @@ Next to the six gate nouns, `oo-ratchet` has five commands about the tool itself
 
 ## install and uninstall
 
-`oo-ratchet install [--no-plugin]` registers the Claude Code plugin `oo-ratchet@punt-labs` at user scope; `oo-ratchet uninstall` removes it. Both live in `setup/`: `setup/cli.py` declares the commands, `setup/plugin.py` (`PluginInstall`, `PluginUninstall`) runs every program through the `Shell` port, and `setup/process.py` (`SystemShell`) is the real implementation. A test scripts `claude` and `ssh` through a fake `Shell`.
+`oo-ratchet install [--no-plugin]` registers the Claude Code plugin `oo-ratchet@punt-labs` at user scope; `oo-ratchet uninstall` removes it. Both live in `setup/`: `setup/cli.py` declares the commands, `setup/plugin.py` (the `PluginInstall` class and the `uninstall_plugin` function) runs every program through the `Shell` port, and `setup/process.py` (`SystemShell`) is the real implementation. A test scripts `claude` and `ssh` through a fake `Shell`.
 
 **install** skips the plugin, and succeeds with `CLI installed; plugin skipped (<reason>)`, when `--no-plugin` is given, when `OO_RATCHET_NO_PLUGIN` is exactly `1` (any other value warns and installs), or when `claude` or `git` is not on `PATH`. Otherwise it:
 
@@ -62,7 +62,7 @@ Text output is one line on stdout; a failure goes to stderr as `oo-ratchet insta
 
 ## doctor
 
-`oo-ratchet doctor` (`doctor/cli.py`) runs `Probes` (`doctor/probes.py`) from the working directory and prints one line per check through `Diagnosis` (`doctor/results.py`): Python version, the installed package, whether the install is editable (from the package's `direct_url.json`), `git`, `uv`, `claude`, the repository's `pyproject.toml` and goal tables, state files left at the repository root (a warning: the next gate run moves them), and the advisor key. It exits 1 only when a required check fails (Python too old, `git` missing, an unparseable `pyproject.toml`); warnings exit 0. `--json` prints the diagnosis as one object.
+`oo-ratchet doctor` (`doctor/cli.py`) runs `probe_results` (`doctor/probes.py`) from the working directory and prints one line per check through `Diagnosis` (`doctor/results.py`): Python version, the installed package, whether the install is editable (from the package's `direct_url.json`), `git`, `uv`, `claude`, the repository's `pyproject.toml` and goal tables, state files left at the repository root (a warning: the next gate run moves them), and the advisor key. The machine checks run everywhere; the project checks run only where the working directory holds a `pyproject.toml`. A check reads and never writes, and it never prints the value of a key. It exits 1 only when a required check fails (Python too old, `git` missing, an unparseable `pyproject.toml`); warnings exit 0. `--json` prints the diagnosis as one object.
 
 ## version
 

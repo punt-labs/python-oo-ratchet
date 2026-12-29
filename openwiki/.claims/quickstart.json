@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:da177787f8ec4cf27a6d44e9a69578f6bba52a73641cc4d2c31b2c76bac082cb",
+  "pageVersion": "sha256:493e34a2e58861c27a99001c562a613a3f6c28ff936adaf0e0523fc4fe68ec4f",
   "claims": [
     {
       "id": "claim_f5f97a78d6ce4cfb90a5abf02a397e7c",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://pyproject.toml#L1-L28",
-          "version": "repo-lines-v1:sha256:c82fdea88f0b86fc4e3fcea7da2d874b724daa6d4a8c6020e878da151e880016:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMmE4MWMzODM2ZWRlZjJkMGJhMTFkMjM1M2ZiNmRhYmM3NzcxNTBhN2NhODNlYTBkOWU5YTcwMzEzZmVhYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MTExNDg5YmRkOWViMTFkMDU1NzE4YWM0ZjgzMzFiMjc3NTUyM2IyMDdhMzUwNmVlMjQ4ZjQ1NDYwMThhNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NGI4NmI2MjEyOGI2YmJkNGE1MmQ0ZDM4NjYzYTZmNzk3NWMwMDNmN2FmZTU3NzEwMDQ3NTlmNTllYWJmZDQifQ"
+          "version": "repo-lines-v1:sha256:1cdb62bb17353a417998586731ac220727076f132200af17658ab0dfcd32c685:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwMmE4MWMzODM2ZWRlZjJkMGJhMTFkMjM1M2ZiNmRhYmM3NzcxNTBhN2NhODNlYTBkOWU5YTcwMzEzZmVhYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0MTExNDg5YmRkOWViMTFkMDU1NzE4YWM0ZjgzMzFiMjc3NTUyM2IyMDdhMzUwNmVlMjQ4ZjQ1NDYwMThhNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NGI4NmI2MjEyOGI2YmJkNGE1MmQ0ZDM4NjYzYTZmNzk3NWMwMDNmN2FmZTU3NzEwMDQ3NTlmNTllYWJmZDQifQ"
         }
       ]
     },
@@ -24,11 +24,11 @@
     },
     {
       "id": "claim_0366014187cd47749a366cdbea92918d",
-      "statement": "New code must meet the eight OO targets: encapsulation at least 1.0, average parameters at most 4, maximum complexity at most 10, average complexity at most 5, at most 400 code lines, no explicit __init__ on non-dataclass classes, no public self attribute assignments and a future annotations import.",
+      "statement": "New code must meet the eight OO targets: encapsulation at least 1.0, longest signature at most 5 parameters, maximum complexity at most 10, complexity excess at most 5, at most 400 code lines, no explicit __init__ on non-dataclass classes, no public self attribute assignments and a future annotations import; module size, the longest signature, complexity excess and maximum complexity are ceilings.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/oo/thresholds.py#L21-L33",
-          "version": "repo-lines-v1:sha256:ddee5d33337e438b1fc73a84a90ffd01b1dc957f75608c9d1c3c4eed8fb5c5cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiZGYyY2FjYzUxM2M1MWI5MjE3YWM0ZTBjNjkxZWIwN2IyYWQ0ZGU5YTkzNTg5Y2QwNWU5OTcwZDBlNmJhZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkYjNhMTY0NGVlNDc2Njc4YWFiYTdmNDU1ZTI4YjhlMDUyYmYzMjI0MjI4N2M2MWQ1YTY1NDVkNDFhNjYxYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/oo/thresholds.py#L1-L41",
+          "version": "repo-lines-v1:sha256:db05fe46dc09cf6319ae383b34ae885dca48cac12647e6a9b9a3dfa8d2ce19cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYzg4YTZkN2IzMmNiOGM0MjdmNTk0ZmVmZWNjOWVmMGI3ZmNkMGY5ZDE3MThkNjNiNjdiYWI3ODE1NTRiNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -37,7 +37,7 @@
       "statement": "The suppressions gate counts the categories noqa, type_ignore, pylint_disable, pyright_ignore, file_level and per_file_ignores.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L11-L31",
+          "resource": "repo://src/oo_ratchet/suppression/patterns.py#L14-L34",
           "version": "repo-lines-v1:sha256:99e7c01802989ab05358ac2e18c8327cd850a8032ecf2eac6c41e4c52ea94a18:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNDZmNTY2ODFlODY5YTNiMDk3OTQwNDNjNGIzZWRiMjgwMTJiNzA2NDMzOWNlNWRhY2ZhODE2NWMyZWQ2MjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1Y2IxNDE3OTgxNzhkYWZkOWU0OTYyNTQxMTI2YmEyMjMyMjYxNDlkZDJlZDUxNTc1YWE5ZGE5NGI0ZDNjNTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2MmVhNjIxZjQ5ZDlkMmNkMzc5ODczMGUzM2NiYmYxYmEwMDEzMjBmNmZiMTUwNmRmNWZiNDFhY2NlZTM0OTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1YWFmNWEzN2E3MTg3YjY1NzY3MzE0ZmQzMzMyN2MzMTk1NDc1YTI5ZWRiMzk5NmI0ZTM3OWU1OTIxZmQyZjUifQ"
         }
       ]
@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:beed5647736df8823a584aa7fd4a4d223b9a02fc7aaebc3d4405be1cb92b973e"
+          "version": "repo-file-v1:sha256:1ca69019aa4ad1503fd17547d76bdf9f9266b364e0a21be8523a66b494534c5c"
         },
         {
           "resource": "repo://src/oo_ratchet/core/adapters/statefiles.py#L96-L160",
@@ -70,7 +70,7 @@
         },
         {
           "resource": "repo://src/oo_ratchet/doctor/cli.py#L24-L35",
-          "version": "repo-lines-v1:sha256:cea2651494929a06aa95d285385ac468bb44562e835abe7ba09898769e0f0b43:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNjA1NjVlYWJhNGMyZGE0Mzc0ZGRmOTg1MTg0M2JmY2JlNzUwMTNlNjU5OGVjNzEyYWQzM2JhMmE5ZjM2NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZDI0NjI5OTNiYmQ3YTRhNThiYzQzZjQ3ZTE5MDk1MjZkMzg2YTNlNWNiNTBiYTMxYTYyOTFhZTM4YmZlNzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:ca04f5eb81b1d609eedd603dd1432b6239e0125ae085446ee75d1be5b139997e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyNjA1NjVlYWJhNGMyZGE0Mzc0ZGRmOTg1MTg0M2JmY2JlNzUwMTNlNjU5OGVjNzEyYWQzM2JhMmE5ZjM2NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZDI0NjI5OTNiYmQ3YTRhNThiYzQzZjQ3ZTE5MDk1MjZkMzg2YTNlNWNiNTBiYTMxYTYyOTFhZTM4YmZlNzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://src/oo_ratchet/gates.py",
@@ -83,20 +83,20 @@
       "statement": "The plugin's slash commands (setup, check, status, summary, update, goal, advise, improve) each have a -dev twin in the working tree; install.sh installs the CLI and then runs oo-ratchet install and doctor, with the README giving a one-line curl of it pinned to a commit SHA.",
       "evidence": [
         {
-          "resource": "repo://README.md#L20-L20",
-          "version": "repo-lines-v1:sha256:236b49f17457c79a8c95de19c3cab3c641a0653038f14a83c53c2a5e8c9f3052:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM2YjQ5ZjE3NDU3Yzc5YThjOTVkZTE5YzNjYWIzYzY0MWEwNjUzMDM4ZjE0YTgzYzUzYzJhNWU4YzlmMzA1MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM2YjQ5ZjE3NDU3Yzc5YThjOTVkZTE5YzNjYWIzYzY0MWEwNjUzMDM4ZjE0YTgzYzUzYzJhNWU4YzlmMzA1MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzg2MTc0YTcxMTE5MDdhOGRiN2RkYmQ1ZjExNzFlMzJkMTQwMjMwZGRmMWZmM2E2NGU2NGNhNTg5YjU3M2E0ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjMzZWMwY2QzNzdjNzEwNzRmMmM2ZjJkYWE5MjUyNDUzNmFkMDliZWJiY2I0MjMyZmUzODk5ZTUzMTY0MDc1NiJ9"
+          "resource": "repo://README.md#L17-L26",
+          "version": "repo-lines-v1:sha256:027e3a91c3328f21348c3883c5ffc3dda1ec53d71ca85166257ec4407ce3095b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyOWE0OTAwZTI5MmM0NTU0YTQwNTliOWRkMThmOTY1YzgxYzJmMWUxMmZjNDhlODY4MmFlMzI2MzAyOWNiYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxZTIxNTczMDMwZDMzNjc1OWMzMGU3NzQzOGM3NWM0OTQ5N2MzZDVlMjE4ZTdkYTY4OTU5MjQ2NzU5ZGQ5MzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0MzMzYmQwZmJhMWUwNTZkZGE2ODJlOTVlZjkyZDM2NmM3ZWVmOGY1ZmQ2NTU3NWNmYTY1OTJlMWRjOTI3ZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1Y2E0YzFmYjNjYjQxN2YyNzAwOWNjYzE2ZDZmYWI3NDQ0YTRlNTVmN2MyN2M0ZjAyZmRhODJmMmI1OGYwNzAifQ"
         },
         {
           "resource": "repo://install.sh#L1-L20",
           "version": "repo-lines-v1:sha256:77d67fc49efa592fffc670a15ef751abbf46c046c866c73d75ba4677b885cd38:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MDc2ZDNkMjhkMjFlMDIwMTJiMjBlYWY3ZGJmNzU0MDlhNjI3NzEzNDQzOTAyNWYyODJlMzY4ZTMzMDVhYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllYWNkODQzYzk0MzViNmY0NWQxYTBmZmVmYzdkYWI1NDk1M2E3MjQxNTNjMmU0Mjc0ODNlMDAzZTQ2YTM5MTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViY2JlYWQyMzIwMWQ4NTZlMjEwMjk5Y2I3YTQ1OWNhNzMyYjc3OTIwZTZlZGRmMWE3YTY1YjBmMzBhZmYyNTMifQ"
         },
         {
-          "resource": "repo://install.sh#L128-L141",
-          "version": "repo-lines-v1:sha256:d3683915876294a96bf9765e5c600ca2ddb384a8b4ca6b32d301752acbaf27e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNDNmMDI5ZTFjZTFmOTczNGQwMzcwOWUwZDQwNjNiMjg4YjIyZGY1MWNlMWU3NzI2Yzg0ZTM0ZjQyZDg2NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2NzE2ZjM2YzIzZmY3MmE5OGRlZTBiZTA0MzU4MjQzZTVhZWRlMDg4ZTM0NjQ3OGJlMzQ3ZGI5MjI1OGZkZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5NTNhMjQ5YjczYmEwMzYxMTFhMzI3MDQyN2ZjOTQyNTNiZjNlMTY5NjQyZmIxMGNhMjExY2Y2M2Q4MTJmN2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhYTA4MDg3NmU1NTBmNjdhNjYwMTM4ZTZkNWNjMDg3Mzg3ZWUyNDE2MGM1M2Q5YmRjYjEzZWZiMDk1ODU5Y2EifQ"
+          "resource": "repo://install.sh#L127-L157",
+          "version": "repo-lines-v1:sha256:852ebb1d693a4237e757a76f4620b7a1dbb9df0df3f7f4f3e0cffc4f5d56252a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmOWI4YmJmOTdkM2IwMDgwNDc5NjE1NzYxYjFjYjk0MjUyMDRiYTAyMTE5NjU2MzA4M2RhM2M4Yzg0MDYzN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI3ZGVlOWViNTBiZDY2ZjM3NTY4NmM5NWRhNGY5ZDJkNzA3ZWM4ZmE4MjUzYTFmMmIwMWYwZjU2Y2IxOTkwZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkMDMzMWY1OTA0ZWYxZjkxODcwZDE2MWY4ZDRlODlmMDQ2NDJiYmM4OTc1ZTAzZGY3YTE0M2ViMWQ4Zjg1MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwMWYyZjQxN2ZkMzM0MmU0YWU2ZTRmNTU4NmMzZGMxM2RhMGY1N2Y0ZGQ5MGY2NjRhZTgzMDRiMzY2Mzc2MmUifQ"
         },
         {
-          "resource": "repo://plugin/README.md#L7-L17",
-          "version": "repo-lines-v1:sha256:00a02a57f28d7fc96ebc8927393c602bf5695d6762eb6e7e2f224b519717ba45:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMTY0MWM5OWVkZGU1ODBlMWJiOTllMWJhZGQ5NWEzNjMzOTBkOWY1NTNmZTIyNzcxZGE2Y2UxZWEyOTM0MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmMmY4MDAwYzJhNTRkMTA4NjBmMzYzZTkwYzEwYzkyNWRkY2ZjZjkwYzU5ZjU3N2U5MmQzM2I4Y2Y1YTI1NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzMTAxNDVkZWFlYjdkNGU4NDFhNzM3NmQ3MmUwMzFjYzI0MjllNzUyM2JhNDVmYmY3M2Q4ZGVkODQwZDg1ZGEifQ"
+          "resource": "repo://plugin/README.md#L7-L16",
+          "version": "repo-lines-v1:sha256:a4a7f8c8aef95b1f2c67ce942060b8413b4a8be40831548e78b61aa09db74987:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMTY0MWM5OWVkZGU1ODBlMWJiOTllMWJhZGQ5NWEzNjMzOTBkOWY1NTNmZTIyNzcxZGE2Y2UxZWEyOTM0MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwZDM4MjE4MDhiZjIwY2M0NjkxZDllNDI0NjFhYmJjNTM3NDE2Njg5YWFlN2ZhYzRkMzc1NzYzYjZhMTg4ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmMmY4MDAwYzJhNTRkMTA4NjBmMzYzZTkwYzEwYzkyNWRkY2ZjZjkwYzU5ZjU3N2U5MmQzM2I4Y2Y1YTI1NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkYzJkMzM5NDZlODgyZTljMDRlZDI0ZTk1MDJlNTMxNDZmYzJlMTliN2E5ZDM1NGVhOGZlZWE0NDA1ZDUyYjcifQ"
         }
       ]
     },
@@ -133,7 +133,7 @@
       "statement": "A release is made with punt release, never by hand, started with make release VERSION=X.Y.Z.",
       "evidence": [
         {
-          "resource": "repo://CLAUDE.md#L252-L256",
+          "resource": "repo://CLAUDE.md#L277-L281",
           "version": "repo-lines-v1:sha256:0bca2ceb09d702905aa4210fee9fe6db738ff6baeac72a4d7e6888f0086b8836:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY4NTc2Y2I0ZDI1NzRmOWI5MTY0MTAwYThiZTUyNzNkZjYwMzE0MGNhNjRlZjhjMDAzOTMyNTUyZmU0OWY0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZmNmU4MTA3NmMzZTAxYTJlODg4YTRmNzM1MTI1ODViMDdlMWEyNGIzYTk3Njg2MjFiNjA4YTg4NmI1NjM5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjMwOTMzODYyY2Q5NWEyNzllNmJlMzk4MzEyZmMwMGI1MjdjYjliMDVkOGEwN2IxMTM5ODUxMGZjNGFhMzBjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDc1ZmQxMmE1MWJkZDEwMTA1MGU1NWVmMmZlMTMzZDY1YzM3NmRhNzE1NzIxYWUxZjRlOTZhOWU0ZTAzMmQ2ZCJ9"
         },
         {
@@ -171,7 +171,7 @@
           "version": "repo-file-v1:sha256:7d37abc23ac38ab9cc27567f016fd4d04680b3bebd3b7038e3e9a73df2a47e7d"
         },
         {
-          "resource": "repo://tests/test_docs_structure.py#L217-L248",
+          "resource": "repo://tests/test_docs_structure.py#L223-L254",
           "version": "repo-lines-v1:sha256:6ebce0be0d53c12e33536bb2433aa5aa660ec10d758ed8bf77924be0df5eb188:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1NTJkNDBiYzU2OTUxMThhNDdhZTUzYTExZmM3MjdiYzljMDg3ZjgzYzhmZTQxZDIyN2E0MWI2NzAwZWE5NmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MThmODNhNDcxYzViZTZjNzhiOGU5ZDVlMjY2MWYyNzBlZTI0N2Q3NzJjYjJkZDYwZjliN2M0ZDlhOTkxZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3YTAzNjI5NzA1NmIyNGIwYzZiNmY3NGI2NzBhODdhNTk2MGUxZDlmNjlkNmM3YzQxYTZjNDFlMmFjNzY2MDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -179,6 +179,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T23:44:05.107Z"
+    "at": "2026-12-28T23:41:38.428Z"
   }
 }

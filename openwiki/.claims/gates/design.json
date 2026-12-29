@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:34fc1fce4d939826f5f535dbdaedd758eee5c57db92997cf51ed8530d4f5cd3b",
+  "pageVersion": "sha256:b886189dae384c76abdb2a59660b85b972f70fcc4a391187f5ef6bd7ce0f8338",
   "claims": [
     {
       "id": "claim_bfebb9dc01fe4fa6abd986a3f0ac6152",
       "statement": "The design noun has three verbs: list (every finding, exit 0), diff (added and removed findings against the merge base of a required --base-ref, exit 0) and check (as diff, exit 1 when an added finding is of a gate-capable rule); all take --layers and run through DesignOutput rather than GateCommand.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/design/cli.py#L42-L91",
-          "version": "repo-lines-v1:sha256:c1fee2ce8b84d1150b9ac8c6b0cdb66596da5cc2e6643a14487d4e7d366ba08a:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMjA1OWZhOWE0OGQxYmVmNDdiYzdlYjdhMDkzYzUwMDY5ZjBlNTBhNjA4ZmQ3YmVkNjUxNGRjMThlNWE4ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0YTRhOTAwZmQ3OWY1MTdiMWJiMjg5MTk4NTIyODRiMGZiZjcwNGFmMzY5MTg3Y2FkMzMxNzdjYjg0YTM1NjIifQ"
+          "resource": "repo://src/oo_ratchet/design/cli.py#L43-L93",
+          "version": "repo-lines-v1:sha256:8914e384b87b4edad329436b930fd21901eac3b75f1300e3ab79483fcd2fdc85:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMjA1OWZhOWE0OGQxYmVmNDdiYzdlYjdhMDkzYzUwMDY5ZjBlNTBhNjA4ZmQ3YmVkNjUxNGRjMThlNWE4ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5OGIwNjNkOWI0N2U2NTM3OTYyNTU3MmNjZTE5NzY2OWQ1NzY3ZTEyYzE4YmUwNzU2NTJiOGNkOTgxY2U4ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2NTkwMzMxOGFmNzIxOTg4YzJmNWZlYzY5YzE2ZWM4NmM1OGU1MzgxYjBlZjEwN2QzNzAwOGI5Zjk5ZjI5ZTQifQ"
         }
       ]
     },
@@ -17,42 +17,42 @@
       "statement": "When enforcing, DesignRun requires a base ref, reads the added keys from the JSON report's tier0 and tier1 lists, keeps those whose rule is in Rules.GATE_CAPABLE, names them on stderr and returns 1.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/design/enforcement/output.py#L30-L91",
-          "version": "repo-lines-v1:sha256:8aae254a98aaf8a9dc68e28a9f1f345c47607c9ba369d4943350f603afb6147d:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZjM4YzRkMDQzMzdhNGEyNmIwNTkzMmM0MWZkOTM4YjU2YTUwYTE1NTgzNTlkZDE4NjU1MTY3Njk0NjY5NDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzMDg2NmUxYmNjNWFiNzZlM2VmNTkwMTJkMGFkMzlhNjg3YWJlMDAyM2I0MzhhY2IxMTMwYTE4ODI1ZTgxOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1YzU0OWFlNTcwZmQxMzg3MTUxNDY5YzA2NzM0NTVjYzQ0ZDY4ODFkZTAyNTE3OGNkYjQzNjhkYjVkNjZmM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://src/oo_ratchet/design/enforcement/output.py#L253-L324",
+          "version": "repo-lines-v1:sha256:4778cbab7477a36c42ecec192b6f5b532be312c5825bfaac5e142feee18ffa6d:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhYmU1ZmQxMGMwYjBiMWVhNmE4NDEyMzYwMTg5MmJjYWVjM2FiYmE3NGJiNzJjMDBiYTVjN2NmMzViMDhmNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzMDg2NmUxYmNjNWFiNzZlM2VmNTkwMTJkMGFkMzlhNjg3YWJlMDAyM2I0MzhhY2IxMTMwYTE4ODI1ZTgxOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjYzRhN2QxY2M3OTZhYmEzZTQ2NzIzMzI3ZjUxN2U5ZjgxMTk4MmQyNTBmMDcwMjk4NmU0YjU3NjRhZDk1ODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_ac01f246083341a68b4566b0519af8c7",
-      "statement": "Rules defines seventeen design rules, with GATE_CAPABLE limited to layer-import, size-cap, thick-entry, unlayered-module and stateless-single-method, and TIER0 limited to size-cap, layer-import and domain-io.",
+      "statement": "Rules defines thirty-four design rules; GATE_CAPABLE holds twelve of them (layer-import, size-cap, thick-entry, unlayered-module, stateless-single-method, hollow-class, split-class, private-bundle, near-copy, empty-subclass, thin-wrapper, misplaced-class) and TIER0 holds size-cap, layer-import and domain-io.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/core/domain/findings.py#L46-L85",
-          "version": "repo-lines-v1:sha256:c0fb0a25c73d7f90355dca03de948ff1ec48d88c48ae8fa84f6800287b1e155d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiYmYzOTQzNGFjY2I4OWVkZDQ2MTRjMThmOGU2YjY0MGNhYWNkMzk3ODE4NWFjZTFjMmJkN2M3YTg0NjM5MWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZDAwY2YyNzA5NjRkNDRhMTNkZmFjODc1MmIwOWZjYzQzNWIwZjE5YjMxNmFiY2Y4MWE3YWE2NGJiMTIyZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmOGNmNmU2MjBjMDg2ZDAzMTIyYzIxNThkMTY2ODZkMmIzYzBkZGE3YjY1ZDdkMjc4YjVkNWFlOGE2MDMxMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwYjBiMWE0MDM3NTU2NjJkZjYyOGQxMmM1NTE5OGEyNWQ4YWM0N2Y2OWYxZGVhZmFhMzk4N2Q2NGQ3MGQ0MjAifQ"
+          "resource": "repo://src/oo_ratchet/core/domain/findings.py#L54-L118",
+          "version": "repo-lines-v1:sha256:a1e53a07e36ba47b6c2faf3bbd4a86ae7fcd714fc29f6f21b7303afa35acd220:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiYmYzOTQzNGFjY2I4OWVkZDQ2MTRjMThmOGU2YjY0MGNhYWNkMzk3ODE4NWFjZTFjMmJkN2M3YTg0NjM5MWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0ZjMzOTY3MWY0ZTA0Y2NjMTIzNDEwNTE5NGFhY2MyMzMyNzMwNDdkMDc2YWNhZDg3YjU5Yjc1YWNkNmIwMzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmOGNmNmU2MjBjMDg2ZDAzMTIyYzIxNThkMTY2ODZkMmIzYzBkZGE3YjY1ZDdkMjc4YjVkNWFlOGE2MDMxMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjczNjY4MGE4MTNmOTFhMTJmZWJlMGIwYjU0Njc1NjE5Yzg1MjJlN2NkOWUwMGNiY2E4NDk2NTk2ZGYzODAzMjcifQ"
         }
       ]
     },
     {
       "id": "claim_a1635855f5e94da5b13e5af63782e553",
-      "statement": "Design findings are keyed by (rule, module, symbol) and KeyChanges compares base and current keys as Counter multisets, returning sorted added and removed keys by tier.",
+      "statement": "Design findings are keyed by (rule, module, symbol) and KeyChanges compares base and current keys as Counter multisets, returning sorted added and removed keys by tier; a misplaced-class key of a class the base tree had is not added, and a class made worse by several small-class rules is added once.",
       "evidence": [
         {
-          "resource": "repo://src/oo_ratchet/design/shadow_keys.py#L13-L50",
-          "version": "repo-lines-v1:sha256:65a03bb88ff45c7ba22963a1650e90c7d9c7f587fcb165b049fd365f34421c33:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5MzdhMzZmNzkwMjE2OGY0NzdlMzg4M2JjOWI5ZTM4YTJjMTYwMjBhNmM4Y2M1NjljOTE4YmE1MTg5MWE1NzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYmE5OWE1ZTFlYTFmNDRmMjJiNDhlNTRmNjZkMzMyYzhhZmZiNDMyMDA2MTU5NzlhZjIxNzI1ZTA1YjYxNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxYTllMjJhOTg1NjQyYmY1Y2ZhZjJlOTQzMTU3YzRiYzE2ZTNiYmVlYjg0NDViN2IyNmQ1NmViMzkzOWYxZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUifQ"
+          "resource": "repo://src/oo_ratchet/design/shadow_keys.py#L13-L85",
+          "version": "repo-lines-v1:sha256:a5a29da996ae36128609bf2894e513ea8b7cec36065af721981ebd0e6d34cfb3:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0OWVlMmFmZTljMjA0NDRiY2Y4NDEyNGQ0ZDYzZTNkMmMxNzg3YjRlN2Y5NjJiYmY0NjczY2Y5NTUzNjRkNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2MTk1ZmM5NTNkOTAzYWE2ZTNkYzRjOTg4ZWQyYTMwNmYxNTAyY2UxZGNmMGM1MjU4Y2QxOWZlZDBiNmI3OTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_ee5085e65ee844548bda5198c8a5136a",
-      "statement": "Design evals pair bad and good loans packages with an expected.toml of (rule, path, symbol) keys, checked by tests/design/test_design_evals.py for recall, precision and ordering.",
+      "statement": "Design evals pair bad and good loans packages with an expected.toml of (rule, path, symbol) keys, checked by tests/design/test_design_evals.py for recall, precision and ordering over a catalogue of twenty-two cases.",
       "evidence": [
         {
-          "resource": "repo://evals/design/README.md#L1-L12",
-          "version": "repo-lines-v1:sha256:be5f2043ec502ab76e24be2d5a921a903d7b4f0bb30e7214209c9aea7af7d46d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZTk1MjY3YWZlMzEyZDg5YzRjNjEzNmQ5YjM3NWYyZDE0ZWZmYWQ5OTA3YWFlMTRiZDIwNDRkNmZiMWU1ZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5YTA4ZDBjMjg0MTk0ZTk5Yjg2YjkwMTg0NzNiMzBkMDkyZTc2MmEyMTQwMzRhYzVjNWMyZTU4ODc0MTJkYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1ZGJmMTllYzQ2YTFjNDc4NTBmNzQxYWY0ZGIwZTBlMjdjYzk5YmEzODZiZjFjYTZjZDA0OTUyMjQzMmM0M2YifQ"
+          "resource": "repo://evals/design/README.md",
+          "version": "repo-file-v1:sha256:937c60353f133e53b8f5680176cc86a94e84abbf97b69a8cbb4e47b926dba7d7"
         },
         {
-          "resource": "repo://tests/design/test_design_evals.py#L75-L132",
-          "version": "repo-lines-v1:sha256:cf36bd3ac0d4ae9ff4e7964307a46a6a1d571a6d47e3ac1c1dbd18f60968ecc9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMTVlNjExYzFjMmZhOGQ2ZmMxNWFiNzI2ZmY0NDJkZjk0ZjdkMDg0ODJiN2ZkYThlYTY3YWIyNGI5ODFkNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkNDg1NTkwY2U1NmNmYjIxZWJiNzcxMTE0N2MwMzFkMDc0YjNiNzA5ZjU5OTRhOTZkMWFhOTg5OGI4NzAwNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmYmQwMDkzMTRiYzI3MDg0MTY3MzRhMDJhZTVmZjM5YTFlNDhhMDUwYmU5MWY0M2IyZmFhOTIwMDJjNjJiZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5NTBmODQwMGU3MDQ4NjIxMzRlNGVlMTZjYmJjOTMyYzYwNGZiNjQ4NWUzYmE2NTUxNjZiMjNhNGUxZjBmOWYifQ"
+          "resource": "repo://tests/design/test_design_evals.py#L75-L140",
+          "version": "repo-lines-v1:sha256:8afaa26724493a91277ce29ba84e49dc8a58f27f04f7bdcc46e18f2e85b180ab:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMTVlNjExYzFjMmZhOGQ2ZmMxNWFiNzI2ZmY0NDJkZjk0ZjdkMDg0ODJiN2ZkYThlYTY3YWIyNGI5ODFkNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkNDg1NTkwY2U1NmNmYjIxZWJiNzcxMTE0N2MwMzFkMDc0YjNiNzA5ZjU5OTRhOTZkMWFhOTg5OGI4NzAwNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmYmQwMDkzMTRiYzI3MDg0MTY3MzRhMDJhZTVmZjM5YTFlNDhhMDUwYmU5MWY0M2IyZmFhOTIwMDJjNjJiZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5NTBmODQwMGU3MDQ4NjIxMzRlNGVlMTZjYmJjOTMyYzYwNGZiNjQ4NWUzYmE2NTUxNjZiMjNhNGUxZjBmOWYifQ"
         }
       ]
     },
@@ -61,14 +61,52 @@
       "statement": "With --base-ref the design check scans the merge base in a detached temporary worktree and the working tree, and reports verdicts would-fail: tier0, would-fail: tier1, good-deed: trade, would-fail: tier2, good-deed or neutral in that order.",
       "evidence": [
         {
-          "resource": "repo://docs/DESIGN.md#L258-L292",
+          "resource": "repo://docs/DESIGN.md#L988-L1022",
           "version": "repo-lines-v1:sha256:abbda4d5cff1a21111725d3608ef38555aeb5ba0a7d361b1fdca3f0e0e5238ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyODBlYjkwNTM2ZjcyNmIwNGQ5NDM5MThjNWJlNzU0NjI0NzllYjc3YTk1NjNjMTEwZTExODdjZTkwMTQ3ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0ODhkNTM0ZjJiN2RmMTdmZjI1ZjZkMTg1YmRmMGI4MzkxMzExMjU2Mjk3NjZjYjdjNzYxODllNGQyZWRmNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjODRjMWEwNzkwOTE5ZDBlYzczYzcyYWJjMjFhODA4OGQ4YTE5OGYwYzFjZGU0NjQyMzE0MzJiNzI0ZjM3YTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2NDgwNGUwNzg5YjNmZWRhMTRjYzBiMjdkNTFiZTNhNDRhMWExYjhkMGI3NTZlYzY3NDY2OGFkNDk1OGVhYzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_17d19377d4774e2eb30c25eb865a29bf",
+      "statement": "shotgun-surgery reports a set of three or more files that change together in at least four commits and in more than half of the commits touching any of them, and a commit touching more than 30 of the scanned non-test files is left out.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/core/domain/cochangepolicy.py#L17-L41",
+          "version": "repo-lines-v1:sha256:16a2382fedc8c1475827f5ee8d3b436a0960e6344bfee734641a0244729b1469:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmYTIzZDU0YjFkNDc0MGJiZDQ3MjVmYTViNjZmMjRkNGFkY2U3ZWRhNDM1ZmMxNzg4NjVmNzlhNjNhZmQwYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5Yzk5YzFkMzkyMzZmM2ViMTAzNjRlNTljM2RlOTBlNGQ2OGZlNWJhZTY2NTcyYWVjZDQ1MDc0M2RmNDE5Y2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://src/oo_ratchet/design/shotgun_surgery.py#L20-L53",
+          "version": "repo-lines-v1:sha256:0702dd7b6589130fcfb3662e471b772f4bc80288eb5832b4ff5af5dfc401810d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZDU3NmMzYjhkYjI5MTI3ZWQ4ZGY0Zjc1MjNhMGM5NDdiOGRlOWQ4MTkwNGRjYjg2NWM3MDEzN2Y3YTFmNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMTdkMWY3ODk3NzRkNjc5NjQ0MTc4ZGZjZGQ1ZjZjOGUzNjc2ODViZjJjZTQ3YTQ1MGIwYWNjZjFjMGI4NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2MWMxZjU4YzllOTUxNjg3NjI4NmNiNzUzMGQ2NTQzNjQ5N2Q5YjE4N2NmOWEzN2IwNGRjZTI2MmI3MDZiNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiYjI1NmZhMWMxZjU5MWQwZThiNWVjZTlmNWM4OTM5MTdhMWU1NTEyMDBhOTFmNTFmMjkyYzA0YTgxYjRlNTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_42cbfaff11ef4f0db1d0eadcfa73a307",
+      "statement": "Only the plain design scan (design list) gives the scanner the commit history; the merge-base comparison of diff and check does not.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/design/enforcement/output.py#L239-L250",
+          "version": "repo-lines-v1:sha256:40fb58d5e08ba39c28fd03317849ae8ee916c5a95ecbcfd0ef9e7b384c50f639:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhNjEyZjE3N2NkYWEzMDFhYjJkZGQ2NzJiOTUxMTEwZjY3OTVmNDI3NWUzN2Q2NGE0Y2I1YzExNThkNjdkZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4M2FiYmMwMmMwOTAyYTA0ZTE3Nzg0Nzc1NWU0MDJhMmRjNDc0NWU2NDZlMjIyMTMzMmZhZDU3Y2NlZTA4NzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzOWViZmM4MmIyNjY2OGUxYTgyZTMzNzU2OGI5MGVjMmI5YTNiZjhhOTE0OWUxODhlMjgxZTY3OTZiOTE4YzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_540dfac1c6254231ac9c7988c16ac27a",
+      "statement": "The help of design check lists the gate-capable rules from Rules.GATE_CAPABLE in report order, and a test fails when one is missing.",
+      "evidence": [
+        {
+          "resource": "repo://src/oo_ratchet/design/cli.py#L65-L66",
+          "version": "repo-lines-v1:sha256:7bda962635cb5d22e2671c7d78ba4d0d12fe3657dc0fa6f3bb6d5282fe6e9574:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGFjNzBiZjI0ODU2YjZmMTYxNzY2OWE0MGQ0YjdjYjdjZmRlZDk0OTA5MDNiMDYxODI5ZDk5MTZjNjRiMzI1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFlMmUyZjg1ZGNkNjhlZjEyODg0ODk0Y2VhYzVhMTYxMzA2YWE3OTQxMzJiMzY2ZWYzZDI5MmJkMThlODQwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmI0YzQzNzM4Njg5YjdmMzE4MWQ5OGQ4NmQyMDQ2MDVjOGM5ZDYzMmY2NTEyNzkyNTYxYzZlYTY1NWZlZDc0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2RjYWY2MDA5NDNhYTQzNTNmZDVmYzI0NDRhZTc4ZTdlZGZiMWZiYTM1ZjFhZTdlMGI0OTI4NzM1YzI3Mjc5NyJ9"
+        },
+        {
+          "resource": "repo://tests/design/test_check_help.py",
+          "version": "repo-file-v1:sha256:0e6aa7b8c77db31536993e60c6f48c4bd5fbd2770bf2249c2d2463d1773a26f3"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-08T22:36:00.915Z"
+    "at": "2026-12-28T23:41:38.428Z"
   }
 }

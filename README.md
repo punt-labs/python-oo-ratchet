@@ -78,7 +78,7 @@ sh install.sh
 - **Layer rules** --- checks that modules import only from their own layer or
   one nearer the core; the violation baseline grows only by reviewed change
 - **Design check** --- reports [named code smells](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/DESIGN.md#code-smell-coverage) from Fowler's catalogue;
-  opt in to fail on a small set of reliable rules
+  `design check` fails a change that adds a finding of one of twelve reliable rules
 - **Audited exceptions** --- loosening a baseline needs a named command and
   leaves a row in an audit log
 - **Fails closed** --- an unreadable baseline, a git error or an unresolvable
@@ -163,7 +163,7 @@ in a throwaway checkout and prints how the gap counts moved, writing nothing. De
 base of `REF` and `HEAD` with the work tree and prints
 `WARNING: target changed since <sha>: allow rose: suppressions 0 -> 3` when an
 `allow` rose, a target was removed, `enforce` became `advise`, a `design`
-target stopped counting a rule, or `trade-cap` rose. `--json` adds `target_changed`. It is a warning: exit codes do not change,
+target stopped counting a rule, an `accept` or `reviewed` list grew, or `trade-cap` rose. `--json` adds `target_changed`. It is a warning: exit codes do not change,
 and an unresolvable `REF` exits 2. Details:
 [Goal Guard](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#goal-guard-goal-show---base-ref-ref).
 

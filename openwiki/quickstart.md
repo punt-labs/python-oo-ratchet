@@ -6,7 +6,7 @@ tags: [quickstart, overview]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T23:44:05.107Z
+    at: 2026-12-28T23:41:38.428Z
 sources:
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
@@ -46,7 +46,7 @@ sources:
     resource: repo://tests/plugin/__init__.py
   - id: openwiki-source-b7ad93c75758b06920c50007
     resource: repo://tests/test_docs_structure.py
-generated: { by: "claude-code", at: "2026-12-08T23:44:05.107Z" }
+generated: { by: "claude-code", at: "2026-12-28T21:56:10.703Z" }
 ---
 
 # Quickstart
@@ -65,8 +65,8 @@ Every command is `oo-ratchet <noun> <verb> [SRC ...] [options]`, a Typer command
 | `coupling` | Regression-only: efferent coupling, public names, import cycles and LCOM per file. | [The coupling gate](gates/coupling.md) |
 | `suppressions` | Regression-only: the total of `noqa`, `type: ignore`, `pylint: disable`, `pyright: ignore`, file-level directives and Ruff per-file-ignores. | [The suppressions gate](gates/suppressions.md) |
 | `layers` | A baseline of forbidden import edges that may only shrink, over a four-ring table in `pyproject.toml`. | [The layers gate](gates/layers.md) |
-| `design` | Advisory design smells: `list` every finding, `diff --base-ref REF` what a change added and removed, and `check --base-ref REF`, which exits 1 on an added finding of a gate-capable rule. | [The design check](gates/design.md) |
-| `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, with `show`, `summary`, `propose` and `guide`. | [Goal mode](goal/goal-mode.md), [The goal advisor](goal/advisor.md) |
+| `design` | Advisory design smells, thirty-four rules: `list` every finding, `diff --base-ref REF` what a change added and removed, and `check --base-ref REF`, which exits 1 on an added finding of a gate-capable rule. | [The design check](gates/design.md) |
+| `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, with `show`, `summary`, `propose` (the model advisor, which also reviews three code smells that need a reader) and `guide`. | [Goal mode](goal/goal-mode.md), [The goal advisor](goal/advisor.md) |
 
 Five commands are about the tool itself, not gates: `oo-ratchet status` prints each gate's baseline size, last audit entry and the goal, read-only; `install` and `uninstall` register or remove the Claude Code plugin through `claude plugin` (`install --no-plugin` for the CLI only); `doctor` checks the installation and exits 1 when a required check fails; `version` prints the version. `COMMANDS` (`src/oo_ratchet/commands.py`), the commands that record a usage event, is the gates plus `status`, `install`, `uninstall` and `doctor`. See [status, install, uninstall, doctor and version](operations/status-install-doctor.md).
 
@@ -81,7 +81,7 @@ make check            # lint type test check-oo check-coupling check-suppression
                       # check-layers check-design check-goal
 make format           # ruff format (rewrites files)
 make lint             # ruff check + ruff format --check (src tests evals)
-make type             # mypy --strict on src+tests, pyright on tests+evals,
+make type             # mypy --strict on src+tests, pyright on src+tests+evals,
                       # plus a separate mypy run per evals/design/*/{bad,good}
 make test             # full suite: pytest -m "" (includes real-git `slow` tests)
 ```
@@ -100,7 +100,7 @@ After editing source, run `make update-branch` and commit the rewritten baseline
 
 ## Rules a contributor meets first
 
-- New code must meet all eight OO targets (`src/oo_ratchet/oo/thresholds.py`): encapsulation ratio at least 1.0, average parameters at most 4, maximum complexity at most 10, average complexity at most 5, at most 400 code lines per module, no explicit `__init__` on non-dataclass classes, no public `self.x` assignments, and `from __future__ import annotations` in every module. Classes here construct in `__new__` with private, class-level-annotated fields.
+- New code must meet all eight OO targets (`src/oo_ratchet/oo/thresholds.py`): encapsulation ratio at least 1.0, longest signature at most 5 parameters, maximum complexity at most 10, complexity excess at most 5 (the complexity a module's functions hold above 5 each, for each 100 code lines), at most 400 code lines per module, no explicit `__init__` on non-dataclass classes, no public `self.x` assignments, and `from __future__ import annotations` in every module. Module size, the longest signature, complexity excess and maximum complexity are ceilings: a move that stays at or under the target is neither a regression nor an improvement. Classes here construct in `__new__` with private, class-level-annotated fields.
 - Adding a lint or type suppression fails the suppressions gate unless the same change removes one.
 - A forbidden import cannot be baselined; fix the import.
 - A gate judges and records only its own repository: judging and writing actions refuse paths outside it.
@@ -113,7 +113,7 @@ After editing source, run `make update-branch` and commit the rewritten baseline
 - `src/oo_ratchet/__main__.py`, `cli_verbs.py`, `cli_options.py`, `cli_run.py`: the command tree, shared options, global flags, output and usage event.
 - `src/oo_ratchet/<gate>/`: one subpackage per gate (`oo`, `coupling`, `suppression`, `design`, `layers`, `goal`), each with a `cli.py` declaring its noun; `status/`, `setup/` (install and uninstall) and `doctor/` for the tool commands.
 - `src/oo_ratchet/core/{domain,application,adapters}/`: the shared core built as rings.
-- `src/oo_ratchet/source_set.py`, `sources.py`, `source_history.py`, `source_archive.py`: how source is selected and reproduced at a base commit.
+- `src/oo_ratchet/source_set.py`, `sources.py`, `source_history.py`: how source is selected and reproduced at a base commit.
 - `docs/REFERENCE.md`, `docs/LAYERS.md`, `docs/DESIGN.md`, `docs/CONFIGURING.md`: the specifications and the user setup guide; its last section, "A Strong Configuration", shows the full set-up and each setting that weakens it. `docs/WORKFLOW.md` is how work moves in this repository.
 - `DESIGN.md` (root): the decision log, one `## DES-NNN: Title` entry per ethos ADR record in `.punt-labs/ethos/adrs/`, which holds the full decision.
 - `evals/design/`: seeded bad and good packages for the design scanner.

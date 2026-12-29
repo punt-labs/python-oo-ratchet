@@ -6,7 +6,7 @@ tags: [source-selection, namespaces, containment]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-09T00:02:52.850Z
+    at: 2026-12-28T21:56:10.703Z
 sources:
   - id: openwiki-source-a07ffcd730be257a809b03b3
     resource: repo://docs/REFERENCE.md
@@ -16,34 +16,48 @@ sources:
     resource: repo://src/oo_ratchet/cli_run.py
   - id: openwiki-source-fa036f0db296c978c472e073
     resource: repo://src/oo_ratchet/cli_verbs.py
+  - id: openwiki-source-b73b85790c46c444f53b0922
+    resource: repo://src/oo_ratchet/core/adapters/basescores.py
   - id: openwiki-source-013f0294eda7d79c0eec0334
     resource: repo://src/oo_ratchet/core/adapters/containment.py
+  - id: openwiki-source-e85febab8ea6251e82bd2f96
+    resource: repo://src/oo_ratchet/core/adapters/edgebaseroot.py
   - id: openwiki-source-835590899b4526e8314b5764
     resource: repo://src/oo_ratchet/core/adapters/edgegate.py
   - id: openwiki-source-16cd18f6b78a2077ad8de53b
     resource: repo://src/oo_ratchet/core/adapters/metricstate.py
   - id: openwiki-source-b8f69a6ddebefb86afb9a257
     resource: repo://src/oo_ratchet/core/adapters/oostate.py
+  - id: openwiki-source-6b0e9b7bc992899301739d96
+    resource: repo://src/oo_ratchet/core/adapters/tallyrepo.py
   - id: openwiki-source-b397a73987c1fed367b03c0a
     resource: repo://src/oo_ratchet/core/adapters/tallystate.py
+  - id: openwiki-source-1cf438022416fff29380a432
+    resource: repo://src/oo_ratchet/core/domain/parsing.py
+  - id: openwiki-source-708ad9324848a34c46dcde20
+    resource: repo://src/oo_ratchet/design/enforcement/output.py
   - id: openwiki-source-d38b1baae12d5afd28492e79
     resource: repo://src/oo_ratchet/gate_options.py
   - id: openwiki-source-3d666284d7cab09707a134de
     resource: repo://src/oo_ratchet/layers/cli.py
-  - id: openwiki-source-3f9470006a7041777abe5440
-    resource: repo://src/oo_ratchet/source_archive.py
   - id: openwiki-source-8ec7f6fc6130fcc6855ae8f4
     resource: repo://src/oo_ratchet/source_history.py
+  - id: openwiki-source-e3d303b05f0a44a9513c7d80
+    resource: repo://src/oo_ratchet/source_set.py
   - id: openwiki-source-ed90944db33cd89b7d6b4681
     resource: repo://src/oo_ratchet/sources.py
-generated: { by: "claude-code", at: "2026-12-09T00:02:52.850Z" }
+  - id: openwiki-source-9ae586497c57cd5af60bc069
+    resource: repo://tests/test_check_base_selection.py
+  - id: openwiki-source-0065faec101c2a54179bedf3
+    resource: repo://tests/test_unbuildable_tree.py
+generated: { by: "claude-code", at: "2026-12-28T21:56:10.703Z" }
 ---
 
 # Source selection and namespaces
 
 Every gate scans the same kind of input: a set of Python files. This page explains how the files are chosen, how several physical directories can be joined into one import namespace, and how the same selection is rebuilt at a base commit so a gate can compare the working tree with history.
 
-Related pages: [Architecture overview](overview.md), [The noun-verb command tree](command-tree.md).
+Related pages: [Architecture overview](overview.md), [The noun-verb command tree](command-tree.md), [The oo gate](../gates/oo.md), [The coupling gate](../gates/coupling.md).
 
 ## Two ways to name the source
 
@@ -102,23 +116,36 @@ The module key for a file is the dotted path relative to its owning root, with a
 
 The module keeps the name `source_set` because the layers baseline stores its import edges by module name.
 
+## Reading and parsing a module
+
+Every gate reads and parses a module the same way, so they agree on which files they could not scan.
+
+- `Sources.text` (reached as `SourceSelection.read_source`) returns a file's UTF-8 text. A file that cannot be read or decoded raises `IncompleteScanError`: it was not measured, so the run stops with exit 2. That is a different failure from a file that reads but does not parse.
+- `parse_module` (`core/domain/parsing.py`) is the one place that parses. `parse_source(path)` in `source_set.py` reads and parses a file with it.
+- A module Python cannot build a syntax tree for, because one expression is nested too deeply, is a syntax error. `depth_as_syntax_error` turns the `RecursionError`, or the `MemoryError` Python raises with a message, into a `SyntaxError`. Each gate then treats the file as it treats any file with a syntax error: `design list` skips it as unparseable and the `oo` and `coupling` gates report an incomplete scan. A `MemoryError` with no message is the machine out of memory and propagates.
+- `main` raises the recursion limit to 20,000 for the run (see [The noun-verb command tree](command-tree.md)). A module that parses but is too deep for a later walk of its tree still stops the run with an error in every gate (`docs/REFERENCE.md`).
+
 ## Reproducing the selection at a base commit
 
-Gates that compare against a base ref must scan the base with the same selection. Two modules do this.
+Gates that compare against a base ref must scan the base with the same selection. `SourceHistory` (`source_history.py`) translates one selection across a checkout, in two ways.
 
-`SourceArchive` (`source_archive.py`) exports the base commit's matching files into a temporary directory and scans them there:
+**What the commit itself would have selected** (`as_committed`). The `oo` and `coupling` gates use it through `BaseScores` (`core/adapters/basescores.py`), which opens a scratch checkout of the commit (`GitScratchTree`) and scores it with the gate's own scorer, so both sides of a comparison are measured by the same code. A commit is scanned once per run.
 
-1. It requires a git repository and requires every portion to be inside it; otherwise it raises `OSError`.
-2. It reads renames with `git diff --name-status -M <ref>` and keeps the entries that start with `R`, mapping new path to old path.
-3. It lists tracked paths with `git ls-tree -r -t --name-only -z <ref>`, selects those matching the root patterns (including patterns derived from renames), adds the `pyproject.toml` files of the repository root and project directory when tracked, and archives just those paths.
-4. It builds the historical selection with `SourceHistory.at`. If that yields only a plain `Path`, the scan returns `None` (nothing to compare). Otherwise it scans the archive and rewrites the report's keys from old paths to new paths for each rename so the base result lines up with the working tree.
+- A selection that came from the settings takes the settings of the checked-out tree (`Sources.declared`), so a configured root that moved is found where it was. Any other selection takes the same paths there. Renames widen neither.
+- `Sources.declared` returns `None` only when the tree's `pyproject.toml` declares neither `roots` nor `namespace`; a tree that declares one without the other is invalid.
+- Every root must resolve inside the scratch checkout; one that leads out of it is refused.
+- A base tree that makes no valid selection (bad settings, roots that match nothing, a duplicate module, a root outside the checkout, an incomplete scan) gives no scores. The run logs one warning, `no scores from the base commit <ref>: <reason>; files without a base row are judged as new`, and goes on. Only a failing git command stops the run.
+- Files of the current selection that the commit held outside its own selection are scored with their outermost package there and marked `outside`: such a file is new to a file with no baseline row.
+- A file renamed since the commit is reported under its current path (`git` rename pairs from `GitRepo.changes_since`). A file at the base that cannot be read is replaced by an unparseable stand-in in the scratch tree, so another file's problem does not stop the scan.
 
-`SourceHistory` (`source_history.py`) translates one selection across a checkout:
+How the gates use these scores is on [The oo gate](../gates/oo.md) and [The coupling gate](../gates/coupling.md).
+
+**The same portions, with renames** (`at_base`, `at`, `patterns`). The suppressions scan (`core/adapters/tallyrepo.py`), the design comparison (`design/enforcement/output.py`) and the layers base scan (`core/adapters/edgebaseroot.py`) use it.
 
 - For a legacy `Path` it re-roots the path under the checkout (`tree / path.relative_to(repo)`).
-- For a `Sources` it builds glob patterns from the current roots (with the directory name replaced by the namespace) and from any rename whose old path contains the namespace and whose new path lies under a current root. It globs those patterns in the archive, keeps the directories and builds a `Sources` with the same namespace. A matched path that resolves outside the checkout raises `ValueError`. If no historical root is found it falls back to the first current root's relative location.
+- For a `Sources` it builds glob patterns from the current roots (with the directory name replaced by the namespace) and from any rename whose old path contains the namespace and whose new path lies under a current root. It globs those patterns in the tree, keeps the directories and builds a `Sources` with the same namespace. A matched path that resolves outside the checkout raises `ValueError`. If no historical root is found it falls back to the first current root's relative location.
 - `metrics` re-keys a base metrics dictionary so renamed files pair with their base entry.
 
 ## Tests
 
-`tests/test_namespace_sources.py` and `tests/test_namespace_gates.py` cover the selection and the gates that use it; `tests/test_outside_repository.py` covers the refusal.
+`tests/test_namespace_sources.py` and `tests/test_namespace_gates.py` cover the selection and the gates that use it; `tests/test_outside_repository.py` covers the refusal. `tests/test_check_base_selection.py` and `tests/test_check_no_base_row.py` cover the selection a base commit makes; `tests/test_unbuildable_tree.py` covers a module too deep to parse, with the depth computed from the running interpreter.

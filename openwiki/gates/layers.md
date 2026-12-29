@@ -6,7 +6,7 @@ tags: [layers, architecture, gate]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-08T23:44:05.107Z
+    at: 2026-12-28T21:56:10.703Z
 sources:
   - id: openwiki-source-b2fb5b7292706f1f79a76a0f
     resource: repo://docs/LAYERS.md
@@ -22,7 +22,7 @@ sources:
     resource: repo://src/oo_ratchet/layers/cli.py
   - id: openwiki-source-452d1b4e8e2632da03f85e6c
     resource: repo://src/oo_ratchet/layers/suggest.py
-generated: { by: "claude-code", at: "2026-12-08T23:44:05.107Z" }
+generated: { by: "claude-code", at: "2026-12-28T21:56:10.703Z" }
 ---
 
 # The layers gate
@@ -63,7 +63,7 @@ A relative import that climbs above the package root fails the check with "unres
 | `update` | Adopts the first baseline, then only shrinks it; never adds a forbidden import. | `--allow-ci-write`, `--source REF`, `--allow-config-change` |
 | `suggest` | Prints a starter ring table and the reason for each module; writes nothing and is never applied. | |
 
-`LayersRun` scans the package with `LayerScan`. `show`, `check` and `update` need the source inside a git repository; otherwise the run has no verdict (`FAIL: <src> is not inside a git repository`, exit 1). `check` and `update` go to `EdgeGate` (`core/adapters/edgegate.py`). `suggest` reads no git state. An unreadable layer table or module is also no verdict, exit 1.
+`LayersRun` scans the package with `LayerScan`. `show`, `check` and `update` need the source inside a git repository; otherwise the run has no verdict (`FAIL: <src> is not inside a git repository`, exit 1). `check` and `update` go to `EdgeGate` (`core/adapters/edgegate.py`). `suggest` reads no git state. An unreadable layer table or module is also no verdict, exit 1; a module nested too deeply for Python to parse counts as one that does not parse.
 
 ## Check and update behaviour
 

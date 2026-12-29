@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-29
+
 ### Added
 
 - `oo-ratchet enable` gives coding agents a short guide to the tool: it writes

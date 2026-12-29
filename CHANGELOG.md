@@ -13,6 +13,13 @@
 
 ### Fixed
 
+- `oo-ratchet goal summary` shows each commit with the allowance that commit
+  had. It printed the current allowance on every earlier commit, so a session
+  that lowered `allow` made its start look over the limit. Each commit's other
+  goal settings are read from that commit too, and the summary says when a
+  change to them, not to the code, moved a count. A commit with no goal table
+  for a check says so, and one whose table is invalid now fails with exit 2.
+
 - The improve guide (`oo-ratchet goal guide`, the `/oo-ratchet:improve` loop)
   runs `oo-ratchet design check SOURCE_DIR --base-ref START` every round and
   keeps a change only when it exits 0. A round that swapped one finding for

@@ -1,0 +1,150 @@
+"""``goal summary`` reads each commit's goal tables from that commit."""
+
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING, Any
+
+import pytest
+
+from oo_ratchet.__main__ import main as dispatch
+from tests.layers_repo import PYPROJECT
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from tests.layers_repo import LayersRepo
+
+pytestmark = pytest.mark.slow
+
+LAYERS = "\n[tool.oo-ratchet.goal.layers]\nallow = {allow}\n"
+SUPPRESSIONS = "\n[tool.oo-ratchet.goal.suppressions]\nallow = {allow}\n"
+IGNORES = '\n[tool.ruff.lint.per-file-ignores]\n"tests/*" = ["S101"]\n'
+ACCEPT = '\n[tool.oo-ratchet.goal.suppressions.accept]\n"tests/*" = ["S101"]\n'
+
+
+def summary(src: Path, since: str, *flags: str) -> int:
+    """Run ``goal summary`` through the real dispatcher."""
+    return dispatch(["goal", "summary", str(src), "--since", since, *flags])
+
+
+def document(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str], since: str
+) -> dict[str, Any]:
+    """Return the ``--json`` summary of the package since ``since``."""
+    capsys.readouterr()
+    summary(repo.root / "src" / "app", since, "--json")
+    parsed: dict[str, Any] = json.loads(capsys.readouterr().out)
+    return parsed
+
+
+def text(repo: LayersRepo, capsys: pytest.CaptureFixture[str], since: str) -> str:
+    """Return the text summary of the package since ``since``."""
+    capsys.readouterr()
+    summary(repo.root / "src" / "app", since)
+    return capsys.readouterr().out
+
+
+def lowered(repo: LayersRepo) -> str:
+    """Commit allow 15, then allow 13; return the start commit."""
+    repo.write("pyproject.toml", PYPROJECT + LAYERS.format(allow=15))
+    start = repo.commit()
+    repo.write("pyproject.toml", PYPROJECT + LAYERS.format(allow=13))
+    repo.commit()
+    return start
+
+
+def test_each_commit_block_shows_that_commits_allowance(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    start = lowered(repo)
+    before, after = text(repo, capsys, start).split("\n1. ")
+    assert "15 allowed" in before
+    assert "13 allowed" not in before
+    assert "13 allowed" in after
+    assert "15 allowed" not in after
+
+
+def test_each_commit_in_json_carries_its_own_allowance(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    start = lowered(repo)
+    found = document(repo, capsys, start)
+    assert found["start"]["allow"] == {"layers": 15}
+    assert found["commits"][0]["allow"] == {"layers": 13}
+    assert found["targets"] == [{"allow": 13, "check": "layers", "count": 1}]
+
+
+def test_a_commit_that_declared_no_table_says_so(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", PYPROJECT)
+    start = repo.commit()
+    repo.write("pyproject.toml", PYPROJECT + LAYERS.format(allow=7))
+    repo.commit()
+    before, after = text(repo, capsys, start).split("\n1. ")
+    assert "layers: 1 gaps" in before
+    assert "no allowance declared at this commit" in before
+    assert "7 allowed" not in before
+    assert "7 allowed" in after
+    assert document(repo, capsys, start)["start"]["allow"] == {"layers": None}
+
+
+def test_a_check_declared_later_is_not_counted_twice(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    design = "\n[tool.oo-ratchet.goal.design]\nallow = 0\n"
+    repo.write("pyproject.toml", PYPROJECT + design)
+    start = repo.commit()
+    repo.write("pyproject.toml", PYPROJECT + design + LAYERS.format(allow=0))
+    repo.commit()
+    found = document(repo, capsys, start)
+    assert found["start"]["counts"] == found["commits"][0]["counts"]
+    assert found["commits"][0]["added"] == {}
+    assert found["commits"][0]["causes_cleared"] == []
+
+
+def test_a_malformed_goal_table_at_an_earlier_commit_exits_2_naming_it(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", PYPROJECT + LAYERS.format(allow=-1))
+    start = repo.commit()
+    repo.write("pyproject.toml", PYPROJECT + LAYERS.format(allow=1))
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", start)
+    captured = capsys.readouterr()
+    assert code == 2
+    assert f"at {start}" in captured.err
+    assert "allow must be an integer" in captured.err
+    assert captured.out == ""
+
+
+def accepted_later(repo: LayersRepo) -> str:
+    """Commit a per-file ignore, then accept it; return the start commit."""
+    base = PYPROJECT + IGNORES + SUPPRESSIONS.format(allow=1)
+    repo.write("pyproject.toml", base)
+    start = repo.commit()
+    repo.write("pyproject.toml", base + ACCEPT)
+    repo.commit()
+    return start
+
+
+def test_a_count_changed_by_the_goal_table_is_named_as_such(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    start = accepted_later(repo)
+    found = document(repo, capsys, start)
+    assert found["start"]["counts"]["suppressions"]["2"] == 1
+    assert found["commits"][0]["counts"]["suppressions"]["2"] == 0
+    assert found["commits"][0]["recounted"] == ["suppressions"]
+    after = text(repo, capsys, start).split("\n1. ")[1]
+    assert "goal table changed what is counted: suppressions" in after
+
+
+def test_a_lowered_allowance_alone_recounts_nothing(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    start = lowered(repo)
+    assert document(repo, capsys, start)["commits"][0]["recounted"] == []
+    assert "goal table changed" not in text(repo, capsys, start)

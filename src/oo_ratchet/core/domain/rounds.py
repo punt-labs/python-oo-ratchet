@@ -28,10 +28,22 @@ class Commit:
 
 @dataclass(frozen=True, slots=True)
 class Round:
-    """Where every target stood after one commit."""
+    """Where every target stood after one commit.
+
+    ``undeclared`` names the checks the commit's goal tables set no allowance
+    for.
+    """
 
     commit: Commit
     standings: Standings
+    undeclared: frozenset[str] = frozenset()
+
+    def allowances(self) -> dict[str, int | None]:
+        """Return each check's allowance at this commit, ``None`` when undeclared."""
+        return {
+            s.check: None if s.check in self.undeclared else s.target.allow
+            for s in self.standings.each
+        }
 
     def counts(self) -> dict[str, dict[int, int]]:
         """Return each check's gap count by tier."""
@@ -70,6 +82,16 @@ class Movement:
         for (_, tier), count in fresh.items():
             by_tier[tier] += count
         return dict(sorted(by_tier.items()))
+
+    @property
+    def recounted(self) -> tuple[str, ...]:
+        """Return the checks whose goal table changed what is counted, by name."""
+        was = {s.check: s.target.counting for s in self.before.standings.each}
+        return tuple(
+            s.check
+            for s in self.after.standings.each
+            if was.get(s.check, s.target.counting) != s.target.counting
+        )
 
     @property
     def traded(self) -> bool:

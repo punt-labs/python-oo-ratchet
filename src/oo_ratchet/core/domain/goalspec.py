@@ -33,6 +33,12 @@ class Target:
     accept: frozenset[tuple[str, str]] = frozenset()
     reviewed: Reviews = field(default_factory=Reviews)
 
+    @property
+    def counting(self) -> tuple[frozenset[object], ...]:
+        """Return what decides which gaps are counted; allow and mode do not."""
+        records = frozenset((r.key, r.stem) for r in self.reviewed.records)
+        return (frozenset(self.rules), frozenset(self.accept), records)
+
     @classmethod
     def from_table(cls, name: str, table: object, default: Mode) -> Self:
         """Validate the ``[tool.oo-ratchet.goal.<name>]`` table.

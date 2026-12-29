@@ -91,16 +91,16 @@ help: ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
 format: ## ruff format (rewrites files)
-	uv run ruff format src tests evals
+	uv run ruff format src tests evals tools
 
 lint: check-comments check-docstrings ## ruff check + format check + docstring rules on src + comment and docstring gates
-	uv run ruff check src tests evals
-	uv run ruff format --check src tests evals
+	uv run ruff check src tests evals tools
+	uv run ruff format --check src tests evals tools
 	uv run ruff check src --select D,D401 --ignore D105,D107,D417
 
 type: $(EVAL_TYPE_TARGETS) ## mypy (strict) + pyright, including isolated eval packages
-	uv run mypy src tests
-	uv run pyright src tests evals
+	uv run mypy src tests tools
+	uv run pyright src tests evals tools
 
 $(EVAL_TYPE_TARGETS): type-%:
 	uv run mypy $*/loans $(dir $*)behavior.py

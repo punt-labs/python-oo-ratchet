@@ -8,21 +8,18 @@ import os
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Self
 
+import pytest
+
 from oo_ratchet.setup.plugin import PluginInstall, Ran, uninstall_plugin
 from oo_ratchet.setup.process import SystemShell
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    import pytest
-
 PLUGIN = "oo-ratchet@punt-labs"
-REWRITE = {
-    "GIT_CONFIG_COUNT": "1",
-    "GIT_CONFIG_KEY_0": "url.https://github.com/.insteadOf",
-    "GIT_CONFIG_VALUE_0": "git@github.com:",
-}
 LIST = "claude plugin list --json"
+URL = "https://github.com/punt-labs/claude-plugins.git"
+ADD = f"claude plugin marketplace add {URL}"
 MARKETS = "claude plugin marketplace list --json"
 
 
@@ -30,6 +27,11 @@ def listing(*entries: tuple[str, str, bool]) -> Ran:
     """Return ``claude plugin list --json`` naming (id, scope, enabled) entries."""
     rows = [{"id": i, "scope": s, "enabled": e} for i, s, e in entries]
     return Ran(0, json.dumps(rows), "")
+
+
+def by_url(url: str) -> Ran:
+    """Return a marketplace listing with punt-labs registered from the git ``url``."""
+    return Ran(0, json.dumps([{"name": "punt-labs", "source": "git", "url": url}]), "")
 
 
 def markets(*entries: tuple[str, str]) -> Ran:
@@ -40,8 +42,8 @@ def markets(*entries: tuple[str, str]) -> Ran:
 
 EMPTY = Ran(0, "[]", "")
 LISTED = listing((PLUGIN, "user", True))
-SSH_OK = Ran(1, "", "Hi you! You've successfully authenticated, but no shell.")
-MARKET = markets(("punt-labs", "punt-labs/claude-plugins"))
+MARKET = by_url(URL)
+SHORTHAND = markets(("punt-labs", "punt-labs/claude-plugins"))
 
 
 class FakeShell:
@@ -50,11 +52,11 @@ class FakeShell:
     _found: set[str]
     _answers: dict[str, Ran]
     _settings: dict[str, str]
-    _calls: list[tuple[str, dict[str, str], float]]
+    _calls: list[tuple[str, float]]
 
     def __new__(
         cls,
-        found: Sequence[str] = ("claude", "git", "ssh"),
+        found: Sequence[str] = ("claude", "git"),
         answers: Mapping[str, Ran] | None = None,
         settings: Mapping[str, str] | None = None,
     ) -> Self:
@@ -74,10 +76,10 @@ class FakeShell:
         """Return the fake environment's ``name``."""
         return self._settings.get(name)
 
-    def run(self, args: Sequence[str], env: Mapping[str, str], timeout: float) -> Ran:
+    def run(self, args: Sequence[str], timeout: float) -> Ran:
         """Log the call and return its scripted answer (exit 0, no output)."""
         line = " ".join(args)
-        self._calls.append((line, dict(env), timeout))
+        self._calls.append((line, timeout))
         for prefix, answer in self._answers.items():
             if line.startswith(prefix):
                 return answer
@@ -85,15 +87,11 @@ class FakeShell:
 
     def lines(self) -> list[str]:
         """Return each logged command line."""
-        return [line for line, _, _ in self._calls]
-
-    def env_of(self, prefix: str) -> dict[str, str]:
-        """Return the environment of the first call starting with ``prefix``."""
-        return next(env for line, env, _ in self._calls if line.startswith(prefix))
+        return [line for line, _ in self._calls]
 
     def timeout_of(self, prefix: str) -> float:
         """Return the timeout of the first call starting with ``prefix``."""
-        return next(t for line, _, t in self._calls if line.startswith(prefix))
+        return next(t for line, t in self._calls if line.startswith(prefix))
 
 
 class Listing(FakeShell):
@@ -109,9 +107,9 @@ class Listing(FakeShell):
         self._lists = list(lists)
         return self
 
-    def run(self, args: Sequence[str], env: Mapping[str, str], timeout: float) -> Ran:
+    def run(self, args: Sequence[str], timeout: float) -> Ran:
         """Answer the plugin listing from the next scripted answer."""
-        answer = super().run(args, env, timeout)
+        answer = super().run(args, timeout)
         if " ".join(args) == LIST:
             return self._lists.pop(0)
         return answer
@@ -160,7 +158,7 @@ def test_an_unset_empty_or_one_switch_says_nothing(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     for settings in ({}, {"OO_RATCHET_NO_PLUGIN": ""}, {"OO_RATCHET_NO_PLUGIN": "1"}):
-        shell = FakeShell(settings=settings, answers={LIST: LISTED, "ssh": SSH_OK})
+        shell = FakeShell(settings=settings, answers={LIST: LISTED})
         with caplog.at_level(logging.WARNING):
             _install(shell)
     assert "OO_RATCHET_NO_PLUGIN" not in caplog.text
@@ -174,59 +172,113 @@ def test_a_missing_claude_or_git_skips_with_the_reason() -> None:
     assert no_claude.lines() == no_git.lines() == []
 
 
-def test_a_fresh_machine_adds_the_marketplace_and_installs() -> None:
-    shell = FakeShell(answers={"ssh": SSH_OK, LIST: LISTED})
+UPDATE = "claude plugin marketplace update punt-labs"
+
+
+def test_a_fresh_machine_adds_the_marketplace_by_https_url_and_installs() -> None:
+    shell = FakeShell(answers={LIST: LISTED})
     ok, _ = _install(shell)
     assert ok
-    claude = [line for line in shell.lines() if line.startswith("claude")]
-    assert claude == [
+    assert shell.lines() == [
         LIST,
         MARKETS,
-        "claude plugin marketplace add punt-labs/claude-plugins",
+        ADD,
         f"claude plugin uninstall {PLUGIN} --scope user",
         f"claude plugin install {PLUGIN} --scope user",
         LIST,
     ]
 
 
-def test_a_registered_marketplace_is_updated_not_added() -> None:
-    shell = FakeShell(answers={MARKETS: MARKET, LIST: LISTED})
+def entry(source: str, field: str, value: str) -> Ran:
+    """Return a marketplace listing with one punt-labs entry of type ``source``."""
+    row = {"name": "punt-labs", "source": source, field: value}
+    return Ran(0, json.dumps([row]), "")
+
+
+OUR_URLS = [
+    f"{prefix}punt-labs/claude-plugins{suffix}"
+    for prefix, suffixes in (
+        ("https://github.com/", ("", ".git", "/", ".git/")),
+        ("http://github.com/", ("", ".git", "/", ".git/")),
+        ("git@github.com:", ("", ".git")),
+        ("ssh://git@github.com/", ("", ".git")),
+    )
+    for suffix in suffixes
+]
+
+
+@pytest.mark.parametrize(
+    "registered",
+    [
+        SHORTHAND,
+        entry("github", "repo", "Punt-Labs/Claude-Plugins"),
+        entry("git", "url", "HTTPS://GitHub.com/Punt-Labs/Claude-Plugins.GIT"),
+        *(entry("git", "url", url) for url in OUR_URLS),
+    ],
+    ids=lambda ran: ran.out,
+)
+def test_an_existing_registration_of_our_repository_is_only_updated(
+    registered: Ran,
+) -> None:
+    """Claude Code refuses ``add`` over another source, so the source is kept."""
+    shell = FakeShell(answers={MARKETS: registered, LIST: LISTED})
     assert _install(shell)[0]
-    assert "claude plugin marketplace update punt-labs" in shell.lines()
+    assert shell.lines()[2] == UPDATE
     assert not any("marketplace add" in line for line in shell.lines())
+    assert not any("marketplace remove" in line for line in shell.lines())
 
 
-def test_a_marketplace_registered_by_url_is_ours_and_updated() -> None:
-    """``owner/repo``, the https URL and the ssh URL, with or without ``.git``."""
-    for url in (
-        "https://github.com/punt-labs/claude-plugins",
-        "https://github.com/punt-labs/claude-plugins.git",
-        "git@github.com:punt-labs/claude-plugins",
-        "git@github.com:punt-labs/claude-plugins.git",
-        "punt-labs/claude-plugins.git",
-    ):
-        row = {"name": "punt-labs", "source": "git", "url": url}
-        shell = FakeShell(
-            answers={MARKETS: Ran(0, json.dumps([row]), ""), LIST: LISTED}
-        )
-        assert _install(shell)[0], url
-        assert "claude plugin marketplace update punt-labs" in shell.lines(), url
+NOT_OURS = [
+    entry("github", "repo", "someone/claude-plugins"),
+    entry("github", "repo", "punt-labs/claude-plugins-fork"),
+    entry("git", "url", "https://github.com/someone/claude-plugins.git"),
+    entry("git", "url", "https://example.com/punt-labs/claude-plugins.git"),
+    entry("directory", "path", "punt-labs/claude-plugins"),
+    entry("file", "path", "punt-labs/claude-plugins"),
+    entry("url", "url", "https://github.com/punt-labs/claude-plugins"),
+    entry("directory", "repo", "punt-labs/claude-plugins"),
+]
 
 
-def test_no_ssh_on_path_takes_the_https_fallback() -> None:
-    shell = FakeShell(found=("claude", "git"), answers={LIST: LISTED})
-    assert _install(shell)[0]
-    install = f"claude plugin install {PLUGIN} --scope user"
-    assert install in shell.lines()
-    assert REWRITE.items() <= shell.env_of(install).items()
-    assert not any(line.startswith("ssh") for line in shell.lines())
+@pytest.mark.parametrize("registered", NOT_OURS, ids=lambda ran: ran.out)
+def test_install_and_uninstall_leave_a_marketplace_that_is_not_ours(
+    registered: Ran,
+) -> None:
+    shell = FakeShell(answers={MARKETS: registered, LIST: LISTED})
+    assert not _install(shell)[0]
+    assert shell.lines() == [LIST, MARKETS]
+    removing = Listing([LISTED, EMPTY], answers={MARKETS: registered})
+    assert uninstall_plugin(removing).ok
+    assert REMOVE_MARKET not in removing.lines()
+
+
+def test_a_failed_add_is_reported_and_stops_the_install() -> None:
+    shell = FakeShell(answers={LIST: LISTED, ADD: Ran(1, "", "clone failed")})
+    ok, message = _install(shell)
+    assert not ok
+    assert message == f"{ADD} failed: clone failed"
+    assert shell.lines() == [LIST, MARKETS, ADD]
+
+
+def test_a_failed_update_keeps_claudes_output_and_says_what_to_do_next() -> None:
+    broke = Ran(1, "", "Permission denied (publickey).")
+    shell = FakeShell(answers={MARKETS: SHORTHAND, LIST: LISTED, UPDATE: broke})
+    ok, message = _install(shell)
+    assert not ok
+    assert message == (
+        f"{UPDATE} failed: Permission denied (publickey).\n"
+        f"Run {UPDATE} to see the cause; if the registration uses an SSH address "
+        "that no longer works, that is the likely cause."
+    )
+    assert "marketplace remove" not in message
+    assert shell.lines() == [LIST, MARKETS, UPDATE]
 
 
 def test_a_marketplace_of_another_name_from_the_same_repo_is_not_ours() -> None:
     other = markets(("punt-labs-dev", "punt-labs/claude-plugins"))
     shell = FakeShell(answers={MARKETS: other, LIST: LISTED})
     assert _install(shell)[0]
-    assert "claude plugin marketplace add punt-labs/claude-plugins" in shell.lines()
+    assert ADD in shell.lines()
 
 
 def test_a_punt_labs_marketplace_from_another_source_fails_and_is_kept() -> None:
@@ -354,70 +406,9 @@ def test_a_plugin_missing_after_install_fails() -> None:
     assert "not listed" in message
 
 
-def test_without_ssh_the_rewrite_goes_to_claude_through_the_environment(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    shell = FakeShell(answers={LIST: LISTED})
-    with caplog.at_level(logging.WARNING):
-        assert _install(shell)[0]
-    probe = next(line for line in shell.lines() if line.startswith("ssh"))
-    assert "StrictHostKeyChecking=yes" in probe
-    assert "BatchMode=yes" in probe
-    for line in shell.lines():
-        if line.startswith("claude"):
-            assert REWRITE.items() <= shell.env_of(line).items()
-    assert not any(line.startswith("git config") for line in shell.lines())
-    assert "using HTTPS" in caplog.text
-
-
-def test_with_ssh_no_rewrite_is_passed_and_nothing_is_said(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    shell = FakeShell(answers={"ssh": SSH_OK, LIST: LISTED})
-    with caplog.at_level(logging.WARNING):
-        assert _install(shell)[0]
-    assert "GIT_CONFIG_COUNT" not in shell.env_of("claude plugin install")
-    assert "HTTPS" not in caplog.text
-
-
-def test_the_rewrite_follows_the_callers_git_config_entries() -> None:
-    shell = FakeShell(answers={LIST: LISTED}, settings={"GIT_CONFIG_COUNT": "2"})
-    assert _install(shell)[0]
-    env = shell.env_of("claude plugin install")
-    assert env["GIT_CONFIG_COUNT"] == "3"
-    assert env["GIT_CONFIG_KEY_2"] == "url.https://github.com/.insteadOf"
-    assert env["GIT_CONFIG_VALUE_2"] == "git@github.com:"
-    assert "GIT_CONFIG_KEY_0" not in env
-    assert "GIT_CONFIG_KEY_1" not in env
-
-
-def test_a_malformed_git_config_count_fails() -> None:
-    # "²" and "٣" are digits to str.isdigit(); int() refuses the first and reads
-    # the second as 3, but git takes ASCII decimal digits only.
-    for count in ("two", "²", "٣", "-1", " 1"):
-        shell = FakeShell(answers={LIST: LISTED}, settings={"GIT_CONFIG_COUNT": count})
-        ok, message = _install(shell)
-        assert not ok, count
-        assert "GIT_CONFIG_COUNT" in message
-        assert not any(line.startswith("claude") for line in shell.lines())
-
-
-def test_git_never_prompts_under_claude() -> None:
-    for answers in ({LIST: LISTED}, {"ssh": SSH_OK, LIST: LISTED}):
-        shell = FakeShell(answers=answers)
-        assert _install(shell)[0]
-        for line in shell.lines():
-            assert shell.env_of(line).get("GIT_TERMINAL_PROMPT") == "0", line
-    uninstall = FakeShell(answers={LIST: LISTED})
-    assert uninstall_plugin(uninstall).ok
-    for line in uninstall.lines():
-        assert uninstall.env_of(line).get("GIT_TERMINAL_PROMPT") == "0", line
-
-
-def test_the_ssh_probe_has_a_short_timeout() -> None:
+def test_a_claude_command_may_take_a_slow_clone() -> None:
     shell = FakeShell(answers={LIST: LISTED})
     assert _install(shell)[0]
-    assert shell.timeout_of("ssh") <= 15
     assert shell.timeout_of("claude plugin install") >= 600
 
 
@@ -426,7 +417,7 @@ def test_a_timed_out_program_is_a_failed_run_not_an_exception(tmp_path: Path) ->
     sleeper.write_text("#!/bin/sh\nsleep 5\n")
     sleeper.chmod(0o755)
     shell = SystemShell({"PATH": f"{tmp_path}:{os.environ['PATH']}"})
-    ran = shell.run(["sleeper"], {}, 0.5)
+    ran = shell.run(["sleeper"], 0.5)
     assert not ran.ok
     assert "timed out" in ran.text()
 
@@ -436,7 +427,7 @@ def test_undecodable_output_is_replaced_not_raised(tmp_path: Path) -> None:
     garbled.write_text("#!/bin/sh\nprintf 'ok \\377\\376'\nprintf 'bad \\377' >&2\n")
     garbled.chmod(0o755)
     shell = SystemShell({"PATH": f"{tmp_path}:{os.environ['PATH']}"})
-    ran = shell.run(["garbled"], {}, 10.0)
+    ran = shell.run(["garbled"], 10.0)
     assert ran.ok
     assert ran.out == "ok ��"
     assert ran.err == "bad �"
@@ -600,42 +591,3 @@ def test_a_listing_with_an_oversized_number_fails_closed_naming_it() -> None:
     ok, message = _install(shell)
     assert not ok
     assert "claude plugin list --json printed no JSON" in message
-
-
-def test_an_oversized_git_config_count_fails_closed() -> None:
-    shell = FakeShell(
-        found=("claude", "git"),
-        answers={LIST: LISTED},
-        settings={"GIT_CONFIG_COUNT": HUGE},
-    )
-    ok, message = _install(shell)
-    assert not ok
-    assert "GIT_CONFIG_COUNT" in message
-    assert not any(line.startswith("claude plugin install") for line in shell.lines())
-
-
-def test_a_count_git_cannot_hold_fails_closed_naming_it() -> None:
-    """git reads GIT_CONFIG_COUNT as a C int; a count past that is no count."""
-    for count in ("9" * 4300, "2147483647", "2147483648"):
-        shell = FakeShell(
-            found=("claude", "git"),
-            answers={LIST: LISTED},
-            settings={"GIT_CONFIG_COUNT": count},
-        )
-        ok, message = _install(shell)
-        assert not ok, count[:12]
-        assert "GIT_CONFIG_COUNT" in message, count[:12]
-        assert not any(
-            line.startswith("claude plugin install") for line in shell.lines()
-        )
-
-
-def test_the_largest_count_git_holds_still_appends_after_it() -> None:
-    shell = FakeShell(
-        found=("claude", "git"),
-        answers={LIST: LISTED},
-        settings={"GIT_CONFIG_COUNT": "2147483646"},
-    )
-    assert _install(shell)[0]
-    install = f"claude plugin install {PLUGIN} --scope user"
-    assert shell.env_of(install)["GIT_CONFIG_COUNT"] == "2147483647"

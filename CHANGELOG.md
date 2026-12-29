@@ -11,6 +11,21 @@
   `oo-ratchet disable` removes the import and the marker of the same scope.
   A local run warns when git would commit one of your own files.
 
+### Changed
+
+- `/oo-ratchet:setup` also runs `oo-ratchet enable --scope project`, so a
+  repository it sets up has the agent guide. Its report now says that the gates
+  do not run in CI until the Makefile targets and CI steps are added, and links
+  the two sections of the configuring guide.
+- No class has a method and a constant whose names differ only by case. The
+  constants were renamed; no command, option or output changed.
+- `oo-ratchet install` registers a new plugin marketplace by the HTTPS URL
+  `https://github.com/punt-labs/claude-plugins.git`, so no SSH key is needed.
+  An existing registration keeps its source and is only updated: the `claude`
+  CLI offers no way to switch it without removing the plugins. The install no
+  longer probes SSH, rewrites git URLs for `claude`, or sets
+  `GIT_TERMINAL_PROMPT`.
+
 ### Fixed
 
 - The improve guide (`oo-ratchet goal guide`, the `/oo-ratchet:improve` loop)
@@ -52,15 +67,6 @@
   fails on a config that does not parse and holds `per-file-ignores` or
   `extend`, since ruff may still read it. Without those words, a config below the
   root that does not parse counts 0 with a warning.
-
-### Changed
-
-- `/oo-ratchet:setup` also runs `oo-ratchet enable --scope project`, so a
-  repository it sets up has the agent guide. Its report now says that the gates
-  do not run in CI until the Makefile targets and CI steps are added, and links
-  the two sections of the configuring guide.
-- No class has a method and a constant whose names differ only by case. The
-  constants were renamed; no command, option or output changed.
 
 ### Security
 

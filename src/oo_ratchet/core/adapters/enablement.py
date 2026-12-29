@@ -167,14 +167,26 @@ class _Files:
         except FileNotFoundError:
             return None
 
+    def holds(self, path: str, data: bytes | None) -> bool:
+        """Return whether ``path`` already is as ``data`` asks.
+
+        ``None`` asks for no entry at all: a link to nothing is still an entry.
+        """
+        if data is None:
+            entry = self._root / path
+            return not (entry.exists() or entry.is_symlink())
+        return self.read(path) == data
+
     def emptied(self, path: str, left: bytes) -> bytes | None:
         """Return what ``path`` holds once it is left with ``left``.
 
-        An empty file goes (``None``); a link stays, its target emptied.
+        A host file left empty is removed (``None``), unless it is a symbolic
+        link, which is kept and its target emptied.
         """
-        if left or (self._root / path).is_symlink():
-            return left
-        return None
+        is_left_empty = left == b""
+        is_link = (self._root / path).is_symlink()
+        is_removed = is_left_empty and not is_link
+        return None if is_removed else left
 
     def put(self, path: str, data: bytes | None) -> None:
         """Make ``path`` hold ``data``, or remove it when ``data`` is ``None``.
@@ -337,7 +349,7 @@ class Enablement:
         return {
             path: data
             for path, data in wanted(files).items()
-            if files.read(path) != data
+            if not files.holds(path, data)
         }
 
     @staticmethod

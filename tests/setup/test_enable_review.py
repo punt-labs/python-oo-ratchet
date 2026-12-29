@@ -153,3 +153,29 @@ def test_a_failed_check_ignore_counts_as_committable_and_is_logged(
     assert "CLAUDE.local.md" in json.loads(capsys.readouterr().out)["not_ignored"]
     log = private_home / ".punt-labs/oo-ratchet/logs/oo-ratchet.log"
     assert "git check-ignore exited 128" in log.read_text()
+
+
+@pytest.mark.parametrize("scope", ["project", "local"])
+def test_disable_removes_a_marker_that_is_a_dangling_link(
+    root: Path, scope: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    home = (
+        ".punt-labs/oo-ratchet" if scope == "project" else ".punt-labs/local/oo-ratchet"
+    )
+    assert main(["enable", "--scope", scope]) == 0
+    marker = root / home / "enabled"
+    marker.unlink()
+    marker.symlink_to("gone")
+    capsys.readouterr()
+    assert main(["disable", "--scope", scope, "--json"]) == 0
+    changed = json.loads(capsys.readouterr().out)["changed"]
+    assert {"path": f"{home}/enabled", "change": "removed"} in changed
+    assert not marker.is_symlink()
+
+
+def test_a_line_without_the_dot_is_not_a_tool_import(root: Path) -> None:
+    host = root / "CLAUDE.md"
+    other = "@Xpunt-labs/other/CLAUDE.md\n"
+    host.write_text(f"{other}end\n")
+    assert main(["enable", *PROJECT]) == 0
+    assert host.read_text() == f"{other}end\n{LINE}\n"

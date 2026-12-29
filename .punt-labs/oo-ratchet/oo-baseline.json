@@ -313,8 +313,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 4.0,
     "max_complexity": 7.0,
-    "complexity_excess": 1.74,
-    "module_size": 230.0,
+    "complexity_excess": 1.69,
+    "module_size": 236.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

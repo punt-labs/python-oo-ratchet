@@ -13,6 +13,10 @@
 
 ### Changed
 
+- The release job verifies the TestPyPI wheel with `tools/verify_testpypi.py`,
+  which has tests, instead of a script inside the workflow. It retries a response
+  cut short or a connection reset, stops retrying after 20 minutes, and fetches
+  only over HTTPS.
 - `/oo-ratchet:setup` also runs `oo-ratchet enable --scope project`, so a
   repository it sets up has the agent guide. Its report now says that the gates
   do not run in CI until the Makefile targets and CI steps are added, and links

@@ -20,8 +20,12 @@ jobs:
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           python-version: ${{ matrix.python }}
-      # --frozen: install exactly what uv.lock records. --no-build: no
-      # dependency's build script runs; this project itself is still built.
+      # Fail when uv.lock does not match pyproject.toml: --frozen below does
+      # not look.
+      - run: uv lock --check
+      # --frozen: this step installs exactly what uv.lock records. --no-build:
+      # it runs no dependency's build script; this project itself is still
+      # built.
       - run: uv sync --frozen --no-build
       - run: make lint type test
       - name: Ratchets (PR, merge-base compare)

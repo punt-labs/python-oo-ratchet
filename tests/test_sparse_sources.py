@@ -296,7 +296,7 @@ SUBCLASS = FUTURE + "class Base:\n    pass\n\n\nclass Sub(Base):\n    pass\n"
 
 
 def _commit_under_hook(
-    sandbox: GitSandbox, gate: str, base: str, shape: str
+    sandbox: GitSandbox, gate: str, base: str, shape: str, staged: str = ""
 ) -> subprocess.CompletedProcess[str]:
     """Commit a harmless edit while a real pre-commit hook runs ``gate check``."""
     hook = sandbox.root / ".git/hooks/pre-commit"
@@ -312,6 +312,8 @@ def _commit_under_hook(
     hide = ["sparse-checkout", "set", "--no-cone", "/*", "!/src/pkg/other/"]
     subprocess.run([*git, *hide], check=True)
     assert not (where / HIDDEN).exists()
+    if staged:
+        _stage_hidden(git, sandbox.write("staged.txt", staged))
     (where / SEEN).write_text(CLEAN + "Y = 2\n")
     args = {"all": ["-a"], "one-file": ["--", SEEN]}.get(shape, [])
     if not args:
@@ -324,16 +326,37 @@ def _commit_under_hook(
     )
 
 
+def _stage_hidden(git: list[str], text: Path) -> None:
+    """Stage ``text`` as the hidden file, which stays off the disk."""
+    stored = subprocess.run(
+        [*git, "hash-object", "-w", str(text)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    entry = f"100644,{stored.stdout.strip()},{HIDDEN}"
+    subprocess.run([*git, "update-index", "--cacheinfo", entry], check=True)
+    subprocess.run([*git, "update-index", "--skip-worktree", HIDDEN], check=True)
+
+
 SHAPES = ["plain", "all", "one-file", "linked-worktree"]
 
 
+@pytest.mark.parametrize("version", [None, "4"], ids=["default", "v4"])
 @pytest.mark.parametrize("shape", SHAPES)
+@pytest.mark.parametrize("found", [HIDDEN, "src/pkg/other/new.py"], ids=["edit", "add"])
 def test_design_check_in_a_hook_sees_a_hidden_finding_as_added(
-    git_sandbox: GitSandbox, shape: str
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    shape: str,
+    version: str | None,
+    found: str,
 ) -> None:
+    if version:
+        monkeypatch.setenv("GIT_INDEX_VERSION", version)
     _package(git_sandbox, CLEAN)
     base = git_sandbox.commit("base")
-    git_sandbox.write(HIDDEN, SUBCLASS)
+    git_sandbox.write(found, SUBCLASS)
     git_sandbox.commit("finding")
     done = _commit_under_hook(git_sandbox, "design", base, shape)
     assert done.returncode != 0, done.stdout + done.stderr
@@ -423,3 +446,17 @@ def test_the_index_is_listed_once_for_a_run(
     monkeypatch.setattr("oo_ratchet.core.adapters.snapshot.git_output", counted)
     code, out = cli("suppressions", "check", "src/pkg", "--base-ref", base)
     assert (code, len(listings)) == (0, 1), out
+
+
+@pytest.mark.parametrize(
+    ("shape", "refusal"),
+    [("plain", 1), ("all", 1), ("linked-worktree", 1), ("one-file", 0)],
+)
+def test_a_hook_reads_the_callers_hidden_files_from_the_index_being_committed(
+    git_sandbox: GitSandbox, shape: str, refusal: int
+) -> None:
+    _package(git_sandbox, CLEAN)
+    base = git_sandbox.commit("base")
+    done = _commit_under_hook(git_sandbox, "suppressions", base, shape, NOISY)
+    refused = "increased by 2" in done.stdout + done.stderr
+    assert (done.returncode, refused) == (refusal, bool(refusal)), done.stderr

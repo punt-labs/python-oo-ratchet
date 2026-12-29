@@ -46,6 +46,8 @@ _WHOLE_TREE = (
     "-c",
     "index.version=2",
 )
+# The one setting of the environment that outranks those.
+_INDEX_FORMAT = frozenset({"GIT_INDEX_VERSION"})
 
 
 def _required(state: StateFile | None) -> StateFile:
@@ -142,7 +144,7 @@ class GitRepo:
         if self._root is None:
             raise GitError("not inside a git repository")
         command = ["git", "-c", "core.quotePath=false", *_WHOLE_TREE, "worktree", *args]
-        apart = checkoutroot.CHECKOUT_BOUND
+        apart = checkoutroot.CHECKOUT_BOUND | _INDEX_FORMAT
         return self._call(command, self._root, timeout, apart)
 
     @staticmethod

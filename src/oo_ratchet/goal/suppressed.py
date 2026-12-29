@@ -22,24 +22,25 @@ def tally_of(selection: SourceSelection, target: Target, root: Path) -> Tally:
     Raises:
         GoalConfigError: an accepted ``(pattern, rule)`` pair is not an ignore
             of a ruff config; outside the root ``pyproject.toml`` the pattern is
-            written ``config:pattern``.
+            written ``config:pattern``. A ``borrowed`` target's pairs are not
+            held to this; only those that are ignores here are accepted.
     """
     tally = suppression_report(selection, root).tally
     if not target.accept:
         return tally
     codes = RuffIgnores(WorkTree(root), scanned_paths(selection, root)).codes
-    _require_ignored(target.accept, codes)
-    return tally.accepting(target.accept)
+    ignored = frozenset(p for p in target.accept if p[1] in codes.get(p[0], ()))
+    if not target.borrowed:
+        _require_all(target.accept - ignored)
+    return tally.accepting(ignored)
 
 
-def _require_ignored(
-    accept: frozenset[tuple[str, str]], codes: dict[str, tuple[str, ...]]
-) -> None:
-    """Raise GoalConfigError for an accepted pair that is not an ignore."""
-    for pattern, rule in sorted(accept):
-        if rule not in codes.get(pattern, ()):
-            msg = (
-                "[tool.oo-ratchet.goal.suppressions.accept]: "
-                f"{pattern!r} does not ignore {rule}"
-            )
-            raise GoalConfigError(msg)
+def _require_all(stale: frozenset[tuple[str, str]]) -> None:
+    """Raise GoalConfigError naming the first accepted pair that is not an ignore."""
+    if stale:
+        pattern, rule = min(stale)
+        msg = (
+            "[tool.oo-ratchet.goal.suppressions.accept]: "
+            f"{pattern!r} does not ignore {rule}"
+        )
+        raise GoalConfigError(msg)

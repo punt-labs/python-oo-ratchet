@@ -25,13 +25,27 @@ def parse_mode(raw: object, where: str) -> Mode:
 
 @dataclass(frozen=True, slots=True)
 class Target:
-    """What "done" means for one check: how many gaps it may have, and its mode."""
+    """What "done" means for one check: how many gaps it may have, and its mode.
+
+    A ``borrowed`` target is another commit's, lent to say what to count in a
+    commit that declared none: it may name ignores that commit does not have.
+    """
 
     mode: Mode
     allow: int
     rules: frozenset[str] = frozenset()
     accept: frozenset[tuple[str, str]] = frozenset()
     reviewed: Reviews = field(default_factory=Reviews)
+    borrowed: bool = False
+
+    @property
+    def counting(self) -> tuple[frozenset[object], ...]:
+        """Return what decides which gaps are counted; allow and mode do not."""
+        return (
+            frozenset(self.rules),
+            frozenset(self.accept),
+            self.reviewed.design_names(),
+        )
 
     @classmethod
     def from_table(cls, name: str, table: object, default: Mode) -> Self:

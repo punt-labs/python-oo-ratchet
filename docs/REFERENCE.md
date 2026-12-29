@@ -377,9 +377,13 @@ The rules are specified in [DESIGN.md](DESIGN.md).
 | Verb | Options | Does |
 |------|---------|------|
 | `show` | `--next N` (default 3), `--all`, `--cause ID`, `--base-ref REF` | Print each check's gaps against its allowance and the next fixes; exit 1 when an enforced check is not met. `--base-ref` warns if the goal loosened since REF |
-| `summary` | `--since SHA` (default: where the branch left main) | Print how the code moved since a commit, measured from git history |
+| `summary` | `--since SHA` (default: where the branch left main) | Print how the code moved since a commit, measured from git history, each commit against [its own goal tables](CONFIGURING.md#goal-summary-and-guide) |
 | `propose` | `--cause ID`, `--dry-run-prompt`, `--shortlist` | Ask a model for a step-by-step plan to fix the next cause and, without `--cause`, about [code smells](#smells-the-advisor-judges); `--dry-run-prompt` prints the requests and sends nothing |
 | `guide` | | Print the instructions the improve command follows |
+
+When `HEAD` declares `layers`, `goal summary` counts the layer rules there at
+every commit, so a commit that had only a `design` table shows a lower design
+count than `goal show` printed then.
 
 #### Smells the advisor judges
 

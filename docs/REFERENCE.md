@@ -341,7 +341,7 @@ Each verb's table below lists which of these it takes.
 |------|---------|------|
 | `show` | `--per-file` | Print the suppression counts; writes nothing |
 | `check` | `--base-ref`, `--require-base`, `--tripwire` | Compare the total with a scan of the base: exit 1 if it rose |
-| `update` | `--allow-ci-write` | Record the counts in the baseline, never loosening it |
+| `update` | `--base-ref`, `--require-base`, `--allow-ci-write` | Record the counts in the baseline, if `check` would accept them |
 | `rebaseline` | `--reason TEXT` (required), `--allow-ci-write`, `--source` | Reset the baseline to the current counts, audited; it may rise |
 | `relax` | `--file PATH` (required), `--justify TEXT` (required), `--base-ref`, `--allow-ci-write` | Waive one file's rise for this change, justified and audited |
 | `log` | | Print the audit history, oldest first by timestamp; a row without one comes first |
@@ -968,9 +968,24 @@ Coupling is regression-only (no must-improve condition) and supports its own
 relax/bless flow. Its `rebaseline` has the OO contract: a non-blank
 `--reason` is required, a source that leaves out a baselined file still on
 disk refuses with exit 2, and the audit line carries the reason and every
-changed metric. `suppressions update` refuses a static-total increase;
-`suppressions rebaseline --reason TEXT` may raise that snapshot, but does not waive a live
-base-tree increase. `suppressions relax --file FILE --justify TEXT` records a per-file
+changed metric.
+
+`suppressions update` judges the counts as `suppressions check` does: against a
+fresh scan of the base tree (the merge base of `origin/main` and `HEAD`, or
+`--base-ref`), with the same waivers, whether or not a baseline file exists. It
+writes any total `check` accepts, also one above the total in the baseline file;
+the written total may exceed the base total by the waived count. A total `check`
+fails is refused with `check`'s report, and nothing is written. A git error, or
+a base that does not resolve while a baseline file exists, also writes nothing.
+
+Some runs pass with nothing compared: no base and no baseline file, or a base
+without the source tree. `update` then writes the first baseline, or a total no higher
+than the file's, and prints why nothing was compared. It refuses a higher
+total, which only `rebaseline` records.
+`--require-base` still needs a base that resolves.
+`suppressions rebaseline --reason TEXT` is the one write that may record a total
+`check` fails against the same base; it does not waive the live base-tree
+increase. `suppressions relax --file FILE --justify TEXT` records a per-file
 ceiling in `.punt-labs/oo-ratchet/suppression-relax.json`; only the current change can use it, and
 growth beyond the ceiling is not covered.
 

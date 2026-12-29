@@ -45,15 +45,18 @@ EACH ROUND
      oo-baseline.json: oo-ratchet oo update --base-ref START SOURCE_DIR
      coupling-baseline.json:
        oo-ratchet coupling update --base-ref START SOURCE_DIR
-     suppression-baseline.json: oo-ratchet suppressions update SOURCE_DIR
+     suppression-baseline.json:
+       oo-ratchet suppressions update --base-ref START SOURCE_DIR
      layers-baseline.json: oo-ratchet layers update SOURCE_DIR
    A file still at the repository root under its old name
    (.oo-baseline.json, .oo-coupling-baseline.json, .suppression-baseline.json,
    .oo-layers-baseline.json) counts too: its update moves it into the
    directory. The commit stages both paths, the old one's removal and the new
    file; a revert restores the old one and deletes the new.
-   An update records what improved and refuses what got worse; it never
-   loosens. Skip a gate with no file: this session does not start one. A
+   An update records what improved and refuses what got worse. It never
+   records more than check accepts against the same base; for suppressions
+   that can be higher than a stale total in the baseline file.
+   Skip a gate with no file: this session does not start one. A
    refusal (exit 1) counts as a failed check.
    Then run: oo-ratchet design check SOURCE_DIR --base-ref START
    It compares the whole session with START, as CI compares the whole

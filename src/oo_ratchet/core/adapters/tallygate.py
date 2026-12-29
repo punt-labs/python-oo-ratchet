@@ -69,8 +69,16 @@ class _TallyCli:
         ),
         "relax-absent-base": "{0} does not exist at base {1}; nothing was relaxed",
         "nothing-to-relax": "nothing to relax for {0} (no rise)",
+        "raise-uncompared": (
+            "no source tree at the base to compare with; refusing to raise the "
+            "suppression baseline ({0} -> {1}). To record it, run `oo-ratchet "
+            "suppressions rebaseline` with --reason TEXT"
+        ),
     }
     BOOTSTRAPS: ClassVar[dict[str, str]] = {
+        "uncompared: the total did not rise": (
+            "Nothing at the base to compare with; the total did not rise"
+        ),
         "first-adoption: no base and no in-tree baseline": (
             "No base and no in-tree baseline -- first-adoption bootstrap pass"
         ),
@@ -108,13 +116,18 @@ class _TallyCli:
     def text(self, result: TallyVerdict) -> list[str]:
         """Return the report lines."""
         if result.totals is not None:
-            return self._totals(result.totals, result.failures, self._ledger)
+            return self._totals(result.totals, self._ledger)
         if result.record is not None:
-            return self._written(result.record, result.verdict.written[0])
+            written = self._written(result.record, result.verdict.written[0])
+            return [*self._note(result.verdict.note), *written]
         if result.failures:
             return [self._failure(f) for f in result.failures]
-        note = result.verdict.note
-        return [self.BOOTSTRAPS.get(note, note)]
+        return self._note(result.verdict.note)
+
+    @classmethod
+    def _note(cls, note: str) -> list[str]:
+        """Return the line saying why a run passed without a comparison."""
+        return [cls.BOOTSTRAPS.get(note, note)] if note else []
 
     @classmethod
     def _failure(cls, failure: Failure) -> str:
@@ -122,20 +135,8 @@ class _TallyCli:
         return "FAIL: " + what.format(*failure.subjects)
 
     @classmethod
-    def _totals(
-        cls, review: TotalReview, failures: tuple[Failure, ...], ledger: str
-    ) -> list[str]:
+    def _totals(cls, review: TotalReview, ledger: str) -> list[str]:
         base, raw = review.baseline_total, review.raw_total
-        if any(f.kind == "raise-refused" for f in failures):
-            rise = raw - base
-            return [
-                f"\nBaseline total: {base}",
-                f"Current total:  {raw}",
-                (
-                    f"\nFAIL: refusing to raise the suppression baseline by {rise} "
-                    f"({base} -> {raw}); update never loosens"
-                ),
-            ]
         waived = f" ({review.waived} waived, see {ledger})" if review.waived else ""
         head = [f"\nBaseline total: {base}", f"Current total:  {raw}{waived}"]
         if review.increased:
@@ -309,12 +310,22 @@ class TallyGate:
         """
         return _TallyAuditView(self._session.audit_path, "suppression").lines(), 0
 
-    def update(self, tally: Tally, *, allow_ci_write: bool) -> Report:
-        """Record ``tally`` as the baseline, never loosening it."""
+    def update(
+        self,
+        tally: Tally,
+        *,
+        base_ref: str | None,
+        require_base: bool,
+        allow_ci_write: bool,
+    ) -> Report:
+        """Record ``tally`` as the baseline if ``check`` would accept it."""
         blocked = self._blocked(allow_ci_write=allow_ci_write)
         if blocked is not None:
             return blocked
-        return self._report(TallyOperation(self._open()).update(tally))
+        verdict = TallyOperation(self._open()).update(
+            tally, base_ref=base_ref, require_base=require_base
+        )
+        return self._report(verdict)
 
     def rebaseline(
         self,

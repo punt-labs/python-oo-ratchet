@@ -30,6 +30,12 @@
   the change really adds still fails.
 - `oo-ratchet design diff` on one source directory compares a renamed file's OO
   metrics with its old file, not as a new file.
+- `oo-ratchet suppressions update` records any total that `suppressions check`
+  accepts. It compared with the committed baseline file, so it refused a count
+  that `check` passed when that file was behind the base. It now scans the base
+  commit, as `check` does, and takes `--base-ref` and `--require-base`. With a
+  baseline file present, it refuses when the base cannot be resolved, and
+  refuses a higher total when there is no base source to compare with.
 - `suppressions` counts per-file ignores from the ruff configs that can govern
   the scanned source, not only the root `pyproject.toml`: a `pyproject.toml`,
   `ruff.toml` or `.ruff.toml` in a directory above a scanned source root or

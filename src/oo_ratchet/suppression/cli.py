@@ -110,7 +110,12 @@ class SuppressionRun:
     def _write(self, tally: Tally) -> Report:
         opts = self._opts
         if opts.update:
-            return self._gate.update(tally, allow_ci_write=opts.allow_ci_write)
+            return self._gate.update(
+                tally,
+                base_ref=opts.base_ref,
+                require_base=opts.require_base,
+                allow_ci_write=opts.allow_ci_write,
+            )
         if opts.rebaseline:
             return self._gate.rebaseline(
                 tally,
@@ -155,8 +160,8 @@ NOUN = Noun(
         ),
         _VERBS.verb(
             "update",
-            "Record the counts in the baseline, never loosening it.",
-            (Opt.ALLOW_CI_WRITE,),
+            "Record the counts in the baseline, if check would accept them.",
+            (Opt.BASE_REF, Opt.REQUIRE_BASE, Opt.ALLOW_CI_WRITE),
         ),
         _VERBS.verb(
             "rebaseline",

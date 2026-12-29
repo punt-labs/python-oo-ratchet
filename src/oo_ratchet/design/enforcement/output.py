@@ -146,7 +146,7 @@ def _namespace_shadow(
         )
     after = _shadow_scan(source, root, override, package_name=source.package_name)
     return ShadowReport(
-        before.changes_to(after),
+        before.changes_to(after, renames),
         ShadowMetrics(SourceHistory.metrics(before.metrics, renames), after.metrics),
         base,
     )
@@ -224,13 +224,16 @@ def _legacy_shadow(source: Path, layers: Path | None, ref: str) -> ShadowReport:
     root = git.root_over([], "--base-ref requires a git repository")
     relative = source.resolve().relative_to(root)
     base = git.fork_point(ref)
+    renames = git.renames(base)
     override = layers.resolve() if layers is not None else None
     with git.checkout(base) as tree:
-        before = _shadow_scan(tree / relative, tree, override, package_name=source.name)
+        home = SourceHistory.former(relative, tree, renames)
+        name = source.name if home == relative else home.name
+        before = _shadow_scan(tree / home, tree, override, package_name=name)
     after = _shadow_scan(source, root, override, package_name=source.name)
     return ShadowReport(
-        before.changes_to(after),
-        ShadowMetrics(before.metrics, after.metrics),
+        before.changes_to(after, renames, moved=home != relative),
+        ShadowMetrics(SourceHistory.metrics(before.metrics, renames), after.metrics),
         base,
     )
 

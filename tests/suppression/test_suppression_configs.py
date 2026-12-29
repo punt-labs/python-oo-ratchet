@@ -92,7 +92,7 @@ class TestConfigFiles:
 
     def test_an_ignored_directory_is_not_read(self, git_sandbox: GitSandbox) -> None:
         git_sandbox.write(".gitignore", ".venv/\n")
-        git_sandbox.write(".venv/lib/x/ruff.toml", ONE)
+        git_sandbox.write("pkg/.venv/lib/x/ruff.toml", ONE)
         assert _count(git_sandbox) == 0
 
     def test_a_virtual_environment_is_not_read_without_git(
@@ -100,9 +100,9 @@ class TestConfigFiles:
     ) -> None:
         project = git_sandbox.root / "plain"
         git_sandbox.write("plain/pkg/__init__.py", "")
-        git_sandbox.write("plain/env/pyvenv.cfg", "")
-        git_sandbox.write("plain/env/ruff.toml", TWO)
-        git_sandbox.write("plain/sub/ruff.toml", ONE)
+        git_sandbox.write("plain/pkg/env/pyvenv.cfg", "")
+        git_sandbox.write("plain/pkg/env/ruff.toml", TWO)
+        git_sandbox.write("plain/pkg/sub/ruff.toml", ONE)
         report = suppression_report(project / "pkg", project)
         assert report.by_category["per_file_ignores"] == 1
 
@@ -197,11 +197,11 @@ class TestUnparseable:
         caplog: pytest.LogCaptureFixture,
         data: bytes,
     ) -> None:
-        path = git_sandbox.write("templates/{{name}}/pyproject.toml", "")
+        path = git_sandbox.write("pkg/{{name}}/pyproject.toml", "")
         path.write_bytes(data)
         assert _count(git_sandbox) == 0
         [warning] = [r for r in caplog.records if r.levelname == "WARNING"]
-        assert "templates/{{name}}/pyproject.toml" in warning.getMessage()
+        assert "pkg/{{name}}/pyproject.toml" in warning.getMessage()
 
     @pytest.mark.parametrize("name", ["pyproject.toml", "ruff.toml", ".ruff.toml"])
     def test_at_the_root_it_fails(self, git_sandbox: GitSandbox, name: str) -> None:
@@ -226,7 +226,7 @@ class TestRuffReadsWhatTomllibRefuses:
                 "pkg/ruff.toml",
                 '[lint]\nper-file-ignores = {\n  "a" = ["D"],\n}\n',
             ),
-            ("t/{{n}}/pyproject.toml", "name = {{ n }}\n# per-file-ignores\n"),
+            ("pkg/{{n}}/pyproject.toml", "name = {{ n }}\n# per-file-ignores\n"),
             ("pkg/ruff.toml", 'extend = "a.toml"\nname = {{ n }}\n'),
         ],
     )
@@ -247,13 +247,13 @@ class TestSparseCheckout:
     def test_the_index_is_read(self, git_sandbox: GitSandbox, kind: str) -> None:
         git_sandbox.write("pkg/__init__.py", "")
         if kind == "symlink":
-            git_sandbox.write("other/real.toml", TWO)
-            (git_sandbox.root / "other/ruff.toml").symlink_to("real.toml")
+            git_sandbox.write("pkg/other/real.toml", TWO)
+            (git_sandbox.root / "pkg/other/ruff.toml").symlink_to("real.toml")
         else:
-            git_sandbox.write("other/ruff.toml", TWO)
+            git_sandbox.write("pkg/other/ruff.toml", TWO)
         git_sandbox.commit("base")
-        git_sandbox.run_git("sparse-checkout", "set", "--no-cone", "/*", "!/other/")
-        assert not (git_sandbox.root / "other").exists()
+        git_sandbox.run_git("sparse-checkout", "set", "--no-cone", "/*", "!/pkg/other/")
+        assert not (git_sandbox.root / "pkg/other").exists()
         assert _count(git_sandbox) == 2
 
 
@@ -264,6 +264,78 @@ def test_colliding_names_add_up(git_sandbox: GitSandbox) -> None:
     )
     git_sandbox.write("ruff.toml", TWO)
     assert _count(git_sandbox) == 3
+
+
+class TestScope:
+    """Only a config that can govern a file of the scanned source counts."""
+
+    def _named(self, sandbox: GitSandbox, source: str) -> set[str]:
+        sandbox.write("src/pkg/__init__.py", "")
+        report = suppression_report(sandbox.root / source, sandbox.root)
+        return set(report.by_file)
+
+    @pytest.mark.parametrize("name", ["spikes/x/ruff.toml", "src/other/pyproject.toml"])
+    def test_a_sibling_tree_is_neither_counted_nor_parsed(
+        self, git_sandbox: GitSandbox, name: str
+    ) -> None:
+        git_sandbox.write(name, ROOT_PYPROJECT)
+        assert self._named(git_sandbox, "src/pkg") == set()
+        git_sandbox.write(name, "broken per-file-ignores")
+        assert self._named(git_sandbox, "src/pkg") == set()
+
+    @pytest.mark.parametrize(
+        "name",
+        ["ruff.toml", "src/ruff.toml", "src/pkg/ruff.toml", "src/pkg/a/b/ruff.toml"],
+    )
+    def test_an_ancestor_or_inner_config_counts(
+        self, git_sandbox: GitSandbox, name: str
+    ) -> None:
+        git_sandbox.write(name, ONE)
+        assert self._named(git_sandbox, "src/pkg") == {f"{name}:tests/*"}
+
+    def test_a_single_file_is_governed_by_its_ancestors(
+        self, git_sandbox: GitSandbox
+    ) -> None:
+        git_sandbox.write("src/pkg/ruff.toml", ONE)
+        git_sandbox.write("src/pkg/a/ruff.toml", ONE)
+        assert self._named(git_sandbox, "src/pkg/__init__.py") == {
+            "src/pkg/ruff.toml:tests/*"
+        }
+
+    def test_an_extended_file_in_a_sibling_tree_counts(
+        self, git_sandbox: GitSandbox
+    ) -> None:
+        git_sandbox.write("spikes/x/ruff.toml", ONE)
+        git_sandbox.write("src/ruff.toml", 'extend = "../spikes/x/ruff.toml"\n')
+        assert self._named(git_sandbox, "src/pkg") == {"spikes/x/ruff.toml:tests/*"}
+
+    def test_a_sibling_config_may_change_between_base_and_tree(
+        self,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        git_sandbox.write("src/pkg/__init__.py", "")
+        git_sandbox.write("src/ruff.toml", ONE)
+        base = git_sandbox.commit("base")
+        git_sandbox.write("spikes/x/ruff.toml", TWO)
+        monkeypatch.chdir(git_sandbox.root)
+        argv = ["suppressions", "check", "src/pkg", "--base-ref", base]
+        assert dispatch(argv) == 0, capsys.readouterr()
+        assert "Current total:  1" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("target", ["shared/ruff.toml", "pkg/a/ruff.toml"])
+def test_each_listed_name_of_one_file_counts(
+    git_sandbox: GitSandbox, target: str
+) -> None:
+    git_sandbox.write(target, ONE)
+    git_sandbox.write("pkg/b/x.py", "")
+    (git_sandbox.root / "pkg/b/ruff.toml").symlink_to(git_sandbox.root / target)
+    (git_sandbox.root / "pkg/c").mkdir()
+    (git_sandbox.root / "pkg/c/ruff.toml").symlink_to(git_sandbox.root / target)
+    names = set(_report(git_sandbox).by_file)
+    assert {"pkg/b/ruff.toml:tests/*", "pkg/c/ruff.toml:tests/*"} <= names
 
 
 class TestCheckAgainstBase:
@@ -316,7 +388,7 @@ class TestCheckAgainstBase:
     ) -> None:
         git_sandbox.write("a/ns/one.py", "")
         git_sandbox.write("b/ns/two.py", "")
-        git_sandbox.write("tools/ruff.toml", TWO)
+        git_sandbox.write("a/ruff.toml", TWO)
         base = git_sandbox.commit("base")
         monkeypatch.chdir(git_sandbox.root)
         argv = ["suppressions", "check", "a/ns", "b/ns", "--namespace", "ns"]
@@ -340,13 +412,13 @@ class TestUnchangedTree:
                 {"base.toml": "real/base.toml"},
             ),
             ({"cfg/ruffcfg": ONE}, {"pkg/ruff.toml": "../cfg/ruffcfg"}),
-            ({"t/ruff.toml": ONE, ".gitattributes": "t/ export-ignore\n"}, {}),
+            ({"pkg/t/ruff.toml": ONE, ".gitattributes": "pkg/t/ export-ignore\n"}, {}),
             ({"ruff.toml": 'extend = "{root}/lint/x.cfg"\n', "lint/x.cfg": ONE}, {}),
             ({"pkg/env/pyvenv.cfg": "", "pkg/env/ruff.toml": ONE}, {}),
-            ({":(x)y.toml": "", "a[b]/ruff.toml": ONE}, {}),
+            ({":(x)y.toml": "", "pkg/a[b]/ruff.toml": ONE}, {}),
             (
                 {
-                    "templates/{{n}}/pyproject.toml": "name = {{ n }}\n",
+                    "pkg/{{n}}/pyproject.toml": "name = {{ n }}\n",
                     "ruff.toml": ONE,
                 },
                 {},

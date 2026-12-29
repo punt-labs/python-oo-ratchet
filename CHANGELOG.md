@@ -14,16 +14,17 @@
   gate took the package directory for the root: `layers check` failed with "the
   base has a layers baseline but the tree has none".
   A repository nested in the package is still refused there.
-- `suppressions` counts per-file ignores from every ruff config, not only the
-  root `pyproject.toml`: every `pyproject.toml`, `ruff.toml` and `.ruff.toml`
-  git lists, at any depth, the files they reach through `extend`,
-  `extend-per-file-ignores`, and the deprecated tables above `lint` such as
-  `[tool.ruff.per-file-ignores]`, which ruff still honours. An ignore outside
-  the root `pyproject.toml` is named `config:pattern`, also in the goal's
-  `accept` table. The total rises for a repository that has such ignores.
+- `suppressions` counts per-file ignores from the ruff configs that can govern
+  the scanned source, not only the root `pyproject.toml`: a `pyproject.toml`,
+  `ruff.toml` or `.ruff.toml` in a directory above a scanned source root or
+  anywhere inside one, and the files these reach through `extend`. It also
+  counts `extend-per-file-ignores` and the deprecated tables above `lint` such
+  as `[tool.ruff.per-file-ignores]`, which ruff still honours. A config in a
+  sibling directory of the source does not count. An ignore outside the root
+  `pyproject.toml` is named `config:pattern`, also in the goal's `accept` table.
+  The total rises for a repository with such ignores above or inside its source.
   `suppressions check` still compares like with like, because it reads the base
-  commit by the same rule. The goal's suppressions count rises too. Adopters
-  vox, quarry, lux and z-spec need to look for a `ruff.toml` or nested config.
+  commit by the same rule. The goal's suppressions count uses the same rule.
 - `suppressions` fails when a ruff config has an `extend` that leads to no file
   git lists, since the base commit could not be read the same way. It also
   fails on a config that does not parse and holds `per-file-ignores` or

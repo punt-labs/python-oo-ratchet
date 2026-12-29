@@ -12,7 +12,7 @@ from __future__ import annotations
 import errno
 import os
 from collections.abc import Callable, Iterator
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import pytest
@@ -102,7 +102,7 @@ class TestConfigReaders:
         path = deny(_file(tmp_path / "pyproject.toml", text))
 
         with pytest.raises(PyprojectError, match="Permission denied"):
-            RuffIgnores(WorkTree(path.parent))
+            RuffIgnores(WorkTree(path.parent), (PurePosixPath(),))
 
     def test_coupling_settings(self, tmp_path: Path, deny: Deny) -> None:
         deny(_file(tmp_path / "pyproject.toml"))

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import tokenize
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from oo_ratchet.core.adapters.snapshot import Snapshot, WorkTree
 from oo_ratchet.core.domain.errors import IncompleteScanError
@@ -19,7 +19,7 @@ def suppression_report(
     project_root: Path | None = None,
     configs: Snapshot | None = None,
 ) -> SuppressionReport:
-    """Count the suppressions of ``target`` and of the project's ruff configs.
+    """Count the suppressions of ``target`` and of the ruff configs governing it.
 
     Discovers the Python files under ``target`` and returns the aggregated
     suppression report. ``project_root`` defaults to the current directory.
@@ -28,12 +28,24 @@ def suppression_report(
     """
     root = project_root if project_root is not None else Path.cwd()
     file_results = suppression_census(_read_all(target))
-    pfi = RuffIgnores(WorkTree(root) if configs is None else configs)
+    snapshot = WorkTree(root) if configs is None else configs
+    pfi = RuffIgnores(snapshot, scanned_paths(target, root))
     report = SuppressionReport.from_files(file_results, pfi.total, pfi.breakdown)
     # A namespace report keys files relative to the project root.
     return SourceSelection(target).select(
         lambda _: report,
         lambda _: SuppressionReport.rebased(report, str(root.resolve()) + "/", ""),
+    )
+
+
+def scanned_paths(target: Source, root: Path) -> tuple[PurePosixPath, ...]:
+    """Return the paths of ``target`` inside ``root``, relative to it."""
+    top = root.resolve()
+    resolved = (path.resolve() for path in SourceSelection(target).roots)
+    return tuple(
+        PurePosixPath(path.relative_to(top).as_posix())
+        for path in resolved
+        if path.is_relative_to(top)
     )
 
 

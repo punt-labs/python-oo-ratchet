@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from oo_ratchet.core.adapters.snapshot import WorkTree
 from oo_ratchet.core.domain.goalspec import GoalConfigError
-from oo_ratchet.suppression.gateinput import suppression_report
+from oo_ratchet.suppression.gateinput import scanned_paths, suppression_report
 from oo_ratchet.suppression.listing import RuffIgnores
 
 if TYPE_CHECKING:
@@ -27,7 +27,7 @@ def tally_of(selection: SourceSelection, target: Target, root: Path) -> Tally:
     tally = suppression_report(selection, root).tally
     if not target.accept:
         return tally
-    codes = RuffIgnores(WorkTree(root)).codes
+    codes = RuffIgnores(WorkTree(root), scanned_paths(selection, root)).codes
     _require_ignored(target.accept, codes)
     return tally.accepting(target.accept)
 

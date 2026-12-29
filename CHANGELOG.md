@@ -11,7 +11,8 @@
   `oo-ratchet disable` removes the import and the marker of the same scope.
   A local run warns when git would commit one of your own files. After an
   upgrade, `enable --refresh` rewrites an older guide. Neither command
-  writes through a symbolic link that leads outside the repository.
+  writes your `CLAUDE.md`, settings or its own files through a symbolic link that
+  leads outside the repository.
   `disable --scope project --opt-out` commits that the project stays off, and
   `enable --scope project --clear-opt-out` lifts it.
   `enable` also adds the permission rules for `oo-ratchet` and turns the Claude

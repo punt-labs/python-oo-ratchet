@@ -153,8 +153,9 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   A settings file holding a key twice is treated as one that does not parse.
 
   A link that cannot be opened, because a directory before a `..` in its target
-  is missing, cannot be written: `enable` exits 2 naming the link and its target,
-  and `disable` leaves it and the file behind it alone.
+  is missing, cannot be written: `enable` exits 2 naming the link and its target.
+  `disable` leaves such a host or settings file, and the file behind it, alone;
+  at a file it has to write, such as the local `disabled` marker, it exits 2 too.
 
   Then `enable` and `disable` run `claude plugin enable` or `disable
   oo-ratchet@punt-labs --scope <scope>` at the repository root. Without `claude`,
@@ -162,11 +163,13 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   When `claude` fails, the files stay changed, the error is printed and the exit
   status is 1.
 
-  Neither writes through a symbolic link that leads outside the repository, the
-  file itself or a directory on the way to it: the run exits 2, names the link
-  and where it leads, and writes nothing. A link that stays inside the
-  repository keeps working, and `disable` still removes a marker that is itself
-  a link, never the file it names.
+  Neither writes one of these files, or a lock file, through a symbolic link that
+  leads outside the repository, the file itself or a directory on the way to it:
+  the run exits 2, names the link and where it leads, and writes nothing. The
+  scope's settings file is refused even when its rules need no change, because
+  `claude` writes it too. git's own `info/exclude` is written wherever git keeps
+  it. A link that stays inside the repository keeps working, and `disable` still
+  removes a marker that is itself a link, never the file it names.
 
   Both change no other byte of the host file, keep its line ends and mode, and
   write through a link to the file it names. `enable` adds a newline first when

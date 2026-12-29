@@ -227,3 +227,26 @@ def test_disable_writes_through_a_link_that_stays_inside(root: Path) -> None:
     assert main(["disable", *PROJECT]) == 0
     assert (root / "CLAUDE.md").is_symlink()
     assert (root / "AGENTS.md").read_text() == "# Mine\n"
+
+
+def test_disable_refuses_settings_linked_outside_though_nothing_would_change(
+    root: Path, outside: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (root / ".claude").symlink_to(outside)
+    assert main(["disable", *PROJECT]) == 2
+    assert ".claude is a symbolic link" in capsys.readouterr().err
+    assert _tree(root, outside) == {}
+
+
+def test_disable_names_a_broken_link_at_a_marker_it_has_to_write(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["enable", *PROJECT]) == 0
+    marker = root / ".punt-labs/local/oo-ratchet/disabled"
+    marker.parent.mkdir(parents=True)
+    marker.symlink_to("missing/../stray")
+    before = _tree(root)
+    capsys.readouterr()
+    assert main(["disable"]) == 2
+    assert "is a broken link to missing/../stray" in capsys.readouterr().err
+    assert _tree(root) == before

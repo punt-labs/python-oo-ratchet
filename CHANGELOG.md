@@ -36,6 +36,22 @@
   commit, as `check` does, and takes `--base-ref` and `--require-base`. With a
   baseline file present, it refuses when the base cannot be resolved, and
   refuses a higher total when there is no base source to compare with.
+- `suppressions` counts per-file ignores from the ruff configs that can govern
+  the scanned source, not only the root `pyproject.toml`: a `pyproject.toml`,
+  `ruff.toml` or `.ruff.toml` in a directory above a scanned source root or
+  anywhere inside one, and the files these reach through `extend`. It also
+  counts `extend-per-file-ignores` and the deprecated tables above `lint` such
+  as `[tool.ruff.per-file-ignores]`, which ruff still honours. A config in a
+  sibling directory of the source does not count. An ignore outside the root
+  `pyproject.toml` is named `config:pattern`, also in the goal's `accept` table.
+  The total rises for a repository with such ignores above or inside its source.
+  `suppressions check` still compares like with like, because it reads the base
+  commit by the same rule. The goal's suppressions count uses the same rule.
+- `suppressions` fails when a ruff config has an `extend` that leads to no file
+  git lists, since the base commit could not be read the same way. It also
+  fails on a config that does not parse and holds `per-file-ignores` or
+  `extend`, since ruff may still read it. Without those words, a config below the
+  root that does not parse counts 0 with a warning.
 
 ### Changed
 

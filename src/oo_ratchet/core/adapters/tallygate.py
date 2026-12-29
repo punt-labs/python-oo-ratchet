@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Self
 
@@ -16,7 +16,7 @@ from oo_ratchet.core.domain.tallyverdicts import TallyVerdict
 from oo_ratchet.core.domain.verdicts import Failure
 
 from .auditview import AuditView
-from .tallyrepo import TallyRepo
+from .tallyrepo import TallyRepo, TallyScan
 from .tallystate import GateFiles, TallyState
 
 if TYPE_CHECKING:
@@ -190,15 +190,13 @@ class _TallySession:
 
     _files: GateFiles
     _target: Source
-    _scan: Callable[[Source, Path], Tally]
+    _scan: TallyScan
     _git: GitRepo
     _root: Path
     _state: TallyState
     _ports: TallyPorts | None
 
-    def __new__(
-        cls, files: GateFiles, target: Source, scan: Callable[[Source, Path], Tally]
-    ) -> Self:
+    def __new__(cls, files: GateFiles, target: Source, scan: TallyScan) -> Self:
         """Open the repository at the working directory for ``files``.
 
         Raises:
@@ -257,9 +255,7 @@ class TallyGate:
     _session: _TallySession
     _views: _TallyCli
 
-    def __new__(
-        cls, files: GateFiles, target: Source, scan: Callable[[Source, Path], Tally]
-    ) -> Self:
+    def __new__(cls, files: GateFiles, target: Source, scan: TallyScan) -> Self:
         """Wire the gate to its state files, scan target and scan function.
 
         The repository is the one at the working directory.
@@ -276,9 +272,7 @@ class TallyGate:
         return self
 
     @classmethod
-    def suppressions(
-        cls, target: Source, scan: Callable[[Source, Path], Tally]
-    ) -> Self:
+    def suppressions(cls, target: Source, scan: TallyScan) -> Self:
         """Return the suppressions gate, wired to its state files."""
         return cls(GateFiles.SUPPRESSIONS, target, scan)
 

@@ -255,13 +255,25 @@ class TestProjectRoot:
         assert code == 1
         assert "2 gaps remain" in text
 
-    def test_nested_only_per_file_ignores_do_not_count(
+    def test_nested_per_file_ignores_count_too(
         self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
     ) -> None:
         self._nested(repo, "", self.IGNORES + _suppressions(0))
         code, text = self._show(capsys)
+        assert code == 1
+        assert "2 gaps remain" in text
+
+    def test_accept_names_a_nested_config_with_its_path(
+        self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        accept = (
+            "\n[tool.oo-ratchet.goal.suppressions.accept]\n"
+            '"pkg/pyproject.toml:tests/*" = ["S101"]\n'
+        )
+        self._nested(repo, "", self.IGNORES + _suppressions(1) + accept)
+        code, text = self._show(capsys)
         assert code == 0
-        assert "0 gaps" in text
+        assert "1 gaps, 1 allowed" in text
 
 
 class TestMalformedIgnores:

@@ -5,9 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from oo_ratchet.core.adapters.snapshot import WorkTree
 from oo_ratchet.core.domain.goalspec import GoalConfigError
-from oo_ratchet.suppression.gateinput import suppression_report
-from oo_ratchet.suppression.pyproject import PerFileIgnoresCounter
+from oo_ratchet.suppression.gateinput import scanned_paths, suppression_report
+from oo_ratchet.suppression.listing import RuffIgnores
 
 if TYPE_CHECKING:
     from oo_ratchet.core.domain.goalspec import Target
@@ -20,12 +21,13 @@ def tally_of(selection: SourceSelection, target: Target, root: Path) -> Tally:
 
     Raises:
         GoalConfigError: an accepted ``(pattern, rule)`` pair is not an ignore
-            in the root ``pyproject.toml``.
+            of a ruff config; outside the root ``pyproject.toml`` the pattern is
+            written ``config:pattern``.
     """
     tally = suppression_report(selection, root).tally
     if not target.accept:
         return tally
-    codes = PerFileIgnoresCounter(root / "pyproject.toml").codes
+    codes = RuffIgnores(WorkTree(root), scanned_paths(selection, root)).codes
     _require_ignored(target.accept, codes)
     return tally.accepting(target.accept)
 

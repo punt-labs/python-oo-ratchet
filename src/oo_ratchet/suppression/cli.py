@@ -26,7 +26,8 @@ __all__ = ["SuppressionLog", "SuppressionRun", "app"]
 def _tally_gate(options: GateOptions) -> TallyGate:
     """Return the suppression ratchet over the selected source."""
     return TallyGate.suppressions(
-        options.src, lambda target, root: suppression_report(target, root).tally
+        options.src,
+        lambda target, root, configs: suppression_report(target, root, configs).tally,
     )
 
 

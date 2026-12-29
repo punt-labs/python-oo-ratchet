@@ -11,8 +11,8 @@ from typing import Self
 class Tally:
     """Counts per category and per file; the gate compares their total.
 
-    ``by_file`` keys are repo-relative paths, or a literal per-file-ignores
-    pattern from ``pyproject.toml``.
+    ``by_file`` keys are repo-relative paths, or the name of a per-file ignore:
+    its pattern in the root ``pyproject.toml``, else ``config:pattern``.
     """
 
     by_category: Mapping[str, int]
@@ -75,7 +75,7 @@ class Tally:
         A tally scanned from a temporary materialization of a git ref and one
         scanned from the work tree name the same files under different roots.
         Only keys rooted under ``root.old`` are rewritten; a per-file-ignores
-        key is a literal ``pyproject.toml`` pattern, already repo-relative and
+        key names a ruff config entry, already repo-relative and
         identical on both sides, and passes through unchanged. A rewritten
         key can land on an untouched per-file-ignores key: counts merge on
         collision, never overwrite. ``by_category`` carries over unchanged.

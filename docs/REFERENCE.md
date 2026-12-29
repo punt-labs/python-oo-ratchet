@@ -791,10 +791,41 @@ Inline markers count once per matching category per code-line comment, not per
 rule code; strings containing markers do not count. File-level directives
 (ruff/flake8 noqa, mypy ignore-errors, pyright basic or report-setting false,
 pylint skip-file), own-line pylint disable, and pre-code type-ignore directives
-are counted separately. Ruff's `[tool.ruff.lint.per-file-ignores]` counts each
-listed code for each literal pattern, not each matching file. A tokenization
-failure deliberately over-counts marker-bearing lines rather than returning
-zero. See [`suppression/patterns.py`](../src/oo_ratchet/suppression/patterns.py).
+are counted separately. A tokenization failure deliberately over-counts
+marker-bearing lines rather than returning zero. See
+[`suppression/patterns.py`](../src/oo_ratchet/suppression/patterns.py).
+
+`per_file_ignores` counts each listed code for each literal pattern, not each
+matching file, in the ruff configs that can govern the scanned source. Ruff
+applies to a file the closest config in its directory or above:
+
+| Read | Rule |
+|------|------|
+| Files | A `pyproject.toml`, `ruff.toml` or `.ruff.toml` that git lists, when it is in a directory above a scanned source root (the repository root included) or anywhere inside one. With several roots, any of them |
+| `extend` targets | Every listed file a counted config reaches through `extend`, wherever it is, once |
+| Not read | Any other config, such as one in `spikes/x/` when the source is `src/pkg`: its ignores do not count and it cannot fail the gate |
+| Listed | In the work tree: tracked, or untracked and not ignored; the root `pyproject.toml` is read from disk whenever it is there, ignored or not; a file a sparse checkout leaves out is read from the index. At the base: tracked at that commit. Submodules and nested repositories are not listed. A directory that is not a repository root is walked, without virtual environments |
+| `extend` | `$VAR`, `${VAR}`, `${VAR:-default}` and a leading `~` are expanded as ruff expands them. Symlinks are followed when git lists them |
+| `pyproject.toml` tables | `per-file-ignores` and `extend-per-file-ignores`, under `[tool.ruff.lint]` or directly under `[tool.ruff]` |
+| Other config tables | The same two, under `[lint]` or at the top level |
+| Names in reports | The pattern alone for the root `pyproject.toml`; `config:pattern` elsewhere, such as `pkg/ruff.toml:tests/*` |
+
+Every config above the source counts, not only the closest, so that adding a
+nearer one does not change what the base counts. Two names that are links to one
+file each count, since each governs its own directory. The total can be higher
+than what ruff uses, never lower. `check` reads the base
+commit's configs from git's objects by the same rule.
+
+A leading byte-order mark is skipped. The gate fails when a counted config cannot
+be read, when one has an ignore table or an `extend` of the wrong shape, and when
+the root `pyproject.toml`, `ruff.toml` or `.ruff.toml` does not parse. In the
+work tree it also fails, naming both files, when an `extend` leads to no listed
+file: one that is missing, ignored, outside the repository, or named with a
+variable that cannot be expanded. Ruff reads some files that this parser
+refuses, such as a TOML 1.1 table written over several lines. So a config below the root that does not parse counts 0, with
+a warning naming it, only when its text holds neither `per-file-ignores` nor
+`extend`, as in a project template. With either word it fails the gate. See
+[`suppression/listing.py`](../src/oo_ratchet/suppression/listing.py).
 
 ## Updating and Making Exceptions
 

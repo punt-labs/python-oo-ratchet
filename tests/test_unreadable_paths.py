@@ -12,7 +12,7 @@ from __future__ import annotations
 import errno
 import os
 from collections.abc import Callable, Iterator
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import pytest
@@ -28,6 +28,7 @@ from oo_ratchet.core.adapters.packagetrees import PackageTree
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
 from oo_ratchet.core.adapters.pyprojectconfig import pyproject_table
 from oo_ratchet.core.adapters.scoredtree import ScoredTree
+from oo_ratchet.core.adapters.snapshot import WorkTree
 from oo_ratchet.core.adapters.statefiles import OO_BASELINE, StateMigration
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
 from oo_ratchet.core.domain.errors import BoundaryError, StateError
@@ -35,7 +36,8 @@ from oo_ratchet.core.domain.mode import Mode, ModeError
 from oo_ratchet.core.domain.scores import Measurement
 from oo_ratchet.coupling.config import CouplingConfig, CouplingConfigError
 from oo_ratchet.sources import Sources
-from oo_ratchet.suppression.pyproject import PerFileIgnoresCounter, PyprojectError
+from oo_ratchet.suppression.listing import RuffIgnores
+from oo_ratchet.suppression.pyproject import PyprojectError
 from oo_ratchet.telemetry_settings import telemetry_config
 from tests.conftest import GitSandbox
 
@@ -100,7 +102,7 @@ class TestConfigReaders:
         path = deny(_file(tmp_path / "pyproject.toml", text))
 
         with pytest.raises(PyprojectError, match="Permission denied"):
-            PerFileIgnoresCounter(path)
+            RuffIgnores(WorkTree(path.parent), (PurePosixPath(),))
 
     def test_coupling_settings(self, tmp_path: Path, deny: Deny) -> None:
         deny(_file(tmp_path / "pyproject.toml"))

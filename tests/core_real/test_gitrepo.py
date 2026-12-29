@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.core.adapters.committedstate import GateRepo
 from oo_ratchet.core.adapters.jsonstore import AuditFile, JsonBaselineStore
 from oo_ratchet.core.adapters.scoredtree import ScoredTree
 from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
@@ -24,8 +24,8 @@ BASELINE = ".punt-labs/oo-ratchet/oo-baseline.json"
 AUDIT = ".punt-labs/oo-ratchet/oo-audit.jsonl"
 
 
-def repo(sandbox: GitSandbox) -> GitRepo:
-    return GitRepo(sandbox.root, OO_BASELINE, OO_AUDIT)
+def repo(sandbox: GitSandbox) -> GateRepo:
+    return GateRepo(sandbox.root, OO_BASELINE, OO_AUDIT)
 
 
 def test_baseline_and_audit_are_read_at_a_ref(git_sandbox: GitSandbox) -> None:
@@ -83,7 +83,7 @@ def test_diff_carries_renames_and_the_merge_base_resolves(
 
 
 def test_outside_a_repo_degrades_to_none() -> None:
-    git = GitRepo(Path("/nonexistent-oo-ratchet-xyz"), OO_BASELINE, OO_AUDIT)
+    git = GateRepo(Path("/nonexistent-oo-ratchet-xyz"), OO_BASELINE, OO_AUDIT)
     assert git.root is None
     assert git.resolve(None) is None
     assert git.head() is None
@@ -112,7 +112,7 @@ def test_new_adapters_check_a_real_repository(
         )
 
     ports = Ports(
-        GitRepo(fx.root, OO_BASELINE, OO_AUDIT),
+        GateRepo(fx.root, OO_BASELINE, OO_AUDIT),
         JsonBaselineStore(fx.root / BASELINE),
         AuditFile(fx.root / AUDIT),
         ScoredTree(fx.root, scan(), fx.root / "sub", lambda _source, _root: scan()),

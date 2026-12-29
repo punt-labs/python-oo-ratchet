@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from oo_ratchet.source_set import Source
 
     from .basescores import TreeScorer
-    from .gitrepo import GitRepo
+    from .committedstate import GateRepo
 
 
 Report = tuple[list[str], int]
@@ -58,7 +58,7 @@ class MetricGate:
         base_ref: str | None
         require_base: bool = False
 
-    _git: GitRepo
+    _git: GateRepo
     _state: MetricState
     _run: tuple[GatePolicy, Ports] | None
     _tree: ScoredTree | None

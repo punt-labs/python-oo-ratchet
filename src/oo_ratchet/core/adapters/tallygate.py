@@ -16,6 +16,7 @@ from oo_ratchet.core.domain.tallyverdicts import TallyVerdict
 from oo_ratchet.core.domain.verdicts import Failure
 
 from .auditview import AuditView
+from .gitrepo import GitRepo
 from .tallyrepo import TallyRepo, TallyScan
 from .tallystate import GateFiles, TallyState
 
@@ -23,8 +24,6 @@ if TYPE_CHECKING:
     from oo_ratchet.core.domain.tallies import Tally, TallyRecord
     from oo_ratchet.core.domain.totals import TotalReview
     from oo_ratchet.source_set import Source
-
-    from .gitrepo import GitRepo
 
 
 Report = tuple[list[str], int]
@@ -209,7 +208,7 @@ class _TallySession:
         self._files = files
         self._target = target
         self._scan = scan
-        self._git = TallyState.history(Path.cwd(), files)
+        self._git = GitRepo(Path.cwd())
         self._root = self._git.project_root()
         self._state = TallyState(self._root, files)
         self._ports = None

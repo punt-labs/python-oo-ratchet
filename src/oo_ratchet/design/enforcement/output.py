@@ -40,7 +40,7 @@ class _ShadowTree:
     def __new__(cls, start: Path) -> Self:
         """Bind to the repository that contains ``start``."""
         self = super().__new__(cls)
-        self._git = GitRepo.stateless(start)
+        self._git = GitRepo(start)
         return self
 
     def root_over(self, paths: list[Path], message: str) -> Path:

@@ -79,7 +79,7 @@ class GoalSummaryRun:
 
     def _report(self) -> Report:
         selection = SourceSelection(self._opts.src)
-        repo = GitRepo.stateless(selection.anchor)
+        repo = GitRepo(selection.anchor)
         root = repo.root
         if root is None or not selection.inside(root):
             msg = f"{selection} is not inside a git repository"

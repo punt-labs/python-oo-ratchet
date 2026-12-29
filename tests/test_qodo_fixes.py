@@ -15,10 +15,6 @@ from oo_ratchet.core.adapters.formats import AuditFormat
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.snapshot import Snapshot
 from oo_ratchet.core.adapters.statefiles import (
-    OO_AUDIT,
-    OO_BASELINE,
-    SUPPRESSION_AUDIT,
-    SUPPRESSION_BASELINE,
     SUPPRESSION_RELAX,
 )
 from oo_ratchet.core.adapters.tallyrepo import TallyRepo
@@ -146,11 +142,7 @@ def test_diff_keeps_non_ascii_python_paths(git_sandbox: GitSandbox) -> None:
     base = git_sandbox.commit("base")
     git_sandbox.write("src/pkg/\u00f1.py", _SRC)
     git_sandbox.commit("non-ascii module")
-    touched = (
-        GitRepo(Path(git_sandbox.root), OO_BASELINE, OO_AUDIT)
-        .changes_since(base)
-        .python_files()
-    )
+    touched = GitRepo(Path(git_sandbox.root)).changes_since(base).python_files()
     assert "src/pkg/\u00f1.py" in touched
 
 
@@ -182,7 +174,7 @@ def test_suppression_rescan_of_dot_target_keys_like_the_live_scan(
         report = suppression_report(target, project, configs)
         return Tally(report.by_category, report.by_file)
 
-    git = GitRepo(Path(), SUPPRESSION_BASELINE, SUPPRESSION_AUDIT)
+    git = GitRepo(Path())
     history = TallyRepo(git, Path(), Path(), scan, SUPPRESSION_RELAX)
     rescanned = history.tally_at(base)
     assert rescanned is not None

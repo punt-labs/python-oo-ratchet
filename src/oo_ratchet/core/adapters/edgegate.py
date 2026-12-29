@@ -18,7 +18,7 @@ from .gatecli import GateCli
 from .treeviews import WorkingTree
 
 if TYPE_CHECKING:
-    from .gitrepo import GitRepo
+    from .committedstate import GateRepo
 
 Report = tuple[list[str], int]
 
@@ -32,12 +32,12 @@ class EdgeGate:
 
     _src: Source
     _scan: Survey
-    _git: GitRepo
+    _git: GateRepo
     _root: Path
     _state: EdgeState
     _views: EdgeCli
 
-    def __new__(cls, src: Source, scan: Survey, git: GitRepo) -> Self:
+    def __new__(cls, src: Source, scan: Survey, git: GateRepo) -> Self:
         """Wire the gate to the repository ``git`` reads, and open its state.
 
         Raises:
@@ -58,7 +58,7 @@ class EdgeGate:
         return self
 
     @classmethod
-    def repo(cls, src: Source) -> GitRepo:
+    def repo(cls, src: Source) -> GateRepo:
         """Return the git adapter for the repository holding ``src``."""
         start = SourceSelection(src).start_dir or Path.cwd()
         return EdgeState.history(start)

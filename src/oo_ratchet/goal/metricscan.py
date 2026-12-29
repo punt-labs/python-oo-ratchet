@@ -60,7 +60,7 @@ class ScannedSources:
         pyproject = self._selection.layer_settings(parse=False).path
         anchor = self._selection.anchor
         found = (
-            GitRepo.stateless(anchor).root,
+            GitRepo(anchor).root,
             pyproject.parent if pyproject else None,
         )
         candidates = [c for c in found if c is not None]

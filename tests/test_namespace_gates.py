@@ -12,8 +12,6 @@ from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.packagetrees import PackageTree
 from oo_ratchet.core.adapters.snapshot import Snapshot
 from oo_ratchet.core.adapters.statefiles import (
-    SUPPRESSION_AUDIT,
-    SUPPRESSION_BASELINE,
     SUPPRESSION_RELAX,
 )
 from oo_ratchet.core.adapters.tallyrepo import TallyRepo
@@ -29,7 +27,7 @@ from tests.test_namespace_sources import CONFIG, HEADER
 
 def rescan(root: Path, ref: str, source: Source) -> Tally | None:
     """Count ``source`` as it stood at ``ref`` through the core's history adapter."""
-    git = GitRepo(root, SUPPRESSION_BASELINE, SUPPRESSION_AUDIT)
+    git = GitRepo(root)
 
     def scan(target: Source, project: Path, configs: Snapshot) -> Tally:
         report = suppression_report(target, project, configs)

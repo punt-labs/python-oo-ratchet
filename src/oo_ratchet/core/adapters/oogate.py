@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from oo_ratchet.oo.tree import Scorer
     from oo_ratchet.source_set import Source
 
-    from .gitrepo import GitRepo
+    from .committedstate import GateRepo
     from .oorequest import Requested
 
 Report = tuple[list[str], int]
@@ -38,7 +38,7 @@ class OoGate:
     """
 
     _req: Requested
-    _git: GitRepo
+    _git: GateRepo
     _state: OoState
     _views: OoCli
     _policy: GatePolicy

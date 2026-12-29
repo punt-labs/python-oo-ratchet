@@ -17,7 +17,6 @@ import pytest
 from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.snapshot import WorkTree
-from oo_ratchet.core.adapters.statefiles import SUPPRESSION_AUDIT, SUPPRESSION_BASELINE
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
 from oo_ratchet.core.adapters.tallyformats import tally_total
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
@@ -288,7 +287,7 @@ class TestBaselineRatchet:
 
 
 def repo_at(root: Path) -> GitRepo:
-    return GitRepo(root, SUPPRESSION_BASELINE, SUPPRESSION_AUDIT)
+    return GitRepo(root)
 
 
 class TestGitRepoPathExistsAtRef:

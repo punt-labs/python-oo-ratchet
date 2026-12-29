@@ -211,7 +211,7 @@ class _Files:
         against the path.
         """
         root = self._root.resolve()
-        repo = GitRepo.stateless(root)
+        repo = GitRepo(root)
         found: list[str] = []
         for path in paths:
             target = (root / path).resolve()
@@ -254,7 +254,7 @@ class Enablement:
         Raises:
             EnablementError: ``start`` is in no git repository.
         """
-        root = GitRepo.stateless(start).root
+        root = GitRepo(start).root
         if root is None:
             msg = f"not inside a git repository: {start}"
             raise EnablementError(msg)

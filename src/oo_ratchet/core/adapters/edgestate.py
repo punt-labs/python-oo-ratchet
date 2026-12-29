@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Self
 
+from .committedstate import GateRepo
 from .edgefiles import EdgeAuditFile, JsonEdgeStore
-from .gitrepo import GitRepo
 from .statefiles import LAYERS_AUDIT, LAYERS_BASELINE, StateFile, StateMigration
 
 
@@ -31,9 +31,9 @@ class EdgeState:
         return self
 
     @classmethod
-    def history(cls, start: Path) -> GitRepo:
+    def history(cls, start: Path) -> GateRepo:
         """Return the git adapter that reads these files at a commit."""
-        return GitRepo(start, LAYERS_BASELINE, LAYERS_AUDIT)
+        return GateRepo(start, LAYERS_BASELINE, LAYERS_AUDIT)
 
     @property
     def baseline_file(self) -> StateFile:

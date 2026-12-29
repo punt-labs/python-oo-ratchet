@@ -11,9 +11,9 @@ from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.source_set import Source, SourceSelection
 
+from .committedstate import GateRepo
 from .edgeformats import decode_edges
 from .edgetightening import BaseTightening
-from .gitrepo import GitRepo
 from .packagetrees import PackageTree
 
 if TYPE_CHECKING:
@@ -27,13 +27,13 @@ class EdgeRepo:
     directory.
     """
 
-    _git: GitRepo
+    _git: GateRepo
     _root: Path
     _src: Source
     _baseline: StateFile
 
     def __new__(
-        cls, git: GitRepo, root: Path, src: Source, baseline: StateFile
+        cls, git: GateRepo, root: Path, src: Source, baseline: StateFile
     ) -> Self:
         """Bind the repository state the layers gate reads at a base commit.
 

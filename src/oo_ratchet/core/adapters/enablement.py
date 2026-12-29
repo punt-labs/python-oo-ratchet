@@ -8,51 +8,42 @@ a file is not made.
 
 from __future__ import annotations
 
-import errno
 import logging
-import os
-import subprocess
-import sys
-from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Protocol, Self
 
-from oo_ratchet.core.domain.importline import ImportLine, ImportLineError
-from oo_ratchet.core.domain.scope import Scope
+from oo_ratchet.core.application.enablement_plan import (
+    DisablePlan,
+    Edits,
+    EnablePlan,
+    Present,
+    RefusedError,
+)
+from oo_ratchet.core.domain.enablestate import EnableState
+from oo_ratchet.core.domain.errors import IncompleteScanError, StateError
+from oo_ratchet.core.domain.importline import ImportLineError
+from oo_ratchet.core.domain.scope import DISABLED, OPT_OUT, Scope
 
-from .atomicfile import AtomicFile
-from .gitprocess import run_text
+from .checkout import Change, Checkout
 from .gitrepo import GitRepo
 
-if sys.platform != "win32":
-    import fcntl
-
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterable
+    from collections.abc import Callable
 
-    type Wanted = Callable[[_Files], Edits]
+    type Plan = EnablePlan | DisablePlan
 
 logger = logging.getLogger(__name__)
-
-_GIT_TIMEOUT = 10
-_DISABLED = f"{Scope.LOCAL.home}/disabled"
 
 _STILL_LOADS = (
     "The project's guide still loads from CLAUDE.md; "
     "--scope project turns oo-ratchet off for everyone."
 )
 
-type Edits = dict[str, bytes | None]
-"""Each path to hold these bytes, or to be removed (``None``)."""
-
-
-@dataclass(frozen=True, slots=True)
-class Change:
-    """One file changed: its path from the root and created, updated or removed."""
-
-    path: str
-    change: str
+_REFRESH_PROJECT = (
+    "The project's guide is committed; to rewrite it run "
+    "oo-ratchet enable --scope project --refresh"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,10 +57,16 @@ class Switched:
     """Whether the project is enabled, which a local run does not change."""
     not_ignored: tuple[str, ...]
     """The local scope's files that git would commit."""
+    refresh: bool = False
+    """Whether ``enable`` was asked to rewrite the guide."""
+    note: str = ""
+    """What else a person should be told."""
+    held_back: str = ""
+    """A changed file to keep out of the commit."""
 
     def as_json(self) -> dict[str, object]:
         """Return the one JSON object of the run."""
-        committed = self.changes if self.scope is Scope.PROJECT else ()
+        committed = self._to_commit() if self.scope is Scope.PROJECT else ()
         return {
             "ok": True,
             "enabled": self.on,
@@ -77,6 +74,7 @@ class Switched:
             "changed": [asdict(change) for change in self.changes],
             "commit": [change.path for change in committed],
             "not_ignored": list(self.not_ignored),
+            "note": self.note,
         }
 
     def warning(self) -> str:
@@ -85,7 +83,8 @@ class Switched:
             return ""
         return (
             f"oo-ratchet: warning: git would commit {', '.join(self.not_ignored)}; "
-            "add these lines to .gitignore: .punt-labs/local/ and CLAUDE.local.md "
+            "add these lines to .gitignore: .punt-labs/local/, CLAUDE.local.md "
+            "and .claude/settings.local.json "
             "(and git rm --cached a file already tracked)\n"
         )
 
@@ -95,7 +94,14 @@ class Switched:
         lines = self._summary(covered=covered)
         if covered and not self.on:
             lines.append(_STILL_LOADS)
+        if covered and self.refresh:
+            lines.append(_REFRESH_PROJECT)
+        if self.note:
+            lines.append(self.note)
         return lines
+
+    def _to_commit(self) -> tuple[Change, ...]:
+        return tuple(c for c in self.changes if c.path != self.held_back)
 
     def _summary(self, *, covered: bool) -> list[str]:
         state = "enabled" if self.on else "disabled"
@@ -108,7 +114,8 @@ class Switched:
             if self.scope is Scope.PROJECT
             else "Changed, nothing to commit:"
         )
-        changed = [f"  {change.change} {change.path}" for change in self.changes]
+        listed = self._to_commit()
+        changed = [f"  {change.change} {change.path}" for change in listed]
         return [f"oo-ratchet {state} {where}. {then}", *changed]
 
 
@@ -123,117 +130,13 @@ class EnablementError(Exception):
         return cls(f"{why} ({state})")
 
 
-def _not_ignored_by_git(root: Path, name: str) -> bool:
-    """Return whether git would take up the untracked file ``name``.
-
-    A question git cannot answer counts as yes.
-    """
-    command = ["git", "check-ignore", "-q", "--", name]
-    try:
-        status = run_text(command, cwd=root, timeout=_GIT_TIMEOUT).returncode
-    except (OSError, subprocess.TimeoutExpired):
-        logger.info("git check-ignore did not run for %s", name, exc_info=True)
-        return True
-    if status == 1:  # git's answer: not ignored
-        return True
-    if status != 0:  # git failed
-        logger.info("git check-ignore exited %d for %s", status, name)
-        return True
-    return False
-
-
-class _Files:
-    """Change files under one root, remembering each change made."""
-
-    _root: Path
-    _done: list[Change]
-
-    def __new__(cls, root: Path) -> Self:
-        """Change files under ``root``."""
-        self = super().__new__(cls)
-        self._root = root
-        self._done = []
-        return self
+class Told(Protocol):
+    """What a step after the writes reports."""
 
     @property
-    def done(self) -> tuple[Change, ...]:
-        """Return the changes made so far, in order."""
-        return tuple(self._done)
-
-    def read(self, path: str) -> bytes | None:
-        """Return the bytes at ``path``, ``None`` when there is no file."""
-        try:
-            return (self._root / path).read_bytes()
-        except FileNotFoundError:
-            return None
-
-    def holds(self, path: str, data: bytes | None) -> bool:
-        """Return whether ``path`` already is as ``data`` asks.
-
-        ``None`` asks for no entry at all: a link to nothing is still an entry.
-        """
-        if data is None:
-            entry = self._root / path
-            return not (entry.exists() or entry.is_symlink())
-        return self.read(path) == data
-
-    def emptied(self, path: str, left: bytes) -> bytes | None:
-        """Return what ``path`` holds once it is left with ``left``.
-
-        A host file left empty is removed (``None``), unless it is a symbolic
-        link, which is kept and its target emptied.
-        """
-        is_left_empty = left == b""
-        is_link = (self._root / path).is_symlink()
-        is_removed = is_left_empty and not is_link
-        return None if is_removed else left
-
-    def put(self, path: str, data: bytes | None) -> None:
-        """Make ``path`` hold ``data``, or remove it when ``data`` is ``None``.
-
-        A link is kept and its target written.
-        """
-        before = self.read(path)
-        if data is None:
-            (self._root / path).unlink()
-            self._done.append(Change(path, "removed"))
-            return
-        AtomicFile((self._root / path).resolve(), path).write(data)
-        self._done.append(Change(path, "created" if before is None else "updated"))
-
-    def committable(self, paths: Iterable[str]) -> list[str]:
-        """Return the changes among ``paths`` that git would commit.
-
-        That is a tracked file, removed or not, and a file git does not ignore.
-
-        A link is judged by the file a write would reach; one outside the work
-        tree is no file of this repository. A question git cannot answer counts
-        against the path.
-        """
-        root = self._root.resolve()
-        repo = GitRepo(root)
-        found: list[str] = []
-        for path in paths:
-            target = (root / path).resolve()
-            if not target.is_relative_to(root):
-                continue
-            name = target.relative_to(root).as_posix()
-            tracked = repo.run(["ls-files", "--", f":(literal){name}"])
-            if tracked != "" or (target.exists() and _not_ignored_by_git(root, name)):
-                found.append(name)
-        return found
-
-    def require_writable(self, path: str) -> None:
-        """Refuse an existing file marked read-only before anything is changed.
-
-        A rename would replace it whatever its mode says.
-
-        Raises:
-            PermissionError: the file at ``path`` is not writable.
-        """
-        target = self._root / path
-        if target.exists() and not os.access(target, os.W_OK):
-            raise PermissionError(errno.EACCES, "not writable", str(target))
+    def message(self) -> str:
+        """Return the line a person reads."""
+        ...
 
 
 class Enablement:
@@ -246,6 +149,11 @@ class Enablement:
         self = super().__new__(cls)
         self._root = root
         return self
+
+    @property
+    def root(self) -> Path:
+        """Return the repository's work tree."""
+        return self._root
 
     @classmethod
     def holding(cls, start: Path) -> Self:
@@ -260,115 +168,138 @@ class Enablement:
             raise EnablementError(msg)
         return cls(root)
 
-    def enable(self, guide: bytes, scope: Scope) -> Switched:
-        """Deposit ``guide``, write the scope's marker and import the guide.
-
-        At local scope in a project-enabled repository the project's files
-        already cover the checkout: only a local ``disabled`` marker is removed.
+    @classmethod
+    def state_of(cls, start: Path) -> EnableState:
+        """Return the state in the checkout holding ``start``; off outside one.
 
         Raises:
-            EnablementError: a file cannot take the change.
+            EnablementError: a file that decides it cannot be read.
         """
-
-        def wanted(files: _Files) -> Edits:
-            edits: Edits = {}
-            if scope is Scope.PROJECT or files.read(Scope.PROJECT.marker) is None:
-                edits[scope.guide] = guide
-                edits[scope.marker] = files.read(scope.marker) or b""
-                line = ImportLine(scope.line)
-                edits[scope.host] = line.added(files.read(scope.host) or b"")
-            if scope is Scope.LOCAL:
-                edits[_DISABLED] = None
-            return edits
-
-        return self._switched(scope, wanted, on=True)
-
-    def disable(self, scope: Scope) -> Switched:
-        """Remove the scope's import line and marker; guides and state stay.
-
-        At local scope in a project-enabled repository a ``disabled`` marker
-        records that this checkout is off.
-
-        Raises:
-            EnablementError: a file cannot take the change.
-        """
-
-        def wanted(files: _Files) -> Edits:
-            edits: Edits = {}
-            host = files.read(scope.host)
-            if host is not None:
-                left = ImportLine(scope.line).removed(host)
-                if left != host:
-                    edits[scope.host] = files.emptied(scope.host, left)
-            edits[scope.marker] = None
-            if scope is Scope.LOCAL and files.read(Scope.PROJECT.marker) is not None:
-                edits[_DISABLED] = b""
-            return edits
-
-        return self._switched(scope, wanted, on=False)
-
-    def _switched(self, scope: Scope, wanted: Wanted, *, on: bool) -> Switched:
-        """Make the files ``wanted`` differ; a run with none to change locks nothing."""
-        files = _Files(self._root)
         try:
-            if self._changes(files, wanted):
-                with self._locked(scope):
-                    self._apply(files, scope, self._changes(files, wanted))
-            not_ignored = self._not_ignored(files, scope, wanted, on=on)
+            root = GitRepo.stateless(start).root
+            if root is None:
+                return EnableState()
+            files = Checkout(root)
+            return EnableState(
+                project=files.read(Scope.PROJECT.marker) is not None,
+                local=files.read(Scope.LOCAL.marker) is not None,
+                opted_out=not files.holds(OPT_OUT, None),
+                local_off=not files.holds(DISABLED, None),
+            )
+        except (OSError, StateError, IncompleteScanError) as exc:
+            msg = f"cannot read whether oo-ratchet is enabled: {exc}"
+            raise EnablementError(msg) from exc
+
+    def switch[T: Told](self, plan: Plan, then: Callable[[], T]) -> tuple[Switched, T]:
+        """Make the files differ as ``plan`` asks, run ``then``, and say what changed.
+
+        ``then`` may write the scope's settings file, which counts as a change of
+        this run. A run with nothing to change locks nothing.
+
+        Raises:
+            EnablementError: the plan refuses, a file cannot take the change, or
+                git fails; the message names what was already done.
+        """
+        files = Checkout(self._root)
+        scope = plan.scope
+        told = "The Claude Code plugin step was skipped."
+        try:
+            note = plan.note(self._present(files, plan))
+            self._write(files, plan)
+            with files.watched(scope.settings):
+                after = then()
+            told = after.message
+            not_ignored = self._not_ignored(files, plan)
             shared = files.read(Scope.PROJECT.marker) is not None
-        except (OSError, ImportLineError) as exc:
+        except (
+            RefusedError,
+            OSError,
+            ImportLineError,
+            StateError,
+            IncompleteScanError,
+        ) as exc:
             logger.info("Enablement failed", exc_info=True)
             host = isinstance(exc, ImportLineError)
             why = f"{scope.host} {exc}" if host else str(exc)
+            if files.done:
+                why = f"{why}. {told}"
             raise EnablementError.after(why, files.done) from exc
-        return Switched(
-            on=on,
+        done = Switched(
+            on=isinstance(plan, EnablePlan),
             scope=scope,
             changes=files.done,
             shared=shared,
             not_ignored=not_ignored,
+            refresh=isinstance(plan, EnablePlan) and plan.refresh,
+            note=note,
         )
+        return done, after
+
+    @classmethod
+    def _write(cls, files: Checkout, plan: Plan) -> None:
+        """Change what ``plan`` asks, from what the files hold under the locks.
+
+        Both files other tools edit are locked, whatever the first read asked.
+        ``enable`` alone refuses a link that leads out of the repository, the
+        settings file's included: Claude Code writes it too, for the plugin.
+        """
+        scope = plan.scope
+        on = isinstance(plan, EnablePlan)
+        if on:
+            files.require_inside({scope.settings: b""})
+        wanted = cls._changes(files, plan)
+        if not wanted:
+            return
+        hosts = (scope.host, scope.settings)
+        if on:
+            locks = {files.lock_of(host): b"" for host in hosts}
+            files.require_inside({**locks, **wanted})
+        with files.locked(*hosts):
+            changes = cls._changes(files, plan)
+            if on:
+                files.require_inside(changes)
+            cls._apply(files, scope, changes)
 
     @staticmethod
-    def _not_ignored(
-        files: _Files, scope: Scope, wanted: Wanted, *, on: bool
-    ) -> tuple[str, ...]:
+    def _present(files: Checkout, plan: Plan) -> Present:
+        """Return what the files ``plan`` reads hold now."""
+        return Present(
+            contents={path: files.read(path) for path in plan.reads},
+            opted_out=not files.holds(OPT_OUT, None),
+            host_linked=files.linked(plan.scope.host),
+        )
+
+    @classmethod
+    def _not_ignored(cls, files: Checkout, plan: Plan) -> tuple[str, ...]:
         """Return the local files of this run that git would commit.
 
         ``enable`` answers for every file it wants there, so a run that changes
         nothing warns again; ``disable`` only for the files it changed.
         """
-        if scope is Scope.PROJECT:
+        if plan.scope is Scope.PROJECT:
             return ()
-        paths = list(wanted(files)) if on else [c.path for c in files.done]
+        if isinstance(plan, EnablePlan):
+            wanted = plan.edits(cls._present(files, plan))
+            written = (change.path for change in files.done)
+            paths = list(dict.fromkeys((*wanted, *written)))
+        else:
+            paths = [change.path for change in files.done]
         return tuple(files.committable(paths))
 
-    @staticmethod
-    def _changes(files: _Files, wanted: Wanted) -> Edits:
-        """Return the wanted edits that would change a file, in order."""
+    @classmethod
+    def _changes(cls, files: Checkout, plan: Plan) -> Edits:
+        """Return the planned edits that would change a file, in order."""
         return {
             path: data
-            for path, data in wanted(files).items()
+            for path, data in plan.edits(cls._present(files, plan)).items()
             if not files.holds(path, data)
         }
 
     @staticmethod
-    def _apply(files: _Files, scope: Scope, edits: Edits) -> None:
+    def _apply(files: Checkout, scope: Scope, edits: Edits) -> None:
         """Check the host file first, then change the files in order."""
-        if scope.host in edits:
-            files.require_writable(scope.host)
+        for path in (scope.host, scope.settings):
+            if path in edits:
+                files.require_writable(path)
         for path, data in edits.items():
             files.put(path, data)
-
-    @contextmanager
-    def _locked(self, scope: Scope) -> Generator[None]:
-        """Hold the sibling lock shared by every tool that edits the host file.
-
-        win32 has no ``fcntl``; there it holds nothing.
-        """
-        if sys.platform == "win32":
-            yield
-            return
-        with (self._root / f".{scope.host}.punt-import.lock").open("ab") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            yield

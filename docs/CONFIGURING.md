@@ -70,8 +70,8 @@ uv run oo-ratchet enable --scope project
 
 It deposits a short agent guide at `.punt-labs/oo-ratchet/CLAUDE.md`, writes the
 marker `.punt-labs/oo-ratchet/enabled` and adds
-`@.punt-labs/oo-ratchet/CLAUDE.md` to the root `CLAUDE.md`. Run it again after
-an upgrade to bring the guide up to date.
+`@.punt-labs/oo-ratchet/CLAUDE.md` to the root `CLAUDE.md`. After an upgrade, run it
+with `--refresh` to bring the guide up to date.
 
 Without `--scope`, the scope is `local`: only your checkout, nothing to commit.
 The files go in `.punt-labs/local/oo-ratchet/` and the import line in
@@ -81,15 +81,26 @@ The files go in `.punt-labs/local/oo-ratchet/` and the import line in
 uv run oo-ratchet enable
 ```
 
-`disable` takes the same `--scope`, removes the import line and the marker, and
-keeps the guide and the baselines. Add these lines to `.gitignore`: local scope
-warns when git would commit one of its files, and both scopes leave a lock file:
+`enable` also adds the permission rules that let an agent run `oo-ratchet` to
+the scope's `.claude` settings file, and turns the Claude Code plugin on in that
+scope. `disable` takes the same `--scope`, removes the import line, the marker
+and the rules `enable` added, turns the plugin off, and keeps the guide and the
+baselines. Add these lines to `.gitignore`, because
+local scope warns when git would commit one of its files:
 
 ```text
 .punt-labs/local/
 CLAUDE.local.md
-.*.punt-import.lock
+.claude/settings.local.json
 ```
+
+Both scopes leave a lock file, `.*.punt-import.lock`. When git does not already
+ignore it, they list it in `.git/info/exclude`, so there is nothing to add.
+
+To record that a repository keeps oo-ratchet off, run
+`uv run oo-ratchet disable --scope project --opt-out` and commit the result.
+`enable` then stops until someone runs
+`enable --scope project --clear-opt-out`.
 
 Neither command sets up a gate; the sections below do. Details:
 [Commands and Options](REFERENCE.md#commands-and-options).
@@ -514,8 +525,8 @@ place, and a `detail` is not compared. A smell record is not counted in
 file of the project exits 2, as any record does.
 
 `goal summary` measures
-each earlier commit with today's records, as it does with today's allowances,
-and does not fail when a commit lacks a recorded finding. `reviewed` is read
+each commit with the records its own `pyproject.toml` holds, and does not fail
+when a commit lacks a recorded finding. `reviewed` is read
 for `design-advisory` only. `design list`, `design diff` and `design check`
 still report the finding. `goal show --base-ref` warns when `reviewed` gained
 a record since the merge base.
@@ -572,9 +583,19 @@ temporary directory, and removes it afterwards (a removal that fails logs a
 warning with the path and says that `git worktree prune` clears a leftover
 registration). The source directory must exist at every one of those commits,
 and the repository's own `pyproject.toml` at each commit supplies any layer
-rules. The goal tables themselves are read from `HEAD`'s committed
-`pyproject.toml`, so every commit is measured against the same targets.
-Uncommitted edits, including edits to the goal tables, are not measured.
+rules. Uncommitted edits, including edits to the goal tables, are not measured.
+
+The summary reports the checks `HEAD`'s goal tables declare. Each commit's
+`allow`, `rules`, `accept` and `reviewed` come from its own
+`pyproject.toml`, so a block shows the allowance that commit had. A commit with
+no table for a check still shows the count, counted as `HEAD`'s table counts,
+and says `no allowance declared at this commit` (`null` in `--json`). An ignore
+that `HEAD` accepts and such a commit does not have is skipped. When a
+commit changes `rules`, `accept` or `reviewed`, its block says the goal table
+changed what is counted, since that part of the change is not code. What such a
+commit worked and added is still compared with the commit before under that
+commit's counting rules. A goal
+table that cannot be validated at any of the commits exits 2 and names it.
 
 Exit codes: 0 the table was printed, 1 an enforce-mode target is not met at the
 last commit, 2 no answer was possible (a `SHA` that does not name a commit or is

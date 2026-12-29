@@ -105,16 +105,18 @@ still missing.
    directory. It writes the guide `.punt-labs/oo-ratchet/CLAUDE.md` and the
    marker `.punt-labs/oo-ratchet/enabled`, and adds the line that imports the
    guide to the `CLAUDE.md` at the root of the checkout, creating that file when
-   there is none. The guide tells every agent working in the repository to run
+   there is none. It adds the permission rules for `oo-ratchet` to
+   `.claude/settings.json`, records them in
+   `.punt-labs/oo-ratchet/granted.json`, and turns the plugin on in that file. The guide tells every agent working in the repository to run
    the gates before a commit and to update the baselines after scores move.
-   Running it again changes nothing. Show what it printed. If it exits 2, quote
+   Running it again changes nothing. Show what it printed. Exit 1 means the files
+   are written and `claude` failed: quote the error and go on. If it exits 2, quote
    the message, which lists what it had already written, say the guide is not
    fully installed, and go on to the report.
 
 5. **Report.** Run `git status` and list what changed: `PYPROJECT`, the
-   files in `.punt-labs/oo-ratchet/`, and `CLAUDE.md`. Tell the person to commit
-   them, and to leave a `.CLAUDE.md.punt-import.lock` file out of the commit if
-   one is listed. Then say what is still to do. Search the files under
+   files in `.punt-labs/oo-ratchet/`, `CLAUDE.md` and `.claude/settings.json`. Tell the person to commit
+   them. Then say what is still to do. Search the files under
    `.github/workflows/` for `oo-ratchet` and for a `make` target that runs it
    (`make check`, `make check-oo` and the like; read the `Makefile` to see which
    targets call `oo-ratchet`). If a workflow already runs the gates, say which

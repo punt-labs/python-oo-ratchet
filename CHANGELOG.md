@@ -9,7 +9,17 @@
   By default this is for your checkout only and nothing is committed; with
   `--scope project` it is committed and applies to everyone.
   `oo-ratchet disable` removes the import and the marker of the same scope.
-  A local run warns when git would commit one of your own files.
+  A local run warns when git would commit one of your own files. After an
+  upgrade, `enable --refresh` rewrites an older guide. `enable`
+  writes nothing through a symbolic link that leads outside the repository.
+  `disable --scope project --opt-out` commits that the project stays off, and
+  `enable --scope project --clear-opt-out` lifts it.
+  `enable` also adds the permission rules for `oo-ratchet` and turns the Claude
+  Code plugin on in the same scope; `disable` removes the rules it added and
+  turns the plugin off.
+  `/oo-ratchet:enable` and `/oo-ratchet:disable` run the two from Claude Code.
+  `status` and `doctor` say whether oo-ratchet is on, at which scope, and
+  whether the project opted out; `doctor` also checks the plugin.
 
 ### Changed
 
@@ -32,6 +42,18 @@
 
 ### Fixed
 
+- In a sparse checkout, every gate measures the committed source files that are
+  not checked out, reading them from the index. Before, they dropped out of the
+  current scan: `suppressions check` passed when as many new suppressions were
+  added elsewhere, `oo check`, `layers check` and `design check` passed
+  regressions committed in those files, and `oo update` and `coupling update`
+  removed their baseline rows.
+- `oo-ratchet goal summary` shows each commit with the allowance that commit
+  had. It printed the current allowance on every earlier commit, so a session
+  that lowered `allow` made its start look over the limit. Each commit's other
+  goal settings are read from that commit too, and the summary says when a
+  change to them, not to the code, moved a count. A commit with no goal table
+  for a check says so, and one whose table is invalid now fails with exit 2.
 - `oo-ratchet layers suggest` no longer reports "reaches no IO" for a module
   that imports a network, process, hardware or file library such as
   `uvicorn`, `signal` or `sounddevice`. The header lists what was counted, and

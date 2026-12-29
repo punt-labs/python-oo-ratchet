@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.source_set import SourceSelection, open_source
+from oo_ratchet.sources import Sources
 
 from .metricgauge import CouplingGauge, OoGauge
 from .metricgauge import UnscannableSourceError as UnscannableSourceError
@@ -16,7 +18,6 @@ from .metricgauge import UnscannableSourceError as UnscannableSourceError
 if TYPE_CHECKING:
     from oo_ratchet.core.application.goalports import Gauge
     from oo_ratchet.core.domain.goalspec import Target
-    from oo_ratchet.source_set import SourceSelection
 
 
 class ScannedSources:
@@ -69,10 +70,16 @@ class ScannedSources:
     def require_complete(self) -> None:
         """Raise ``UnscannableSourceError`` for an unlistable directory or no file."""
         unlistable: list[str] = []
+
+        def note(exc: OSError) -> None:
+            # A directory a sparse checkout leaves out is listed from the index.
+            name = str(exc.filename)
+            absent = isinstance(exc, FileNotFoundError)
+            if not (absent and Sources.directory(Path(name))):
+                unlistable.append(name)
+
         for root in self._selection.roots:
-            for _ in os.walk(
-                root, onerror=lambda e: unlistable.append(str(e.filename))
-            ):
+            for _ in os.walk(root, onerror=note):
                 pass
         if unlistable:
             msg = (
@@ -104,10 +111,10 @@ def _tokenizes(path: Path) -> bool:
     """Return whether the suppression scan can tokenize the file at ``path``."""
     try:
         try:
-            with tokenize.open(path) as f:
+            with open_source(path) as f:
                 text = f.read()
         except SyntaxError:
-            text = path.read_text(encoding="utf-8")
+            text = SourceSelection.read_source(path)
         list(tokenize.generate_tokens(io.StringIO(text).readline))
     except (tokenize.TokenError, SyntaxError, UnicodeDecodeError):
         return False

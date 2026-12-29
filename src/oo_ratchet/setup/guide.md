@@ -51,4 +51,4 @@ Commit the rewritten baseline and audit files with the source change.
 
 With the plugin installed: `/oo-ratchet:setup`, `/oo-ratchet:check`,
 `/oo-ratchet:update`, `/oo-ratchet:status`, `/oo-ratchet:goal`,
-`/oo-ratchet:advise`, `/oo-ratchet:improve`, `/oo-ratchet:summary`.
+`/oo-ratchet:advise`, `/oo-ratchet:improve`, `/oo-ratchet:summary`, `/oo-ratchet:enable`, `/oo-ratchet:disable`.

@@ -82,6 +82,7 @@ def test_text_lists_each_gate_and_the_goal(
         "coupling     baseline 1 rows     last audit none",
         "suppressions baseline total 3    last audit 2026-12-02 update",
         "layers       baseline 2 edges    last audit none",
+        "enabled      off (not enabled)",
         "goal         2 checks, 2 met",
     ]
 

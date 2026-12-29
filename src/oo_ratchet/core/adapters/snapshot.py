@@ -89,6 +89,10 @@ class WorkTree:
         """Return every listed path."""
         return self._names
 
+    def skipped(self) -> Iterable[str]:
+        """Return the listed paths a sparse checkout leaves off the disk."""
+        return self._skipped_entries.keys()
+
     def link(self, path: str) -> str | None:
         """Return the target of the listed symlink ``path``, else ``None``."""
         if path in self._skipped_entries:

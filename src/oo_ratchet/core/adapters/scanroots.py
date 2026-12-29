@@ -7,13 +7,15 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Self
 
+from .sparse import SparseCheckout
+
 
 class ScanRoots:
     """Say whether a recorded path lies in the source a scan was given.
 
     A root is a directory or one file. No roots means the whole repository.
-    Paths are compared with every link followed, and nothing else is read
-    from disk, so a deleted file still has its place.
+    Paths are compared with every link followed, so a deleted file still has
+    its place.
     """
 
     _repo: Path
@@ -43,7 +45,7 @@ class ScanRoots:
 
     def _in_package(self, root: Path) -> bool:
         return any(
-            (above / "__init__.py").is_file()
+            SparseCheckout(above / "__init__.py").holds_file()
             for above in root.parents
             if self._holds(self._repo, above)
         )

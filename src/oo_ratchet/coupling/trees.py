@@ -134,8 +134,6 @@ class _TreeScan:
     def _package_init(self, pkg_dir: Path) -> PackageInit:
         init = pkg_dir / "__init__.py"
         name = self._tree.source.key_for(init)
-        if not init.exists():
-            return PackageInit(name, None)
         return PackageInit(name, self._tree.source.read_source(init))
 
     def _safe_score(

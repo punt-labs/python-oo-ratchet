@@ -89,7 +89,7 @@ class GoalSummaryRun:
         spec = head_goal(tree, selection, root)
         commits = commits_since(root, since)
         measure = TreeMeasure(spec, selection, root)
-        summary = goal_summary(tree, measure.standings_at, commits)
+        summary = goal_summary(tree, measure.round_at, commits)
         view = SummaryView(summary)
         lines = [view.json_text()] if self._opts.json else view.lines()
         return lines, summary.last.standings.exit_code

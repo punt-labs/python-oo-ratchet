@@ -1,0 +1,13 @@
+results:
+    - mission: m-2026-12-28-013
+      round: 1
+      created_at: "2026-12-28T05:22:47Z"
+      author: gvr
+      verdict: pass
+      confidence: 0.9
+      files_changed: []
+      evidence:
+        - name: demo confirmed 8f45c29 (bad samples 1 finding each, good 0, missing directory exit 2); commands and output are in the pull request 250 comment
+          status: pass
+      prose: |
+        Demo through the oo-ratchet CLI on 8f45c29, the merged head. No difference from the expected output.

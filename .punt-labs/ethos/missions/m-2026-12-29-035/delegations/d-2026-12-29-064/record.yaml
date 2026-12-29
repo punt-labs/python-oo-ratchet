@@ -1,0 +1,10 @@
+id: d-2026-12-29-064
+tier: B
+mission: m-2026-12-29-035
+parent_session: fcb5b448-7a7f-4dfe-bd2f-917835cdfe30
+agent_type: gvr
+created_at: "2026-12-29T16:37:36Z"
+closed_at: "2026-12-29T16:52:18Z"
+verdict: pass
+prompt_hash: e6c140677ac77798efba97df20f2592542964c64b97bd54a7c1548df35843da0
+bound_via: active_mission_sidecar_dispatch

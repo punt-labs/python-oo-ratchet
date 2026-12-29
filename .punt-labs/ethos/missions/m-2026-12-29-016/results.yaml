@@ -1,0 +1,38 @@
+results:
+    - mission: m-2026-12-29-016
+      round: 1
+      created_at: "2026-12-29T16:49:49Z"
+      author: mdm
+      verdict: pass
+      confidence: 0.95
+      files_changed:
+        - path: src/oo_ratchet/setup/plugin.py
+          added: 72
+          removed: 92
+        - path: src/oo_ratchet/setup/process.py
+          added: 2
+          removed: 2
+        - path: tests/setup/test_plugin_setup.py
+          added: 108
+          removed: 156
+        - path: tests/setup/test_setup_cli.py
+          added: 40
+          removed: 18
+      evidence:
+        - name: '.tmp/wt-https/.tmp/red.txt: first failing run, 7 failed 109 passed'
+          status: pass
+        - name: '.tmp/wt-https/.tmp/red4.txt: review fixes failing run, 15 failed 115 passed'
+          status: pass
+        - name: '.tmp/wt-https/.tmp/green.txt: tests/setup, tests/scripts, tests/plugin, 404 passed at a4fea3a'
+          status: pass
+        - name: '.tmp/wt-https/.tmp/gates.txt: make check-gates exit 0 at a4fea3a'
+          status: pass
+      prose: |
+        Merged as pull request 280 (f17fe21). The counts above are 61d967a..a4fea3a; the leader
+        changed the address matching after a4fea3a, and the evidence does not cover that change.
+        One criterion was superseded: an existing shorthand registration is NOT moved to the
+        https URL. The leader's real run showed claude 2.1.358 refuses add over it, so the
+        leader directed update only. Also changed outside the write set, as the task message
+        allowed or a review finding required: CHANGELOG.md, docs/REFERENCE.md,
+        src/oo_ratchet/core/adapters/gitprocess.py, tests/scripts/test_install.py and the
+        ratchet state files under .punt-labs/oo-ratchet/.

@@ -1,0 +1,47 @@
+results:
+    - mission: m-2026-12-29-015
+      round: 1
+      created_at: "2026-12-29T16:49:52Z"
+      author: gvr
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: src/oo_ratchet/core/adapters/headgoal.py
+          added: 11
+          removed: 1
+        - path: src/oo_ratchet/core/adapters/summaryview.py
+          added: 13
+          removed: 1
+        - path: src/oo_ratchet/core/application/goalsummary.py
+          added: 6
+          removed: 7
+        - path: src/oo_ratchet/goal/summaryrun.py
+          added: 1
+          removed: 1
+        - path: src/oo_ratchet/goal/suppressed.py
+          added: 17
+          removed: 16
+        - path: src/oo_ratchet/goal/treemeasure.py
+          added: 23
+          removed: 8
+        - path: tests/goal/test_goal_summary_history.py
+          added: 257
+          removed: 0
+      evidence:
+        - name: 'red on unfixed code: .tmp/wt-summary/.tmp/red.txt, 6 failed 1 passed'
+          status: pass
+        - name: 'red before review fixes: .tmp/wt-summary/.tmp/red2.txt, 3 failed 7 passed'
+          status: pass
+        - name: 'red before review fixes: .tmp/wt-summary/.tmp/red3.txt, 4 failed 10 passed'
+          status: pass
+        - name: 'tests/goal: .tmp/wt-summary/.tmp/green3.txt, 1009 passed 1 skipped'
+          status: pass
+        - name: 'make check-gates exit 0: .tmp/wt-summary/.tmp/gates.txt'
+          status: pass
+      open_questions:
+        - 'Write set was exceeded. Also changed: src/oo_ratchet/core/domain/ (commitgoal.py new, goalspec.py, reviewed.py, rounds.py), CHANGELOG.md, docs/CONFIGURING.md, docs/REFERENCE.md and .punt-labs/oo-ratchet/ state files. The pure rules belong in core/domain; the leader or evaluator decides whether to accept.'
+      prose: |
+        Commits ffdbac2, b152cd9, be48a024 on fix/goal-summary-allowance.
+        Evidence files predate the leader's merge of origin/main. One sentence in
+        docs/CONFIGURING.md was added after the last gates run. make check-branch,
+        the full suite and Qodo were not run by the worker.

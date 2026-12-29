@@ -1,0 +1,35 @@
+mission_id: m-2026-12-29-017
+status: closed
+type: implement
+created_at: "2026-12-29T16:04:54Z"
+updated_at: "2026-12-29T20:32:28Z"
+closed_at: "2026-12-29T20:32:28Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: gvr
+    pinned_at: "2026-12-29T16:04:54Z"
+    hash: fc9c81d8fc251f046b3475819db7212b9fff3d24256897203cf289f46f548b78
+inputs:
+    ticket: PL-2788
+write_set:
+    - src/oo_ratchet/suppression/
+    - src/oo_ratchet/sources.py
+    - src/oo_ratchet/source_set.py
+    - tests/suppression/
+    - tests/oo/
+    - tests/coupling/
+success_criteria:
+    - 'Reproduce first with a real sparse checkout: a file not checked out must not drop out of the current suppression total'
+    - 'If reproduced: failing test, then a fix that reads a skip-worktree entry from the index; if not reproduced: a test that pins the correct behaviour and a report'
+    - oo and coupling checked for the same defect
+    - make check-gates exits 0 and the touched tests pass, output saved under .tmp/
+budget:
+    rounds: 2
+    reflection_after_each: true
+    minutes: 60
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: Worktree .tmp/wt-sparse, branch fix/suppressions-sparse-checkout (PL-2788).

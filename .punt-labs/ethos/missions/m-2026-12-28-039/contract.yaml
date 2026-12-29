@@ -1,0 +1,43 @@
+mission_id: m-2026-12-28-039
+status: closed
+type: implement
+created_at: "2026-12-28T11:25:32Z"
+updated_at: "2026-12-28T14:57:29Z"
+closed_at: "2026-12-28T14:57:29Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: gvr
+    pinned_at: "2026-12-28T11:25:32Z"
+    hash: fc9c81d8fc251f046b3475819db7212b9fff3d24256897203cf289f46f548b78
+inputs:
+    ticket: PL-2744
+write_set:
+    - src/oo_ratchet/core/application/
+    - src/oo_ratchet/core/adapters/
+    - src/oo_ratchet/core/domain/
+    - src/oo_ratchet/coupling/
+    - tests/coupling/
+    - tests/oo/
+    - tests/core/
+    - docs/ratchet.tex
+    - docs/REFERENCE.md
+    - CHANGELOG.md
+    - .punt-labs/oo-ratchet/
+success_criteria:
+    - 'Failing CLI tests first for three routes: base baseline lacks the file''s row; base baseline is {}; base baseline keys the file ./pkg/kept.py'
+    - A file in the base tree with no base row is compared with its scores at the base commit and a worsening fails coupling check
+    - A file the branch added still shows NEW INFO and passes
+    - A base-tree file that cannot be scored fails closed
+    - docs/ratchet.tex checked first and fuzz clean; docs/REFERENCE.md and CHANGELOG.md updated
+    - make check-gates exit 0 and full make test pass, outputs under .tmp/
+    - Report whether oo, suppressions and layers have the same gap
+budget:
+    rounds: 2
+    reflection_after_each: true
+    minutes: 60
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: coupling check passes a worsened file that exists at the base commit when the base baseline has no row for it (NEW INFO, exit 0). A gate that wrongly passes is the worst defect here.

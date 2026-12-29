@@ -240,24 +240,23 @@ class Enablement:
         """Change what ``plan`` asks, from what the files hold under the locks.
 
         Both files other tools edit are locked, whatever the first read asked.
-        ``enable`` alone refuses a link that leads out of the repository, the
-        settings file's included: Claude Code writes it too, for the plugin.
+        A link that leads out of the repository is refused, the settings file's
+        included: Claude Code writes it too, for the plugin. ``disable`` leaves
+        a broken settings link alone.
         """
         scope = plan.scope
-        on = isinstance(plan, EnablePlan)
-        if on:
-            files.require_inside({scope.settings: b""})
+        files.require_inside({scope.settings: b""})
+        if isinstance(plan, EnablePlan):
+            files.require_openable({scope.settings: b""})
         wanted = cls._changes(files, plan)
         if not wanted:
             return
         hosts = (scope.host, scope.settings)
-        if on:
-            locks = {files.lock_of(host): b"" for host in hosts}
-            files.require_inside({**locks, **wanted})
+        locks = {files.lock_of(host): b"" for host in hosts}
+        files.require_openable({**locks, **wanted})
         with files.locked(*hosts):
             changes = cls._changes(files, plan)
-            if on:
-                files.require_inside(changes)
+            files.require_openable(changes)
             cls._apply(files, scope, changes)
 
     @staticmethod

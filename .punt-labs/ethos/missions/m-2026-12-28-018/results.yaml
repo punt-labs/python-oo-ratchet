@@ -1,0 +1,20 @@
+results:
+    - mission: m-2026-12-28-018
+      round: 1
+      created_at: "2026-12-28T07:04:09Z"
+      author: rmh
+      verdict: pass
+      confidence: 0.9
+      files_changed: []
+      evidence:
+        - name: leader re-run on head 948c397
+          status: pass
+        - name: CI on pull request 254 head 948c397
+          status: pass
+      prose: |
+        Advisor smell review merged as 3c1721a (pull request 254).
+        Leader re-run on 948c397: make check-gates exit 0; 4605 passed, 1 skipped, with no API key in the environment.
+        Demo: shortlist of 25 places on this repository; a package with no goal table exits 2.
+        Also fixed: coupling check crash on a deeply nested quoted annotation; advisor tests borrowed the developer's API key (found by CI).
+        Four review threads: three fixed with failing tests first, one (symlink swap) answered without a code change.
+        Limit: the one real model run was on an earlier commit of the branch.

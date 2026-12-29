@@ -1,0 +1,76 @@
+results:
+    - mission: m-2026-12-29-014
+      round: 1
+      created_at: "2026-12-29T16:50:55Z"
+      author: rmh
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: .punt-labs/oo-ratchet/coupling-audit.jsonl
+          added: 5
+          removed: 0
+        - path: .punt-labs/oo-ratchet/coupling-baseline.json
+          added: 15
+          removed: 8
+        - path: .punt-labs/oo-ratchet/oo-audit.jsonl
+          added: 5
+          removed: 0
+        - path: .punt-labs/oo-ratchet/oo-baseline.json
+          added: 20
+          removed: 10
+        - path: CHANGELOG.md
+          added: 5
+          removed: 0
+        - path: docs/CONFIGURING.md
+          added: 10
+          removed: 3
+        - path: docs/LAYERS.md
+          added: 14
+          removed: 1
+        - path: src/oo_ratchet/core/domain/domain_io.py
+          added: 14
+          removed: 44
+        - path: src/oo_ratchet/core/domain/io_libraries.py
+          added: 49
+          removed: 0
+        - path: src/oo_ratchet/layers/io_sites.py
+          added: 12
+          removed: 6
+        - path: src/oo_ratchet/layers/ring_intent.py
+          added: 4
+          removed: 1
+        - path: src/oo_ratchet/layers/suggest.py
+          added: 5
+          removed: 4
+        - path: src/oo_ratchet/layers/suggest_facts.py
+          added: 100
+          removed: 21
+        - path: src/oo_ratchet/layers/suggest_lists.py
+          added: 24
+          removed: 5
+        - path: tests/layers/test_layers_evidence_forms.py
+          added: 3
+          removed: 3
+        - path: tests/layers/test_layers_suggest_io.py
+          added: 174
+          removed: 0
+      evidence:
+        - name: 'red on unfixed code: .tmp/wt-io/.tmp/red.txt, 19 new tests failed'
+          status: pass
+        - name: 'red before the review fixes: .tmp/wt-io/.tmp/red2.txt'
+          status: pass
+        - name: 'green on ad63d263 content: .tmp/wt-io/.tmp/green2.txt, tests/layers tests/design tests/plugin tests/test_self_design_units.py exit 0'
+          status: pass
+        - name: 'make check-gates exit 0: .tmp/wt-io/.tmp/gates.txt'
+          status: pass
+        - name: full test suite and make check-branch not run
+          status: skip
+      open_questions:
+        - 'tests/test_self_design_units.py (+2 -1) is in ad63d263 but outside the write set: it calls RingLists.header, whose signature changed. It is left out of files_changed for that reason.'
+        - The layers gate and design check still pass a domain module importing sounddevice or uvicorn; the leader is filing the gate widening as its own issue.
+      prose: |
+        Commits 6be8046d and ad63d263 on fix/layers-suggest-io, with merge 6d68ba15 of origin/main.
+        suggest counts the gate's IO list plus more libraries; [tool.oo-ratchet.suggest] io extends it;
+        the header lists what was counted. The gate and design check keep their list.
+        An io name inside the scanned package is left out of the header (documented in docs/LAYERS.md),
+        not refused: the package's own modules are judged by what they import.

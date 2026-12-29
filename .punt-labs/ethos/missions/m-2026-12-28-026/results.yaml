@@ -1,0 +1,14 @@
+results:
+    - mission: m-2026-12-28-026
+      round: 1
+      created_at: "2026-12-28T06:38:37Z"
+      author: gvr
+      verdict: pass
+      confidence: 0.8
+      files_changed: []
+      evidence:
+        - name: measurement report .tmp/divergent/report.md
+          status: pass
+      prose: |
+        Divergent Change measured over python-oo-ratchet, vox and lux. 22 candidates at the loosest setting: 1 real (vox daemon/quip_cache.py, borderline, already reported by split-cohesion), 21 wrong. No threshold keeps the real one and drops the wrong ones. Recommendation: do not build. Leader accepted; PL-2573 closed with the numbers.
+        Limits: one grouping method; verdicts from code and commit subjects. The leader read the report and did not re-run the scripts.

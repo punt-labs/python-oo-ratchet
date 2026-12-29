@@ -1,0 +1,18 @@
+results:
+    - mission: m-2026-12-28-016
+      round: 1
+      created_at: "2026-12-28T06:29:05Z"
+      author: rmh
+      verdict: pass
+      confidence: 0.9
+      files_changed: []
+      evidence:
+        - name: leader re-run on merged head c3e17ab
+          status: pass
+        - name: CI on pull request 252 head c3e17ab
+          status: pass
+      prose: |
+        Shotgun Surgery rule and the commit-history reader merged as 680778b (pull request 252).
+        Leader re-run on c3e17ab: make check-gates exit 0; 4294 passed, 1 skipped.
+        Demo on vox: 2 shotgun-surgery sets; missing directory exits 2.
+        Review threads answered and resolved, including the empty-commit finding (does not reproduce, pinned by tests) and the module_size baseline finding (ceiling metric, by design).

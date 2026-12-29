@@ -1,0 +1,16 @@
+results:
+    - mission: m-2026-12-28-012
+      round: 1
+      created_at: "2026-12-28T05:22:33Z"
+      author: gvr
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: src/oo_ratchet/design/loop_pipeline.py
+          added: 1
+          removed: 0
+      evidence:
+        - name: reviewer and review-bot findings fixed in 861b31b and 8f45c29, each with a test that failed first
+          status: pass
+      prose: |
+        Wrong findings fixed; remaining misses documented in docs/DESIGN.md.

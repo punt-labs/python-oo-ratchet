@@ -1,0 +1,61 @@
+results:
+    - mission: m-2026-12-29-035
+      round: 1
+      created_at: "2026-12-29T16:51:51Z"
+      author: gvr
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: .tmp/wt-scope/.tmp/scope/corpus.py
+          added: 55
+          removed: 0
+        - path: .tmp/wt-scope/.tmp/scope/suspicions.py
+          added: 104
+          removed: 0
+        - path: .tmp/wt-scope/.tmp/scope/suspicions_lcom.py
+          added: 34
+          removed: 0
+        - path: .tmp/wt-scope/.tmp/scope/compare_state.py
+          added: 221
+          removed: 0
+        - path: .tmp/wt-scope/.tmp/scope/compare_factory.py
+          added: 80
+          removed: 0
+        - path: .tmp/wt-scope/.tmp/scope/compare_binding.py
+          added: 150
+          removed: 0
+        - path: .tmp/wt-scope/.tmp/scope/rule_d.py
+          added: 134
+          removed: 0
+        - path: .tmp/wt-scope/.tmp/scope/measure_cd.py
+          added: 91
+          removed: 0
+        - path: .tmp/wt-scope/.tmp/scope/design_run.py
+          added: 47
+          removed: 0
+        - path: .tmp/wt-scope/.tmp/scope/measure_design.py
+          added: 70
+          removed: 0
+        - path: .tmp/wt-scope/.tmp/scope/measure_own.py
+          added: 81
+          removed: 0
+      evidence:
+        - name: 'suspicions.py and suspicions_lcom.py: both suspected _ClassState bugs reproduced'
+          status: pass
+        - name: 'compare_state.py and compare_factory.py: per-class answers over six repositories, class counts printed'
+          status: pass
+        - name: 'compare_binding.py: name-binding readers agree on every module, class and function scope'
+          status: pass
+        - name: 'measure_cd.py: combined reading, module cohesion changes against limits and caps'
+          status: pass
+        - name: 'measure_design.py: no design list finding changes; control package shows the probe patch takes effect'
+          status: pass
+        - name: 'measure_own.py: own_instance.instances() against rule D'
+          status: pass
+      prose: |
+        Outputs are the .txt files beside the scripts. No source file was changed.
+        Proposal: core/domain/receiver.py answers which names are the instance and
+        which nodes they reach, for StateProbe, _ClassState and the LCOM readers;
+        coupling/receivers.py and the _own_stores walk go; the name-binding readers
+        stay apart. Verdicts and the proposal were reported to the leader.
+        Not measured: design diff, lux's service root package, any gate or test run.

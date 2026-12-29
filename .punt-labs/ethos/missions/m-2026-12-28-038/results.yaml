@@ -1,0 +1,15 @@
+results:
+    - mission: m-2026-12-28-038
+      round: 1
+      created_at: "2026-12-28T09:39:14Z"
+      author: gvr
+      verdict: pass
+      confidence: 0.85
+      files_changed: []
+      evidence:
+        - name: leader re-run on e6fe63f
+          status: pass
+        - name: CI on pull request 257
+          status: pass
+      prose: |
+        PL-2587 merged as 7a4b6f7 (pull request 257). misplaced-function stays quiet when the function reads a name its own module defines and that module loads the class's module; parent packages are followed; global, match and comprehension names are read correctly. Name reading split into design/name_bindings.py. Leader re-ran check-gates (exit 0), tests/design (exit 0), the reviewer's 40 cases (38 match, 2 accepted misses) and the vox count (373 to 372).

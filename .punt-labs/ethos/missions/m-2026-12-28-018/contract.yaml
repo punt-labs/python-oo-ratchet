@@ -1,0 +1,45 @@
+mission_id: m-2026-12-28-018
+status: closed
+type: implement
+created_at: "2026-12-28T03:42:12Z"
+updated_at: "2026-12-28T07:04:13Z"
+closed_at: "2026-12-28T07:04:13Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: gvr
+    pinned_at: "2026-12-28T03:42:12Z"
+    hash: fc9c81d8fc251f046b3475819db7212b9fff3d24256897203cf289f46f548b78
+inputs:
+    ticket: PL-2572
+write_set:
+    - src/oo_ratchet/goal/
+    - src/oo_ratchet/core/application/
+    - src/oo_ratchet/core/adapters/
+    - src/oo_ratchet/core/domain/
+    - src/oo_ratchet/design/
+    - tests/goal/
+    - tests/core/
+    - tests/design/
+    - docs/REFERENCE.md
+    - docs/DESIGN.md
+    - CHANGELOG.md
+    - plugin/commands/
+    - .punt-labs/oo-ratchet/
+success_criteria:
+    - Deterministic shortlists exist as tested plain functions for Mysterious Name, Comments, and Alternative Classes with Different Interfaces
+    - The advisor judges only shortlisted candidates and its output names the smell, the symbol, the reason and one concrete change; these appear only in the advisor's output, not in design list
+    - --dry-run-prompt prints the request with the shortlist and sends nothing; no model call in the test suite beyond the existing fake client
+    - Nothing changes a gate's exit status
+    - The advisor's output on five real candidates from this repository is recorded under .tmp/
+    - make check-gates exits 0 with output saved under .tmp/
+budget:
+    rounds: 2
+    reflection_after_each: true
+    minutes: 150
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: 'Epic PL-2567, issue PL-2572: the model-backed advisor reports the three judgement smells from deterministic shortlists.'
+pipeline: smells-wave-1

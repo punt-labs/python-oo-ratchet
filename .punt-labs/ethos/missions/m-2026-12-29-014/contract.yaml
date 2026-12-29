@@ -1,0 +1,37 @@
+mission_id: m-2026-12-29-014
+status: closed
+type: implement
+created_at: "2026-12-29T16:03:30Z"
+updated_at: "2026-12-29T16:52:27Z"
+closed_at: "2026-12-29T16:52:27Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: gvr
+    pinned_at: "2026-12-29T16:03:30Z"
+    hash: fc9c81d8fc251f046b3475819db7212b9fff3d24256897203cf289f46f548b78
+inputs:
+    ticket: PL-1946
+write_set:
+    - src/oo_ratchet/layers/
+    - src/oo_ratchet/core/domain/
+    - tests/layers/
+    - docs/LAYERS.md
+    - docs/CONFIGURING.md
+    - docs/REFERENCE.md
+    - CHANGELOG.md
+    - .punt-labs/oo-ratchet/
+success_criteria:
+    - 'A failing test first: a module importing sounddevice, uvicorn or socket is never reported as ''reaches no IO'' by layers suggest'
+    - The IO list covers network, process, hardware and file libraries named in PL-1946 and a repository can extend it in pyproject.toml
+    - A 'reaches no IO' line says what was checked
+    - make check-gates exits 0 and the touched tests pass, output saved under .tmp/
+budget:
+    rounds: 2
+    reflection_after_each: true
+    minutes: 60
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: Worktree .tmp/wt-io, branch fix/layers-suggest-io. layers suggest reports 'reaches no IO' for modules that import IO libraries outside its short list (PL-1946).

@@ -1,4 +1,4 @@
-"""``oo-ratchet enable`` never writes through a link that leaves the repository."""
+"""``enable`` and ``disable`` never write through a link that leaves the repository."""
 
 from __future__ import annotations
 
@@ -164,3 +164,89 @@ def test_disable_leaves_a_broken_link_and_the_file_behind_it(
     assert behind.read_bytes() == held
     assert (root / host).is_symlink()
     assert not (root / ".punt-labs/oo-ratchet/enabled").exists()
+
+
+def _moved_outside(root: Path, outside: Path, path: str) -> Path:
+    """Move ``path`` out of the repository, leave a link, and return its target."""
+    target = outside / "theirs"
+    if (root / path).exists():
+        (root / path).rename(target)
+    else:
+        target.write_bytes(b"")
+    (root / path).symlink_to(target)
+    return target
+
+
+@pytest.mark.parametrize(
+    ("scope", "link"),
+    [
+        ("project", "CLAUDE.md"),
+        ("local", "CLAUDE.local.md"),
+        ("project", ".claude/settings.json"),
+        ("local", ".claude/settings.local.json"),
+        ("project", ".punt-labs"),
+        ("project", ".CLAUDE.md.punt-import.lock"),
+    ],
+)
+def test_disable_refuses_a_link_outside_and_writes_nothing(
+    root: Path,
+    outside: Path,
+    scope: str,
+    link: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["enable", "--scope", scope]) == 0
+    (root / ".CLAUDE.md.punt-import.lock").unlink(missing_ok=True)
+    target = _moved_outside(root, outside, link)
+    before = _tree(root, outside)
+    capsys.readouterr()
+    assert main(["disable", "--scope", scope]) == 2
+    err = capsys.readouterr().err
+    assert f"{link} is a symbolic link that leads outside the repository" in err
+    assert str(target) in err
+    assert "nothing was changed" in err
+    assert _tree(root, outside) == before
+
+
+def test_disable_removes_a_marker_linked_outside_and_keeps_its_target(
+    root: Path, outside: Path
+) -> None:
+    assert main(["enable", *PROJECT]) == 0
+    marker = ".punt-labs/oo-ratchet/enabled"
+    target = _moved_outside(root, outside, marker)
+    assert main(["disable", *PROJECT]) == 0
+    assert not (root / marker).is_symlink()
+    assert target.is_file()
+
+
+def test_disable_writes_through_a_link_that_stays_inside(root: Path) -> None:
+    (root / "AGENTS.md").write_text("# Mine\n")
+    (root / "CLAUDE.md").symlink_to("AGENTS.md")
+    assert main(["enable", *PROJECT]) == 0
+    assert (root / "AGENTS.md").read_text() != "# Mine\n"
+    assert main(["disable", *PROJECT]) == 0
+    assert (root / "CLAUDE.md").is_symlink()
+    assert (root / "AGENTS.md").read_text() == "# Mine\n"
+
+
+def test_disable_refuses_settings_linked_outside_though_nothing_would_change(
+    root: Path, outside: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (root / ".claude").symlink_to(outside)
+    assert main(["disable", *PROJECT]) == 2
+    assert ".claude is a symbolic link" in capsys.readouterr().err
+    assert _tree(root, outside) == {}
+
+
+def test_disable_names_a_broken_link_at_a_marker_it_has_to_write(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["enable", *PROJECT]) == 0
+    marker = root / ".punt-labs/local/oo-ratchet/disabled"
+    marker.parent.mkdir(parents=True)
+    marker.symlink_to("missing/../stray")
+    before = _tree(root)
+    capsys.readouterr()
+    assert main(["disable"]) == 2
+    assert "is a broken link to missing/../stray" in capsys.readouterr().err
+    assert _tree(root) == before

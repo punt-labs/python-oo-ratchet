@@ -1,0 +1,35 @@
+mission_id: m-2026-12-28-037
+status: closed
+type: implement
+created_at: "2026-12-28T08:58:52Z"
+updated_at: "2026-12-28T11:25:01Z"
+closed_at: "2026-12-28T11:25:01Z"
+leader: claude
+worker: rmh
+evaluator:
+    handle: gvr
+    pinned_at: "2026-12-28T08:58:52Z"
+    hash: fc9c81d8fc251f046b3475819db7212b9fff3d24256897203cf289f46f548b78
+inputs:
+    ticket: PL-2588
+write_set:
+    - src/oo_ratchet/core/application/update.py
+    - src/oo_ratchet/core/application/policy.py
+    - tests/oo/test_oo_new_file_update.py
+    - docs/ratchet.tex
+    - docs/REFERENCE.md
+success_criteria:
+    - Reproduced in a throwaway git repository with output recorded
+    - A failing test first, through the CLI, for oo update and coupling update
+    - For a file with no row at the base commit, update compares with the targets as check does, not with an uncommitted in-tree row
+    - A file that has a row at the base is still refused when worse
+    - make check-gates exit 0 saved under .tmp/
+budget:
+    rounds: 2
+    reflection_after_each: true
+    minutes: 60
+current_round: 1
+round_decisions:
+    version: 1
+    entries: []
+context: 'PL-2588: oo update and coupling update refuse a new file against a row written by an earlier, uncommitted run. Formal model docs/ratchet.tex checked before code changes. First commit within 30 minutes.'

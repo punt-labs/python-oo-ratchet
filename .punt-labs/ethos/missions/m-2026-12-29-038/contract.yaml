@@ -1,0 +1,49 @@
+mission_id: m-2026-12-29-038
+status: closed
+type: implement
+created_at: "2026-12-29T16:52:27Z"
+updated_at: "2026-12-29T20:32:42Z"
+closed_at: "2026-12-29T20:32:42Z"
+leader: claude
+worker: mdm
+evaluator:
+    handle: rmh
+    pinned_at: "2026-12-29T16:52:27Z"
+    hash: 0916074c8019e94695cd4e20e50f7139684da9a87a6ad5522928f7ea3ae2e516
+inputs:
+    ticket: PL-2789
+write_set:
+    - src/oo_ratchet/setup/
+    - src/oo_ratchet/doctor/
+    - src/oo_ratchet/status/
+    - src/oo_ratchet/core/adapters/enablement.py
+    - src/oo_ratchet/core/domain/importline.py
+    - src/oo_ratchet/core/domain/scope.py
+    - plugin/
+    - tests/setup/
+    - tests/plugin/
+    - tests/doctor/
+    - tests/status/
+    - README.md
+success_criteria:
+    - disable --opt-out writes a committed .punt-labs/oo-ratchet/opt-out; enable refuses while it exists and names enable --clear-opt-out, which removes it
+    - enable and disable turn the oo-ratchet Claude Code plugin on and off for the repository and add or remove its permission entries in the settings file of the same scope, leaving every other key as it was
+    - /oo-ratchet:enable and /oo-ratchet:disable exist with -dev twins and pass the layout tests
+    - doctor and status report whether oo-ratchet is on or off here, at which scope, and whether an opt-out exists
+    - enable --refresh rewrites an older deposited guide and no lock file is left behind
+    - enable refuses to write through a symbolic link that leads outside the repository; a local enable still only warns when git would commit its files
+    - Each behaviour has a test that failed first; make check-gates exits 0
+budget:
+    rounds: 2
+    reflection_after_each: true
+    minutes: 120
+current_round: 2
+round_decisions:
+    version: 1
+    entries:
+        - id: 86f34f13fc793399f166a530129db2c6
+          round: 1
+          created_at: "2026-12-29T20:32:19Z"
+          author: claude
+          recommendation: continue
+context: 'Worktree .tmp/wt-enable, branch feat/finish-enable-disable, at origin/main f17fe21. Jim''s two rulings are comments on PL-2789. Standard: punt-kit standards/tool-enable-disable.md.'

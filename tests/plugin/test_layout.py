@@ -929,6 +929,7 @@ def test_each_round_checks_design_against_the_session_start() -> None:
     decide = each_round.index("Decide whether to keep the change")
     assert updates < each_round.index(command) < decide
     assert f"{command} exits 0" in each_round[decide:]
+    assert "each other source step 3 ran it for" in each_round[decide:]
 
 
 @pytest.mark.parametrize("suffix", SUFFIXES)

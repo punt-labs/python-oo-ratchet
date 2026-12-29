@@ -748,7 +748,8 @@ EACH ROUND
      cap the goal command reports (5 unless the repository sets another
      number);
    - no check that was within its allow before the change is over it now;
-   - oo-ratchet design check SOURCE_DIR --base-ref START exits 0;
+   - oo-ratchet design check SOURCE_DIR --base-ref START exits 0, and so
+     does the one for each other source step 3 ran it for;
    - the repository's own checks pass.
    Otherwise revert it, with the baseline and audit files step 3 rewrote.
 5. If you keep it, lower the allowance: for each check whose gap count is now

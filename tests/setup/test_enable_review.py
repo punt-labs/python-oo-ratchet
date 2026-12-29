@@ -44,21 +44,22 @@ def test_code_that_opens_no_fence_blocks_neither_verb(root: Path, prose: str) ->
 
 
 @pytest.mark.parametrize(
-    "text", [f"```text\n{LINE}\n```\n", f"{LINE}\n\n~~~\n{LINE}\n"]
+    ("real", "block"),
+    [
+        (f"{LINE}\n", f"```text\n{LINE}\n```\n"),
+        (f"{LINE}\n\n", f"~~~\n{LINE}\n"),  # a block that never closes
+        ("", f"```text\n{LINE}\n```\n"),
+    ],
 )
-def test_disable_never_succeeds_while_the_line_stays(
-    root: Path, text: str, capsys: pytest.CaptureFixture[str]
+def test_disable_leaves_a_copy_inside_a_code_block(
+    root: Path, real: str, block: str
 ) -> None:
     assert main(["enable", *PROJECT]) == 0
-    (root / "CLAUDE.md").write_text(text)
-    capsys.readouterr()
-    assert main(["disable", *PROJECT]) == 2
-    captured = capsys.readouterr()
-    assert "disabled" not in captured.out
-    assert "inside a code block" in captured.err
-    assert "nothing was changed" in captured.err
-    assert (root / "CLAUDE.md").read_text() == text
-    assert (root / ".punt-labs/oo-ratchet/enabled").is_file()
+    (root / "CLAUDE.md").write_text(f"# Mine\n{real}{block}")
+    assert main(["disable", *PROJECT]) == 0
+    kept = real.removeprefix(f"{LINE}\n")
+    assert (root / "CLAUDE.md").read_text() == f"# Mine\n{kept}{block}"
+    assert not (root / ".punt-labs/oo-ratchet/enabled").exists()
 
 
 @pytest.mark.parametrize(

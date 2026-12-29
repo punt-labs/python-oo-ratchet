@@ -152,19 +152,9 @@ class ImportLine:
         return host.inserted(self._line)
 
     def removed(self, text: bytes) -> bytes:
-        """Return ``text`` without the line.
+        """Return ``text`` without any top-level copy of the line.
 
-        Raises:
-            ImportLineError: a copy is inside a code block, where it is not
-                removed: the line would stay in the file.
+        A copy inside a code block is text Claude Code does not import; it stays.
         """
         host = _Host(text)
-        own = {i for i, bare in host.tops() if bare == self._line}
-        for index, line in enumerate(text.splitlines()):
-            if line == self._line and index not in own:
-                msg = (
-                    f"line {index + 1} holds {line.decode()} inside a code block, "
-                    "which disable does not edit; remove that line by hand"
-                )
-                raise ImportLineError(msg)
-        return host.without(own)
+        return host.without({i for i, bare in host.tops() if bare == self._line})

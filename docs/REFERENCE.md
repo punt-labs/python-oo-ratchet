@@ -95,8 +95,8 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   the file when there are none. A copy inside a code block does not count.
   `disable` removes the scope's line and marker, and the host file too when
   that leaves it empty (a link stays, its target emptied). A copy of the line
-  inside a code block is not removed: `disable` then exits 2, names the line
-  number and changes nothing. The guide, the baselines and the audit files
+  inside a code block is not an import: `disable` leaves it and the block as
+  they are. The guide, the baselines and the audit files
   stay. Neither scope touches the other's files.
 
   In a repository enabled at project scope, local `enable` writes none of

@@ -27,8 +27,7 @@ def run_text(
     repository and the caller's refs, so no shell parses them. Its stdin is
     /dev/null, so it never reads the caller's input. That does not stop a prompt:
     git and ssh open /dev/tty for a password, so a caller that must not wait sets
-    ``GIT_TERMINAL_PROMPT=0`` or ``BatchMode=yes`` itself, as ``oo-ratchet
-    install`` does.
+    ``GIT_TERMINAL_PROMPT=0`` or ``BatchMode=yes`` itself.
     """
     return subprocess.run(
         command,

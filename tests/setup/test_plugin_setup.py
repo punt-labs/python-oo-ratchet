@@ -8,13 +8,13 @@ import os
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Self
 
+import pytest
+
 from oo_ratchet.setup.plugin import PluginInstall, Ran, uninstall_plugin
 from oo_ratchet.setup.process import SystemShell
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
 
 PLUGIN = "oo-ratchet@punt-labs"
 LIST = "claude plugin list --json"
@@ -189,33 +189,89 @@ def test_a_fresh_machine_adds_the_marketplace_by_https_url_and_installs() -> Non
     ]
 
 
-def test_an_existing_registration_of_our_repository_is_only_updated() -> None:
+def entry(source: str, field: str, value: str) -> Ran:
+    """Return a marketplace listing with one punt-labs entry of type ``source``."""
+    row = {"name": "punt-labs", "source": source, field: value}
+    return Ran(0, json.dumps([row]), "")
+
+
+OUR_URLS = [
+    f"{prefix}punt-labs/claude-plugins{suffix}"
+    for prefix, suffixes in (
+        ("https://github.com/", ("", ".git", "/", ".git/")),
+        ("http://github.com/", ("", ".git", "/", ".git/")),
+        ("git@github.com:", ("", ".git")),
+        ("ssh://git@github.com/", ("", ".git")),
+    )
+    for suffix in suffixes
+]
+
+
+@pytest.mark.parametrize(
+    "registered",
+    [
+        SHORTHAND,
+        entry("github", "repo", "Punt-Labs/Claude-Plugins"),
+        entry("git", "url", "HTTPS://GitHub.com/Punt-Labs/Claude-Plugins.GIT"),
+        *(entry("git", "url", url) for url in OUR_URLS),
+    ],
+    ids=lambda ran: ran.out,
+)
+def test_an_existing_registration_of_our_repository_is_only_updated(
+    registered: Ran,
+) -> None:
     """Claude Code refuses ``add`` over another source, so the source is kept."""
-    registrations = [SHORTHAND, MARKET] + [
-        by_url(url)
-        for url in (
-            "https://github.com/punt-labs/claude-plugins",
-            "git@github.com:punt-labs/claude-plugins",
-            "git@github.com:punt-labs/claude-plugins.git",
-            "punt-labs/claude-plugins.git",
-        )
-    ]
-    for registered in registrations:
-        shell = FakeShell(answers={MARKETS: registered, LIST: LISTED})
-        assert _install(shell)[0], registered.out
-        assert shell.lines()[2] == UPDATE, registered.out
-        assert not any("marketplace add" in line for line in shell.lines())
-        assert not any("marketplace remove" in line for line in shell.lines())
+    shell = FakeShell(answers={MARKETS: registered, LIST: LISTED})
+    assert _install(shell)[0]
+    assert shell.lines()[2] == UPDATE
+    assert not any("marketplace add" in line for line in shell.lines())
+    assert not any("marketplace remove" in line for line in shell.lines())
 
 
-def test_a_failed_marketplace_command_is_reported_and_stops_the_install() -> None:
-    for market, command in ((EMPTY, ADD), (SHORTHAND, UPDATE)):
-        broke = Ran(1, "", "clone failed")
-        shell = FakeShell(answers={MARKETS: market, LIST: LISTED, command: broke})
-        ok, message = _install(shell)
-        assert not ok
-        assert message == f"{command} failed: clone failed"
-        assert shell.lines() == [LIST, MARKETS, command]
+NOT_OURS = [
+    entry("github", "repo", "someone/claude-plugins"),
+    entry("github", "repo", "punt-labs/claude-plugins-fork"),
+    entry("git", "url", "https://github.com/someone/claude-plugins.git"),
+    entry("git", "url", "https://example.com/punt-labs/claude-plugins.git"),
+    entry("directory", "path", "punt-labs/claude-plugins"),
+    entry("file", "path", "punt-labs/claude-plugins"),
+    entry("url", "url", "https://github.com/punt-labs/claude-plugins"),
+    entry("directory", "repo", "punt-labs/claude-plugins"),
+]
+
+
+@pytest.mark.parametrize("registered", NOT_OURS, ids=lambda ran: ran.out)
+def test_install_and_uninstall_leave_a_marketplace_that_is_not_ours(
+    registered: Ran,
+) -> None:
+    shell = FakeShell(answers={MARKETS: registered, LIST: LISTED})
+    assert not _install(shell)[0]
+    assert shell.lines() == [LIST, MARKETS]
+    removing = Listing([LISTED, EMPTY], answers={MARKETS: registered})
+    assert uninstall_plugin(removing).ok
+    assert REMOVE_MARKET not in removing.lines()
+
+
+def test_a_failed_add_is_reported_and_stops_the_install() -> None:
+    shell = FakeShell(answers={LIST: LISTED, ADD: Ran(1, "", "clone failed")})
+    ok, message = _install(shell)
+    assert not ok
+    assert message == f"{ADD} failed: clone failed"
+    assert shell.lines() == [LIST, MARKETS, ADD]
+
+
+def test_a_failed_update_keeps_claudes_output_and_says_what_to_do_next() -> None:
+    broke = Ran(1, "", "Permission denied (publickey).")
+    shell = FakeShell(answers={MARKETS: SHORTHAND, LIST: LISTED, UPDATE: broke})
+    ok, message = _install(shell)
+    assert not ok
+    assert message == (
+        f"{UPDATE} failed: Permission denied (publickey).\n"
+        f"Run {UPDATE} to see the cause; if the registration uses an SSH address "
+        "that no longer works, that is the likely cause."
+    )
+    assert "marketplace remove" not in message
+    assert shell.lines() == [LIST, MARKETS, UPDATE]
 
 
 def test_a_marketplace_of_another_name_from_the_same_repo_is_not_ours() -> None:

@@ -13,6 +13,8 @@
 
 ### Changed
 
+- No class has a method and a constant whose names differ only by case. The
+  constants were renamed; no command, option or output changed.
 - `oo-ratchet install` registers a new plugin marketplace by the HTTPS URL
   `https://github.com/punt-labs/claude-plugins.git`, so no SSH key is needed.
   An existing registration keeps its source and is only updated: the `claude`
@@ -61,11 +63,6 @@
   fails on a config that does not parse and holds `per-file-ignores` or
   `extend`, since ruff may still read it. Without those words, a config below the
   root that does not parse counts 0 with a warning.
-
-### Changed
-
-- No class has a method and a constant whose names differ only by case. The
-  constants were renamed; no command, option or output changed.
 
 ### Security
 

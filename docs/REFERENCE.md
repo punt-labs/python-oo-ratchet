@@ -154,15 +154,20 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   `scope` is `user`, enabled or not; a project-scope or local-scope entry, or
   `oo-ratchet@punt-labs-dev`, is not it. A listing that fails or is not a JSON
   list of objects exits 1 before anything changes. It then reads
-  `claude plugin marketplace list --json`:
+  `claude plugin marketplace list --json`.
+  A marketplace is from `punt-labs/claude-plugins` when its entry is a `github`
+  or `git` source naming that GitHub repository, in any letter case, as
+  `owner/repo`, an `https://` or `http://` URL, a `git@github.com:` address or
+  an `ssh://git@github.com/` URL, with or without `.git` or a trailing slash; a
+  `directory` or other source type never is. Then,
   with no marketplace named `punt-labs` it runs `claude plugin marketplace add
   https://github.com/punt-labs/claude-plugins.git`; with one from
-  `punt-labs/claude-plugins` (as `owner/repo`, an `https://github.com/` URL or
-  a `git@github.com:` URL) it runs `claude plugin marketplace update
+  `punt-labs/claude-plugins` it runs `claude plugin marketplace update
   punt-labs` and no `add`: an existing registration keeps its source, because
   the `claude` CLI offers no way to switch it without removing the plugins;
   with one of that name from any other source it exits 1, names both sources,
-  and leaves it as it is. It uninstalls
+  and leaves it as it is. A failed `update` exits 1 with `claude`'s output and
+  the command to run to see the cause. It uninstalls
   the plugin when the first listing had it, installs it with `--scope user`,
   and checks that the list now has it. Output a `claude` command prints that
   is not UTF-8 is read with each bad byte replaced, so a garbled listing exits

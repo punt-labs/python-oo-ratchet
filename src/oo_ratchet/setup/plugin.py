@@ -25,14 +25,14 @@ _MARKETPLACE = "punt-labs"
 _MARKETPLACE_REPO = "punt-labs/claude-plugins"
 _MARKETPLACE_URL = f"https://github.com/{_MARKETPLACE_REPO}.git"
 """The source a new registration gets: it clones with no SSH key."""
-_MARKETPLACE_SOURCES = frozenset(
-    {
-        _MARKETPLACE_REPO,
-        f"https://github.com/{_MARKETPLACE_REPO}",
-        f"git@github.com:{_MARKETPLACE_REPO}",
-    }
+_SOURCE_FIELDS = {"github": "repo", "git": "url"}
+"""The entry field naming the repository, for the source types that can be ours."""
+_GITHUB_PREFIXES = (
+    "https://github.com/",
+    "http://github.com/",
+    "ssh://git@github.com/",
+    "git@github.com:",
 )
-"""The sources, ``.git`` removed, that name the punt-labs catalog."""
 _SWITCH = "OO_RATCHET_NO_PLUGIN"
 """The environment variable that skips the plugin when it is exactly ``1``."""
 
@@ -97,12 +97,13 @@ class _StepError(Exception):
 
 
 def _source(entry: Mapping[str, object]) -> str:
-    """Return where a marketplace entry comes from: its repo, url or path."""
+    """Describe where a marketplace entry comes from, for a message."""
+    kind = entry.get("source", "unknown")
     for key in ("repo", "url", "path"):
         value = entry.get(key)
         if isinstance(value, str) and value:
-            return value
-    return f"an unnamed {entry.get('source', 'unknown')} source"
+            return f"{value} ({kind} source)"
+    return f"an unnamed {kind} source"
 
 
 class _Claude:
@@ -134,17 +135,28 @@ def _installed(claude: _Claude) -> bool:
     )
 
 
-def _marketplace(claude: _Claude) -> str | None:
-    """Return the source of the marketplace named punt-labs; None when absent."""
+def _marketplace(claude: _Claude) -> dict[str, object] | None:
+    """Return the entry of the marketplace named punt-labs; None when absent."""
     for entry in _entries(claude, "marketplace", "list", "--json"):
         if entry.get("name") == _MARKETPLACE:
-            return _source(entry)
+            return entry
     return None
 
 
-def _ours(source: str) -> bool:
-    """Return whether a marketplace source names the punt-labs catalog."""
-    return source.removesuffix(".git") in _MARKETPLACE_SOURCES
+def _repository(location: str) -> str:
+    """Return ``location`` lower-cased, less a GitHub prefix, ``.git`` and ``/``."""
+    name = location.lower().rstrip("/").removesuffix(".git")
+    for prefix in _GITHUB_PREFIXES:
+        if name.startswith(prefix):
+            return name.removeprefix(prefix)
+    return name
+
+
+def _ours(entry: Mapping[str, object]) -> bool:
+    """Return whether a marketplace entry is our GitHub repository."""
+    field = _SOURCE_FIELDS.get(str(entry.get("source")))
+    value = entry.get(field) if field else None
+    return isinstance(value, str) and _repository(value) == _MARKETPLACE_REPO
 
 
 def _entries(claude: _Claude, *args: str) -> list[dict[str, object]]:
@@ -254,19 +266,32 @@ class _PluginSteps:
         another source, and switching would mean removing the marketplace and
         its plugins. A marketplace of that name from elsewhere is refused.
         """
-        source = _marketplace(self._claude)
-        if source is None:
+        entry = _marketplace(self._claude)
+        if entry is None:
             self._claude.plugin("marketplace", "add", _MARKETPLACE_URL)
             return
-        if not _ours(source):
+        if not _ours(entry):
             msg = (
-                f"a marketplace named {_MARKETPLACE} is registered from {source}, "
+                f"a marketplace named {_MARKETPLACE} is registered from "
+                f"{_source(entry)}, "
                 f"not {_MARKETPLACE_REPO}; it is left as it is. Remove it with "
                 f"claude plugin marketplace remove {_MARKETPLACE}, then run "
                 "oo-ratchet install again"
             )
             raise _StepError(msg)
-        self._claude.plugin("marketplace", "update", _MARKETPLACE)
+        self._update()
+
+    def _update(self) -> None:
+        """Update the registered marketplace; a failure says what to do next."""
+        try:
+            self._claude.plugin("marketplace", "update", _MARKETPLACE)
+        except _StepError as exc:
+            msg = (
+                f"{exc}\nRun claude plugin marketplace update {_MARKETPLACE} to see "
+                "the cause; if the registration uses an SSH address that no longer "
+                "works, that is the likely cause."
+            )
+            raise _StepError(msg) from exc
 
 
 def uninstall_plugin(shell: Shell) -> Outcome:
@@ -330,10 +355,13 @@ def _retire_marketplace(claude: _Claude) -> str:
     )
     if left:
         return f"marketplace {_MARKETPLACE} kept for {', '.join(left)}"
-    source = _marketplace(claude)
-    if source is None:
+    entry = _marketplace(claude)
+    if entry is None:
         return f"marketplace {_MARKETPLACE} not registered"
-    if not _ours(source):
-        return f"marketplace {_MARKETPLACE} from {source} is not ours; left as it is"
+    if not _ours(entry):
+        return (
+            f"marketplace {_MARKETPLACE} from {_source(entry)} is not ours; "
+            "left as it is"
+        )
     claude.plugin("marketplace", "remove", _MARKETPLACE)
     return f"marketplace {_MARKETPLACE} removed"

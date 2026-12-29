@@ -183,15 +183,14 @@ def test_a_fresh_machine_adds_the_marketplace_by_https_url_and_installs() -> Non
         LIST,
         MARKETS,
         ADD,
-        UPDATE,
         f"claude plugin uninstall {PLUGIN} --scope user",
         f"claude plugin install {PLUGIN} --scope user",
         LIST,
     ]
 
 
-def test_every_registration_of_our_repository_is_added_by_url_then_updated() -> None:
-    """The shorthand, ssh and https forms all get the same two commands."""
+def test_an_existing_registration_of_our_repository_is_only_updated() -> None:
+    """Claude Code refuses ``add`` over another source, so the source is kept."""
     registrations = [SHORTHAND, MARKET] + [
         by_url(url)
         for url in (
@@ -204,17 +203,19 @@ def test_every_registration_of_our_repository_is_added_by_url_then_updated() -> 
     for registered in registrations:
         shell = FakeShell(answers={MARKETS: registered, LIST: LISTED})
         assert _install(shell)[0], registered.out
-        assert shell.lines()[2:4] == [ADD, UPDATE], registered.out
+        assert shell.lines()[2] == UPDATE, registered.out
+        assert not any("marketplace add" in line for line in shell.lines())
         assert not any("marketplace remove" in line for line in shell.lines())
 
 
-def test_a_failed_add_over_a_registration_is_reported_and_stops_the_install() -> None:
-    refused = Ran(1, "", "marketplace punt-labs is already registered")
-    shell = FakeShell(answers={MARKETS: SHORTHAND, LIST: LISTED, ADD: refused})
-    ok, message = _install(shell)
-    assert not ok
-    assert message == f"{ADD} failed: marketplace punt-labs is already registered"
-    assert shell.lines() == [LIST, MARKETS, ADD]
+def test_a_failed_marketplace_command_is_reported_and_stops_the_install() -> None:
+    for market, command in ((EMPTY, ADD), (SHORTHAND, UPDATE)):
+        broke = Ran(1, "", "clone failed")
+        shell = FakeShell(answers={MARKETS: market, LIST: LISTED, command: broke})
+        ok, message = _install(shell)
+        assert not ok
+        assert message == f"{command} failed: clone failed"
+        assert shell.lines() == [LIST, MARKETS, command]
 
 
 def test_a_marketplace_of_another_name_from_the_same_repo_is_not_ours() -> None:

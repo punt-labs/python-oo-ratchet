@@ -24,7 +24,7 @@ _SCOPE = "user"
 _MARKETPLACE = "punt-labs"
 _MARKETPLACE_REPO = "punt-labs/claude-plugins"
 _MARKETPLACE_URL = f"https://github.com/{_MARKETPLACE_REPO}.git"
-"""The source the marketplace is registered from: it clones with no SSH key."""
+"""The source a new registration gets: it clones with no SSH key."""
 _MARKETPLACE_SOURCES = frozenset(
     {
         _MARKETPLACE_REPO,
@@ -248,14 +248,17 @@ class _PluginSteps:
             raise _StepError(msg)
 
     def _register(self) -> None:
-        """Add the marketplace by its HTTPS URL, then update it.
+        """Add the marketplace by its HTTPS URL, or update the registered one.
 
-        The same two commands run whether or not our repository is registered,
-        and nothing is removed. A failed command fails the install. A
-        marketplace of that name from elsewhere is refused.
+        A registration keeps its source: Claude Code refuses ``add`` over
+        another source, and switching would mean removing the marketplace and
+        its plugins. A marketplace of that name from elsewhere is refused.
         """
         source = _marketplace(self._claude)
-        if source is not None and not _ours(source):
+        if source is None:
+            self._claude.plugin("marketplace", "add", _MARKETPLACE_URL)
+            return
+        if not _ours(source):
             msg = (
                 f"a marketplace named {_MARKETPLACE} is registered from {source}, "
                 f"not {_MARKETPLACE_REPO}; it is left as it is. Remove it with "
@@ -263,7 +266,6 @@ class _PluginSteps:
                 "oo-ratchet install again"
             )
             raise _StepError(msg)
-        self._claude.plugin("marketplace", "add", _MARKETPLACE_URL)
         self._claude.plugin("marketplace", "update", _MARKETPLACE)
 
 

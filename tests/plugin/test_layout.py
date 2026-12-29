@@ -905,7 +905,7 @@ def test_each_round_records_the_new_scores_before_the_checks() -> None:
     for command in (
         "oo-ratchet oo update --base-ref START SOURCE_DIR",
         "oo-ratchet coupling update --base-ref START SOURCE_DIR",
-        "oo-ratchet suppressions update SOURCE_DIR",
+        "oo-ratchet suppressions update --base-ref START SOURCE_DIR",
         "oo-ratchet layers update SOURCE_DIR",
     ):
         assert 0 <= each_round.find(command) < checks, command

@@ -45,7 +45,8 @@ EACH ROUND
      oo-baseline.json: oo-ratchet oo update --base-ref START SOURCE_DIR
      coupling-baseline.json:
        oo-ratchet coupling update --base-ref START SOURCE_DIR
-     suppression-baseline.json: oo-ratchet suppressions update SOURCE_DIR
+     suppression-baseline.json:
+       oo-ratchet suppressions update --base-ref START SOURCE_DIR
      layers-baseline.json: oo-ratchet layers update SOURCE_DIR
    A file still at the repository root under its old name
    (.oo-baseline.json, .oo-coupling-baseline.json, .suppression-baseline.json,

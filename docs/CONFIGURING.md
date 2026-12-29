@@ -1202,7 +1202,7 @@ named files unless a metric is both over its target and worse than before;
 repeat `--file` for more files. An OO number that meets its target is never
 worse than before, so `oo rebaseline --file` has no worse score to accept; a
 worse OO score is over its target and needs `oo relax`. `suppressions rebaseline` resets the
-suppression total, the one write that may record a total `check` fails. `oo rebaseline` and
+suppression total, the one write that may record a total `check` fails against the same base. `oo rebaseline` and
 `coupling rebaseline` without `--file` reset every row of the source tree
 they are given. Every `rebaseline` takes `--reason`; leaving it out is a usage error
 (exit 2), and a blank reason is refused with exit 2 (`rebaseline requires a

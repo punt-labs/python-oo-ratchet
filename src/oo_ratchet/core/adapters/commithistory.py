@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import os
 import shutil
 from collections.abc import Sequence
 from pathlib import Path
@@ -39,7 +38,7 @@ def read_history(start: Path, files: Sequence[Path]) -> CoChanges:
     """
     if shutil.which("git") is None:
         return _unread("git is not installed")
-    git = GitRepo.stateless(Path.cwd() if "GIT_DIR" in os.environ else start)
+    git = GitRepo.stateless(start)
     root = git.root
     if root is None:
         return _unread(f"{start} is not in a git repository")

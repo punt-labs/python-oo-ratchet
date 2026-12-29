@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The improve guide (`oo-ratchet goal guide`, the `/oo-ratchet:improve` loop)
+  runs `oo-ratchet design check SOURCE_DIR --base-ref START` every round and
+  keeps a change only when it exits 0. A round that swapped one finding for
+  another of the same rule passed a check against the last commit, and the
+  branch then failed CI, which compares the whole branch.
+- A gate run from a `pre-commit` hook in a linked worktree finds the worktree's
+  root when it is given a package directory. Git sets `GIT_DIR` there, and the
+  gate took the package directory for the root: `layers check` failed with "the
+  base has a layers baseline but the tree has none".
+  A repository nested in the package is still refused there.
 ### Added
 
 - `oo-ratchet enable` gives coding agents a short guide to the tool: it writes

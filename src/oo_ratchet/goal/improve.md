@@ -55,6 +55,12 @@ EACH ROUND
    An update records what improved and refuses what got worse; it never
    loosens. Skip a gate with no file: this session does not start one. A
    refusal (exit 1) counts as a failed check.
+   Then run: oo-ratchet design check SOURCE_DIR --base-ref START
+   It compares the whole session with START, as CI compares the whole
+   branch. Exit 1 means the session added a finding CI rejects, even when
+   the repository's own design check, which may compare with the last
+   commit only, passes. It counts as a failed check. When the repository's
+   gates scan more sources than SOURCE_DIR, run it for each of them as well.
    Then run the repository's own checks, then run oo-ratchet goal show
    again.
 4. Decide whether to keep the change. Keep it only if all of these hold:
@@ -69,6 +75,8 @@ EACH ROUND
      cap the goal command reports (5 unless the repository sets another
      number);
    - no check that was within its allow before the change is over it now;
+   - oo-ratchet design check SOURCE_DIR --base-ref START exits 0, and so
+     does the one for each other source step 3 ran it for;
    - the repository's own checks pass.
    Otherwise revert it, with the baseline and audit files step 3 rewrote.
 5. If you keep it, lower the allowance: for each check whose gap count is now

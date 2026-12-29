@@ -11,23 +11,31 @@ from typing import Self
 
 _TOOL_IMPORT = re.compile(rb"@\.punt-labs/(?:local/)?[^/\s]+/CLAUDE\.md")
 """A line some tool owns; new lines are placed among these in code-point order."""
-_FENCE = re.compile(rb" {0,3}(`{3,}|~{3,})(.*)")
+_OPENER = re.compile(
+    rb" {0,3}((?:[-+*]|[0-9]{1,9}[.)]) {1,4})?(`{3,}(?=[^`]*$)|~{3,}).*"
+)
+"""A fence opener, perhaps after a list marker; a backtick fence's info string
+holds no backtick, so a line starting with an inline code span opens nothing."""
+_CLOSER = re.compile(rb"( *)(`{3,}|~{3,})[ \t]*")
 _ENDS = (b"\n", b"\r")
 
 
-class UnclosedFenceError(ValueError):
-    """The file ends inside a code fence, where an added line would do nothing."""
+class ImportLineError(ValueError):
+    """The host file cannot take the change asked of it; the message says why."""
 
 
 class _Fence:
     """The code fence a reader of a Markdown file is inside, if any."""
 
     _marker: bytes
+    _indent: int
+    """How far the list marker before the opener moves its closer in."""
 
     def __new__(cls) -> Self:
         """Start outside any fence."""
         self = super().__new__(cls)
         self._marker = b""
+        self._indent = 0
         return self
 
     @property
@@ -37,13 +45,24 @@ class _Fence:
 
     def top_level(self, bare: bytes) -> bool:
         """Read one line without its end; return whether it is outside all code."""
-        fence = _FENCE.fullmatch(bare)
         if not self._marker:
-            self._marker = fence[1] if fence else b""
+            self._open(bare)
             return not bare.startswith((b"    ", b"\t"))
-        if fence and fence[1].startswith(self._marker) and not fence[2].strip():
+        closer = _CLOSER.fullmatch(bare)
+        if (
+            closer
+            and len(closer[1]) <= self._indent + 3
+            and closer[2].startswith(self._marker)
+        ):
             self._marker = b""
         return False
+
+    def _open(self, bare: bytes) -> None:
+        """Enter the fence ``bare`` opens, if it opens one."""
+        opener = _OPENER.fullmatch(bare)
+        if opener:
+            self._marker = opener[2]
+            self._indent = len(opener[1] or b"")
 
 
 class _Host:
@@ -77,11 +96,11 @@ class _Host:
         """Return the text with ``line`` in its sorted place among tool imports.
 
         Raises:
-            UnclosedFenceError: a code fence is still open at the end.
+            ImportLineError: a code fence is still open at the end.
         """
         if self._fence.open:
             msg = "ends inside an unclosed code fence; close it first"
-            raise UnclosedFenceError(msg)
+            raise ImportLineError(msg)
         after = self._place(line)
         eol = self._eol()
         lines = list(self._lines)
@@ -125,7 +144,7 @@ class ImportLine:
         """Return ``text`` holding the line once or more; unchanged when present.
 
         Raises:
-            UnclosedFenceError: the line is absent and would land in an open fence.
+            ImportLineError: the line is absent and would land in an open fence.
         """
         host = _Host(text)
         if any(bare == self._line for _, bare in host.tops()):
@@ -133,6 +152,19 @@ class ImportLine:
         return host.inserted(self._line)
 
     def removed(self, text: bytes) -> bytes:
-        """Return ``text`` without any top-level copy of the line."""
+        """Return ``text`` without the line.
+
+        Raises:
+            ImportLineError: a copy is inside a code block, where it is not
+                removed: the line would stay in the file.
+        """
         host = _Host(text)
-        return host.without({i for i, bare in host.tops() if bare == self._line})
+        own = {i for i, bare in host.tops() if bare == self._line}
+        for index, line in enumerate(text.splitlines()):
+            if line == self._line and index not in own:
+                msg = (
+                    f"line {index + 1} holds {line.decode()} inside a code block, "
+                    "which disable does not edit; remove that line by hand"
+                )
+                raise ImportLineError(msg)
+        return host.without(own)

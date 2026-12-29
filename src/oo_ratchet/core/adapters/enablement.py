@@ -17,7 +17,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.domain.importline import ImportLine, UnclosedFenceError
+from oo_ratchet.core.domain.importline import ImportLine, ImportLineError
 from oo_ratchet.core.domain.scope import Scope
 
 from .atomicfile import AtomicFile
@@ -145,6 +145,15 @@ class _Files:
         except FileNotFoundError:
             return None
 
+    def emptied(self, path: str, left: bytes) -> bytes | None:
+        """Return what ``path`` holds once it is left with ``left``.
+
+        An empty file goes (``None``); a link stays, its target emptied.
+        """
+        if left or (self._root / path).is_symlink():
+            return left
+        return None
+
     def put(self, path: str, data: bytes | None) -> None:
         """Make ``path`` hold ``data``, or remove it when ``data`` is ``None``.
 
@@ -252,7 +261,9 @@ class Enablement:
             edits: Edits = {}
             host = files.read(scope.host)
             if host is not None:
-                edits[scope.host] = ImportLine(scope.line).removed(host)
+                left = ImportLine(scope.line).removed(host)
+                if left != host:
+                    edits[scope.host] = files.emptied(scope.host, left)
             edits[scope.marker] = None
             if scope is Scope.LOCAL and files.read(Scope.PROJECT.marker) is not None:
                 edits[_DISABLED] = b""
@@ -269,10 +280,10 @@ class Enablement:
                     self._apply(files, scope, self._changes(files, wanted))
             not_ignored = self._not_ignored(files, scope, wanted, on=on)
             shared = files.read(Scope.PROJECT.marker) is not None
-        except (OSError, UnclosedFenceError) as exc:
+        except (OSError, ImportLineError) as exc:
             logger.info("Enablement failed", exc_info=True)
-            fence = isinstance(exc, UnclosedFenceError)
-            why = f"{scope.host} {exc}" if fence else str(exc)
+            host = isinstance(exc, ImportLineError)
+            why = f"{scope.host} {exc}" if host else str(exc)
             raise EnablementError.after(why, files.done) from exc
         return Switched(
             on=on,

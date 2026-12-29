@@ -1,0 +1,107 @@
+"""Fences the line reader must not mistake, the guide's commands, emptied hosts."""
+
+from __future__ import annotations
+
+import re
+import shlex
+from importlib import resources
+from typing import TYPE_CHECKING
+
+import pytest
+
+from oo_ratchet.__main__ import main
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from tests.conftest import GitSandbox
+
+pytestmark = pytest.mark.slow
+
+LINE = "@.punt-labs/oo-ratchet/CLAUDE.md"
+PROJECT = ("--scope", "project")
+SPAN = "```make check``` runs it\n"
+BULLET = "- ```bash\n  make check\n  ```\n"
+NUMBERED = "10. ```bash\n    make check\n    ```\n"
+
+
+@pytest.fixture
+def root(git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Return a fresh repository, made the working directory."""
+    monkeypatch.chdir(git_sandbox.root)
+    return git_sandbox.root
+
+
+@pytest.mark.parametrize("prose", [SPAN, BULLET, NUMBERED])
+def test_code_that_opens_no_fence_blocks_neither_verb(root: Path, prose: str) -> None:
+    host = root / "CLAUDE.md"
+    host.write_text(prose)
+    assert main(["enable", *PROJECT]) == 0
+    assert host.read_text() == f"{prose}{LINE}\n"
+    host.write_text(f"{prose}{LINE}\n")
+    assert main(["disable", *PROJECT]) == 0
+    assert host.read_text() == prose
+
+
+@pytest.mark.parametrize(
+    "text", [f"```text\n{LINE}\n```\n", f"{LINE}\n\n~~~\n{LINE}\n"]
+)
+def test_disable_never_succeeds_while_the_line_stays(
+    root: Path, text: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["enable", *PROJECT]) == 0
+    (root / "CLAUDE.md").write_text(text)
+    capsys.readouterr()
+    assert main(["disable", *PROJECT]) == 2
+    captured = capsys.readouterr()
+    assert "disabled" not in captured.out
+    assert "inside a code block" in captured.err
+    assert "nothing was changed" in captured.err
+    assert (root / "CLAUDE.md").read_text() == text
+    assert (root / ".punt-labs/oo-ratchet/enabled").is_file()
+
+
+@pytest.mark.parametrize(
+    ("scope", "host"), [("project", "CLAUDE.md"), ("local", "CLAUDE.local.md")]
+)
+def test_disable_removes_a_host_file_it_leaves_empty(
+    root: Path, scope: str, host: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["enable", "--scope", scope]) == 0
+    capsys.readouterr()
+    assert main(["disable", "--scope", scope]) == 0
+    assert not (root / host).exists()
+    assert f"removed {host}" in capsys.readouterr().out
+
+
+def _guide_commands() -> list[list[str]]:
+    """Return the words after ``oo-ratchet`` of each command the guide spells out."""
+    guide = resources.files("oo_ratchet.setup").joinpath("guide.md").read_text()
+    blocks = re.findall(r"```bash\n(.*?)```", guide, re.DOTALL)
+    spans = re.findall(
+        r"`(oo-ratchet [^`]+)`", re.sub(r"```.*?```", "", guide, flags=re.DOTALL)
+    )
+    lines = [line for block in blocks for line in block.splitlines()] + spans
+    return [shlex.split(line)[1:] for line in lines if "<" not in line]
+
+
+def test_every_command_the_guide_names_runs(
+    git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    git_sandbox.write("app/__init__.py", "from __future__ import annotations\n")
+    git_sandbox.write(
+        "app/model.py", "from __future__ import annotations\n\nSIZE = 1\n"
+    )
+    git_sandbox.write(
+        "pyproject.toml",
+        '[tool.oo-ratchet.layers]\ndomain = ["app", "app.*"]\n'
+        "[tool.oo-ratchet.goal.layers]\nallow = 0\n",
+    )
+    git_sandbox.commit("start")
+    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
+    monkeypatch.chdir(git_sandbox.root)
+    commands = _guide_commands()
+    assert len(commands) >= 9
+    for words in commands:
+        real = ["app/" if word == "SRC" else word for word in words]
+        assert main(real) in (0, 1), words

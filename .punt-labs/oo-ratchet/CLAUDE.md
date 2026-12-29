@@ -23,7 +23,7 @@ oo-ratchet design check SRC --base-ref origin/main
 oo-ratchet goal show SRC
 ```
 
-Run the gates the repository has adopted: `oo-ratchet status` shows which have a
+Run the gates the repository has adopted: `oo-ratchet status SRC` shows which have a
 baseline.
 
 ## When a gate fails

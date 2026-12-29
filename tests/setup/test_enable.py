@@ -67,7 +67,11 @@ def test_enable_then_disable_returns_claude_md_to_its_bytes(
     assert main([*ENABLE]) == 0
     assert (root / "CLAUDE.md").read_bytes() != original
     assert main([*DISABLE]) == 0
-    assert (root / "CLAUDE.md").read_bytes() == original
+    host = root / "CLAUDE.md"
+    if original:
+        assert host.read_bytes() == original
+    else:  # a host file left empty is removed
+        assert not host.exists()
     assert not (root / MARKER).exists()
     assert (root / GUIDE).is_file()
 
@@ -143,7 +147,7 @@ def test_json_names_what_changed_and_what_to_commit(
     report = json.loads(capsys.readouterr().out)
     assert report["enabled"] is False
     assert report["changed"] == [
-        {"path": "CLAUDE.md", "change": "updated"},
+        {"path": "CLAUDE.md", "change": "removed"},
         {"path": MARKER, "change": "removed"},
     ]
 
@@ -187,6 +191,7 @@ def test_a_claude_md_that_cannot_take_the_line_changes_nothing(
 def test_a_failed_step_names_the_steps_already_done(
     root: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    (root / "CLAUDE.md").write_bytes(b"# Mine\n")
     assert main([*ENABLE]) == 0
     capsys.readouterr()
     (root / HOME).chmod(0o555)  # the marker cannot be removed

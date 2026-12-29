@@ -2,13 +2,6 @@
 
 ## [Unreleased]
 
-### Changed
-
-- The release job verifies the TestPyPI wheel with `tools/verify_testpypi.py`,
-  which has tests, instead of a script inside the workflow. It retries a response
-  cut short or a connection reset, stops retrying after 20 minutes, and fetches
-  only over HTTPS.
-
 ### Added
 
 - `oo-ratchet enable` gives coding agents a short guide to the tool: it writes
@@ -62,6 +55,10 @@
 
 ### Changed
 
+- The release job verifies the TestPyPI wheel with `tools/verify_testpypi.py`,
+  which has tests, instead of a script inside the workflow. It retries a response
+  cut short or a connection reset, stops retrying after 20 minutes, and fetches
+  only over HTTPS.
 - No class has a method and a constant whose names differ only by case. The
   constants were renamed; no command, option or output changed.
 

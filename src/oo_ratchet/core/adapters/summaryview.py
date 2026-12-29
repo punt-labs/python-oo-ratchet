@@ -69,6 +69,11 @@ class SummaryView:
             f"   cause worked: {worked}",
             *self._counts(move.after),
         ]
+        if move.recounted:
+            out.append(
+                "   the goal table changed what is counted: "
+                f"{', '.join(move.recounted)}; that count change is not all code."
+            )
         if move.traded:
             out.append(f"   TRADE: cleared {worked}; added {self._added(move)}.")
         elif move.added:
@@ -82,11 +87,16 @@ class SummaryView:
     @staticmethod
     def _counts(after: Round) -> list[str]:
         out: list[str] = []
+        allowances = after.allowances()
         for s in after.standings.each:
             tiers = ", ".join(
                 f"tier {t}: {n}" for t, n in s.distance.tier_totals().items()
             )
-            allow = f"{s.target.allow} allowed"
+            allow = (
+                "no allowance declared at this commit"
+                if allowances[s.check] is None
+                else f"{allowances[s.check]} allowed"
+            )
             out.append(f"   {s.check}: {s.distance.count} gaps ({tiers}); {allow}")
         return out
 
@@ -110,6 +120,7 @@ class SummaryView:
             "causes_cleared": list(move.cleared),
             "added": {str(t): n for t, n in move.added.items()},
             "traded": move.traded,
+            "recounted": list(move.recounted),
         }
 
     @staticmethod
@@ -117,6 +128,7 @@ class SummaryView:
         return {
             "sha": r.commit.sha,
             "subject": r.commit.subject,
+            "allow": r.allowances(),
             "counts": {
                 c: {str(t): n for t, n in tiers.items()}
                 for c, tiers in r.counts().items()

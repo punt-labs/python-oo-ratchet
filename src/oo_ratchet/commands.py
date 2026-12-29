@@ -4,4 +4,11 @@ from __future__ import annotations
 
 from oo_ratchet.gates import GATES
 
-COMMANDS: tuple[str, ...] = (*GATES, "status", "install", "uninstall", "doctor")
+COMMANDS: tuple[str, ...] = (
+    *GATES,
+    "status",
+    "enable",
+    "install",
+    "uninstall",
+    "doctor",
+)

@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import json
 import sys
+from importlib import resources
+from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
 import typer
 
 from oo_ratchet.cli_verbs import Verb, option
+from oo_ratchet.core.adapters.enablement import Enablement
 
 from .plugin import PluginInstall, uninstall_plugin
 from .process import SystemShell
@@ -53,6 +56,15 @@ def _install(call: Call) -> int:
 
 def _uninstall(call: Call) -> int:
     return _print(call, "uninstall", uninstall_plugin(SystemShell()))
+
+
+def _enable(call: Call) -> int:
+    guide = resources.files("oo_ratchet.setup").joinpath("guide.md").read_bytes()
+    Enablement(Path.cwd()).enable(guide)
+    return call.output.report(["oo-ratchet enabled"], 0, native=False)
+
+
+ENABLE = Verb("", "Turn oo-ratchet on in this repository.", (), _enable, sourced=False)
 
 
 INSTALL = Verb(

@@ -14,7 +14,7 @@
     "max_params": 4.0,
     "max_complexity": 3.0,
     "complexity_excess": 0.0,
-    "module_size": 123.0,
+    "module_size": 125.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -54,7 +54,7 @@
     "max_params": 0.0,
     "max_complexity": 0.0,
     "complexity_excess": 0.0,
-    "module_size": 3.0,
+    "module_size": 11.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -84,7 +84,7 @@
     "max_params": 4.0,
     "max_complexity": 4.0,
     "complexity_excess": 0.0,
-    "module_size": 158.0,
+    "module_size": 159.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -305,6 +305,16 @@
     "max_complexity": 4.0,
     "complexity_excess": 0.0,
     "module_size": 32.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/core/adapters/enablement.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 4.0,
+    "max_complexity": 7.0,
+    "complexity_excess": 1.69,
+    "module_size": 236.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1429,6 +1439,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/domain/importline.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 1.0,
+    "max_complexity": 6.0,
+    "complexity_excess": 0.94,
+    "module_size": 106.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/domain/layer_config.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 1.0,
@@ -1705,6 +1725,16 @@
     "max_complexity": 6.0,
     "complexity_excess": 1.0,
     "module_size": 62.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/core/domain/scope.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 0.0,
+    "max_complexity": 2.0,
+    "complexity_excess": 0.0,
+    "module_size": 21.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -3354,7 +3384,7 @@
     "max_params": 3.0,
     "max_complexity": 4.0,
     "complexity_excess": 0.0,
-    "module_size": 53.0,
+    "module_size": 112.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

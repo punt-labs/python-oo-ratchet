@@ -974,7 +974,8 @@ NeverLoosenUpdate
 The suppressions \texttt{update} records what \texttt{check} accepts
 (\texttt{core/application/tallyops.py}). It judges the current total against a
 fresh count of the base commit's source, with the same waivers; the total in the
-in-tree baseline is never compared, so it may rise. Past the CI guard, a base
+in-tree baseline is never compared, so it may rise. The written total may exceed
+the base total by the waived count (\texttt{waived}). Past the CI guard, a base
 that does not resolve writes only on first adoption: no in-tree baseline and no
 \texttt{-{}-require-base}. With no in-tree baseline and a resolved base, the
 update writes. When the base has no scanned source tree, the update takes the

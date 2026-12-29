@@ -867,7 +867,8 @@ changed metric.
 
 `suppressions update` judges the counts as `suppressions check` does: against a
 fresh scan of the base tree (the merge base of `origin/main` and `HEAD`, or
-`--base-ref`), with the same waivers. It writes any total `check` accepts, also
+`--base-ref`), with the same waivers, so the written total may exceed the base
+total by the waived count. It writes any total `check` accepts, also
 one above the total in the baseline file. A total `check` fails is refused with
 `check`'s report, and nothing is written. When a baseline file exists, a base
 that does not resolve, or a git error, also writes nothing. With no baseline

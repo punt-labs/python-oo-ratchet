@@ -640,8 +640,9 @@ Additional advisory shape checks run with the same syntactic project-class index
   and a function has none to hand on. Reading a field or an item, asking the
   type (`type(self)`, `isinstance`, `issubclass`), reaching a field by name
   (`getattr`, `setattr`, `object.__setattr__`) and `__new__` or a classmethod
-  returning the instance (bare, through `cast`, as a branch of a conditional
-  or as an operand of `and`/`or`) hand nothing out; `return register(self)`
+  returning the instance (bare, through `cast`, as a branch of a conditional,
+  as an operand of `and`/`or` or drawn by `next` from a generator) hand
+  nothing out; `return register(self)`
   passes it on. The instance is the one the coupling exemption reads
   (REFERENCE.md), so a classmethod factory that stores, passes or yields what
   it built hands it out. `__new__` adds every

@@ -1017,7 +1017,8 @@ _NO_BUNDLE_HELD = """
 @pytest.mark.parametrize(
     ("other", "score"),
     [
-        # m uses no field of C: three of the six pairs share none.
+        # ``__init__``, ``a`` and ``b`` share ``_b``; ``m`` only writes the
+        # nested ``Inner``'s ``_b``, so its 3 pairs of the 6 share nothing.
         (
             """
         def m(self):

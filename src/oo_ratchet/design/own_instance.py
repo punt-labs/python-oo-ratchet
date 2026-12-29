@@ -87,6 +87,17 @@ def _results(method: Method) -> list[ast.expr]:
     return list(chain.from_iterable(map(Allocations.unwrapped, values)))
 
 
+def _drawn(value: ast.expr) -> ast.expr:
+    """Return the element ``next`` draws from a generator, else ``value``."""
+    match value:
+        case ast.Call(
+            func=ast.Name(id="next"), args=[ast.GeneratorExp(elt=element), *_]
+        ):
+            return element
+        case _:
+            return value
+
+
 def _values(method: Method) -> list[ast.AST]:
     """Return where ``method`` uses its instance as a value.
 
@@ -111,7 +122,7 @@ def _spared(method: Method, inside: list[ast.AST]) -> list[ast.AST]:
     """Return the nodes in which the instance of ``method`` is no value."""
     owners = [n.value for n in inside if isinstance(n, _OWNED)]
     builds = MethodScope(method).class_parameter is not None
-    made = _results(method) if builds else []
+    made = list(map(_drawn, _results(method))) if builds else []
     return [*owners, *arguments(inside, _TYPE_READS), *_named(inside), *made]
 
 

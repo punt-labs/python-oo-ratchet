@@ -28,6 +28,9 @@ _KEPT_IN = {
     "a factory fills it and returns it": (
         "        made = cls.__new__(cls)\n        made._x = keep\n        return made\n"
     ),
+    "a factory returns the first free one of many": (
+        "        return next(made for n in keep if (made := cls(n)).free)\n"
+    ),
     "a classmethod uses the class as a value": "        keep(cls)\n",
 }
 

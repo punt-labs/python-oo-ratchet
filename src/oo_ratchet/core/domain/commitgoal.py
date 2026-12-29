@@ -15,8 +15,11 @@ class CommitGoal:
     A summary reports the checks ``HEAD`` declares. Each is read from the
     commit's own table; where the commit holds none, ``HEAD``'s table says
     what to count, and the check is ``undeclared``: that commit set no
-    allowance for it. A rule two checks would both count stays with the one
-    the commit itself declared.
+    allowance for it. A rule that both design checks would count stays with
+    the one the commit itself declared. The layer rules go to ``layers``
+    whenever ``HEAD`` declares it, even from a commit's own
+    design table, so each finding is counted once and the split holds for the
+    whole session.
     """
 
     spec: GoalSpec

@@ -381,6 +381,10 @@ The rules are specified in [DESIGN.md](DESIGN.md).
 | `propose` | `--cause ID`, `--dry-run-prompt`, `--shortlist` | Ask a model for a step-by-step plan to fix the next cause and, without `--cause`, about [code smells](#smells-the-advisor-judges); `--dry-run-prompt` prints the requests and sends nothing |
 | `guide` | | Print the instructions the improve command follows |
 
+When `HEAD` declares `layers`, `goal summary` counts the layer rules there at
+every commit, so a commit that had only a `design` table shows a lower design
+count than `goal show` printed then.
+
 #### Smells the advisor judges
 
 Three of Fowler's smells need a reader's judgement, so they are not design

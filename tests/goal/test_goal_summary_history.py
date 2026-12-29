@@ -255,3 +255,62 @@ def test_a_smell_record_recounts_nothing(
     repo.commit()
     assert document(repo, capsys, start)["commits"][0]["recounted"] == []
     assert "goal table changed" not in text(repo, capsys, start)
+
+
+NOQA_SERVICE = "import app.kernel\nVALUE = 1  # noqa: E501\n"
+PLAIN_SERVICE = "import app.kernel\n"
+
+
+@pytest.mark.parametrize(
+    ("accept_before", "accept_after", "service_before", "service_after", "added"),
+    [
+        ("", ACCEPT, PLAIN_SERVICE, PLAIN_SERVICE, {}),
+        (ACCEPT, "", PLAIN_SERVICE, PLAIN_SERVICE, {}),
+        (ACCEPT, "", PLAIN_SERVICE, NOQA_SERVICE, {"2": 1}),
+        ("", ACCEPT, NOQA_SERVICE, PLAIN_SERVICE, {}),
+    ],
+    ids=["adds-accept", "removes-accept", "removes-and-adds", "adds-and-clears"],
+)
+def test_a_commit_is_compared_under_one_set_of_counting_rules(
+    repo: LayersRepo,
+    capsys: pytest.CaptureFixture[str],
+    accept_before: str,
+    accept_after: str,
+    service_before: str,
+    service_after: str,
+    added: dict[str, int],
+) -> None:
+    base = PYPROJECT + IGNORES + SUPPRESSIONS.format(allow=9)
+    repo.edit("service", service_before)
+    repo.write("pyproject.toml", base + accept_before)
+    start = repo.commit()
+    repo.edit("service", service_after)
+    repo.write("pyproject.toml", base + accept_after)
+    repo.commit()
+    cleared = service_before == NOQA_SERVICE
+    step = document(repo, capsys, start)["commits"][0]
+    assert len(step["causes_cleared"]) == int(cleared), step["causes_cleared"]
+    assert step["added"] == added
+    assert step["traded"] is False
+    assert step["recounted"] == ["suppressions"]
+    after = text(repo, capsys, start).split("\n1. ")[1].split("\nNet change")[0]
+    assert ("cause worked: none derivable" in after) is not cleared
+    assert ("added gaps" in after) is bool(added)
+    assert "TRADE" not in after
+
+
+def test_layer_rules_count_under_layers_at_a_commit_that_had_only_design(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    design = "\n[tool.oo-ratchet.goal.design]\nallow = 9\n"
+    repo.write("pyproject.toml", PYPROJECT + design)
+    start = repo.commit()
+    capsys.readouterr()
+    dispatch(["goal", "show", str(repo.root / "src" / "app"), "--json"])
+    shown = json.loads(capsys.readouterr().out)["targets"]
+    assert [(t["check"], t["count"]) for t in shown] == [("design", 1)]
+    repo.write("pyproject.toml", PYPROJECT + design + LAYERS.format(allow=1))
+    repo.commit()
+    counts = document(repo, capsys, start)["start"]["counts"]
+    assert sum(counts["design"].values()) == 0
+    assert sum(counts["layers"].values()) == 1

@@ -581,7 +581,9 @@ no table for a check still shows the count, counted as `HEAD`'s table counts,
 and says `no allowance declared at this commit` (`null` in `--json`). An ignore
 that `HEAD` accepts and such a commit does not have is skipped. When a
 commit changes `rules`, `accept` or `reviewed`, its block says the goal table
-changed what is counted, since that part of the change is not code. A goal
+changed what is counted, since that part of the change is not code. What such a
+commit worked and added is still compared with the commit before under that
+commit's counting rules. A goal
 table that cannot be validated at any of the commits exits 2 and names it.
 
 Exit codes: 0 the table was printed, 1 an enforce-mode target is not met at the

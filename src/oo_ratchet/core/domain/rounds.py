@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from .causes import Causes
 
 if TYPE_CHECKING:
+    from .goalspec import GoalSpec
     from .standings import Standings
 
 
@@ -31,12 +32,15 @@ class Round:
     """Where every target stood after one commit.
 
     ``undeclared`` names the checks the commit's goal tables set no allowance
-    for.
+    for. ``goal`` is what the commit was measured with. ``as_before`` is this
+    tree counted as the commit before counts, held only where the two differ.
     """
 
     commit: Commit
     standings: Standings
     undeclared: frozenset[str] = frozenset()
+    goal: GoalSpec | None = None
+    as_before: Standings | None = None
 
     def allowances(self) -> dict[str, int | None]:
         """Return each check's allowance at this commit, ``None`` when undeclared."""
@@ -63,21 +67,31 @@ class Round:
 
 @dataclass(frozen=True, slots=True)
 class Movement:
-    """What one commit changed: the causes it worked and the gaps it added."""
+    """What one commit changed: the causes it worked and the gaps it added.
+
+    Both are read from the two trees counted by one set of rules, those of
+    ``before``, so a change to a goal table is neither.
+    """
 
     before: Round
     after: Round
 
     @property
+    def compared(self) -> Round:
+        """Return the later tree counted as ``before`` counts."""
+        same = self.after.as_before
+        return self.after if same is None else replace(self.after, standings=same)
+
+    @property
     def cleared(self) -> tuple[str, ...]:
         """Return the causes that hold fewer gaps than before, by id."""
-        now, was = self.after.causes(), self.before.causes()
+        now, was = self.compared.causes(), self.before.causes()
         return tuple(sorted(c for c, n in was.items() if now.get(c, 0) < n))
 
     @property
     def added(self) -> dict[int, int]:
         """Return how many gaps the commit added at each tier, new keys only."""
-        fresh = self.after.keyed() - self.before.keyed()
+        fresh = self.compared.keyed() - self.before.keyed()
         by_tier: Counter[int] = Counter()
         for (_, tier), count in fresh.items():
             by_tier[tier] += count

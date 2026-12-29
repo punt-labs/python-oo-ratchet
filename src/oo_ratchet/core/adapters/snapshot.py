@@ -15,6 +15,7 @@ from .gitrepo import git_output
 from .presence import Presence
 
 _SYMLINK = b"120000"
+_SUBMODULE = b"160000"
 _MOST_LINKS = 40
 
 
@@ -60,7 +61,8 @@ class WorkTree:
     """The files of a directory as they are now.
 
     At a repository root git lists them: tracked, or untracked and not ignored.
-    Elsewhere the directory is walked, without virtual environments.
+    A file a sparse checkout leaves out is read from the index. Elsewhere the
+    directory is walked, without virtual environments.
     """
 
     _root: Path
@@ -87,6 +89,9 @@ class WorkTree:
 
     def link(self, path: str) -> str | None:
         """Return the target of the listed symlink ``path``, else ``None``."""
+        if path in self._skipped_entries:
+            mode, _ = self._skipped_entries[path]
+            return os.fsdecode(self.read(path)) if mode == _SYMLINK else None
         here = self._root / path
         if path not in self._names or not here.is_symlink():
             return None
@@ -94,23 +99,46 @@ class WorkTree:
 
     def is_file(self, path: str) -> bool:
         """Return whether ``path`` is a listed regular file."""
+        if path in self._skipped_entries:
+            return self._skipped_entries[path][0] != _SYMLINK
         return path in self._names and Presence(self._root / path).is_file()
 
     def holds(self, path: str) -> bool:
         """Return whether something is at ``path``, listed or not."""
-        return Presence(self._root / path).exists()
+        return path in self._skipped_entries or Presence(self._root / path).exists()
 
     def read(self, path: str) -> bytes:
         """Return the contents of the file ``path``."""
+        if path in self._skipped_entries:
+            return _blob(self._root, self._skipped_entries[path][1])
         return (self._root / path).read_bytes()
 
     def label(self, path: str) -> str:
         """Return the full path of ``path``."""
         return str(self._root / path)
 
+    @property
+    def _governed(self) -> bool:
+        """Return whether the directory is a repository root."""
+        return Presence(self._root / ".git").exists()
+
+    @cached_property
+    def _skipped_entries(self) -> dict[str, tuple[bytes, str]]:
+        """Map each index entry marked skip-worktree to its mode and object."""
+        if not self._governed:
+            return {}
+        listing = git_output(self._root, ["ls-files", "-z", "-t", "--stage"])
+        found: dict[str, tuple[bytes, str]] = {}
+        for entry in filter(None, listing.split(b"\0")):
+            facts, _, path = entry.partition(b"\t")
+            tag, mode, sha, _ = facts.split()
+            if tag == b"S" and mode != _SUBMODULE:
+                found[os.fsdecode(path)] = (mode, sha.decode())
+        return found
+
     @cached_property
     def _names(self) -> frozenset[str]:
-        if not Presence(self._root / ".git").exists():
+        if not self._governed:
             return frozenset(self._walked(self._root))
         args = ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]
         listing = git_output(self._root, args)
@@ -178,7 +206,7 @@ class CommitTree:
 
     def read(self, path: str) -> bytes:
         """Return the contents of ``path`` at the commit."""
-        return git_output(self._root, ["cat-file", "blob", self._blobs[path][1]])
+        return _blob(self._root, self._blobs[path][1])
 
     def label(self, path: str) -> str:
         """Return ``path`` with the commit it is read at."""
@@ -195,6 +223,11 @@ class CommitTree:
             if kind == b"blob":
                 found[os.fsdecode(path)] = (mode, sha.decode())
         return found
+
+
+def _blob(root: Path, sha: str) -> bytes:
+    """Return the contents of the git object ``sha``."""
+    return git_output(root, ["cat-file", "blob", sha])
 
 
 def real_path(snapshot: Snapshot, path: str) -> str | None:

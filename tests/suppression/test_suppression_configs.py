@@ -210,6 +210,62 @@ class TestUnparseable:
             _report(git_sandbox)
 
 
+class TestRuffReadsWhatTomllibRefuses:
+    """A file that may carry an ignore is never counted as 0."""
+
+    def test_a_byte_order_mark_is_counted(self, git_sandbox: GitSandbox) -> None:
+        git_sandbox.write("pkg/ruff.toml", "").write_bytes(
+            b"\xef\xbb\xbf" + ONE.encode()
+        )
+        assert _count(git_sandbox) == 1
+
+    @pytest.mark.parametrize(
+        ("name", "text"),
+        [
+            (
+                "pkg/ruff.toml",
+                '[lint]\nper-file-ignores = {\n  "a" = ["D"],\n}\n',
+            ),
+            ("t/{{n}}/pyproject.toml", "name = {{ n }}\n# per-file-ignores\n"),
+            ("pkg/ruff.toml", 'extend = "a.toml"\nname = {{ n }}\n'),
+        ],
+    )
+    def test_an_unparsed_config_that_may_carry_an_ignore_fails(
+        self, git_sandbox: GitSandbox, name: str, text: str
+    ) -> None:
+        git_sandbox.write(name, text)
+        with pytest.raises(PyprojectError) as caught:
+            _report(git_sandbox)
+        assert name in str(caught.value)
+        assert "ruff may read it" in str(caught.value)
+
+
+class TestSparseCheckout:
+    """A committed config that is not checked out still counts."""
+
+    @pytest.mark.parametrize("kind", ["file", "symlink"])
+    def test_the_index_is_read(self, git_sandbox: GitSandbox, kind: str) -> None:
+        git_sandbox.write("pkg/__init__.py", "")
+        if kind == "symlink":
+            git_sandbox.write("other/real.toml", TWO)
+            (git_sandbox.root / "other/ruff.toml").symlink_to("real.toml")
+        else:
+            git_sandbox.write("other/ruff.toml", TWO)
+        git_sandbox.commit("base")
+        git_sandbox.run_git("sparse-checkout", "set", "--no-cone", "/*", "!/other/")
+        assert not (git_sandbox.root / "other").exists()
+        assert _count(git_sandbox) == 2
+
+
+def test_colliding_names_add_up(git_sandbox: GitSandbox) -> None:
+    git_sandbox.write(
+        "pyproject.toml",
+        '[tool.ruff.lint.per-file-ignores]\n"ruff.toml:tests/*" = ["E501"]\n',
+    )
+    git_sandbox.write("ruff.toml", TWO)
+    assert _count(git_sandbox) == 3
+
+
 class TestCheckAgainstBase:
     """The base commit is read by the same rule as the work tree."""
 

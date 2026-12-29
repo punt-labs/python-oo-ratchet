@@ -727,7 +727,7 @@ matching file, in every ruff config of the repository:
 | Read | Rule |
 |------|------|
 | Files | Every `pyproject.toml`, `ruff.toml` and `.ruff.toml` at any depth that git lists, and every listed file one of them reaches through `extend`. Each file counts once |
-| Listed | In the work tree: tracked, or untracked and not ignored. At the base: tracked at that commit. Submodules and nested repositories are not listed. A directory that is not a repository root is walked, without virtual environments |
+| Listed | In the work tree: tracked, or untracked and not ignored; a file a sparse checkout leaves out is read from the index. At the base: tracked at that commit. Submodules and nested repositories are not listed. A directory that is not a repository root is walked, without virtual environments |
 | `extend` | `$VAR`, `${VAR}`, `${VAR:-default}` and a leading `~` are expanded as ruff expands them. Symlinks are followed when git lists them |
 | `pyproject.toml` tables | `per-file-ignores` and `extend-per-file-ignores`, under `[tool.ruff.lint]` or directly under `[tool.ruff]` |
 | Other config tables | The same two, under `[lint]` or at the top level |
@@ -737,13 +737,15 @@ Ruff itself applies only the config nearest to a file, so counting them all can
 give a higher total than ruff uses, never a lower one. `check` reads the base
 commit's configs from git's objects by the same rule.
 
-The gate fails when a counted config cannot be read, when one has an ignore table
-or an `extend` of the wrong shape, and when the root `pyproject.toml`,
-`ruff.toml` or `.ruff.toml` does not parse. In the work tree it also fails, naming
+A leading byte-order mark is skipped. The gate fails when a counted config cannot
+be read, when one has an ignore table or an `extend` of the wrong shape, and when
+the root `pyproject.toml`, `ruff.toml` or `.ruff.toml` does not parse. In the work tree it also fails, naming
 both files, when an `extend` leads to no listed file: one that is missing,
 ignored, outside the repository, or named with a variable that cannot be
-expanded. A config below the root that does not parse counts 0 and logs a
-warning naming it, because ruff cannot honour it. See
+expanded. Ruff reads some files that this parser refuses, such as a TOML 1.1 table written
+over several lines. So a config below the root that does not parse counts 0, with
+a warning naming it, only when its text holds neither `per-file-ignores` nor
+`extend`, as in a project template. With either word it fails the gate. See
 [`suppression/listing.py`](../src/oo_ratchet/suppression/listing.py).
 
 ## Updating and Making Exceptions

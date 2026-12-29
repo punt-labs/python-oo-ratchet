@@ -20,6 +20,7 @@ from .pyproject import (
 
 _ROOT_PYPROJECT = "pyproject.toml"
 _CONFIG_NAMES = frozenset({_ROOT_PYPROJECT, "ruff.toml", ".ruff.toml"})
+_IGNORE_WORDS = (b"per-file-ignores", b"extend")
 _LOG = logging.getLogger(__name__)
 
 
@@ -44,7 +45,8 @@ class RuffIgnores:
         for name, config in cls._configs(snapshot):
             prefix = "" if name == _ROOT_PYPROJECT else f"{name}:"
             for pattern, codes in config.codes.items():
-                self._codes[prefix + pattern] = codes
+                key = prefix + pattern
+                self._codes[key] = self._codes.get(key, ()) + codes
         return self
 
     @property
@@ -110,17 +112,28 @@ class RuffIgnores:
     def _parsed(
         snapshot: Snapshot, name: str, real: str
     ) -> PerFileIgnoresCounter | None:
-        """Return the config, ``None`` for one below the root ruff cannot parse."""
+        """Return the config, ``None`` for one that cannot carry an ignore.
+
+        Ruff reads some files this parser refuses, so only a file below the root
+        without the words an ignore needs counts 0.
+        """
         label = snapshot.label(name)
         try:
-            return PerFileIgnoresCounter(snapshot.read(real), name, label)
+            data = snapshot.read(real)
         except OSError as exc:
             msg = f"cannot read {label}: {exc}"
             raise PyprojectError(msg) from exc
+        try:
+            return PerFileIgnoresCounter(data, name, label)
         except UnparseableError as exc:
             if name in _CONFIG_NAMES:  # a config at the root
                 raise
-            _LOG.warning("%s; ruff cannot honour it, so it counts 0", exc)
+            if any(word in data for word in _IGNORE_WORDS):
+                msg = (
+                    f"{exc}; ruff may read it, and it names per-file-ignores or extend"
+                )
+                raise PyprojectError(msg) from exc
+            _LOG.warning("%s; it names no ignore, so it counts 0", exc)
             return None
 
     @staticmethod

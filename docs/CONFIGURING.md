@@ -501,6 +501,10 @@ baseline still count the ignore, so `suppressions check` fails when the total
 rises, accepted or not. `goal show --base-ref` warns when `accept` gained a
 pair since the merge base.
 
+The count reads every ruff config git lists. A config that does not parse fails
+the gate when its text holds `per-file-ignores` or `extend`, since ruff may still
+read it; see [which configs count](REFERENCE.md#targets-and-counting-rules).
+
 ### Goal Summary and Guide
 
 An allowance is debt, not a finish line. When every target is met but gaps

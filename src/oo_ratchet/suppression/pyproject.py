@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import os
 import re
 import tomllib
@@ -92,7 +93,7 @@ class PerFileIgnoresCounter:
 
     def _parse(self, data: bytes, name: str, label: str) -> None:
         try:
-            parsed = tomllib.loads(data.decode())
+            parsed = tomllib.loads(data.removeprefix(codecs.BOM_UTF8).decode())
         except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
             msg = f"invalid TOML in {label}: {exc}"
             raise UnparseableError(msg) from exc

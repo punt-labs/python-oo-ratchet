@@ -15,8 +15,10 @@
   commit by the same rule. The goal's suppressions count rises too. Adopters
   vox, quarry, lux and z-spec need to look for a `ruff.toml` or nested config.
 - `suppressions` fails when a ruff config has an `extend` that leads to no file
-  git lists, since the base commit could not be read the same way. A config
-  below the root that does not parse counts 0 with a warning.
+  git lists, since the base commit could not be read the same way. It also
+  fails on a config that does not parse and holds `per-file-ignores` or
+  `extend`, since ruff may still read it. Without those words, a config below the
+  root that does not parse counts 0 with a warning.
 
 ### Changed
 

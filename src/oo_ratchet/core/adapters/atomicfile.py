@@ -122,8 +122,12 @@ class AtomicFile:
         except OSError as exc:
             raise self._unwritable(exc) from exc
 
-    def write(self, text: str) -> None:
-        """Replace the file whole with ``text``, creating its directory."""
+    def write(self, content: str | bytes) -> None:
+        """Replace the file whole with ``content``, creating its directory.
+
+        Text is written as UTF-8; bytes are written as they are.
+        """
+        data = content.encode("utf-8") if isinstance(content, str) else content
         try:
             mode = self._mode()
             self._path.parent.mkdir(parents=True, exist_ok=True)
@@ -132,7 +136,7 @@ class AtomicFile:
             )
         except OSError as exc:
             raise self._unwritable(exc) from exc
-        self._replace(fd, Path(name), text, mode)
+        self._replace(fd, Path(name), data, mode)
 
     def append(self, text: str, then: Callable[[], object] = lambda: None) -> None:
         """Add ``text`` at the end, all or nothing, under an exclusive lock.
@@ -180,10 +184,10 @@ class AtomicFile:
                 raise
             raise error from exc
 
-    def _replace(self, fd: int, temporary: Path, text: str, mode: int) -> None:
+    def _replace(self, fd: int, temporary: Path, data: bytes, mode: int) -> None:
         try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
-                handle.write(text)
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(data)
                 handle.flush()
                 os.fsync(handle.fileno())
             temporary.chmod(mode)

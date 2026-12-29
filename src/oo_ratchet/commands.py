@@ -8,6 +8,7 @@ COMMANDS: tuple[str, ...] = (
     *GATES,
     "status",
     "enable",
+    "disable",
     "install",
     "uninstall",
     "doctor",

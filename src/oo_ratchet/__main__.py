@@ -20,7 +20,7 @@ from oo_ratchet.doctor.cli import VERB as DOCTOR
 from oo_ratchet.goal.cli import app as goal_app
 from oo_ratchet.layers.cli import app as layers_app
 from oo_ratchet.oo.cli import app as oo_app
-from oo_ratchet.setup.cli import ENABLE, INSTALL, UNINSTALL
+from oo_ratchet.setup.cli import DISABLE, ENABLE, INSTALL, UNINSTALL
 from oo_ratchet.status.cli import VERB as STATUS
 from oo_ratchet.suppression.cli import app as suppressions_app
 
@@ -77,6 +77,7 @@ for _noun in (oo_app, coupling_app, suppressions_app, layers_app, design_app, go
 for _name, _verb in (
     ("status", STATUS),
     ("enable", ENABLE),
+    ("disable", DISABLE),
     ("install", INSTALL),
     ("uninstall", UNINSTALL),
     ("doctor", DOCTOR),

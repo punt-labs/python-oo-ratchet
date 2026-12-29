@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Self
 
+from .gitrepo import GitRepo
 from .statefiles import (
     SUPPRESSION_AUDIT,
     SUPPRESSION_BASELINE,
@@ -52,6 +53,11 @@ class TallyState:
         self._root = root
         StateMigration(root).run()
         return self
+
+    @staticmethod
+    def history(start: Path) -> GitRepo:
+        """Return the git adapter for the repository holding ``start``."""
+        return GitRepo(start)
 
     def baseline(self) -> JsonTallyStore:
         """Return the baseline store."""

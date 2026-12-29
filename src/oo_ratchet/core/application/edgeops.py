@@ -50,7 +50,7 @@ class EdgeCheck(EdgeOperation):
     ) -> EdgeVerdict:
         """Return the verdict for the change from the base to the work tree."""
         history, store = self._ports.history, self._ports.store
-        bases = Bases(history, store)
+        bases = Bases(history, history, store)
         base = history.resolve(base_ref)
         allow = allow_config_change
         if base is None:

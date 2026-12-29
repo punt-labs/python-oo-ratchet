@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar, Self
 
-from .committedstate import GateRepo
+from .committedstate import GitCommittedState
 from .couplingformats import CouplingAuditFormat
+from .gitrepo import GitRepo
 from .jsonstore import AuditFile, JsonBaselineStore
 from .statefiles import (
     COUPLING_AUDIT,
@@ -57,9 +58,13 @@ class MetricState:
         return self._root
 
     @staticmethod
-    def history(start: Path, files: MetricFiles) -> GateRepo:
-        """Return the git adapter that reads these files at a commit."""
-        return GateRepo(start, files.baseline, files.audit)
+    def history(start: Path) -> GitRepo:
+        """Return the git adapter for the repository holding ``start``."""
+        return GitRepo(start)
+
+    def committed(self, repo: GitRepo) -> GitCommittedState:
+        """Return the reader of these files at a commit of ``repo``."""
+        return GitCommittedState(repo, self._files.baseline, self._files.audit)
 
     @property
     def baseline_path(self) -> Path:

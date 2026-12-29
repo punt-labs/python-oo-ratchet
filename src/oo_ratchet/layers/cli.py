@@ -17,7 +17,7 @@ from .scan import LayerScan
 from .suggest import suggest_rings
 
 if TYPE_CHECKING:
-    from oo_ratchet.core.adapters.committedstate import GateRepo
+    from oo_ratchet.core.adapters.gitrepo import GitRepo
     from oo_ratchet.core.application.proposalports import ProposalSink
     from oo_ratchet.gate_options import GateOptions
 
@@ -54,7 +54,7 @@ class LayersRun:
             OutcomeLog.unreadable(exc)
             raise NoVerdictError(f"FAIL: {exc}") from exc
 
-    def _inside(self, git: GateRepo) -> bool:
+    def _inside(self, git: GitRepo) -> bool:
         root = git.root
         return root is not None and SourceSelection(self._opts.src).inside(root)
 
@@ -66,7 +66,7 @@ class LayersRun:
             OutcomeLog.unreadable(exc)
             raise NoVerdictError(f"FAIL: {exc}") from exc
 
-    def _dispatch(self, scan: LayerScan, git: GateRepo) -> Outcome:
+    def _dispatch(self, scan: LayerScan, git: GitRepo) -> Outcome:
         opts = self._opts
         if opts.check or opts.update:
             lines, code = self._gate(EdgeGate(opts.src, scan, git))

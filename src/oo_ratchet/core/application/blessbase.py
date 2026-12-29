@@ -9,7 +9,7 @@ from oo_ratchet.core.domain.scores import Rows
 from oo_ratchet.core.domain.verdicts import Failure, Verdict
 
 from .bases import Bases
-from .ports import History
+from .ports import CommittedState, History
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,7 +63,12 @@ class BlessBase:
 
     @classmethod
     def load(
-        cls, history: History, base_ref: str | None, *, require_base: bool
+        cls,
+        history: History,
+        committed: CommittedState,
+        base_ref: str | None,
+        *,
+        require_base: bool,
     ) -> Self | Verdict | None:
         """Return the base a bless compares with, or the refusal that stops it.
 
@@ -80,7 +85,7 @@ class BlessBase:
             if require_base:
                 return Verdict.refused(Failure("base-unresolvable"))
             return None
-        reference = history.baseline_at(base)
+        reference = committed.baseline_at(base)
         if not reference and require_base:
             return Verdict.refused(Failure("bless-no-base-baseline"))
         renames = dict(history.changes_since(base).renames)

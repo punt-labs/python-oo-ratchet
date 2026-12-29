@@ -32,7 +32,7 @@ def world(
 ) -> World:
     """One touched file ``a.py``: base row, in-tree row, current score."""
     w = World()
-    w.history.baselines[BASE] = {"a.py": dict(base)}
+    w.committed.baselines[BASE] = {"a.py": dict(base)}
     w.history.diff = Diff(frozenset({"a.py"}))
     w.source.scores = {"a.py": dict(current)}
     w.store.data = {"a.py": dict(current if intree else base)}
@@ -76,7 +76,7 @@ def test_neutral_change_at_target_passes() -> None:
 
 def test_off_target_file_among_at_target_files_still_needs_improvement() -> None:
     w = world(OFF_TARGET, OFF_TARGET)
-    w.history.baselines[BASE] = {"a.py": dict(OFF_TARGET), "b.py": dict(BASE_ROW)}
+    w.committed.baselines[BASE] = {"a.py": dict(OFF_TARGET), "b.py": dict(BASE_ROW)}
     w.history.diff = Diff(frozenset({"a.py", "b.py"}))
     w.source.scores["b.py"] = dict(BASE_ROW)
     w.store.data = {"a.py": dict(OFF_TARGET), "b.py": dict(BASE_ROW)}
@@ -106,7 +106,7 @@ def test_fully_scored_new_file_beside_an_at_target_file_passes() -> None:
 
 def _pure_add(row: dict[str, float]) -> World:
     w = World()
-    w.history.baselines[BASE] = {"other.py": dict(BASE_ROW)}
+    w.committed.baselines[BASE] = {"other.py": dict(BASE_ROW)}
     w.history.diff = Diff(frozenset({"new.py"}))
     w.source.scores = {"new.py": dict(row)}
     w.store.data = {"new.py": dict(row)}
@@ -165,7 +165,7 @@ def test_waiver_already_in_the_base_log_is_history() -> None:
         verdict="relaxed", deltas={"a.py": {"max_complexity": [10, 12]}}
     )
     w.audit.append(record)
-    w.history.audits[BASE] = (record,)
+    w.committed.audits[BASE] = (record,)
     assert kinds(check(w)) == ["regression", "no-improvement"]
 
 
@@ -192,7 +192,7 @@ def test_untouched_change_passes() -> None:
 
 def test_rename_inherits_the_predecessor_row() -> None:
     w = World()
-    w.history.baselines[BASE] = {"old.py": dict(BASE_ROW)}
+    w.committed.baselines[BASE] = {"old.py": dict(BASE_ROW)}
     w.history.diff = Diff(frozenset({"new.py"}), {"new.py": "old.py"})
     w.source.scores = {"new.py": dict(WORSE)}
     w.store.data = {"new.py": dict(WORSE)}
@@ -201,7 +201,7 @@ def test_rename_inherits_the_predecessor_row() -> None:
 
 def test_new_file_must_meet_targets() -> None:
     w = World()
-    w.history.baselines[BASE] = {"other.py": dict(BASE_ROW)}
+    w.committed.baselines[BASE] = {"other.py": dict(BASE_ROW)}
     w.history.diff = Diff(frozenset({"new.py"}))
     w.source.scores = {"new.py": dict(WORSE)}
     w.store.data = {"new.py": dict(WORSE)}
@@ -233,17 +233,17 @@ def test_unresolvable_base_fails_under_require_base() -> None:
 
 def test_base_without_baseline_bootstraps_only_at_adoption() -> None:
     w = world(BETTER)
-    w.history.baselines = {}
+    w.committed.baselines = {}
     w.history.refs = {None: BASE, "origin/main": TIP}
     assert check(w).passed
-    w.history.baselines[TIP] = {"a.py": dict(BASE_ROW)}
+    w.committed.baselines[TIP] = {"a.py": dict(BASE_ROW)}
     assert kinds(check(w)) == ["base-predates-baseline"]
     assert check(w, tripwire=True).passed
 
 
 def test_empty_base_baseline_fails_under_require_base() -> None:
     w = world(BETTER)
-    w.history.baselines[BASE] = {}
+    w.committed.baselines[BASE] = {}
     assert kinds(check(w)) == ["base-empty"]
 
 
@@ -258,7 +258,7 @@ def test_regression_only_policy_holds_steady_and_flags_worse() -> None:
 
 def test_regression_only_policy_reports_new_files_as_info() -> None:
     w = World()
-    w.history.baselines[BASE] = {}
+    w.committed.baselines[BASE] = {}
     w.history.diff = Diff(frozenset({"new.py"}))
     w.source.scores = {"new.py": {"efferent_coupling": 99.0}}
     run = Check(*w.args(coupling_policy())).run(base_ref=None, require_base=False)

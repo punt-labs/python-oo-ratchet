@@ -17,7 +17,8 @@ import pytest
 
 import oo_ratchet.oo.cli as cli_module
 from oo_ratchet.__main__ import main
-from oo_ratchet.core.adapters.committedstate import GateRepo
+from oo_ratchet.core.adapters.committedstate import GitCommittedState
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateError
 from tests.gate_runs import Ratchet, Scored, Writer
@@ -224,8 +225,11 @@ class GitFixture:
     def writer(self) -> Writer:
         return Writer(self._root)
 
-    def git(self) -> GateRepo:
-        return GateRepo(self._root, OO_BASELINE, OO_AUDIT)
+    def git(self) -> GitRepo:
+        return GitRepo(self._root)
+
+    def committed(self) -> GitCommittedState:
+        return GitCommittedState(self.git(), OO_BASELINE, OO_AUDIT)
 
     def scorer(self, subdir: str = "sub") -> Scored:
         return Scored(self._root / subdir, self._root)
@@ -945,7 +949,7 @@ class TestGitFailClosed:
         fx.write(".punt-labs/oo-ratchet/oo-baseline.json", "{ this is not json")
         head = fx.commit("corrupt the baseline blob")
         with pytest.raises(StateError):
-            fx.git().baseline_at(head)
+            fx.committed().baseline_at(head)
 
     def test_non_utf8_base_baseline_blob_raises_giterror(self, fx: GitFixture) -> None:
         # A committed non-UTF8 baseline blob makes git show's text decode fail;
@@ -954,7 +958,7 @@ class TestGitFailClosed:
         write_state(fx.root / ".punt-labs/oo-ratchet/oo-baseline.json", b"\xff\xfe\x00")
         head = fx.commit("non-utf8 baseline blob")
         with pytest.raises(GitError):
-            fx.git().baseline_at(head)
+            fx.committed().baseline_at(head)
 
     def test_non_dict_base_baseline_raises_giterror(self, fx: GitFixture) -> None:
         # A committed baseline that is valid JSON but not an object (a list) is a
@@ -963,7 +967,7 @@ class TestGitFailClosed:
         fx.write(".punt-labs/oo-ratchet/oo-baseline.json", "[1, 2, 3]")
         head = fx.commit("non-dict baseline blob")
         with pytest.raises(StateError):
-            fx.git().baseline_at(head)
+            fx.committed().baseline_at(head)
 
     def test_nested_non_dict_base_baseline_raises_giterror(
         self, fx: GitFixture
@@ -975,7 +979,7 @@ class TestGitFailClosed:
         fx.write(".punt-labs/oo-ratchet/oo-baseline.json", '{"sub/w.py": "garbage"}')
         head = fx.commit("nested non-dict baseline blob")
         with pytest.raises(StateError):
-            fx.git().baseline_at(head)
+            fx.committed().baseline_at(head)
 
     def test_bool_metric_base_baseline_raises_giterror(self, fx: GitFixture) -> None:
         # A bool metric value (`true`) is an int subclass that would compare as
@@ -987,7 +991,7 @@ class TestGitFailClosed:
         )
         head = fx.commit("bool metric baseline blob")
         with pytest.raises(StateError):
-            fx.git().baseline_at(head)
+            fx.committed().baseline_at(head)
 
     def test_nested_non_dict_base_baseline_fails_closed_via_cli(
         self, fx: GitFixture, monkeypatch: pytest.MonkeyPatch
@@ -1009,8 +1013,8 @@ class TestGitFailClosed:
         # A path genuinely missing at a readable commit is trusted absence.
         fx.write("sub/w.py", GOOD)  # no baseline committed
         head = fx.commit("base without baseline")
-        assert fx.git().baseline_at(head) is None
-        assert fx.git().audit_at(head) is None
+        assert fx.committed().baseline_at(head) is None
+        assert fx.committed().audit_at(head) is None
 
     def test_git_error_on_show_is_not_silent_absence(self, fx: GitFixture) -> None:
         # A non-absence git failure (invalid object name) fails closed, not None:
@@ -1018,17 +1022,18 @@ class TestGitFailClosed:
         fx.write("sub/w.py", GOOD)
         fx.commit("base")
         with pytest.raises(GitError):
-            fx.git().baseline_at("nonexistent-ref-xyz")
+            fx.committed().baseline_at("nonexistent-ref-xyz")
         with pytest.raises(GitError):
-            fx.git().audit_at("nonexistent-ref-xyz")
+            fx.committed().audit_at("nonexistent-ref-xyz")
 
     def test_git_degrades_to_none_without_a_repo(self) -> None:
         # A nonexistent start dir -> _root is None -> git commands must degrade
         # to None, never run against the process's ambient CWD (a real repo).
-        gr = GateRepo(Path("/nonexistent-oo-ratchet-xyz"), OO_BASELINE, OO_AUDIT)
+        gr = GitRepo(Path("/nonexistent-oo-ratchet-xyz"))
         assert gr.root is None
         assert gr.head() is None
-        assert gr.baseline_at("HEAD") is None
+        committed = GitCommittedState(gr, OO_BASELINE, OO_AUDIT)
+        assert committed.baseline_at("HEAD") is None
 
     def test_corrupt_audit_line_is_controlled_nonzero(
         self, fx: GitFixture, monkeypatch: pytest.MonkeyPatch

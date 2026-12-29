@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Self
 
-from .committedstate import GateRepo
+from .committedstate import GitCommittedState
+from .gitrepo import GitRepo
 from .jsonstore import AuditFile
 from .oostore import OoBaselineStore
 from .statefiles import OO_AUDIT, OO_BASELINE, StateMigration
@@ -37,9 +38,14 @@ class OoState:
         return self._root
 
     @staticmethod
-    def history(start: Path) -> GateRepo:
-        """Return the git adapter that reads these files at a commit."""
-        return GateRepo(start, OO_BASELINE, OO_AUDIT)
+    def history(start: Path) -> GitRepo:
+        """Return the git adapter for the repository holding ``start``."""
+        return GitRepo(start)
+
+    @staticmethod
+    def committed(repo: GitRepo) -> GitCommittedState:
+        """Return the reader of these files at a commit of ``repo``."""
+        return GitCommittedState(repo, OO_BASELINE, OO_AUDIT)
 
     @property
     def baseline_path(self) -> Path:

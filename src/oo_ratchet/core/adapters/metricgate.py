@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from oo_ratchet.source_set import Source
 
     from .basescores import TreeScorer
-    from .committedstate import GateRepo
+    from .gitrepo import GitRepo
 
 
 Report = tuple[list[str], int]
@@ -58,7 +58,7 @@ class MetricGate:
         base_ref: str | None
         require_base: bool = False
 
-    _git: GateRepo
+    _git: GitRepo
     _state: MetricState
     _run: tuple[GatePolicy, Ports] | None
     _tree: ScoredTree | None
@@ -74,7 +74,7 @@ class MetricGate:
                 directory.
         """
         self = super().__new__(cls)
-        self._git = MetricState.history(Path.cwd(), files)
+        self._git = MetricState.history(Path.cwd())
         self._state = MetricState(self._git.root or Path.cwd(), files)
         self._run = None
         self._tree = None
@@ -108,7 +108,12 @@ class MetricGate:
         store.rows()
         audit = self._state.audit()
         self._tree = ScoredTree(self._state.root, measurement, source, score)
-        self._run = (policy, Ports(self._git, store, audit, self._tree))
+        self._run = (
+            policy,
+            Ports(
+                self._git, self._state.committed(self._git), store, audit, self._tree
+            ),
+        )
 
     def check(
         self,
@@ -217,7 +222,10 @@ class MetricGate:
             return Verdict.refused(Failure("blank-reason"))
         policy, ports = self._bound()
         loaded = BlessBase.load(
-            ports.history, request.base_ref, require_base=request.require_base
+            ports.history,
+            ports.committed,
+            request.base_ref,
+            require_base=request.require_base,
         )
         if isinstance(loaded, Verdict):
             return loaded

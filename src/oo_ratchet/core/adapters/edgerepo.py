@@ -11,9 +11,9 @@ from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.source_set import Source, SourceSelection
 
-from .committedstate import GateRepo
 from .edgeformats import decode_edges
 from .edgetightening import BaseTightening
+from .gitrepo import GitRepo
 from .packagetrees import PackageTree
 
 if TYPE_CHECKING:
@@ -27,13 +27,13 @@ class EdgeRepo:
     directory.
     """
 
-    _git: GateRepo
+    _git: GitRepo
     _root: Path
     _src: Source
     _baseline: StateFile
 
     def __new__(
-        cls, git: GateRepo, root: Path, src: Source, baseline: StateFile
+        cls, git: GitRepo, root: Path, src: Source, baseline: StateFile
     ) -> Self:
         """Bind the repository state the layers gate reads at a base commit.
 
@@ -54,7 +54,7 @@ class EdgeRepo:
 
     def adopted_at(self, ref: str) -> bool:
         """Return whether a layers baseline is committed at ``ref``."""
-        return self._git.adopted_at(ref)
+        return self._baseline.committed_at(self._git, ref) is not None
 
     def head(self) -> str | None:
         """Return the abbreviated HEAD commit."""

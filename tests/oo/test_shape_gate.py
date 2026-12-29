@@ -135,7 +135,9 @@ class TestUpdateRecords:
         world = World()
         world.store.data = {"sub/new.py": {"max_complexity": 13.0}}
         applier = PlanApplier(*world.args(POLICY))
-        record = BaseRecord(world.history, {"sub/new.py": "sub/old.py"})
+        record = BaseRecord(
+            world.history, world.committed, {"sub/new.py": "sub/old.py"}
+        )
         plan = UpdatePlan({}, frozenset(), record)
         deltas = {"sub/new.py": {"max_complexity": [13.0, 12.0]}}
         assert applier._improved(plan, world.store.rows(), deltas) == 1

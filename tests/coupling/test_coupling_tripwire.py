@@ -15,7 +15,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from oo_ratchet.__main__ import main as coupling_main
-from oo_ratchet.core.adapters.committedstate import GateRepo
+from oo_ratchet.core.adapters.committedstate import GitCommittedState
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.statefiles import COUPLING_AUDIT, COUPLING_BASELINE
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.core.domain.metrics import Metric
@@ -317,13 +318,13 @@ class TestFailClosed:
         git_sandbox.write("src/pkg/a.py", "x = 1\n")
         git_sandbox.write(".punt-labs/oo-ratchet/coupling-baseline.json", "[]\n")
         sha = git_sandbox.commit("corrupt baseline")
-        git = GateRepo(
-            git_sandbox.root,
+        committed = GitCommittedState(
+            GitRepo(git_sandbox.root),
             COUPLING_BASELINE,
             COUPLING_AUDIT,
         )
         with pytest.raises(StateError, match="non-dict"):
-            git.baseline_at(sha)
+            committed.baseline_at(sha)
 
 
 class TestScorerKeys:

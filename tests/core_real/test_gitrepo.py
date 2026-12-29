@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from oo_ratchet.core.adapters.committedstate import GateRepo
+from oo_ratchet.core.adapters.committedstate import GitCommittedState
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.jsonstore import AuditFile, JsonBaselineStore
 from oo_ratchet.core.adapters.scoredtree import ScoredTree
 from oo_ratchet.core.adapters.statefiles import OO_AUDIT, OO_BASELINE
@@ -24,17 +25,21 @@ BASELINE = ".punt-labs/oo-ratchet/oo-baseline.json"
 AUDIT = ".punt-labs/oo-ratchet/oo-audit.jsonl"
 
 
-def repo(sandbox: GitSandbox) -> GateRepo:
-    return GateRepo(sandbox.root, OO_BASELINE, OO_AUDIT)
+def repo(sandbox: GitSandbox) -> GitRepo:
+    return GitRepo(sandbox.root)
+
+
+def committed(sandbox: GitSandbox) -> GitCommittedState:
+    return GitCommittedState(repo(sandbox), OO_BASELINE, OO_AUDIT)
 
 
 def test_baseline_and_audit_are_read_at_a_ref(git_sandbox: GitSandbox) -> None:
     git_sandbox.write(BASELINE, '{"a.py": {"m": 1.0}}\n')
     git_sandbox.write(AUDIT, '{"verdict":"relaxed","deltas":{"a.py":{"m":[1,2]}}}\n')
     sha = git_sandbox.commit("base")
-    git = repo(git_sandbox)
-    assert git.baseline_at(sha) == {"a.py": {"m": 1.0}}
-    records = git.audit_at(sha)
+    git, state = repo(git_sandbox), committed(git_sandbox)
+    assert state.baseline_at(sha) == {"a.py": {"m": 1.0}}
+    records = state.audit_at(sha)
     assert records is not None
     assert records[0].verdict == "relaxed"
     assert git.head() == sha[:7]
@@ -45,23 +50,23 @@ def test_baseline_and_audit_are_read_at_a_ref(git_sandbox: GitSandbox) -> None:
 def test_absent_blob_is_none_not_an_error(git_sandbox: GitSandbox) -> None:
     git_sandbox.write("x.txt", "x")
     sha = git_sandbox.commit("no baseline")
-    git = repo(git_sandbox)
-    assert git.baseline_at(sha) is None
-    assert git.audit_at(sha) is None
+    state = committed(git_sandbox)
+    assert state.baseline_at(sha) is None
+    assert state.audit_at(sha) is None
 
 
 def test_bad_ref_is_a_failure_not_absence(git_sandbox: GitSandbox) -> None:
     git_sandbox.write("x.txt", "x")
     git_sandbox.commit("c")
     with pytest.raises(GitError):
-        repo(git_sandbox).baseline_at("nonexistent-ref-xyz")
+        committed(git_sandbox).baseline_at("nonexistent-ref-xyz")
 
 
 def test_corrupt_committed_baseline_fails_closed(git_sandbox: GitSandbox) -> None:
     git_sandbox.write(BASELINE, '{"a.py": {"m": true}}')
     sha = git_sandbox.commit("corrupt")
     with pytest.raises(StateError):
-        repo(git_sandbox).baseline_at(sha)
+        committed(git_sandbox).baseline_at(sha)
 
 
 def test_diff_carries_renames_and_the_merge_base_resolves(
@@ -83,11 +88,14 @@ def test_diff_carries_renames_and_the_merge_base_resolves(
 
 
 def test_outside_a_repo_degrades_to_none() -> None:
-    git = GateRepo(Path("/nonexistent-oo-ratchet-xyz"), OO_BASELINE, OO_AUDIT)
+    git = GitRepo(Path("/nonexistent-oo-ratchet-xyz"))
     assert git.root is None
     assert git.resolve(None) is None
     assert git.head() is None
-    assert git.baseline_at("HEAD") is None
+    state = GitCommittedState(git, OO_BASELINE, OO_AUDIT)
+    assert state.baseline_at("HEAD") is None
+    assert state.audit_at("HEAD") is None
+    assert not state.adopted_at("HEAD")
 
 
 def test_new_adapters_check_a_real_repository(
@@ -112,7 +120,8 @@ def test_new_adapters_check_a_real_repository(
         )
 
     ports = Ports(
-        GateRepo(fx.root, OO_BASELINE, OO_AUDIT),
+        GitRepo(fx.root),
+        GitCommittedState(GitRepo(fx.root), OO_BASELINE, OO_AUDIT),
         JsonBaselineStore(fx.root / BASELINE),
         AuditFile(fx.root / AUDIT),
         ScoredTree(fx.root, scan(), fx.root / "sub", lambda _source, _root: scan()),

@@ -18,7 +18,8 @@ import pytest
 
 from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.auditview import AuditView
-from oo_ratchet.core.adapters.committedstate import GateRepo
+from oo_ratchet.core.adapters.committedstate import GitCommittedState
+from oo_ratchet.core.adapters.gitrepo import GitRepo
 from oo_ratchet.core.adapters.jsonstore import JsonBaselineStore
 from oo_ratchet.core.adapters.statefiles import COUPLING_AUDIT, COUPLING_BASELINE
 from oo_ratchet.core.domain.errors import GitError, StateError
@@ -718,8 +719,11 @@ class TestFailClosed:
     """A failed git command or corrupt baseline fails closed, not silent."""
 
     @staticmethod
-    def _git(fx: GitFixture) -> GateRepo:
-        return GateRepo(fx.root, COUPLING_BASELINE, COUPLING_AUDIT)
+    def _git(fx: GitFixture) -> GitRepo:
+        return GitRepo(fx.root)
+
+    def _committed(self, fx: GitFixture) -> GitCommittedState:
+        return GitCommittedState(self._git(fx), COUPLING_BASELINE, COUPLING_AUDIT)
 
     def test_diff_failure_raises(self, fx: GitFixture) -> None:
         fx.write("pkg/a.py", LOW)
@@ -819,7 +823,7 @@ class TestFailClosed:
         write_state(fx.root / BASELINE, b"\xff\xfe\x00")
         head = fx.commit("non-utf8 baseline blob")
         with pytest.raises(GitError):
-            self._git(fx).baseline_at(head)
+            self._committed(fx).baseline_at(head)
 
     @pytest.mark.parametrize(
         "text",
@@ -837,7 +841,7 @@ class TestFailClosed:
         fx.write(BASELINE, text)
         head = fx.commit("malformed baseline blob")
         with pytest.raises(StateError):
-            self._git(fx).baseline_at(head)
+            self._committed(fx).baseline_at(head)
 
     def test_nested_non_dict_base_baseline_fails_closed_via_cli(
         self, fx: GitFixture
@@ -886,9 +890,7 @@ class TestFailClosed:
         assert fx.ratchet().run("log").exit_code == 1
 
     def test_git_degrades_to_none_without_a_repo(self) -> None:
-        gr = GateRepo(
-            Path("/nonexistent-coupling-ratchet-xyz"), COUPLING_BASELINE, COUPLING_AUDIT
-        )
+        gr = GitRepo(Path("/nonexistent-coupling-ratchet-xyz"))
         assert gr.root is None
         assert gr.resolve(None) is None
 

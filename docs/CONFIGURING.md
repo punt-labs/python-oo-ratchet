@@ -161,8 +161,9 @@ FAIL: no metric improved on any touched file
 ```
 
 Fix the code, run `update` again for the changed files, and commit the
-rewritten baseline with your change. `update` never loosens a recorded
-score. [Changing a Baseline Later](#changing-a-baseline-later) covers the
+rewritten baseline with your change. `update` never records more than `check`
+accepts against the same base; for `suppressions` that can be higher than a
+stale total in the baseline file. [Changing a Baseline Later](#changing-a-baseline-later) covers the
 audited ways to accept a worse score.
 
 On the first run, before any baseline exists on `main`, `check` prints
@@ -368,7 +369,7 @@ oo-ratchet oo check packages/tools/src/shop_tools
   `suppressions check --base-ref origin/main` once for each package: it counts
   that package at the base again, so every package is guarded. Run
   `suppressions update` for the main package only; a second package would
-  replace the total or be refused.
+  replace the total with its own.
 - `[tool.oo-ratchet]` holds one `namespace` and `roots`. Use it for the main
   package and name the others on the command line.
 - A package with its own `pyproject.toml` can hold its own goal tables:
@@ -1238,7 +1239,7 @@ named files unless a metric is both over its target and worse than before;
 repeat `--file` for more files. An OO number that meets its target is never
 worse than before, so `oo rebaseline --file` has no worse score to accept; a
 worse OO score is over its target and needs `oo relax`. `suppressions rebaseline` resets the
-suppression total, the one write that may raise it. `oo rebaseline` and
+suppression total, the one write that may record a total `check` fails against the same base. `oo rebaseline` and
 `coupling rebaseline` without `--file` reset every row of the source tree
 they are given. Every `rebaseline` takes `--reason`; leaving it out is a usage error
 (exit 2), and a blank reason is refused with exit 2 (`rebaseline requires a

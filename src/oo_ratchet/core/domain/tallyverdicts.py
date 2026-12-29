@@ -13,13 +13,18 @@ from .verdicts import Failure, Verdict
 class TallyVerdict:
     """A verdict, with the total comparison or the audited write behind it.
 
-    ``totals`` is set when two totals were compared (a check, or an update
-    refused for raising the total); ``record`` when a write succeeded.
+    ``totals`` is set when two totals were compared (a check, or an update the
+    check refuses); ``record`` when a write succeeded.
     """
 
     verdict: Verdict
     totals: TotalReview | None = None
     record: TallyRecord | None = None
+
+    @property
+    def compared(self) -> bool:
+        """Return whether the totals were compared with a count of the base."""
+        return self.totals is not None
 
     @property
     def passed(self) -> bool:

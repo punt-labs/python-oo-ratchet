@@ -17,8 +17,9 @@ from .tallyports import TallyPorts
 class TallyOperation:
     """The operations over a gate's ports; each is given the tree's measured count.
 
-    ``check`` compares, ``update`` records without loosening, ``relax`` writes
-    an audited ceiling for one file and ``rebaseline`` resets the baseline.
+    ``check`` compares, ``update`` records what ``check`` accepts, ``relax``
+    writes an audited ceiling for one file and ``rebaseline`` resets the
+    baseline.
     """
 
     _ports: TallyPorts
@@ -39,6 +40,47 @@ class TallyOperation:
         in-tree baseline file, so a stale file cannot turn an existing
         suppression into a new one.
         """
+        return self._judged(
+            tally, base_ref=base_ref, require_base=require_base, tripwire=tripwire
+        )
+
+    def update(
+        self, tally: Tally, *, base_ref: str | None, require_base: bool
+    ) -> TallyVerdict:
+        """Write ``tally`` as the baseline if ``check`` would accept it.
+
+        The judgement is ``check``'s, against the base commit's source. When it
+        passed without comparing with a base scan, a baseline file that exists
+        is not raised. A total ``check`` fails against the same base is never
+        written; only ``rebaseline`` may record one. A write that compared
+        nothing reports why it wrote.
+        """
+        judged = self._judged(
+            tally, base_ref=base_ref, require_base=require_base, tripwire=False
+        )
+        if not judged.passed:
+            return judged
+        store = self._ports.store
+        note = judged.verdict.note
+        if not judged.compared and store.exists():
+            if tally.total > store.total():
+                return self._refused(
+                    "raise-uncompared", str(store.total()), str(tally.total)
+                )
+            note = "uncompared: the total did not rise"
+        record = TallyRecord("update", tally.total, tally.by_category)
+        AuditedWrite(store, self._ports.audit).save(tally, record)
+        return self._written(store.path, record, note=note)
+
+    def _judged(
+        self,
+        tally: Tally,
+        *,
+        base_ref: str | None,
+        require_base: bool,
+        tripwire: bool,
+    ) -> TallyVerdict:
+        """Judge ``tally`` against the base; only a comparison sets ``totals``."""
         history = self._ports.history
         bases = Bases(history, self._ports.store)
         base = history.resolve(base_ref)
@@ -53,22 +95,6 @@ class TallyOperation:
         review = TotalReview.of(base_tally, tally, ledger)
         failures = (Failure("suppression-increase"),) if review.increased else ()
         return TallyVerdict(Verdict(failures=failures), totals=review)
-
-    def update(self, tally: Tally) -> TallyVerdict:
-        """Write ``tally``; refuse a rise over the in-tree total.
-
-        Record the current counts as the baseline; never loosen it. First
-        adoption (no in-tree baseline) bootstraps.
-        """
-        store = self._ports.store
-        if store.exists() and tally.total > store.total():
-            review = TotalReview(store.total(), tally.total)
-            return TallyVerdict(
-                Verdict.refused(Failure("raise-refused")), totals=review
-            )
-        record = TallyRecord("update", tally.total, tally.by_category)
-        AuditedWrite(store, self._ports.audit).save(tally, record)
-        return self._written(store.path, record)
 
     def relax(
         self,
@@ -115,8 +141,9 @@ class TallyOperation:
     ) -> TallyVerdict:
         """Write ``tally`` and audit it, whatever the old total.
 
-        Reset the baseline to the current counts: the one audited raise. Once
-        a baseline exists a blank ``reason`` refuses; the first needs none.
+        Reset the baseline to the current counts: the one write that may record
+        a total ``check`` fails against the same base. Once a baseline exists a
+        blank ``reason`` refuses; the first needs none.
         """
         store = self._ports.store
         if store.exists() and not reason.strip():
@@ -139,5 +166,5 @@ class TallyOperation:
         return TallyVerdict(Verdict.refused(Failure(kind, subjects)))
 
     @staticmethod
-    def _written(path: str, record: TallyRecord) -> TallyVerdict:
-        return TallyVerdict(Verdict.ok(written=(path,)), record=record)
+    def _written(path: str, record: TallyRecord, *, note: str = "") -> TallyVerdict:
+        return TallyVerdict(Verdict.ok(note, written=(path,)), record=record)

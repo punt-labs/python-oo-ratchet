@@ -361,6 +361,7 @@ def test_update_writes_the_baseline_and_audits_it(gate: Gate) -> None:
     assert (code, text) == (
         0,
         out(
+            "No base and no in-tree baseline -- first-adoption bootstrap pass",
             f"\nBaseline updated: {baseline}",
             "  total: 1",
             "  file_level: 0",
@@ -388,14 +389,17 @@ def test_update_writes_the_baseline_and_audits_it(gate: Gate) -> None:
 def test_update_refuses_growth_and_writes_a_reduction(gate: Gate) -> None:
     gate.source(ONE)
     assert gate.run("update", "pkg")[0] == 0  # first adoption bootstraps
+    main_tip = gate.box.commit("adopt")
+    gate.box.run_git("update-ref", "refs/remotes/origin/main", main_tip)
     gate.source(TWO)
     before = gate.state(".punt-labs/oo-ratchet/suppression-baseline.json")
     assert gate.run("update", "pkg") == (
         1,
         out(
             *head(1, 2),
-            "\nFAIL: refusing to raise the suppression baseline by 1 "
-            "(1 -> 2); update never loosens",
+            "\nFAIL: suppression count increased by 1 (after waivers)",
+            "\nFiles with new or increased, unwaived suppressions:",
+            "  pkg/a.py: +1 unwaived (1 -> 2)",
         ),
     )
     assert gate.state(".punt-labs/oo-ratchet/suppression-baseline.json") == before

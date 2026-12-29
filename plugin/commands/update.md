@@ -33,8 +33,10 @@ that each later command still matches its pre-approval.
 ## Task
 
 An update rewrites the recorded scores of the files the change touched, so the
-next check compares against the new code. It never loosens a recorded score: a
-gate that sees a regression refuses, and the code is what has to change.
+next check compares against the new code. It never records more than `check`
+accepts against the same base: a gate that sees a regression refuses, and the
+code is what has to change. For `suppressions`, the recorded total can rise, up
+to what `check` accepts, when the total in the baseline file is stale.
 
 `BASE` is `main` unless the person names another branch with `--base BRANCH`,
 for work that will merge into that branch: CI compares with the branch the
@@ -55,7 +57,7 @@ file.
 Run these from the working directory above, in this order, with that SHA in
 place of `SHA`:
 
-1. `oo-ratchet suppressions update SRC`
+1. `oo-ratchet suppressions update --base-ref SHA SRC`
 2. `oo-ratchet oo update --base-ref SHA SRC`
 3. `oo-ratchet coupling update --base-ref SHA SRC`
 4. `oo-ratchet layers update SRC`

@@ -24,9 +24,7 @@ _METRIC = ("oo", "coupling")
 _EVERY = (*_METRIC, "suppressions")
 
 
-def _update_base(gate: str) -> tuple[str, ...]:
-    """Return ``update``'s base flags; ``suppressions update`` takes no base."""
-    return () if gate == "suppressions" else ("--base-ref", "HEAD")
+_UPDATE_BASE = ("--base-ref", "HEAD")
 
 
 class Ran(NamedTuple):
@@ -155,7 +153,7 @@ class TestOutsideSource:
 
     @pytest.mark.parametrize("gate", _EVERY)
     def test_single_outside_file_refuses(self, space: Workspace, gate: str) -> None:
-        argv = (gate, "update", space.stranger, *_update_base(gate))
+        argv = (gate, "update", space.stranger, *_UPDATE_BASE)
         space.refused(argv, space.stranger)
 
     def test_namespace_portion_outside_refuses(self, space: Workspace) -> None:
@@ -232,7 +230,7 @@ class TestLegitimateUses:
         space.seed()
         monkeypatch.chdir(space.repo.root / "src")
         assert space.run(gate, "check", "pkg", "--base-ref", "HEAD").code == 0
-        update = (gate, "update", "../src/pkg", *_update_base(gate))
+        update = (gate, "update", "../src/pkg", *_UPDATE_BASE)
         assert space.run(*update).code == 0
 
     @pytest.mark.parametrize("gate", _METRIC)
@@ -254,7 +252,7 @@ class TestLegitimateUses:
         tree = space.repo.root.parent / "tree"
         space.repo.run_git("worktree", "add", "-q", str(tree))
         monkeypatch.chdir(tree)
-        ran = space.run(gate, "update", str(tree / "src/pkg"), *_update_base(gate))
+        ran = space.run(gate, "update", str(tree / "src/pkg"), *_UPDATE_BASE)
         assert ran.code == 0, ran
         space.refused(
             (gate, "update", str(space.repo.root / "src/pkg")), str(space.repo.root)

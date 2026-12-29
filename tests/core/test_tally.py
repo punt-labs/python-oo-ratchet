@@ -201,17 +201,31 @@ def test_base_without_the_source_tree() -> None:
     assert [f.kind for f in check(w, tally()).failures] == ["base-predates-baseline"]
 
 
-def test_update_never_loosens_and_audits_what_it_writes() -> None:
+def update(w: World, now: Tally) -> TallyVerdict:
+    return TallyOperation(w.ports).update(now, base_ref=None, require_base=False)
+
+
+def test_update_accepts_what_check_accepts_and_audits_what_it_writes() -> None:
     w = World()
-    operation = TallyOperation(w.ports)
-    first = operation.update(tally(a_py=5))  # first adoption bootstraps
+    w.history.tallies[BASE] = tally(a_py=5)
+    first = update(w, tally(a_py=5))  # no baseline file yet
     assert first.passed and first.verdict.written == ("baseline.json",)
-    refused = operation.update(tally(a_py=6))
-    assert [f.kind for f in refused.failures] == ["raise-refused"]
-    assert refused.totals == TotalReview(5, 6)
+    w.store.recorded = 3  # behind the base
+    assert update(w, tally(a_py=5)).passed
+    refused = update(w, tally(a_py=6))
+    assert refused == check(w, tally(a_py=6))
+    assert [f.kind for f in refused.failures] == ["suppression-increase"]
     assert w.store.saved == tally(a_py=5)
-    assert operation.update(tally(a_py=4)).passed
-    assert [r.kind for r in w.audit.records] == ["update", "update"]
+    assert update(w, tally(a_py=4)).passed
+    assert [r.kind for r in w.audit.records] == ["update", "update", "update"]
+
+
+def test_update_without_a_base_writes_only_on_first_adoption() -> None:
+    w = World()
+    w.history.refs = {}
+    assert update(w, tally(a_py=2)).passed
+    assert [f.kind for f in update(w, tally(a_py=1)).failures] == ["base-stale"]
+    assert w.store.saved == tally(a_py=2)
 
 
 def test_relax_needs_a_justification_a_base_and_a_rise() -> None:

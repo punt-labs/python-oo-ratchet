@@ -1,7 +1,7 @@
 """Register or remove the Claude Code plugin through ``claude plugin`` commands.
 
-Every program runs through the ``Shell`` port, so a test scripts ``claude`` and
-``ssh``. A ``claude`` command that fails is a failure, reported with its own
+Every program runs through the ``Shell`` port, so a test scripts ``claude``.
+A ``claude`` command that fails is a failure, reported with its own
 message; it is never read as a reason to skip the plugin. The plugin is the
 user-scope install of ``oo-ratchet@punt-labs``, read from ``claude plugin list
 --json``; a project-scope or local-scope entry is not it.
@@ -23,40 +23,16 @@ _PLUGIN = "oo-ratchet@punt-labs"
 _SCOPE = "user"
 _MARKETPLACE = "punt-labs"
 _MARKETPLACE_REPO = "punt-labs/claude-plugins"
-_MARKETPLACE_SOURCES = frozenset(
-    {
-        _MARKETPLACE_REPO,
-        f"https://github.com/{_MARKETPLACE_REPO}",
-        f"git@github.com:{_MARKETPLACE_REPO}",
-    }
-)
-"""The sources, ``.git`` removed, that name the punt-labs catalog."""
+_MARKETPLACE_URL = f"https://github.com/{_MARKETPLACE_REPO}.git"
+"""The source a new registration gets: it clones with no SSH key."""
+_SOURCE_FIELDS = {"github": "repo", "git": "url"}
+"""The entry field naming the repository, for the source types that can be ours."""
+_GITHUB_HOSTS = ("github.com/", "github.com:")
 _SWITCH = "OO_RATCHET_NO_PLUGIN"
 """The environment variable that skips the plugin when it is exactly ``1``."""
 
-_GIT_INT_MAX = 2**31 - 1
-"""git keeps GIT_CONFIG_COUNT in a C int."""
-_NO_PROMPT = {"GIT_TERMINAL_PROMPT": "0"}
-"""git fails rather than asks for a password, even on /dev/tty."""
-_REWRITE_KEY = "url.https://github.com/.insteadOf"
-_REWRITE_VALUE = "git@github.com:"
-
 _COMMAND_TIMEOUT = 600.0
 """Seconds one ``claude plugin`` command may take: a clone over a slow link."""
-_SSH_TIMEOUT = 15.0
-"""Seconds the SSH probe may take; a probe that runs out means no SSH."""
-_SSH_PROBE = (
-    "ssh",
-    "-n",
-    "-o",
-    "StrictHostKeyChecking=yes",
-    "-o",
-    "BatchMode=yes",
-    "-o",
-    "ConnectTimeout=5",
-    "-T",
-    "git@github.com",
-)
 _LATER = "Add it later with: oo-ratchet install"
 _REMOVE_CLI = "Remove the CLI with: uv tool uninstall punt-oo-ratchet"
 
@@ -91,8 +67,8 @@ class Shell(Protocol):
         """Return the environment variable ``name``, ``None`` when unset."""
         ...
 
-    def run(self, args: Sequence[str], env: Mapping[str, str], timeout: float) -> Ran:
-        """Run ``args`` with no stdin and ``env`` added; give up after ``timeout``."""
+    def run(self, args: Sequence[str], timeout: float) -> Ran:
+        """Run ``args`` with no stdin; give up after ``timeout`` seconds."""
         ...
 
 
@@ -116,31 +92,30 @@ class _StepError(Exception):
 
 
 def _source(entry: Mapping[str, object]) -> str:
-    """Return where a marketplace entry comes from: its repo, url or path."""
+    """Describe where a marketplace entry comes from, for a message."""
+    kind = entry.get("source", "unknown")
     for key in ("repo", "url", "path"):
         value = entry.get(key)
         if isinstance(value, str) and value:
-            return value
-    return f"an unnamed {entry.get('source', 'unknown')} source"
+            return f"{value} ({kind} source)"
+    return f"an unnamed {kind} source"
 
 
 class _Claude:
-    """Run ``claude plugin`` commands with one environment, failing loudly."""
+    """Run ``claude plugin`` commands, failing loudly."""
 
     _shell: Shell
-    _env: Mapping[str, str]
 
-    def __new__(cls, shell: Shell, env: Mapping[str, str]) -> Self:
-        """Run through ``shell`` with ``env`` and no git prompt added."""
+    def __new__(cls, shell: Shell) -> Self:
+        """Run through ``shell``."""
         self = super().__new__(cls)
         self._shell = shell
-        self._env = {**env, **_NO_PROMPT}
         return self
 
     def plugin(self, *args: str) -> str:
         """Run ``claude plugin ARGS`` and return stdout; raise when it fails."""
         command = ("claude", "plugin", *args)
-        ran = self._shell.run(command, self._env, _COMMAND_TIMEOUT)
+        ran = self._shell.run(command, _COMMAND_TIMEOUT)
         if not ran.ok:
             msg = f"{' '.join(command)} failed: {ran.text()}"
             raise _StepError(msg)
@@ -155,17 +130,28 @@ def _installed(claude: _Claude) -> bool:
     )
 
 
-def _marketplace(claude: _Claude) -> str | None:
-    """Return the source of the marketplace named punt-labs; None when absent."""
+def _marketplace(claude: _Claude) -> dict[str, object] | None:
+    """Return the entry of the marketplace named punt-labs; None when absent."""
     for entry in _entries(claude, "marketplace", "list", "--json"):
         if entry.get("name") == _MARKETPLACE:
-            return _source(entry)
+            return entry
     return None
 
 
-def _ours(source: str) -> bool:
-    """Return whether a marketplace source names the punt-labs catalog."""
-    return source.removesuffix(".git") in _MARKETPLACE_SOURCES
+def _repository(location: str) -> str:
+    """Return ``owner/repo`` in lower case, whatever the scheme of ``location``."""
+    address = location.lower().rstrip("/").removesuffix(".git")
+    name = address.rpartition("://")[2].removeprefix("git@")
+    for host in _GITHUB_HOSTS:
+        name = name.removeprefix(host)
+    return name
+
+
+def _ours(entry: Mapping[str, object]) -> bool:
+    """Return whether a marketplace entry is our GitHub repository."""
+    field = _SOURCE_FIELDS.get(str(entry.get("source")))
+    value = entry.get(field) if field else None
+    return isinstance(value, str) and _repository(value) == _MARKETPLACE_REPO
 
 
 def _entries(claude: _Claude, *args: str) -> list[dict[str, object]]:
@@ -205,7 +191,7 @@ class PluginInstall:
         if reason:
             return Outcome(ok=True, plugin="skipped", message=self.skipped(reason))
         try:
-            _PluginSteps(_Claude(self._shell, self._git_env())).run()
+            _PluginSteps(_Claude(self._shell)).run()
         except _StepError as exc:
             return Outcome(ok=False, plugin="failed", message=str(exc))
         return Outcome(
@@ -238,38 +224,6 @@ class PluginInstall:
             )
         return value == "1"
 
-    def _git_env(self) -> Mapping[str, str]:
-        """Return the HTTPS rewrite when SSH to GitHub does not authenticate."""
-        if self._ssh_works():
-            return {}
-        rewrite = self._rewrite()
-        _logger.warning("SSH auth to GitHub unavailable, using HTTPS fallback")
-        return rewrite
-
-    def _ssh_works(self) -> bool:
-        if not self._shell.found("ssh"):
-            return False
-        ran = self._shell.run(_SSH_PROBE, _NO_PROMPT, _SSH_TIMEOUT)
-        return "successfully authenticated" in ran.out + ran.err
-
-    def _rewrite(self) -> Mapping[str, str]:
-        """Return the rewrite as the entry after the caller's own git entries."""
-        count = self._shell.setting("GIT_CONFIG_COUNT") or "0"
-        # str.isdigit() passes "²" and "٣"; git and int() take ASCII digits only.
-        if not (count.isascii() and count.isdigit()):
-            msg = f"GIT_CONFIG_COUNT is {count!r}, not a count; git refuses it"
-            raise _StepError(msg)
-        # git reads the count as a C int; the rewrite needs one more entry.
-        if len(count) > len(str(_GIT_INT_MAX)) or int(count) >= _GIT_INT_MAX:
-            msg = f"GIT_CONFIG_COUNT has {len(count)} digits; git cannot add an entry"
-            raise _StepError(msg)
-        index = int(count)
-        return {
-            "GIT_CONFIG_COUNT": str(index + 1),
-            f"GIT_CONFIG_KEY_{index}": _REWRITE_KEY,
-            f"GIT_CONFIG_VALUE_{index}": _REWRITE_VALUE,
-        }
-
 
 class _PluginSteps:
     """The ``claude plugin`` commands of one install, in order."""
@@ -301,20 +255,38 @@ class _PluginSteps:
             raise _StepError(msg)
 
     def _register(self) -> None:
-        """Add or update the marketplace; refuse one of that name from elsewhere."""
-        source = _marketplace(self._claude)
-        if source is None:
-            self._claude.plugin("marketplace", "add", _MARKETPLACE_REPO)
+        """Add the marketplace by its HTTPS URL, or update the registered one.
+
+        A registration keeps its source: Claude Code refuses ``add`` over
+        another source, and switching would mean removing the marketplace and
+        its plugins. A marketplace of that name from elsewhere is refused.
+        """
+        entry = _marketplace(self._claude)
+        if entry is None:
+            self._claude.plugin("marketplace", "add", _MARKETPLACE_URL)
             return
-        if not _ours(source):
+        if not _ours(entry):
             msg = (
-                f"a marketplace named {_MARKETPLACE} is registered from {source}, "
+                f"a marketplace named {_MARKETPLACE} is registered from "
+                f"{_source(entry)}, "
                 f"not {_MARKETPLACE_REPO}; it is left as it is. Remove it with "
                 f"claude plugin marketplace remove {_MARKETPLACE}, then run "
                 "oo-ratchet install again"
             )
             raise _StepError(msg)
-        self._claude.plugin("marketplace", "update", _MARKETPLACE)
+        self._update()
+
+    def _update(self) -> None:
+        """Update the registered marketplace; a failure says what to do next."""
+        try:
+            self._claude.plugin("marketplace", "update", _MARKETPLACE)
+        except _StepError as exc:
+            msg = (
+                f"{exc}\nRun claude plugin marketplace update {_MARKETPLACE} to see "
+                "the cause; if the registration uses an SSH address that no longer "
+                "works, that is the likely cause."
+            )
+            raise _StepError(msg) from exc
 
 
 def uninstall_plugin(shell: Shell) -> Outcome:
@@ -328,7 +300,7 @@ def uninstall_plugin(shell: Shell) -> Outcome:
             plugin="absent",
             message=f"claude not found; no plugin. {_REMOVE_CLI}",
         )
-    claude = _Claude(shell, {})
+    claude = _Claude(shell)
     try:
         installed = _installed(claude)
         if installed:
@@ -378,10 +350,13 @@ def _retire_marketplace(claude: _Claude) -> str:
     )
     if left:
         return f"marketplace {_MARKETPLACE} kept for {', '.join(left)}"
-    source = _marketplace(claude)
-    if source is None:
+    entry = _marketplace(claude)
+    if entry is None:
         return f"marketplace {_MARKETPLACE} not registered"
-    if not _ours(source):
-        return f"marketplace {_MARKETPLACE} from {source} is not ours; left as it is"
+    if not _ours(entry):
+        return (
+            f"marketplace {_MARKETPLACE} from {_source(entry)} is not ours; "
+            "left as it is"
+        )
     claude.plugin("marketplace", "remove", _MARKETPLACE)
     return f"marketplace {_MARKETPLACE} removed"

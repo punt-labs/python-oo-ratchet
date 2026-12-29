@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -11,6 +14,7 @@ from oo_ratchet.core.adapters.basescores import BaseScores
 from oo_ratchet.core.adapters.ootree import OoTree
 from oo_ratchet.oo.tree import Scorer
 from tests.conftest import GitSandbox
+from tests.programs import program
 
 pytestmark = pytest.mark.slow
 
@@ -282,3 +286,69 @@ def test_an_edited_skip_worktree_file_on_disk_is_read_from_disk(
     code, out = cli("suppressions", "check", "src/pkg", "--base-ref", base)
     assert code == 1, out
     assert "increased by 2" in out
+
+
+SUBCLASS = FUTURE + "class Base:\n    pass\n\n\nclass Sub(Base):\n    pass\n"
+
+
+def _commit_under_hook(
+    sandbox: GitSandbox, gate: str, base: str, shape: str
+) -> subprocess.CompletedProcess[str]:
+    """Commit a harmless edit while a real pre-commit hook runs ``gate check``."""
+    hook = sandbox.root / ".git/hooks/pre-commit"
+    hook.parent.mkdir(exist_ok=True)
+    command = f"{sys.executable} -m oo_ratchet {gate} check src/pkg --base-ref {base}"
+    hook.write_text(f"#!/bin/sh\nexec {command}\n")
+    hook.chmod(0o755)
+    where = sandbox.root
+    if shape == "linked-worktree":
+        where = sandbox.root.parent / f"{sandbox.root.name}-linked"
+        sandbox.run_git("worktree", "add", "-q", "--detach", str(where))
+    git = [program("git"), "-C", str(where)]
+    hide = ["sparse-checkout", "set", "--no-cone", "/*", "!/src/pkg/other/"]
+    subprocess.run([*git, *hide], check=True)
+    assert not (where / HIDDEN).exists()
+    (where / SEEN).write_text(CLEAN + "Y = 2\n")
+    args = {"all": ["-a"], "one-file": ["--", SEEN]}.get(shape, [])
+    if not args:
+        subprocess.run([*git, "add", SEEN], check=True)
+    return subprocess.run(
+        [*git, "commit", "-m", "edit", *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+SHAPES = ["plain", "all", "one-file", "linked-worktree"]
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+def test_design_check_in_a_hook_sees_a_hidden_finding_as_added(
+    git_sandbox: GitSandbox, shape: str
+) -> None:
+    _package(git_sandbox, CLEAN)
+    base = git_sandbox.commit("base")
+    git_sandbox.write(HIDDEN, SUBCLASS)
+    git_sandbox.commit("finding")
+    done = _commit_under_hook(git_sandbox, "design", base, shape)
+    assert done.returncode != 0, done.stdout + done.stderr
+    assert "added gate-capable finding(s)" in done.stderr, done.stderr
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+def test_oo_check_in_a_hook_scores_a_hidden_file_with_no_base_row(
+    cli: Cli, git_sandbox: GitSandbox, shape: str
+) -> None:
+    _package(git_sandbox, CLEAN)
+    assert cli("oo", "rebaseline", "src/pkg", "--reason", "adopt")[0] == 0
+    baseline = git_sandbox.root / ".punt-labs/oo-ratchet/oo-baseline.json"
+    rows = json.loads(baseline.read_text())
+    del rows[HIDDEN]
+    baseline.write_text(json.dumps(rows))
+    base = git_sandbox.commit("base")
+    git_sandbox.write(HIDDEN, WORSE)
+    git_sandbox.commit("worse")
+    done = _commit_under_hook(git_sandbox, "oo", base, shape)
+    assert done.returncode != 0, done.stdout + done.stderr
+    assert f"{HIDDEN}: max_params" in done.stdout + done.stderr, done.stdout

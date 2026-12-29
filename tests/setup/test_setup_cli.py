@@ -25,7 +25,8 @@ def _stubs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, listing: str) -> Pat
     claude.write_text(
         "#!/bin/sh\n"
         f"echo \"claude $* stdin=$(cat | wc -c | tr -d ' ')"
-        f' prompt=$GIT_TERMINAL_PROMPT" >> "{log}"\n'
+        f' gitconfig=$GIT_CONFIG_COUNT,$GIT_CONFIG_KEY_0,$GIT_CONFIG_VALUE_0"'
+        f' >> "{log}"\n'
         f"case \"$*\" in\n  \"plugin list --json\") printf '%s' '{listing}' ;;\n"
         "  \"plugin marketplace list --json\") printf '[]' ;;\nesac\n"
     )
@@ -34,7 +35,12 @@ def _stubs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, listing: str) -> Pat
     for stub in (claude, ssh):
         stub.chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")
-    for name in ("OO_RATCHET_NO_PLUGIN", "GIT_TERMINAL_PROMPT", "GIT_CONFIG_COUNT"):
+    for name in (
+        "OO_RATCHET_NO_PLUGIN",
+        "GIT_CONFIG_COUNT",
+        "GIT_CONFIG_KEY_0",
+        "GIT_CONFIG_VALUE_0",
+    ):
         monkeypatch.delenv(name, raising=False)
     return log
 
@@ -81,15 +87,42 @@ def test_install_runs_claude_with_no_stdin_and_verifies(
 ) -> None:
     log = _stubs(tmp_path, monkeypatch, USER)
     assert main(["install", "--json"]) == 0
-    captured = capsys.readouterr()
-    assert json.loads(captured.out)["plugin"] == "installed"
-    assert "using HTTPS" in captured.err
+    assert json.loads(capsys.readouterr().out)["plugin"] == "installed"
     calls = log.read_text().splitlines()
     assert (
-        "claude plugin install oo-ratchet@punt-labs --scope user stdin=0 prompt=0"
+        "claude plugin install oo-ratchet@punt-labs --scope user stdin=0 gitconfig=,,"
         in calls
     )
-    assert all(c.endswith("stdin=0 prompt=0") for c in calls if c.startswith("claude"))
+    assert all(" stdin=0 " in c for c in calls)
+
+
+def test_install_adds_the_https_url_and_leaves_gits_environment_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """No ``insteadOf`` entry is added to what ``claude`` inherits, and no probe."""
+    log = _stubs(tmp_path, monkeypatch, USER)
+    assert main(["install", "--json"]) == 0
+    assert capsys.readouterr().err == ""
+    calls = log.read_text().splitlines()
+    assert (
+        "claude plugin marketplace add "
+        "https://github.com/punt-labs/claude-plugins.git stdin=0 gitconfig=,,"
+    ) in calls
+    assert all(c.startswith("claude ") for c in calls), calls
+    assert not any("insteadOf" in c for c in calls), calls
+
+
+def test_the_callers_git_configuration_reaches_claude_unchanged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    log = _stubs(tmp_path, monkeypatch, USER)
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "safe.directory")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "*")
+    assert main(["install", "--json"]) == 0
+    calls = log.read_text().splitlines()
+    assert calls
+    assert all(c.endswith(" gitconfig=1,safe.directory,*") for c in calls), calls
 
 
 def test_install_fails_with_exit_one_when_the_plugin_is_not_listed(
@@ -117,17 +150,6 @@ def test_undecodable_claude_output_is_a_json_error_not_a_traceback(
     assert main(["install", "--json"]) == 1
     captured = capsys.readouterr()
     assert "printed no JSON" in json.loads(captured.out)["error"]
-    assert "oo-ratchet install: error:" in captured.err
-
-
-def test_a_non_ascii_git_config_count_is_a_setup_failure(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    _stubs(tmp_path, monkeypatch, USER)
-    monkeypatch.setenv("GIT_CONFIG_COUNT", "²")
-    assert main(["install", "--json"]) == 1
-    captured = capsys.readouterr()
-    assert "GIT_CONFIG_COUNT" in json.loads(captured.out)["error"]
     assert "oo-ratchet install: error:" in captured.err
 
 

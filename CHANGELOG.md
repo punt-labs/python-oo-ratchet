@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- `oo-ratchet enable` gives coding agents in a repository a short guide to the
+  tool: it writes `.punt-labs/oo-ratchet/CLAUDE.md` and a marker, and imports the
+  guide from `CLAUDE.md`. `oo-ratchet disable` removes the import and the marker.
+
 ### Changed
 
 - No class has a method and a constant whose names differ only by case. The

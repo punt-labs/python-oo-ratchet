@@ -1,8 +1,9 @@
 """docs/CONFIGURING.md stays true.
 
-Every `oo-ratchet` command in any of the guide's ```bash blocks names a real
-gate, one of its verbs and only flags that verb's help lists, and the guide
-covers the adoption path under "Adopting Clean Architecture with oo-ratchet".
+Every `oo-ratchet` command in any of the guide's ```bash blocks is `enable`,
+`disable`, or names a real gate, one of its verbs and only flags that verb's help
+lists, and the guide covers the adoption path under "Adopting Clean Architecture
+with oo-ratchet".
 """
 
 from __future__ import annotations
@@ -95,6 +96,9 @@ def test_every_guide_command_uses_real_gates_and_flags(
     for words in _commands(_guide()):
         gate = words[0]
         if gate in PLACEHOLDER_FLAGS:
+            continue
+        if gate in ("enable", "disable"):
+            _help(words, capsys)
             continue
         assert gate in GATES, words
         known = _known_flags(_help(words, capsys))

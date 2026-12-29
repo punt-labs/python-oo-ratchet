@@ -183,7 +183,7 @@ its instructions); see the [plugin guide](https://github.com/punt-labs/python-oo
 A ring is a named layer of the package: `entry`, `adapters`, `application` or
 `domain`. `design diff --base-ref REF` scans the code at the merge base and again at the
 working tree, then reports which findings were added or removed.
-`oo-ratchet <gate> -h` lists a gate's verbs; `oo-ratchet <gate> <verb> -h` lists every option. `oo-ratchet --install-completion` adds shell completion; `--show-completion` prints it.
+`oo-ratchet <gate> -h` lists a gate's verbs; `oo-ratchet <gate> <verb> -h` lists every option. `oo-ratchet --install-completion` adds shell completion; `--show-completion` prints it. `oo-ratchet enable` adds a guide for coding agents to a git repository, and `disable` removes it ([details](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#enabling-oo-ratchet-in-a-repository)).
 
 ## Setup
 

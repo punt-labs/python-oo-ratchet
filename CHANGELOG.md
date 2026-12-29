@@ -13,6 +13,10 @@
 
 ### Changed
 
+- The release job verifies the TestPyPI wheel with `tools/verify_testpypi.py`,
+  which has tests, instead of a script inside the workflow. It retries a response
+  cut short or a connection reset, stops retrying after 20 minutes, and fetches
+  only over HTTPS.
 - `/oo-ratchet:setup` also runs `oo-ratchet enable --scope project`, so a
   repository it sets up has the agent guide. Its report now says that the gates
   do not run in CI until the Makefile targets and CI steps are added, and links
@@ -34,7 +38,11 @@
   goal settings are read from that commit too, and the summary says when a
   change to them, not to the code, moved a count. A commit with no goal table
   for a check says so, and one whose table is invalid now fails with exit 2.
-
+- `oo-ratchet layers suggest` no longer reports "reaches no IO" for a module
+  that imports a network, process, hardware or file library such as
+  `uvicorn`, `signal` or `sounddevice`. The header lists what was counted, and
+  `io = [...]` under `[tool.oo-ratchet.suggest]` adds your own libraries. The
+  `layers` gate and the design check count the same libraries as before.
 - The improve guide (`oo-ratchet goal guide`, the `/oo-ratchet:improve` loop)
   runs `oo-ratchet design check SOURCE_DIR --base-ref START` every round and
   keeps a change only when it exits 0. A round that swapped one finding for

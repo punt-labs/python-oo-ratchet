@@ -92,6 +92,10 @@ class DesignScanner:
             if owner.kind == "class" and "." not in owner.symbol
         }
 
+    def module_keys(self) -> dict[Path, str]:
+        """Return the identity of each parsed file, as the rules name it."""
+        return {module.path: module.key for module in self._index.modules()}
+
     def module_key(self, path: Path) -> str:
         """Return the same unique file identity used by the rule inventories."""
         return self._index.key_for(path)

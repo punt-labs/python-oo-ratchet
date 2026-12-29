@@ -93,6 +93,26 @@ class SourceHistory:
         return patterns
 
     @staticmethod
+    def former(relative: Path, tree: Path, renames: dict[str, str]) -> Path:
+        """Return where the source ``relative`` was in the historical ``tree``.
+
+        One the tree has is where it is. One it lacks was where the files now
+        inside it were renamed from, when they all name one place; else it is
+        returned as it is, a source the tree does not have.
+        """
+        if (tree / relative).exists():
+            return relative
+        homes: set[Path] = set()
+        for new, old in renames.items():
+            if not Path(new).is_relative_to(relative):
+                continue
+            inner = Path(new).relative_to(relative).parts
+            before = Path(old).parts
+            if before[-len(inner) :] == inner:
+                homes.add(Path(*before[: -len(inner)]))
+        return homes.pop() if len(homes) == 1 else relative
+
+    @staticmethod
     def metrics(
         base: dict[str, dict[str, float]], renames: dict[str, str]
     ) -> dict[str, dict[str, float]]:

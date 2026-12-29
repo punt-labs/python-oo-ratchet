@@ -143,9 +143,7 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   When the entry is still missing, it exits 1. Only `claude` writes
   `enabledPlugins`. What it writes counts among the changes.
 
-  A settings file holding a key twice is treated as one that does not parse. A
-  dangling link whose target holds `..` is refused by `enable`, as a link
-  leading outside the repository is.
+  A settings file holding a key twice is treated as one that does not parse.
 
   Then `enable` and `disable` run `claude plugin enable` or `disable
   oo-ratchet@punt-labs --scope <scope>` at the repository root. Without `claude`,

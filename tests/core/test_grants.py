@@ -107,3 +107,12 @@ def test_the_line_endings_are_kept() -> None:
     left = SettingsDocument(text).withdrawn(grant)
     assert left is not None
     assert left.count(b"\r\n") == left.count(b"\n") > 0
+
+
+def test_entries_that_are_not_strings_are_left_as_they_were() -> None:
+    mine = b'{"permissions": {"allow": [1, true, {"a": 1}, null], "ask": [2.5]}}'
+    text, grant = SettingsDocument(mine).granted(Grant())
+    assert json.loads(text)["permissions"]["allow"][:4] == [1, True, {"a": 1}, None]
+    left = SettingsDocument(text).withdrawn(grant)
+    assert left is not None
+    assert json.loads(left) == json.loads(mine)

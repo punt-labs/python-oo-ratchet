@@ -123,8 +123,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
     "max_complexity": 10.0,
-    "complexity_excess": 3.8,
-    "module_size": 184.0,
+    "complexity_excess": 4.22,
+    "module_size": 166.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -323,8 +323,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 3.0,
     "max_complexity": 7.0,
-    "complexity_excess": 2.36,
-    "module_size": 212.0,
+    "complexity_excess": 2.35,
+    "module_size": 213.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -993,8 +993,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 4.0,
     "max_complexity": 8.0,
-    "complexity_excess": 4.71,
-    "module_size": 170.0,
+    "complexity_excess": 4.6,
+    "module_size": 174.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2933,8 +2933,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
     "max_complexity": 9.0,
-    "complexity_excess": 2.8,
-    "module_size": 143.0,
+    "complexity_excess": 2.76,
+    "module_size": 145.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

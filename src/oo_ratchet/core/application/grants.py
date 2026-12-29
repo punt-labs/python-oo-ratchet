@@ -128,10 +128,16 @@ class SettingsDocument:
         rules = self._rules(permissions, name)
         added = tuple(rule for rule in _RULES[name] if rule not in rules)
         for rule in added:
-            at = next((i for i, held in enumerate(rules) if held > rule), len(rules))
+            after = (i for i, held in enumerate(rules) if self._sorts_after(held, rule))
+            at = next(after, len(rules))
             rules.insert(at, rule)
         permissions[name] = rules
         return added
+
+    @staticmethod
+    def _sorts_after(held: object, rule: str) -> bool:
+        """Return whether the entry ``held`` is a rule that goes after ``rule``."""
+        return isinstance(held, str) and held > rule
 
     def withdrawn(self, grant: Grant) -> bytes | None:
         """Return the file without the rules ``grant`` records.
@@ -214,12 +220,13 @@ class SettingsDocument:
         return cast("dict[str, object]", permissions)
 
     @staticmethod
-    def _rules(permissions: dict[str, object], name: str) -> list[str]:
+    def _rules(permissions: dict[str, object], name: str) -> list[object]:
+        """Return a copy of the list ``name``, each entry as it is."""
         rules = permissions.get(name, [])
         if not isinstance(rules, list):
             msg = f"holds a permissions.{name} that is not a list"
             raise SettingsError(msg)
-        return [str(rule) for rule in cast("list[object]", rules)]
+        return list(cast("list[object]", rules))
 
     def _encoded(self, document: dict[str, object]) -> bytes:
         text = (self._text or b"").decode("utf-8", errors="replace")

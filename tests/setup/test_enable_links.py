@@ -93,3 +93,36 @@ def test_a_directory_linked_inside_keeps_working(root: Path) -> None:
     (root / ".punt-labs").symlink_to("shared")
     assert main(["enable", *PROJECT]) == 0
     assert (root / "shared/oo-ratchet/enabled").is_file()
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "../o.md",
+        "nodir/../../o.md",
+        "up/../o.md",
+        "nodir/../up/o.md",
+        "d/../../o.md",
+        "../{name}/../o.md",
+    ],
+)
+def test_a_dangling_link_that_ends_outside_is_refused(
+    root: Path, target: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (root / "d").mkdir()
+    (root / "up").symlink_to("..")
+    (root / "CLAUDE.md").symlink_to(target.format(name=root.name))
+    assert main(["enable", *PROJECT]) == 2
+    assert "leads outside the repository" in capsys.readouterr().err
+    assert not (root / ".punt-labs").exists()
+
+
+@pytest.mark.parametrize(
+    "target", ["nodir/../../{name}/x.md", "../{name}/nowhere/../x.md"]
+)
+def test_a_dangling_link_that_ends_inside_keeps_working(
+    root: Path, target: str
+) -> None:
+    (root / "CLAUDE.md").symlink_to(target.format(name=root.name))
+    assert main(["enable", *PROJECT]) == 0
+    assert (root / "x.md").is_file()

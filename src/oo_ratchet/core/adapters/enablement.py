@@ -241,12 +241,13 @@ class Enablement:
         on = isinstance(plan, EnablePlan)
         if on:
             files.require_inside({scope.settings: b""})
-        if not (changes := cls._changes(files, plan)):
+        wanted = cls._changes(files, plan)
+        if not wanted:
             return
         hosts = (scope.host, scope.settings)
         if on:
             locks = {files.lock_of(host): b"" for host in hosts}
-            files.require_inside({**locks, **changes})
+            files.require_inside({**locks, **wanted})
         with files.locked(*hosts):
             changes = cls._changes(files, plan)
             if on:

@@ -56,6 +56,8 @@ def _plugin(root: Path) -> CheckResult:
     root = _repository(root)
     outcome = plugin_state(SystemShell(cwd=root), root)
     status = Status.OK if outcome.plugin == "on" else Status.WARN
+    if not outcome.ok:  # the check could not be made
+        status = Status.FAIL
     return CheckResult("plugin", status, outcome.message)
 
 

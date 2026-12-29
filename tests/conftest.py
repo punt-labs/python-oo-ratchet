@@ -176,7 +176,7 @@ def held(name, otherwise):
 verb = sys.argv[2]
 if verb == "list":
     sys.stdout.write(held("list", "[]"))
-    sys.exit(0)
+    sys.exit(int(held("list-code", "0")))
 if (stub / "says").exists() or (stub / "code").exists():
     sys.stdout.write(held("says", ""))
     sys.exit(int(held("code", "0")))

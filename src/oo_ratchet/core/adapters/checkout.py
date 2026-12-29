@@ -140,9 +140,6 @@ class Checkout:
     def require_inside(self, edits: Edits) -> None:
         """Refuse ``edits`` that would follow a link out of the repository.
 
-        So is a link to nothing whose target holds ``..``: past a missing
-        directory, where that leads cannot be known.
-
         A removal takes the entry itself, so only the directories above it count.
 
         Raises:
@@ -230,12 +227,6 @@ class Checkout:
         link = self._root / entry
         if not link.is_symlink():
             return
-        if self._climbs_to_nothing(link):
-            msg = (
-                f"{entry.as_posix()} is a symbolic link to nothing by way of '..', "
-                "so where a write would go cannot be known"
-            )
-            raise LinkOutsideError(msg)
         target = link.resolve()
         if target.is_relative_to(root):
             return
@@ -245,23 +236,6 @@ class Checkout:
             f"repository, to {shown}"
         )
         raise LinkOutsideError(msg)
-
-    @staticmethod
-    def _climbs_to_nothing(link: Path) -> bool:
-        """Return whether ``link`` ends nowhere and a step of it holds ``..``.
-
-        A target outside is refused as such by the caller when nothing climbs.
-        """
-        if link.exists():
-            return False
-        seen: set[Path] = set()
-        while link.is_symlink() and link not in seen:
-            seen.add(link)
-            target = link.readlink()
-            if ".." in target.parts:
-                return True
-            link = link.parent / target
-        return False
 
     def _not_ignored(self, name: str) -> bool:
         """Return whether git would take up the untracked file ``name``.

@@ -1,4 +1,4 @@
-"""Locks, local markers, other projects' plugins, git timeouts and dangling links."""
+"""Locks, local markers, other projects' plugins, git timeouts."""
 
 from __future__ import annotations
 
@@ -109,16 +109,19 @@ def test_a_lone_surrogate_names_the_settings_file(
     assert ".claude/settings.local.json holds a lone surrogate" in err
 
 
-@pytest.mark.parametrize(
-    "target", ["missing/../../{name}/AGENTS.md", "missing/../AGENTS.md"]
-)
-def test_a_dangling_link_that_climbs_is_refused(
-    root: Path, target: str, capsys: pytest.CaptureFixture[str]
+@pytest.mark.usefixtures("root")
+def test_a_plugin_list_that_cannot_be_read_fails_doctor(
+    claude_stub: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (root / "AGENTS.md").write_text("# Mine\n")
-    (root / "CLAUDE.md").symlink_to(target.format(name=root.name))
-    assert main(["enable", *PROJECT]) == 2
-    assert "CLAUDE.md is a symbolic link" in capsys.readouterr().err
-    assert (root / "AGENTS.md").read_text() == "# Mine\n"
-    assert not (root / ".punt-labs").exists()
-    assert Path(root / "CLAUDE.md").is_symlink()
+    (claude_stub / "list").write_text("nonsense")
+    assert main(["doctor"]) == 1
+    assert "FAIL  plugin: claude plugin list --json" in capsys.readouterr().out
+
+
+@pytest.mark.usefixtures("root")
+def test_a_failing_plugin_list_fails_doctor(
+    claude_stub: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (claude_stub / "list-code").write_text("3")
+    assert main(["doctor"]) == 1
+    assert "FAIL  plugin: claude plugin list --json" in capsys.readouterr().out

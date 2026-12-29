@@ -574,7 +574,8 @@ The summary reports the checks `HEAD`'s goal tables declare. Each commit's
 `allow`, `rules`, `accept` and `reviewed` come from its own
 `pyproject.toml`, so a block shows the allowance that commit had. A commit with
 no table for a check still shows the count, counted as `HEAD`'s table counts,
-and says `no allowance declared at this commit` (`null` in `--json`). When a
+and says `no allowance declared at this commit` (`null` in `--json`). An ignore
+that `HEAD` accepts and such a commit does not have is skipped. When a
 commit changes `rules`, `accept` or `reviewed`, its block says the goal table
 changed what is counted, since that part of the change is not code. A goal
 table that cannot be validated at any of the commits exits 2 and names it.

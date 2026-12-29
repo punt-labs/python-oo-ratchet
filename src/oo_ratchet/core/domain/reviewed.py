@@ -175,6 +175,14 @@ class Reviews:
             for other in self.records
         )
 
+    def design_names(self) -> frozenset[tuple[FindingKey, str]]:
+        """Return what each design record names; smell records leave no count."""
+        return frozenset(
+            (record.key, record.stem)
+            for record in self.records
+            if record.rule not in _SMELLS
+        )
+
     def __len__(self) -> int:
         """Return how many design findings are recorded, smells left out."""
         return sum(record.rule not in _SMELLS for record in self.records)

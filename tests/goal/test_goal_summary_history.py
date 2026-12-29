@@ -192,3 +192,66 @@ def test_a_commits_own_advisory_table_wins_over_the_later_design_table(
     found = document(repo, capsys, start)
     assert sum(found["start"]["counts"]["design"].values()) == 0
     assert sum(found["commits"][0]["counts"]["design"].values()) == 1
+
+
+OO = "\n[tool.oo-ratchet.goal.oo]\nallow = 0\n"
+OTHER_IGNORE = '\n[tool.ruff.lint.per-file-ignores]\n"tests/*" = ["E501"]\n'
+
+
+@pytest.mark.parametrize(
+    ("before", "ignored"),
+    [("", 0), (OTHER_IGNORE, 1)],
+    ids=["no-ignore-yet", "another-rule-ignored"],
+)
+def test_an_accept_borrowed_from_head_skips_ignores_the_commit_lacks(
+    repo: LayersRepo,
+    capsys: pytest.CaptureFixture[str],
+    before: str,
+    ignored: int,
+) -> None:
+    repo.write("pyproject.toml", PYPROJECT + before + OO)
+    start = repo.commit()
+    head = PYPROJECT + IGNORES + OO + SUPPRESSIONS.format(allow=0) + ACCEPT
+    repo.write("pyproject.toml", head)
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", start, "--json")
+    captured = capsys.readouterr()
+    assert code == 0, captured.err
+    first = json.loads(captured.out)["start"]
+    assert first["counts"]["suppressions"]["2"] == ignored
+    assert first["allow"]["suppressions"] is None
+
+
+def test_a_stale_accept_in_a_commits_own_table_exits_2_naming_it(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    stale = PYPROJECT + SUPPRESSIONS.format(allow=0) + ACCEPT
+    repo.write("pyproject.toml", stale)
+    start = repo.commit()
+    repo.write("pyproject.toml", PYPROJECT + SUPPRESSIONS.format(allow=0))
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", start)
+    captured = capsys.readouterr()
+    assert code == 2
+    assert f"at {start}: " in captured.err
+    assert "does not ignore S101" in captured.err
+    assert captured.out == ""
+
+
+def test_a_smell_record_recounts_nothing(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    advisory = "\n[tool.oo-ratchet.goal.design-advisory]\nallow = 0\n"
+    smell = (
+        "[[tool.oo-ratchet.goal.design-advisory.reviewed]]\n"
+        'rule = "Comments"\npath = "src/app/cli.py"\n'
+        'symbol = ""\nreason = "kept"\n'
+    )
+    repo.write("pyproject.toml", PYPROJECT + advisory)
+    start = repo.commit()
+    repo.write("pyproject.toml", PYPROJECT + advisory + smell)
+    repo.commit()
+    assert document(repo, capsys, start)["commits"][0]["recounted"] == []
+    assert "goal table changed" not in text(repo, capsys, start)

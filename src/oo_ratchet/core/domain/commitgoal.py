@@ -26,7 +26,10 @@ class CommitGoal:
     def of(cls, head: GoalSpec, there: GoalSpec | None) -> Self:
         """Return the goal of a commit declaring ``there``, reported as ``head``."""
         own = {} if there is None else dict(there.targets())
-        chosen = {name: own.get(name, t) for name, t in head.targets()}
+        chosen = {
+            name: own[name] if name in own else replace(t, borrowed=True)
+            for name, t in head.targets()
+        }
         counted: frozenset[str] = frozenset()
         if "layers" in chosen:
             counted = frozenset(map(str, DesignTargets.LAYER_RULES))

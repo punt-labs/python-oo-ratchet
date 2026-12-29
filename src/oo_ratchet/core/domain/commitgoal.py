@@ -15,7 +15,8 @@ class CommitGoal:
     A summary reports the checks ``HEAD`` declares. Each is read from the
     commit's own table; where the commit holds none, ``HEAD``'s table says
     what to count, and the check is ``undeclared``: that commit set no
-    allowance for it.
+    allowance for it. A rule two checks would both count stays with the one
+    the commit itself declared.
     """
 
     spec: GoalSpec
@@ -30,12 +31,16 @@ class CommitGoal:
         if "layers" in chosen:
             counted = frozenset(map(str, DesignTargets.LAYER_RULES))
         design = cls._without(chosen.get("design"), counted)
-        if design is not None:
-            counted |= design.rules
+        advisory = cls._without(chosen.get("design-advisory"), counted)
+        if design is not None and advisory is not None:
+            if "design" not in own and "design-advisory" in own:
+                design = cls._without(design, advisory.rules)
+            else:
+                advisory = cls._without(advisory, design.rules)
         spec = GoalSpec(
             chosen.get("layers"),
             design,
-            cls._without(chosen.get("design-advisory"), counted),
+            advisory,
             chosen.get("oo"),
             chosen.get("coupling"),
             chosen.get("suppressions"),

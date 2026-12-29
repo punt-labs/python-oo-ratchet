@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from oo_ratchet.__main__ import main as dispatch
+from tests.goal.test_goal_design import BAG
 from tests.layers_repo import PYPROJECT
 
 if TYPE_CHECKING:
@@ -148,3 +149,46 @@ def test_a_lowered_allowance_alone_recounts_nothing(
     start = lowered(repo)
     assert document(repo, capsys, start)["commits"][0]["recounted"] == []
     assert "goal table changed" not in text(repo, capsys, start)
+
+
+@pytest.mark.parametrize(
+    "broken",
+    ["[tool.oo-ratchet]\ngoal = 3\n\n" + PYPROJECT, PYPROJECT + "\n[broken\n"],
+    ids=["goal-not-a-table", "unparseable"],
+)
+def test_an_unreadable_goal_config_at_an_earlier_commit_exits_2_naming_it(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str], broken: str
+) -> None:
+    repo.write("pyproject.toml", broken)
+    start = repo.commit()
+    repo.write("pyproject.toml", PYPROJECT + LAYERS.format(allow=1))
+    repo.commit()
+    capsys.readouterr()
+    code = summary(repo.root / "src" / "app", start)
+    captured = capsys.readouterr()
+    assert code == 2
+    assert f"at {start}: " in captured.err
+    assert captured.out == ""
+
+
+def test_a_commits_own_advisory_table_wins_over_the_later_design_table(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    advisory = "\n[tool.oo-ratchet.goal.design-advisory]\nallow = 0\n"
+    reviewed = (
+        "[[tool.oo-ratchet.goal.design-advisory.reviewed]]\n"
+        'rule = "stateless-function-bag"\npath = "src/app/cli.py"\n'
+        'symbol = "Bag"\nreason = "kept"\n'
+    )
+    design = (
+        "\n[tool.oo-ratchet.goal.design]\nallow = 1\n"
+        'rules = ["stateless-function-bag"]\n'
+    )
+    repo.edit("cli", BAG)
+    repo.write("pyproject.toml", PYPROJECT + advisory + reviewed)
+    start = repo.commit()
+    repo.write("pyproject.toml", PYPROJECT + advisory + design)
+    repo.commit()
+    found = document(repo, capsys, start)
+    assert sum(found["start"]["counts"]["design"].values()) == 0
+    assert sum(found["commits"][0]["counts"]["design"].values()) == 1

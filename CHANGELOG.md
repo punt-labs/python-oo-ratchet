@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- No class has a method and a constant whose names differ only by case. The
+  constants were renamed; no command, option or output changed.
+
 ## [0.17.1] - 2026-12-28
 
 ### Fixed

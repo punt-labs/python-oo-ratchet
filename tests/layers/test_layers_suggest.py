@@ -102,7 +102,9 @@ class TestSafety:
         start(repo)
         repo.edit("service", "import json\n")
         repo.edit("kernel", "import app.service\n")
-        assert repo.run("suggest") == repo.run("suggest")
+        first = repo.run("suggest")
+        second = repo.run("suggest")
+        assert first == second
 
     def test_needs_no_existing_layers_table(self, repo: LayersRepo) -> None:
         start(repo)

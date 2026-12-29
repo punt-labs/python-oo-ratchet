@@ -61,7 +61,9 @@ def test_goal_show_json_golden(goal: GoalRunner) -> None:
 
 def test_json_is_byte_identical_across_runs(goal: GoalRunner) -> None:
     goal.target(ENFORCE)
-    assert goal.show("--json")[1] == goal.show("--json")[1]
+    first = goal.show("--json")[1]
+    second = goal.show("--json")[1]
+    assert first == second
 
 
 def test_met_target_reports_met_true_and_exits_0(

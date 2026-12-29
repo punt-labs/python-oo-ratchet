@@ -36,7 +36,7 @@ class TreeKinds:
         self = super().__new__(cls)
         self._source = source
         try:
-            self._layers = LayerTable.ordered(source.layer_settings().table.config())
+            self._layers = LayerTable.fixed_form(source.layer_settings().table.config())
         except LayerConfigError as exc:
             _LOG.warning("layers table unreadable, no entry ring: %s", exc)
             self._layers = None

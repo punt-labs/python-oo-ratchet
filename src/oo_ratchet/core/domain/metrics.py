@@ -49,7 +49,7 @@ class Metric:
                 return "--", current, "--"
             return f"{self.base:.3f}", current, f"{self.current - self.base:+.3f}"
 
-    MEETS: ClassVar[dict[str, Callable[[float, float], bool]]] = {
+    COMPARISONS: ClassVar[dict[str, Callable[[float, float], bool]]] = {
         ">=": operator.ge,
         "<=": operator.le,
         "==": operator.eq,
@@ -66,7 +66,7 @@ class Metric:
 
     def meets(self, value: float) -> bool:
         """Return whether ``value`` satisfies the absolute target."""
-        return self.MEETS[self.op](value, self.target)
+        return self.COMPARISONS[self.op](value, self.target)
 
     def grade(self, value: float) -> str:
         """Return the status of a new file's ``value``: ``PASS`` or ``FAIL``."""
@@ -77,7 +77,7 @@ class Metric:
 
         It must meet the target, or the held limit when there is one.
         """
-        return self.MEETS[self.op](value, self._limit)
+        return self.COMPARISONS[self.op](value, self._limit)
 
     def better_or_equal(self, change: Metric.Change) -> bool:
         """Return whether the current value is at least as good as the baseline."""

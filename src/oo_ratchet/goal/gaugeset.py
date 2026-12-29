@@ -66,12 +66,12 @@ class GaugeSet:
         stable = ((t, StablePaths.of(g, checkout)) for t, g in self.gauges())
         return Standings(tuple(g.measure(t) for t, g in stable))
 
-    def _layers(self) -> tuple[tuple[Target, Gauge], ...]:
+    def _layers(self) -> list[tuple[Target, Gauge]]:
         target = self._spec.layers
         if target is None:
-            return ()
+            return []
         sel = self._selection
-        return ((target, LayersGauge(LayerScan(sel), sel)),)
+        return [(target, LayersGauge(LayerScan(sel), sel))]
 
     def _design(self) -> tuple[tuple[Target, Gauge], ...]:
         targets = self._spec.design_targets()
@@ -85,12 +85,12 @@ class GaugeSet:
         spec = self._spec
         return ScannedSources(self._selection).metric_gauges(spec.oo, spec.coupling)
 
-    def _suppressions(self) -> tuple[tuple[Target, Gauge], ...]:
+    def _suppressions(self) -> list[tuple[Target, Gauge]]:
         target = self._spec.suppressions
         if target is None:
-            return ()
+            return []
         sources = ScannedSources(self._selection)
         sources.require_complete()
         sources.require_tokenizable()
         tally = tally_of(self._selection, target, sources.root())
-        return ((target, SuppressionsGauge(tally)),)
+        return [(target, SuppressionsGauge(tally))]

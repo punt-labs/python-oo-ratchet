@@ -36,7 +36,7 @@ def suggest_rings(src: Source) -> Outcome:
     facts = PackageFacts(index, scripts).all()
     if not any("." in fact.name for fact in facts):
         raise LayersScanError(f"no modules to check under {src}")
-    table = LayerTable.ordered(read.table.config())
+    table = LayerTable.fixed_form(read.table.config())
     intent = RingIntent(table, suggest_names(nearest))
     lists = RingLists(RingRules(facts, intent, index.package_name).verdicts())
     missing = () if scripts.found else (NO_PYPROJECT,)

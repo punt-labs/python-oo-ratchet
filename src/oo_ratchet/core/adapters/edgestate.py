@@ -16,9 +16,6 @@ class EdgeState:
     Building it moves any legacy root file into the state directory.
     """
 
-    BASELINE = LAYERS_BASELINE
-    AUDIT = LAYERS_AUDIT
-
     _root: Path
 
     def __new__(cls, root: Path) -> Self:
@@ -36,17 +33,17 @@ class EdgeState:
     @classmethod
     def history(cls, start: Path) -> GitRepo:
         """Return the git adapter that reads these files at a commit."""
-        return GitRepo(start, cls.BASELINE, cls.AUDIT)
+        return GitRepo(start, LAYERS_BASELINE, LAYERS_AUDIT)
 
     @property
     def baseline_file(self) -> StateFile:
         """Return the baseline's state file, as it is named at any commit."""
-        return self.BASELINE
+        return LAYERS_BASELINE
 
     def baseline(self) -> JsonEdgeStore:
         """Return the baseline store."""
-        return JsonEdgeStore(self.BASELINE.path(self._root))
+        return JsonEdgeStore(LAYERS_BASELINE.path(self._root))
 
     def audit(self) -> EdgeAuditFile:
         """Return the audit log."""
-        return EdgeAuditFile(self.AUDIT.path(self._root))
+        return EdgeAuditFile(LAYERS_AUDIT.path(self._root))

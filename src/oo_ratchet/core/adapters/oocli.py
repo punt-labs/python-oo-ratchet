@@ -31,7 +31,7 @@ class OoCli:
             "refusing to write baseline under GITHUB_ACTIONS without --allow-ci-write"
         ),
     }
-    CHECK: ClassVar[dict[str, str]] = {
+    CHECK_TEXT: ClassVar[dict[str, str]] = {
         "base-stale": (
             "cannot resolve merge-base (origin/main unfetched or stale) with an "
             "in-tree baseline present; fetch origin/main or pass --base-ref"
@@ -60,7 +60,7 @@ class OoCli:
             "with `oo update --base-ref REF`"
         ),
     }
-    UPDATE: ClassVar[dict[str, str]] = {
+    UPDATE_TEXT: ClassVar[dict[str, str]] = {
         "base-stale": (
             "cannot resolve base (origin/main unfetched or stale) with "
             "an in-tree baseline present; fetch origin/main, pass --base-ref, "
@@ -133,7 +133,7 @@ class OoCli:
         """Return the report of an update or a reconcile."""
         plain = [f for f in verdict.failures if f.kind not in self.REFUSALS]
         if plain:
-            return self._refused(plain, self.UPDATE)
+            return self._refused(plain, self.UPDATE_TEXT)
         lines = [
             f"\nBaseline updated: {self._baseline}",
             f"  files improved: {verdict.improved}",
@@ -215,7 +215,7 @@ class OoCli:
             return [cls._fix("touched file(s) not in baseline", subjects)]
         if failure.kind == "stale-row":
             return [cls._fix("baseline out of date", subjects)]
-        return GateCli.refusal(failure, cls._failure(failure, cls.CHECK))
+        return GateCli.refusal(failure, cls._failure(failure, cls.CHECK_TEXT))
 
     @classmethod
     def _fix(cls, what: str, subjects: tuple[str, ...]) -> str:

@@ -69,7 +69,7 @@ class LayerTable:
         return None
 
     @staticmethod
-    def ordered(config: LayerConfig | None) -> LayerConfig | None:
+    def fixed_form(config: LayerConfig | None) -> LayerConfig | None:
         """Return ``config`` in the fixed form; declared layers shape no data rules."""
         return config if config is not None and config.ORDERED else None
 

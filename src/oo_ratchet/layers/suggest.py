@@ -9,7 +9,7 @@ from oo_ratchet.source_set import Source, SourceSelection
 
 from .ring_intent import RingIntent
 from .scan import LayersScanError
-from .suggest_facts import ConsoleScripts, PackageFacts, suggest_names
+from .suggest_facts import ConsoleScripts, PackageFacts, SuggestSettings
 from .suggest_lists import RingLists
 from .suggest_rules import RingRules
 from .suggest_table import ring_table
@@ -33,15 +33,16 @@ def suggest_rings(src: Source) -> Outcome:
     read = SourceSelection(src).layer_settings()
     nearest = read.path
     scripts = ConsoleScripts(nearest)
-    facts = PackageFacts(index, scripts).all()
+    settings = SuggestSettings.read(nearest)
+    facts = PackageFacts(index, scripts, settings.io).all()
     if not any("." in fact.name for fact in facts):
         raise LayersScanError(f"no modules to check under {src}")
     table = LayerTable.fixed_form(read.table.config())
-    intent = RingIntent(table, suggest_names(nearest))
+    intent = RingIntent(table, settings.ring_names)
     lists = RingLists(RingRules(facts, intent, index.package_name).verdicts())
     missing = () if scripts.found else (NO_PYPROJECT,)
     return Outcome.passed(
-        *lists.header(index.package_name),
+        *lists.header(index.package_name, settings.io),
         *missing,
         *ring_table(list(lists.modules), lists.rings()),
         *lists.notes(),

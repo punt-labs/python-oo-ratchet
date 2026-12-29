@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import tokenize
 from pathlib import Path, PurePosixPath
 
 from oo_ratchet.core.adapters.snapshot import Snapshot, WorkTree
 from oo_ratchet.core.domain.errors import IncompleteScanError
-from oo_ratchet.source_set import Source, SourceSelection
+from oo_ratchet.source_set import Source, SourceSelection, open_source
 
 from .census import suppression_census
 from .listing import RuffIgnores
@@ -61,7 +60,7 @@ def _read(path: Path) -> str:
     declare.
     """
     try:
-        with tokenize.open(path) as f:
+        with open_source(path) as f:
             return f.read()
     except (SyntaxError, OSError):
         return SourceSelection.read_source(path)

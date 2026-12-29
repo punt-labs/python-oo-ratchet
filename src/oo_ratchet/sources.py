@@ -3,22 +3,27 @@
 from __future__ import annotations
 
 import fnmatch
+import io
 import keyword
 import logging
 import os
 import re
+import tokenize
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TextIO
 
 from oo_ratchet.core.adapters import checkoutroot
 from oo_ratchet.core.adapters.presence import Presence, PresenceError
+from oo_ratchet.core.adapters.sparse import SparseCheckout
 
 from .core.domain.errors import IncompleteScanError
 from .core.domain.parsed import as_strings, is_table
 
 _LOG = logging.getLogger(__name__)
+_WILDCARDS = frozenset("*?[")
 
 
 _SEVERAL_ROOTS = (
@@ -53,9 +58,23 @@ def _pattern_step(base: Path, part: str) -> list[Path]:
     """Return the entries one pattern segment matches below ``base``."""
     if part == "**":
         return [base, *_directories_under(base)]
-    if not set("*?[") & set(part):
+    if not _WILDCARDS & set(part):
         return _literal_entry(base / part)
     return [base / name for name in _listing(base) if fnmatch.fnmatch(name, part)]
+
+
+def _fixed_above(pattern: Path, project: Path) -> Path:
+    """Return the deepest folder above ``pattern`` that no wildcard can move.
+
+    The checkout holding it lists the roots a sparse checkout leaves off the
+    disk, wherever the command runs. ``project`` is a path, not a pattern.
+    """
+    fixed = project if pattern.is_relative_to(project) else Path(pattern.anchor)
+    for part in pattern.relative_to(fixed).parts[:-1]:
+        if _WILDCARDS & set(part):
+            break
+        fixed /= part
+    return fixed
 
 
 def _literal_entry(path: Path) -> list[Path]:
@@ -157,7 +176,9 @@ def _normal(name: str) -> str:
 
 
 def _packages(code: dict[str, Path]) -> set[str]:
-    return {n for n, p in code.items() if Presence(p / "__init__.py").is_file()}
+    return {
+        n for n, p in code.items() if SparseCheckout(p / "__init__.py").holds_file()
+    }
 
 
 def _named(entry: Path, *, is_package: bool) -> Path:
@@ -174,15 +195,16 @@ def _code(base: Path) -> dict[str, Path]:
     being skipped, so a readable sibling cannot stand in for it.
     """
     src = base / "src"
+    hidden = {f.relative_to(src).parts[0] for f in SparseCheckout(src).files()}
     return {
         name.removesuffix(".py"): src / name
-        for name in _listing(src)
+        for name in hidden.union(_listing(src))
         if name.removesuffix(".py").isidentifier() and _holds_code(src / name)
     }
 
 
 def _holds_code(entry: Path) -> bool:
-    if not entry.is_dir():
+    if not Sources.directory(entry):
         return entry.suffix == ".py"
     return bool(Sources.files(entry))
 
@@ -218,7 +240,7 @@ class Sources:
         if not self.roots:
             raise ValueError("namespace scan needs at least one root")
         for root in self.roots:
-            if not root.is_dir() or root.name != self.namespace:
+            if not self.directory(root) or root.name != self.namespace:
                 raise ValueError(f"{root}: expected a directory named {self.namespace}")
         self._validate_modules()
 
@@ -232,6 +254,11 @@ class Sources:
                 )
         if not keys:
             raise ValueError("namespace roots contain no Python modules")
+
+    @staticmethod
+    def directory(path: Path) -> bool:
+        """Return whether a source directory is there, on disk or in the index."""
+        return path.is_dir() or SparseCheckout(path).holds_directory()
 
     @property
     def anchor(self) -> Path:
@@ -263,6 +290,7 @@ class Sources:
     def files(target: Path | Sources) -> list[Path]:
         """Enumerate each Python file once, retaining legacy discovery rules.
 
+        A file a sparse checkout leaves off the disk is listed with the rest.
         A directory that cannot be listed raises ``IncompleteScanError``: a
         scan that silently skips part of the package would pass unmeasured code.
         """
@@ -272,6 +300,7 @@ class Sources:
                 files.add(root)
             elif root.is_dir():
                 files.update(Sources._modules_under(root))
+            files.update(SparseCheckout(root).files())
         return sorted(files)
 
     @staticmethod
@@ -309,9 +338,23 @@ class Sources:
         different failure from a module that reads but does not parse.
         """
         try:
-            return path.read_text(encoding="utf-8")
+            blob = SparseCheckout(path).contents()
+            if blob is None:
+                return path.read_text(encoding="utf-8")
+            return io.TextIOWrapper(io.BytesIO(blob), encoding="utf-8").read()
         except (OSError, UnicodeDecodeError) as exc:
             raise Sources._cannot_read(str(path), exc) from exc
+
+    @staticmethod
+    def opened(path: Path) -> TextIO:
+        """Open one listed module under its coding cookie, as ``tokenize.open``."""
+        blob = SparseCheckout(path).contents()
+        if blob is None:
+            return tokenize.open(path)
+        raw = io.BytesIO(blob)
+        encoding, _ = tokenize.detect_encoding(raw.readline)
+        raw.seek(0)
+        return io.TextIOWrapper(raw, encoding)
 
     @staticmethod
     def present(path: Path) -> bool:
@@ -322,7 +365,7 @@ class Sources:
         found". That is an incomplete scan, not a missing source.
         """
         try:
-            return Presence(path).exists()
+            return Presence(path).exists() or bool(SparseCheckout(path).files())
         except PresenceError as exc:
             raise IncompleteScanError(str(exc)) from exc
 
@@ -411,7 +454,10 @@ class Sources:
     def _paths(roots: list[str], project: Path) -> set[Path]:
         paths: set[Path] = set()
         for pattern in roots:
-            matches = _expand_root_pattern(Path(pattern).absolute(), project)
+            wanted = Path(pattern).absolute()
+            matches = _expand_root_pattern(wanted, project)
+            above = _fixed_above(wanted, project)
+            matches += SparseCheckout(above).directories(wanted)
             if not matches:
                 raise ValueError(f"source root matches nothing: {pattern}")
             paths.update(p.resolve() for p in matches)

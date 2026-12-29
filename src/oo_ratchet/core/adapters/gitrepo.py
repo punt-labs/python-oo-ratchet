@@ -33,6 +33,21 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 TIMEOUT = 10
+# A scratch checkout is the commit, whole: none of the caller's sparse patterns,
+# and a version 2 index of its own, which no reader has to ask git about. Under
+# a hook, the environment would answer such a question from the caller's index.
+_WHOLE_TREE = (
+    "-c",
+    "core.sparseCheckout=false",
+    "-c",
+    "core.splitIndex=false",
+    "-c",
+    "index.sparse=false",
+    "-c",
+    "index.version=2",
+)
+# The one setting of the environment that outranks those.
+_INDEX_FORMAT = frozenset({"GIT_INDEX_VERSION"})
 
 
 def _required(state: StateFile | None) -> StateFile:
@@ -128,8 +143,8 @@ class GitRepo:
         """
         if self._root is None:
             raise GitError("not inside a git repository")
-        command = ["git", "-c", "core.quotePath=false", "worktree", *args]
-        apart = checkoutroot.CHECKOUT_BOUND
+        command = ["git", "-c", "core.quotePath=false", *_WHOLE_TREE, "worktree", *args]
+        apart = checkoutroot.CHECKOUT_BOUND | _INDEX_FORMAT
         return self._call(command, self._root, timeout, apart)
 
     @staticmethod

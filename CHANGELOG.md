@@ -42,6 +42,12 @@
 
 ### Fixed
 
+- In a sparse checkout, every gate measures the committed source files that are
+  not checked out, reading them from the index. Before, they dropped out of the
+  current scan: `suppressions check` passed when as many new suppressions were
+  added elsewhere, `oo check`, `layers check` and `design check` passed
+  regressions committed in those files, and `oo update` and `coupling update`
+  removed their baseline rows.
 - `oo-ratchet goal summary` shows each commit with the allowance that commit
   had. It printed the current allowance on every earlier commit, so a session
   that lowered `allow` made its start look over the limit. Each commit's other

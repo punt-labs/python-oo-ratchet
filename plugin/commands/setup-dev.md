@@ -85,13 +85,16 @@ still missing.
    there is none. The guide tells every agent working in the repository to run
    the gates before a commit and to update the baselines after scores move.
    Running it again changes nothing. Show what it printed. If it exits 2, quote
-   the message, say the guide is not installed, and go on to the report.
+   the message, which lists what it had already written, say the guide is not
+   fully installed, and go on to the report.
 
 5. **Report.** Run `git status` and list what changed: `PYPROJECT`, the
    files in `.punt-labs/oo-ratchet/`, and `CLAUDE.md`. Tell the person to commit
    them, and to leave a `.CLAUDE.md.punt-import.lock` file out of the commit if
-   one is listed. Then say what is still to do. Nothing runs the gates in CI
-   yet: the Makefile targets and the CI steps are in
+   one is listed. Then say what is still to do. Search the `Makefile` and the
+   files under `.github/workflows/` for `oo-ratchet`. If a workflow already
+   runs the gates, say which file. Otherwise say this: Nothing runs the gates in CI
+   yet; the Makefile targets and the CI steps are in
    <https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#makefile-targets>
    and
    <https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#ci-workflow>.

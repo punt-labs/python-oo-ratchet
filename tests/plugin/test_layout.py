@@ -577,11 +577,13 @@ def test_setup_installs_the_agent_guide_for_the_whole_repository() -> None:
     assert "`oo-ratchet enable --scope project`" in text
     assert ".punt-labs/oo-ratchet/CLAUDE.md" in text
     assert "`No such command 'enable'`" in text
+    assert "say the guide is not fully installed" in text
 
 
 def test_setup_says_the_gates_do_not_run_in_ci_yet() -> None:
     text = _text("setup")
     assert "Nothing runs the gates in CI yet" in text
+    assert "If a workflow already runs the gates, say which file" in text
     assert "docs/CONFIGURING.md#makefile-targets" in text
     assert "docs/CONFIGURING.md#ci-workflow" in text
 

@@ -20,7 +20,7 @@ if sys.platform != "win32":
     import fcntl
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Iterable
+    from collections.abc import Generator, Iterable, Iterator
 
     from oo_ratchet.core.application.enablement_plan import Edits
 
@@ -144,14 +144,29 @@ class Checkout:
 
         Raises:
             LinkOutsideError: a link on the way to a path leads outside.
-            OSError: a link on the way is broken, so it cannot be written.
         """
         root = self._root.resolve()
-        for path, data in edits.items():
-            parts = Path(path).parts
-            followed = parts if data is not None else parts[:-1]
-            for end in range(1, len(followed) + 1):
-                self._require_link_inside(root, Path(*followed[:end]))
+        for entry in self._links(edits):
+            target = (self._root / entry).resolve()
+            if target.is_relative_to(root):
+                continue
+            shown = str(target) if str(target).isprintable() else repr(str(target))
+            msg = (
+                f"{entry.as_posix()} is a symbolic link that leads outside the "
+                f"repository, to {shown}"
+            )
+            raise LinkOutsideError(msg)
+
+    def require_openable(self, edits: Edits) -> None:
+        """Refuse ``edits`` through a link that leads outside or is broken.
+
+        Raises:
+            LinkOutsideError: a link on the way to a path leads outside.
+            OSError: a link on the way is broken, so it cannot be written.
+        """
+        self.require_inside(edits)
+        for entry in self._links(edits):
+            self._require_unbroken(self._root / entry, entry)
 
     def require_writable(self, path: str) -> None:
         """Refuse an existing file marked read-only before anything is changed.
@@ -224,23 +239,18 @@ class Checkout:
             unended = bool(held) and not held.endswith(b"\n")
             handle.write((b"\n" if unended else b"") + f"{_LOCKS}\n".encode())
 
-    def _require_link_inside(self, root: Path, entry: Path) -> None:
-        link = self._root / entry
-        if not link.is_symlink():
-            return
-        target = link.resolve()
-        if target.is_relative_to(root):
-            self._require_openable(link, entry)
-            return
-        shown = str(target) if str(target).isprintable() else repr(str(target))
-        msg = (
-            f"{entry.as_posix()} is a symbolic link that leads outside the "
-            f"repository, to {shown}"
-        )
-        raise LinkOutsideError(msg)
+    def _links(self, edits: Edits) -> Iterator[Path]:
+        """Yield each link, named from the root, that ``edits`` would follow."""
+        for path, data in edits.items():
+            parts = Path(path).parts
+            followed = parts if data is not None else parts[:-1]
+            for end in range(1, len(followed) + 1):
+                entry = Path(*followed[:end])
+                if (self._root / entry).is_symlink():
+                    yield entry
 
     @staticmethod
-    def _require_openable(link: Path, entry: Path) -> None:
+    def _require_unbroken(link: Path, entry: Path) -> None:
         """Raise when a directory before a ``..`` of ``link``'s chain is missing.
 
         The system cannot open such a link, so what is written where it

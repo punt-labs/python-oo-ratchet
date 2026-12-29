@@ -162,10 +162,11 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   When `claude` fails, the files stay changed, the error is printed and the exit
   status is 1.
 
-  `enable` does not write through a symbolic link that leads outside the
-  repository, the file itself or a directory on the way to it: it exits 2,
-  names the link and where it leads, and writes nothing. A link that stays
-  inside the repository keeps working.
+  Neither writes through a symbolic link that leads outside the repository, the
+  file itself or a directory on the way to it: the run exits 2, names the link
+  and where it leads, and writes nothing. A link that stays inside the
+  repository keeps working, and `disable` still removes a marker that is itself
+  a link, never the file it names.
 
   Both change no other byte of the host file, keep its line ends and mode, and
   write through a link to the file it names. `enable` adds a newline first when

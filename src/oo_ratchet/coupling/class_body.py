@@ -6,8 +6,7 @@ import ast
 from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method
-
-from .receivers import binds_own_self, self_field
+from oo_ratchet.core.domain.instance_exprs import Receivers
 
 _METHOD_WRAPPERS = frozenset(
     {"staticmethod", "classmethod", "property", "cached_property", "partialmethod"}
@@ -28,6 +27,7 @@ class ClassBody:
     method from the start.
     """
 
+    _name: str
     _defs: list[Method]
     _bases: frozenset[str]
     _data: set[str]
@@ -37,6 +37,7 @@ class ClassBody:
     def __new__(cls, node: ast.ClassDef) -> Self:
         """Read the body of ``node``."""
         self = super().__new__(cls)
+        self._name = node.name
         self._defs = [
             item
             for item in node.body
@@ -58,12 +59,13 @@ class ClassBody:
     def stored_fields(self) -> set[str]:
         """Return the attributes the class stores: data, never a method.
 
-        A name assigned on ``self`` in any method, or bound to data by the
+        A name assigned on the instance in any method, or bound to data by the
         class body, ``__slots__`` included; a name that ends up bound to a
         method -- a ``def``, an alias of one, or a wrapper of one -- is not
         data.
         """
-        assigned = {name for item in self._defs for name in _own_stores(item)}
+        instance = Receivers(self._defs, self._name)
+        assigned = {name for item in self._defs for name in _stores(item, instance)}
         return (assigned | self._data | self._slots) - self._methods
 
     def _read(self, item: ast.stmt) -> None:
@@ -132,23 +134,21 @@ def _slot_names(value: ast.expr) -> set[str]:
     }
 
 
-def _own_stores(method: Method) -> set[str]:
-    """Return the names ``method`` assigns on its own ``self``.
+def _stores(method: Method, instance: Receivers) -> set[str]:
+    """Return the names ``method`` assigns on its instance.
 
-    A closure shares the method's ``self``; a nested class, or a nested
-    function or lambda with a ``self`` parameter of its own, has another
-    receiver and is not searched. A bare annotation ``self.x: T`` writes
-    nothing.
+    A bare annotation ``self.x: T`` writes nothing.
     """
-    stores: set[str] = set()
-    pending: list[ast.AST] = list(ast.iter_child_nodes(method))
-    while pending:
-        node = pending.pop()
-        if binds_own_self(node) or (
-            isinstance(node, ast.AnnAssign) and node.value is None
-        ):
-            continue
-        if isinstance(getattr(node, "ctx", None), ast.Store):
-            stores.add(self_field(node))
-        pending.extend(ast.iter_child_nodes(node))
-    return stores - {""}
+    nodes = list(ast.walk(method))
+    bare = {
+        id(node.target)
+        for node in nodes
+        if isinstance(node, ast.AnnAssign) and node.value is None
+    }
+    return {
+        instance.field(node)
+        for node in nodes
+        if isinstance(node, ast.Attribute)
+        and isinstance(node.ctx, ast.Store)
+        and id(node) not in bare
+    } - {""}

@@ -7,10 +7,10 @@ from collections import Counter
 from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method, is_static_or_class
+from oo_ratchet.core.domain.instance_exprs import Receivers
 
 from .class_body import bare_names
 from .local_names import aliases, bindings
-from .receivers import own_nodes, self_field
 from .scopes import bound_once, class_binds, sole_definitions
 from .statements import annotation_names, assignments, class_assignments, declared
 from .value_classes import ValueClasses
@@ -59,7 +59,9 @@ class FieldBundles:
         return {field: tuple(paths) for field, paths in held.items() if paths}
 
     @staticmethod
-    def uses(method: Method, held: dict[str, tuple[str, ...]]) -> dict[int, set[str]]:
+    def uses(
+        method: Method, held: dict[str, tuple[str, ...]], owner: str
+    ) -> dict[int, set[str]]:
         """Return, by node id, the bundle fields each ``self.F`` of ``method`` uses.
 
         ``self.F.x`` uses the one field ``F.x``, and so does ``b.x`` for a local
@@ -69,8 +71,9 @@ class FieldBundles:
         if not held:
             return {}
         readers = _readers(method)
-        copies = aliases(method)
-        fields = ((node, self_field(node)) for node in ast.walk(method))
+        instance = Receivers([method], owner)
+        copies = aliases(method, instance)
+        fields = ((node, instance.field(node)) for node in ast.walk(method))
         used: dict[int, set[str]] = {}
         for node, name in fields:
             if name in held:
@@ -183,7 +186,9 @@ class _FieldHoldings:
         found = self._declared(holder).items()
         declared_pairs = [(field, name) for field, names in found for name in names]
         instance = (method for method in methods if not is_static_or_class(method))
-        stored = [pair for method in instance for pair in self._stored(method)]
+        stored = [
+            pair for method in instance for pair in self._stored(method, holder.name)
+        ]
         return [*declared_pairs, *stored]
 
     def _declared(self, holder: ast.ClassDef) -> dict[str, list[str]]:
@@ -244,18 +249,19 @@ class _FieldHoldings:
             for name in self._values.of(value, {}, Counter())
         ]
 
-    def _stored(self, method: Method) -> list[tuple[str, str]]:
+    def _stored(self, method: Method, owner: str) -> list[tuple[str, str]]:
         """Return the (field, class name) pairs ``method`` stores on ``self``.
 
         An annotated store ``self.F: B = value`` holds ``B`` whatever the value.
         """
+        instance = Receivers([method], owner)
         bound = bindings(method)
         local = self._values.parameters(method, bound)
         pairs: list[tuple[str, str]] = []
-        for node in own_nodes(method):
+        for node in ast.walk(method):
             named = annotation_names(node)
             for target, value in assignments(node):
-                if field := self_field(target):
+                if field := instance.field(target):
                     built = self._values.of(value, local, bound)
                     pairs.extend((field, name) for name in [*built, *named])
         return pairs

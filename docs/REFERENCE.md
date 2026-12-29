@@ -735,16 +735,38 @@ the file's score at the comparison base; when the base tree does not have the fi
 same limit and reported as `not in the base tree`.
 
 [`LCOM`](../src/oo_ratchet/coupling/metrics.py) is the fraction of instance-method
-pairs with disjoint sets of `self` data attributes (public or private), rounded
-to 3 places. It measures shared data only:
+pairs with disjoint sets of instance data attributes (public or private), rounded
+to 3 places. It measures shared data only.
+
+The instance is a method's first parameter, whatever it is called, or the first
+name unpacked from `*args` when there is none. `__new__`, classmethods and
+staticmethods are not given one: there it is each local they assign a new
+instance of their own class (`super().__new__(cls)`, `object.__new__(cls)`,
+`cls(...)`, the class called by name, each also as one item of a tuple
+assignment), and a local named `self` that they assign. A parameter named `self` is the instance too
+in a staticmethod, and after the first in `__new__` or a classmethod. A `__new__` that
+allocates nothing is read with `self`. A nested function, lambda or class body
+shares the instance unless it binds the name itself; a nested class's methods
+have their own. A lambda of the class body is a method when it is bound to a
+class name or passed to `property`. In the rules below, `self` stands for the
+instance.
+
+The stateless exemptions, and the design rules
+`concrete-cross-package-import`, `stateless-single-method`,
+`stateless-function-bag`, `near-copy` and `hollow-class`, read the instance this
+way, so a store on `error._x` in a factory is a store of state.
+
+Only a store on the instance as read above counts, and a class with none is
+exempt as stateless. An instance reached in another way is not followed: for
+example one taken with `self = args.pop(0)`, or the parameter of a
+`cached_property(lambda self: ...)`.
 
 - The methods counted are every `def` in the class body except
   `@staticmethod` and `@classmethod` ones. `__init__`, `__new__`,
-  `__post_init__` and properties count like any other method; `__new__` counts
-  through the `self = super().__new__(cls)` it binds. Fewer than two methods
-  yields no class score.
-- A method's set holds X for every `self.X` anywhere in its body, nested
-  functions, lambdas and comprehensions included.
+  `__post_init__` and properties count like any other method. Fewer than two
+  methods yields no class score.
+- A method's set holds X for every `self.X` anywhere in its body, closures,
+  lambdas and comprehensions included.
 - A field that holds a bundle is read as the bundle's fields. A bundle is a
   top-level class of the same module with a private name, no base or
   metaclass, no method and at least one name bound in its body (`x: T` or
@@ -781,9 +803,7 @@ to 3 places. It measures shared data only:
   that reaches the field another way (a parameter or factory without an
   annotation, `setattr`, a starred assignment) is not read, and the field scores as one name.
 - A call `self.X(...)` is a use of field X only when the class stores X:
-  X is assigned on `self` in some method (a closure included; a nested class,
-  or a nested function or lambda with a `self` parameter of its own, has
-  another receiver and is not read), or the class body, read in order, leaves
+  X is assigned on the instance in some method, or the class body, read in order, leaves
   X bound to data by a top-level `X = ...` or `X: T = ...` statement or names
   it in its last `__slots__` binding (a string, a sequence or a dict,
   annotated or not); a later binding replaces an earlier one and `del`
@@ -809,8 +829,8 @@ to 3 places. It measures shared data only:
   `@X.deleter`, each on its own; `self.X += 1` reaches the getter and the
   setter. When a name is defined twice, the last definition is the one
   reached. A static or class method is not followed: a field it names belongs
-  to an object it builds. An access under a nested class, or a nested function
-  or lambda with a `self` parameter of its own, reaches nothing. A bound method named without a call
+  to an object it builds. An access on anything but the instance reaches
+  nothing. A bound method named without a call
   (`callback=self._run`) reaches `_run`: it runs later on the same instance.
   A class-body alias of a method (`execute = run`) is not followed, so
   `self.execute()` reaches nothing, as before.
@@ -842,7 +862,7 @@ class:
 | Result | share of disjoint method pairs, 0 to 1 | count of connected groups, 1 or more |
 | Methods left out | static and class methods | static and class methods, properties, setters and deleters, `__init__`, `__new__`, `__post_init__` |
 | Too few methods | under 2: no score | under 3: 1 |
-| Body scanned | the whole body, nested functions and lambdas included | the body without nested functions, classes or lambdas |
+| Body scanned | the body, nested functions and lambdas included | the body without nested functions, classes or lambdas |
 | `self.m()` where `m` is a method, here or inherited | a method of this class: the caller also uses the fields `m` uses; an inherited one: joins nothing | a method of this class: joins the caller and `m`, when `m` is counted; an inherited one: a use of field `m`, so callers of the same inherited method are joined |
 | `self.f()` where the class stores `f` | a use of field `f` | a use of field `f`; a property `p` called as `self.p()` is also a field |
 | Shared field | joins the pair | joins the pair |

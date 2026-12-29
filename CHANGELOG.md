@@ -98,6 +98,27 @@
   fails on a config that does not parse and holds `per-file-ignores` or
   `extend`, since ruff may still read it. Without those words, a config below the
   root that does not parse counts 0 with a warning.
+- The coupling cohesion exemption and the design rules
+  `concrete-cross-package-import`, `stateless-single-method`,
+  `stateless-function-bag`, `near-copy` and `hollow-class` see a store on the
+  instance whatever it is called: a local of `__new__` or of a factory
+  (`error._x = x`), or a receiver not named `self`. A class that was wrongly
+  exempt is now scored. Only a store on the instance counts, so a class can also
+  become exempt. An instance reached in another way is not followed: for example
+  one taken with `self = args.pop(0)`, or the parameter of a
+  `cached_property(lambda self: ...)`.
+- `hollow-class` reads the same instance: a class whose factory or `__new__`
+  stores, passes or yields what it built is no longer reported as short-lived.
+- The cohesion score reads the same instance: a field reached through a
+  receiver not named `self`, or stored by a classmethod factory, counts, and
+  one read only on a nested function's own `self` does not. A score can fall:
+  an enum whose `__new__` stores fields on `obj` now shares them with the
+  methods that read them. A score can rise: a method that only builds a
+  nested class no longer counts as using the outer class's field of the same
+  name, and a class that was exempt by mistake is now scored. The one file
+  known to pass the 0.8 limit this way is lux's `src/punt_lux/terminal/ffi.py`
+  (1.0, because the metric does not follow inherited methods); a cap of
+  `{ max_lcom = 1.0, avg_lcom = 1.0 }` for that file settles it.
 
 ### Security
 

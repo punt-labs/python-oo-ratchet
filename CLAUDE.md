@@ -186,10 +186,13 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
 
 - `__main__.py` holds the Typer command tree `app`, `oo-ratchet <noun> <verb>`:
   one noun per gate (each gate's `cli.py` defines its `app`), plus `status`
-  (`status/`), `enable` and `disable` (the agent guide, marker and import line,
-  at local or project scope: `setup/guide.md`, `core/domain/scope.py`, `core/adapters/enablement.py`,
-  `core/domain/importline.py`), `install` and `uninstall` (`setup/`, whose
-  `plugin.py` runs `claude` through the `Shell` port), `doctor` and `version`. `main(argv)` runs it. Bare `oo-ratchet` prints help and exits 0;
+  (`status/`), `enable` and `disable` (the agent guide, marker, import line,
+  permission rules, plugin switch and opt-out file, at local or project scope:
+  `setup/guide.md`; `scope.py`, `importline.py` and `enablestate.py` in
+  `core/domain`; `enablement_plan.py` and `grants.py` in `core/application`;
+  `enablement.py` and `checkout.py` in `core/adapters`), `install` and
+  `uninstall` (`setup/`, whose `plugin.py` runs `claude` through the `Shell`
+  port and registers the marketplace by its HTTPS URL), `doctor` and `version`. `main(argv)` runs it. Bare `oo-ratchet` prints help and exits 0;
   `-h` answers at every path. A usage error prints `oo-ratchet: error: <message>`
   on stderr and exits 2 (under `--json`, stdout holds `{"error": ...}`); Ctrl-C
   exits 130. `cli_verbs.py` holds `Noun` (a noun without a verb is a usage
@@ -217,6 +220,10 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   `shotgun-surgery`, is `core/domain/commitgraph.py`, `cochange.py` and
   `cochangepolicy.py` with `core/adapters/commitlog.py` and `commithistory.py`;
   `design list` fails when git fails.
+  Which names of a method are its instance has one reader in `core/domain`,
+  shared by the coupling gate and the design rules: `receiver.py` over
+  `namescope.py` (the names a scope binds) and `allocation.py` (new instances),
+  with `instance_exprs.py` for the expressions they reach.
   `goal propose`'s smell review has its shortlist rules in `core/domain`
   (`smell_shortlist.py` and the modules it calls), its asking in
   `core/application/smellreview.py`, and its wiring and output in
@@ -243,6 +250,9 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   `source_history.py` and `core/adapters/tallyrepo.py` reproduce the selection at a base
   commit, with git rename pairing. Baseline keys are always repository-relative
   physical paths; import identity is the namespace plus the dotted module key.
+  A tracked file that a sparse checkout leaves off the disk is read from git's
+  index (`core/adapters/sparse.py`): test for a source with `Sources` or
+  `SourceSelection`, never with `is_dir()` or `is_file()` alone.
 - stdout carries only gate reports and `--json` output; diagnostics go to
   `~/.punt-labs/oo-ratchet/logs/oo-ratchet.log`, warnings and errors also to
   stderr. Do not use `print` (`T20` is enforced in `src/`).
@@ -290,8 +300,8 @@ folder outside every repository (the design tests fail when it is inside one).
 PR with the plugin renamed from `oo-ratchet-dev` to `oo-ratchet` and the `-dev`
 twins removed, then pushes the `vX.Y.Z` tag after that PR merges.
 `.github/workflows/release.yml` refuses a tag that does not match
-`pyproject.toml`, then builds, publishes to TestPyPI, verifies that wheel, and
-publishes to PyPI. A post-release PR restores the dev plugin. Last, `punt
+`pyproject.toml`, then builds, publishes to TestPyPI, verifies that wheel with
+`tools/verify_testpypi.py`, and publishes to PyPI. A post-release PR restores the dev plugin. Last, `punt
 release` pins the release commit in the marketplace (`claude-plugins`), in
 `.github/install-all.sh` and its profile README, and in the website's
 `projects.json`, and verifies all of it. What it cannot write it prints as a

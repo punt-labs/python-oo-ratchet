@@ -6,8 +6,7 @@ import ast
 from collections import Counter, defaultdict
 
 from oo_ratchet.core.domain.astnames import Method
-
-from .receivers import self_field
+from oo_ratchet.core.domain.instance_exprs import Receivers
 
 _BINDERS: dict[type[ast.AST], str] = {
     ast.arg: "arg",
@@ -34,14 +33,14 @@ def bindings(method: Method) -> Counter[str]:
     return Counter(name for node in inside for name in bound_names(node))
 
 
-def aliases(method: Method) -> dict[int, list[ast.Name]]:
+def aliases(method: Method, instance: Receivers) -> dict[int, list[ast.Name]]:
     """Return, by the id of each ``self.F`` copied to a local, the local's reads.
 
     The local is bound once in the method, by ``b = self.F`` alone, and read
     at least once: every read of it is then a read of the field.
     """
     bound = bindings(method)
-    found = filter(None, map(_copy, ast.walk(method)))
+    found = filter(None, (_copy(node, instance) for node in ast.walk(method)))
     copies = {local: id(value) for local, value in found if bound[local] == 1}
     reads: defaultdict[int, list[ast.Name]] = defaultdict(list)
     for node in _loads(method):
@@ -56,13 +55,13 @@ def _loads(method: Method) -> list[ast.Name]:
     return [node for node in names if isinstance(node.ctx, ast.Load)]
 
 
-def _copy(node: ast.AST) -> tuple[str, ast.Attribute] | None:
+def _copy(node: ast.AST, instance: Receivers) -> tuple[str, ast.Attribute] | None:
     """Return the local and the ``self.F`` of a ``b = self.F`` statement."""
     match node:
         case (
             ast.Assign(targets=[ast.Name(id=local)], value=ast.Attribute() as value)
             | ast.AnnAssign(target=ast.Name(id=local), value=ast.Attribute() as value)
-        ) if self_field(value):
+        ) if instance.field(value):
             return local, value
         case _:
             pass

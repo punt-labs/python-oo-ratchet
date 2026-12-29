@@ -15,6 +15,7 @@ from oo_ratchet.source_set import Source, SourceSelection
 from oo_ratchet.sources import Sources
 
 from .gitrepo import GitRepo
+from .snapshot import CommitTree, Snapshot
 from .tallyformats import decode_ledger
 
 if TYPE_CHECKING:
@@ -99,33 +100,14 @@ class _SourceArchive[T]:
         tracked = listing.split("\0")
         patterns = SourceHistory.patterns(source, root, renames)
         selected = {p for p in [".", *tracked] if self._matches(p, patterns)}
-        return sorted(selected | _toml_at(self._git, ref))
+        return sorted(selected)
 
     @staticmethod
     def _matches(path: str, patterns: Set[str]) -> bool:
         return bool(path) and any(Path(path).full_match(p) for p in patterns)
 
 
-def _toml_at(git: ArchiveRepo, ref: str) -> set[str]:
-    """Return every TOML file of the commit ``ref``.
-
-    The scan reads ruff configs anywhere in the repository, and the files they
-    ``extend``, so the exported tree holds them all beside the source. A
-    symlink is taken only when it is named like a config: the export refuses a
-    link that leaves the tree, and no other link is read.
-    """
-    listing = git.run(["ls-tree", "-r", "-z", ref])
-    if listing is None:
-        raise GitError(f"git ls-tree at {ref} failed")
-    found: set[str] = set()
-    for entry in filter(None, listing.split("\0")):
-        mode, kind, rest = entry.split(" ", 2)
-        path = rest.partition("\t")[2]
-        if kind != "blob" or not path.endswith(".toml"):
-            continue
-        if mode != "120000" or path.endswith(("pyproject.toml", "ruff.toml")):
-            found.add(path)
-    return found
+type TallyScan = Callable[[Source, Path, Snapshot], Tally]
 
 
 class TallyRepo:
@@ -140,7 +122,7 @@ class TallyRepo:
     _git: GitRepo
     _target: Source
     _root: Path
-    _scan: Callable[[Source, Path], Tally]
+    _scan: TallyScan
     _ledger_file: StateFile
 
     def __new__(
@@ -148,7 +130,7 @@ class TallyRepo:
         git: GitRepo,
         target: Source,
         root: Path,
-        scan: Callable[[Source, Path], Tally],
+        scan: TallyScan,
         ledger_file: StateFile,
     ) -> Self:
         """Bind the repository state and the scan the gate compares against a base.
@@ -194,7 +176,9 @@ class TallyRepo:
         """
         archive = _SourceArchive(
             self._git,
-            lambda target, root: self._scan(SourceSelection(target), root),
+            lambda target, root: self._scan(
+                SourceSelection(target), root, self._commit(ref)
+            ),
             lambda tally, old, new: tally.rebased(Tally.Reroot(old, new)),
         )
         return SourceSelection(self._target).select(
@@ -202,19 +186,25 @@ class TallyRepo:
             lambda sources: archive.scan(ref, sources),
         )
 
+    def _commit(self, ref: str) -> CommitTree:
+        """Return the files of ``ref``, which the scan reads configs from."""
+        root = self._git.root
+        if root is None:
+            raise GitError("not inside a git repository")
+        return CommitTree(root, ref)
+
     def _single(self, ref: str, target: Path) -> Tally | None:
         target_rel = self._relpath(target)
         if not self._git.exists_at(ref, target_rel):
             return None
         project_rel = self._relpath(self._root)
-        # git rejects "" as a pathspec
-        paths = [target_rel or ".", *sorted(_toml_at(self._git, ref))]
+        paths = [target_rel or "."]  # git rejects "" as a pathspec
         with tempfile.TemporaryDirectory() as tmp:
             tmp_root = Path(tmp)
             self._git.archive_paths(ref, paths, tmp_root)
             project_root = tmp_root / project_rel if project_rel else tmp_root
             scan_target = tmp_root / target_rel
-            scanned = self._scan(scan_target, project_root)
+            scanned = self._scan(scan_target, project_root, self._commit(ref))
             # Rewire by_file keys from the temporary root onto ``target``
             # itself: both sides must key a file the same way.
             old, new = str(scan_target), str(target)

@@ -6,6 +6,7 @@ written anywhere else raise nothing, so the gate passes when it should fail.
 
 from __future__ import annotations
 
+import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
@@ -13,6 +14,7 @@ import pytest
 from oo_ratchet.__main__ import main as dispatch
 from oo_ratchet.suppression.gateinput import suppression_report
 from oo_ratchet.suppression.pyproject import PyprojectError
+from tests.programs import program
 
 if TYPE_CHECKING:
     from oo_ratchet.suppression.report import SuppressionReport
@@ -126,30 +128,85 @@ class TestExtend:
         git_sandbox.write("base.toml", 'extend = "pyproject.toml"\n' + ONE)
         assert _count(git_sandbox) == 1
 
-    def test_a_file_outside_the_repository_is_not_read(
-        self, git_sandbox: GitSandbox
-    ) -> None:
-        project = git_sandbox.root / "plain"
-        git_sandbox.write("outside.toml", TWO)
-        git_sandbox.write("plain/pkg/__init__.py", "")
-        git_sandbox.write("plain/ruff.toml", 'extend = "../outside.toml"\n')
-        report = suppression_report(project / "pkg", project)
-        assert report.by_category["per_file_ignores"] == 0
 
+class TestExtendRefusals:
+    """An ``extend`` the base could not be read the same way fails the gate."""
 
-class TestFailClosed:
     @pytest.mark.parametrize(
-        "text",
+        ("written", "target"),
         [
-            "not toml =",
-            '[lint]\nper-file-ignores = "oops"\n',
-            '[lint.extend-per-file-ignores]\n"a.py" = "E501"\n',
-            "extend = 3\n",
+            ("nope.toml", "nope.toml"),
+            ("ignored/base.toml", "ignored/base.toml"),
+            ("nested/base.toml", "nested/base.toml"),
+            ("../outside.toml", "../outside.toml"),
+            ("$OO_UNSET_VAR/base.toml", "$OO_UNSET_VAR/base.toml"),
+            ("${OO_UNSET_VAR}/base.toml", "${OO_UNSET_VAR}/base.toml"),
+            ("${OO_UNSET_VAR:-$HOME}/base.toml", "${OO_UNSET_VAR:-$HOME}/base.toml"),
         ],
     )
-    def test_a_broken_config_raises(self, git_sandbox: GitSandbox, text: str) -> None:
-        git_sandbox.write("pkg/ruff.toml", text)
-        with pytest.raises(PyprojectError, match="ruff"):
+    def test_a_target_git_does_not_list_is_named(
+        self, git_sandbox: GitSandbox, written: str, target: str
+    ) -> None:
+        git_sandbox.write(".gitignore", "ignored/\n")
+        git_sandbox.write("ignored/base.toml", ONE)
+        git_sandbox.write("nested/base.toml", ONE)
+        subprocess.run(
+            [program("git"), "init", "-q", "nested"], check=True, cwd=git_sandbox.root
+        )
+        git_sandbox.write("ruff.toml", f'extend = "{written}"\n')
+        with pytest.raises(PyprojectError) as caught:
+            _report(git_sandbox)
+        assert "ruff.toml" in str(caught.value)
+        assert target in str(caught.value)
+
+
+class TestExtendExpansion:
+    """``extend`` expands variables as ruff does."""
+
+    @pytest.mark.parametrize(
+        ("written", "value"),
+        [
+            ("${OO_DIR:-lint}/base.toml", None),
+            ("${OO_DIR:-nope}/base.toml", "lint"),
+            ("$OO_DIR/base.toml", "lint"),
+            ("${OO_DIR}/base.toml", "lint"),
+        ],
+    )
+    def test_the_named_file_is_counted(
+        self,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        written: str,
+        value: str | None,
+    ) -> None:
+        monkeypatch.delenv("OO_DIR", raising=False)
+        if value is not None:
+            monkeypatch.setenv("OO_DIR", value)
+        git_sandbox.write("lint/base.toml", ONE)
+        git_sandbox.write("ruff.toml", f'extend = "{written}"\n')
+        assert _count(git_sandbox) == 1
+
+
+class TestUnparseable:
+    """Ruff cannot honour a file it cannot parse, so below the root it counts 0."""
+
+    @pytest.mark.parametrize("data", [b"name = {{ name }}\n", b"\xff\xfe\n"])
+    def test_below_the_root_it_counts_nothing_and_is_named(
+        self,
+        git_sandbox: GitSandbox,
+        caplog: pytest.LogCaptureFixture,
+        data: bytes,
+    ) -> None:
+        path = git_sandbox.write("templates/{{name}}/pyproject.toml", "")
+        path.write_bytes(data)
+        assert _count(git_sandbox) == 0
+        [warning] = [r for r in caplog.records if r.levelname == "WARNING"]
+        assert "templates/{{name}}/pyproject.toml" in warning.getMessage()
+
+    @pytest.mark.parametrize("name", ["pyproject.toml", "ruff.toml", ".ruff.toml"])
+    def test_at_the_root_it_fails(self, git_sandbox: GitSandbox, name: str) -> None:
+        git_sandbox.write(name, "not toml =")
+        with pytest.raises(PyprojectError, match=name):
             _report(git_sandbox)
 
 
@@ -209,3 +266,64 @@ class TestCheckAgainstBase:
         argv = ["suppressions", "check", "a/ns", "b/ns", "--namespace", "ns"]
         assert dispatch([*argv, "--base-ref", base]) == 0, capsys.readouterr()
         assert "Current total:  2" in capsys.readouterr().out
+
+
+LINKED = 'extend = "lk/base.toml"\n'
+
+
+class TestUnchangedTree:
+    """The base lists the same configs as the work tree, so nothing rises."""
+
+    @pytest.mark.parametrize(
+        ("files", "links"),
+        [
+            ({"ruff.toml": 'extend = "lint/base.cfg"\n', "lint/base.cfg": ONE}, {}),
+            ({"ruff.toml": LINKED, "real/base.toml": ONE}, {"lk": "real"}),
+            (
+                {"ruff.toml": 'extend = "base.toml"\n', "real/base.toml": ONE},
+                {"base.toml": "real/base.toml"},
+            ),
+            ({"cfg/ruffcfg": ONE}, {"pkg/ruff.toml": "../cfg/ruffcfg"}),
+            ({"t/ruff.toml": ONE, ".gitattributes": "t/ export-ignore\n"}, {}),
+            ({"ruff.toml": 'extend = "{root}/lint/x.cfg"\n', "lint/x.cfg": ONE}, {}),
+            ({"pkg/env/pyvenv.cfg": "", "pkg/env/ruff.toml": ONE}, {}),
+            ({":(x)y.toml": "", "a[b]/ruff.toml": ONE}, {}),
+            (
+                {
+                    "templates/{{n}}/pyproject.toml": "name = {{ n }}\n",
+                    "ruff.toml": ONE,
+                },
+                {},
+            ),
+        ],
+        ids=[
+            "no-toml-suffix",
+            "linked-directory",
+            "linked-file",
+            "linked-config",
+            "export-ignore",
+            "absolute-extend",
+            "tracked-venv",
+            "pathspec-magic",
+            "unparseable-template",
+        ],
+    )
+    def test_check_passes(
+        self,
+        git_sandbox: GitSandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        files: dict[str, str],
+        links: dict[str, str],
+    ) -> None:
+        git_sandbox.write("pkg/__init__.py", "")
+        for name, text in files.items():
+            git_sandbox.write(name, text.replace("{root}", str(git_sandbox.root)))
+        for name, target in links.items():
+            (git_sandbox.root / name).symlink_to(target)
+        base = git_sandbox.commit("base")
+        monkeypatch.chdir(git_sandbox.root)
+        code = dispatch(["suppressions", "check", "pkg", "--base-ref", base])
+        out = capsys.readouterr()
+        assert code == 0, out
+        assert "Current total:  1" in out.out

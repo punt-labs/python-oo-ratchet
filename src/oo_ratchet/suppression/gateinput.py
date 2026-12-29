@@ -5,6 +5,7 @@ from __future__ import annotations
 import tokenize
 from pathlib import Path
 
+from oo_ratchet.core.adapters.snapshot import Snapshot, WorkTree
 from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.source_set import Source, SourceSelection
 
@@ -14,16 +15,20 @@ from .report import SuppressionReport
 
 
 def suppression_report(
-    target: Source, project_root: Path | None = None
+    target: Source,
+    project_root: Path | None = None,
+    configs: Snapshot | None = None,
 ) -> SuppressionReport:
     """Count the suppressions of ``target`` and of the project's ruff configs.
 
     Discovers the Python files under ``target`` and returns the aggregated
     suppression report. ``project_root`` defaults to the current directory.
+    ``configs`` is the repository state the ruff configs are read from, the
+    directory ``project_root`` as it is now by default.
     """
     root = project_root if project_root is not None else Path.cwd()
     file_results = suppression_census(_read_all(target))
-    pfi = RuffIgnores(root)
+    pfi = RuffIgnores(WorkTree(root) if configs is None else configs)
     report = SuppressionReport.from_files(file_results, pfi.total, pfi.breakdown)
     # A namespace report keys files relative to the project root.
     return SourceSelection(target).select(

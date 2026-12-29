@@ -16,6 +16,7 @@ import pytest
 
 from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.core.adapters.snapshot import WorkTree
 from oo_ratchet.core.adapters.statefiles import SUPPRESSION_AUDIT, SUPPRESSION_BASELINE
 from oo_ratchet.core.adapters.tallyfiles import JsonLedger, JsonTallyStore
 from oo_ratchet.core.adapters.tallyformats import tally_total
@@ -23,8 +24,9 @@ from oo_ratchet.core.domain.errors import GitError, IncompleteScanError, StateEr
 from oo_ratchet.core.domain.ledgers import Ceiling, Ledger
 from oo_ratchet.core.domain.tallies import Tally
 from oo_ratchet.suppression.gateinput import suppression_report
+from oo_ratchet.suppression.listing import RuffIgnores
 from oo_ratchet.suppression.patterns import FileSuppressions
-from oo_ratchet.suppression.pyproject import PerFileIgnoresCounter, PyprojectError
+from oo_ratchet.suppression.pyproject import PyprojectError
 from oo_ratchet.suppression.report import SuppressionReport
 from tests.programs import program
 from tests.state_files import write_state
@@ -724,13 +726,13 @@ class TestPyproject:
 
     def test_absent_pyproject_is_zero(self, gfx: GitFixture) -> None:
         # No pyproject.toml legitimately contributes 0 -- not a failure.
-        counter = PerFileIgnoresCounter(gfx.root / "pyproject.toml")
+        counter = RuffIgnores(WorkTree(gfx.root))
         assert counter.total == 0
 
     def test_invalid_toml_raises(self, gfx: GitFixture) -> None:
         (gfx.root / "pyproject.toml").write_text("this is [ not valid toml")
         with pytest.raises(PyprojectError):
-            PerFileIgnoresCounter(gfx.root / "pyproject.toml")
+            RuffIgnores(WorkTree(gfx.root))
 
     def test_invalid_pyproject_is_controlled_nonzero_via_cli(
         self, gfx: GitFixture
@@ -748,7 +750,7 @@ class TestPyproject:
     def test_no_ignores_section_is_zero(self, gfx: GitFixture) -> None:
         # A valid pyproject with no per-file-ignores section legitimately -> 0.
         (gfx.root / "pyproject.toml").write_text("[tool.ruff]\nline-length = 88\n")
-        assert PerFileIgnoresCounter(gfx.root / "pyproject.toml").total == 0
+        assert RuffIgnores(WorkTree(gfx.root)).total == 0
 
     def test_valid_ignores_are_counted(self, gfx: GitFixture) -> None:
         (gfx.root / "pyproject.toml").write_text(
@@ -756,7 +758,7 @@ class TestPyproject:
             '"a.py" = ["E501", "F401"]\n'
             '"b.py" = ["N801"]\n'
         )
-        assert PerFileIgnoresCounter(gfx.root / "pyproject.toml").total == 3
+        assert RuffIgnores(WorkTree(gfx.root)).total == 3
 
     def test_ignores_not_a_table_raises(self, gfx: GitFixture) -> None:
         # per-file-ignores EXISTS but is a string, not a table -> fail closed.
@@ -764,7 +766,7 @@ class TestPyproject:
             '[tool.ruff.lint]\nper-file-ignores = "oops"\n'
         )
         with pytest.raises(PyprojectError):
-            PerFileIgnoresCounter(gfx.root / "pyproject.toml")
+            RuffIgnores(WorkTree(gfx.root))
 
     def test_ignores_codes_not_a_list_raises(self, gfx: GitFixture) -> None:
         # A per-file entry whose codes value isn't a list is corrupt -> fail closed.
@@ -772,12 +774,12 @@ class TestPyproject:
             '[tool.ruff.lint.per-file-ignores]\n"a.py" = "E501"\n'
         )
         with pytest.raises(PyprojectError):
-            PerFileIgnoresCounter(gfx.root / "pyproject.toml")
+            RuffIgnores(WorkTree(gfx.root))
 
     def test_non_table_ancestor_is_zero(self, gfx: GitFixture) -> None:
         # A malformed non-table ancestor means no section to count -> 0, no crash.
         (gfx.root / "pyproject.toml").write_text('tool = "not a table"\n')
-        assert PerFileIgnoresCounter(gfx.root / "pyproject.toml").total == 0
+        assert RuffIgnores(WorkTree(gfx.root)).total == 0
 
 
 class TestRepoRootResolution:

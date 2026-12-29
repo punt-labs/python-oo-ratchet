@@ -13,6 +13,7 @@ import pytest
 from oo_ratchet.__main__ import main
 from oo_ratchet.core.adapters.formats import AuditFormat
 from oo_ratchet.core.adapters.gitrepo import GitRepo
+from oo_ratchet.core.adapters.snapshot import Snapshot
 from oo_ratchet.core.adapters.statefiles import (
     OO_AUDIT,
     OO_BASELINE,
@@ -177,8 +178,8 @@ def test_suppression_rescan_of_dot_target_keys_like_the_live_scan(
     git_sandbox.write("pkg/a.py", "x = 1  # noqa\n")
     base = git_sandbox.commit("base")
 
-    def scan(target: Source, project: Path) -> Tally:
-        report = suppression_report(target, project)
+    def scan(target: Source, project: Path, configs: Snapshot) -> Tally:
+        report = suppression_report(target, project, configs)
         return Tally(report.by_category, report.by_file)
 
     git = GitRepo(Path(), SUPPRESSION_BASELINE, SUPPRESSION_AUDIT)

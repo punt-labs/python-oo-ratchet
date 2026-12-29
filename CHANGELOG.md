@@ -6,14 +6,17 @@
 
 - `suppressions` counts per-file ignores from every ruff config, not only the
   root `pyproject.toml`: every `pyproject.toml`, `ruff.toml` and `.ruff.toml`
-  at any depth, the files they reach through `extend`, and
-  `extend-per-file-ignores`, also in the deprecated tables above `lint`, such
-  as `[tool.ruff.per-file-ignores]`, which ruff still honours. An ignore outside the root `pyproject.toml` is
-  named `config:pattern`, also in the goal's `accept` table. The total rises for
-  a repository that has such ignores. `suppressions check` still compares like
-  with like, because it counts the base commit again by the same rule. The goal's
-  suppressions count rises too. Adopters vox, quarry, lux and z-spec need to
-  look for a `ruff.toml` or nested config.
+  git lists, at any depth, the files they reach through `extend`,
+  `extend-per-file-ignores`, and the deprecated tables above `lint` such as
+  `[tool.ruff.per-file-ignores]`, which ruff still honours. An ignore outside
+  the root `pyproject.toml` is named `config:pattern`, also in the goal's
+  `accept` table. The total rises for a repository that has such ignores.
+  `suppressions check` still compares like with like, because it reads the base
+  commit by the same rule. The goal's suppressions count rises too. Adopters
+  vox, quarry, lux and z-spec need to look for a `ruff.toml` or nested config.
+- `suppressions` fails when a ruff config has an `extend` that leads to no file
+  git lists, since the base commit could not be read the same way. A config
+  below the root that does not parse counts 0 with a warning.
 
 ### Changed
 

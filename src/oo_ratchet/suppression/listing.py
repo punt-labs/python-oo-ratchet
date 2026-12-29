@@ -1,29 +1,35 @@
-"""Find every ruff config file of a repository and list their per-file ignores."""
+"""Find every ruff config file git lists and name its per-file ignores."""
 
 from __future__ import annotations
 
+import logging
 import os.path
 from collections import deque
 from collections.abc import Iterator
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Self
 
-from oo_ratchet.core.adapters.gitrepo import GitRepo
-from oo_ratchet.core.adapters.presence import Presence
+from oo_ratchet.core.adapters.snapshot import Snapshot, real_path
 
-from .pyproject import PerFileIgnoresCounter, PyprojectError
+from .pyproject import (
+    PerFileIgnoresCounter,
+    PyprojectError,
+    UnparseableError,
+    expanded,
+)
 
-_ROOT_CONFIG = "pyproject.toml"
-_CONFIG_NAMES = frozenset({_ROOT_CONFIG, "ruff.toml", ".ruff.toml"})
+_ROOT_PYPROJECT = "pyproject.toml"
+_CONFIG_NAMES = frozenset({_ROOT_PYPROJECT, "ruff.toml", ".ruff.toml"})
+_LOG = logging.getLogger(__name__)
 
 
 class RuffIgnores:
-    """Every per-file ignore written in a project's ruff configs.
+    """Every per-file ignore written in the ruff configs of one repository state.
 
-    Every ``pyproject.toml``, ``ruff.toml`` and ``.ruff.toml`` counts, at any
-    depth, and every file inside the project one of them reaches by ``extend``.
-    Ruff itself applies only the config nearest to a file; counting them all can
-    only raise the total. Each file is read once.
+    Every listed ``pyproject.toml``, ``ruff.toml`` and ``.ruff.toml`` counts, at
+    any depth, and every listed file one of them reaches by ``extend``. Ruff
+    itself applies only the config nearest to a file; counting them all can only
+    raise the total. Each file is read once. Nothing unlisted is read.
 
     An ignore is named by its pattern in the root ``pyproject.toml``, and as
     ``config:pattern`` anywhere else.
@@ -31,14 +37,12 @@ class RuffIgnores:
 
     _codes: dict[str, tuple[str, ...]]
 
-    def __new__(cls, root: Path) -> Self:
-        """Read the ruff configs of the project at ``root``."""
+    def __new__(cls, snapshot: Snapshot) -> Self:
+        """Read the ruff configs of ``snapshot``."""
         self = super().__new__(cls)
-        base = root.absolute()
         self._codes = {}
-        for path, config in cls._configs(base):
-            name = path.relative_to(base).as_posix()
-            prefix = "" if name == _ROOT_CONFIG else f"{name}:"
+        for name, config in cls._configs(snapshot):
+            prefix = "" if name == _ROOT_PYPROJECT else f"{name}:"
             for pattern, codes in config.codes.items():
                 self._codes[prefix + pattern] = codes
         return self
@@ -59,62 +63,86 @@ class RuffIgnores:
         return dict(self._codes)
 
     @classmethod
-    def _configs(cls, base: Path) -> Iterator[tuple[Path, PerFileIgnoresCounter]]:
-        pending = deque(base / name for name in cls._names(base))
-        seen: set[Path] = set()
+    def _configs(
+        cls, snapshot: Snapshot
+    ) -> Iterator[tuple[str, PerFileIgnoresCounter]]:
+        listed = (
+            name
+            for name in snapshot.names()
+            if PurePosixPath(name).name in _CONFIG_NAMES
+        )
+        # The root pyproject.toml first, so that it keeps its bare patterns.
+        pending = deque(sorted(listed, key=lambda n: (n != _ROOT_PYPROJECT, n)))
+        seen: set[str] = set()
         while pending:
-            path = pending.popleft()
-            real = path.resolve()
+            name = pending.popleft()
+            real = cls._real(snapshot, name)
+            if real is None:
+                cls._require_nothing(snapshot, name)
+                continue
             if real in seen:
                 continue
             seen.add(real)
-            config = PerFileIgnoresCounter(path)
+            config = cls._parsed(snapshot, name, real)
+            if config is None:
+                continue
             if config.extends is not None:
-                pending.extend(cls._extended(base, path, config.extends))
-            yield path, config
+                pending.extend(cls._extended(snapshot, name, config.extends))
+            yield name, config
 
     @staticmethod
-    def _extended(base: Path, config: Path, written: str) -> tuple[Path, ...]:
-        """Return the file ``config`` extends, if it is inside the project."""
-        named = Path(os.path.expandvars(written)).expanduser()
-        target = Path(os.path.normpath(config.parent / named))
-        return (target,) if target.is_relative_to(base) else ()
-
-    @classmethod
-    def _names(cls, base: Path) -> list[str]:
-        """Return the config files of ``base``, the root ``pyproject.toml`` first.
-
-        At a repository root they are the files git tracks or would add, so an
-        ignored virtual environment is not read. Elsewhere, such as in the tree
-        exported from a base commit, the directory is walked.
-        """
-        governed = Presence(base / ".git").exists()
-        found = cls._tracked(base) if governed else cls._walked(base)
-        names = {name for name in found if Path(name).name in _CONFIG_NAMES}
-        return sorted(names | {_ROOT_CONFIG}, key=lambda n: (n != _ROOT_CONFIG, n))
+    def _real(snapshot: Snapshot, name: str) -> str | None:
+        """Return the listed file ``name`` leads to; "cannot tell" is an error."""
+        try:
+            return real_path(snapshot, name)
+        except OSError as exc:
+            msg = f"cannot read {snapshot.label(name)}: {exc}"
+            raise PyprojectError(msg) from exc
 
     @staticmethod
-    def _tracked(base: Path) -> list[str]:
-        args = ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]
-        listing = GitRepo.stateless(base).run(args)
-        if listing is None:
-            msg = f"git cannot list the ruff config files of {base}"
+    def _require_nothing(snapshot: Snapshot, name: str) -> None:
+        """Raise for a config ruff can read that leads to no listed file."""
+        if snapshot.editable and snapshot.holds(name):
+            msg = f"{snapshot.label(name)} leads to a file git does not list"
             raise PyprojectError(msg)
-        return listing.split("\0")
-
-    @classmethod
-    def _walked(cls, base: Path) -> Iterator[str]:
-        for directory, dirs, files in base.walk(on_error=cls._unlisted):
-            # Pruned in place, so the walk never enters them.
-            dirs[:] = [d for d in dirs if not cls._skipped(directory / d)]
-            yield from ((directory / f).relative_to(base).as_posix() for f in files)
 
     @staticmethod
-    def _skipped(directory: Path) -> bool:
-        """Return whether a walk leaves out git's own files and environments."""
-        return directory.name == ".git" or Presence(directory / "pyvenv.cfg").exists()
+    def _parsed(
+        snapshot: Snapshot, name: str, real: str
+    ) -> PerFileIgnoresCounter | None:
+        """Return the config, ``None`` for one below the root ruff cannot parse."""
+        label = snapshot.label(name)
+        try:
+            return PerFileIgnoresCounter(snapshot.read(real), name, label)
+        except OSError as exc:
+            msg = f"cannot read {label}: {exc}"
+            raise PyprojectError(msg) from exc
+        except UnparseableError as exc:
+            if name in _CONFIG_NAMES:  # a config at the root
+                raise
+            _LOG.warning("%s; ruff cannot honour it, so it counts 0", exc)
+            return None
 
     @staticmethod
-    def _unlisted(exc: OSError) -> None:
-        msg = f"cannot read {exc.filename}: {exc.strerror or exc}"
-        raise PyprojectError(msg) from exc
+    def _extended(snapshot: Snapshot, config: str, written: str) -> tuple[str, ...]:
+        """Return the listed file ``config`` extends.
+
+        In the work tree, a target that is not a listed file is an error: the
+        base commit could not be read the same way.
+        """
+        named = expanded(written)
+        if named is not None:
+            beside = snapshot.root / PurePosixPath(config).parent
+            target = Path(os.path.normpath(beside / named))
+            if target.is_relative_to(snapshot.root):
+                name = target.relative_to(snapshot.root).as_posix()
+                if RuffIgnores._real(snapshot, name) is not None:
+                    return (name,)
+        if snapshot.editable:
+            msg = (
+                f"{snapshot.label(config)} extends {written!r}, which is not a file "
+                "git lists: it is missing, ignored, outside the repository, or "
+                "names a variable that cannot be expanded"
+            )
+            raise PyprojectError(msg)
+        return ()

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from oo_ratchet.core.adapters.snapshot import WorkTree
 from oo_ratchet.core.domain.goalspec import GoalConfigError
 from oo_ratchet.suppression.gateinput import suppression_report
 from oo_ratchet.suppression.listing import RuffIgnores
@@ -26,7 +27,7 @@ def tally_of(selection: SourceSelection, target: Target, root: Path) -> Tally:
     tally = suppression_report(selection, root).tally
     if not target.accept:
         return tally
-    codes = RuffIgnores(root).codes
+    codes = RuffIgnores(WorkTree(root)).codes
     _require_ignored(target.accept, codes)
     return tally.accepting(target.accept)
 

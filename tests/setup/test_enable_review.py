@@ -1,30 +1,27 @@
-"""Fences the line reader must not mistake, the guide's commands, emptied hosts."""
+"""Locks, local markers, other projects' plugins, git timeouts."""
 
 from __future__ import annotations
 
 import json
-import re
-import shlex
-from importlib import resources
+import subprocess
+from contextlib import contextmanager
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
 from oo_ratchet.__main__ import main
-from tests.programs import program
+from oo_ratchet.core.adapters import checkout, gitprocess
 
 if TYPE_CHECKING:
-    from pathlib import Path
+    from collections.abc import Generator
 
     from tests.conftest import GitSandbox
 
 pytestmark = pytest.mark.slow
 
-LINE = "@.punt-labs/oo-ratchet/CLAUDE.md"
+PLUGIN = "oo-ratchet@punt-labs"
 PROJECT = ("--scope", "project")
-SPAN = "```make check``` runs it\n"
-BULLET = "- ```bash\n  make check\n  ```\n"
-NUMBERED = "10. ```bash\n    make check\n    ```\n"
 
 
 @pytest.fixture
@@ -34,148 +31,97 @@ def root(git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch) -> Path:
     return git_sandbox.root
 
 
-@pytest.mark.parametrize("prose", [SPAN, BULLET, NUMBERED])
-def test_code_that_opens_no_fence_blocks_neither_verb(root: Path, prose: str) -> None:
-    host = root / "CLAUDE.md"
-    host.write_text(prose)
-    assert main(["enable", *PROJECT]) == 0
-    assert host.read_text() == f"{prose}{LINE}\n"
-    host.write_text(f"{prose}{LINE}\n")
-    assert main(["disable", *PROJECT]) == 0
-    assert host.read_text() == prose
-
-
-@pytest.mark.parametrize(
-    ("real", "block"),
-    [
-        (f"{LINE}\n", f"```text\n{LINE}\n```\n"),
-        (f"{LINE}\n\n", f"~~~\n{LINE}\n"),  # a block that never closes
-        ("", f"```text\n{LINE}\n```\n"),
-    ],
-)
-def test_disable_leaves_a_copy_inside_a_code_block(
-    root: Path, real: str, block: str
-) -> None:
-    assert main(["enable", *PROJECT]) == 0
-    (root / "CLAUDE.md").write_text(f"# Mine\n{real}{block}")
-    assert main(["disable", *PROJECT]) == 0
-    kept = real.removeprefix(f"{LINE}\n")
-    assert (root / "CLAUDE.md").read_text() == f"# Mine\n{kept}{block}"
-    assert not (root / ".punt-labs/oo-ratchet/enabled").exists()
-
-
-@pytest.mark.parametrize(
-    ("scope", "host"), [("project", "CLAUDE.md"), ("local", "CLAUDE.local.md")]
-)
-def test_disable_removes_a_host_file_it_leaves_empty(
-    root: Path, scope: str, host: str, capsys: pytest.CaptureFixture[str]
-) -> None:
-    assert main(["enable", "--scope", scope]) == 0
-    capsys.readouterr()
-    assert main(["disable", "--scope", scope]) == 0
-    assert not (root / host).exists()
-    assert f"removed {host}" in capsys.readouterr().out
-
-
-def _guide_commands() -> list[list[str]]:
-    """Return the words after ``oo-ratchet`` of each command the guide spells out."""
-    guide = resources.files("oo_ratchet.setup").joinpath("guide.md").read_text()
-    blocks = re.findall(r"```bash\n(.*?)```", guide, re.DOTALL)
-    spans = re.findall(
-        r"`(oo-ratchet [^`]+)`", re.sub(r"```.*?```", "", guide, flags=re.DOTALL)
-    )
-    lines = [line for block in blocks for line in block.splitlines()] + spans
-    return [shlex.split(line)[1:] for line in lines if "<" not in line]
-
-
-def test_every_command_the_guide_names_runs(
+@pytest.mark.usefixtures("root")
+def test_the_settings_file_is_locked_even_when_the_first_read_leaves_it(
     git_sandbox: GitSandbox, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    git_sandbox.write("app/__init__.py", "from __future__ import annotations\n")
-    git_sandbox.write(
-        "app/model.py", "from __future__ import annotations\n\nSIZE = 1\n"
-    )
-    git_sandbox.write(
-        "pyproject.toml",
-        '[tool.oo-ratchet.layers]\ndomain = ["app", "app.*"]\n'
-        "[tool.oo-ratchet.goal.layers]\nallow = 0\n",
-    )
-    git_sandbox.commit("start")
-    git_sandbox.run_git("update-ref", "refs/remotes/origin/main", "HEAD")
-    monkeypatch.chdir(git_sandbox.root)
-    commands = _guide_commands()
-    assert len(commands) >= 9
-    for words in commands:
-        real = ["app/" if word == "SRC" else word for word in words]
-        assert main(real) in (0, 1), words
-
-
-def test_disable_names_a_tracked_file_it_removes(
-    git_sandbox: GitSandbox,
-    root: Path,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    git_sandbox.write(".gitignore", ".punt-labs/local/\nCLAUDE.local.md\n")
-    assert main(["enable"]) == 0
-    git_sandbox.run_git("add", "-f", "CLAUDE.local.md")
-    capsys.readouterr()
-    assert main(["disable", "--json"]) == 0
-    captured = capsys.readouterr()
-    assert not (root / "CLAUDE.local.md").exists()
-    assert json.loads(captured.out)["not_ignored"] == ["CLAUDE.local.md"]
-    assert "git would commit CLAUDE.local.md" in captured.err
-
-
-def test_enable_inserts_above_a_code_block_that_never_closes(root: Path) -> None:
-    host = root / "CLAUDE.md"
-    host.write_text("@.punt-labs/biff/CLAUDE.md\n\n```\nopen\n")
     assert main(["enable", *PROJECT]) == 0
-    assert host.read_text() == (f"@.punt-labs/biff/CLAUDE.md\n{LINE}\n\n```\nopen\n")
+    (git_sandbox.root / ".punt-labs/oo-ratchet/granted.json").unlink()
+    locked: list[str] = []
+    held = checkout.Checkout.locked
+
+    @contextmanager
+    def recording(files: checkout.Checkout, *hosts: str) -> Generator[None]:
+        locked.extend(hosts)
+        with held(files, *hosts):
+            yield
+
+    monkeypatch.setattr(checkout.Checkout, "locked", recording)
+    assert main(["disable", *PROJECT]) == 0
+    assert locked == ["CLAUDE.md", ".claude/settings.json"]
 
 
 @pytest.mark.usefixtures("root")
-def test_a_failed_check_ignore_counts_as_committable_and_is_logged(
+def test_a_project_enable_says_this_checkout_stays_off(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert main(["enable", *PROJECT]) == 0
+    assert main(["disable"]) == 0
+    capsys.readouterr()
+    assert main(["enable", *PROJECT]) == 0
+    assert "stays off in this checkout" in capsys.readouterr().out
+
+
+def test_another_projects_install_is_not_on_here(
+    root: Path,
+    claude_stub: Path,
     tmp_path_factory: pytest.TempPathFactory,
-    private_home: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    stubs = tmp_path_factory.mktemp("stubs")
-    git = stubs / "git"
-    git.write_text(
-        "#!/bin/sh\n"
-        'for word in "$@"; do [ "$word" = check-ignore ] && exit 128; done\n'
-        f'exec {program("git")} "$@"\n'
-    )
-    git.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{stubs}:/usr/bin:/bin")
-    assert main(["enable", "--json"]) == 0
-    assert "CLAUDE.local.md" in json.loads(capsys.readouterr().out)["not_ignored"]
-    log = private_home / ".punt-labs/oo-ratchet/logs/oo-ratchet.log"
-    assert "git check-ignore exited 128" in log.read_text()
+    other = tmp_path_factory.mktemp("other")
+    entry = {"id": PLUGIN, "scope": "local", "enabled": True}
+    elsewhere = {**entry, "projectPath": str(other)}
+    (claude_stub / "list").write_text(json.dumps([elsewhere]))
+    (root / "sub").mkdir()
+    monkeypatch.chdir(root / "sub")
+    assert main(["doctor"]) == 0
+    assert f"{PLUGIN} is not installed" in capsys.readouterr().out
+    calls = (claude_stub / "calls").read_text().splitlines()
+    assert calls == [f"{root}|plugin list --json"]
 
 
-@pytest.mark.parametrize("scope", ["project", "local"])
-def test_disable_removes_a_marker_that_is_a_dangling_link(
-    root: Path, scope: str, capsys: pytest.CaptureFixture[str]
+@pytest.mark.usefixtures("root")
+def test_a_git_timeout_is_an_ordinary_error(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    home = (
-        ".punt-labs/oo-ratchet" if scope == "project" else ".punt-labs/local/oo-ratchet"
-    )
-    assert main(["enable", "--scope", scope]) == 0
-    marker = root / home / "enabled"
-    marker.unlink()
-    marker.symlink_to("gone")
-    capsys.readouterr()
-    assert main(["disable", "--scope", scope, "--json"]) == 0
-    changed = json.loads(capsys.readouterr().out)["changed"]
-    assert {"path": f"{home}/enabled", "change": "removed"} in changed
-    assert not marker.is_symlink()
+    real = gitprocess.run_text
+
+    def slow(
+        command: list[str], *, cwd: Path, timeout: float
+    ) -> subprocess.CompletedProcess[str]:
+        if "--git-path" in command:
+            raise subprocess.TimeoutExpired(command, timeout)
+        return real(command, cwd=cwd, timeout=timeout)
+
+    monkeypatch.setattr("oo_ratchet.core.adapters.checkout.run_text", slow)
+    assert main(["enable"]) == 2
+    assert "git did not name info/exclude" in capsys.readouterr().err
 
 
-def test_a_line_without_the_dot_is_not_a_tool_import(root: Path) -> None:
-    host = root / "CLAUDE.md"
-    other = "@Xpunt-labs/other/CLAUDE.md\n"
-    host.write_text(f"{other}end\n")
-    assert main(["enable", *PROJECT]) == 0
-    assert host.read_text() == f"{other}end\n{LINE}\n"
+def test_a_lone_surrogate_names_the_settings_file(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (root / ".claude").mkdir()
+    (root / ".claude/settings.local.json").write_text('{"model": "\\ud800"}')
+    assert main(["enable"]) == 2
+    err = capsys.readouterr().err
+    assert ".claude/settings.local.json holds a lone surrogate" in err
+
+
+@pytest.mark.usefixtures("root")
+def test_a_plugin_list_that_cannot_be_read_fails_doctor(
+    claude_stub: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (claude_stub / "list").write_text("nonsense")
+    assert main(["doctor"]) == 1
+    assert "FAIL  plugin: claude plugin list --json" in capsys.readouterr().out
+
+
+@pytest.mark.usefixtures("root")
+def test_a_failing_plugin_list_fails_doctor(
+    claude_stub: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (claude_stub / "list-code").write_text("3")
+    assert main(["doctor"]) == 1
+    assert "FAIL  plugin: claude plugin list --json" in capsys.readouterr().out

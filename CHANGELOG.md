@@ -9,7 +9,17 @@
   By default this is for your checkout only and nothing is committed; with
   `--scope project` it is committed and applies to everyone.
   `oo-ratchet disable` removes the import and the marker of the same scope.
-  A local run warns when git would commit one of your own files.
+  A local run warns when git would commit one of your own files. After an
+  upgrade, `enable --refresh` rewrites an older guide. `enable`
+  writes nothing through a symbolic link that leads outside the repository.
+  `disable --scope project --opt-out` commits that the project stays off, and
+  `enable --scope project --clear-opt-out` lifts it.
+  `enable` also adds the permission rules for `oo-ratchet` and turns the Claude
+  Code plugin on in the same scope; `disable` removes the rules it added and
+  turns the plugin off.
+  `/oo-ratchet:enable` and `/oo-ratchet:disable` run the two from Claude Code.
+  `status` and `doctor` say whether oo-ratchet is on, at which scope, and
+  whether the project opted out; `doctor` also checks the plugin.
 
 ### Changed
 

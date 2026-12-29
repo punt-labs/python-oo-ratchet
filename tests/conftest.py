@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import subprocess
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Self
@@ -155,3 +157,79 @@ def repo(
 ) -> LayersRepo:
     """Return a repo whose ``app.kernel`` imports ``app.service`` (a violation)."""
     return LayersRepo(git_sandbox, capsys, monkeypatch)
+
+
+_STUB = """#!PYTHON
+import json, os, sys
+from pathlib import Path
+
+stub = Path(os.environ["CLAUDE_STUB"])
+with (stub / "calls").open("a") as calls:
+    calls.write(os.getcwd() + "|" + " ".join(sys.argv[1:]) + "\\n")
+
+
+def held(name, otherwise):
+    file = stub / name
+    return file.read_text() if file.exists() else otherwise
+
+
+verb = sys.argv[2]
+if verb == "list":
+    sys.stdout.write(held("list", "[]"))
+    sys.exit(int(held("list-code", "0")))
+if (stub / "says").exists() or (stub / "code").exists():
+    sys.stdout.write(held("says", ""))
+    sys.exit(int(held("code", "0")))
+plugin, scope, want = sys.argv[3], sys.argv[5], verb == "enable"
+file = Path(".claude/settings.json")
+if scope == "local":
+    file = Path(".claude/settings.local.json")
+settings = json.loads(file.read_text()) if file.exists() else {}
+user = any(
+    e.get("scope") == "user" and e.get("enabled") is True
+    for e in json.loads(held("list", "[]"))
+)
+own = Path(".claude/settings.local.json")
+held_locally = json.loads(own.read_text()) if own.exists() else {}
+if (
+    scope == "project"
+    and plugin in held_locally.get("enabledPlugins", {})
+    and plugin not in settings.get("enabledPlugins", {})
+):
+    sys.stderr.write(f'Plugin "{plugin}" is installed at local scope, not project.\\n')
+    sys.exit(1)
+# A write over the opposite entry fails as many times as "fails" says.
+left = int(held("fails", "0"))
+if left and settings.get("enabledPlugins", {}).get(plugin) is (not want):
+    (stub / "fails").write_text(str(left - 1))
+    sys.stderr.write("network is down\\n")
+    sys.exit(1)
+# Claude Code judges "already" by the effective state, not by this file.
+if (stub / "stubborn").exists() or settings.get("enabledPlugins", {}).get(
+    plugin, user
+) is want:
+    sys.stdout.write(f'Plugin "{plugin}" is already {verb}d at {scope} scope\\n')
+    sys.exit(1)
+settings.setdefault("enabledPlugins", {})[plugin] = want
+file.parent.mkdir(exist_ok=True)
+file.write_text(json.dumps(settings, indent=2) + "\\n")
+"""
+
+
+@pytest.fixture(autouse=True)
+def claude_stub(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    """Put a scripted ``claude`` first on PATH; return the directory that drives it.
+
+    ``list``, ``says`` and ``code`` there set what it lists, prints and exits
+    with; ``calls`` records each run's directory and arguments.
+    """
+    stub = tmp_path_factory.mktemp("claude")
+    program = stub / "claude"
+    program.write_text(_STUB.replace("PYTHON", sys.executable, 1))
+    program.chmod(0o755)
+    monkeypatch.setenv("CLAUDE_STUB", str(stub))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(stub / "config"))
+    monkeypatch.setenv("PATH", f"{stub}{os.pathsep}{os.environ['PATH']}")
+    return stub

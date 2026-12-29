@@ -9,6 +9,9 @@ from oo_ratchet.core.domain.parsed import as_strings
 
 from .suggest_values import Intent, ModuleFacts
 
+# The one key of [tool.oo-ratchet.suggest] that is not a ring.
+IO_KEY = "io"
+
 
 class _NameConvention:
     """Package names that suggest a ring: ``domain/`` suggests ``domain``.
@@ -43,7 +46,7 @@ class _NameConvention:
         found: dict[str, tuple[str, ...]] = {}
         for key, value in table.items():
             if key not in _NameConvention.DEFAULTS:
-                allowed = list(_NameConvention.DEFAULTS)
+                allowed = [*_NameConvention.DEFAULTS, IO_KEY]
                 raise LayerConfigError(f"{where} unknown key {key!r}; use {allowed}")
             names = as_strings(value)
             if names is None or not all(names):

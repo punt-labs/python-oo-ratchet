@@ -9,10 +9,24 @@
   By default this is for your checkout only and nothing is committed; with
   `--scope project` it is committed and applies to everyone.
   `oo-ratchet disable` removes the import and the marker of the same scope.
-  A local run warns when git would commit one of your own files.
+  A local run warns when git would commit one of your own files. After an
+  upgrade, `enable --refresh` rewrites an older guide. `enable`
+  writes nothing through a symbolic link that leads outside the repository.
+  `disable --scope project --opt-out` commits that the project stays off, and
+  `enable --scope project --clear-opt-out` lifts it.
+  `enable` also adds the permission rules for `oo-ratchet` and turns the Claude
+  Code plugin on in the same scope; `disable` removes the rules it added and
+  turns the plugin off.
+  `/oo-ratchet:enable` and `/oo-ratchet:disable` run the two from Claude Code.
+  `status` and `doctor` say whether oo-ratchet is on, at which scope, and
+  whether the project opted out; `doctor` also checks the plugin.
 
 ### Changed
 
+- The release job verifies the TestPyPI wheel with `tools/verify_testpypi.py`,
+  which has tests, instead of a script inside the workflow. It retries a response
+  cut short or a connection reset, stops retrying after 20 minutes, and fetches
+  only over HTTPS.
 - `/oo-ratchet:setup` also runs `oo-ratchet enable --scope project`, so a
   repository it sets up has the agent guide. Its report now says that the gates
   do not run in CI until the Makefile targets and CI steps are added, and links
@@ -28,6 +42,17 @@
 
 ### Fixed
 
+- `oo-ratchet goal summary` shows each commit with the allowance that commit
+  had. It printed the current allowance on every earlier commit, so a session
+  that lowered `allow` made its start look over the limit. Each commit's other
+  goal settings are read from that commit too, and the summary says when a
+  change to them, not to the code, moved a count. A commit with no goal table
+  for a check says so, and one whose table is invalid now fails with exit 2.
+- `oo-ratchet layers suggest` no longer reports "reaches no IO" for a module
+  that imports a network, process, hardware or file library such as
+  `uvicorn`, `signal` or `sounddevice`. The header lists what was counted, and
+  `io = [...]` under `[tool.oo-ratchet.suggest]` adds your own libraries. The
+  `layers` gate and the design check count the same libraries as before.
 - The improve guide (`oo-ratchet goal guide`, the `/oo-ratchet:improve` loop)
   runs `oo-ratchet design check SOURCE_DIR --base-ref START` every round and
   keeps a change only when it exits 0. A round that swapped one finding for

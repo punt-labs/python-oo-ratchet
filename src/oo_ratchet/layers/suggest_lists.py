@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import textwrap
 from collections.abc import Callable
 from typing import Self
+
+from oo_ratchet.core.domain.io_libraries import IoLibraries
 
 from .suggest_text import SafeText
 from .suggest_values import Verdict
@@ -15,8 +18,9 @@ HEADER = (
     "# A ring comes from intent, never from a guess: a declaration (a module-level",
     '# __ring__ = "domain" string, or an existing fixed-form [tool.oo-ratchet.layers]',
     "# table), then a package name (domain, model, core suggest domain; adapters,",
-    "# infra suggest adapters; [tool.oo-ratchet.suggest] replaces the names). The",
-    "# one ring taken from evidence is entry: argparse, typer or a console script.",
+    "# infra suggest adapters; [tool.oo-ratchet.suggest] replaces the names and",
+    "# its io key adds IO libraries). The one ring taken from evidence is entry:",
+    "# argparse, typer or a console script.",
     "# A module that reaches IO, directly or through imports, is never domain: that",
     "# is a CONFLICT, printed with the import path. A module with no intent stays",
     "# unclassified, with its evidence. The gate lets domain import only domain and",
@@ -49,10 +53,25 @@ class RingLists:
         return {n: v.ring for n, v in self._verdicts.items() if v.ring}
 
     @staticmethod
-    def header(package: str) -> tuple[str, ...]:
-        """Return the comment header, with the package name escaped."""
+    def header(package: str, libraries: IoLibraries) -> tuple[str, ...]:
+        """Return the comment header, ending with the IO that was counted."""
         safe = SafeText(package).comment()
-        return tuple(line.format(package=safe) for line in HEADER)
+        intro = tuple(line.format(package=safe) for line in HEADER)
+        # The package's own modules are never IO, so they were not counted.
+        inside = IoLibraries((package,))
+        names = ", ".join(
+            SafeText(n).comment() for n in libraries.names if not inside.covers(n)
+        )
+        counted = textwrap.wrap(
+            f"IO counted: open(), Path file calls and imports of {names}. "
+            '"reaches no IO" means none of these.',
+            width=78,
+            initial_indent="# ",
+            subsequent_indent="# ",
+            break_long_words=False,
+            break_on_hyphens=False,
+        )
+        return (*intro, *counted)
 
     def notes(self) -> list[str]:
         """Return the lines for the ringed, conflicting and unclassified modules."""

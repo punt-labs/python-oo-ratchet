@@ -83,6 +83,13 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
+  "src/oo_ratchet/core/adapters/checkout.py": {
+    "efferent_coupling": 3.0,
+    "public_names": 4.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.105,
+    "avg_lcom": 0.105
+  },
   "src/oo_ratchet/core/adapters/checkoutroot.py": {
     "efferent_coupling": 2.0,
     "public_names": 3.0,
@@ -217,11 +224,11 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/adapters/enablement.py": {
-    "efferent_coupling": 5.0,
+    "efferent_coupling": 7.0,
     "public_names": 5.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.179,
-    "avg_lcom": 0.089
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/adapters/exactpath.py": {
     "efferent_coupling": 1.0,
@@ -295,7 +302,7 @@
   },
   "src/oo_ratchet/core/adapters/headgoal.py": {
     "efferent_coupling": 2.0,
-    "public_names": 1.0,
+    "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -650,6 +657,13 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
+  "src/oo_ratchet/core/application/enablement_plan.py": {
+    "efferent_coupling": 3.0,
+    "public_names": 4.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
   "src/oo_ratchet/core/application/goalguard.py": {
     "efferent_coupling": 1.0,
     "public_names": 5.0,
@@ -677,6 +691,13 @@
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
+  },
+  "src/oo_ratchet/core/application/grants.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 3.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.464,
+    "avg_lcom": 0.464
   },
   "src/oo_ratchet/core/application/modelplanner.py": {
     "efferent_coupling": 5.0,
@@ -909,6 +930,13 @@
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
+  "src/oo_ratchet/core/domain/commitgoal.py": {
+    "efferent_coupling": 1.0,
+    "public_names": 1.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
   "src/oo_ratchet/core/domain/commitgraph.py": {
     "efferent_coupling": 0.0,
     "public_names": 3.0,
@@ -959,15 +987,22 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/domain/domain_io.py": {
-    "efferent_coupling": 5.0,
+    "efferent_coupling": 6.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
+    "max_lcom": 0.107,
+    "avg_lcom": 0.053
   },
   "src/oo_ratchet/core/domain/edges.py": {
     "efferent_coupling": 2.0,
     "public_names": 4.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
+  },
+  "src/oo_ratchet/core/domain/enablestate.py": {
+    "efferent_coupling": 1.0,
+    "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -1034,6 +1069,13 @@
     "circular_imports": 0.0,
     "max_lcom": 0.667,
     "avg_lcom": 0.667
+  },
+  "src/oo_ratchet/core/domain/io_libraries.py": {
+    "efferent_coupling": 0.0,
+    "public_names": 2.0,
+    "circular_imports": 0.0,
+    "max_lcom": 0.0,
+    "avg_lcom": 0.0
   },
   "src/oo_ratchet/core/domain/layer_config.py": {
     "efferent_coupling": 1.0,
@@ -1247,10 +1289,10 @@
   },
   "src/oo_ratchet/core/domain/scope.py": {
     "efferent_coupling": 0.0,
-    "public_names": 1.0,
+    "public_names": 3.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.7,
-    "avg_lcom": 0.7
+    "max_lcom": 0.714,
+    "avg_lcom": 0.714
   },
   "src/oo_ratchet/core/domain/scopes.py": {
     "efferent_coupling": 1.0,
@@ -2037,14 +2079,14 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/doctor/cli.py": {
-    "efferent_coupling": 3.0,
+    "efferent_coupling": 4.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/doctor/probes.py": {
-    "efferent_coupling": 3.0,
+    "efferent_coupling": 7.0,
     "public_names": 4.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -2198,7 +2240,7 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/goal/treemeasure.py": {
-    "efferent_coupling": 2.0,
+    "efferent_coupling": 6.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -2240,7 +2282,7 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/layers/io_sites.py": {
-    "efferent_coupling": 4.0,
+    "efferent_coupling": 5.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -2262,7 +2304,7 @@
   },
   "src/oo_ratchet/layers/ring_intent.py": {
     "efferent_coupling": 3.0,
-    "public_names": 1.0,
+    "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
@@ -2296,14 +2338,14 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/layers/suggest_facts.py": {
-    "efferent_coupling": 8.0,
-    "public_names": 6.0,
+    "efferent_coupling": 10.0,
+    "public_names": 8.0,
     "circular_imports": 0.0,
     "max_lcom": 0.333,
     "avg_lcom": 0.217
   },
   "src/oo_ratchet/layers/suggest_lists.py": {
-    "efferent_coupling": 2.0,
+    "efferent_coupling": 3.0,
     "public_names": 2.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
@@ -2394,18 +2436,18 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/setup/cli.py": {
-    "efferent_coupling": 5.0,
-    "public_names": 6.0,
+    "efferent_coupling": 6.0,
+    "public_names": 9.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/setup/plugin.py": {
-    "efferent_coupling": 0.0,
-    "public_names": 5.0,
+    "efferent_coupling": 1.0,
+    "public_names": 7.0,
     "circular_imports": 0.0,
-    "max_lcom": 0.0,
-    "avg_lcom": 0.0
+    "max_lcom": 0.321,
+    "avg_lcom": 0.08
   },
   "src/oo_ratchet/setup/process.py": {
     "efferent_coupling": 2.0,
@@ -2443,7 +2485,7 @@
     "avg_lcom": 0.0
   },
   "src/oo_ratchet/status/cli.py": {
-    "efferent_coupling": 6.0,
+    "efferent_coupling": 7.0,
     "public_names": 1.0,
     "circular_imports": 0.0,
     "max_lcom": 0.0,

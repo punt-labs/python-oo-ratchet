@@ -27,6 +27,8 @@ DISABLE = ("disable", *PROJECT)
 HOME = ".punt-labs/oo-ratchet"
 GUIDE = f"{HOME}/CLAUDE.md"
 MARKER = f"{HOME}/enabled"
+RECORD = f"{HOME}/granted.json"
+SETTINGS = ".claude/settings.json"
 LINE = "@.punt-labs/oo-ratchet/CLAUDE.md"
 BETWEEN = (
     "@.punt-labs/biff/CLAUDE.md\n@.punt-labs/quarry/CLAUDE.md\nend\n",
@@ -104,13 +106,13 @@ def test_enable_creates_claude_md_from_a_subdirectory(
     assert (root / "CLAUDE.md").read_bytes() == f"{LINE}\n".encode()
 
 
-def test_enable_replaces_an_out_of_date_guide(
+def test_enable_refresh_replaces_an_out_of_date_guide(
     root: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main([*ENABLE]) == 0
     (root / GUIDE).write_text("old\n")
     capsys.readouterr()
-    assert main([*ENABLE]) == 0
+    assert main([*ENABLE, "--refresh"]) == 0
     packaged = resources.files("oo_ratchet.setup").joinpath("guide.md")
     assert (root / GUIDE).read_bytes() == packaged.read_bytes()
     assert f"updated {GUIDE}" in capsys.readouterr().out
@@ -141,14 +143,14 @@ def test_json_names_what_changed_and_what_to_commit(
     report = json.loads(capsys.readouterr().out)
     assert report["ok"] is True
     assert report["enabled"] is True
-    assert report["commit"] == [GUIDE, MARKER, "CLAUDE.md"]
+    assert report["commit"] == [GUIDE, MARKER, "CLAUDE.md", RECORD, SETTINGS]
     assert report["changed"][0] == {"path": GUIDE, "change": "created"}
     assert main(["--json", *DISABLE]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["enabled"] is False
     assert report["changed"] == [
-        {"path": "CLAUDE.md", "change": "removed"},
-        {"path": MARKER, "change": "removed"},
+        {"path": path, "change": "removed"}
+        for path in ("CLAUDE.md", SETTINGS, RECORD, MARKER)
     ]
 
 

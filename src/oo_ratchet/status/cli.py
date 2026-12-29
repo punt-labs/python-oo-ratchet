@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from oo_ratchet.cli_verbs import Verb
+from oo_ratchet.core.adapters.enablement import Enablement, EnablementError
 from oo_ratchet.core.domain.errors import StateError
 from oo_ratchet.goal.failures import UNANSWERABLE, GoalInputError
 from oo_ratchet.goal.measured import require_directories
@@ -17,12 +19,18 @@ from .report import Status
 if TYPE_CHECKING:
     from oo_ratchet.cli_verbs import Call
 
-_REFUSED: tuple[type[Exception], ...] = (StateError, GoalInputError, *UNANSWERABLE)
+_REFUSED: tuple[type[Exception], ...] = (
+    StateError,
+    GoalInputError,
+    EnablementError,
+    *UNANSWERABLE,
+)
 """A bad source, a broken state file or goal: no status to read, exit 2."""
 
 _HELP = (
     "Print each gate's baseline size and last audit entry, and how many goal "
-    "checks are met. Reads only; exit 2 when a state file or the goal is broken."
+    "checks are met, and whether oo-ratchet is enabled here. Reads only; exit 2 "
+    "when a state file or the goal is broken."
 )
 
 
@@ -46,12 +54,16 @@ def _status(call: Call) -> int:
     """Print the status and return 0, or 2 when the source or a state file is bad."""
     try:
         status = _read(call)
+        enablement = Enablement.state_of(Path.cwd())
     except _REFUSED as exc:
         return call.output.refused(str(exc))
     if call.output.json:
-        sys.stdout.write(json.dumps(status.as_json()) + "\n")
+        report = status.as_json() | {"enablement": enablement.as_json()}
+        sys.stdout.write(json.dumps(report) + "\n")
     else:
-        sys.stdout.write("\n".join(status.lines()) + "\n")
+        *gates, goal = status.lines()
+        enabled = f"{'enabled':<13}{enablement.describe()}"
+        sys.stdout.write("\n".join([*gates, enabled, goal]) + "\n")
     return 0
 
 

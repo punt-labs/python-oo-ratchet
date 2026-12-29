@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import replace
 from importlib import resources
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -16,13 +17,15 @@ import typer
 
 from oo_ratchet.cli_verbs import Verb, option
 from oo_ratchet.core.adapters.enablement import Enablement, EnablementError
+from oo_ratchet.core.application.enablement_plan import DisablePlan, EnablePlan
 from oo_ratchet.core.domain.scope import Scope
 
-from .plugin import PluginInstall, uninstall_plugin
+from .plugin import PluginInstall, PluginSwitch, uninstall_plugin
 from .process import SystemShell
 
 if TYPE_CHECKING:
     from oo_ratchet.cli_verbs import Call
+    from oo_ratchet.core.adapters.enablement import Switched
 
     from .plugin import Outcome
 
@@ -75,22 +78,83 @@ def _refused(call: Call, message: str) -> int:
     return 2
 
 
+CLEAR_OPT_OUT = option(
+    "clear_opt_out",
+    Annotated[
+        bool,
+        typer.Option(
+            "--clear-opt-out",
+            help="lift the project's opt-out, then enable; needs --scope project",
+        ),
+    ],
+    default=False,
+)
+OPT_OUT = option(
+    "opt_out",
+    Annotated[
+        bool,
+        typer.Option(
+            "--opt-out",
+            help="also commit that the project stays off; needs --scope project",
+        ),
+    ],
+    default=False,
+)
+
+
+REFRESH = option(
+    "refresh",
+    Annotated[
+        bool,
+        typer.Option(
+            "--refresh",
+            help="rewrite a deposited guide that differs from this version's",
+        ),
+    ],
+    default=False,
+)
+
+
 def _switch(call: Call, *, on: bool) -> int:
     """Turn oo-ratchet on or off in the repository holding the working directory."""
     guide = resources.files("oo_ratchet.setup").joinpath("guide.md")
     scope = Scope(call.values["scope"])
     try:
         repository = Enablement.holding(Path.cwd())
-        done = (
-            repository.enable(guide.read_bytes(), scope)
+        plan = (
+            EnablePlan(
+                guide.read_bytes(),
+                scope,
+                refresh=bool(call.values.get("refresh")),
+                clear_opt_out=bool(call.values.get("clear_opt_out")),
+            )
             if on
-            else repository.disable(scope)
+            else DisablePlan(scope, opt_out=bool(call.values.get("opt_out")))
         )
+        switch = PluginSwitch(
+            SystemShell(cwd=repository.root),
+            scope.value,
+            repository.root / scope.settings,
+        )
+        done, outcome = repository.switch(plan, lambda: switch.turn(on=on))
     except EnablementError as exc:
         return _refused(call, str(exc))
     sys.stderr.write(done.warning())
-    lines = [json.dumps(done.as_json())] if call.output.json else done.lines()
-    return call.output.report(lines, 0, native=True)
+    return _report(call, done, outcome)
+
+
+def _report(call: Call, done: Switched, switch: Outcome) -> int:
+    """Print what changed and the plugin's state; return 1 when the plugin failed."""
+    kept = replace(done, held_back=switch.held_back)
+    result = {**kept.as_json(), "ok": switch.ok, "plugin": switch.plugin}
+    lines = kept.lines()
+    if switch.ok:
+        lines.append(switch.message)
+    else:
+        result["error"] = switch.message
+        sys.stderr.write(f"oo-ratchet: error: {switch.message}\n")
+    printed = [json.dumps(result)] if call.output.json else lines
+    return call.output.report(printed, int(not switch.ok), native=True)
 
 
 def _enable(call: Call) -> int:
@@ -114,19 +178,23 @@ def _uninstall(call: Call) -> int:
 ENABLE = Verb(
     "",
     "Turn oo-ratchet on in this git repository: deposit the agent guide, write "
-    "the enabled marker and import the guide. --scope local (the default) uses "
-    ".punt-labs/local/oo-ratchet/ and CLAUDE.local.md; --scope project uses "
-    ".punt-labs/oo-ratchet/ and CLAUDE.md. Commits nothing; exit 2 when it cannot.",
-    (SCOPE,),
+    "the enabled marker, import the guide, add the permission rules and turn the "
+    "Claude Code plugin on. --scope local (the default) uses "
+    ".punt-labs/local/oo-ratchet/, CLAUDE.local.md and .claude/settings.local.json; "
+    "--scope project uses .punt-labs/oo-ratchet/, CLAUDE.md and "
+    ".claude/settings.json. Commits nothing; exit 2 when it cannot, 1 when claude "
+    "fails.",
+    (SCOPE, REFRESH, CLEAR_OPT_OUT),
     _enable,
     sourced=False,
 )
 DISABLE = Verb(
     "",
-    "Turn oo-ratchet off in this git repository: remove the scope's import line "
-    "and enabled marker. The guide, baselines and audit files stay. Commits "
-    "nothing; exit 2 when it cannot.",
-    (SCOPE,),
+    "Turn oo-ratchet off in this git repository: remove the scope's import line, "
+    "enabled marker and the permission rules enable added, and turn the plugin off. "
+    "The guide, baselines and audit files stay. Commits nothing; exit 2 when it "
+    "cannot, 1 when claude fails.",
+    (SCOPE, OPT_OUT),
     _disable,
     sourced=False,
 )

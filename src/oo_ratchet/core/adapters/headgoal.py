@@ -1,4 +1,4 @@
-"""Read the declared goal from the project config inside a checkout of HEAD."""
+"""Read the declared goal from the project config inside a checkout of a commit."""
 
 from __future__ import annotations
 
@@ -29,3 +29,13 @@ def head_goal(tree: ScratchTree, selection: SourceSelection, repo: Path) -> Goal
     with tree.open("HEAD") as scratch:
         aimed = CheckoutSelection(selection, repo).at("HEAD", scratch.root)
         return GoalSettings(aimed.layer_settings(parse=False).path).spec()
+
+
+def commit_goal(aimed: SourceSelection) -> GoalSpec | None:
+    """Return the goal a commit declares, ``None`` when it holds no goal table.
+
+    ``aimed`` is the selection inside a checkout of ``sha``. Raises when the
+    config cannot be read or a goal table cannot be validated.
+    """
+    settings = GoalSettings(aimed.layer_settings(parse=False).path)
+    return settings.spec() if settings.present() else None

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `suppressions` counts per-file ignores from every ruff config, not only the
+  root `pyproject.toml`: every `pyproject.toml`, `ruff.toml` and `.ruff.toml`
+  at any depth, the files they reach through `extend`, and
+  `extend-per-file-ignores`. An ignore outside the root `pyproject.toml` is
+  named `config:pattern`, also in the goal's `accept` table. The total rises for
+  a repository that has such ignores. `suppressions check` still compares like
+  with like, because it counts the base commit again by the same rule. The goal's
+  suppressions count rises too. Adopters vox, quarry, lux and z-spec need to
+  look for a `ruff.toml` or nested config.
+
 ### Changed
 
 - No class has a method and a constant whose names differ only by case. The

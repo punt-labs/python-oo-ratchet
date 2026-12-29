@@ -492,8 +492,10 @@ allow = 14
 "tests/*" = ["S101"]
 ```
 
-Each `pattern = [rules]` pair removes one gap and nothing else. A pair that is
-not an ignore in the root `pyproject.toml` exits 2. `accept` is read for the
+Each `pattern = [rules]` pair removes one gap and nothing else. The pattern is
+written as it stands in the root `pyproject.toml`; an ignore of any other ruff
+config is named with its file, as in `"pkg/ruff.toml:tests/*"`. A pair that is
+not an ignore exits 2. `accept` is read for the
 `suppressions` target only, and without it nothing changes. The gate and its
 baseline still count the ignore, so `suppressions check` fails when the total
 rises, accepted or not. `goal show --base-ref` warns when `accept` gained a

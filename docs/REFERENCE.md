@@ -717,10 +717,29 @@ Inline markers count once per matching category per code-line comment, not per
 rule code; strings containing markers do not count. File-level directives
 (ruff/flake8 noqa, mypy ignore-errors, pyright basic or report-setting false,
 pylint skip-file), own-line pylint disable, and pre-code type-ignore directives
-are counted separately. Ruff's `[tool.ruff.lint.per-file-ignores]` counts each
-listed code for each literal pattern, not each matching file. A tokenization
-failure deliberately over-counts marker-bearing lines rather than returning
-zero. See [`suppression/patterns.py`](../src/oo_ratchet/suppression/patterns.py).
+are counted separately. A tokenization failure deliberately over-counts
+marker-bearing lines rather than returning zero. See
+[`suppression/patterns.py`](../src/oo_ratchet/suppression/patterns.py).
+
+`per_file_ignores` counts each listed code for each literal pattern, not each
+matching file, in every ruff config of the repository:
+
+| Read | Rule |
+|------|------|
+| Files | Every `pyproject.toml`, `ruff.toml` and `.ruff.toml` at any depth, and every file inside the repository that one of them reaches through `extend`. Each file counts once |
+| `pyproject.toml` tables | `[tool.ruff.lint.per-file-ignores]` and `[tool.ruff.lint.extend-per-file-ignores]` |
+| Other config tables | `per-file-ignores` and `extend-per-file-ignores`, under `[lint]` or at the top level |
+| Names in reports | The pattern alone for the root `pyproject.toml`; `config:pattern` elsewhere, such as `pkg/ruff.toml:tests/*` |
+| Left out | Files git ignores, submodules and nested repositories. A directory that is not a repository root is walked, without virtual environments |
+
+Ruff itself applies only the config nearest to a file, so counting them all can
+give a higher total than ruff uses, never a lower one. `check` reads the base
+commit by the same rule. Its export leaves out paths that `.gitattributes` marks
+`export-ignore`, and an `extend` written as an absolute path points outside it:
+ignores reached only that way are missing at the base and count as added. A
+config that cannot be read or parsed, or a table of the wrong shape, fails the
+gate. See
+[`suppression/listing.py`](../src/oo_ratchet/suppression/listing.py).
 
 ## Updating and Making Exceptions
 

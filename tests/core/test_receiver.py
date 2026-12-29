@@ -141,6 +141,30 @@ class A:
         full._x = x
         return full
 """,
+    "one branch of a conditional": """
+class A:
+    @classmethod
+    def of(cls, x):
+        made = cls() if x else None
+        made._x = x
+        return made
+""",
+    "an operand of or": """
+class A:
+    @classmethod
+    def of(cls, x):
+        made = x or cls()
+        made._x = x
+        return made
+""",
+    "through a cast": """
+class A:
+    @classmethod
+    def of(cls, x):
+        made = cast("A", super().__new__(cls))
+        made._x = x
+        return made
+""",
 }
 
 _NOT_THE_INSTANCE = {

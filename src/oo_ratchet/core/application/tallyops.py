@@ -51,8 +51,9 @@ class TallyOperation:
 
         The judgement is ``check``'s, against the base commit's source. When it
         passed without comparing with a base scan, a baseline file that exists
-        is not raised: ``rebaseline`` is the audited raise. A write that
-        compared nothing reports why it wrote.
+        is not raised. A total ``check`` fails against the same base is never
+        written; only ``rebaseline`` may record one. A write that compared
+        nothing reports why it wrote.
         """
         judged = self._judged(
             tally, base_ref=base_ref, require_base=require_base, tripwire=False
@@ -140,8 +141,9 @@ class TallyOperation:
     ) -> TallyVerdict:
         """Write ``tally`` and audit it, whatever the old total.
 
-        Reset the baseline to the current counts: the one audited raise. Once
-        a baseline exists a blank ``reason`` refuses; the first needs none.
+        Reset the baseline to the current counts: the one write that may record
+        a total ``check`` fails against the same base. Once a baseline exists a
+        blank ``reason`` refuses; the first needs none.
         """
         store = self._ports.store
         if store.exists() and not reason.strip():

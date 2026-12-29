@@ -878,8 +878,9 @@ without the source tree. `update` then writes the first baseline, or a total no 
 than the file's, and prints why nothing was compared. It refuses a higher
 total, which only `rebaseline` records.
 `--require-base` still needs a base that resolves.
-`suppressions rebaseline --reason TEXT` records a total `check` fails, but does
-not waive the live base-tree increase. `suppressions relax --file FILE --justify TEXT` records a per-file
+`suppressions rebaseline --reason TEXT` is the one write that may record a total
+`check` fails against the same base; it does not waive the live base-tree
+increase. `suppressions relax --file FILE --justify TEXT` records a per-file
 ceiling in `.punt-labs/oo-ratchet/suppression-relax.json`; only the current change can use it, and
 growth beyond the ceiling is not covered.
 

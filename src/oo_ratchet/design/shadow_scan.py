@@ -62,26 +62,48 @@ class ShadowScan:
         self._metrics = scorer.rows
         return self
 
-    def changes_to(self, after: ShadowScan, renames: dict[str, str]) -> KeyChanges:
+    def changes_to(
+        self, after: ShadowScan, renames: dict[str, str], *, moved: bool = False
+    ) -> KeyChanges:
         """Return how the findings of ``after`` differ from those of this scan.
 
         ``renames`` maps the new path of each renamed file to its old path,
         both relative to the repository root. A finding of a renamed module is
-        compared under the new module name.
+        compared under the new module name. A class of a renamed module counts
+        as one of the base only where it was misplaced there.
+
+        ``moved`` says this scan is of another directory than that of
+        ``after``. A name both use then says nothing, so only the findings and
+        classes of renamed files are compared.
         """
-        moves = Moves(
-            {
-                self._files[old]: after._files[new]
-                for new, old in renames.items()
-                if old in self._files and new in after._files
-            }
+        moves = self._moves(after, renames, only_renamed=moved)
+        keys = tuple(
+            (key.renamed(moves, target), key)
+            for key, target in self._found
+            if moves.carries(key.module)
         )
-        keys = tuple((key.renamed(moves, target), key) for key, target in self._found)
-        classes = {(moves.name(m), n): node for (m, n), node in self._classes.items()}
+        classes = {
+            (moves.name(m), n): node
+            for (m, n), node in self._classes.items()
+            if moves.carries(m)
+        }
+        renamed = moves.new_names()
+        unmoved = {key for key in classes if key[0] not in renamed}
         misplaced = self._misplaced(key for key, _ in keys)
-        existing = classes.keys() | self._reshuffled(after, classes, misplaced)
+        existing = unmoved | self._reshuffled(after, classes, misplaced)
         current = tuple(key for key, _ in after._found)
         return KeyChanges(keys, current, frozenset(existing))
+
+    def _moves(
+        self, after: ShadowScan, renames: dict[str, str], *, only_renamed: bool
+    ) -> Moves:
+        """Return the renames of the files both this scan and ``after`` read."""
+        names = {
+            self._files[old]: after._files[new]
+            for new, old in renames.items()
+            if old in self._files and new in after._files
+        }
+        return Moves(names, only_renamed)
 
     def _reshuffled(
         self,

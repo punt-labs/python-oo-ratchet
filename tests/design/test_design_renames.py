@@ -178,3 +178,102 @@ def test_renaming_the_scanned_directory_adds_no_finding(
     (repo / "lib" / "use.py").write_text(moved)
     assert main(["design", "check", str(repo / "lib"), "--base-ref", "base"]) == 0
     assert not capsys.readouterr().err
+
+
+FILLER = "".join(f"x{n} = {n}\n" for n in range(20))
+
+
+def test_a_new_directory_carries_only_the_renamed_files(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    unrelated = "import os\n\nLIMIT = os.sep\n\n\nclass Greeter:\n"
+    unrelated += "    def farewell(self, a: int) -> int:\n        return a * 7\n"
+    seed(repo, {"x.py": GREETER, "z.py": FILLER})
+    (repo / "lib").mkdir()
+    git(repo, "mv", "pkg/z.py", "lib/z.py")
+    (repo / "lib" / "x.py").write_text(unrelated)
+    git(repo, "add", "lib/x.py")
+    (repo / "out").mkdir()
+    git(repo, "mv", "lib", "out/pkg")
+    assert main(["design", "check", str(repo / "out/pkg"), "--base-ref", "base"]) == 1
+    assert "(stateless-single-method, pkg.x, Greeter)" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("body", "imported", "code"),
+    [
+        ("def disk():\n    return 1\n", "disk", 0),
+        (
+            "def disk():\n    return 1\n\n\ndef volume():\n    return 2\n",
+            "volume",
+            1,
+        ),
+    ],
+    ids=["same-object", "another-object"],
+)
+def test_an_object_named_like_its_module_is_not_renamed_with_it(
+    repo: Path,
+    capsys: pytest.CaptureFixture[str],
+    body: str,
+    imported: str,
+    code: int,
+) -> None:
+    rings(repo)
+    before = "from pkg.adapters.disk import disk\n"
+    seed(repo, {"domain/model.py": before, "adapters/disk.py": body + FILLER})
+    move(repo, "adapters/disk.py", "adapters/volume.py")
+    after = f"from pkg.adapters.volume import {imported}\n"
+    write(repo, {"domain/model.py": after})
+    assert run(repo, "check") == code
+    refused = f"(layer-import, pkg.domain.model, {imported})"
+    assert (refused in capsys.readouterr().err) is bool(code)
+
+
+def test_a_rename_that_misplaces_a_class_is_refused(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    rings(repo)
+    shop = SHOP.format(name="Shop").replace("pkg.stock", "pkg.domain.stock")
+    seed(repo, {"domain/stock.py": STOCK, "adapters/shop.py": shop})
+    move(repo, "domain/stock.py", "adapters/stock.py")
+    write(repo, {"adapters/shop.py": shop.replace("domain.stock", "adapters.stock")})
+    assert run(repo, "check") == 1
+    refused = capsys.readouterr().err
+    assert "(misplaced-class, pkg.adapters.stock, Stock)" in refused
+
+
+def test_two_swapped_files_are_not_renames_to_git(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seed(repo, {"a.py": GREETER, "b.py": FILLER})
+    move(repo, "a.py", "held.py")
+    move(repo, "b.py", "a.py")
+    move(repo, "held.py", "b.py")
+    assert run(repo, "check") == 1
+    assert "(stateless-single-method, pkg.b, Greeter)" in capsys.readouterr().err
+
+
+def test_a_renamed_module_that_repeats_a_class_name_is_refused(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    wide = "class Greeter:\n    def greet(self, a, b, c, d, e, f):\n"
+    wide += "        return a\n"
+    seed(repo, {"core.py": wide})
+    move(repo, "core.py", "kernel.py")
+    write(repo, {"kernel.py": wide + wide})
+    assert run(repo, "check") == 1
+    assert "1 added gate-capable finding(s)" in capsys.readouterr().err
+
+
+def test_a_module_linked_from_outside_the_repository_is_not_added(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    outside = repo.parent / (repo.name + "-shared.py")
+    outside.write_text(GREETER)
+    (repo / "pkg" / "shared.py").symlink_to(outside)
+    seed(repo, {"__init__.py": ""})
+    git(repo, "add", "pkg/shared.py")
+    git(repo, "commit", "-qm", "link")
+    git(repo, "tag", "-f", "base")
+    assert run(repo, "check") == 0
+    assert not capsys.readouterr().err

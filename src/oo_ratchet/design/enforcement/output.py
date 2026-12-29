@@ -232,7 +232,7 @@ def _legacy_shadow(source: Path, layers: Path | None, ref: str) -> ShadowReport:
         before = _shadow_scan(tree / home, tree, override, package_name=name)
     after = _shadow_scan(source, root, override, package_name=source.name)
     return ShadowReport(
-        before.changes_to(after, renames),
+        before.changes_to(after, renames, moved=home != relative),
         ShadowMetrics(SourceHistory.metrics(before.metrics, renames), after.metrics),
         base,
     )

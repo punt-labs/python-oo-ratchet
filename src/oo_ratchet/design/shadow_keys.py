@@ -21,8 +21,8 @@ class DesignKey:
     def renamed(self, moves: Moves, target: str) -> DesignKey:
         """Return this key as it reads after the renames of ``moves``.
 
-        ``target`` is the module an import finding points at, else empty. A
-        symbol that names it, in full or by its last part, is renamed with it.
+        ``target`` is the module the symbol names, in full or by its last part,
+        else empty. Such a symbol is renamed with its module.
         """
         symbol, new = self.symbol, moves.name(target)
         if symbol == target:
@@ -34,9 +34,22 @@ class DesignKey:
 
 @dataclass(frozen=True, slots=True)
 class Moves:
-    """The modules a rename gave a new name, old name to new name."""
+    """The modules of the files git renamed, old name to new name.
+
+    ``only_renamed`` says the base was scanned in another directory, where a
+    module of an unrenamed file is not the module of that name now.
+    """
 
     names: dict[str, str]
+    only_renamed: bool = False
+
+    def carries(self, module: str) -> bool:
+        """Return whether the base ``module`` is compared with the current scan."""
+        return not self.only_renamed or module in self.names
+
+    def new_names(self) -> set[str]:
+        """Return the names a module has only since its rename."""
+        return {new for old, new in self.names.items() if new != old}
 
     def name(self, module: str) -> str:
         """Return the name ``module`` has after the renames."""

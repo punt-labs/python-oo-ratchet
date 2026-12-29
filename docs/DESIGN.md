@@ -985,7 +985,8 @@ so a rename or a directory move alone adds and removes nothing. A `layer-import`
 symbol that names a renamed module is renamed with it. Findings are matched one
 for one: two at the base and three now is one added. A removed finding is listed
 under the module name it had at the base. A renamed source directory is scanned
-at the base where its renamed files were. Git compares the base with tracked
+at the base where its renamed files were, and only the findings of renamed files
+are carried over. Git compares the base with tracked
 files, so stage a new path (`git mv`) for a local run to see the rename.
 
 ```bash
@@ -1074,9 +1075,11 @@ read from names, and no measured precision record exists for it.
 `near-copy` and `misplaced-class` are gate-capable as well. Read by hand on lux
 and vox, 10 of 10 near-copies and 38 of a random 40 misplaced classes were
 right. A change is refused for a misplaced class only when it adds that class:
-`diff` and `check` leave out a class of the base tree that becomes misplaced,
-and one that was misplaced and whose unchanged code now sits in another module,
-and `design list` and `goal show` still report it. `too-visible` was right 13
+`diff` and `check` leave out a class of the base tree that becomes misplaced
+where it is, and one that was misplaced and whose unchanged code now sits in
+another module, and `design list` and `goal show` still report it. A class of a
+renamed module is left out only when it was already misplaced at the base, so a
+move that misplaces it is refused. `too-visible` was right 13
 times of 13 there and stays advisory.
 The first four state a fact about the code, rechecked by an independent count;
 their precision is relative to the declared layer table and the stated ceilings.

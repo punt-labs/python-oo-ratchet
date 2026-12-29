@@ -148,7 +148,7 @@ class LayerCheck:
                     Finding.Site(node.lineno, symbol),
                     f"{layer} imports {way}{imported} module {target}",
                 ),
-                target=target,
+                target=target if self._found.names_module(module, node, target) else "",
             )
             for node, symbol, target, imported in self._found.refused(module, layer)
         ]

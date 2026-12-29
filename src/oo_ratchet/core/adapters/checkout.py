@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 _GIT_TIMEOUT = 10
+_LOCKS = ".*.punt-import.lock"
 
 type Edits = dict[str, bytes | None]
 """Each path to hold these bytes, or to be removed (``None``)."""
@@ -154,6 +155,8 @@ class Checkout:
     def locked(self, path: str) -> Generator[None]:
         """Hold the lock file ``path``, which every tool editing its host takes.
 
+        The file stays: a tool waiting on a lock file that another removed would
+        hold a lock nobody else takes. git is told to ignore it instead.
         win32 has no ``fcntl``; there it holds nothing.
         """
         if sys.platform == "win32":
@@ -161,7 +164,33 @@ class Checkout:
             return
         with (self._root / path).open("ab") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
+            if self._not_ignored(path):
+                self._exclude_locks()
             yield
+
+    def _exclude_locks(self) -> None:
+        """Add the lock pattern to git's untracked ignore file, ``info/exclude``.
+
+        It is the one ignore file no commit carries, so a local run changes no
+        tracked file.
+
+        Raises:
+            OSError: git names no such file, or it cannot be written.
+        """
+        command = ["git", "rev-parse", "--git-path", "info/exclude"]
+        ran = run_text(command, cwd=self._root, timeout=_GIT_TIMEOUT)
+        if ran.returncode != 0:
+            msg = f"git cannot name info/exclude: {ran.stderr.strip()}"
+            raise OSError(msg)
+        exclude = self._root / ran.stdout.removesuffix("\n")
+        exclude.parent.mkdir(parents=True, exist_ok=True)
+        with exclude.open("a+b") as handle:
+            handle.seek(0)
+            held = handle.read()
+            if _LOCKS.encode() in held.splitlines():
+                return
+            unended = bool(held) and not held.endswith(b"\n")
+            handle.write((b"\n" if unended else b"") + f"{_LOCKS}\n".encode())
 
     def _require_link_inside(self, root: Path, entry: Path) -> None:
         link = self._root / entry

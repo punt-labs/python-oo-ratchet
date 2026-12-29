@@ -127,8 +127,10 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   the file does not end in one, and `disable` leaves it. A run with nothing to
   change writes nothing. A run that changes something holds the lock
   `.CLAUDE.md.punt-import.lock` (local: `.CLAUDE.local.md.punt-import.lock`),
-  shared with other tools that edit the file; the lock file stays, so ignore
-  `.*.punt-import.lock`. Neither runs `git add` or `git commit`; each prints
+  shared with other tools that edit the file. The lock file stays: removing it
+  would let a tool already waiting on it and a newer one both write. When git
+  does not ignore it, the run adds `.*.punt-import.lock` to `.git/info/exclude`,
+  which no commit carries. Neither runs `git add` or `git commit`; each prints
   what changed:
 
   ```text

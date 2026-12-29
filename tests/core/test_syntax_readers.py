@@ -344,5 +344,5 @@ def test_nested_writes_and_value_wrappers(nested: str, *, writes: bool) -> None:
     )
     method = node.body[-1]
     assert isinstance(method, ast.FunctionDef)
-    assert StateProbe.writes_any((method,)) is writes
+    assert StateProbe.writes_any((method,), "A") is writes
     assert ClassShape(node).is_value_wrapper is not writes

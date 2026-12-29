@@ -29,7 +29,7 @@ def _stores(source: str) -> tuple[bool, bool, bool]:
     return (
         not state.stores_none(),
         not state.stores_nothing(),
-        StateProbe.writes_any(methods),
+        StateProbe.writes_any(methods, node.name),
     )
 
 

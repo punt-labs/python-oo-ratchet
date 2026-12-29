@@ -6,6 +6,7 @@ import ast
 from typing import Self
 
 from .astnames import Method, is_classvar, slot_elements, slot_values
+from .namescope import NameScope
 from .receiver import MethodScope
 
 # The calls that change the list, set or dict they are made on.
@@ -33,7 +34,7 @@ class StateProbe:
     ``self.__dict__[k] =`` in a method, the local a ``__new__`` constructor
     binds to ``super().__new__(cls)``, or a
     ``setattr``/``object.__setattr__`` call on it. A nested scope writes the
-    instance too, as far as ``_MethodScope`` follows the receiver into it. A value
+    instance too, as far as ``MethodScope`` follows the receiver into it. A value
     kept on the class
     is state too when one of the class's own methods changes it
     (``_changes_class``). Class-level constants that are only read are shared
@@ -48,7 +49,7 @@ class StateProbe:
         self._found = (
             cls._declares_field(node)
             or cls.declares_slots(node)
-            or cls.writes_any(methods)
+            or cls.writes_any(methods, node.name)
             or any(_changes_class(m, node.name) for m in methods)
         )
         return self
@@ -64,9 +65,9 @@ class StateProbe:
         return any(cls._names_a_slot(value) for value in slot_values(node))
 
     @classmethod
-    def writes_any(cls, methods: tuple[Method, ...]) -> bool:
-        """Return whether any of ``methods`` writes an instance attribute."""
-        return any(cls._writes_instance(m) for m in methods)
+    def writes_any(cls, methods: tuple[Method, ...], owner: str) -> bool:
+        """Return whether one of ``methods`` of ``owner`` writes its instance."""
+        return any(cls._writes_instance(m, owner) for m in methods)
 
     @staticmethod
     def _declares_field(node: ast.ClassDef) -> bool:
@@ -82,12 +83,12 @@ class StateProbe:
         return bool(slot_elements(value))
 
     @classmethod
-    def _writes_instance(cls, method: Method) -> bool:
-        scope = MethodScope(method)
+    def _writes_instance(cls, method: Method, owner: str) -> bool:
+        scope = MethodScope(method, owner)
         return any(
             cls._is_write(node, name)
             for name in scope.instance_names
-            for node in scope.body_nodes(name)
+            for node in NameScope(method).body_nodes(name)
         )
 
     @classmethod
@@ -146,11 +147,11 @@ def _changes_class(method: Method, name: str) -> bool:
     calls on one of its attributes (``cls.x.append(v)``). Reading an attribute
     is no change.
     """
-    scope = MethodScope(method)
+    scope = MethodScope(method, name)
     return any(
         _writes_class(node, owner)
         for owner in {name, scope.class_parameter or name}
-        for node in scope.nodes(owner)
+        for node in NameScope(method).nodes(owner)
     )
 
 

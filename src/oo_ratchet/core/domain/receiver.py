@@ -7,50 +7,40 @@ from typing import TYPE_CHECKING, Self
 
 from .allocation import Allocations
 from .astnames import Method
+from .namescope import NameScope
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Iterator
 
-__all__ = ["MethodScope", "Receivers"]
+__all__ = ["MethodScope"]
 
 type _Function = Method | ast.Lambda
 
-_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
-_NAMED = (
-    ast.FunctionDef,
-    ast.AsyncFunctionDef,
-    ast.ClassDef,
-    ast.ExceptHandler,
-    ast.MatchAs,
-    ast.MatchStar,
-)
 # Class methods without the decorator.
 _IMPLICIT_CLASSMETHODS = frozenset({"__init_subclass__", "__class_getitem__"})
 
 
 class MethodScope:
-    """The names of one method and their reach into the scopes nested in it.
+    """The names one method knows its instance by.
 
-    The instance is the first parameter. ``__new__`` and a class method have no
-    instance to be given: there it is each local they assign a new one, by
-    ``....__new__(...)`` or by calling the class, and a local named ``self``
-    that they assign. A static method has none.
+    The instance is the first parameter, or the first name unpacked from
+    ``*args`` when there is none. ``__new__``, a class method and a static
+    method are given no instance: there it is each local they assign a new
+    one, and a local named ``self`` that they assign.
 
-    A nested function or lambda that binds a name itself, and everything inside
-    its body, is out of that name's reach. It binds the name by taking a
-    parameter of that name, unless the parameter defaults to the name itself
-    (``self=self``), or by assigning it without declaring it ``nonlocal``. A
-    class body closes over the method's locals, so it is within reach.
-
-    A lambda stands for a method when a class body binds one.
+    A lambda stands for a method when it becomes one (``Receivers``).
     """
 
     _method: _Function
+    _scope: NameScope
+    _owner: str
 
-    def __new__(cls, method: _Function) -> Self:
-        """Read the names of ``method``."""
+    def __new__(cls, method: _Function, owner: str) -> Self:
+        """Read the names of ``method`` of the class named ``owner``."""
         self = super().__new__(cls)
         self._method = method
+        self._scope = NameScope(method)
+        self._owner = owner
         return self
 
     @property
@@ -58,12 +48,10 @@ class MethodScope:
         """Return the names the method knows its instance by."""
         if self._name == "__new__":
             return self._built() or frozenset({"self"})
-        if self._is_decorated("staticmethod"):
-            return frozenset()
-        if self._is_class_method():
+        if self.is_factory:
             return self._built()
         first = self._first_parameter()
-        return frozenset() if first is None else frozenset({first})
+        return self._unpacked() if first is None else frozenset({first})
 
     @property
     def class_parameter(self) -> str | None:
@@ -72,13 +60,12 @@ class MethodScope:
             return None
         return self._first_parameter()
 
-    def body_nodes(self, name: str) -> Iterator[ast.AST]:
-        """Yield the nodes of the body where ``name`` keeps its meaning."""
-        return self._reach(name, self._body(self._method))
-
-    def nodes(self, name: str) -> Iterator[ast.AST]:
-        """Yield the nodes of the whole method where ``name`` keeps its meaning."""
-        return self._reach(name, ast.iter_child_nodes(self._method))
+    @property
+    def stored_new(self) -> list[ast.expr]:
+        """Return what a constructor binds a new instance to."""
+        if self._name != "__new__" and not self.is_factory:
+            return []
+        return list(self._allocated())
 
     @property
     def _name(self) -> str:
@@ -95,6 +82,50 @@ class MethodScope:
             for d in self._method.decorator_list
         )
 
+    @property
+    def is_factory(self) -> bool:
+        """Return whether the method is a class or static method."""
+        return self._is_class_method() or self._is_decorated("staticmethod")
+
+    def _unpacked(self) -> frozenset[str]:
+        """Return the first name taken out of ``*args``."""
+        rest = self._method.args.vararg
+        if rest is None or isinstance(self._method, ast.Lambda):
+            return frozenset()
+        found: set[str] = set()
+        for node in self._scope.own_nodes():
+            match node:
+                case (
+                    ast.Assign(
+                        targets=[ast.Tuple(elts=[ast.Name(id=name), *_])],
+                        value=ast.Name(id=source),
+                    )
+                    | ast.Assign(
+                        targets=[ast.Name(id=name)],
+                        value=ast.Subscript(
+                            value=ast.Name(id=source), slice=ast.Constant(value=0)
+                        ),
+                    )
+                ) if source == rest.arg:
+                    found.add(name)
+                case _:
+                    pass
+        return frozenset(found)
+
+    def _allocated(self) -> Iterator[ast.expr]:
+        method = self._method
+        if isinstance(method, ast.Lambda):
+            return iter(())
+        classes = {self._owner}
+        bound: set[str | None] = {self._owner}
+        if not self._is_decorated("staticmethod"):
+            classes.add(self._first_parameter() or self._owner)
+            nodes = list(ast.walk(method))
+            bound.update(map(NameScope.bound, nodes))
+            bound.update(n.arg for n in nodes if isinstance(n, ast.arg))
+        own = frozenset(map(id, self._scope.own_nodes()))
+        return Allocations(frozenset(classes), frozenset(bound)).targets(method, own)
+
     def _first_parameter(self) -> str | None:
         args = self._method.args.posonlyargs + self._method.args.args
         return args[0].arg if args else None
@@ -106,146 +137,16 @@ class MethodScope:
         assigns that name too. A ``self`` the constructor is handed or assigns
         is the instance however it was made.
         """
-        found: set[str] = {"self"}
-        if not isinstance(self._method, ast.Lambda):
-            own = frozenset(map(id, self._own_nodes(self._method)))
-            nodes = list(ast.walk(self._method))
-            taken = {n.arg for n in nodes if isinstance(n, ast.arg)}
-            bound = frozenset(map(self._bound, nodes)) | taken
-            allocations = Allocations(self._first_parameter(), bound)
-            found |= allocations.names(self._method, own)
+        found = {"self"}
+        found.update(n.id for n in self._allocated() if isinstance(n, ast.Name))
         found = set(filter(self._assigns, found))
         parameters = self._method.args.args[1:] + self._method.args.kwonlyargs
-        if any(p.arg == "self" for p in parameters):
+        static = self._is_decorated("staticmethod")
+        if not static and any(p.arg == "self" for p in parameters):
             found.add("self")
         return frozenset(found)
 
     def _assigns(self, name: str) -> bool:
         """Return whether the method's own scope assigns name."""
-        return any(self._bound(node) == name for node in self.body_nodes(name))
-
-    @classmethod
-    def _reach(cls, name: str, roots: Iterable[ast.AST]) -> Iterator[ast.AST]:
-        stack = list(roots)
-        while stack:
-            node = stack.pop()
-            if isinstance(node, _FUNCTIONS) and cls._is_bound_by(node, name):
-                # Decorators, defaults and annotations run outside the body.
-                body = cls._body(node)
-                stack.extend(c for c in ast.iter_child_nodes(node) if c not in body)
-            else:
-                yield node
-                stack.extend(ast.iter_child_nodes(node))
-
-    @classmethod
-    def _is_bound_by(cls, function: _Function, name: str) -> bool:
-        return cls._is_parameter(function.args, name) or cls._is_assigned(
-            function, name
-        )
-
-    @classmethod
-    def _is_parameter(cls, args: ast.arguments, name: str) -> bool:
-        """Return whether a parameter takes ``name`` over from the method."""
-        positional = args.posonlyargs + args.args
-        parameters = [*positional, *args.kwonlyargs, args.vararg, args.kwarg]
-        unset = [None] * (len(positional) - len(args.defaults))
-        defaults = [*unset, *args.defaults, *args.kw_defaults, None, None]
-        return any(
-            p is not None
-            and p.arg == name
-            and not (isinstance(default, ast.Name) and default.id == name)
-            for p, default in zip(parameters, defaults, strict=True)
-        )
-
-    @classmethod
-    def _is_assigned(cls, function: _Function, name: str) -> bool:
-        """Return whether the function's own body makes ``name`` its local."""
-        own = list(cls._own_nodes(function))
-        if any(isinstance(n, ast.Nonlocal) and name in n.names for n in own):
-            return False
-        return any(cls._bound(n) == name for n in own)
-
-    @classmethod
-    def _own_nodes(cls, function: _Function) -> Iterator[ast.AST]:
-        """Yield the nodes of the function's body that share its local names."""
-        stack: list[ast.AST] = list(cls._body(function))
-        while stack:
-            node = stack.pop()
-            yield node
-            if isinstance(node, ast.comprehension):
-                # The loop variable of a comprehension is its own.
-                stack.extend((node.iter, *node.ifs))
-            elif not isinstance(node, (*_FUNCTIONS, ast.ClassDef)):
-                stack.extend(ast.iter_child_nodes(node))
-
-    @staticmethod
-    def _body(function: _Function) -> list[ast.stmt] | list[ast.expr]:
-        if isinstance(function, ast.Lambda):
-            return [function.body]
-        return function.body
-
-    @staticmethod
-    def _bound(node: ast.AST) -> str | None:
-        """Return the name ``node`` binds in its scope, if it binds one."""
-        if isinstance(node, ast.Name):
-            return None if isinstance(node.ctx, ast.Load) else node.id
-        if isinstance(node, ast.alias):
-            return node.asname or node.name.partition(".")[0]
-        if isinstance(node, ast.MatchMapping):
-            return node.rest
-        # A ``def``, ``class``, ``except ... as`` or capture pattern.
-        return node.name if isinstance(node, _NAMED) else None
-
-
-class Receivers:
-    """Which expressions of some methods are the instance they run on."""
-
-    _names: frozenset[int]
-    _reached: frozenset[int]
-
-    def __new__(cls, methods: Iterable[_Function]) -> Self:
-        """Follow the instance through each of ``methods``."""
-        self = super().__new__(cls)
-        names: set[int] = set()
-        reached: set[int] = set()
-        for method in methods:
-            scope = MethodScope(method)
-            for name in scope.instance_names:
-                for node in scope.body_nodes(name):
-                    reached.add(id(node))
-                    if isinstance(node, ast.Name) and node.id == name:
-                        names.add(id(node))
-        self._names = frozenset(names)
-        self._reached = frozenset(reached)
-        return self
-
-    @classmethod
-    def of_class(cls, node: ast.ClassDef) -> Self:
-        """Follow the instance through every method of ``node``.
-
-        A method may sit under any statement of the class body, and a lambda
-        bound there is one too. A nested class's methods are its own.
-        """
-        methods: list[_Function] = []
-        stack: list[ast.AST] = list(node.body)
-        while stack:
-            item = stack.pop()
-            if isinstance(item, _FUNCTIONS):
-                methods.append(item)
-            elif not isinstance(item, ast.ClassDef):
-                stack.extend(ast.iter_child_nodes(item))
-        return cls(methods)
-
-    def __contains__(self, node: object) -> bool:
-        """Return whether the expression ``node`` is the instance."""
-        return id(node) in self._names
-
-    def reaches(self, node: ast.AST) -> bool:
-        """Return whether ``node`` runs where a method has its instance."""
-        return id(node) in self._reached
-
-    def field(self, node: ast.AST) -> str:
-        """Return X when ``node`` is ``X`` of the instance, else ""."""
-        if isinstance(node, ast.Attribute) and node.value in self:
-            return node.attr
-        return ""
+        nodes = self._scope.body_nodes(name)
+        return any(NameScope.bound(node) == name for node in nodes)

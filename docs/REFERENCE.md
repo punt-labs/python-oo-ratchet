@@ -661,15 +661,25 @@ same limit and reported as `not in the base tree`.
 pairs with disjoint sets of instance data attributes (public or private), rounded
 to 3 places. It measures shared data only.
 
-The instance is a method's first parameter, whatever it is called. `__new__`
-and classmethods are not given one: there it is each local they assign a new
-instance (`super().__new__(cls)`, `object.__new__(cls)`, `cls(...)`), and a
-local named `self` that they assign. A `__new__` that allocates nothing is read
-with `self`. A static method has none. A nested function or lambda shares the
-instance unless it binds the name itself; a nested class's methods have their
-own. In the rules below, `self` stands for the instance. The stateless
-exemptions and the design rules read the instance the same way, so a store on
-`error._x` in a factory is a store of state.
+The instance is a method's first parameter, whatever it is called, or the first
+name unpacked from `*args` when there is none. `__new__`, classmethods and
+staticmethods are not given one: there it is each local they assign a new
+instance of their own class (`super().__new__(cls)`, `object.__new__(cls)`,
+`cls(...)`, the class called by name, each also as one item of a tuple
+assignment), and a local named `self` that they assign. A `__new__` that
+allocates nothing is read with `self`. A nested function, lambda or class body
+shares the instance unless it binds the name itself; a nested class's methods
+have their own. A lambda of the class body is a method when it is bound to a
+class name or passed to `property`. In the rules below, `self` stands for the
+instance.
+
+The stateless exemptions, and the design rules
+`concrete-cross-package-import`, `stateless-single-method`,
+`stateless-function-bag`, `near-copy` and `hollow-class`, read the instance this
+way, so a store on `error._x` in a factory is a store of state. A store on a
+`self` that is not the instance is not one: in a method whose first parameter has
+another name, on a staticmethod's `self` parameter, or on a nested function's
+own `self`. A class with no other store is exempt as stateless.
 
 - The methods counted are every `def` in the class body except
   `@staticmethod` and `@classmethod` ones. `__init__`, `__new__`,

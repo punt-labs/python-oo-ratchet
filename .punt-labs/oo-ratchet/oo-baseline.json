@@ -1191,10 +1191,10 @@
   },
   "src/oo_ratchet/core/domain/allocation.py": {
     "encapsulation_ratio": 1.0,
-    "max_params": 2.0,
+    "max_params": 3.0,
     "max_complexity": 7.0,
     "complexity_excess": 5.0,
-    "module_size": 61.0,
+    "module_size": 70.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1469,6 +1469,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/domain/instance_exprs.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 2.0,
+    "max_complexity": 8.0,
+    "complexity_excess": 4.0,
+    "module_size": 60.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/domain/layer_config.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 1.0,
@@ -1609,6 +1619,16 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/domain/namescope.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 2.0,
+    "max_complexity": 7.0,
+    "complexity_excess": 5.0,
+    "module_size": 87.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/domain/parsed.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 1.0,
@@ -1702,9 +1722,9 @@
   "src/oo_ratchet/core/domain/receiver.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
-    "max_complexity": 7.0,
-    "complexity_excess": 3.55,
-    "module_size": 169.0,
+    "max_complexity": 8.0,
+    "complexity_excess": 4.76,
+    "module_size": 105.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1863,8 +1883,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
     "max_complexity": 7.0,
-    "complexity_excess": 1.65,
-    "module_size": 121.0,
+    "complexity_excess": 1.64,
+    "module_size": 122.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1943,8 +1963,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 3.0,
     "max_complexity": 7.0,
-    "complexity_excess": 4.91,
-    "module_size": 163.0,
+    "complexity_excess": 4.79,
+    "module_size": 167.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1953,8 +1973,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
     "max_complexity": 8.0,
-    "complexity_excess": 5.0,
-    "module_size": 99.0,
+    "complexity_excess": 4.95,
+    "module_size": 101.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2053,8 +2073,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 4.0,
     "max_complexity": 9.0,
-    "complexity_excess": 2.55,
-    "module_size": 314.0,
+    "complexity_excess": 2.52,
+    "module_size": 318.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2233,8 +2253,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 3.0,
     "max_complexity": 6.0,
-    "complexity_excess": 1.28,
-    "module_size": 235.0,
+    "complexity_excess": 1.27,
+    "module_size": 236.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2612,9 +2632,9 @@
   "src/oo_ratchet/design/own_instance.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
-    "max_complexity": 6.0,
+    "max_complexity": 7.0,
     "complexity_excess": 2.0,
-    "module_size": 77.0,
+    "module_size": 59.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

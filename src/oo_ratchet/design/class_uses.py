@@ -122,7 +122,8 @@ def _kept(holder: ast.ClassDef) -> Iterator[tuple[ast.expr, _Kept]]:
     """
     defs = functions_in(holder.body)
     touched = _touched(holder)
-    calls = _field_calls([n for n in defs if n.name not in _CONSTRUCTORS], touched)
+    others = [n for n in defs if n.name not in _CONSTRUCTORS]
+    calls = _field_calls(others, touched, holder.name)
     for field, callee in _bindings(holder, defs):
         once = (touched[field, ast.Store], touched[field, ast.Load]) == (1, 1)
         if once and field in calls:
@@ -148,7 +149,7 @@ def _bindings(holder: ast.ClassDef, defs: list[Method]) -> list[_Bound]:
     ``self.f = callee(...)`` bindings; the class body gives the annotations.
     """
     builders = [n for n in defs if n.name in _CONSTRUCTORS]
-    found = [_field_binding(n, b) for b in builders for n in _straight(b)]
+    found = [_field_binding(n, b, holder.name) for b in builders for n in _straight(b)]
     bound = list(filter(None, found))
     return [*bound, *_noted(holder, bound)]
 
@@ -165,7 +166,7 @@ def _noted(holder: ast.ClassDef, bound: list[_Bound]) -> list[_Bound]:
 
 
 def _field_calls(
-    methods: list[Method], touched: Counter[tuple[str, type]]
+    methods: list[Method], touched: Counter[tuple[str, type]], owner: str
 ) -> dict[str, tuple[str, str]]:
     """Return each field a method calls once per run, with the caller and the callee.
 
@@ -173,7 +174,7 @@ def _field_calls(
     "method")}``. ``touched`` counts the stores and loads of each attribute
     name in the class.
     """
-    calls = _own_calls(methods)
+    calls = _own_calls(methods, owner)
     callers = {f.attr: m for m, f in calls if isinstance(f.value, ast.Name)}
     return {
         f.value.attr: (_root(m, callers, touched), f.attr)
@@ -182,7 +183,7 @@ def _field_calls(
     }
 
 
-def _own_calls(methods: list[Method]) -> list[tuple[str, ast.Attribute]]:
+def _own_calls(methods: list[Method], owner: str) -> list[tuple[str, ast.Attribute]]:
     """Return the calls each method makes once per run on its own instance.
 
     ``self.method(...)`` and ``self.f.method(...)`` each give the name of the
@@ -190,7 +191,7 @@ def _own_calls(methods: list[Method]) -> list[tuple[str, ast.Attribute]]:
     object, or on a field of one, is left out.
     """
     calls = [(m, f) for m in methods for f in filter(None, map(_called, _straight(m)))]
-    return [(m.name, f) for m, f in calls if _owns(m, _receiver(f))]
+    return [(m.name, f) for m, f in calls if _owns(m, owner, _receiver(f))]
 
 
 def _receiver(func: ast.Attribute) -> ast.expr:
@@ -199,9 +200,9 @@ def _receiver(func: ast.Attribute) -> ast.expr:
     return owner.value if isinstance(owner, ast.Attribute) else owner
 
 
-def _owns(method: Method, node: ast.expr) -> bool:
+def _owns(method: Method, owner: str, node: ast.expr) -> bool:
     """Return whether ``node`` names the instance ``method`` runs on."""
-    return isinstance(node, ast.Name) and node.id in instances(method)
+    return isinstance(node, ast.Name) and node.id in instances(method, owner)
 
 
 def _called(node: ast.AST) -> ast.Attribute | None:
@@ -235,7 +236,7 @@ def _built_into(node: ast.AST) -> tuple[ast.expr, ast.expr] | None:
     return (node.targets[0], node.value.func) if len(node.targets) == 1 else None
 
 
-def _field_binding(node: ast.AST, builder: Method) -> _Bound | None:
+def _field_binding(node: ast.AST, builder: Method, owner: str) -> _Bound | None:
     """Return ``(f, callee)`` when ``node`` is ``self.f = callee(...)``.
 
     ``self`` is the instance ``builder``, a constructor, runs on.
@@ -243,7 +244,7 @@ def _field_binding(node: ast.AST, builder: Method) -> _Bound | None:
     target, callee = _built_into(node) or (None, None)
     if callee is None or not isinstance(target, ast.Attribute):
         return None
-    return (target.attr, callee) if _owns(builder, target.value) else None
+    return (target.attr, callee) if _owns(builder, owner, target.value) else None
 
 
 def _annotated(node: ast.stmt) -> _Bound | None:

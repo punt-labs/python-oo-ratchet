@@ -101,7 +101,8 @@ whatever its name. A write in a nested scope counts at any depth and under
 any statement, a nested class body included. It does not count inside a nested
 function or lambda that binds the receiver's name itself: one with a parameter
 of that name (unless it defaults to the receiver, as in `self=self`), or one
-that assigns the name without declaring it `nonlocal`. The decorators, default
+that assigns the name without declaring it `nonlocal`, nor in the statements of
+a nested class body that assigns it. The decorators, default
 values and annotations of such a function still count. The class parameter is
 followed the same way. So is the object a `__new__` builds: the local the
 method assigns a `__new__` call to or, when only a nested function makes that
@@ -639,16 +640,17 @@ Additional advisory shape checks run with the same syntactic project-class index
   returns it) is not this shape either: the instance can outlive the call,
   and a function has none to hand on. Reading a field or an item, asking the
   type (`type(self)`, `isinstance`, `issubclass`), reaching a field by name
-  (`getattr`, `setattr`, `object.__setattr__`) and `__new__` or a classmethod
-  returning the instance (bare, through `cast`, as a branch of a conditional,
-  as an operand of `and`/`or` or drawn by `next` from a generator) hand
-  nothing out; `return register(self)`
-  passes it on. The instance is the one the coupling exemption reads
-  (REFERENCE.md), so a classmethod factory that stores, passes or yields what
-  it built hands it out. `__new__` adds every
-  bare name returned that is no parameter; a new instance stored without a
-  name (`cls._one = super().__new__(cls)`) is handed out. A nested function with a parameter of the same name
-  reads its own in its body, and the method's in its defaults. Three mentions of the class's own name inside its own body
+  (`getattr`, `setattr`, `object.__setattr__`) and `__new__`, a classmethod or
+  a staticmethod returning the instance (bare, through `cast`, as a branch of
+  a conditional, as an operand of `and`/`or` or drawn by `next` from a
+  generator) hand nothing out; `return register(self)` passes it on. The
+  instance is the one the coupling exemption reads (REFERENCE.md), so a
+  factory that stores, passes or yields what it built hands it out. `__new__`
+  adds every bare name returned that is no parameter; a new instance stored
+  without a name (`cls._one = super().__new__(cls)`) is handed out. A nested
+  function that binds the same name reads its own in its body, and the
+  method's in its defaults.
+  Three mentions of the class's own name inside its own body
   are not such a mention, because they keep no instance: the return annotation
   of its constructor, the name as the owner of an attribute that is not a
   method decorated with anything but `@staticmethod` (`Name.LIMIT`,

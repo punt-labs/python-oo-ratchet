@@ -6,7 +6,7 @@ import ast
 from collections import Counter, defaultdict
 
 from oo_ratchet.core.domain.astnames import Method
-from oo_ratchet.core.domain.receiver import Receivers
+from oo_ratchet.core.domain.instance_exprs import Receivers
 
 _BINDERS: dict[type[ast.AST], str] = {
     ast.arg: "arg",

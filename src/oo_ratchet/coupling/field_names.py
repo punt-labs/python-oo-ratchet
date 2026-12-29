@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 from typing import Self
 
-from oo_ratchet.core.domain.receiver import Receivers
+from oo_ratchet.core.domain.instance_exprs import Receivers
 
 from .local_names import aliases
 

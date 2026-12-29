@@ -19,41 +19,43 @@ _BINDINGS = (ast.Assign, ast.AnnAssign, ast.NamedExpr)
 
 
 class Allocations:
-    """The new instances one ``__new__`` or class method assigns to names.
+    """What one constructor binds a new instance of its class to.
 
-    A new instance is ``cls(...)`` or a ``__new__`` call. In the method's own
-    scope, a ``__new__`` call on a name the method does not bind builds some
-    other class. A nested factory's call is taken as it stands.
+    A new instance is a call of the class, by its name or the parameter that
+    is it, or a ``__new__`` call. In the method's own scope, a ``__new__``
+    call on a name the method does not bind builds some other class. A
+    nested factory's call is taken as it stands.
     """
 
-    _class_parameter: str | None
+    _classes: frozenset[str]
     _bound: frozenset[str | None]
 
-    def __new__(cls, class_parameter: str | None, bound: frozenset[str | None]) -> Self:
-        """Read for a method with this class parameter that binds ``bound``."""
+    def __new__(cls, classes: frozenset[str], bound: frozenset[str | None]) -> Self:
+        """Read for a method that calls its class ``classes`` and binds ``bound``."""
         self = super().__new__(cls)
-        self._class_parameter = class_parameter
+        self._classes = classes
         self._bound = bound
         return self
 
-    def names(self, method: Method, own: Container[int]) -> set[str]:
-        """Return the names ``method`` assigns a new instance.
+    def targets(self, method: Method, own: Container[int]) -> Iterator[ast.expr]:
+        """Yield each target ``method`` binds a new instance to.
 
         ``own`` holds the ids of the nodes in the method's own scope.
         """
-        bindings = (n for n in ast.walk(method) if isinstance(n, _BINDINGS))
-        built = (n for n in bindings if self._holds_new(n, nested=id(n) not in own))
-        targets = chain.from_iterable(map(self._targets, built))
-        return {t.id for t in targets if isinstance(t, ast.Name)}
+        for node in ast.walk(method):
+            if isinstance(node, _BINDINGS) and node.value is not None:
+                nested = id(node) not in own
+                for target in self._targets(node):
+                    yield from self._matched(target, node.value, nested=nested)
 
     @classmethod
     def unwrapped(cls, value: ast.expr) -> Iterator[ast.expr]:
         """Yield what ``value`` may be: a branch, a cast or a binding opened."""
         match value:
             case ast.IfExp(body=body, orelse=orelse):
-                parts = [body, orelse]
+                return chain(cls.unwrapped(body), cls.unwrapped(orelse))
             case ast.BoolOp(values=parts):
-                pass
+                return chain.from_iterable(map(cls.unwrapped, parts))
             case (
                 ast.NamedExpr(value=inner)
                 | ast.Call(func=ast.Name(id="cast"), args=[_, inner])
@@ -62,24 +64,33 @@ class Allocations:
                     args=[_, inner],
                 )
             ):
-                parts = [inner]
+                return cls.unwrapped(inner)
             case _:
                 return iter((value,))
-        return chain.from_iterable(map(cls.unwrapped, parts))
 
     @staticmethod
     def _targets(node: _Binding) -> list[ast.expr]:
         return node.targets if isinstance(node, ast.Assign) else [node.target]
 
-    def _holds_new(self, node: _Binding, *, nested: bool) -> bool:
-        if node.value is None:
-            return False
-        return any(self._builds(v, nested=nested) for v in self.unwrapped(node.value))
+    def _matched(
+        self, target: ast.expr, value: ast.expr, *, nested: bool
+    ) -> Iterator[ast.expr]:
+        """Yield the parts of ``target`` that ``value`` gives a new instance."""
+        for found in self.unwrapped(value):
+            if (
+                isinstance(target, (ast.Tuple, ast.List))
+                and isinstance(found, (ast.Tuple, ast.List))
+                and len(target.elts) == len(found.elts)
+            ):
+                for part, given in zip(target.elts, found.elts, strict=True):
+                    yield from self._matched(part, given, nested=nested)
+            elif self._builds(found, nested=nested):
+                yield target
 
     def _builds(self, value: ast.expr, *, nested: bool) -> bool:
         match value:
             case ast.Call(func=ast.Name(id=name)):
-                return name == self._class_parameter
+                return name in self._classes
             case ast.Call(
                 func=ast.Attribute(attr="__new__"), args=[ast.Name(id=of), *_]
             ):

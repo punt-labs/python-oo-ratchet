@@ -6,7 +6,7 @@ import ast
 from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method
-from oo_ratchet.core.domain.receiver import Receivers
+from oo_ratchet.core.domain.instance_exprs import Receivers
 
 _METHOD_WRAPPERS = frozenset(
     {"staticmethod", "classmethod", "property", "cached_property", "partialmethod"}
@@ -27,6 +27,7 @@ class ClassBody:
     method from the start.
     """
 
+    _name: str
     _defs: list[Method]
     _bases: frozenset[str]
     _data: set[str]
@@ -36,6 +37,7 @@ class ClassBody:
     def __new__(cls, node: ast.ClassDef) -> Self:
         """Read the body of ``node``."""
         self = super().__new__(cls)
+        self._name = node.name
         self._defs = [
             item
             for item in node.body
@@ -62,7 +64,7 @@ class ClassBody:
         method -- a ``def``, an alias of one, or a wrapper of one -- is not
         data.
         """
-        instance = Receivers(self._defs)
+        instance = Receivers(self._defs, self._name)
         assigned = {name for item in self._defs for name in _stores(item, instance)}
         return (assigned | self._data | self._slots) - self._methods
 

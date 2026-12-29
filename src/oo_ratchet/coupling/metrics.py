@@ -7,7 +7,7 @@ from itertools import combinations
 from typing import Self
 
 from oo_ratchet.core.domain.astnames import Method, is_static_or_class
-from oo_ratchet.core.domain.receiver import Receivers
+from oo_ratchet.core.domain.instance_exprs import Receivers
 
 from .bundles import FieldBundles
 from .class_body import ClassBody, bare_names
@@ -145,7 +145,9 @@ def _instance_method_attrs(
     stored = body.stored_fields()
     instance = Receivers.of_class(cls_node)
     own = [
-        _method_self_attrs(item, stored, bundles.uses(item, held), instance)
+        _method_self_attrs(
+            item, stored, bundles.uses(item, held, cls_node.name), instance
+        )
         for item in defs
     ]
     targets = _reach_targets(defs)
@@ -395,7 +397,9 @@ class _ClassState:
     def _is_private_setattr(self, call: ast.Call) -> bool:
         """Return True for a ``setattr``/``__setattr__`` write of a ``_x`` attr."""
         passed = self._set_on_instance(call)
-        return bool(passed and self._is_private_name(passed[0]))
+        if passed is None or len(passed) == 0:
+            return False
+        return self._is_private_name(passed[0])
 
     def _set_on_instance(self, call: ast.Call) -> list[ast.expr] | None:
         """Return what follows the object when ``call`` sets an instance attribute.

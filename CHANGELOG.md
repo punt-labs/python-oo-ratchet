@@ -67,12 +67,14 @@
   fails on a config that does not parse and holds `per-file-ignores` or
   `extend`, since ruff may still read it. Without those words, a config below the
   root that does not parse counts 0 with a warning.
-- The coupling cohesion exemption and the design rules see a store on the
-  instance whatever it is called: a local of `__new__` or of a classmethod
-  factory (`error._x = x`), or a receiver not named `self`. A store on a
-  nested function's own `self` no longer counts as the outer instance's. A
-  class that was wrongly exempt is now scored.
-- `hollow-class` reads the same instance: a class whose classmethod factory
+- The coupling cohesion exemption and the design rules
+  `concrete-cross-package-import`, `stateless-single-method`,
+  `stateless-function-bag`, `near-copy` and `hollow-class` see a store on the
+  instance whatever it is called: a local of `__new__` or of a factory
+  (`error._x = x`), or a receiver not named `self`. A class that was wrongly
+  exempt is now scored. A class can also become exempt: a store on a `self` that
+  is not the instance no longer counts, such as a nested function's own `self`.
+- `hollow-class` reads the same instance: a class whose factory or `__new__`
   stores, passes or yields what it built is no longer reported as short-lived.
 - The cohesion score reads the same instance: a field reached through a
   receiver not named `self`, or stored by a classmethod factory, counts, and

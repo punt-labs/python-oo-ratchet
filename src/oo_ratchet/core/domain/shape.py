@@ -37,7 +37,7 @@ def _wraps_plain_data(node: ast.ClassDef, methods: tuple[Method, ...]) -> bool:
     return (
         StateProbe.declares_slots(node)
         and _plain_fields(node)
-        and not StateProbe.writes_any(mutators)
+        and not StateProbe.writes_any(mutators, node.name)
     )
 
 

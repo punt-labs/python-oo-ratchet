@@ -109,11 +109,10 @@
   an enum whose `__new__` stores fields on `obj` now shares them with the
   methods that read them. A score can rise: a method that only builds a
   nested class no longer counts as using the outer class's field of the same
-  name, and a class that was exempt by mistake is now scored. The one file known to pass the 0.8 limit
-  this way is lux's `src/punt_lux/terminal/ffi.py` (1.0, because the metric
-  does not follow inherited methods); a cap of
+  name, and a class that was exempt by mistake is now scored. The one file
+  known to pass the 0.8 limit this way is lux's `src/punt_lux/terminal/ffi.py`
+  (1.0, because the metric does not follow inherited methods); a cap of
   `{ max_lcom = 1.0, avg_lcom = 1.0 }` for that file settles it.
-
 
 ### Security
 

@@ -64,7 +64,7 @@ def _plugin(root: Path) -> CheckResult:
 def _repository(start: Path) -> Path:
     """Return the work tree holding ``start``, else ``start`` itself."""
     try:
-        return GitRepo.stateless(start).root or start
+        return GitRepo(start).root or start
     except (StateError, IncompleteScanError):
         return start
 

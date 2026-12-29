@@ -176,7 +176,7 @@ class Enablement:
             EnablementError: a file that decides it cannot be read.
         """
         try:
-            root = GitRepo.stateless(start).root
+            root = GitRepo(start).root
             if root is None:
                 return EnableState()
             files = Checkout(root)

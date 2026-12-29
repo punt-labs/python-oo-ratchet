@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from oo_ratchet.core.domain.errors import GitError, IncompleteScanError
 from oo_ratchet.source_set import Source, SourceSelection
+from oo_ratchet.sources import Sources
 
 from .enforcement.output import DesignRun
 
@@ -34,7 +35,7 @@ class DesignOutput:
 
     def run(self, output: Output) -> int:
         """Return 2 for invalid input, 1 for an enforced finding, else 0."""
-        if not SourceSelection.path(self.root).is_dir():
+        if not Sources.directory(SourceSelection.path(self.root)):
             logger.warning("Design scan refused: source is not a directory")
             return output.refused(f"{self.root} is not a directory")
         try:

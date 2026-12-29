@@ -567,3 +567,49 @@ def test_a_hidden_namespace_part_without_python_is_accepted(
     args = ("design", "list", "--namespace", "ns")
     code, out = cli(*args, "parts/one/ns", "parts/two/ns")
     assert code == 0, out
+
+
+@pytest.mark.parametrize("verb", ["list", "diff", "check"])
+@pytest.mark.parametrize(
+    "source",
+    [("src/pkg/other",), ("src/pkg", "--namespace", "pkg")],
+    ids=["package", "namespace"],
+)
+def test_design_reads_a_source_that_is_wholly_left_off_the_disk(
+    cli: Cli, git_sandbox: GitSandbox, verb: str, source: tuple[str, ...]
+) -> None:
+    git_sandbox.write("src/pkg/other/__init__.py", FUTURE)
+    git_sandbox.write(HIDDEN, WORSE)
+    git_sandbox.write("readme", "x\n")
+    base = git_sandbox.commit("base")
+    args = ("design", verb, *source, *(() if verb == "list" else ("--base-ref", base)))
+    full = cli(*args)
+    assert full[0] == 0, full[1]
+    _hide(git_sandbox, "src")
+    assert cli(*args) == full
+
+
+def test_design_check_finds_the_repository_of_a_hidden_source_from_outside_it(
+    cli: Cli,
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    _package(git_sandbox, CLEAN)
+    base = git_sandbox.commit("base")
+    _hide(git_sandbox)
+    monkeypatch.chdir(tmp_path_factory.mktemp("elsewhere"))
+    source = str(git_sandbox.root / "src/pkg/other")
+    code, out = cli("design", "check", source, "--base-ref", base)
+    assert code == 0, out
+
+
+def test_design_refuses_a_directory_that_is_not_there(
+    cli: Cli, git_sandbox: GitSandbox
+) -> None:
+    _package(git_sandbox, CLEAN)
+    git_sandbox.commit("base")
+    _hide(git_sandbox)
+    code, out = cli("design", "list", "src/pkg/nowhere")
+    assert code == 2, out
+    assert "is not a directory" in out

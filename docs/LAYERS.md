@@ -47,7 +47,7 @@ Each layer needs a non-empty `prefixes` list. A `*` may only end a prefix, and a
 Ring intent comes, in this order, from:
 
 1. A declaration. Either a module-level string constant `__ring__ = "domain"` (one of `entry`, `adapters`, `application`, `domain`; read from the syntax tree, the module is never imported; a value that is not a string literal, or not a ring name, leaves the module unclassified with that reason), or an existing fixed-form `[tool.oo-ratchet.layers]` table. If both exist and disagree, the module is unclassified and the reason says so.
-2. A package name. Any dotted name below the package root that is `domain`, `model`, `models` or `core` suggests `domain`; `application`, `usecases` or `use_cases` suggests `application`; `adapters`, `adapter`, `infra` or `infrastructure` suggests `adapters`. Names that suggest different rings (`infra.domain.x`) give no ring. A `[tool.oo-ratchet.suggest]` table replaces the names of a ring: `domain = ["logic"]`, `application = [...]`, `adapters = [...]`; any other key, or a value that is not a list of names, is a failure (exit 1).
+2. A package name. Any dotted name below the package root that is `domain`, `model`, `models` or `core` suggests `domain`; `application`, `usecases` or `use_cases` suggests `application`; `adapters`, `adapter`, `infra` or `infrastructure` suggests `adapters`. Names that suggest different rings (`infra.domain.x`) give no ring. A `[tool.oo-ratchet.suggest]` table replaces the names of a ring: `domain = ["logic"]`, `application = [...]`, `adapters = [...]`. Its `io` key is described under [IO Libraries suggest Counts](#io-libraries-suggest-counts). Any other key, or a value that is not a list of names, is a failure (exit 1).
 3. Otherwise the module is unclassified, and its line shows its evidence (what IO it reaches).
 
 The one ring taken from evidence is `entry`: a module that imports `argparse` or `typer` (not under `if TYPE_CHECKING:`), or is a `[project.scripts]` target of the nearest `pyproject.toml`. The package root is placed in `entry` whatever it imports, as vox, lux and z-spec place theirs; it is unclassified when a non-entry module imports it or it has a relative import climbing above the package.
@@ -59,6 +59,19 @@ Evidence refuses intent in these cases, and each is printed as a `CONFLICT` with
 - After that, a `domain`, `application` or `adapters` module that imports a module of a ring it may not (the gate lets `domain` import only `domain`, `application` only `application` and `domain`, `adapters` anything but `entry`) is a conflict naming the edge; a `domain` or `application` module that imports a module with no ring is unclassified. This repeats until nothing changes.
 
 Output is the header, the table, then: `# Ring from declaration, name or entry evidence:`, `# Conflicts:`, `# Unclassified:`, and a `# Summary:` count line. Every listed line carries its reason in parentheses; an empty list says `none`. Conflicts and unclassified modules are left out of the table, so `layers check` reports them as unassigned until you place them. That includes a module name shared by several files (`pkg/a.py` and `pkg/a/__init__.py`): the gate sees one module, so the name is one unclassified entry listing every file. Imports are read with the gate's own edge extractor: re-exports through a package `__init__`, literal dynamic imports and `TYPE_CHECKING` imports count as they do for `layers check`. Every `[project.scripts]` name that targets a module appears in its reason. A malformed `[project.scripts]` (not a table, or a value that is not a `module[:object] [extras]` entry point) is a one-line failure (exit 1); with no `pyproject.toml` the header says console scripts were not read. `layers suggest` needs no git repository and starts no git process. Lists hold explicit module names (`[`, `*` and `?` in a name are escaped, since the gate matches entries as globs), except where a prefix is exact: `pkg.sub` and `pkg.sub.*` appear only when every module at or under `pkg.sub` has that ring (the glob also claims modules added later under it). With `--json`, `layers suggest` prints one object, `{"command": "layers suggest", "exit": 0, "report": [...]}`, whose `report` holds the same text one line per string.
+
+### IO Libraries suggest Counts
+
+`suggest` counts the gate's IO list (the `domain-io` list behind [Domain Purity Edges](#domain-purity-edges)) and, on top of it, more network, process, hardware and file libraries: `ssl`, `signal`, `selectors`, `socketserver`, `multiprocessing`, `http.client`, `http.server`, `smtplib`, `uvicorn`, `websockets`, `boto3`, `sounddevice`, `pydub`, `mutagen` and others. The header of every run prints the whole list, so "reaches no IO" says what it was judged against. `asyncio` and `threading` are not on it, and neither are `http` and `urllib.parse`.
+
+Add your own with the `io` key. It extends the built-in list; unlike the ring keys, it replaces nothing. A name covers every module inside it.
+
+```toml
+[tool.oo-ratchet.suggest]
+io = ["picamera", "acme.hardware"]
+```
+
+`suggest` therefore counts more libraries than the gate does: the longer list and the `io` key apply to `suggest` only. `layers check` and the design check keep the gate's list, so a module that imports `sounddevice` is not suggested `domain`, but the gate does not fail a `domain` module you put there by hand.
 
 ## Domain Purity Edges
 

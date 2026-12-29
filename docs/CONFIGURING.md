@@ -710,7 +710,10 @@ line, each entry with its reason:
   target.
 - `# Conflicts:` a module whose declared or named ring evidence refutes. A
   `domain` module that reaches IO, directly or through the modules it
-  imports, is a conflict, and the reason prints the chain.
+  imports, is a conflict, and the reason prints the chain. The header lists
+  the libraries counted as IO. Add your own with `io = ["picamera"]` under
+  `[tool.oo-ratchet.suggest]`
+  ([IO Libraries suggest Counts](LAYERS.md#io-libraries-suggest-counts)).
 - `# Unclassified:` no declaration and no package name. The reason shows what
   IO the module reaches.
 - `# Summary:` the counts.

@@ -33,6 +33,25 @@ that each later command still matches its pre-approval.
 
 ## Task
 
+**Several packages.** A repository can hold more than one package. Look for
+`pyproject.toml` files and `src/*/__init__.py` below the root (`packages/*/`
+is the usual place) before step 1, and say which case applies.
+
+- One import name in several directories, such as `src/shop` and
+  `packages/shop-client/src/shop`: this is one scan. If `[tool.oo-ratchet]`
+  does not yet declare `namespace` and `roots`, add them to the root
+  `pyproject.toml` first (`namespace = "shop"`, `roots` listing each package
+  directory itself, not the `src` above it), then run every step once with `SRC`
+  left out.
+- Different import names, such as `src/shop` and
+  `packages/tools/src/shop_tools`: each is its own scan. Do steps 1 to 3 once
+  for each package, naming its `SRC`; passing two to one command exits 2. The
+  `oo`, `coupling` and `layers` baselines are shared files that keep every
+  package's rows. The `suppressions` baseline holds one total, so run
+  `oo-ratchet suppressions update SRC` for the main package only and leave it
+  out for the others. Each package's tables go in its own `PYPROJECT`, as
+  defined below. Do step 4 once.
+
 `PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`
 left out because of `roots`, it is the file declaring them. Otherwise it is the
 nearest `pyproject.toml` in `SRC` or a directory above it, up to the root of the

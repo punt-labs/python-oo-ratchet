@@ -580,6 +580,16 @@ def test_setup_installs_the_agent_guide_for_the_whole_repository() -> None:
     assert "say the guide is not fully installed" in text
 
 
+def test_setup_covers_a_repository_with_several_packages() -> None:
+    """docs/CONFIGURING.md, "A Repository with Several Packages"."""
+    text = _text("setup")
+    assert "One import name in several directories" in text
+    assert "run every step once with `SRC` left out" in text
+    assert "Do steps 1 to 3 once for each package" in text
+    assert "for the main package only" in text
+    assert "Do step 4 once" in text
+
+
 def test_setup_says_the_gates_do_not_run_in_ci_yet() -> None:
     text = _text("setup")
     assert "Nothing runs the gates in CI yet" in text

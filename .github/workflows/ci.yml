@@ -14,13 +14,19 @@ jobs:
         # raised; both are tested so neither can hide an unreadable state file.
         python: ["3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0  # the ratchets read the baseline at the merge base
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           python-version: ${{ matrix.python }}
-      - run: uv sync
+      # Fail when uv.lock does not match pyproject.toml: --frozen below does
+      # not look.
+      - run: uv lock --check
+      # --frozen: this step installs exactly what uv.lock records. --no-build:
+      # it runs no dependency's build script; this project itself is still
+      # built.
+      - run: uv sync --frozen --no-build
       - run: make lint type test
       - name: Ratchets (PR, merge-base compare)
         if: github.event_name == 'pull_request'

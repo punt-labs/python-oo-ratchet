@@ -47,7 +47,7 @@ if command -v uv >/dev/null 2>&1; then
   ok "uv already installed"
 else
   info "Installing uv..."
-  curl -LsSf https://astral.sh/uv/install.sh | sh
+  curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/install.sh | sh
   if [ -f "$HOME/.local/bin/env" ]; then
     # shellcheck source=/dev/null
     . "$HOME/.local/bin/env"
@@ -91,7 +91,7 @@ fi
 info "Installing $PACKAGE..."
 
 # shellcheck disable=SC2086
-uv tool install --force $PYTHON_FLAG "$PACKAGE==$VERSION" || fail "Failed to install $PACKAGE==$VERSION"
+uv tool install --force --no-build $PYTHON_FLAG "$PACKAGE==$VERSION" || fail "Failed to install $PACKAGE==$VERSION"
 ok "$PACKAGE==$VERSION installed"
 
 # The binary this run installed must be the one verified and run, not an

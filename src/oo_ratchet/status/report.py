@@ -136,7 +136,7 @@ def _cwd_root(_selection: SourceSelection) -> Path | None:
 
     Outside a repository it is the working directory, as those gates take it.
     """
-    return GitRepo.stateless(Path.cwd()).project_root()
+    return GitRepo(Path.cwd()).project_root()
 
 
 def _source_root(selection: SourceSelection) -> Path | None:
@@ -145,7 +145,7 @@ def _source_root(selection: SourceSelection) -> Path | None:
     ``None`` outside a repository, where the layers gate refuses to run and so
     has no state.
     """
-    return GitRepo.stateless(selection.start_dir or Path.cwd()).root
+    return GitRepo(selection.start_dir or Path.cwd()).root
 
 
 _Checked = tuple[StateFile, "Callable[[str, str], object]"]

@@ -76,15 +76,13 @@ class GateMode:
         if gate == "layers":
             selection = SourceSelection(src)
             anchor = selection.config_anchor
-            repo = (
-                GitRepo.stateless(selection.start_dir or Path.cwd()) if check else None
-            )
+            repo = GitRepo(selection.start_dir or Path.cwd()) if check else None
             return _Config(
                 repo,
                 selection.layer_settings(parse=False).path,
                 anchor if Presence(anchor).is_dir() else anchor.parent,
             )
-        repo = GitRepo.stateless(Path.cwd())
+        repo = GitRepo(Path.cwd())
         root = repo.root or Path.cwd()
         return _Config(repo, root / "pyproject.toml", root)
 

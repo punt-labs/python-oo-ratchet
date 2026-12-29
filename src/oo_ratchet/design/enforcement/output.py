@@ -45,7 +45,7 @@ class _ShadowTree:
         """
         self = super().__new__(cls)
         there = next(p for p in (start, *start.parents) if p.is_dir())
-        self._git = GitRepo.stateless(there)
+        self._git = GitRepo(there)
         return self
 
     def root_over(self, paths: list[Path], message: str) -> Path:

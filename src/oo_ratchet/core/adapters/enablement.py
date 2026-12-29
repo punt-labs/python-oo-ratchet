@@ -162,7 +162,7 @@ class Enablement:
         Raises:
             EnablementError: ``start`` is in no git repository.
         """
-        root = GitRepo.stateless(start).root
+        root = GitRepo(start).root
         if root is None:
             msg = f"not inside a git repository: {start}"
             raise EnablementError(msg)
@@ -176,7 +176,7 @@ class Enablement:
             EnablementError: a file that decides it cannot be read.
         """
         try:
-            root = GitRepo.stateless(start).root
+            root = GitRepo(start).root
             if root is None:
                 return EnableState()
             files = Checkout(root)

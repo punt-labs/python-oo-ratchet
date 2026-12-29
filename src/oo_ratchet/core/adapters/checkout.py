@@ -125,7 +125,7 @@ class Checkout:
         against the path.
         """
         root = self._root.resolve()
-        repo = GitRepo.stateless(root)
+        repo = GitRepo(root)
         found: list[str] = []
         for path in paths:
             target = (root / path).resolve()

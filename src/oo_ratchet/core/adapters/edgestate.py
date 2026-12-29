@@ -32,8 +32,8 @@ class EdgeState:
 
     @classmethod
     def history(cls, start: Path) -> GitRepo:
-        """Return the git adapter that reads these files at a commit."""
-        return GitRepo(start, LAYERS_BASELINE, LAYERS_AUDIT)
+        """Return the git adapter for the repository holding ``start``."""
+        return GitRepo(start)
 
     @property
     def baseline_file(self) -> StateFile:

@@ -81,10 +81,10 @@ class Containment:
         other gates keep theirs in the working directory's repository.
         """
         if gate != "layers":
-            found = GitRepo.stateless(Path.cwd()).root
+            found = GitRepo(Path.cwd()).root
             return cls(found or Path.cwd(), repository=found is not None)
         start = SourceSelection(src).start_dir or Path.cwd()
-        root = GitRepo.stateless(start).root
+        root = GitRepo(start).root
         return None if root is None else cls(root, repository=True)
 
     def _refuse(self, src: Source, named: Iterable[str]) -> None:

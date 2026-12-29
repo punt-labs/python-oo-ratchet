@@ -74,7 +74,7 @@ class CouplingConfig:
         repair it. A cap follows its file through a rename. A git failure
         raises, as does a committed file that is not UTF-8.
         """
-        repo = GitRepo.stateless(root)
+        repo = GitRepo(root)
         ref = repo.resolve(base_ref)
         if ref is None:
             return cls()

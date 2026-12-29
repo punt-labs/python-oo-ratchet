@@ -82,7 +82,7 @@ class TallyOperation:
     ) -> TallyVerdict:
         """Judge ``tally`` against the base; only a comparison sets ``totals``."""
         history = self._ports.history
-        bases = Bases(history, self._ports.store)
+        bases = Bases(history, history, self._ports.store)
         base = history.resolve(base_ref)
         if base is None:
             return TallyVerdict(

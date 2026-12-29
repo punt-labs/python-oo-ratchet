@@ -32,11 +32,9 @@ def coupling_policy() -> GatePolicy:
 
 @dataclass
 class FakeHistory:
-    """The past: refs, the baselines and audit logs committed at them."""
+    """The past: refs, the trees at them and the diff since."""
 
     refs: dict[str | None, str] = field(default_factory=lambda: {None: BASE})
-    baselines: dict[str, Rows | None] = field(default_factory=dict)
-    audits: dict[str, tuple[AuditRecord, ...] | None] = field(default_factory=dict)
     trees: dict[str, frozenset[str]] = field(default_factory=dict)
     diff: Diff = field(default_factory=Diff)
     also_binding: tuple[str, ...] = ()
@@ -46,18 +44,6 @@ class FakeHistory:
     def resolve(self, ref: str | None) -> str | None:
         """Return the base a ref names."""
         return self.refs.get(ref)
-
-    def baseline_at(self, ref: str) -> Rows | None:
-        """Return the baseline at ``ref``."""
-        return copy.deepcopy(self.baselines.get(ref))
-
-    def adopted_at(self, ref: str) -> bool:
-        """Return whether a baseline exists at ``ref``."""
-        return self.baselines.get(ref) is not None
-
-    def audit_at(self, ref: str) -> tuple[AuditRecord, ...] | None:
-        """Return the audit log at ``ref``."""
-        return self.audits.get(ref)
 
     def exists_at(self, ref: str, path: str) -> bool:
         """Return whether the tree at ``ref`` has ``path``."""
@@ -75,6 +61,26 @@ class FakeHistory:
     def head(self) -> str | None:
         """Return the configured HEAD."""
         return self.short
+
+
+@dataclass
+class FakeCommitted:
+    """The baselines and audit logs committed at refs."""
+
+    baselines: dict[str, Rows | None] = field(default_factory=dict)
+    audits: dict[str, tuple[AuditRecord, ...] | None] = field(default_factory=dict)
+
+    def baseline_at(self, ref: str) -> Rows | None:
+        """Return the baseline at ``ref``."""
+        return copy.deepcopy(self.baselines.get(ref))
+
+    def adopted_at(self, ref: str) -> bool:
+        """Return whether a baseline exists at ``ref``."""
+        return self.baselines.get(ref) is not None
+
+    def audit_at(self, ref: str) -> tuple[AuditRecord, ...] | None:
+        """Return the audit log at ``ref``."""
+        return self.audits.get(ref)
 
 
 @dataclass
@@ -171,10 +177,13 @@ class World:
     """One gate's ports, wired together for a test."""
 
     history: FakeHistory = field(default_factory=FakeHistory)
+    committed: FakeCommitted = field(default_factory=FakeCommitted)
     store: MemoryStore = field(default_factory=MemoryStore)
     audit: MemoryAudit = field(default_factory=MemoryAudit)
     source: FakeSource = field(default_factory=FakeSource)
 
     def args(self, policy: GatePolicy) -> tuple[GatePolicy, Ports]:
         """Return the constructor arguments every operation takes."""
-        return policy, Ports(self.history, self.store, self.audit, self.source)
+        return policy, Ports(
+            self.history, self.committed, self.store, self.audit, self.source
+        )

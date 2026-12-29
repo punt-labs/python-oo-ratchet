@@ -1,4 +1,4 @@
-"""The one git adapter: implements ``History`` for every gate."""
+"""The one git adapter: the repository questions every gate asks."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import subprocess
 import tarfile
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Self
+from typing import Self
 
 from oo_ratchet.core.application.bases import Bases
 from oo_ratchet.core.domain.changes import Diff
@@ -18,17 +18,10 @@ from oo_ratchet.core.domain.errors import (
     BoundaryError,
     GitError,
     IncompleteScanError,
-    StateError,
 )
-from oo_ratchet.core.domain.records import AuditRecord
-from oo_ratchet.core.domain.scores import Rows
 
 from . import checkoutroot
-from .formats import AuditFormat, decode_baseline
 from .gitprocess import run_bytes, run_text
-
-if TYPE_CHECKING:
-    from .statefiles import StateFile
 
 logger = logging.getLogger(__name__)
 
@@ -50,14 +43,6 @@ _WHOLE_TREE = (
 _INDEX_FORMAT = frozenset({"GIT_INDEX_VERSION"})
 
 
-def _required(state: StateFile | None) -> StateFile:
-    """Return ``state``; a handle built without state files cannot answer."""
-    if state is None:
-        msg = "this repository handle was built without state files"
-        raise GitError(msg)
-    return state
-
-
 class GitRepo:
     """Answer the gates' git questions, degrading to ``None`` outside a repo.
 
@@ -67,19 +52,9 @@ class GitRepo:
 
     _start: Path
     _root: Path | None
-    _baseline_file: StateFile | None
-    _audit_file: StateFile | None
 
-    def __new__(
-        cls,
-        start: Path,
-        baseline_file: StateFile | None,
-        audit_file: StateFile | None,
-    ) -> Self:
+    def __new__(cls, start: Path) -> Self:
         """Find the repository holding ``start``; its root is ``None`` outside one.
-
-        ``baseline_file`` and ``audit_file`` name the state files read at a
-        commit; ``None`` for a gate that commits none.
 
         Raises:
             IncompleteScanError: Git refuses the repository for a reason other
@@ -88,8 +63,6 @@ class GitRepo:
         self = super().__new__(cls)
         self._start = start
         self._root = cls._toplevel(start)
-        self._baseline_file = baseline_file
-        self._audit_file = audit_file
         return self
 
     @classmethod
@@ -107,14 +80,6 @@ class GitRepo:
         # A file source is looked up from its directory.
         where = _asked_from(start if stat.S_ISDIR(mode) else start.parent)
         return _work_tree(start, where, frozenset())
-
-    @classmethod
-    def stateless(cls, start: Path) -> Self:
-        """Return a repository handle for a gate that commits no state files.
-
-        ``baseline_at``, ``audit_at`` and ``adopted_at`` are meaningless on it.
-        """
-        return cls(start, None, None)
 
     @property
     def root(self) -> Path | None:
@@ -238,33 +203,6 @@ class GitRepo:
         if out is None:
             raise GitError(f"git diff against {base} failed")
         return Diff.from_name_status(out)
-
-    def baseline_at(self, ref: str) -> Rows | None:
-        """Return the baseline committed at ``ref``, ``None`` if it is absent."""
-        state = _required(self._baseline_file)
-        if self._root is None:
-            return None
-        text = state.committed_at(self, ref)
-        if text is None:
-            return None
-        return decode_baseline(text, f"{ref}:{state.relative}")
-
-    def adopted_at(self, ref: str) -> bool:
-        """Return whether a baseline file is committed at ``ref``."""
-        state = _required(self._baseline_file)
-        return self._root is not None and state.committed_at(self, ref) is not None
-
-    def audit_at(self, ref: str) -> tuple[AuditRecord, ...] | None:
-        """Return the audit records committed at ``ref``, ``None`` if absent."""
-        state = _required(self._audit_file)
-        if self._root is None:
-            return None
-        text = state.committed_at(self, ref)
-        try:
-            return None if text is None else AuditFormat.decode(text)
-        except StateError as exc:
-            msg = f"audit log at {ref}: {exc}"
-            raise StateError(msg) from exc
 
     def exists_at(self, ref: str, path: str) -> bool:
         """Return whether ``path`` is a blob or tree at ``ref``.

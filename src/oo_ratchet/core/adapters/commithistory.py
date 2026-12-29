@@ -38,7 +38,7 @@ def read_history(start: Path, files: Sequence[Path]) -> CoChanges:
     """
     if shutil.which("git") is None:
         return _unread("git is not installed")
-    git = GitRepo.stateless(start)
+    git = GitRepo(start)
     root = git.root
     if root is None:
         return _unread(f"{start} is not in a git repository")

@@ -76,6 +76,7 @@ class OoGate:
         root, names = self._state.root, self._policy.names
         ports = Ports(
             self._git,
+            self._state.committed(self._git),
             self._state.baseline(),
             self._state.audit(),
             OoTree(root, scorer, names, self._req.src, self._score),

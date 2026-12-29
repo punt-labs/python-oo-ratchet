@@ -42,7 +42,7 @@ class Reconcile(Operation):
         kept = Coverage(stored, measured, self._source).kept()
         outside = tuple(path for path in kept if path not in moved)
         base = self._history.resolve(None)
-        record = BaseRecord(self._history, renames, base)
+        record = BaseRecord(self._history, self._committed, renames, base)
         plan = UpdatePlan.reconciling(
             measured, {p: r for p, r in stored.items() if p not in outside}, record
         )

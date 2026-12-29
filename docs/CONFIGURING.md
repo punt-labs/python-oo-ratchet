@@ -124,9 +124,9 @@ FAIL: no metric improved on any touched file
 ```
 
 Fix the code, run `update` again for the changed files, and commit the
-rewritten baseline with your change. `update` never loosens a recorded
-score. `suppressions update` records any total that `suppressions check`
-accepts against the base commit. [Changing a Baseline Later](#changing-a-baseline-later) covers the
+rewritten baseline with your change. `update` never records more than `check`
+accepts against the same base; for `suppressions` that can be higher than a
+stale total in the baseline file. [Changing a Baseline Later](#changing-a-baseline-later) covers the
 audited ways to accept a worse score.
 
 On the first run, before any baseline exists on `main`, `check` prints

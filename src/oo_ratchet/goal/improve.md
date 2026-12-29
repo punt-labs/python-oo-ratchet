@@ -53,8 +53,10 @@ EACH ROUND
    .oo-layers-baseline.json) counts too: its update moves it into the
    directory. The commit stages both paths, the old one's removal and the new
    file; a revert restores the old one and deletes the new.
-   An update records what improved and refuses what got worse; it never
-   loosens. Skip a gate with no file: this session does not start one. A
+   An update records what improved and refuses what got worse. It never
+   records more than check accepts against the same base; for suppressions
+   that can be higher than a stale total in the baseline file.
+   Skip a gate with no file: this session does not start one. A
    refusal (exit 1) counts as a failed check.
    Then run the repository's own checks, then run oo-ratchet goal show
    again.

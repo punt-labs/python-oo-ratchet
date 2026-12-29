@@ -178,7 +178,7 @@ def test_update_without_a_base_scan_writes_a_lower_total_and_says_why(
     project.write("new/a.py", "x = 0  # noqa\n")
     ran = project.run("update", target="new")
     assert ran.code == 0
-    assert "No source tree at base or origin/main tip" in ran.out
+    assert "Nothing at the base to compare with; the total did not rise" in ran.out
     assert project.recorded() == 1
     assert set(project.audit()[-1]) == {"ts", "total", "by_category"}
 
@@ -249,3 +249,17 @@ def test_update_refuses_a_base_that_predates_the_source_tree(project: Project) -
     assert refused.code == 1
     assert "predates" in refused.out
     assert project.state() == before
+
+
+@pytest.mark.parametrize("count", [3, 2], ids=["equal", "lower"])
+def test_a_repeat_update_without_a_base_scan_is_not_called_first_adoption(
+    project: Project, count: int
+) -> None:
+    project.stale(3, 3)
+    for n in range(count):
+        project.write(f"new/m{n}.py", "x = 0  # noqa\n")
+    ran = project.run("update", target="new")
+    assert ran.code == 0
+    assert "Nothing at the base to compare with; the total did not rise" in ran.out
+    assert "first-adoption" not in ran.out
+    assert "bootstrap" not in ran.out

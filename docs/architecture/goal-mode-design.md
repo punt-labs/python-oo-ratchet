@@ -726,8 +726,10 @@ EACH ROUND
    .oo-layers-baseline.json) counts too: its update moves it into the
    directory. The commit stages both paths, the old one's removal and the new
    file; a revert restores the old one and deletes the new.
-   An update records what improved and refuses what got worse; it never
-   loosens. Skip a gate with no file: this session does not start one. A
+   An update records what improved and refuses what got worse. It never
+   records more than check accepts against the same base; for suppressions
+   that can be higher than a stale total in the baseline file.
+   Skip a gate with no file: this session does not start one. A
    refusal (exit 1) counts as a failed check.
    Then run the repository's own checks, then run oo-ratchet goal show
    again.
@@ -1715,7 +1717,9 @@ Flags that appear in several commands mean the same thing in each:
 
 - `--check`: compare the code with the baseline or the base commit, and exit 1
   if it got worse.
-- `--update`: record the current scores as the baseline. It never loosens one.
+- `--update`: record the current scores as the baseline. It never records more
+  than `--check` accepts against the same base; for suppressions that can be
+  higher than a stale total in the baseline file.
 - `--base-ref REF` and `--require-base`: compare against a git commit, and fail
   if it cannot be found. On `design`, `--base-ref` compares the merge base of REF
   and HEAD with the working tree.

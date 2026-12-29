@@ -76,6 +76,9 @@ class _TallyCli:
         ),
     }
     BOOTSTRAPS: ClassVar[dict[str, str]] = {
+        "uncompared: the total did not rise": (
+            "Nothing at the base to compare with; the total did not rise"
+        ),
         "first-adoption: no base and no in-tree baseline": (
             "No base and no in-tree baseline -- first-adoption bootstrap pass"
         ),

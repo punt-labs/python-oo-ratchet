@@ -51,8 +51,8 @@ class TallyOperation:
 
         The judgement is ``check``'s, against the base commit's source. When it
         passed without comparing with a base scan, a baseline file that exists
-        is not raised: ``rebaseline`` is the audited raise. A write reports the
-        judgement's pass note.
+        is not raised: ``rebaseline`` is the audited raise. A write that
+        compared nothing reports why it wrote.
         """
         judged = self._judged(
             tally, base_ref=base_ref, require_base=require_base, tripwire=False
@@ -60,13 +60,16 @@ class TallyOperation:
         if not judged.passed:
             return judged
         store = self._ports.store
-        if judged.totals is None and store.exists() and tally.total > store.total():
-            return self._refused(
-                "raise-uncompared", str(store.total()), str(tally.total)
-            )
+        note = judged.verdict.note
+        if not judged.compared and store.exists():
+            if tally.total > store.total():
+                return self._refused(
+                    "raise-uncompared", str(store.total()), str(tally.total)
+                )
+            note = "uncompared: the total did not rise"
         record = TallyRecord("update", tally.total, tally.by_category)
         AuditedWrite(store, self._ports.audit).save(tally, record)
-        return self._written(store.path, record, note=judged.verdict.note)
+        return self._written(store.path, record, note=note)
 
     def _judged(
         self,

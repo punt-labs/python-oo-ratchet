@@ -22,6 +22,11 @@ class TallyVerdict:
     record: TallyRecord | None = None
 
     @property
+    def compared(self) -> bool:
+        """Return whether the totals were compared with a count of the base."""
+        return self.totals is not None
+
+    @property
     def passed(self) -> bool:
         """Return whether the operation succeeded."""
         return self.verdict.passed

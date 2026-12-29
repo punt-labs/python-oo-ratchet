@@ -1,4 +1,4 @@
-"""Read a target's files and pyproject, and build its suppression report."""
+"""Read a target's files and ruff configs, and build its suppression report."""
 
 from __future__ import annotations
 
@@ -9,21 +9,21 @@ from oo_ratchet.core.domain.errors import IncompleteScanError
 from oo_ratchet.source_set import Source, SourceSelection
 
 from .census import suppression_census
-from .pyproject import PerFileIgnoresCounter
+from .listing import RuffIgnores
 from .report import SuppressionReport
 
 
 def suppression_report(
     target: Source, project_root: Path | None = None
 ) -> SuppressionReport:
-    """Count the suppressions of ``target`` and of the root ``pyproject.toml``.
+    """Count the suppressions of ``target`` and of the project's ruff configs.
 
     Discovers the Python files under ``target`` and returns the aggregated
     suppression report. ``project_root`` defaults to the current directory.
     """
     root = project_root if project_root is not None else Path.cwd()
     file_results = suppression_census(_read_all(target))
-    pfi = PerFileIgnoresCounter(root / "pyproject.toml")
+    pfi = RuffIgnores(root)
     report = SuppressionReport.from_files(file_results, pfi.total, pfi.breakdown)
     # A namespace report keys files relative to the project root.
     return SourceSelection(target).select(

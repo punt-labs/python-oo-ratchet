@@ -99,18 +99,33 @@ class _SourceArchive[T]:
         tracked = listing.split("\0")
         patterns = SourceHistory.patterns(source, root, renames)
         selected = {p for p in [".", *tracked] if self._matches(p, patterns)}
-        return sorted(selected | self._configs(source, root).intersection(tracked))
+        return sorted(selected | _toml_at(self._git, ref))
 
     @staticmethod
     def _matches(path: str, patterns: Set[str]) -> bool:
         return bool(path) and any(Path(path).full_match(p) for p in patterns)
 
-    @staticmethod
-    def _configs(source: Sources, root: Path) -> set[str]:
-        return {
-            (p / "pyproject.toml").relative_to(root).as_posix()
-            for p in {root, source.project or root}
-        }
+
+def _toml_at(git: ArchiveRepo, ref: str) -> set[str]:
+    """Return every TOML file of the commit ``ref``.
+
+    The scan reads ruff configs anywhere in the repository, and the files they
+    ``extend``, so the exported tree holds them all beside the source. A
+    symlink is taken only when it is named like a config: the export refuses a
+    link that leaves the tree, and no other link is read.
+    """
+    listing = git.run(["ls-tree", "-r", "-z", ref])
+    if listing is None:
+        raise GitError(f"git ls-tree at {ref} failed")
+    found: set[str] = set()
+    for entry in filter(None, listing.split("\0")):
+        mode, kind, rest = entry.split(" ", 2)
+        path = rest.partition("\t")[2]
+        if kind != "blob" or not path.endswith(".toml"):
+            continue
+        if mode != "120000" or path.endswith(("pyproject.toml", "ruff.toml")):
+            found.add(path)
+    return found
 
 
 class TallyRepo:
@@ -192,12 +207,8 @@ class TallyRepo:
         if not self._git.exists_at(ref, target_rel):
             return None
         project_rel = self._relpath(self._root)
-        pyproject_rel = (
-            f"{project_rel}/pyproject.toml" if project_rel else "pyproject.toml"
-        )
-        paths = [target_rel or "."]  # git rejects "" as a pathspec
-        if self._git.exists_at(ref, pyproject_rel):
-            paths.append(pyproject_rel)
+        # git rejects "" as a pathspec
+        paths = [target_rel or ".", *sorted(_toml_at(self._git, ref))]
         with tempfile.TemporaryDirectory() as tmp:
             tmp_root = Path(tmp)
             self._git.archive_paths(ref, paths, tmp_root)

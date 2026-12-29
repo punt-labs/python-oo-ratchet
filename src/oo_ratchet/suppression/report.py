@@ -28,7 +28,7 @@ class SuppressionReport:
         per_file_ignores_count: int,
         per_file_ignores_breakdown: dict[str, int] | None = None,
     ) -> Self:
-        """Aggregate per-file counts and the pyproject ignores into a report."""
+        """Aggregate per-file counts and the ruff config ignores into a report."""
         by_category = dict.fromkeys(CATEGORIES, 0)
         by_category["per_file_ignores"] = per_file_ignores_count
         by_file: dict[str, dict[str, int]] = {}
@@ -37,13 +37,12 @@ class SuppressionReport:
                 by_category[name] += fs.count(name)
             if fs.total > 0:
                 by_file[fs.path] = fs.to_dict()
-        # Per-file-ignores entries are keyed by their literal pyproject.toml
-        # pattern -- a repo-relative path on both the current and any
-        # rescanned-at-ref side, so (unlike source-file keys) they never need
-        # rebasing onto a different filesystem root. Folding them into
-        # by_file is what lets a regression report name the actual
-        # pyproject.toml entry responsible for a count rise, instead of
-        # hiding it inside an aggregate category total with no location.
+        # Per-file-ignores entries are keyed by the name ``RuffIgnores`` gives
+        # them -- repository-relative on both the current and any rescanned-at-ref
+        # side, so (unlike source-file keys) they never need rebasing onto a
+        # different filesystem root. Folding them into by_file is what lets a
+        # regression report name the config entry responsible for a count rise,
+        # instead of hiding it inside an aggregate total with no location.
         for pattern, count in (per_file_ignores_breakdown or {}).items():
             if count > 0:
                 by_file.setdefault(pattern, {})["per_file_ignores"] = count

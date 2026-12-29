@@ -299,6 +299,7 @@ manual action; do those, then rerun it with `--resume-from verify`.
 @.punt-labs/biff/CLAUDE.md
 @.punt-labs/ethos/CLAUDE.md
 @.punt-labs/lux/CLAUDE.md
+@.punt-labs/oo-ratchet/CLAUDE.md
 @.punt-labs/punt/CLAUDE.md
 @.punt-labs/quarry/CLAUDE.md
 @.punt-labs/vox/CLAUDE.md

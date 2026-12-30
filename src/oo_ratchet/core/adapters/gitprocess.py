@@ -27,8 +27,8 @@ def _finish[Out: (str, bytes)](
     the files) running, and that one still writes where the caller is about to
     clean up. It holds the output open, so the end of the output is its end.
     That can take ``_LAST_WRITES`` beyond ``timeout``. What cut the command short
-    is always what is raised, whatever this wait meets: the output so far may
-    not be text.
+    is what is raised, also when the output so far is not text. A second stop
+    during the wait ends it and is raised instead.
     """
     with process:
         try:

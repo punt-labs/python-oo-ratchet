@@ -1,0 +1,116 @@
+results:
+    - mission: m-2026-12-29-040
+      round: 1
+      created_at: "2026-12-30T00:44:30Z"
+      author: claude
+      verdict: pass
+      confidence: 0.9
+      files_changed:
+        - path: src/oo_ratchet/core/adapters/gitrepo.py
+          added: 4
+          removed: 66
+        - path: src/oo_ratchet/core/adapters/committedstate.py
+          added: 57
+          removed: 0
+        - path: src/oo_ratchet/core/adapters/metricstate.py
+          added: 8
+          removed: 3
+        - path: src/oo_ratchet/core/adapters/oostate.py
+          added: 8
+          removed: 2
+        - path: src/oo_ratchet/core/adapters/edgestate.py
+          added: 2
+          removed: 2
+        - path: src/oo_ratchet/core/adapters/tallystate.py
+          added: 3
+          removed: 3
+        - path: src/oo_ratchet/core/adapters/metricgate.py
+          added: 11
+          removed: 3
+        - path: src/oo_ratchet/core/adapters/oogate.py
+          added: 1
+          removed: 0
+        - path: src/oo_ratchet/core/adapters/edgerepo.py
+          added: 1
+          removed: 1
+        - path: src/oo_ratchet/core/adapters/tallygate.py
+          added: 1
+          removed: 1
+        - path: src/oo_ratchet/core/application/ports.py
+          added: 17
+          removed: 13
+        - path: tests/core_real/test_gitrepo.py
+          added: 21
+          removed: 12
+      evidence:
+        - name: 'CI on pull request 285, which runs the gates and the full test suite: green'
+          status: pass
+        - name: 'five commands on main and on the branch, in a scratch repository: same output and exit codes, three of them refusals'
+          status: pass
+        - name: 'design diff of 9b9bd4cb against its parent 4b8d740b: 0 findings added, advisory included, 1 removed'
+          status: pass
+        - name: 'audit lines the change added: none records a relax or a rebaseline'
+          status: pass
+        - name: no test function was removed
+          status: pass
+      prose: |
+        Merged as pull request 285, commit 9b9bd4cb. The leader files this result for
+        the worker, rmh. Line counts are those of the merged commit. GitRepo has 21
+        methods and the new class, GitCommittedState, has 4; the cap is 25.
+
+        The change went beyond the approved write set, because removing a constructor
+        form and adding a port reached every caller. files_changed lists only files
+        inside the write set, because ethos refuses any other path there. These files
+        outside it also changed, and with the twelve above they are the whole change:
+
+        Source:
+        - src/oo_ratchet/core/adapters/basegoal.py (+1 -1)
+        - src/oo_ratchet/core/adapters/basescores.py (+1 -1)
+        - src/oo_ratchet/core/adapters/checkout.py (+1 -1)
+        - src/oo_ratchet/core/adapters/commithistory.py (+1 -1)
+        - src/oo_ratchet/core/adapters/containment.py (+2 -2)
+        - src/oo_ratchet/core/adapters/enablement.py (+2 -2)
+        - src/oo_ratchet/core/adapters/gatemode.py (+2 -4)
+        - src/oo_ratchet/core/adapters/goalpost.py (+1 -1)
+        - src/oo_ratchet/core/adapters/scratchtree.py (+2 -2)
+        - src/oo_ratchet/core/application/adoption.py (+7 -3)
+        - src/oo_ratchet/core/application/baserecord.py (+15 -8)
+        - src/oo_ratchet/core/application/bases.py (+9 -7)
+        - src/oo_ratchet/core/application/blessbase.py (+8 -3)
+        - src/oo_ratchet/core/application/check.py (+4 -4)
+        - src/oo_ratchet/core/application/edgeops.py (+1 -1)
+        - src/oo_ratchet/core/application/operation.py (+13 -2)
+        - src/oo_ratchet/core/application/reconcile.py (+1 -1)
+        - src/oo_ratchet/core/application/tallyops.py (+1 -1)
+        - src/oo_ratchet/core/application/update.py (+4 -2)
+        - src/oo_ratchet/core/application/waive.py (+2 -2)
+        - src/oo_ratchet/coupling/config.py (+1 -1)
+        - src/oo_ratchet/design/enforcement/output.py (+1 -1)
+        - src/oo_ratchet/doctor/probes.py (+1 -1)
+        - src/oo_ratchet/goal/metricscan.py (+1 -1)
+        - src/oo_ratchet/goal/summaryrun.py (+1 -1)
+        - src/oo_ratchet/status/report.py (+2 -2)
+
+        Tests:
+        - tests/core/doubles.py (+25 -16)
+        - tests/core/test_capped_gate.py (+8 -8)
+        - tests/core/test_check.py (+10 -10)
+        - tests/core/test_writes.py (+3 -3)
+        - tests/coupling/test_coupling_ratchet.py (+8 -6)
+        - tests/coupling/test_coupling_tripwire.py (+4 -3)
+        - tests/incomplete_scan/test_git_failures.py (+2 -2)
+        - tests/incomplete_scan/test_ratchet_scan.py (+1 -1)
+        - tests/oo/test_oo_gate.py (+7 -6)
+        - tests/oo/test_oo_ratchet.py (+17 -12)
+        - tests/oo/test_shape_gate.py (+3 -1)
+        - tests/suppression/test_suppression_ratchet.py (+1 -2)
+        - tests/test_namespace_gates.py (+1 -3)
+        - tests/test_qodo_fixes.py (+2 -10)
+
+        Ratchet state:
+        - .punt-labs/oo-ratchet/coupling-audit.jsonl (+15 -7)
+        - .punt-labs/oo-ratchet/coupling-baseline.json (+14 -7)
+        - .punt-labs/oo-ratchet/oo-audit.jsonl (+15 -7)
+        - .punt-labs/oo-ratchet/oo-baseline.json (+29 -19)
+
+        edgegate.py and tallyrepo.py are in the write set and did not change.

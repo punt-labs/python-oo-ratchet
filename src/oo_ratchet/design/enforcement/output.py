@@ -6,15 +6,12 @@ import json
 import logging
 import os.path
 import sys
-from contextlib import contextmanager
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.adapters.gitrepo import GitRepo
-from oo_ratchet.core.domain.errors import GitError
 from oo_ratchet.core.domain.findings import Rules
 from oo_ratchet.design.comparison import ShadowMetrics
+from oo_ratchet.design.enforcement.gitio import ShadowTree
 from oo_ratchet.design.scan import DesignScanner
 from oo_ratchet.design.shadow_report import ShadowReport
 from oo_ratchet.design.shadow_scan import ShadowScan
@@ -23,89 +20,9 @@ from oo_ratchet.source_history import SourceHistory
 from oo_ratchet.source_set import Source, SourceSelection
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
-
     from oo_ratchet.core.domain.design_result import DesignResult
 
 logger = logging.getLogger(__name__)
-
-_CHECKOUT_TIMEOUT = 300
-
-
-class _ShadowTree:
-    """Resolve a base commit and check it out as an isolated detached tree."""
-
-    _git: GitRepo
-
-    def __new__(cls, start: Path) -> Self:
-        """Bind to the repository that contains ``start``.
-
-        A sparse checkout can leave ``start`` off the disk, so git is asked
-        from the nearest folder above it that is there.
-        """
-        self = super().__new__(cls)
-        there = next(p for p in (start, *start.parents) if p.is_dir())
-        self._git = GitRepo(there)
-        return self
-
-    def root_over(self, paths: list[Path], message: str) -> Path:
-        """Return the repository root, or raise ``GitError(message)``."""
-        root = self._git.root
-        if root is None or not all(p.is_relative_to(root) for p in paths):
-            raise GitError(message)
-        return root
-
-    def fork_point(self, ref: str) -> str:
-        """Return the commit where ``ref`` diverges from HEAD."""
-        commit = self._git.resolve(ref)
-        out = self._git.run(["merge-base", commit, "HEAD"]) if commit else None
-        if not out or not out.strip():
-            raise GitError("--base-ref has no resolvable merge base with HEAD")
-        return out.strip()
-
-    def renames(self, base: str) -> dict[str, str]:
-        """Return the paths renamed since ``base``, as new path to old path."""
-        return self._git.changes_since(base).renames
-
-    @contextmanager
-    def checkout(self, base: str) -> Generator[Path]:
-        """Yield the detached base tree without touching the caller's checkout."""
-        root = self._git.root
-        if root is None:
-            raise GitError("--base-ref requires a git repository")
-        temporary = TemporaryDirectory(prefix="oo-shadow-")
-        tree = Path(temporary.name) / root.name
-        try:
-            with temporary:
-                args = ["add", "--quiet", "--detach", str(tree), base]
-                if self._git.worktree(args, _CHECKOUT_TIMEOUT).returncode:
-                    raise GitError("--base-ref cannot check out the merge base")
-                yield tree
-        finally:
-            self._unregister(tree)
-
-    def _unregister(self, tree: Path) -> None:
-        listed = self._git.worktree(["list", "--porcelain", "-z"])
-        if listed.returncode:
-            raise GitError("--base-ref cannot inspect merge-base worktrees")
-        listing = listed.stdout
-        record = next(
-            (
-                r
-                for r in listing.split("\0\0")
-                if r.split("\0")[0] == f"worktree {tree}"
-            ),
-            "",
-        )
-        if not record:
-            return
-        locked = any(
-            f == "locked" or f.startswith("locked ") for f in record.split("\0")
-        )
-        if locked and self._git.worktree(["unlock", str(tree)]).returncode:
-            raise GitError("--base-ref cannot unlock the merge-base worktree")
-        if self._git.worktree(["remove", str(tree)]).returncode:
-            raise GitError("--base-ref cannot unregister the merge-base worktree")
 
 
 # Build the shadow scan of a tree from the concrete source and scorer.
@@ -134,7 +51,7 @@ def _namespace_shadow(
         ValueError: a file in either tree is unreadable or unparseable.
         LayerConfigError: the layer table is invalid.
     """
-    git = _ShadowTree(source.anchor)
+    git = ShadowTree(source.anchor)
     root = git.root_over(
         list(source.roots),
         "--base-ref namespace roots must be inside one git repository",
@@ -225,7 +142,7 @@ def _legacy_shadow(source: Path, layers: Path | None, ref: str) -> ShadowReport:
         LayerConfigError: the layer table is invalid.
     """
     source = Path(os.path.normpath(source.absolute()))
-    git = _ShadowTree(source)
+    git = ShadowTree(source)
     root = git.root_over([], "--base-ref requires a git repository")
     relative = source.resolve().relative_to(root)
     base = git.fork_point(ref)

@@ -5,15 +5,16 @@ from __future__ import annotations
 import logging
 import re
 import shutil
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
-from tempfile import mkdtemp
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.errors import GitError
 from oo_ratchet.core.domain.rounds import Commit
 
 from .gitrepo import GitRepo
+from .nullisting import nul_listing
+from .scratchfolder import ScratchFolder
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -43,7 +44,8 @@ class GitScratchTree:
     """Check a commit out detached in a temporary directory, then remove it.
 
     The caller's work tree and index are not touched. A removal that fails is
-    logged as a warning naming the directory and never fails the run.
+    logged as a warning naming the directory and never fails the run. A run that
+    was killed could not remove its checkout, so the next one does.
     """
 
     _git: GitRepo
@@ -64,8 +66,10 @@ class GitScratchTree:
         root = self._git.root
         if root is None:
             raise GitError("not inside a git repository")
-        top = Path(mkdtemp(prefix="oo-scratch-"))
-        tree = top / root.name  # the checkout keeps the repository's directory name
+        self._remove_abandoned()
+        folder = ScratchFolder.create()
+        # The checkout keeps the repository's directory name; "/" has none.
+        tree = folder.path / (root.name or "root")
         try:
             args = ["add", "--quiet", "--detach", str(tree), ref]
             done = self._git.worktree(args, _CHECKOUT_TIMEOUT)
@@ -77,23 +81,69 @@ class GitScratchTree:
                 )
             yield _Checkout(tree)
         finally:
-            self._remove(top, tree)
+            self._remove(folder, tree)
 
-    def _remove(self, top: Path, tree: Path) -> None:
-        """Unregister and delete only this checkout; other worktrees are left be."""
-        if (
-            tree.exists()
-            and self._git.worktree(["remove", "--force", str(tree)]).returncode
-        ):
-            logger.warning(
-                "could not unregister the scratch worktree %s: a stale worktree "
-                "registration remains; `git worktree prune` clears it",
-                tree,
-            )
+    def _remove_abandoned(self) -> None:
+        """Remove each checkout a killed run left registered in this repository."""
         try:
-            shutil.rmtree(top)
-        except OSError as exc:
-            logger.warning("could not remove the scratch directory %s: %s", top, exc)
+            trees = self._registered()
+        except GitError as exc:
+            logger.warning("could not look for what killed runs left: %s", exc)
+            return
+        for tree in trees:
+            folder = ScratchFolder.abandoned(tree.parent)
+            if folder is not None:
+                logger.info("Removing the checkout a killed run left: %s", tree)
+                self._remove(folder, tree)
+
+    def _remove(self, folder: ScratchFolder, tree: Path) -> None:
+        """Delete this checkout, then git's entry for it, then its folder.
+
+        The folder holds the lock by which a later run finds what is left, so it
+        goes last, and stays when git keeps the entry.
+        """
+        try:
+            with suppress(OSError):  # git tries again; the folder's removal reports
+                shutil.rmtree(tree)
+            if self._unregistered(tree):
+                folder.remove()
+        finally:
+            folder.release()
+
+    def _unregistered(self, tree: Path) -> bool:
+        """Drop git's entry for ``tree``; return whether it is gone.
+
+        Forced twice: a checkout that was cut short is still locked by git.
+        """
+        done = self._git.worktree(["remove", "--force", "--force", str(tree)])
+        if not done.returncode or not self._may_be_registered(tree):
+            return True
+        logger.warning(
+            "could not unregister the scratch worktree %s (%s): a stale worktree "
+            "registration remains; `git worktree prune` clears it",
+            tree,
+            done.stderr.strip() or f"git exit {done.returncode}",
+        )
+        return False
+
+    def _may_be_registered(self, tree: Path) -> bool:
+        """Return whether git still lists ``tree``, or cannot say."""
+        try:
+            return tree in self._registered()
+        except GitError:
+            return True
+
+    def _registered(self) -> tuple[Path, ...]:
+        """Return the top of each work tree of the repository; GitError if unknown."""
+        root = self._git.root
+        if root is None:
+            return ()
+        fields = nul_listing(root, ["worktree", "list", "--porcelain", "-z"])
+        return tuple(
+            Path(field.removeprefix("worktree "))
+            for field in fields
+            if field.startswith("worktree ")
+        )
 
 
 _LOG = ["log", "-z", "--no-show-signature", "--format=%H%x00%s"]

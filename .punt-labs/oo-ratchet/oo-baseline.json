@@ -14,7 +14,7 @@
     "max_params": 4.0,
     "max_complexity": 3.0,
     "complexity_excess": 0.0,
-    "module_size": 125.0,
+    "module_size": 127.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -699,12 +699,22 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/core/adapters/scratchfolder.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 2.0,
+    "max_complexity": 7.0,
+    "complexity_excess": 2.0,
+    "module_size": 68.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/core/adapters/scratchtree.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
     "max_complexity": 6.0,
-    "complexity_excess": 1.0,
-    "module_size": 94.0,
+    "complexity_excess": 1.57,
+    "module_size": 127.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -775,6 +785,16 @@
     "max_complexity": 3.0,
     "complexity_excess": 0.0,
     "module_size": 96.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
+  "src/oo_ratchet/core/adapters/stopsignals.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 2.0,
+    "max_complexity": 6.0,
+    "complexity_excess": 1.0,
+    "module_size": 25.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -2459,12 +2479,22 @@
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
   },
+  "src/oo_ratchet/design/enforcement/gitio.py": {
+    "encapsulation_ratio": 1.0,
+    "max_params": 2.0,
+    "max_complexity": 4.0,
+    "complexity_excess": 0.0,
+    "module_size": 36.0,
+    "init_violations": 0.0,
+    "public_attr_violations": 0.0,
+    "future_annotations": 1.0
+  },
   "src/oo_ratchet/design/enforcement/output.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 4.0,
-    "max_complexity": 10.0,
-    "complexity_excess": 2.2,
-    "module_size": 227.0,
+    "max_complexity": 5.0,
+    "complexity_excess": 0.0,
+    "module_size": 165.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

@@ -14,6 +14,7 @@ from oo_ratchet import __version__
 from oo_ratchet.cli_options import Opt
 from oo_ratchet.cli_run import Invocation, Output, Settings
 from oo_ratchet.cli_verbs import HELP_OPTIONS, Noun
+from oo_ratchet.core.adapters.stopsignals import stop_signals
 from oo_ratchet.coupling.cli import app as coupling_app
 from oo_ratchet.design.cli import app as design_app
 from oo_ratchet.doctor.cli import VERB as DOCTOR
@@ -155,13 +156,15 @@ def main(argv: list[str] | None = None) -> int:
 
     A usage error exits 2 with its message on stderr; under ``--json`` stdout
     also holds one ``{"error": ...}`` object. Ctrl-C exits 130, the shell's code
-    for an interrupt; an aborted prompt exits 1. Help and a usage error record
-    the usage event of the command they name, as a run does.
+    for an interrupt. SIGTERM and SIGHUP clean up as Ctrl-C does, then raise
+    ``SystemExit`` with 143 and 129. An aborted prompt exits 1. Help and a usage
+    error record the usage event of the command they name, as a run does.
     """
     limit = sys.getrecursionlimit()
     sys.setrecursionlimit(max(limit, _NESTING))
     try:
-        return _run(sys.argv[1:] if argv is None else argv)
+        with stop_signals():
+            return _run(sys.argv[1:] if argv is None else argv)
     finally:
         sys.setrecursionlimit(limit)
 

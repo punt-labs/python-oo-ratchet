@@ -314,6 +314,7 @@ the verb (`oo-ratchet oo show --json`), never between the noun and the verb.
 | 1 | A check failed: a regression, a missing improvement, a refused write, or unreadable state; `oo show` and `coupling show` also exit 1 when a file misses a target |
 | 2 | A usage or input error: an unknown verb or option, a missing required option, a source that does not exist (`Not found: <path>`), a path outside the repository, an incomplete scan |
 | 130 | Interrupted with Ctrl-C |
+| 129, 143 | Told to stop by SIGHUP (the terminal closed) or SIGTERM (`timeout`, a CI runner, an agent harness). The run removes its temporary files first, as Ctrl-C does. Under `nohup` SIGHUP stays ignored |
 
 `oo-ratchet` with no arguments, or with only global options such as
 `oo-ratchet --json`, prints the help as text and exits 0. A noun without a

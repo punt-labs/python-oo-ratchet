@@ -199,7 +199,8 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   port and registers the marketplace by its HTTPS URL), `doctor` and `version`. `main(argv)` runs it. Bare `oo-ratchet` prints help and exits 0;
   `-h` answers at every path. A usage error prints `oo-ratchet: error: <message>`
   on stderr and exits 2 (under `--json`, stdout holds `{"error": ...}`); Ctrl-C
-  exits 130. `cli_verbs.py` holds `Noun` (a noun without a verb is a usage
+  exits 130, SIGTERM 143 and SIGHUP 129, each after cleaning up
+  (`core/adapters/stopsignals.py`). `cli_verbs.py` holds `Noun` (a noun without a verb is a usage
   error naming its verbs), `Verb` and `GateVerbs`; `cli_options.py` the options
   verbs share; `cli_run.py` the global flags `--json`, `-v`, `-q` (`Settings`,
   given before the noun or after the verb), the output (`Output`: one JSON
@@ -224,6 +225,11 @@ make release-resume VERSION=X.Y.Z FROM=release-pr
   `shotgun-surgery`, is `core/domain/commitgraph.py`, `cochange.py` and
   `cochangepolicy.py` with `core/adapters/commitlog.py` and `commithistory.py`;
   `design list` fails when git fails.
+  A git worktree of a base commit is made only by `core/adapters/scratchtree.py`,
+  in a temporary folder that `scratchfolder.py` holds by a lock. A registered one
+  whose lock is free belongs to a killed run, and the next checkout removes it.
+  The `suppressions` gate unpacks an archive instead (`tallyrepo.py`); SIGKILL
+  leaves that folder behind.
   Which names of a method are its instance has one reader in `core/domain`,
   shared by the coupling gate and the design rules: `receiver.py` over
   `namescope.py` (the names a scope binds) and `allocation.py` (new instances),

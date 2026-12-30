@@ -118,5 +118,15 @@ def test_a_command_cut_short_has_ended_with_what_it_started(
 ) -> None:
     late = "(sleep 1; touch late) & wait"
     with pytest.raises(subprocess.TimeoutExpired):
-        run(["sh", "-c", late], cwd=tmp_path, timeout=0.2)
+        run(["sh", "-c", late], cwd=tmp_path, timeout=0.5)
     assert (tmp_path / "late").exists()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="runs sh")
+def test_output_that_is_not_text_does_not_hide_why_a_command_was_cut_short(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(subprocess.TimeoutExpired):
+        run_text(
+            ["sh", "-c", r"printf '\377'; exec sleep 5"], cwd=tmp_path, timeout=0.5
+        )

@@ -26,13 +26,16 @@ def _finish[Out: (str, bytes)](
     Killing git leaves the git it started (``worktree add`` starts one to write
     the files) running, and that one still writes where the caller is about to
     clean up. It holds the output open, so the end of the output is its end.
+    That can take ``_LAST_WRITES`` beyond ``timeout``. What cut the command short
+    is always what is raised, whatever this wait meets: the output so far may
+    not be text.
     """
     with process:
         try:
             out, err = process.communicate(timeout=timeout)
         except BaseException:
             process.kill()
-            with suppress(subprocess.TimeoutExpired):
+            with suppress(Exception):
                 process.communicate(timeout=_LAST_WRITES)
             raise
     return subprocess.CompletedProcess(process.args, process.returncode, out, err)

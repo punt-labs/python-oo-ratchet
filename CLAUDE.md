@@ -89,7 +89,11 @@ uv run pytest tests/design/test_design_evals.py  # design eval harness
 Tests marked `slow` (module-level `pytestmark`) drive real throwaway git
 repositories through `GitSandbox` in `tests/conftest.py`. An autouse fixture
 points `HOME` at a scratch directory so the CLI's log and telemetry never touch
-the real home directory. Every test file under `tests/` is collected by pytest;
+the real home directory. A passing run deletes its scratch output, also under
+`--basetemp`; of failed runs only the newest is kept, except that a failed
+`--basetemp` folder stays until `make scratch` finds it over a day old. That target
+empties `~/.cache/punt-oo-ratchet/tmp` only and runs before every gate and release
+target, so put a `--basetemp` folder there. Every test file under `tests/` is collected by pytest;
 there is no uncollected test directory.
 
 ## The package ratchets itself

@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A run stopped by SIGTERM or SIGHUP (`timeout`, a CI runner, an agent harness, a
+  closed terminal) removes its temporary checkout and its `git worktree` entry, as
+  Ctrl-C did, and exits 143 or 129. Before, `design check --base-ref` left a full
+  copy of the repository each time.
+- What a run ended by SIGKILL leaves behind is removed by the next run in that
+  repository that checks a base commit out. A run still going is never touched.
+
 ## [0.18.0] - 2026-12-29
 
 ### Added

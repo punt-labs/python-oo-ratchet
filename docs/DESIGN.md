@@ -1004,7 +1004,10 @@ oo-ratchet design check src/pkg/ --base-ref origin/main
 then scans the working tree, including uncommitted Python files. It uses the OO
 gate's Git adapter and per-file metric comparison; no baseline file or audit
 waiver is read. The base scan uses an isolated detached worktree that is removed
-afterward. Without `--layers`, each tree discovers its own layer configuration;
+afterward, also when the run is stopped by Ctrl-C, SIGTERM or SIGHUP. A run ended
+by SIGKILL cannot remove its worktree; the next run in the repository that makes
+one removes it and its registration, and leaves the worktree of a run still going
+alone. On Windows such a leftover stays until you remove it. Without `--layers`, each tree discovers its own layer configuration;
 an explicit override is applied to both scans.
 
 Design debt is a multiset of `(rule, module, symbol)` keys: line numbers and

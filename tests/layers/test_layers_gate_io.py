@@ -232,3 +232,22 @@ class TestAChangedList:
         assert "layer 'domain' may now import every IO library" in out
         code, out = repo.run("check", *BASE, FLAG)
         assert code == 0, out
+
+    def test_a_dropped_parent_of_a_scanned_module_is_wider(
+        self, repo: LayersRepo
+    ) -> None:
+        table = '[tool.oo-ratchet.layers]\nentry = ["acme.db.cli"]\n'
+        table += 'domain = ["acme.db.kernel"]\n'
+        repo.write(
+            "pyproject.toml", f'{table}[tool.oo-ratchet.suggest]\nio = ["acme.db"]\n'
+        )
+        repo.write("ns/acme/db/cli.py", "")
+        repo.write("ns/acme/db/kernel.py", "import os\n")
+        src, scan = repo.root / "ns/acme", ("--namespace", "acme")
+        assert repo.run_on(src, "update", *scan)[0] == 0
+        repo.commit()
+        assert repo.run_on(src, "check", *scan, *BASE)[0] == 0
+        repo.write("pyproject.toml", table)
+        code, out = repo.run_on(src, "check", *scan, *BASE)
+        assert code == 1
+        assert "layer 'domain' may now import acme.db" in out

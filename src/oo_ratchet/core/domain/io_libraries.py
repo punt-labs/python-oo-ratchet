@@ -38,8 +38,16 @@ class IoLibraries:
         return IoLibraries(self.names, frozenset(modules))
 
     def counted(self) -> tuple[str, ...]:
-        """Return the names that can match an import, in order."""
-        return tuple(filter(self.covers, self.names))
+        """Return the names that can match an import, in order.
+
+        A name that only holds a scanned module stays: it also covers modules
+        that were not scanned.
+        """
+        return tuple(
+            name
+            for name in self.names
+            if not any(self._within(name, m) for m in self.own)
+        )
 
     def beyond(self, other: IoLibraries) -> frozenset[str]:
         """Return the names counted here that ``other`` does not cover."""

@@ -1,16 +1,19 @@
-"""How the git runner finds the program it starts."""
+"""How the git runner finds the program it starts, and how it ends one."""
 
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 from typing import TYPE_CHECKING
+
+import pytest
 
 from oo_ratchet.core.adapters.gitprocess import run_bytes, run_text
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
-
-    import pytest
 
 
 def _program(path: Path, says: str) -> None:
@@ -106,3 +109,24 @@ def test_neither_runner_passes_the_callers_stdin_on(tmp_path: Path) -> None:
         os.close(read_end)
     assert as_text.stdout == "0\n"
     assert as_bytes.stdout == b"0\n"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="runs sh")
+@pytest.mark.parametrize("run", [run_text, run_bytes])
+def test_a_command_cut_short_has_ended_with_what_it_started(
+    tmp_path: Path, run: Callable[..., object]
+) -> None:
+    late = "(sleep 1; touch late) & wait"
+    with pytest.raises(subprocess.TimeoutExpired):
+        run(["sh", "-c", late], cwd=tmp_path, timeout=0.5)
+    assert (tmp_path / "late").exists()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="runs sh")
+def test_output_that_is_not_text_does_not_hide_why_a_command_was_cut_short(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(subprocess.TimeoutExpired):
+        run_text(
+            ["sh", "-c", r"printf '\377'; exec sleep 5"], cwd=tmp_path, timeout=0.5
+        )

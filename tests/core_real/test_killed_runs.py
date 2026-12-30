@@ -73,8 +73,21 @@ class _Runs:
     def paused(self, how: str = "") -> subprocess.Popen[str]:
         """Start a run and return once it is scanning its base checkout."""
         flag = self._repo.parent / f"paused-{len(self._live)}"
+        return self._start(["-c", _PAUSED, str(flag), how], flag)
+
+    def started(self, flag: Path) -> subprocess.Popen[str]:
+        """Start a run and return once ``flag`` exists."""
+        return self._start(["-m", "oo_ratchet"], flag)
+
+    def stop_all(self) -> None:
+        """Kill every run still going."""
+        for run in self._live:
+            run.kill()
+            run.communicate()
+
+    def _start(self, program: list[str], flag: Path) -> subprocess.Popen[str]:
         run = subprocess.Popen(
-            [sys.executable, "-c", _PAUSED, str(flag), how, *self._command()],
+            [sys.executable, *program, *self._command()],
             cwd=self._repo,
             env=self._env(),
             stdout=subprocess.PIPE,
@@ -85,15 +98,9 @@ class _Runs:
         deadline = time.monotonic() + 60
         while not flag.exists():
             assert run.poll() is None, run.communicate()
-            assert time.monotonic() < deadline, "the run never reached its scan"
+            assert time.monotonic() < deadline, f"the run never made {flag.name}"
             time.sleep(0.02)
         return run
-
-    def stop_all(self) -> None:
-        """Kill every run still going."""
-        for run in self._live:
-            run.kill()
-            run.communicate()
 
     def _env(self) -> dict[str, str]:
         return {**os.environ, "TMPDIR": str(self._scratch)}
@@ -127,6 +134,23 @@ def test_a_stopped_run_cleans_up_as_an_interrupted_one_does(
     assert run.returncode == 128 + number
     assert "Traceback" not in err
     assert runs.left() == []
+    assert runs.worktrees() == 1
+
+
+def test_a_run_stopped_while_git_makes_its_checkout_cleans_up(
+    runs: _Runs, tmp_path: Path
+) -> None:
+    repo, started = tmp_path / "repo", tmp_path / "started"
+    # A process git started for the checkout still writes after git is killed.
+    late = f'touch "{started}"; sleep 1; mkdir -p "$PWD"; cat'
+    git(repo, "config", "filter.late.smudge", late)
+    (repo / ".git/info/attributes").write_text("*.py filter=late\n")
+    run = runs.started(started)
+    run.send_signal(signal.SIGTERM)
+    _, err = run.communicate(timeout=60)
+    assert run.returncode == 128 + signal.SIGTERM
+    time.sleep(1.5)
+    assert runs.left() == [], err
     assert runs.worktrees() == 1
 
 

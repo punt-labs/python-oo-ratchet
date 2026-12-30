@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
+from oo_ratchet.core.adapters.gitprocess import run_bytes, run_text
 from oo_ratchet.core.domain.errors import GitError
 from oo_ratchet.design.enforcement.gitio import ShadowTree
 from tests.design.test_design_shadow import git, seed
@@ -34,18 +35,14 @@ def repo(tmp_path: Path) -> ShadowTree:
 def test_checkout_timeout_and_cleanup(repo: ShadowTree, mode: str) -> None:
     root = repo.root_over([], "not a repository")
     before = git(root, "worktree", "list", "--porcelain")
-    run = subprocess.run
     calls: list[tuple[list[str], float]] = []
     trees: list[Path] = []
 
     def checkout(
         args: list[str],
         *,
-        stdin: int | None,
-        capture_output: bool,
-        text: bool = False,
-        timeout: float,
         cwd: Path | None,
+        timeout: float,
         env: dict[str, str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         calls.append((args, timeout))
@@ -54,26 +51,27 @@ def test_checkout_timeout_and_cleanup(repo: ShadowTree, mode: str) -> None:
             trees.append(Path(args[-2]))
             if mode == "early-error":
                 return subprocess.CompletedProcess(args, 1, "", "checkout failed")
-        result = run(
-            args,
-            stdin=stdin,
-            capture_output=capture_output,
-            text=text,
-            timeout=timeout,
-            cwd=cwd,
-            env=env,
-        )
+        result = run_text(args, cwd=cwd, timeout=timeout, env=env)
         if adding and mode in {"timeout", "locked-timeout", "error"}:
             (trees[-1] / "untracked.txt").write_text("partial checkout\n")
             (trees[-1] / "pkg/model.py").unlink()
             if mode == "locked-timeout":
-                run(["git", "worktree", "lock", str(trees[-1])], cwd=cwd, check=True)
+                git(root, "worktree", "lock", str(trees[-1]))
             if mode == "error":
                 return subprocess.CompletedProcess(args, 1, "", "checkout failed")
             raise subprocess.TimeoutExpired(args, timeout)
         return result
 
-    with patch("oo_ratchet.core.adapters.gitrepo.subprocess.run", side_effect=checkout):
+    def listing(
+        args: list[str], *, cwd: Path | None, timeout: float
+    ) -> subprocess.CompletedProcess[bytes]:
+        calls.append((args, timeout))
+        return run_bytes(args, cwd=cwd, timeout=timeout)
+
+    with (
+        patch("oo_ratchet.core.adapters.gitrepo.run_text", side_effect=checkout),
+        patch("oo_ratchet.core.adapters.nullisting.run_bytes", side_effect=listing),
+    ):
         if mode == "success":
             with repo.checkout("HEAD") as tree:
                 assert (tree / "pkg/model.py").read_text() == "value = 1\n"

@@ -7,11 +7,38 @@ The program is named as the caller wrote it, so the subprocess looks it up on th
 from __future__ import annotations
 
 import subprocess
+from contextlib import suppress
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
+
+_LAST_WRITES = 10
+"""Seconds a stopped command's own children get to end."""
+
+
+def _finish[Out: (str, bytes)](
+    process: subprocess.Popen[Out], timeout: float
+) -> subprocess.CompletedProcess[Out]:
+    """Wait for ``process``; cut short, end it and what it started.
+
+    Killing git leaves the git it started (``worktree add`` starts one to write
+    the files) running, and that one still writes where the caller is about to
+    clean up. It holds the output open, so the end of the output is its end.
+    That can take ``_LAST_WRITES`` beyond ``timeout``. What cut the command short
+    is what is raised, also when the output so far is not text. Ctrl-C
+    during the wait ends it and is raised instead.
+    """
+    with process:
+        try:
+            out, err = process.communicate(timeout=timeout)
+        except BaseException:
+            process.kill()
+            with suppress(Exception):
+                process.communicate(timeout=_LAST_WRITES)
+            raise
+    return subprocess.CompletedProcess(process.args, process.returncode, out, err)
 
 
 def run_text(
@@ -29,15 +56,16 @@ def run_text(
     git and ssh open /dev/tty for a password, so a caller that must not wait sets
     ``GIT_TERMINAL_PROMPT=0`` or ``BatchMode=yes`` itself.
     """
-    return subprocess.run(
+    process = subprocess.Popen(
         command,
         stdin=subprocess.DEVNULL,
-        capture_output=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
-        timeout=timeout,
         cwd=cwd,
         env=env,
     )
+    return _finish(process, timeout)
 
 
 def run_bytes(
@@ -52,11 +80,12 @@ def run_bytes(
     Bytes keep a path byte-for-byte: text mode would turn a carriage return into
     a line feed. Its stdin is /dev/null, as ``run_text``'s is.
     """
-    return subprocess.run(
+    process = subprocess.Popen(
         command,
         stdin=subprocess.DEVNULL,
-        capture_output=True,
-        timeout=timeout,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         cwd=cwd,
         env=env,
     )
+    return _finish(process, timeout)

@@ -142,7 +142,15 @@ No table means no layer findings; an empty table marks every module unlayered.
   relative, submodule and `TYPE_CHECKING` imports.
 - `domain-io`: imports subprocess, socket, shutil, json, sqlite3, httpx, httpx2, requests,
   urllib.request, typer, rich, mcp, fastmcp, logging.handlers, os, os.path,
-  pathlib, io, tempfile or glob. Findings are import-based, once per
+  pathlib, io, tempfile, glob, ssl, signal, select, selectors, socketserver,
+  multiprocessing, mmap, fcntl, termios, dbm, shelve, zipfile, tarfile,
+  fileinput, webbrowser, http.client, http.server, xmlrpc, ftplib, smtplib,
+  poplib, imaplib, uvicorn, websockets, aiohttp, aiofiles, urllib3, boto3,
+  botocore, redis, psycopg, psycopg2, psycopg_pool, websocket, serial_asyncio,
+  psutil, serial, sounddevice, soundfile, pyaudio, pydub, mutagen, or a library
+  the repository adds with the `io` key of `[tool.oo-ratchet.suggest]`
+  ([IO Libraries](LAYERS.md#io-libraries)). A scanned module is
+  never IO. Findings are import-based, once per
   imported module per import statement, keyed by that module; `TYPE_CHECKING`
   imports are exempt. Even `os.path.join` or `PurePath` usage triggers the rule.
   The one exception is `io`, which the module's usage decides. The in-memory

@@ -5,20 +5,19 @@ from __future__ import annotations
 import ast
 import re
 import tomllib
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from pathlib import Path
 from typing import Self
 
-from oo_ratchet.core.domain.io_libraries import DOMAIN_IO, IoLibraries
+from oo_ratchet.core.domain.io_libraries import IoLibraries
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
 from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.core.domain.modules import Module, ModuleIndex
-from oo_ratchet.core.domain.parsed import as_strings, is_table
+from oo_ratchet.core.domain.parsed import is_table
 from oo_ratchet.core.domain.targets import ImportTargets
 
 from .io_sites import io_names
 from .package_edges import PackageEdges
-from .ring_intent import IO_KEY
 from .suggest_values import ModuleFacts
 
 ENTRY_LIBRARIES = ("argparse", "typer")
@@ -34,56 +33,6 @@ ENTRY_POINT = re.compile(
     rf"(?P<module>{_DOTTED})(?:\s*:\s*{_DOTTED})?(?:\s*{_EXTRAS})?"
 )
 ROOT_EVIDENCE = "package root (placed in entry by vox, lux and z-spec)"
-WHERE = "[tool.oo-ratchet.suggest]"
-# Suggest counts these on top of the gate's list: a wrong "no IO" here puts
-# hardware or network code in ``domain``, while adding them to the gate's list
-# would fail repositories that pass today.
-SUGGEST_IO = DOMAIN_IO.extended(
-    (
-        "ssl",
-        "signal",
-        "select",
-        "selectors",
-        "socketserver",
-        "multiprocessing",
-        "mmap",
-        "fcntl",
-        "termios",
-        "dbm",
-        "shelve",
-        "zipfile",
-        "tarfile",
-        "fileinput",
-        "webbrowser",
-        "http.client",
-        "http.server",
-        "xmlrpc",
-        "ftplib",
-        "smtplib",
-        "poplib",
-        "imaplib",
-        "uvicorn",
-        "websockets",
-        "aiohttp",
-        "aiofiles",
-        "urllib3",
-        "boto3",
-        "botocore",
-        "redis",
-        "psycopg",
-        "psycopg2",
-        "psycopg_pool",
-        "websocket",
-        "serial_asyncio",
-        "psutil",
-        "serial",
-        "sounddevice",
-        "soundfile",
-        "pyaudio",
-        "pydub",
-        "mutagen",
-    )
-)
 
 
 def _document(pyproject: Path | None) -> dict[str, object]:
@@ -170,7 +119,7 @@ class PackageFacts:
         self._edges = PackageEdges(index, LayerConfig({}))
         self._names = LayerImports(index)
         self._scripts = scripts
-        self._libraries = libraries
+        self._libraries = libraries.outside(self._names.names)
         return self
 
     def all(self) -> list[ModuleFacts]:
@@ -208,7 +157,7 @@ class PackageFacts:
         return ModuleFacts(name, (), (), (), why)
 
     def _of(self, name: str, module: Module, bad: set[str]) -> ModuleFacts:
-        io = io_names(module, self._index.package_name, self._libraries)
+        io = io_names(module, self._libraries)
         imports = {t for _, _, t in self._edges.targets(module)} - {name}
         unresolvable = (
             "unresolvable relative import climbs above the package root"
@@ -283,46 +232,3 @@ class PackageFacts:
             return None
         named = any(isinstance(t, ast.Name) and t.id == "__ring__" for t in targets)
         return value if named else None
-
-
-@dataclass(frozen=True, slots=True)
-class SuggestSettings:
-    """The ``[tool.oo-ratchet.suggest]`` table: ring names and IO libraries.
-
-    ``ring_names`` is the rest of the table as written; ``RingIntent`` checks
-    it. ``io`` is the built-in libraries plus the ones the ``io`` key adds.
-    """
-
-    ring_names: dict[str, object]
-    io: IoLibraries
-
-    @classmethod
-    def read(cls, pyproject: Path | None) -> SuggestSettings:
-        """Read the table of ``pyproject``; none is read when it is ``None``.
-
-        Raises:
-            LayerConfigError: When the file cannot be read, the table is not a
-                table, ``io`` is not a list or an entry is not a dotted name.
-        """
-        table = cls._table(pyproject)
-        added = as_strings(table.get(IO_KEY, []))
-        if added is None or not all(added):
-            raise LayerConfigError(f"{WHERE} {IO_KEY} must be a list of module names")
-        for name in added:
-            # A name no import can spell would be listed as counted and match nothing.
-            if not all(part.isidentifier() for part in name.split(".")):
-                msg = f"{WHERE} {IO_KEY}: {name!r} is not a module name"
-                raise LayerConfigError(msg)
-        rest = {key: value for key, value in table.items() if key != IO_KEY}
-        return cls(rest, SUGGEST_IO.extended(tuple(added)))
-
-    @staticmethod
-    def _table(pyproject: Path | None) -> dict[str, object]:
-        node: object = _document(pyproject)
-        for key in ("tool", "oo-ratchet", "suggest"):
-            if not is_table(node) or key not in node:
-                return {}
-            node = node[key]
-        if not is_table(node):
-            raise LayerConfigError(f"{pyproject}: {WHERE} is not a table")
-        return node

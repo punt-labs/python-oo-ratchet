@@ -5,12 +5,10 @@ from __future__ import annotations
 from typing import ClassVar, Self
 
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
+from oo_ratchet.core.domain.layer_table import SUGGEST
 from oo_ratchet.core.domain.parsed import as_strings
 
 from .suggest_values import Intent, ModuleFacts
-
-# The one key of [tool.oo-ratchet.suggest] that is not a ring.
-IO_KEY = "io"
 
 
 class _NameConvention:
@@ -32,8 +30,8 @@ class _NameConvention:
         """Merge ``overrides`` over the default ring names.
 
         Raises:
-            LayerConfigError: When ``overrides`` holds an unknown ring or a value
-                that is not a list of package names.
+            LayerConfigError: When a value of ``overrides`` is not a list of
+                package names.
         """
         self = super().__new__(cls)
         self._names = {**cls.DEFAULTS, **cls._checked(overrides or {})}
@@ -41,16 +39,14 @@ class _NameConvention:
 
     @staticmethod
     def _checked(table: dict[str, object]) -> dict[str, tuple[str, ...]]:
-        """Validate ``[tool.oo-ratchet.suggest]``: ring keys, each a name list."""
-        where = "[tool.oo-ratchet.suggest]"
+        """Validate the ring keys of the suggest table: each is a name list."""
         found: dict[str, tuple[str, ...]] = {}
         for key, value in table.items():
-            if key not in _NameConvention.DEFAULTS:
-                allowed = [*_NameConvention.DEFAULTS, IO_KEY]
-                raise LayerConfigError(f"{where} unknown key {key!r}; use {allowed}")
             names = as_strings(value)
             if names is None or not all(names):
-                raise LayerConfigError(f"{where} {key} must be a list of package names")
+                raise LayerConfigError(
+                    f"{SUGGEST} {key} must be a list of package names"
+                )
             found[key] = tuple(names)
         return found
 

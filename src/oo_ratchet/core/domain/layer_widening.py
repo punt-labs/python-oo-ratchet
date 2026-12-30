@@ -43,8 +43,11 @@ class LayerWidening:
         self._ordered = all((current.ORDERED, base.ORDERED))
         return self
 
-    def lines(self) -> list[str]:
+    def lines(self, modules: Iterable[str] = ()) -> list[str]:
         """Return one line per layer whose permitted imports grew since the base.
+
+        An IO library dropped from the ``io`` key is one ``domain`` may now import,
+        unless it is one of ``modules``, the scanned modules, which never count.
 
         In the fixed four-ring form a ring with no patterns at the base starts
         from itself; a declared layer new to the table is left to ``newcomers``.
@@ -57,7 +60,23 @@ class LayerWidening:
             self._grown(name, allowed, start.get(name, frozenset({name})))
             for name, allowed in now.items()
         )
-        return list(filter(None, lines))
+        return [*filter(None, lines), *self._uncounted(modules)]
+
+    def _uncounted(self, modules: Iterable[str]) -> list[str]:
+        """Return the line for IO libraries ``domain`` was refused and no longer is.
+
+        Only the fixed four-ring form has a ``domain`` that is refused IO, so
+        declared layers in its place refuse none.
+        """
+        if not (self._base.ORDERED and "domain" in self._base.layer_names()):
+            return []
+        what = "layer 'domain' may now import"
+        if not self._current.ORDERED:
+            return [f"{what} every IO library: declared layers refuse none"]
+        if "domain" not in self._current.layer_names():
+            return []
+        dropped = self._base.io.outside(modules).beyond(self._current.io)
+        return [*filter(None, [self._listing(what, dropped)])]
 
     @staticmethod
     def _grown(name: str, allowed: frozenset[str], was: frozenset[str]) -> str:

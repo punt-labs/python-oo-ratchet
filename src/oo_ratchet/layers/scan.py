@@ -130,7 +130,7 @@ class LayerScan:
 
     def widened_over(self, base: LayerConfig) -> list[str]:
         """Return each layer whose permitted imports grew over ``base``'s."""
-        return LayerWidening(self._config, base).lines()
+        return LayerWidening(self._config, base).lines(self._modules)
 
     def relabelled_over(self, base: LayerConfig, shared: Iterable[str]) -> list[str]:
         """Return each new layer, then each ``shared`` module, loosening ``base``."""

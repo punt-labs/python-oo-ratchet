@@ -5,6 +5,7 @@ from __future__ import annotations
 from fnmatch import fnmatchcase
 from typing import ClassVar, Self
 
+from .io_libraries import DOMAIN_IO, IoLibraries
 from .parsed import as_strings
 
 
@@ -13,14 +14,18 @@ class LayerConfigError(ValueError):
 
 
 class LayerConfig:
-    """Match dotted modules, with outer layers taking precedence on overlap."""
+    """Match dotted modules, with outer layers taking precedence on overlap.
+
+    ``io`` is the list of IO libraries a ``domain`` module may not import.
+    """
 
     ORDER: ClassVar[tuple[str, ...]] = ("entry", "adapters", "application", "domain")
     ORDERED: ClassVar[bool] = True
     EXEMPTS_ROOT: ClassVar[bool] = False
     _patterns: dict[str, list[str]]
+    _io: IoLibraries
 
-    def __new__(cls, table: dict[str, object]) -> Self:
+    def __new__(cls, table: dict[str, object], io: IoLibraries = DOMAIN_IO) -> Self:
         """Read the four rings' module globs from the ``layers`` ``table``.
 
         Raises:
@@ -32,7 +37,13 @@ class LayerConfig:
         if unknown:
             raise LayerConfigError(f"unknown layer keys: {sorted(unknown)}")
         self._patterns = {key: cls._globs(table.get(key, [])) for key in cls.ORDER}
+        self._io = io
         return self
+
+    @property
+    def io(self) -> IoLibraries:
+        """Return the IO libraries a ``domain`` module may not import."""
+        return self._io
 
     def layer(self, module: str) -> str | None:
         """Return the first matching layer in outer-to-inner order."""
@@ -51,10 +62,11 @@ class LayerConfig:
         return frozenset(names[names.index(source) :])
 
     def same_as(self, other: LayerConfig) -> bool:
-        """Return whether ``other`` has the same patterns and import rules."""
+        """Return whether ``other`` has the same patterns, import rules and IO."""
         return (
             type(self) is type(other)
             and self._patterns == other._patterns
+            and self._io == other._io
             and all(self.allowed(n) == other.allowed(n) for n in self._patterns)
         )
 

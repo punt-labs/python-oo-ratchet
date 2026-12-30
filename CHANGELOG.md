@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **A repository that passed can fail after this upgrade.** `layers check` and the
+  design check's `domain-io` rule count the same IO libraries as
+  `layers suggest`. A `domain` module that imports `sounddevice`, `uvicorn`,
+  `ssl`, `signal`, `http.client`, `boto3` or another library on the longer list
+  now fails, and so does one you name with `io = [...]` under
+  `[tool.oo-ratchet.suggest]`. Before, both checks passed it. Only repositories
+  with the fixed `entry` / `adapters` / `application` / `domain` layers are
+  affected. To upgrade, move the IO behind a port, or accept the edges once with
+  `oo-ratchet layers update SRC --allow-config-change --source <ref>`, commit the
+  baseline, and pass `--allow-config-change` to `layers check` in that one change
+  ([Adopting Domain Purity Edges](docs/LAYERS.md#adopting-domain-purity-edges)).
+- Dropping a name from that `io` list is a wider layer policy: `layers check`
+  reports it and needs `--allow-config-change`. So does replacing the fixed four
+  layers by declared ones, which refuse no IO library.
+- A bad `io` entry or a misspelled key in `[tool.oo-ratchet.suggest]` now fails
+  `layers check` too, and the message names the file.
+- In a scan of a namespace, a library that shares the namespace but is not
+  scanned counts as IO when it is on the list. Before, it never did.
+
 ### Fixed
 
 - A run stopped by SIGTERM or SIGHUP (`timeout`, a CI runner, an agent harness, a

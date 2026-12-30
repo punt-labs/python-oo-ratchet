@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.layer_config import LayerConfig
 from oo_ratchet.core.domain.layer_edges import Edge, Violation
+from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.core.domain.layer_violations import LayerViolations
 from oo_ratchet.core.domain.modules import Module
 from oo_ratchet.layers.io_sites import io_names
@@ -13,6 +14,7 @@ from oo_ratchet.layers.io_sites import io_names
 from .strict import StrictViolations
 
 if TYPE_CHECKING:
+    from oo_ratchet.core.domain.io_libraries import IoLibraries
     from oo_ratchet.core.domain.layer_config import LayerConfig
     from oo_ratchet.core.domain.layer_violations import Site
     from oo_ratchet.core.domain.modules import Module, ModuleIndex
@@ -29,14 +31,16 @@ class _ModuleViolations:
 
     _found: LayerViolations
     _config: LayerConfig
-    _package: str
+    _io: IoLibraries
 
-    def __new__(cls, found: LayerViolations, config: LayerConfig, package: str) -> Self:
-        """Bind the violation finder, the layer table and the package name."""
+    def __new__(
+        cls, found: LayerViolations, config: LayerConfig, names: frozenset[str]
+    ) -> Self:
+        """Bind the violation finder, the layer table and the modules' names."""
         self = super().__new__(cls)
         self._found = found
         self._config = config
-        self._package = package
+        self._io = config.io.outside(names)
         return self
 
     def of(self, module: Module) -> set[Violation]:
@@ -52,7 +56,7 @@ class _ModuleViolations:
         if self._config.ORDERED and source == "domain":
             edges.update(
                 Violation(Edge(name, io), source, "io")
-                for io in io_names(module, self._package)
+                for io in io_names(module, self._io)
             )
         return edges
 
@@ -83,7 +87,7 @@ class PackageEdges:
     def violations(self) -> list[Violation]:
         """Return every refused edge, one per source and target module."""
         per_module = _ModuleViolations(
-            self._found, self._config, self._index.package_name
+            self._found, self._config, LayerImports(self._index).names
         )
         merged: set[Violation] = set()
         merged.update(*(per_module.of(m) for m in self._index.modules()))

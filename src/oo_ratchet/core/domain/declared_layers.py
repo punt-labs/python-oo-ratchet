@@ -20,12 +20,16 @@ from __future__ import annotations
 
 from typing import ClassVar, Self
 
+from .io_libraries import IoLibraries
 from .layer_config import LayerConfig, LayerConfigError
 from .parsed import is_table
 
 
 class DeclaredLayers(LayerConfig):
-    """A layer config whose layer names, prefixes and import rules are the repo's."""
+    """A layer config whose layer names, prefixes and import rules are the repo's.
+
+    It has no ``domain``, so no library counts as IO.
+    """
 
     ORDERED: ClassVar[bool] = False
     EXEMPTS_ROOT: ClassVar[bool] = True
@@ -43,6 +47,7 @@ class DeclaredLayers(LayerConfig):
         """
         self = object.__new__(cls)
         self._patterns, self._imports = cls._declared(table)
+        self._io = IoLibraries(())
         return self
 
     def layer(self, module: str) -> str | None:

@@ -1,11 +1,10 @@
-"""``layers suggest`` counts the IO libraries the gate's short list leaves out."""
+"""``layers suggest`` counts the gate's IO libraries and the configured ones."""
 
 from __future__ import annotations
 
 import pytest
 
 from oo_ratchet.core.domain.io_libraries import DOMAIN_IO
-from oo_ratchet.layers.suggest_facts import SUGGEST_IO
 from tests.layers.test_layers_suggest import start
 from tests.layers.test_layers_suggest_intent import (
     conflicts,
@@ -87,26 +86,24 @@ class TestBuiltInIoLibraries:
         assert ring_of(out, "app.domain.m") == "domain"
 
 
-class TestTheGateCountsFewer:
-    """The extra libraries are suggest's alone: the gate's verdict does not move."""
+class TestTheGateCountsTheSame:
+    """A module ``suggest`` keeps out of ``domain`` fails the gate there."""
 
-    def test_suggest_extends_the_gate_list(self) -> None:
-        shared = len(DOMAIN_IO.names)
-        assert SUGGEST_IO.names[:shared] == DOMAIN_IO.names
-        assert len(SUGGEST_IO.names) > shared
-
-    def test_layers_check_output_is_unchanged(self, repo: LayersRepo) -> None:
+    def test_the_gate_refuses_every_library_suggest_lists(
+        self, repo: LayersRepo
+    ) -> None:
         repo.write("pyproject.toml", FIXED)
         repo.write("src/app/domain.py", "X = 1\n")
         repo.write("src/app/cli.py", "import app.domain\n")
         (repo.root / "src/app/kernel.py").unlink()
         (repo.root / "src/app/service.py").unlink()
         repo.adopt()
-        before = repo.run("check")
-        extra = [n for n in SUGGEST_IO.names if n not in DOMAIN_IO.names]
-        repo.write("src/app/domain.py", "".join(f"import {n}\n" for n in extra))
-        assert before[0] == 0
-        assert repo.run("check") == before
+        assert repo.run("check")[0] == 0
+        names = [n for n in DOMAIN_IO.names if n != "io"]
+        repo.write("src/app/domain.py", "".join(f"import {n}\n" for n in names))
+        code, out = repo.run("check")
+        assert code == 1
+        assert [n for n in names if f"app.domain -> {n}  " not in out] == []
 
 
 class TestConfiguredIoLibraries:

@@ -224,6 +224,25 @@ def test_the_scratch_folder_is_swept_of_day_old_entries(private_home: Path) -> N
     assert [entry.name for entry in scratch.iterdir()] == ["new-run"]
 
 
+def test_a_day_old_gate_tmp_inside_the_scratch_folder_is_there_after_the_sweep(
+    private_home: Path,
+) -> None:
+    chosen = private_home / ".cache/punt-oo-ratchet/tmp/mine"
+    chosen.mkdir(parents=True)
+    two_days_ago = time.time() - 2 * 24 * 60 * 60
+    os.utime(chosen, (two_days_ago, two_days_ago))
+
+    done = subprocess.run(
+        [program("make"), "-C", str(_ROOT), "scratch", f"GATE_TMP={chosen}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert chosen.is_dir()
+
+
 @pytest.mark.parametrize(
     "words",
     [

@@ -19,8 +19,14 @@ from tests.programs import program
 # Settings given through the environment override a repository's own. A shell that
 # turns on commit signing this way made git sign every throwaway commit and leave
 # a key file in TMPDIR for each.
+_GIT_SETTINGS = (
+    "GIT_CONFIG_COUNT",
+    "GIT_CONFIG_KEY_",
+    "GIT_CONFIG_VALUE_",
+    "GIT_CONFIG_PARAMETERS",
+)
 for _name in list(os.environ):
-    if _name.startswith(("GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")):
+    if _name.startswith(_GIT_SETTINGS):
         del os.environ[_name]
 
 

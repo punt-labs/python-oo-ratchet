@@ -224,13 +224,18 @@ def test_the_scratch_folder_is_swept_of_day_old_entries(private_home: Path) -> N
     assert [entry.name for entry in scratch.iterdir()] == ["new-run"]
 
 
-def test_a_day_old_gate_tmp_inside_the_scratch_folder_is_there_after_the_sweep(
-    private_home: Path,
+@pytest.mark.parametrize("below", ["mine", "mine/deeper/still"])
+def test_a_day_old_gate_tmp_inside_the_scratch_folder_keeps_its_content(
+    private_home: Path, below: str
 ) -> None:
-    chosen = private_home / ".cache/punt-oo-ratchet/tmp/mine"
+    scratch = private_home / ".cache/punt-oo-ratchet/tmp"
+    chosen, other = scratch / below, scratch / "old-run"
     chosen.mkdir(parents=True)
+    other.mkdir()
+    (chosen / "kept.txt").write_text("mine\n")
     two_days_ago = time.time() - 2 * 24 * 60 * 60
-    os.utime(chosen, (two_days_ago, two_days_ago))
+    for folder in (scratch / "mine", other):
+        os.utime(folder, (two_days_ago, two_days_ago))
 
     done = subprocess.run(
         [program("make"), "-C", str(_ROOT), "scratch", f"GATE_TMP={chosen}"],
@@ -240,7 +245,8 @@ def test_a_day_old_gate_tmp_inside_the_scratch_folder_is_there_after_the_sweep(
     )
 
     assert done.returncode == 0, done.stdout + done.stderr
-    assert chosen.is_dir()
+    assert (chosen / "kept.txt").read_text() == "mine\n"
+    assert not other.exists()
 
 
 @pytest.mark.parametrize(

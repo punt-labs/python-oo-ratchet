@@ -43,9 +43,12 @@ endef
 fetch-main:
 	git fetch -q origin main
 
+# The entry of SCRATCH that holds a GATE_TMP chosen inside it; the sweep spares it.
+CHOSEN = $(firstword $(subst /, ,$(GATE_TMP:$(SCRATCH)/%=%)))
+
 scratch: ## make the scratch folder and delete what is over a day old in it
 	mkdir -p "$(SCRATCH)"
-	find "$(SCRATCH)" -mindepth 1 -maxdepth 1 -mtime +0 -exec rm -rf {} +
+	find "$(SCRATCH)" -mindepth 1 -maxdepth 1 -mtime +0 ! -name "$(CHOSEN)" -exec rm -rf {} +
 	mkdir -p "$(GATE_TMP)"
 
 check-branch: fetch-main scratch ## every gate as CI runs a pull request, against the merge base, niced

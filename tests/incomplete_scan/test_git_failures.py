@@ -121,7 +121,7 @@ def test_git_is_read_in_the_c_locale(
     every git call from ``gitrepo`` overrides the locale.
     """
     seen: list[dict[str, str]] = []
-    real = subprocess.run
+    real = subprocess.Popen
 
     def spy(*args: Any, **kwargs: Any) -> Any:
         env = kwargs.get("env")
@@ -135,7 +135,7 @@ def test_git_is_read_in_the_c_locale(
     for name in ("LC_ALL", "LC_MESSAGES", "LANG"):
         monkeypatch.setenv(name, "de_DE.UTF-8")
     monkeypatch.setenv("LANGUAGE", "de")
-    monkeypatch.setattr(subprocess, "run", spy)
+    monkeypatch.setattr(subprocess, "Popen", spy)
     code, out = run(capsys, "coupling", "show", "pkg", "--per-file")
     assert code == 0, out
     assert seen, "git was never run"
@@ -173,16 +173,16 @@ def _is_git(argv: list[str]) -> bool:
 
 
 def _spy(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list[str], dict[str, str]]]:
-    """Record the argv and env of every ``subprocess.run`` call."""
+    """Record the argv and env of every process started."""
     seen: list[tuple[list[str], dict[str, str]]] = []
-    real = subprocess.run
+    real = subprocess.Popen
 
     def spy(*args: Any, **kwargs: Any) -> Any:
         env = kwargs.get("env")
         seen.append(([str(a) for a in args[0]], dict(env) if env else {}))
         return real(*args, **kwargs)
 
-    monkeypatch.setattr(subprocess, "run", spy)
+    monkeypatch.setattr(subprocess, "Popen", spy)
     return seen
 
 

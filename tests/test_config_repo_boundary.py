@@ -328,7 +328,7 @@ def test_telemetry_names_the_unclassifiable_entry_in_its_log(
 
 
 class _Recorder:
-    """Stand in for ``subprocess.run``: record the call, answer "submodule"."""
+    """Stand in for ``run_text``: record the call, answer "submodule"."""
 
     _calls: list[tuple[list[str], dict[str, str]]]
 
@@ -369,7 +369,7 @@ def test_git_keeps_config_variables_and_drops_repository_redirects(
     }.items():
         monkeypatch.setenv(name, value)
     recorder = _Recorder()
-    monkeypatch.setattr(subprocess, "run", recorder)
+    monkeypatch.setattr(checkoutroot, "run_text", recorder)
     assert checkoutroot.ends_search(separate) is False
     [(args, env)] = recorder.calls
     for kept in ("GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0"):

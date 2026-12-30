@@ -323,15 +323,14 @@ class TestGitRepoPathExistsAtRef:
 
         class _UppercaseAbsence:
             returncode = 128
-            stderr = "FATAL: PATH 'x.py' DOES NOT EXIST IN 'HEAD'\n"
+            stderr = "FATAL: PATH 'PKG/A.PY' DOES NOT EXIST IN 'HEAD'\n"
 
         def _fake_run(*_args: object, **_kwargs: object) -> _UppercaseAbsence:
             return _UppercaseAbsence()
 
-        monkeypatch.setattr(
-            "oo_ratchet.core.adapters.gitrepo.subprocess.run", _fake_run
-        )
-        assert repo.exists_at(base, "x.py") is False
+        monkeypatch.setattr("oo_ratchet.core.adapters.gitrepo.run_text", _fake_run)
+        # The path is there, so only git's answer above can make this False.
+        assert repo.exists_at(base, "pkg/a.py") is False
 
     def test_malformed_ref_raises_giterror_not_false(self, gfx: GitFixture) -> None:
         # A well-formed-but-nonexistent sha and a truly malformed ref both
@@ -360,7 +359,7 @@ class TestGitRepoPathExistsAtRef:
             raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
 
         monkeypatch.setattr(
-            "oo_ratchet.core.adapters.gitrepo.subprocess.run", _raise_unicode_error
+            "oo_ratchet.core.adapters.gitrepo.run_text", _raise_unicode_error
         )
         with pytest.raises(GitError):
             repo.exists_at(base, "pkg/a.py")

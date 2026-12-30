@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -201,6 +202,45 @@ def test_the_suite_leaves_the_machine_usable() -> None:
     """One test at a time: a suite on every core takes the operator's laptop."""
     run = _dry("test")
     assert run.stdout.strip().splitlines()[-1] == 'uv run pytest -m ""'
+
+
+def test_the_scratch_folder_is_swept_of_day_old_entries(private_home: Path) -> None:
+    """Runs that failed or were killed leave their output; nobody deletes it by hand."""
+    scratch = private_home / ".cache/punt-oo-ratchet/tmp"
+    old, new = scratch / "old-run", scratch / "new-run"
+    for folder in (old, new):
+        (folder / "nested").mkdir(parents=True)
+    two_days_ago = time.time() - 2 * 24 * 60 * 60
+    os.utime(old, (two_days_ago, two_days_ago))
+
+    done = subprocess.run(
+        [program("make"), "-C", str(_ROOT), "scratch"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert [entry.name for entry in scratch.iterdir()] == ["new-run"]
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        ("check-branch",),
+        ("check-gates",),
+        ("update-branch",),
+        ("release", "VERSION=9.9.9", "CLONE=/outside/clone"),
+    ],
+)
+def test_the_sweep_never_touches_another_gate_tmp(words: tuple[str, ...]) -> None:
+    """``GATE_TMP=/tmp`` must not empty ``/tmp``."""
+    run = _dry(*words, f"BASE={_BASE}")
+    assert run.returncode == 0, run.stderr
+    sweeps = [line for line in run.stdout.splitlines() if line.startswith("find ")]
+    assert len(sweeps) == 1
+    assert "/.cache/punt-oo-ratchet/tmp" in sweeps[0]
+    assert _TMP not in sweeps[0]
 
 
 def test_wait_quiet_waits_for_the_load_to_drop() -> None:

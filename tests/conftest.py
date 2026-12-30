@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -14,6 +15,21 @@ import pytest
 
 from tests.layers_repo import LayersRepo
 from tests.programs import program
+
+# Settings given through the environment override a repository's own. A shell that
+# turns on commit signing this way made git sign every throwaway commit and leave
+# a key file in TMPDIR for each.
+for _name in list(os.environ):
+    if _name.startswith(("GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")):
+        del os.environ[_name]
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """Delete a ``--basetemp`` folder after a passing run; pytest keeps those."""
+    given = session.config.getoption("basetemp")
+    if given and exitstatus == 0:
+        shutil.rmtree(given, ignore_errors=True)
 
 
 class GitSandbox:

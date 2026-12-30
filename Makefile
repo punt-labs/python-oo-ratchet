@@ -16,7 +16,10 @@ EVAL_TYPE_TARGETS := $(addprefix type-,$(EVAL_VARIANTS))
 # The repeated pull request and release steps. Each is one plain command, so no
 # caller composes shell, sets variables around a command or wraps it in `env`.
 BASE ?= $(shell git merge-base origin/main HEAD)
-GATE_TMP ?= $(HOME)/.cache/punt-oo-ratchet/tmp
+# Scratch space outside every repository. `scratch` empties SCRATCH only, never a
+# GATE_TMP named by the caller.
+SCRATCH := $(HOME)/.cache/punt-oo-ratchet/tmp
+GATE_TMP ?= $(SCRATCH)
 CLONE ?= $(abspath $(CURDIR)/../python-oo-ratchet-release-$(VERSION))
 RELEASE = TMPDIR="$(GATE_TMP)" nice punt release run $(VERSION) --path "$(CLONE)"
 # The 5-minute load average under which the suite fits the release tool's 30 minutes.
@@ -35,24 +38,25 @@ git -C ../$(1) pull --ff-only origin main
 
 endef
 
-.PHONY: check-comments check-docstrings fetch-main check-branch check-gates update-branch review wait-quiet pr-wait release-clone release-dry release release-resume
+.PHONY: check-comments check-docstrings fetch-main scratch check-branch check-gates update-branch review wait-quiet pr-wait release-clone release-dry release release-resume
 
 fetch-main:
 	git fetch -q origin main
 
-check-branch: fetch-main ## every gate as CI runs a pull request, against the merge base, niced
+scratch: ## make the scratch folder and delete what is over a day old in it
+	mkdir -p "$(SCRATCH)" "$(GATE_TMP)"
+	find "$(SCRATCH)" -mindepth 1 -maxdepth 1 -mtime +0 -exec rm -rf {} +
+
+check-branch: fetch-main scratch ## every gate as CI runs a pull request, against the merge base, niced
 	$(call need,BASE)
-	mkdir -p "$(GATE_TMP)"
 	TMPDIR="$(GATE_TMP)" nice $(MAKE) check $(GATE_FLAGS)
 
-check-gates: fetch-main ## lint, types and every gate against the merge base; no test suite
+check-gates: fetch-main scratch ## lint, types and every gate against the merge base; no test suite
 	$(call need,BASE)
-	mkdir -p "$(GATE_TMP)"
 	TMPDIR="$(GATE_TMP)" nice $(MAKE) lint type $(GATES) $(GATE_FLAGS)
 
-update-branch: fetch-main ## rewrite the OO and coupling baselines against the merge base
+update-branch: fetch-main scratch ## rewrite the OO and coupling baselines against the merge base
 	$(call need,BASE)
-	mkdir -p "$(GATE_TMP)"
 	TMPDIR="$(GATE_TMP)" nice $(MAKE) update-oo update-coupling OO_BASE="--base-ref $(BASE) --require-base" COUPLING_BASE="--base-ref $(BASE) --require-base"
 
 review: fetch-main ## qodo review of this branch against the merge base
@@ -73,18 +77,15 @@ release-clone: ## update the sibling checkouts and make or update the release cl
 	test "$$(git -C "$(CLONE)" branch --show-current)" = main
 	git -C "$(CLONE)" pull --ff-only origin main
 
-release-dry: release-clone ## show what a release would do: VERSION=X.Y.Z
-	mkdir -p "$(GATE_TMP)"
+release-dry: release-clone scratch ## show what a release would do: VERSION=X.Y.Z
 	$(RELEASE) --dry-run
 
-release: release-clone ## release: VERSION=X.Y.Z
-	mkdir -p "$(GATE_TMP)"
+release: release-clone scratch ## release: VERSION=X.Y.Z
 	$(RELEASE)
 
-release-resume: ## resume a stopped release: VERSION=X.Y.Z FROM=phase
+release-resume: scratch ## resume a stopped release: VERSION=X.Y.Z FROM=phase
 	$(call need,VERSION)
 	$(call need,FROM)
-	mkdir -p "$(GATE_TMP)"
 	$(RELEASE) --resume-from $(FROM)
 
 help: ## Show targets

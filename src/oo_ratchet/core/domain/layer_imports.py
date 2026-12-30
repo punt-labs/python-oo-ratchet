@@ -23,6 +23,11 @@ class LayerImports:
         )
         return self
 
+    @property
+    def names(self) -> frozenset[str]:
+        """Return the canonical dotted name of every scanned module."""
+        return self._names
+
     def name(self, module: Module) -> str:
         """Return a unique namespace, normalizing root __init__."""
         if module.key.startswith("/"):

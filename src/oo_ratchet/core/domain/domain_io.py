@@ -9,7 +9,7 @@ from typing import ClassVar, Self, TypeGuard
 from oo_ratchet.core.domain.builtin_open import builtin_open_calls
 
 from .findings import Finding, Rules
-from .io_libraries import DOMAIN_IO, IoLibraries
+from .io_libraries import IoLibraries
 from .modules import Module
 from .path_calls import path_calls
 from .targets import ImportTargets
@@ -257,7 +257,7 @@ class DomainIO:
     _module: Module
     _libraries: IoLibraries
 
-    def __new__(cls, module: Module, libraries: IoLibraries = DOMAIN_IO) -> Self:
+    def __new__(cls, module: Module, libraries: IoLibraries) -> Self:
         """Wrap the ``module`` whose use of ``libraries`` is reported."""
         self = super().__new__(cls)
         self._module = module

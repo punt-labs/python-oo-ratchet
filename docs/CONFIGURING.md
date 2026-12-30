@@ -305,10 +305,11 @@ layer names. See [What the Gate Checks](LAYERS.md#what-the-gate-checks).
 
 `layers suggest` guesses a ring from a package name. Rename the names it
 looks for with the `domain`, `application` and `adapters` keys. The `io` key
-adds modules that `suggest` counts as IO
-([IO Libraries suggest Counts](LAYERS.md#io-libraries-suggest-counts)). Any
-other key, a value that is not a list, or an `io` entry that is not a dotted
-module name, exits 1:
+adds modules that count as IO, for `layers suggest`, for `layers check` and for
+the design check's `domain-io` rule
+([IO Libraries](LAYERS.md#io-libraries)). `layers suggest` exits 1 on any other
+key, a value that is not a list, or an `io` entry that is not a dotted module
+name; `layers check` exits 1 on another key or a bad `io` entry too:
 
 ```toml
 [tool.oo-ratchet.suggest]
@@ -738,7 +739,7 @@ line, each entry with its reason:
   imports, is a conflict, and the reason prints the chain. The header lists
   the libraries counted as IO. Add your own with `io = ["picamera"]` under
   `[tool.oo-ratchet.suggest]`
-  ([IO Libraries suggest Counts](LAYERS.md#io-libraries-suggest-counts)).
+  ([IO Libraries](LAYERS.md#io-libraries)).
 - `# Unclassified:` no declaration and no package name. The reason shows what
   IO the module reaches.
 - `# Summary:` the counts.

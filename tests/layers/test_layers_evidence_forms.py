@@ -7,10 +7,12 @@ from pathlib import Path
 
 import pytest
 
+from oo_ratchet.core.adapters import layertablefile
 from oo_ratchet.core.domain.layer_config import LayerConfig, LayerConfigError
+from oo_ratchet.core.domain.layer_table import LayerTable
 from oo_ratchet.layers.dynamic import DynamicImports
 from oo_ratchet.layers.ring_intent import RingIntent
-from oo_ratchet.layers.suggest_facts import ConsoleScripts, SuggestSettings
+from oo_ratchet.layers.suggest_facts import ConsoleScripts
 from oo_ratchet.layers.suggest_values import Intent, ModuleFacts
 
 
@@ -68,7 +70,7 @@ def test_the_marker_and_the_layers_table_are_reconciled(
 def test_no_pyproject_names_no_script_and_no_ring() -> None:
     assert not ConsoleScripts(None).found
     assert ConsoleScripts(None).scripts("pkg.a") == []
-    assert SuggestSettings.read(None).ring_names == {}
+    assert LayerTable({}, "none").ring_names() == {}
 
 
 def test_a_broken_pyproject_is_refused_by_both_readers(tmp_path: Path) -> None:
@@ -77,4 +79,4 @@ def test_a_broken_pyproject_is_refused_by_both_readers(tmp_path: Path) -> None:
     with pytest.raises(LayerConfigError, match="cannot read"):
         ConsoleScripts(broken)
     with pytest.raises(LayerConfigError, match="cannot read"):
-        SuggestSettings.read(broken)
+        layertablefile.read(tmp_path)

@@ -10,7 +10,9 @@ from typing import ClassVar, Self
 from oo_ratchet.core.domain.complexity import cyclomatic_complexity
 from oo_ratchet.core.domain.domain_io import DomainIO
 from oo_ratchet.core.domain.findings import Finding, Rules
+from oo_ratchet.core.domain.io_libraries import IoLibraries
 from oo_ratchet.core.domain.layer_config import LayerConfig
+from oo_ratchet.core.domain.layer_imports import LayerImports
 from oo_ratchet.core.domain.layer_violations import LayerViolations
 from oo_ratchet.core.domain.metrics import Metric
 from oo_ratchet.core.domain.modules import Module, ModuleIndex
@@ -30,6 +32,7 @@ class LayerCheck:
     _index: ModuleIndex
     _config: LayerConfig
     _found: LayerViolations
+    _io: IoLibraries
 
     def __new__(cls, index: ModuleIndex, config: LayerConfig) -> Self:
         """Hold the module index and the layer table to check it against."""
@@ -37,6 +40,7 @@ class LayerCheck:
         self._index = index
         self._config = config
         self._found = LayerViolations(index, config)
+        self._io = config.io.outside(LayerImports(index).names)
         return self
 
     def findings(self) -> list[Finding]:
@@ -132,7 +136,7 @@ class LayerCheck:
 
     def _shape(self, module: Module, layer: str) -> list[Finding]:
         if layer == "domain" and self._config.ORDERED:
-            return DomainIO(module).findings()
+            return DomainIO(module, self._io).findings()
         return self._outer(module, layer)
 
     def _outer(self, module: Module, layer: str) -> list[Finding]:

@@ -48,6 +48,9 @@ module-name = "oo_ratchet"
 [tool.pytest.ini_options]
 addopts = "-ra -q"
 testpaths = ["tests"]
+# A passing run leaves nothing on disk; of failed runs only the newest stays.
+tmp_path_retention_policy = "failed"
+tmp_path_retention_count = 1
 markers = [
     "slow: tests that drive real tmp git repos (run with -m slow)",
     "integration: opt-in tests that call a live service (need OO_RATCHET_LIVE=1)",

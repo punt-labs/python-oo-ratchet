@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-30
+
 ### Changed
 
 - **A repository that passed can fail after this upgrade.** `layers check` and the

@@ -1013,7 +1013,8 @@ then scans the working tree, including uncommitted Python files. It uses the OO
 gate's Git adapter and per-file metric comparison; no baseline file or audit
 waiver is read. The base scan uses an isolated detached worktree that is removed
 afterward, also when the run is stopped by Ctrl-C, SIGTERM or SIGHUP. A run ended
-by SIGKILL, or stopped again while it cleans up, leaves some of it; the next run
+by SIGKILL, stopped again while it cleans up, or stopped while git needs more than
+10 seconds to finish creating the worktree, leaves some of it; the next run
 in the repository that makes such a worktree removes the rest and its
 registration, and leaves the worktree of a run still going alone. If the folder is
 already gone, as after a reboot that clears `/tmp`, only Git's registration is

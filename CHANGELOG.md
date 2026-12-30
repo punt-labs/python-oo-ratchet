@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A run stopped while git is still creating its temporary checkout removes that
+  checkout. In 0.19.0 it could stay until the next run in that repository.
+
 ## [0.19.0] - 2026-12-30
 
 ### Changed

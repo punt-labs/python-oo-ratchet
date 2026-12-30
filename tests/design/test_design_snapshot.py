@@ -43,7 +43,7 @@ def test_checkout_timeout_and_cleanup(repo: ShadowTree, mode: str) -> None:
         *,
         stdin: int | None,
         capture_output: bool,
-        text: bool,
+        text: bool = False,
         timeout: float,
         cwd: Path | None,
         env: dict[str, str] | None = None,

@@ -42,14 +42,14 @@ class ScratchFolder:
     def create(cls) -> Self:
         """Make a new folder and hold it."""
         path = Path(mkdtemp(prefix=_PREFIX)).resolve()
-        return cls(path, cls._held(path / _LOCK, os.O_CREAT))
+        return cls(path, cls._held(path / _LOCK, new=True))
 
     @classmethod
     def abandoned(cls, path: Path) -> Self | None:
         """Take over the folder at ``path`` if the run that made it is gone."""
         if not path.name.startswith(_PREFIX):
             return None
-        lock = cls._held(path / _LOCK)
+        lock = cls._held(path / _LOCK, new=False)
         return None if lock is None else cls(path, lock)
 
     @property
@@ -66,11 +66,16 @@ class ScratchFolder:
                 "could not remove the scratch directory %s: %s", self._path, exc
             )
         finally:
-            if self._lock is not None:
-                os.close(self._lock)
+            self.release()
+
+    def release(self) -> None:
+        """Let the folder go as it is, for a later run to find abandoned."""
+        if self._lock is not None:
+            os.close(self._lock)
+            self._lock = None
 
     @staticmethod
-    def _held(file: Path, create: int = 0) -> int | None:
+    def _held(file: Path, *, new: bool) -> int | None:
         """Open and lock ``file`` without waiting; ``None`` when it cannot be held.
 
         A file that was made but cannot be locked is removed again, so no later
@@ -79,14 +84,16 @@ class ScratchFolder:
         if sys.platform == "win32":
             return None
         try:
-            lock = os.open(file, os.O_RDWR | os.O_NOFOLLOW | create, 0o600)
+            lock = os.open(
+                file, os.O_RDWR | os.O_NOFOLLOW | (os.O_CREAT if new else 0), 0o600
+            )
         except OSError:
             return None
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             os.close(lock)
-            if create:
+            if new:
                 file.unlink(missing_ok=True)
             return None
         if os.fstat(lock).st_nlink == 0:  # another run removed the folder first

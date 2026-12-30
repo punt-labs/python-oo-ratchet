@@ -378,7 +378,9 @@ def test_a_failed_worktree_removal_warns_with_the_path_and_the_prune_command(
     capsys.readouterr()
     code = summary(repo.root / "src" / "app", start)
     assert code == 0
-    assert list(scratch.iterdir()) == []
+    # Only the lock file stays, by which the next run finds the registration.
+    left = [p.name for p in scratch.rglob("*") if not p.is_dir()]
+    assert set(left) == {".oo-ratchet-run.lock"}
     text = capsys.readouterr().err
     assert "git worktree prune" in text
     assert scratch.name in text

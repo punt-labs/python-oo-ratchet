@@ -13,6 +13,7 @@ from typing import Self
 
 import pytest
 
+from oo_ratchet.core.adapters.stopsignals import stop_signals
 from tests.design.test_design_shadow import git, seed
 
 pytestmark = [
@@ -171,3 +172,18 @@ def test_a_work_tree_no_run_made_is_never_removed(runs: _Runs, tmp_path: Path) -
     assert runs.finish().returncode == 0
     assert (mine / "pkg/model.py").is_file()
     assert runs.worktrees() == 2
+
+
+def test_a_handler_the_caller_installed_is_still_there_after_a_stop() -> None:
+    def mine(_number: int, _frame: object) -> None:
+        """Stand for a program that calls ``main`` and handles hang-ups itself."""
+
+    before = signal.signal(signal.SIGHUP, mine)
+    try:
+        with pytest.raises(SystemExit) as stop, stop_signals():
+            signal.raise_signal(signal.SIGTERM)
+        assert stop.value.code == 128 + signal.SIGTERM
+        assert signal.getsignal(signal.SIGHUP) is mine
+        assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+    finally:
+        signal.signal(signal.SIGHUP, before)

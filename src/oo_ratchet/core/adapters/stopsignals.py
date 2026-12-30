@@ -25,17 +25,16 @@ def stop_signals() -> Generator[None]:
     """
     main = threading.current_thread() is threading.main_thread()
     taken = [s for s in _STOPS if main and signal.getsignal(s) is signal.SIG_DFL]
+
+    def stop(number: int, _frame: FrameType | None) -> NoReturn:
+        for each in taken:  # a second signal must not cut the cleanup short
+            signal.signal(each, signal.SIG_IGN)
+        raise SystemExit(128 + number)
+
     for number in taken:
-        signal.signal(number, _stop)
+        signal.signal(number, stop)
     try:
         yield
     finally:
         for number in taken:
             signal.signal(number, signal.SIG_DFL)
-
-
-def _stop(number: int, _frame: FrameType | None) -> NoReturn:
-    """Leave by an exception; a second signal must not cut the cleanup short."""
-    for each in _STOPS:
-        signal.signal(each, signal.SIG_IGN)
-    raise SystemExit(128 + number)

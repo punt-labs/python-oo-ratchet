@@ -303,7 +303,7 @@ class TestScratchTree:
         code, out = repo.run("update", FLAG)
         monkeypatch.setattr(shutil, "rmtree", real)
         for path in kept:
-            real(str(path))
+            real(str(path), ignore_errors=True)
         assert code == 0
         assert "could not be removed" in out
 

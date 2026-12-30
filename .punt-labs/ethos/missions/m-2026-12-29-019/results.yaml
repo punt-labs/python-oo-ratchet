@@ -1,0 +1,40 @@
+results:
+    - mission: m-2026-12-29-019
+      round: 1
+      created_at: "2026-12-30T00:44:30Z"
+      author: claude
+      verdict: pass
+      confidence: 0.95
+      files_changed:
+        - path: tools/__init__.py
+          added: 1
+          removed: 0
+        - path: tools/verify_testpypi.py
+          added: 331
+          removed: 0
+        - path: .github/workflows/release.yml
+          added: 8
+          removed: 46
+        - path: Makefile
+          added: 5
+          removed: 5
+      evidence:
+        - name: 'CI on pull request 279, which runs lint, types and the full test suite: green'
+          status: pass
+        - name: the tool imports only the standard library, read from its syntax tree
+          status: pass
+        - name: release.yml at 739116ff has no inline script and takes the tool from the tagged commit
+          status: pass
+        - name: 'Release run 52619143229 for v0.18.0: the step ''Fetch and verify this run''s wheel from TestPyPI'' succeeded'
+          status: pass
+      prose: |
+        Merged as pull request 279, commit 739116ff. The leader files this result for
+        the worker, mdm. Line counts are those of the merged commit.
+
+        The change went beyond the approved write set. files_changed lists only files
+        inside it, because ethos refuses any other path there. These two files outside
+        the write set also changed, and with the four above they are the whole change:
+        - tests/test_verify_testpypi.py (+351 -0, new). The contract names tests/tools/.
+        - CHANGELOG.md (+4 -0)
+
+        pyproject.toml is in the write set and did not change.

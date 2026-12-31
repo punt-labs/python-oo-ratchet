@@ -468,6 +468,47 @@ class TestAMovedProject:
         repo.write("pyproject.toml", f"{PYPROJECT}\n{table(now)}")
         assert moved_goal(repo, capsys, base, source) == said
 
+    def test_one_file_of_a_deleted_project_does_not_outvote_the_rest(
+        self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The root still declares its goal, and most files came from it."""
+        shutil.rmtree(repo.root / "src")
+        nested(repo, ".", table(0))
+        repo.write("old/pyproject.toml", f"{PYPROJECT}\n{table(3)}")
+        repo.write("old/src/app/extra.py", '"""A module that will move."""\n')
+        base = repo.commit()
+        (repo.root / "libs").mkdir()
+        git(repo, "mv", "src", "libs/src")
+        git(repo, "mv", "old/src/app/extra.py", "libs/src/app/extra.py")
+        git(repo, "rm", "-q", "old/pyproject.toml")
+        repo.write("libs/pyproject.toml", f"{PYPROJECT}\n{table(3)}")
+        assert moved_goal(repo, capsys, base, "libs/src/app") == (1, True)
+
+    def test_an_unrelated_broken_config_does_not_stop_the_comparison(
+        self, monorepo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        monorepo.write("fixtures/bad/pyproject.toml", "[broken\n")
+        base = monorepo.commit()
+        git(monorepo, "mv", "proj", "moved")
+        monorepo.write("moved/pyproject.toml", f"{PYPROJECT}\n{table(3)}")
+        monorepo.write("fixtures/bad/pyproject.toml", "[broken again\n")
+        assert moved_goal(monorepo, capsys, base, "moved/src/app") == (1, True)
+
+    @pytest.mark.parametrize("other", ["a_lib", "z_lib"])
+    def test_a_tie_goes_to_the_project_that_moved(
+        self, monorepo: LayersRepo, capsys: pytest.CaptureFixture[str], other: str
+    ) -> None:
+        nested(monorepo, other, table(0))
+        for name in ("one", "two", "three", "four"):
+            monorepo.write(f"{other}/src/app/{name}.py", f'"""Module {name}."""\n')
+        base = monorepo.commit()
+        git(monorepo, "mv", "proj", "moved")
+        for name in ("one", "two", "three", "four"):
+            git(monorepo, "mv", f"{other}/src/app/{name}.py", "moved/src/app")
+        text = f"{REWRITTEN}{PYPROJECT}\n{table(3)}"
+        monorepo.write("moved/pyproject.toml", text)
+        assert moved_goal(monorepo, capsys, base, "moved/src/app") == (1, True)
+
     def test_a_namespace_project_moved_into_an_existing_folder_keeps_its_goal(
         self, monorepo: LayersRepo, capsys: pytest.CaptureFixture[str]
     ) -> None:

@@ -27,25 +27,26 @@ def former_project(
     work tree ``repo``; both folders are relative to the repository. ``None``
     when no file came from a project that left its place, so ``project`` is new.
     """
-    gone = _gone(repo, moves)
     came = [
         _home(Path(old), checkout)
         for new, old in moves.renames.items()
         if Path(new).is_relative_to(project)
     ]
-    homes = Counter(home for home in came if home in gone)
-    return max(sorted(homes), key=homes.__getitem__) if homes else None
+    votes = Counter(home for home in came if home is not None)
+    most = max(votes.values(), default=0)
+    leaders = sorted(home for home, count in votes.items() if count == most)
+    return next((home for home in leaders if _left(home, repo, moves)), None)
 
 
-def _gone(repo: Path, moves: Diff) -> set[Path]:
-    """Return the folders whose changed pyproject declares no goal there now.
+def _left(home: Path, repo: Path, moves: Diff) -> bool:
+    """Return whether the project of ``home`` declares no goal there now.
 
     A pyproject git reports as unchanged is still there, also when a sparse
     checkout keeps it off the disk.
     """
-    changed = {Path(p) for p in moves.touched | set(moves.renames.values())}
-    configs = {path for path in changed if path.name == PYPROJECT}
-    return {path.parent for path in configs if not _declares(repo / path)}
+    config = home / PYPROJECT
+    changed = moves.touched | set(moves.renames.values())
+    return config.as_posix() in changed and not _declares(repo / config)
 
 
 def _declares(config: Path) -> bool:

@@ -6,7 +6,8 @@ hold, or raises why it refuses. Reading, locking and writing are the caller's.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Generator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from oo_ratchet.core.domain.importline import ImportLine
@@ -105,25 +106,18 @@ class EnablePlan:
         enabled, is replaced only by one that holds a rule.
         """
         recorded = held[self.scope.record]
-        before = Grant() if recorded is None else Grant.read(recorded)
-        settings = SettingsDocument(held[self.scope.settings])
-        try:
-            text, grant = settings.granted(before or Grant())
-        except SettingsError as exc:
-            msg = f"{self.scope.settings} {exc}"
-            raise RefusedError(msg) from exc
-        lost = before is None or (
-            recorded is None and held[self.scope.marker] is not None
-        )
+        before = _recorded(recorded)
+        known = before or Grant()
+        with _refusing(self.scope.settings):
+            settings = SettingsDocument(held[self.scope.settings])
+            text, grant = settings.granted(known)
         rules: Edits = {self.scope.settings: text}
+        enabled = held[self.scope.marker] is not None
+        lost = before is None and (recorded is not None or enabled)
         if grant == Grant() and lost:
             return rules
         record: Edits = {self.scope.record: grant.encoded()}
-        # A new rule is recorded before it is written. A run that only retires
-        # writes the rules first, so a failure never forgets a rule still there.
-        known = before or Grant()
-        only_retiring = bool(known.retired) and grant == known.current()
-        return rules | record if only_retiring else record | rules
+        return _in_order(rules, record, known, grant)
 
     def _retire(self, held: Mapping[str, bytes | None]) -> Edits:
         """Return the settings file without the recorded retired rules.
@@ -131,15 +125,12 @@ class EnablePlan:
         Raises:
             RefusedError: the settings file cannot be read.
         """
-        recorded = held[self.scope.record]
-        before = None if recorded is None else Grant.read(recorded)
+        before = _recorded(held[self.scope.record])
         if before is None or not before.retired:
             return {}
-        try:
-            text, left = SettingsDocument(held[self.scope.settings]).retired(before)
-        except SettingsError as exc:
-            msg = f"{self.scope.settings} {exc}"
-            raise RefusedError(msg) from exc
+        with _refusing(self.scope.settings):
+            settings = SettingsDocument(held[self.scope.settings])
+            text, left = settings.retired(before)
         return {self.scope.settings: text, self.scope.record: left.encoded()}
 
     def _deposit(self, held: Mapping[str, bytes | None]) -> Edits:
@@ -212,17 +203,13 @@ class DisablePlan:
         Raises:
             RefusedError: the settings file cannot be read.
         """
-        recorded = held[self.scope.record]
-        grant = None if recorded is None else Grant.read(recorded)
+        grant = _recorded(held[self.scope.record])
         if grant is None:
             return {}
         if held[self.scope.settings] is None:  # nothing to read the rules from
             return {self.scope.record: None}
-        try:
+        with _refusing(self.scope.settings):
             text = SettingsDocument(held[self.scope.settings]).withdrawn(grant)
-        except SettingsError as exc:
-            msg = f"{self.scope.settings} {exc}"
-            raise RefusedError(msg) from exc
         return {self.scope.settings: text, self.scope.record: None}
 
     def _unimport(self, present: Present) -> Edits:
@@ -242,3 +229,28 @@ def _require_project(scope: Scope, flag: str, *, asked: bool) -> None:
     if asked and scope is not Scope.PROJECT:
         msg = f"{flag} changes a committed file; add --scope project"
         raise RefusedError(msg)
+
+
+def _recorded(data: bytes | None) -> Grant | None:
+    """Return the record in ``data``, ``None`` when there is none to read."""
+    return None if data is None else Grant.read(data)
+
+
+def _in_order(rules: Edits, record: Edits, before: Grant, after: Grant) -> Edits:
+    """Return both edits in the order that never forgets a rule still in the file.
+
+    A new rule is recorded before it is written. A run that only retires writes
+    the rules before the record drops them.
+    """
+    only_retiring = bool(before.retired) and after == before.current()
+    return rules | record if only_retiring else record | rules
+
+
+@contextmanager
+def _refusing(path: str) -> Generator[None]:
+    """Refuse the plan when the settings file at ``path`` cannot take a change."""
+    try:
+        yield
+    except SettingsError as exc:
+        msg = f"{path} {exc}"
+        raise RefusedError(msg) from exc

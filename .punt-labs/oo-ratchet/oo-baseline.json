@@ -981,10 +981,10 @@
   },
   "src/oo_ratchet/core/application/enablement_plan.py": {
     "encapsulation_ratio": 1.0,
-    "max_params": 3.0,
-    "max_complexity": 8.0,
-    "complexity_excess": 2.17,
-    "module_size": 138.0,
+    "max_params": 4.0,
+    "max_complexity": 6.0,
+    "complexity_excess": 0.65,
+    "module_size": 154.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1033,8 +1033,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 4.0,
     "max_complexity": 8.0,
-    "complexity_excess": 4.6,
-    "module_size": 174.0,
+    "complexity_excess": 4.79,
+    "module_size": 188.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

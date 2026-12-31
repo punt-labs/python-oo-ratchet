@@ -683,16 +683,27 @@ that visible: `goal show` compares the goal tables at the merge base of `REF` an
 `WARNING: target changed since <sha>: <what changed>` when an `allow` rose, a
 target was removed, an `enforce` mode became `advise`, a `design` target stopped
 counting a rule (its `rules` list shrank), an `accept` table gained a pair, a
-`reviewed` list gained a finding, or `trade-cap` rose. It
-is a warning only: exit codes are unchanged. The base is read from the nearest
+`reviewed` list gained a finding, or `trade-cap` rose. By
+default it is a warning only: exit codes are unchanged. The base is read from the nearest
 `pyproject.toml` of the source directory (the one `goal show` uses) inside a
 scratch checkout of the merge base, so a nested project in a monorepo works.
+A project whose folder was renamed since the base is not followed to its old
+folder. It is compared with the nearest `pyproject.toml` above its new path at
+the base; when that declares no goal, a raised allowance is not reported. Rename
+the folder and change its goal in separate pull requests.
 
 ```bash
 oo-ratchet goal show src/shop --base-ref origin/main
 oo-ratchet goal show src/shop --base-ref origin/main --json   # target_changed
 make check-goal GOAL_BASE="--base-ref origin/main"
+oo-ratchet goal show src/shop --base-ref origin/main --fail-on-loosened       # exit 1
 ```
+
+`--fail-on-loosened` makes the same finding fail: `goal show` exits 1 and ends
+with `FAILED: the goal loosened since <sha> (--fail-on-loosened)`. Use it in CI
+where nobody reads the warning. A change that must raise a target then fails
+until someone runs that step without the flag. The flag needs `--base-ref`;
+without it `goal show` exits 2, because nothing would be compared.
 
 A base with no `pyproject.toml`, or none with a goal table, has no target to
 loosen and never warns. An unresolvable `REF`, no merge base (a shallow clone),
@@ -1186,7 +1197,8 @@ exits 1 only when an `enforce` goal target is not met and 2 on bad input;
 `make check-goal` fails on either but reports make's own status, so a script
 that needs the exact code runs `oo-ratchet goal show` itself. With
 `--base-ref` it warns when a change loosened the goal, and the warning does
-not fail the step: a reviewer reads it.
+not fail the step: a reviewer reads it. Add `--fail-on-loosened` to `GOAL_BASE`
+to make it fail instead ([Goal Guard](#goal-guard-goal-show---base-ref-ref)).
 
 `DESIGN_VERB=diff` runs `design diff` instead of `design check`, so the design
 step only reports. Use it in the adoption change and its `main` run, as step 5

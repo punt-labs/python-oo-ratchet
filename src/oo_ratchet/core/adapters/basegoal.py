@@ -10,10 +10,8 @@ from oo_ratchet.core.domain.errors import GitError
 
 from . import layertablefile
 from .checkoutselection import CheckoutError, CheckoutSelection
-from .formerproject import former_project
 from .gitrepo import GitRepo
 from .goalsettings import GoalSettings
-from .stablepaths import RepoPaths
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.summaryports import ScratchTree
@@ -26,12 +24,10 @@ class BaseGoal:
 
     The ref is resolved to a commit, then to its merge base with HEAD. The
     project config is the nearest pyproject of the selection, resolved
-    through links, inside a scratch checkout of that merge base. The work tree
-    only says where the project is now: one that moved since is looked up in
-    the project its files came from. A ref that names no commit, a missing
-    merge base (a shallow clone) and a malformed goal table are errors, not
-    absence. A base with no pyproject, or none holding a goal table, declared
-    no goal.
+    through links, inside a scratch checkout of that merge base; the work
+    tree is never read. A ref that names no commit, a missing merge base (a
+    shallow clone) and a malformed goal table are errors, not absence. A base
+    with no pyproject, or none holding a goal table, declared no goal.
     """
 
     _tree: ScratchTree
@@ -60,7 +56,7 @@ class BaseGoal:
         its source directories hold: only the project config is read. Raises
         CheckoutError for a pyproject link that resolves outside the checkout.
         """
-        start = self._start(sha, checkout)
+        start = CheckoutSelection(self._selection, self._repo).config_path(checkout)
         found = layertablefile.read(start, None, parse=False).path
         if found is None or found.resolve().is_relative_to(checkout.resolve()):
             return found
@@ -71,26 +67,6 @@ class BaseGoal:
             msg = f"{found.name} at {sha} resolves outside its checkout; it is not read"
             raise CheckoutError(msg)
         return None
-
-    def _start(self, sha: str, checkout: Path) -> Path:
-        """Return where the lookup of the project config starts in ``checkout``.
-
-        A config that is where it was is compared with itself, and a source
-        whose folder held code with the config that covered it. Else the lookup
-        starts in the project its files came from.
-        """
-        start = CheckoutSelection(self._selection, self._repo).config_path(checkout)
-        paths = RepoPaths(self._repo)
-        now = self._selection.layer_settings(parse=False).path
-        placed = None if now is None else paths.relative(now)
-        if placed is None or (checkout / placed).exists():
-            return start
-        roots = (paths.relative(root) for root in self._selection.roots)
-        if any(at and any((checkout / at).rglob("*.py")) for at in roots):
-            return start
-        moves = GitRepo(self._repo).changes_since(sha)
-        former = former_project(Path(placed.parent), self._repo, checkout, moves)
-        return start if former is None else checkout / former
 
     def _merge_base(self, ref: str) -> str:
         if ref.startswith("-"):

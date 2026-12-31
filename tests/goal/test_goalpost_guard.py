@@ -370,37 +370,87 @@ def nested(repo: LayersRepo, name: str, goal: str) -> None:
 REWRITTEN = "".join(f"# line {n} of a rewritten head\n" for n in range(200))
 
 
-@pytest.mark.parametrize("head", ["", REWRITTEN], ids=["paired", "rewritten"])
-def test_a_renamed_project_folder_is_compared_with_its_old_goal(
-    repo: LayersRepo, capsys: pytest.CaptureFixture[str], head: str
-) -> None:
+def moved_goal(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str], base: str, src: str
+) -> tuple[int, bool]:
+    """Commit, then return the strict exit code and whether 0 -> 3 was reported."""
+    repo.commit()
+    code, out, _ = GoalRunner(repo, capsys).show(
+        "--base-ref", base, "--fail-on-loosened", src=repo.root / src
+    )
+    return code, f"{WARNING}{base[:10]}: allow rose: layers 0 -> 3" in out
+
+
+@pytest.fixture
+def monorepo(repo: LayersRepo) -> LayersRepo:
+    """Return a repository of two projects, whose root declares no goal."""
     shutil.rmtree(repo.root / "src")
     repo.write("pyproject.toml", "[project]\nname = 'root'\n")
     nested(repo, "proj", table(0))
-    base = repo.commit()
-    git(repo, "mv", "proj", "moved")
-    repo.write("moved/pyproject.toml", f"{head}{PYPROJECT}\n{table(3)}")
-    repo.commit()
-    src = repo.root / "moved" / "src" / "app"
-    code, out, _ = GoalRunner(repo, capsys).show(
-        "--base-ref", base, "--fail-on-loosened", src=src
-    )
-    assert f"{WARNING}{base[:10]}: allow rose: layers 0 -> 3" in out
-    assert code == 1
+    nested(repo, "lib", table(0))
+    repo.write("lib/src/app/extra.py", '"""A module that will move."""\n')
+    repo.write("scripts/run.py", '"""A script outside every project."""\n')
+    return repo
 
 
-def test_a_new_project_folder_has_no_target_to_loosen(
-    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
-) -> None:
-    repo.write("pyproject.toml", "[project]\nname = 'root'\n")
-    base = repo.commit()
-    nested(repo, "added", table(3))
-    repo.commit()
-    src = repo.root / "added" / "src" / "app"
-    code, out, _ = GoalRunner(repo, capsys).show(
-        "--base-ref", base, "--fail-on-loosened", src=src
-    )
-    assert (code, WARNING in out) == (0, False)
+class TestAMovedProject:
+    """A project that is not where it was is compared with the goal it had."""
+
+    @pytest.mark.parametrize("head", ["", REWRITTEN], ids=["paired", "rewritten"])
+    @pytest.mark.parametrize("package", ["app", "app2"])
+    @pytest.mark.parametrize("folder", ["moved", "libs/core/moved"])
+    def test_a_renamed_folder_keeps_its_old_goal(
+        self,
+        monorepo: LayersRepo,
+        capsys: pytest.CaptureFixture[str],
+        head: str,
+        package: str,
+        folder: str,
+    ) -> None:
+        base = monorepo.commit()
+        (monorepo.root / folder).parent.mkdir(parents=True, exist_ok=True)
+        git(monorepo, "mv", "proj", folder)
+        if package != "app":
+            git(monorepo, "mv", f"{folder}/src/app", f"{folder}/src/{package}")
+        text = f"{head}{PYPROJECT}\n{table(3)}"
+        monorepo.write(f"{folder}/pyproject.toml", text)
+        src = f"{folder}/src/{package}"
+        assert moved_goal(monorepo, capsys, base, src) == (1, True)
+
+    def test_a_file_from_another_project_does_not_hide_the_old_goal(
+        self, monorepo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        base = monorepo.commit()
+        git(monorepo, "mv", "proj", "moved")
+        git(monorepo, "mv", "lib/src/app/extra.py", "moved/src/app/extra.py")
+        text = f"{REWRITTEN}{PYPROJECT}\n{table(3)}"
+        monorepo.write("moved/pyproject.toml", text)
+        assert moved_goal(monorepo, capsys, base, "moved/src/app") == (1, True)
+
+    def test_an_unrelated_config_moved_over_the_source_does_not_replace_its_goal(
+        self, repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.write("pyproject.toml", f"{PYPROJECT}\n{table(0)}")
+        repo.write("old/pyproject.toml", f"{PYPROJECT}\n{table(3)}")
+        base = repo.commit()
+        git(repo, "mv", "old/pyproject.toml", "src/pyproject.toml")
+        assert moved_goal(repo, capsys, base, "src/app") == (1, True)
+
+    @pytest.mark.parametrize("taken", ["lib/src/app/extra.py", "scripts/run.py"])
+    def test_a_new_project_that_takes_a_file_has_no_target_to_loosen(
+        self, monorepo: LayersRepo, capsys: pytest.CaptureFixture[str], taken: str
+    ) -> None:
+        base = monorepo.commit()
+        nested(monorepo, "added", table(3))
+        git(monorepo, "mv", taken, f"added/{taken.partition('/')[2]}")
+        assert moved_goal(monorepo, capsys, base, "added/src/app") == (0, False)
+
+    def test_a_new_project_has_no_target_to_loosen(
+        self, monorepo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        base = monorepo.commit()
+        nested(monorepo, "added", table(3))
+        assert moved_goal(monorepo, capsys, base, "added/src/app") == (0, False)
 
 
 def test_no_scratch_checkout_is_left_behind(goal: GoalRunner, repo: LayersRepo) -> None:

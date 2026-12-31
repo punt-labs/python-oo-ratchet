@@ -686,7 +686,8 @@ counting a rule (its `rules` list shrank), an `accept` table gained a pair, a
 `reviewed` list gained a finding, or `trade-cap` rose. By
 default it is a warning only: exit codes are unchanged. The base is read from the nearest
 `pyproject.toml` of the source directory (the one `goal show` uses) inside a
-scratch checkout of the merge base, so a nested project in a monorepo works.
+scratch checkout of the merge base, so a nested project in a monorepo works. A
+project whose folder was renamed is compared with the goal in its old folder.
 
 ```bash
 oo-ratchet goal show src/shop --base-ref origin/main

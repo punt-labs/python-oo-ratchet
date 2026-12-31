@@ -1138,3 +1138,4 @@
 {"ts":"2026-12-30T20:03:24Z","commit":"8e73f2fc","source":null,"files_scored":372,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-30T20:08:09Z","commit":"9c2c333d","source":null,"files_scored":372,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
 {"ts":"2026-12-31T03:13:50Z","commit":"578557bd","source":null,"files_scored":372,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{}}
+{"ts":"2026-12-31T03:22:35Z","commit":"dd600d7f","source":null,"files_scored":372,"files_improved":0,"files_regressed":0,"verdict":"pass","reason":null,"deltas":{"src/oo_ratchet/core/adapters/basegoal.py":{"efferent_coupling":[5.0,7.0]}}}

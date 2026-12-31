@@ -7,11 +7,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.errors import GitError
+from oo_ratchet.source_history import SourceHistory
 
 from . import layertablefile
 from .checkoutselection import CheckoutError, CheckoutSelection
 from .gitrepo import GitRepo
 from .goalsettings import GoalSettings
+from .stablepaths import RepoPaths
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.summaryports import ScratchTree
@@ -24,8 +26,9 @@ class BaseGoal:
 
     The ref is resolved to a commit, then to its merge base with HEAD. The
     project config is the nearest pyproject of the selection, resolved
-    through links, inside a scratch checkout of that merge base; the work
-    tree is never read. A ref that names no commit, a missing merge base (a
+    through links, inside a scratch checkout of that merge base. The work tree
+    only says where the project is now: one whose folder was renamed since is
+    looked up where git says it was. A ref that names no commit, a missing merge base (a
     shallow clone) and a malformed goal table are errors, not absence. A base
     with no pyproject, or none holding a goal table, declared no goal.
     """
@@ -56,7 +59,7 @@ class BaseGoal:
         its source directories hold: only the project config is read. Raises
         CheckoutError for a pyproject link that resolves outside the checkout.
         """
-        start = CheckoutSelection(self._selection, self._repo).config_path(checkout)
+        start = self._start(sha, checkout)
         found = layertablefile.read(start, None, parse=False).path
         if found is None or found.resolve().is_relative_to(checkout.resolve()):
             return found
@@ -67,6 +70,24 @@ class BaseGoal:
             msg = f"{found.name} at {sha} resolves outside its checkout; it is not read"
             raise CheckoutError(msg)
         return None
+
+    def _start(self, sha: str, checkout: Path) -> Path:
+        """Return where the lookup of the project config starts in ``checkout``.
+
+        The selection's own path, unless ``checkout`` lacks the pyproject the
+        work tree uses and git pairs that file, or its folder's, with an old place.
+        """
+        start = CheckoutSelection(self._selection, self._repo).config_path(checkout)
+        now = self._selection.layer_settings(parse=False).path
+        placed = None if now is None else RepoPaths(self._repo).relative(now)
+        if placed is None or (checkout / placed).exists():
+            return start
+        renames = GitRepo(self._repo).changes_since(sha).renames
+        if (old := renames.get(str(placed))) is not None:
+            return checkout / Path(old).parent
+        folder = Path(placed.parent)
+        former = SourceHistory.former(folder, checkout, renames)
+        return start if former == folder else checkout / former
 
     def _merge_base(self, ref: str) -> str:
         if ref.startswith("-"):

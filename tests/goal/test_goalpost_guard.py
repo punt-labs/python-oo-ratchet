@@ -360,6 +360,49 @@ def test_goal_tables_under_a_nested_pyproject(
     assert f"{WARNING}{base[:10]}: allow rose: layers 0 -> 3" in out
 
 
+def nested(repo: LayersRepo, name: str, goal: str) -> None:
+    """Write a project folder ``name`` with its own ``goal`` tables."""
+    for module in ("__init__", "kernel", "service", "cli"):
+        repo.write(f"{name}/src/app/{module}.py", f'"""The {module} module."""\n')
+    repo.write(f"{name}/pyproject.toml", f"{PYPROJECT}\n{goal}")
+
+
+REWRITTEN = "".join(f"# line {n} of a rewritten head\n" for n in range(200))
+
+
+@pytest.mark.parametrize("head", ["", REWRITTEN], ids=["paired", "rewritten"])
+def test_a_renamed_project_folder_is_compared_with_its_old_goal(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str], head: str
+) -> None:
+    shutil.rmtree(repo.root / "src")
+    repo.write("pyproject.toml", "[project]\nname = 'root'\n")
+    nested(repo, "proj", table(0))
+    base = repo.commit()
+    git(repo, "mv", "proj", "moved")
+    repo.write("moved/pyproject.toml", f"{head}{PYPROJECT}\n{table(3)}")
+    repo.commit()
+    src = repo.root / "moved" / "src" / "app"
+    code, out, _ = GoalRunner(repo, capsys).show(
+        "--base-ref", base, "--fail-on-loosened", src=src
+    )
+    assert f"{WARNING}{base[:10]}: allow rose: layers 0 -> 3" in out
+    assert code == 1
+
+
+def test_a_new_project_folder_has_no_target_to_loosen(
+    repo: LayersRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.write("pyproject.toml", "[project]\nname = 'root'\n")
+    base = repo.commit()
+    nested(repo, "added", table(3))
+    repo.commit()
+    src = repo.root / "added" / "src" / "app"
+    code, out, _ = GoalRunner(repo, capsys).show(
+        "--base-ref", base, "--fail-on-loosened", src=src
+    )
+    assert (code, WARNING in out) == (0, False)
+
+
 def test_no_scratch_checkout_is_left_behind(goal: GoalRunner, repo: LayersRepo) -> None:
     base = committed(goal, repo, table(0))
     committed(goal, repo, table(1))

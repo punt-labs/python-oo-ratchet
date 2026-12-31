@@ -40,8 +40,9 @@ class EnablePlan:
 
     A guide already there is kept unless ``refresh``. At local scope in a
     project-enabled repository the project's files already cover the checkout:
-    only a local ``disabled`` marker is removed. ``clear_opt_out`` lifts the
-    project's opt-out, at project scope only.
+    only a local ``disabled`` marker and the retired rules the local record
+    names are removed. ``clear_opt_out`` lifts the project's opt-out, at project
+    scope only.
     """
 
     guide: bytes
@@ -70,6 +71,8 @@ class EnablePlan:
         if project or present.contents[Scope.PROJECT.marker] is None:
             edits.update(self._deposit(present.contents))
             edits.update(self._grant(present.contents))
+        else:
+            edits.update(self._retire(present.contents))
         if not project:
             edits[DISABLED] = None
         return edits
@@ -109,14 +112,35 @@ class EnablePlan:
         except SettingsError as exc:
             msg = f"{self.scope.settings} {exc}"
             raise RefusedError(msg) from exc
-        edits: Edits = {}
         lost = before is None or (
             recorded is None and held[self.scope.marker] is not None
         )
-        if grant != Grant() or not lost:
-            edits[self.scope.record] = grant.encoded()
-        edits[self.scope.settings] = text
-        return edits
+        rules: Edits = {self.scope.settings: text}
+        if grant == Grant() and lost:
+            return rules
+        record: Edits = {self.scope.record: grant.encoded()}
+        # A new rule is recorded before it is written. A run that only retires
+        # writes the rules first, so a failure never forgets a rule still there.
+        known = before or Grant()
+        only_retiring = bool(known.retired) and grant == known.current()
+        return rules | record if only_retiring else record | rules
+
+    def _retire(self, held: Mapping[str, bytes | None]) -> Edits:
+        """Return the settings file without the recorded retired rules.
+
+        Raises:
+            RefusedError: the settings file cannot be read.
+        """
+        recorded = held[self.scope.record]
+        before = None if recorded is None else Grant.read(recorded)
+        if before is None or not before.retired:
+            return {}
+        try:
+            text, left = SettingsDocument(held[self.scope.settings]).retired(before)
+        except SettingsError as exc:
+            msg = f"{self.scope.settings} {exc}"
+            raise RefusedError(msg) from exc
+        return {self.scope.settings: text, self.scope.record: left.encoded()}
 
     def _deposit(self, held: Mapping[str, bytes | None]) -> Edits:
         """Return the scope's guide, marker and host file."""

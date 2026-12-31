@@ -36,7 +36,7 @@ def test_only_the_missing_rules_are_added_and_recorded() -> None:
         "Skill(oo-ratchet:*)",
     ]
     assert grant.allow == ("Bash(oo-ratchet:*)",)
-    assert "Skill(oo-ratchet:enable)" in grant.ask
+    assert "Skill(oo-ratchet:setup)" in grant.ask
     data = json.loads(text)
     assert list(data) == ["model", "permissions", "env"]
     assert list(data["env"]) == ["B", "A"]

@@ -1,9 +1,9 @@
 """The permission rules oo-ratchet adds to a Claude Code settings file.
 
 The set is punt-kit's ``permissions.md`` PERM-14: a broad allow for the command
-line and the skills, and ``ask`` for what installs or changes enablement.
-``Grant`` records the rules a run really added, so ``disable`` never takes out
-one a person had before.
+line and the skills, and ``ask`` for what installs or uninstalls. Turning
+oo-ratchet on or off never asks. ``Grant`` records the rules a run really added,
+so no run takes out one a person had before.
 """
 
 from __future__ import annotations
@@ -17,15 +17,18 @@ _LISTS = ("allow", "ask")
 _RULES: dict[str, tuple[str, ...]] = {
     "allow": ("Bash(oo-ratchet:*)", "Skill(oo-ratchet:*)"),
     "ask": (
-        "Bash(oo-ratchet disable:*)",
-        "Bash(oo-ratchet enable:*)",
         "Bash(oo-ratchet install:*)",
         "Bash(oo-ratchet uninstall:*)",
-        "Skill(oo-ratchet:disable)",
-        "Skill(oo-ratchet:enable)",
         "Skill(oo-ratchet:setup)",
     ),
 }
+_RETIRED_ASK = (
+    "Bash(oo-ratchet disable:*)",
+    "Bash(oo-ratchet enable:*)",
+    "Skill(oo-ratchet:disable)",
+    "Skill(oo-ratchet:enable)",
+)
+"""``ask`` rules no scope is to hold; removed where the record says they are ours."""
 _INDENT = re.compile(r"\n([ \t]+)")
 
 
@@ -71,6 +74,16 @@ class Grant:
             return None
         return tuple(str(item) for item in cast("list[object]", value))
 
+    @property
+    def retired(self) -> tuple[str, ...]:
+        """Return the recorded ``ask`` rules that are retired."""
+        return tuple(rule for rule in self.ask if rule in _RETIRED_ASK)
+
+    def current(self) -> Grant:
+        """Return this record without the retired rules."""
+        ask = tuple(rule for rule in self.ask if rule not in _RETIRED_ASK)
+        return Grant(self.allow, ask, self.created)
+
     def plus(self, added: Grant) -> Grant:
         """Return this record with what ``added`` holds too."""
         return Grant(
@@ -97,9 +110,11 @@ class SettingsDocument:
         return self
 
     def granted(self, before: Grant) -> tuple[bytes, Grant]:
-        """Return the file holding every rule, and ``before`` plus what was added.
+        """Return the file holding every rule, and the record of what is ours.
 
-        Each missing rule goes before the first one that sorts after it.
+        The record is ``before`` plus what was added. Each missing rule goes
+        before the first one that sorts after it. A retired rule ``before``
+        records leaves the file and the record.
 
         Raises:
             SettingsError: the file does not parse, or a part has the wrong type.
@@ -107,11 +122,25 @@ class SettingsDocument:
         document = self._document()
         absent = self._absent(document)
         permissions = self._permissions(document)
+        dropped = self._drop(permissions, "ask", before.retired, created=False)
         allow, ask = (self._fill(permissions, name) for name in _LISTS)
-        if not (allow or ask) and self._text is not None:
-            return self._text, before
+        if not (allow or ask or dropped) and self._text is not None:
+            return self._text, before.current()
         document["permissions"] = permissions
-        return self._encoded(document), before.plus(Grant(allow, ask, absent))
+        record = before.current().plus(Grant(allow, ask, absent))
+        return self._encoded(document), record
+
+    def retired(self, before: Grant) -> tuple[bytes | None, Grant]:
+        """Return the file without ``before``'s retired rules, and the record left.
+
+        Nothing is added. A container ``enable`` created goes when nothing is
+        left in it, as in ``withdrawn``.
+
+        Raises:
+            SettingsError: the file does not parse, or a part has the wrong type.
+        """
+        ours = Grant(ask=before.retired, created=before.created)
+        return self.withdrawn(ours), before.current()
 
     def _absent(self, document: dict[str, object]) -> tuple[str, ...]:
         """Return which of the file and its containers are not there yet."""

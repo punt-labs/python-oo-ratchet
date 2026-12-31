@@ -130,12 +130,18 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   | List | Rules |
   |------|-------|
   | `permissions.allow` | `Bash(oo-ratchet:*)`, `Skill(oo-ratchet:*)` |
-  | `permissions.ask` | `Bash(oo-ratchet <verb>:*)` for `enable`, `disable`, `install`, `uninstall`; `Skill(oo-ratchet:<command>)` for `enable`, `disable`, `setup` |
+  | `permissions.ask` | `Bash(oo-ratchet <verb>:*)` for `install`, `uninstall`; `Skill(oo-ratchet:setup)` |
 
-  It records the rules it added in `granted.json` in the scope's directory, and
-  `disable` removes only those, by exact value, so a rule you had before stays.
-  When the record is missing or unreadable, `disable` leaves the rules alone and
-  says so. A settings file that does not parse exits 2 and is left untouched.
+  Running `enable` or `disable` raises no permission prompt. It records the
+  rules it added in `granted.json` in the scope's directory, and `disable`
+  removes only those, by exact value, so a rule you had before stays. `enable`
+  and `disable` also remove these retired `ask` rules when the scope's record
+  names them: `Bash(oo-ratchet enable:*)`, `Bash(oo-ratchet disable:*)`,
+  `Skill(oo-ratchet:enable)` and `Skill(oo-ratchet:disable)`. A local `enable`
+  does so even when the project is enabled, and never edits `settings.json`.
+  When the record is missing or unreadable, neither removes a rule: `disable`
+  says so, `enable` is silent, and a retired rule keeps prompting until you
+  delete it from the settings file by hand. A settings file that does not parse exits 2 and is left untouched.
 
   `claude` answers "already" from every scope together and then writes nothing.
   When the scope's settings file has no entry after that answer, the command

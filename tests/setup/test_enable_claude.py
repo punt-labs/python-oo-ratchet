@@ -58,7 +58,7 @@ def test_the_rules_and_plugin_go_on_and_off_at_the_scope(
     assert main(["enable", "--scope", scope]) == 0
     rules = json.loads((root / settings).read_text())["permissions"]
     assert rules["allow"] == ["Bash(oo-ratchet:*)", "Skill(oo-ratchet:*)"]
-    assert "Bash(oo-ratchet enable:*)" in rules["ask"]
+    assert "Bash(oo-ratchet install:*)" in rules["ask"]
     assert (root / home / "granted.json").is_file()
     assert f"{root}|plugin enable {PLUGIN} --scope {scope}" in _calls(claude_stub)
     assert main(["disable", "--scope", scope]) == 0

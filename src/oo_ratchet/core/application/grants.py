@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Self, cast
 
 _LISTS = ("allow", "ask")
@@ -134,13 +134,16 @@ class SettingsDocument:
         """Return the file without ``before``'s retired rules, and the record left.
 
         Nothing is added. A container ``enable`` created goes when nothing is
-        left in it, as in ``withdrawn``.
+        left in it, as in ``withdrawn``, and the record stops claiming it.
 
         Raises:
             SettingsError: the file does not parse, or a part has the wrong type.
         """
-        ours = Grant(ask=before.retired, created=before.created)
-        return self.withdrawn(ours), before.current()
+        text = self.withdrawn(Grant(ask=before.retired, created=before.created))
+        left = SettingsDocument(text)
+        gone = left._absent(left._document())
+        created = tuple(name for name in before.created if name not in gone)
+        return text, replace(before.current(), created=created)
 
     def _absent(self, document: dict[str, object]) -> tuple[str, ...]:
         """Return which of the file and its containers are not there yet."""

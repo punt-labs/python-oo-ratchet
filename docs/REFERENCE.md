@@ -132,7 +132,9 @@ Every command is a noun and a verb: `oo-ratchet <noun> <verb> [SRC...]
   | `permissions.allow` | `Bash(oo-ratchet:*)`, `Skill(oo-ratchet:*)` |
   | `permissions.ask` | `Bash(oo-ratchet <verb>:*)` for `install`, `uninstall`; `Skill(oo-ratchet:setup)` |
 
-  Running `enable` or `disable` raises no permission prompt. It records the
+  oo-ratchet adds no rule that makes `enable` or `disable` prompt, and the
+  `/oo-ratchet:enable` and `/oo-ratchet:disable` commands approve the command they
+  run. A rule you wrote yourself still applies. `enable` records the
   rules it added in `granted.json` in the scope's directory, and `disable`
   removes only those, by exact value, so a rule you had before stays. `enable`
   and `disable` also remove these retired `ask` rules when the scope's record

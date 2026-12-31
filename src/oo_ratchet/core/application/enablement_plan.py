@@ -103,7 +103,9 @@ class EnablePlan:
         """Return the record and the settings file holding every permission rule.
 
         A record that cannot be read, or that is gone although the scope was
-        enabled, is replaced only by one that holds a rule.
+        enabled, is replaced only by one that holds a rule. While the settings
+        file is still to change, the record also keeps the retired rules, so a
+        failed write never forgets one; the next plan drops them.
         """
         recorded = held[self.scope.record]
         before = _recorded(recorded)
@@ -112,12 +114,13 @@ class EnablePlan:
             settings = SettingsDocument(held[self.scope.settings])
             text, grant = settings.granted(known)
         rules: Edits = {self.scope.settings: text}
-        enabled = held[self.scope.marker] is not None
-        lost = before is None and (recorded is not None or enabled)
-        if grant == Grant() and lost:
+        unreadable = recorded is not None and before is None
+        gone = recorded is None and held[self.scope.marker] is not None
+        if grant == Grant() and (unreadable or gone):
             return rules
-        record: Edits = {self.scope.record: grant.encoded()}
-        return _in_order(rules, record, known, grant)
+        written = held[self.scope.settings] == text
+        record = grant if written else known.plus(grant)
+        return {self.scope.record: record.encoded(), **rules}
 
     def _retire(self, held: Mapping[str, bytes | None]) -> Edits:
         """Return the settings file without the recorded retired rules.
@@ -131,6 +134,8 @@ class EnablePlan:
         with _refusing(self.scope.settings):
             settings = SettingsDocument(held[self.scope.settings])
             text, left = settings.retired(before)
+        if held[self.scope.settings] is None:  # no file, or a link to none
+            return {self.scope.record: left.encoded()}
         return {self.scope.settings: text, self.scope.record: left.encoded()}
 
     def _deposit(self, held: Mapping[str, bytes | None]) -> Edits:
@@ -234,16 +239,6 @@ def _require_project(scope: Scope, flag: str, *, asked: bool) -> None:
 def _recorded(data: bytes | None) -> Grant | None:
     """Return the record in ``data``, ``None`` when there is none to read."""
     return None if data is None else Grant.read(data)
-
-
-def _in_order(rules: Edits, record: Edits, before: Grant, after: Grant) -> Edits:
-    """Return both edits in the order that never forgets a rule still in the file.
-
-    A new rule is recorded before it is written. A run that only retires writes
-    the rules before the record drops them.
-    """
-    only_retiring = bool(before.retired) and after == before.current()
-    return rules | record if only_retiring else record | rules
 
 
 @contextmanager

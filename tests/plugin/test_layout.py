@@ -51,8 +51,8 @@ GATES_CHECKED = ("oo", "coupling", "suppressions", "layers")
 # oo-ratchet verbs it needs, and only `update`, `setup` and `improve` may write a
 # baseline.
 EXPECTED_TOOLS: dict[str, tuple[str, ...]] = {
-    "disable": ("Read",),
-    "enable": ("Read",),
+    "disable": ("Bash(oo-ratchet disable:*)", "Read"),
+    "enable": ("Bash(oo-ratchet enable:*)", "Read"),
     "advise": (
         "Bash(oo-ratchet goal propose:*)",
         "Bash(git rev-parse:*)",
@@ -334,10 +334,11 @@ def _oo_ratchet_entry_is_allowed(words: list[str]) -> bool:
     """Whether a prefix of an `oo-ratchet` command may be pre-approved.
 
     The goal verbs, a gate's `check` or `update`, `layers suggest`,
-    `design check` and `enable` are. `rebaseline` and `relax` loosen a baseline,
-    so they are never granted, and neither is a bare noun, a prefix of every verb.
+    `design check`, `enable` and `disable` are. `rebaseline` and `relax` loosen a
+    baseline, so they are never granted, and neither is a bare noun, a prefix of
+    every verb.
     """
-    if words == ["oo-ratchet", "enable"]:
+    if words in (["oo-ratchet", "enable"], ["oo-ratchet", "disable"]):
         return True
     if words[:2] == ["oo-ratchet", "goal"]:
         return len(words) == 2 or (len(words) == 3 and words[2] in GOAL_VERBS)

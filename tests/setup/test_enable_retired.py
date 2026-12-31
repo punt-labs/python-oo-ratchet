@@ -138,3 +138,60 @@ def test_a_failed_settings_write_leaves_the_record_claiming_the_rules(
         assert main(["enable"]) == 2
     assert main(["enable"]) == 0
     assert _ask(root, LOCAL[0]) == sorted([*KEPT, UNRELATED])
+
+
+def test_a_failed_write_that_also_adds_a_rule_can_still_be_retried(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert main(["enable"]) == 0
+    _as_before(root, *LOCAL)
+    for path in LOCAL:  # an earlier version that did not have this rule yet
+        document = json.loads((root / path).read_text())
+        document.get("permissions", document)["ask"].remove(KEPT[0])
+        (root / path).write_text(json.dumps(document))
+    put = Checkout.put
+
+    def failing(files: Checkout, path: str, data: bytes | None) -> None:
+        if path == LOCAL[0]:
+            raise OSError("disk full")
+        put(files, path, data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Checkout, "put", failing)
+        assert main(["enable"]) == 2
+    assert main(["enable"]) == 0
+    assert _ask(root, LOCAL[0]) == sorted([*KEPT, UNRELATED])
+    assert sorted(json.loads((root / LOCAL[1]).read_text())["ask"]) == KEPT
+
+
+def test_retiring_keeps_a_link_whose_target_is_missing(root: Path) -> None:
+    assert main(["enable"]) == 0
+    _as_before(root, *LOCAL)
+    assert main(["enable", "--scope", "project"]) == 0
+    settings = root / LOCAL[0]
+    settings.unlink()
+    settings.symlink_to(root / ".claude" / "elsewhere.json")
+    assert main(["enable"]) == 0
+    assert settings.is_symlink()
+
+
+def test_disable_keeps_a_list_a_person_made_after_retiring_emptied_ours(
+    root: Path,
+) -> None:
+    assert main(["enable"]) == 0
+    _as_before(root, *LOCAL)
+    settings, record = (root / path for path in LOCAL)
+    for path in (settings, record):  # only the retired rules are left
+        document = json.loads(path.read_text())
+        document.get("permissions", document)["ask"] = RETIRED
+        path.write_text(json.dumps(document))
+    assert main(["enable", "--scope", "project"]) == 0
+    assert main(["enable"]) == 0
+    document = json.loads(settings.read_text())
+    assert "ask" not in document["permissions"]
+    document["permissions"]["ask"] = []
+    settings.write_text(json.dumps(document))
+    assert main(["disable", "--scope", "project"]) == 0
+    assert main(["enable"]) == 0
+    assert main(["disable"]) == 0
+    assert json.loads(settings.read_text())["permissions"]["ask"] == []

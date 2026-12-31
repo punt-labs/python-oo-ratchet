@@ -163,9 +163,8 @@ in a throwaway checkout and prints how the gap counts moved, writing nothing. De
 base of `REF` and `HEAD` with the work tree and prints
 `WARNING: target changed since <sha>: allow rose: suppressions 0 -> 3` when an
 `allow` rose, a target was removed, `enforce` became `advise`, a `design`
-target stopped counting a rule, an `accept` or `reviewed` list grew, or `trade-cap` rose. `--json` adds
-`target_changed`. It is a warning, and the exit code does not change, unless you
-add `--fail-on-loosened`: then it exits 1. An unresolvable `REF` exits 2. Details:
+target stopped counting a rule, an `accept` or `reviewed` list grew, or `trade-cap` rose. `--json` adds `target_changed`.
+It only warns, unless `--fail-on-loosened` makes it exit 1. An unresolvable `REF` exits 2. Details:
 [Goal Guard](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#goal-guard-goal-show---base-ref-ref).
 
 ### Goal: The Advisor

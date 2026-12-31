@@ -370,6 +370,9 @@ def nested(repo: LayersRepo, name: str, goal: str) -> None:
 REWRITTEN = "".join(f"# line {n} of a rewritten head\n" for n in range(200))
 
 
+CHECKS = ("layers", "suppressions")
+
+
 def moved_goal(
     repo: LayersRepo, capsys: pytest.CaptureFixture[str], base: str, src: str
 ) -> tuple[int, bool]:
@@ -378,7 +381,8 @@ def moved_goal(
     code, out, _ = GoalRunner(repo, capsys).show(
         "--base-ref", base, "--fail-on-loosened", src=repo.root / src
     )
-    return code, f"{WARNING}{base[:10]}: allow rose: layers 0 -> 3" in out
+    said = (f"{WARNING}{base[:10]}: allow rose: {check} 0 -> 3" for check in CHECKS)
+    return code, any(line in out for line in said)
 
 
 @pytest.fixture
@@ -435,6 +439,69 @@ class TestAMovedProject:
         base = repo.commit()
         git(repo, "mv", "old/pyproject.toml", "src/pyproject.toml")
         assert moved_goal(repo, capsys, base, "src/app") == (1, True)
+
+    @pytest.mark.parametrize(
+        ("root", "inner", "now", "said"),
+        [
+            pytest.param(0, 3, 3, (1, True), id="raised-root"),
+            pytest.param(3, 0, 3, (0, False), id="untouched-root"),
+        ],
+    )
+    @pytest.mark.parametrize("source", ["src/app2", "src/tool"])
+    def test_a_config_that_stayed_is_compared_with_itself(
+        self,
+        repo: LayersRepo,
+        capsys: pytest.CaptureFixture[str],
+        root: int,
+        inner: int,
+        now: int,
+        said: tuple[int, bool],
+        source: str,
+    ) -> None:
+        """A nested project folded into the root does not lend the root its goal."""
+        nested(repo, "tools", table(inner))
+        repo.write("pyproject.toml", f"{PYPROJECT}\n{table(root)}")
+        base = repo.commit()
+        git(repo, "mv", "src/app", "src/app2")
+        git(repo, "mv", "tools/src/app", "src/tool")
+        git(repo, "rm", "-q", "tools/pyproject.toml")
+        repo.write("pyproject.toml", f"{PYPROJECT}\n{table(now)}")
+        assert moved_goal(repo, capsys, base, source) == said
+
+    def test_a_namespace_project_moved_into_an_existing_folder_keeps_its_goal(
+        self, monorepo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        head = (
+            "[project]\nname = 'ws'\nversion = '0'\n\n"
+            '[tool.oo-ratchet]\nnamespace = "app"\nroots = ["src/app"]\n'
+        )
+        monorepo.write("proj/pyproject.toml", f"{head}{SUPPRESSIONS}")
+        monorepo.write("libs/README.md", "Libraries.\n")
+        base = monorepo.commit()
+        git(monorepo, "mv", "proj/src", "proj/pyproject.toml", "libs")
+        raised = SUPPRESSIONS.replace("allow = 0", "allow = 3")
+        monorepo.write("libs/pyproject.toml", f"{head}{raised}")
+        assert moved_goal(monorepo, capsys, base, "libs") == (1, True)
+
+    def test_a_folder_without_code_at_the_base_is_not_the_old_source(
+        self, monorepo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        monorepo.write("moved/src/app/README.md", "Nothing here yet.\n")
+        base = monorepo.commit()
+        git(monorepo, "rm", "-q", "moved/src/app/README.md")
+        git(monorepo, "mv", "proj", "moved")
+        monorepo.write("moved/pyproject.toml", f"{PYPROJECT}\n{table(3)}")
+        assert moved_goal(monorepo, capsys, base, "moved/src/app") == (1, True)
+
+    def test_an_old_config_left_behind_without_its_goal_still_counts(
+        self, monorepo: LayersRepo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        base = monorepo.commit()
+        (monorepo.root / "moved").mkdir()
+        git(monorepo, "mv", "proj/src", "moved/src")
+        monorepo.write("proj/pyproject.toml", PYPROJECT)
+        monorepo.write("moved/pyproject.toml", f"{PYPROJECT}\n{table(3)}")
+        assert moved_goal(monorepo, capsys, base, "moved/src/app") == (1, True)
 
     @pytest.mark.parametrize("taken", ["lib/src/app/extra.py", "scripts/run.py"])
     def test_a_new_project_that_takes_a_file_has_no_target_to_loosen(

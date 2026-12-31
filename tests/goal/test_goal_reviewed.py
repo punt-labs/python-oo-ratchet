@@ -263,7 +263,7 @@ class TestTheGuardSeesANewRecord:
     def test_a_record_added_since_the_base_is_a_warning(self) -> None:
         before = _spec({"allow": 0})
         now = _spec({"allow": 0, "reviewed": [RECORD]})
-        warnings = guard_goal(_Base(before), "main", now).warnings()
+        warnings = guard_goal(_Base(before), "main", now).report()
         assert len(warnings) == 1
         assert "reviewed grew" in warnings[0]
         assert (
@@ -273,7 +273,7 @@ class TestTheGuardSeesANewRecord:
     def test_a_record_removed_is_no_warning(self) -> None:
         before = _spec({"allow": 0, "reviewed": [RECORD]})
         now = _spec({"allow": 0})
-        assert guard_goal(_Base(before), "main", now).warnings() == []
+        assert guard_goal(_Base(before), "main", now).report() == []
 
 
 class TestAnotherCommitsTree:

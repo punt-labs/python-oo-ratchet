@@ -127,6 +127,43 @@ LOOSENING = [
 
 
 @pytest.mark.parametrize(("before", "after", "said"), LOOSENING)
+def test_fail_on_loosened_fails_each_loosening_kind(
+    goal: GoalRunner, repo: LayersRepo, before: str, after: str, said: str
+) -> None:
+    base = committed(goal, repo, before)
+    committed(goal, repo, after)
+    warned, _, _ = goal.show("--base-ref", base)
+    code, out, err = goal.show("--base-ref", base, "--fail-on-loosened")
+    assert (warned, code, err) == (0, 1, "")
+    assert f"{WARNING}{base[:10]}: {said}" in out
+    assert f"FAILED: the goal loosened since {base[:10]} (--fail-on-loosened)" in out
+
+
+def test_fail_on_loosened_fails_under_json(goal: GoalRunner, repo: LayersRepo) -> None:
+    base = committed(goal, repo, table(2))
+    committed(goal, repo, table(3))
+    code, js, _ = goal.show("--base-ref", base, "--fail-on-loosened", "--json")
+    assert (code, json.loads(js)["target_changed"]) == (1, True)
+
+
+def test_fail_on_loosened_passes_a_tightened_goal(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    base = committed(goal, repo, table(3))
+    committed(goal, repo, table(2))
+    code, out, _ = goal.show("--base-ref", base, "--fail-on-loosened")
+    assert (code, "FAILED" in out) == (0, False)
+
+
+def test_fail_on_loosened_without_a_base_is_refused(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    committed(goal, repo, table(3))
+    code, _, err = goal.show("--fail-on-loosened")
+    assert (code, "--fail-on-loosened needs --base-ref" in err) == (2, True)
+
+
+@pytest.mark.parametrize(("before", "after", "said"), LOOSENING)
 def test_each_loosening_kind_warns(
     goal: GoalRunner, repo: LayersRepo, before: str, after: str, said: str
 ) -> None:

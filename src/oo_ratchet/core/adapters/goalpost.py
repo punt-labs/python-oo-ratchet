@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Self
 
-from oo_ratchet.core.application.goalguard import guard_goal
+from oo_ratchet.core.application.goalguard import Guarded, guard_goal
 from oo_ratchet.core.domain.errors import GitError
 
 from .basegoal import BaseGoal
@@ -14,7 +14,6 @@ from .goalconfig import GoalConfig
 from .scratchtree import GitScratchTree
 
 if TYPE_CHECKING:
-    from oo_ratchet.core.application.goalguard import Guarded
     from oo_ratchet.core.domain.goalspec import GoalSpec
     from oo_ratchet.source_set import SourceSelection
 
@@ -36,41 +35,44 @@ class GoalPost:
         config.llm()  # show and propose refuse a bad [goal.llm] table, used or not
         return config.spec()
 
-    def check(self, ref: str | None, now: GoalSpec) -> Guarded | None:
+    def check(self, ref: str | None, now: GoalSpec, *, strict: bool = False) -> Guarded:
         """Return how ``now`` loosened the goal at the merge base of ``ref``.
 
-        ``None`` without a ref: there is no base to compare with. Raises
-        GitError when the selection is not in a repository, the ref names no
-        commit or has no merge base with HEAD, or the base goal is unreadable.
+        Without a ref nothing is compared. A ``strict`` guard fails the run on a
+        loosening. Raises GitError when the selection is not in a repository, the
+        ref names no commit or has no merge base with HEAD, or the base goal is
+        unreadable.
         """
         if ref is None:
-            return None
+            return Guarded()
         selection = self._selection
         root = GitRepo(selection.anchor).root
         if root is None or not selection.inside(root):
             msg = f"--base-ref needs {selection} inside a git repository"
             raise GitError(msg)
         base = BaseGoal(GitScratchTree(root), selection, root)
-        return guard_goal(base, ref, now)
+        return guard_goal(base, ref, now, strict=strict)
 
 
 def guarded_report(
-    report: tuple[list[str], int], guarded: Guarded | None, *, as_json: bool
+    report: tuple[list[str], int], guarded: Guarded, *, as_json: bool
 ) -> tuple[list[str], int]:
     """Return a ``goal show`` ``report`` with what the guard found added to it.
 
-    ``guarded`` is the guard's finding (``None`` without a base) and
-    ``as_json`` the output format. Text gains one ``WARNING`` line per kind of
-    loosening. JSON always gains ``target_changed``; when true it also gains
-    ``target_base`` and ``target_changes``. A loosened target never changes
-    the exit code; a base that cannot be read exits 2.
+    ``guarded`` is the guard's finding and ``as_json`` the output format. Text
+    gains one ``WARNING`` line per kind of loosening, and a ``FAILED`` line when
+    the guard is strict. JSON always gains ``target_changed``; when true it also
+    gains ``target_base`` and ``target_changes``. A loosened target changes the
+    exit code, to 1, only under a strict guard; a base that cannot be read
+    exits 2.
     """
     lines, code = report
+    code = guarded.exit_code(code)
     if not as_json:
-        return ([*lines, *guarded.warnings()] if guarded else lines), code
+        return [*lines, *guarded.report()], code
     document = json.loads(lines[0])
-    document["target_changed"] = bool(guarded and guarded.changes)
-    if guarded and guarded.changes:
+    document["target_changed"] = bool(guarded.changes)
+    if guarded.changes:
         document["target_base"] = guarded.base
         document["target_changes"] = [
             {"kind": c.kind, "detail": c.detail} for c in guarded.changes

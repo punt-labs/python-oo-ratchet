@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- `goal show --base-ref REF --fail-on-loosened` exits 1 when the change loosened a
+  goal target, for example by raising an `allow`. Without the flag it still only
+  warns.
+
 ### Fixed
 
 - A run stopped while git is still creating its temporary checkout removes that

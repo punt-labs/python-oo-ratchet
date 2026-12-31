@@ -55,6 +55,7 @@ class GateOptions:
     since: str | None = None
     dry_run_prompt: bool = False
     shortlist: bool = False
+    fail_on_loosened: bool = False
 
     @property
     def roots(self) -> tuple[Path, ...]:

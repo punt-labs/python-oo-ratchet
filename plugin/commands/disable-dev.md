@@ -1,7 +1,7 @@
 ---
 description: "[dev] Turn oo-ratchet off in this repository"
 argument-hint: "[--scope local|project] [--opt-out]"
-allowed-tools: Read
+allowed-tools: Bash(oo-ratchet disable:*), Read
 ---
 <!-- markdownlint-disable MD041 -->
 

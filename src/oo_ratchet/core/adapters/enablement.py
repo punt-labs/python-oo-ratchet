@@ -255,9 +255,12 @@ class Enablement:
         locks = {files.lock_of(host): b"" for host in hosts}
         files.require_openable({**locks, **wanted})
         with files.locked(*hosts):
-            changes = cls._changes(files, plan)
-            files.require_openable(changes)
-            cls._apply(files, scope, changes)
+            for _ in range(
+                2
+            ):  # the second drops from the record what the first retired
+                changes = cls._changes(files, plan)
+                files.require_openable(changes)
+                cls._apply(files, scope, changes)
 
     @staticmethod
     def _present(files: Checkout, plan: Plan) -> Present:

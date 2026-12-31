@@ -8,6 +8,16 @@
   goal target, for example by raising an `allow`. Without the flag it still only
   warns.
 
+### Changed
+
+- Turning oo-ratchet on or off no longer asks for permission, for you or for a
+  coding agent. `enable` stops adding the four prompt rules for `oo-ratchet
+  enable`, `oo-ratchet disable` and their slash commands. To clear the ones it
+  added earlier, run `oo-ratchet enable` once, at each scope you enabled. A rule
+  you added yourself stays. If the scope's `granted.json` is lost, delete the
+  four rules from the Claude Code settings file by hand. Install and uninstall
+  still ask.
+
 ### Fixed
 
 - A run stopped while git is still creating its temporary checkout removes that

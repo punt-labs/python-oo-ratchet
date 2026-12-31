@@ -6,7 +6,8 @@ hold, or raises why it refuses. Reading, locking and writing are the caller's.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Generator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from oo_ratchet.core.domain.importline import ImportLine
@@ -40,8 +41,9 @@ class EnablePlan:
 
     A guide already there is kept unless ``refresh``. At local scope in a
     project-enabled repository the project's files already cover the checkout:
-    only a local ``disabled`` marker is removed. ``clear_opt_out`` lifts the
-    project's opt-out, at project scope only.
+    only a local ``disabled`` marker and the retired rules the local record
+    names are removed. ``clear_opt_out`` lifts the project's opt-out, at project
+    scope only.
     """
 
     guide: bytes
@@ -70,6 +72,8 @@ class EnablePlan:
         if project or present.contents[Scope.PROJECT.marker] is None:
             edits.update(self._deposit(present.contents))
             edits.update(self._grant(present.contents))
+        else:
+            edits.update(self._retire(present.contents))
         if not project:
             edits[DISABLED] = None
         return edits
@@ -99,24 +103,40 @@ class EnablePlan:
         """Return the record and the settings file holding every permission rule.
 
         A record that cannot be read, or that is gone although the scope was
-        enabled, is replaced only by one that holds a rule.
+        enabled, is replaced only by one that holds a rule. While the settings
+        file is still to change, the record also keeps the retired rules, so a
+        failed write never forgets one; the next plan drops them.
         """
         recorded = held[self.scope.record]
-        before = Grant() if recorded is None else Grant.read(recorded)
-        settings = SettingsDocument(held[self.scope.settings])
-        try:
-            text, grant = settings.granted(before or Grant())
-        except SettingsError as exc:
-            msg = f"{self.scope.settings} {exc}"
-            raise RefusedError(msg) from exc
-        edits: Edits = {}
-        lost = before is None or (
-            recorded is None and held[self.scope.marker] is not None
-        )
-        if grant != Grant() or not lost:
-            edits[self.scope.record] = grant.encoded()
-        edits[self.scope.settings] = text
-        return edits
+        before = _recorded(recorded)
+        known = before or Grant()
+        with _refusing(self.scope.settings):
+            settings = SettingsDocument(held[self.scope.settings])
+            text, grant = settings.granted(known)
+        rules: Edits = {self.scope.settings: text}
+        unreadable = recorded is not None and before is None
+        gone = recorded is None and held[self.scope.marker] is not None
+        if grant == Grant() and (unreadable or gone):
+            return rules
+        written = held[self.scope.settings] == text
+        record = grant if written else known.plus(grant)
+        return {self.scope.record: record.encoded(), **rules}
+
+    def _retire(self, held: Mapping[str, bytes | None]) -> Edits:
+        """Return the settings file without the recorded retired rules.
+
+        Raises:
+            RefusedError: the settings file cannot be read.
+        """
+        before = _recorded(held[self.scope.record])
+        if before is None or not before.retired:
+            return {}
+        with _refusing(self.scope.settings):
+            settings = SettingsDocument(held[self.scope.settings])
+            text, left = settings.retired(before)
+        if held[self.scope.settings] is None:  # no file, or a link to none
+            return {self.scope.record: left.encoded()}
+        return {self.scope.settings: text, self.scope.record: left.encoded()}
 
     def _deposit(self, held: Mapping[str, bytes | None]) -> Edits:
         """Return the scope's guide, marker and host file."""
@@ -188,17 +208,13 @@ class DisablePlan:
         Raises:
             RefusedError: the settings file cannot be read.
         """
-        recorded = held[self.scope.record]
-        grant = None if recorded is None else Grant.read(recorded)
+        grant = _recorded(held[self.scope.record])
         if grant is None:
             return {}
         if held[self.scope.settings] is None:  # nothing to read the rules from
             return {self.scope.record: None}
-        try:
+        with _refusing(self.scope.settings):
             text = SettingsDocument(held[self.scope.settings]).withdrawn(grant)
-        except SettingsError as exc:
-            msg = f"{self.scope.settings} {exc}"
-            raise RefusedError(msg) from exc
         return {self.scope.settings: text, self.scope.record: None}
 
     def _unimport(self, present: Present) -> Edits:
@@ -218,3 +234,18 @@ def _require_project(scope: Scope, flag: str, *, asked: bool) -> None:
     if asked and scope is not Scope.PROJECT:
         msg = f"{flag} changes a committed file; add --scope project"
         raise RefusedError(msg)
+
+
+def _recorded(data: bytes | None) -> Grant | None:
+    """Return the record in ``data``, ``None`` when there is none to read."""
+    return None if data is None else Grant.read(data)
+
+
+@contextmanager
+def _refusing(path: str) -> Generator[None]:
+    """Refuse the plan when the settings file at ``path`` cannot take a change."""
+    try:
+        yield
+    except SettingsError as exc:
+        msg = f"{path} {exc}"
+        raise RefusedError(msg) from exc

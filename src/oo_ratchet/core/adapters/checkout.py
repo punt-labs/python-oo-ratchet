@@ -57,8 +57,8 @@ class Checkout:
 
     @property
     def done(self) -> tuple[Change, ...]:
-        """Return the changes made so far, in order."""
-        return tuple(self._done)
+        """Return the changes made so far, in order, each once."""
+        return tuple(dict.fromkeys(self._done))
 
     @contextmanager
     def watched(self, path: str) -> Generator[None]:

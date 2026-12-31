@@ -131,7 +131,7 @@ is the folder that holds `__init__.py`; without one, a gate uses the configured
 | `suppressions` | Regression-only: the total of lint and type-ignore comments must not rise | `show [--per-file]`, `check`, `update`, `rebaseline --reason T`, `relax --file F --justify T`, `log` |
 | `layers` | A baseline of imports that break the layer rules; it shrinks, except through a reviewed `--allow-config-change` | `show`, `check`, `update`, `suggest` |
 | `design` | Advisory report of design smells; only `check` exits 1 | `list`, `diff --base-ref REF`, `check --base-ref REF`, each with `--layers FILE` |
-| `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, and how it moved over a session | `show [--base-ref REF]`, `summary [--since SHA]`, `propose`, `guide` |
+| `goal` | How far the package is from the target in `[tool.oo-ratchet.goal]`, and how it moved over a session | `show [--base-ref REF [--fail-on-loosened]]`, `summary [--since SHA]`, `propose`, `guide` |
 
 `show` writes nothing; `check` compares the code with the baseline and exits 1
 on failure; `update` records the current scores and refuses a regression. Options:
@@ -163,8 +163,8 @@ in a throwaway checkout and prints how the gap counts moved, writing nothing. De
 base of `REF` and `HEAD` with the work tree and prints
 `WARNING: target changed since <sha>: allow rose: suppressions 0 -> 3` when an
 `allow` rose, a target was removed, `enforce` became `advise`, a `design`
-target stopped counting a rule, an `accept` or `reviewed` list grew, or `trade-cap` rose. `--json` adds `target_changed`. It is a warning: exit codes do not change,
-and an unresolvable `REF` exits 2. Details:
+target stopped counting a rule, an `accept` or `reviewed` list grew, or `trade-cap` rose. `--json` adds `target_changed`.
+It only warns, unless `--fail-on-loosened` makes it exit 1. An unresolvable `REF` exits 2. Details:
 [Goal Guard](https://github.com/punt-labs/python-oo-ratchet/blob/main/docs/CONFIGURING.md#goal-guard-goal-show---base-ref-ref).
 
 ### Goal: The Advisor

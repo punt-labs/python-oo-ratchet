@@ -50,6 +50,9 @@ class GoalRun:
             raise GoalInputError(str(exc)) from exc
 
     def _report(self) -> Report:
+        if self._opts.fail_on_loosened and self._opts.base_ref is None:
+            msg = "--fail-on-loosened needs --base-ref REF to compare with"
+            raise GoalInputError(msg)
         selection = SourceSelection(self._opts.src)
         require_directories(selection)
         post = GoalPost(selection)
@@ -59,7 +62,7 @@ class GoalRun:
         request = FixRequest(
             o.next, o.all, o.cause, o.json, source_arguments(selection)
         )
-        guarded = post.check(self._opts.base_ref, spec)
+        guarded = post.check(o.base_ref, spec, strict=o.fail_on_loosened)
         answer = GoalAnswer(standings, spec.trade_cap, request).report()
         return guarded_report(answer, guarded, as_json=o.json)
 
@@ -127,6 +130,17 @@ GOAL_BASE = option(
         ),
     ],
 )
+FAIL_ON_LOOSENED = option(
+    "fail_on_loosened",
+    Annotated[
+        bool,
+        typer.Option(
+            "--fail-on-loosened",
+            help="exit 1 if the goal loosened since --base-ref, instead of a warning",
+        ),
+    ],
+    default=False,
+)
 SINCE = option(
     "since",
     Annotated[
@@ -171,7 +185,7 @@ NOUN = Noun(
             "show",
             "Print each check's gaps against its allowance and the next fixes; "
             "exit 1 when an enforced check is not met.",
-            (NEXT, ALL, CAUSE, GOAL_BASE),
+            (NEXT, ALL, CAUSE, GOAL_BASE, FAIL_ON_LOOSENED),
             GoalVerb(lambda o, _s: GoalRun(o)),
         ),
         Verb(

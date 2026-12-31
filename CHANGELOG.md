@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- `goal show --base-ref REF --fail-on-loosened` exits 1 when the change loosened a
+  goal target, for example by raising an `allow`. Without the flag it still only
+  warns.
+
 ### Changed
 
 - Turning oo-ratchet on or off no longer asks for permission, for you or for a

@@ -382,3 +382,18 @@ def test_source_never_configures_logging_by_hand() -> None:
     ]
 
     assert offenders == []
+
+
+def test_a_diagnostic_log_that_cannot_be_secured_says_why(
+    private_home: Path, secret_src: Path, tmp_path: Path
+) -> None:
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (private_home / ".punt-labs").symlink_to(elsewhere)
+
+    result = _cli(private_home, "--json", "suppressions", "show", str(secret_src))
+
+    assert result.returncode == 2
+    error = json.loads(result.stdout)["error"]
+    assert "cannot open the diagnostic log" in error
+    assert re.search(r"\[Errno \d+\] ", error), error

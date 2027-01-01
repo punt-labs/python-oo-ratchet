@@ -1462,7 +1462,8 @@ record: `2026-11-27 22:28:00 [INFO] oo_ratchet.usage: Finished oo gate: pass in 
 ### Usage telemetry
 
 Each run records one local event, `oo-ratchet.cli.<gate>` schema version 1, in
-`~/.punt-labs/oo-ratchet/telemetry.db` (SQLite; the directory is `0700`, the
+`~/.punt-labs/oo-ratchet/telemetry.db` (SQLite; when several runs start at once,
+setting up the store can take up to 8 seconds; the directory is `0700`, the
 database and its `-wal` and `-shm` files `0600`). The schema is an allowlist of
 two typed attributes: `outcome` (`pass`, `fail`, `invalid` or `error`) and
 `duration_ms`. An unknown attribute, a wrong type or an unknown version drops

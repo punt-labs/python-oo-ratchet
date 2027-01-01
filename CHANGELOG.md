@@ -10,6 +10,10 @@
 
 ### Changed
 
+- The diagnostic log now begins each run with
+  `Configured cli diagnostics (pid=<n>)`, so the lines of one run can be told
+  from another's. With `-v` that line also prints on stderr. oo-ratchet now
+  requires `punt-observe` 0.2.0.
 - Turning oo-ratchet on or off no longer asks for permission, for you or for a
   coding agent. `enable` stops adding the four prompt rules for `oo-ratchet
   enable`, `oo-ratchet disable` and their slash commands. To clear the ones it

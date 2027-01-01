@@ -102,6 +102,7 @@ def test_cli_entry_point_writes_private_durable_log(
     text = log.read_text("utf-8")
     assert re.search(r"\[INFO\] \S+: Running suppressions \(oo-ratchet ", text)
     assert "Finished suppressions gate: pass" in text
+    assert re.search(r"\[INFO\] \S+: Configured cli diagnostics \(pid=\d+\)", text)
 
 
 def test_cli_usage_event_carries_only_typed_attributes(
@@ -352,7 +353,10 @@ def test_log_records_are_redacted_and_single_line() -> None:
 
     text = path.read_text("utf-8")
     assert "SECRET" not in text
-    assert text.count("\n") == 1
+    startup, warning = text.splitlines()
+    assert "Configured cli diagnostics" in startup
+    assert "git failed" in warning
+    assert "[INFO] x" in warning  # the forged line stayed inside the warning
 
 
 def test_cli_exits_cleanly_when_home_cannot_be_found(

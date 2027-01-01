@@ -1428,7 +1428,8 @@ record: `2026-11-27 22:28:00 [INFO] oo_ratchet.usage: Finished oo gate: pass in 
   in an unexpected exception. Warnings and errors are also echoed to stderr;
   with `-v` INFO is too, the traceback included.
 - **What a run logs.**
-  - Start: `Running <noun> (oo-ratchet <version>)`; end:
+  - Start: `Configured cli diagnostics (pid=<n>)`, then
+    `Running <noun> (oo-ratchet <version>)`; end:
     `Finished <noun> gate: <outcome> in <n> ms`.
   - A write that changes state: `Wrote baseline <path>: <n> files`,
     `Wrote suppression baseline <path>: <n> total`,

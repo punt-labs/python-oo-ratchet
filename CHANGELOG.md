@@ -27,8 +27,8 @@
 
 ### Fixed
 
-- `cannot open the diagnostic log` now ends with the reason, for example the
-  error of a symlinked directory.
+- `cannot open diagnostic log` now gives the reason, for example the
+  error and name of a symlinked directory.
 - A run stopped while git is still creating its temporary checkout removes that
   checkout. In 0.19.0 it could stay until the next run in that repository.
 

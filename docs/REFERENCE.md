@@ -1412,7 +1412,7 @@ record: `2026-11-27 22:28:00 [INFO] oo_ratchet.usage: Finished oo gate: pass in 
   `oo-ratchet.log.1` to `.5` and the rotation lock file are `0600`. Existing
   loose files are tightened at startup. If one cannot be (a backup slot that is
   a symlink, for example), the run stops with exit 2 and
-  `cannot open the diagnostic log`, and writes nothing.
+  `cannot open diagnostic log`, and writes nothing.
 - **Rotation.** 5 MiB per file, 5 backups, safe for several oo-ratchet
   processes writing at once (a lock file serializes the rollover). Total
   storage stays under 30 MiB.

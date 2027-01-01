@@ -181,9 +181,8 @@ class Invocation:
             sys.stdout.reconfigure(errors="backslashreplace")
         try:
             configure_diagnostic_log(self._settings.stderr_level)
-        except LoggingSetupError as exc:
-            why = f"{exc}" if exc.__cause__ is None else f"{exc}: {exc.__cause__}"
-            return self._output.refused(f"cannot open the diagnostic log: {why}")
+        except LoggingSetupError as e:  # every raise of it chains the reason
+            return self._output.refused(f"cannot open diagnostic log: {e.__cause__}")
         logger.info("Running %s (oo-ratchet %s)", self._noun, __version__)
         usage = Usage(COMMANDS)
         try:

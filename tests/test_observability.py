@@ -368,7 +368,7 @@ def test_cli_exits_cleanly_when_home_cannot_be_found(
     monkeypatch.setattr(Path, "home", staticmethod(no_home))
 
     assert main(["oo", "show", "."]) == 2
-    assert "cannot open the diagnostic log" in capsys.readouterr().err
+    assert "cannot open diagnostic log" in capsys.readouterr().err
 
 
 def test_source_never_configures_logging_by_hand() -> None:
@@ -395,5 +395,5 @@ def test_a_diagnostic_log_that_cannot_be_secured_says_why(
 
     assert result.returncode == 2
     error = json.loads(result.stdout)["error"]
-    assert "cannot open the diagnostic log" in error
+    assert "cannot open diagnostic log" in error
     assert re.search(r"\[Errno \d+\] ", error), error

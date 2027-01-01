@@ -359,7 +359,7 @@ def test_a_log_that_cannot_be_secured_stops_the_run_with_a_clear_error(
     result = _run(private_home, repo)
 
     assert result.returncode == 2
-    assert "cannot open the diagnostic log" in result.stderr
+    assert "cannot open diagnostic log" in result.stderr
     assert _mode(victim) == 0o644  # the symlink was refused, not followed
     assert not _db(private_home).exists()
 

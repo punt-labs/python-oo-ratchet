@@ -70,4 +70,6 @@ def test_url_credentials_and_path_are_masked_in_message_and_traceback() -> None:
     text = path.read_text("utf-8")
     assert "PASSWORD" not in text
     assert "private-repo" not in text
-    assert text.count("\n") == 1  # the traceback is escaped onto one physical line
+    startup, failure = text.splitlines()  # the traceback stays on one line
+    assert "Configured cli diagnostics" in startup
+    assert "Traceback" in failure

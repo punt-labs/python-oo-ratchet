@@ -195,7 +195,7 @@ def test_a_help_flag_a_verb_took_as_a_value_reports_a_broken_log_once(
 
     monkeypatch.setattr(cli_run, "configure_diagnostic_log", _broken_log)
     assert main(["oo", "show", "--namespace", "-h", "nowhere"]) == 2
-    assert capsys.readouterr().err.count("cannot open the diagnostic log") == 1
+    assert capsys.readouterr().err.count("cannot open diagnostic log") == 1
 
 
 def test_an_unknown_command_records_no_event_for_a_later_noun(

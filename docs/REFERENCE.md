@@ -1412,7 +1412,7 @@ record: `2026-11-27 22:28:00 [INFO] oo_ratchet.usage: Finished oo gate: pass in 
   `oo-ratchet.log.1` to `.5` and the rotation lock file are `0600`. Existing
   loose files are tightened at startup. If one cannot be (a backup slot that is
   a symlink, for example), the run stops with exit 2 and
-  `cannot open the diagnostic log`, and writes nothing.
+  `cannot open diagnostic log`, and writes nothing.
 - **Rotation.** 5 MiB per file, 5 backups, safe for several oo-ratchet
   processes writing at once (a lock file serializes the rollover). Total
   storage stays under 30 MiB.
@@ -1428,7 +1428,8 @@ record: `2026-11-27 22:28:00 [INFO] oo_ratchet.usage: Finished oo gate: pass in 
   in an unexpected exception. Warnings and errors are also echoed to stderr;
   with `-v` INFO is too, the traceback included.
 - **What a run logs.**
-  - Start: `Running <noun> (oo-ratchet <version>)`; end:
+  - Start: `Configured cli diagnostics (pid=<n>)`, then
+    `Running <noun> (oo-ratchet <version>)`; end:
     `Finished <noun> gate: <outcome> in <n> ms`.
   - A write that changes state: `Wrote baseline <path>: <n> files`,
     `Wrote suppression baseline <path>: <n> total`,
@@ -1461,7 +1462,8 @@ record: `2026-11-27 22:28:00 [INFO] oo_ratchet.usage: Finished oo gate: pass in 
 ### Usage telemetry
 
 Each run records one local event, `oo-ratchet.cli.<gate>` schema version 1, in
-`~/.punt-labs/oo-ratchet/telemetry.db` (SQLite; the directory is `0700`, the
+`~/.punt-labs/oo-ratchet/telemetry.db` (SQLite; when several runs start at once,
+setting up the store can take up to 8 seconds; the directory is `0700`, the
 database and its `-wal` and `-shm` files `0600`). The schema is an allowlist of
 two typed attributes: `outcome` (`pass`, `fail`, `invalid` or `error`) and
 `duration_ms`. An unknown attribute, a wrong type or an unknown version drops

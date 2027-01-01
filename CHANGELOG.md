@@ -10,6 +10,13 @@
 
 ### Changed
 
+- The diagnostic log now begins each run with
+  `Configured cli diagnostics (pid=<n>)`. Only that line carries the process
+  id. With `-v` that line also prints on stderr. oo-ratchet now
+  requires `punt-observe` 0.2.0. A project that pins both packages must move
+  its `punt-observe` pin to 0.2.0 in the same change, or resolution fails.
+- When several runs start at once, a run can wait up to 8 seconds to set up the
+  local telemetry store instead of turning telemetry off.
 - Turning oo-ratchet on or off no longer asks for permission, for you or for a
   coding agent. `enable` stops adding the four prompt rules for `oo-ratchet
   enable`, `oo-ratchet disable` and their slash commands. To clear the ones it
@@ -20,6 +27,8 @@
 
 ### Fixed
 
+- `cannot open diagnostic log` now gives the reason, for example the
+  error and name of a symlinked directory.
 - A run stopped while git is still creating its temporary checkout removes that
   checkout. In 0.19.0 it could stay until the next run in that repository.
 

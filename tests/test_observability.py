@@ -102,6 +102,7 @@ def test_cli_entry_point_writes_private_durable_log(
     text = log.read_text("utf-8")
     assert re.search(r"\[INFO\] \S+: Running suppressions \(oo-ratchet ", text)
     assert "Finished suppressions gate: pass" in text
+    assert re.search(r"\[INFO\] \S+: Configured cli diagnostics \(pid=\d+\)", text)
 
 
 def test_cli_usage_event_carries_only_typed_attributes(
@@ -352,7 +353,10 @@ def test_log_records_are_redacted_and_single_line() -> None:
 
     text = path.read_text("utf-8")
     assert "SECRET" not in text
-    assert text.count("\n") == 1
+    startup, warning = text.splitlines()
+    assert "Configured cli diagnostics" in startup
+    assert "git failed" in warning
+    assert "[INFO] x" in warning  # the forged line stayed inside the warning
 
 
 def test_cli_exits_cleanly_when_home_cannot_be_found(
@@ -364,7 +368,7 @@ def test_cli_exits_cleanly_when_home_cannot_be_found(
     monkeypatch.setattr(Path, "home", staticmethod(no_home))
 
     assert main(["oo", "show", "."]) == 2
-    assert "cannot open the diagnostic log" in capsys.readouterr().err
+    assert "cannot open diagnostic log" in capsys.readouterr().err
 
 
 def test_source_never_configures_logging_by_hand() -> None:
@@ -378,3 +382,18 @@ def test_source_never_configures_logging_by_hand() -> None:
     ]
 
     assert offenders == []
+
+
+def test_a_diagnostic_log_that_cannot_be_secured_says_why(
+    private_home: Path, secret_src: Path, tmp_path: Path
+) -> None:
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (private_home / ".punt-labs").symlink_to(elsewhere)
+
+    result = _cli(private_home, "--json", "suppressions", "show", str(secret_src))
+
+    assert result.returncode == 2
+    error = json.loads(result.stdout)["error"]
+    assert "cannot open diagnostic log" in error
+    assert re.search(r"\[Errno \d+\] ", error), error

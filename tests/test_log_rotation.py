@@ -39,6 +39,7 @@ _RECORD = re.compile(
     r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \[INFO\] oo_ratchet\.rollover: "
     r"rec-(\d+)-(\d{5}) x{800} END$"
 )
+_STARTUP = re.compile(r"^.{19} \[INFO\] \S+: Configured cli diagnostics \(pid=\d+\)$")
 
 
 def _mode(path: Path) -> int:
@@ -69,6 +70,7 @@ def test_concurrent_writers_roll_the_log_over_intact_and_private(
     assert len(backups) <= _BACKUPS
     assert _mode(logs) == 0o700
     seen: list[tuple[str, str]] = []
+    startups = 0
     for path in [*files, *logs.glob("*.lock")]:
         assert _mode(path) == 0o600, path.name
     for path in files:
@@ -76,8 +78,12 @@ def test_concurrent_writers_roll_the_log_over_intact_and_private(
             continue
         assert path.stat().st_size <= _MAX_BYTES, path.name
         for line in path.read_text("utf-8").splitlines():
+            if _STARTUP.match(line):
+                startups += 1
+                continue
             match = _RECORD.match(line)
             assert match, f"torn or foreign record in {path.name}: {line[:120]!r}"
             seen.append((match[1], match[2]))
+    assert startups == _WRITERS
     assert len(seen) == _WRITERS * _RECORDS  # no record lost
     assert len(seen) == len(set(seen))  # no record written twice

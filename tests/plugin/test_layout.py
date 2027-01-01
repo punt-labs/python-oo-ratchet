@@ -585,6 +585,30 @@ def _text(name: str) -> str:
     return " ".join(body.split())
 
 
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_check_says_a_first_run_moves_a_legacy_state_file(suffix: str) -> None:
+    text = _text(f"check{suffix}")
+    assert "state files in its root" in text
+    assert "gets them moved into `.punt-labs/oo-ratchet/`" in text
+
+
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_goal_refuses_an_allowance_the_cli_would_reject(suffix: str) -> None:
+    assert "`N` is a whole number, 0 or more" in _text(f"goal{suffix}")
+
+
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_setup_adds_the_goal_tables_a_repository_lacks(suffix: str) -> None:
+    assert "add each goal table that is missing" in _text(f"setup{suffix}")
+
+
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_summary_deepens_a_shallow_clone(suffix: str) -> None:
+    text = _text(f"summary{suffix}")
+    assert "git rev-parse --is-shallow-repository" in text
+    assert "`git fetch --unshallow origin`" in text
+
+
 def test_setup_never_gives_an_unclassified_module_a_ring() -> None:
     text = _text("setup")
     assert "joins `domain`" not in text

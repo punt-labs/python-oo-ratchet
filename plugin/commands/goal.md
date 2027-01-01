@@ -52,7 +52,8 @@ With no `CHECK` arguments, read those tables from `PYPROJECT`, run
 `oo-ratchet goal show SRC`, and report each check: its mode, its allowance, its
 current gap count and whether it is met.
 
-With `CHECK allow N`, set that table's `allow` to N. With `CHECK mode enforce`,
+With `CHECK allow N`, `N` is a whole number, 0 or more; refuse anything else
+before editing, because the CLI rejects the file. Set that table's `allow` to N. With `CHECK mode enforce`,
 set its `mode` to `enforce`. Edit only that one table in `PYPROJECT` and
 nothing else.
 

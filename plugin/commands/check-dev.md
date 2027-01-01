@@ -96,6 +96,10 @@ the `FAIL:` lines verbatim. Exit 0 is a pass, exit 1 is a failure, and exit 2
 means the input was bad: quote the message. `layers` exits 1 for an invalid layer
 table, and `design` exits 2 for one.
 
+A repository that still has state files in its root gets them moved into
+`.punt-labs/oo-ratchet/` by the first gate run. That is the one change these
+commands make: report the move and tell the person to commit it.
+
 Change no file. Apart from that one flag, do not retry with a flag that waives a
 rule. If a gate or the goal check fails,
 say that `/oo-ratchet-dev:improve-dev` works the fixes, and that `/oo-ratchet-dev:update-dev`

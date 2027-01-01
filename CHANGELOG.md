@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.20.0] - 2027-01-01
+
 ### Added
 
 - `goal show --base-ref REF --fail-on-loosened` exits 1 when the change loosened a

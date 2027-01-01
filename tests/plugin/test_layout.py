@@ -604,6 +604,7 @@ def test_setup_adds_the_goal_tables_a_repository_lacks(suffix: str) -> None:
     assert "Set `allow` only on the tables this run added" in text
     assert "for each goal table this run added for an earlier package" in text
     assert "for each goal table already there raise" not in text
+    assert "Leave the goal tables that were there before this run unchanged" in text
 
 
 @pytest.mark.parametrize("suffix", SUFFIXES)
@@ -623,6 +624,7 @@ def test_a_shallow_clone_is_deepened_before_the_merge_base(
     text = _text(f"{name}{suffix}")
     assert "git rev-parse --is-shallow-repository" in text
     assert "`git fetch --unshallow origin +refs/heads/BASE:" in text
+    assert text.index("--unshallow") < text.index("if it still fails")
 
 
 def test_setup_never_gives_an_unclassified_module_a_ring() -> None:

@@ -40,12 +40,11 @@ CI compares your branch with the commit where it left `BASE`, not with the tip
 of `BASE`, so find that commit first. Run `git merge-base origin/BASE HEAD` and
 keep the SHA it prints. If it fails because `origin/BASE` is missing, run
 `git fetch origin +refs/heads/BASE:refs/remotes/origin/BASE` (the person
-approves it when prompted) and try once
-more; if it still fails, quote the message and stop. In a
-shallow clone, where `git rev-parse --is-shallow-repository` prints `true`, the
-merge base can be missing even when `origin/BASE` is there: run
-`git fetch --unshallow origin +refs/heads/BASE:refs/remotes/origin/BASE` and
-try once more.
+approves it when prompted) and try once more. In a shallow clone, where
+`git rev-parse --is-shallow-repository` prints `true`, run
+`git fetch --unshallow origin +refs/heads/BASE:refs/remotes/origin/BASE`
+instead, also when `origin/BASE` is there, then try once more. In either case,
+if it still fails, quote the message and stop.
 
 Find the branch with `git rev-parse --abbrev-ref HEAD`. On a `release/*` or
 `post-release/*` branch CI passes `--allow-no-improvement` to the OO gate, so a

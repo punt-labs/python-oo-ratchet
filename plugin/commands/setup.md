@@ -70,7 +70,7 @@ inside it.
 If `PYPROJECT` already has a `[tool.oo-ratchet.layers]` table or any
 `[tool.oo-ratchet.goal.` table, keep it: say what exists and do only the steps
 still missing. One goal table does not mean the goal step is done: in step 3,
-add each goal table that is missing. Leave the tables that were there before this
+add each goal table that is missing. Leave the goal tables that were there before this
 run unchanged, also in a shared `PYPROJECT`.
 
 1. **Layers table.** Run `oo-ratchet layers suggest SRC` and show its output.

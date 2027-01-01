@@ -47,7 +47,9 @@ class GoalSummaryRun:
         if base is None:
             msg = (
                 "--since SHA is required: no origin/main shares history with HEAD"
-                " (it is missing, or the clone is shallow: git fetch --unshallow)"
+                " (fetch it with: git fetch origin"
+                " +refs/heads/main:refs/remotes/origin/main,"
+                " adding --unshallow in a shallow clone)"
             )
             raise GoalInputError(msg)
         return self._left_main(repo, base)

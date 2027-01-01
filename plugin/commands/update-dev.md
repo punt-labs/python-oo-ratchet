@@ -44,7 +44,8 @@ work targets. Say in one line which you used.
 
 Find the commit where the branch left `BASE`. Run `git merge-base origin/BASE HEAD`
 and keep the SHA it prints. If that fails because `origin/BASE` is missing, run
-`git fetch origin BASE` (the person approves it when prompted) and try once
+`git fetch origin +refs/heads/BASE:refs/remotes/origin/BASE` (the person
+approves it when prompted) and try once
 more; if it still fails, quote the message and stop.
 
 `PYPROJECT` is the file the CLI reads the ring and goal tables from. With `SRC`

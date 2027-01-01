@@ -599,14 +599,18 @@ def test_goal_refuses_an_allowance_the_cli_would_reject(suffix: str) -> None:
 
 @pytest.mark.parametrize("suffix", SUFFIXES)
 def test_setup_adds_the_goal_tables_a_repository_lacks(suffix: str) -> None:
-    assert "add each goal table that is missing" in _text(f"setup{suffix}")
+    text = _text(f"setup{suffix}")
+    assert "add each goal table that is missing" in text
+    assert "Set `allow` only on the tables this step added" in text
 
 
 @pytest.mark.parametrize("suffix", SUFFIXES)
 def test_summary_deepens_a_shallow_clone(suffix: str) -> None:
     text = _text(f"summary{suffix}")
     assert "git rev-parse --is-shallow-repository" in text
-    assert "`git fetch --unshallow origin`" in text
+    spec = "+refs/heads/main:refs/remotes/origin/main"
+    assert f"`git fetch origin {spec}`" in text
+    assert f"`git fetch --unshallow origin {spec}`" in text
 
 
 def test_setup_never_gives_an_unclassified_module_a_ring() -> None:
@@ -1190,7 +1194,7 @@ def test_a_missing_origin_main_is_fetched_not_handed_back(name: str) -> None:
     flat = " ".join(body.split())
     ref = "BASE" if name in ("check", "update") else "main"
     assert f"tell the person to run `git fetch origin {ref}`" not in flat
-    assert f"run `git fetch origin {ref}`" in flat
+    assert f"run `git fetch origin +refs/heads/{ref}:refs/remotes/origin/{ref}`" in flat
     assert "try once more" in flat
 
 

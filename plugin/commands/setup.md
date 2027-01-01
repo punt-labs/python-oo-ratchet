@@ -70,7 +70,9 @@ inside it.
 If `PYPROJECT` already has a `[tool.oo-ratchet.layers]` table or any
 `[tool.oo-ratchet.goal.` table, keep it: say what exists and do only the steps
 still missing. One goal table does not mean the goal step is done: in step 3,
-add each goal table that is missing and leave the existing ones unchanged.
+add each goal table that is missing. Leave the tables that were there before this
+run unchanged, except as the several-packages rule above says for a shared
+`PYPROJECT`.
 
 1. **Layers table.** Run `oo-ratchet layers suggest SRC` and show its output.
    It writes nothing. Copy the suggested `[tool.oo-ratchet.layers]` table into
@@ -94,11 +96,12 @@ add each goal table that is missing and leave the existing ones unchanged.
    each of `layers`, `design`, `oo`, `coupling` and `suppressions`, each with
    `mode = "advise"` and `allow = 0`, and `[tool.oo-ratchet.goal.design-advisory]`
    with `allow = 0`. Run `oo-ratchet goal show SRC` and read the gap count of each
-   check. Set each `allow` to that count, except `layers` when step 1 left
+   check. Set `allow` only on the tables this step added, to that count, except `layers` when step 1 left
    modules unassigned: leave its `allow` at 0, because an unassigned module is a
    gap to resolve, not an allowance. Today's gaps are the starting allowances,
    and `/oo-ratchet:goal` tightens them from there. Run `oo-ratchet goal show SRC`
-   again and confirm that every other check is met. If `layers` is not met, say
+   again and confirm that every check with an added table is met. Report a table
+   that was already there and is not met; do not change it. If `layers` is not met, say
    so, list the unassigned modules, and say that setup is not complete until the
    person classifies them.
 

@@ -601,7 +601,9 @@ def test_goal_refuses_an_allowance_the_cli_would_reject(suffix: str) -> None:
 def test_setup_adds_the_goal_tables_a_repository_lacks(suffix: str) -> None:
     text = _text(f"setup{suffix}")
     assert "add each goal table that is missing" in text
-    assert "Set `allow` only on the tables this step added" in text
+    assert "Set `allow` only on the tables this run added" in text
+    assert "for each goal table this run added for an earlier package" in text
+    assert "for each goal table already there raise" not in text
 
 
 @pytest.mark.parametrize("suffix", SUFFIXES)
@@ -611,6 +613,16 @@ def test_summary_deepens_a_shallow_clone(suffix: str) -> None:
     spec = "+refs/heads/main:refs/remotes/origin/main"
     assert f"`git fetch origin {spec}`" in text
     assert f"`git fetch --unshallow origin {spec}`" in text
+
+
+@pytest.mark.parametrize("name", ["check", "update"])
+@pytest.mark.parametrize("suffix", SUFFIXES)
+def test_a_shallow_clone_is_deepened_before_the_merge_base(
+    name: str, suffix: str
+) -> None:
+    text = _text(f"{name}{suffix}")
+    assert "git rev-parse --is-shallow-repository" in text
+    assert "`git fetch --unshallow origin +refs/heads/BASE:" in text
 
 
 def test_setup_never_gives_an_unclassified_module_a_ring() -> None:

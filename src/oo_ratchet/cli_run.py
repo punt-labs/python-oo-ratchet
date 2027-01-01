@@ -182,7 +182,8 @@ class Invocation:
         try:
             configure_diagnostic_log(self._settings.stderr_level)
         except LoggingSetupError as exc:
-            return self._output.refused(f"cannot open the diagnostic log: {exc}")
+            why = ": ".join(map(str, filter(None, (exc, exc.__cause__))))
+            return self._output.refused(f"cannot open the diagnostic log: {why}")
         logger.info("Running %s (oo-ratchet %s)", self._noun, __version__)
         usage = Usage(COMMANDS)
         try:

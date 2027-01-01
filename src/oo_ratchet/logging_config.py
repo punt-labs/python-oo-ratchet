@@ -35,9 +35,6 @@ def configure_diagnostic_log(stderr_level: str = "WARNING") -> Path:
     """
     try:
         return configure_logging(TOOL, "cli", stderr_level=stderr_level)
-    except LoggingSetupError as exc:  # its message omits the file system's reason
-        msg = f"{exc}: {exc.__cause__}"
-        raise LoggingSetupError(msg) from exc
     except RuntimeError as exc:  # Path.home(): no HOME and no passwd entry
         msg = "cannot locate the home directory"
         raise LoggingSetupError(msg) from exc

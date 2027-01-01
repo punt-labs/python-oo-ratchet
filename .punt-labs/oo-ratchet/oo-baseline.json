@@ -34,7 +34,7 @@
     "max_params": 3.0,
     "max_complexity": 4.0,
     "complexity_excess": 0.0,
-    "module_size": 130.0,
+    "module_size": 131.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -3452,9 +3452,9 @@
   "src/oo_ratchet/logging_config.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 1.0,
-    "max_complexity": 3.0,
+    "max_complexity": 2.0,
     "complexity_excess": 0.0,
-    "module_size": 14.0,
+    "module_size": 11.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

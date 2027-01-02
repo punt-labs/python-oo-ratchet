@@ -27,7 +27,7 @@ ADVICE = {
     ),
     "unresolvable-import": "Make the relative import stay inside the package.",
     "unmatched-layer": (
-        "Fix the layer's prefixes so it claims a module, or remove the layer."
+        "Correct or remove the prefix that claims nothing, or the empty layer."
     ),
     "size-cap": "Delete what nothing uses, then split what is left by what it does.",
     "thick-entry": (
@@ -345,7 +345,7 @@ class Remedies:
 
     @staticmethod
     def _reason_unmatched_layer(_: Cause, gaps: list[Gap]) -> str:
-        return f"{gaps[0].detail}."
+        return f"{'; '.join(g.detail for g in gaps)}."
 
     @staticmethod
     def _reason_unassigned_module(_: Cause, gaps: list[Gap]) -> str:

@@ -95,3 +95,28 @@ def test_an_exact_module_prefix_that_names_no_module_is_reported(
 
     main([*verb, "src/app/", "--all"] if verb[0] == "goal" else [*verb, "src/app/"])
     assert "'=plugin' matches no module" in capsys.readouterr().out
+
+
+def test_goal_show_names_every_idle_prefix_and_says_what_to_correct(
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    files = {
+        "pyproject.toml": (
+            "[tool.oo-ratchet.layers.registry]\n"
+            'prefixes = ["other", "=plugin", "=plugns"]\nimports = []\n'
+            "[tool.oo-ratchet.goal.layers]\nallow = 0\n"
+        ),
+        "src/app/__init__.py": "",
+        "src/app/other.py": "",
+    }
+    for name, text in files.items():
+        git_sandbox.write(name, text)
+    monkeypatch.chdir(git_sandbox.root)
+
+    main(["goal", "show", "src/app/", "--all"])
+    out = " ".join(capsys.readouterr().out.split())
+    assert "'=plugin' matches no module" in out
+    assert "'=plugns' matches no module" in out
+    assert "Correct or remove" in out

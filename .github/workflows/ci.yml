@@ -79,7 +79,9 @@ jobs:
             BASE="HEAD~1"
           fi
           make check-goal GOAL_BASE="--base-ref ${BASE}"
-      - run: uv build
+      # Builds the wheel, installs it alone and gates a sample project, so a
+      # file missing from the package fails here and not at release.
+      - run: make check-wheel
   # Scans the history of the commit under test, not other branches, for
   # passwords and keys, and names what it finds with the value hidden. A
   # reviewed false positive is listed in .gitleaksignore. remerge shows

@@ -119,3 +119,35 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+
+  # What a user gets from PyPI, after publishing.
+  published:
+    needs: pypi
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tests/smoke_installed.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Install this release from PyPI
+        # The index takes a while to list a new version.
+        run: |
+          for attempt in $(seq 1 30); do
+            if uv pip install --system --no-build --refresh "punt-oo-ratchet==${GITHUB_REF_NAME#v}"; then
+              exit 0
+            fi
+            echo "attempt ${attempt} failed; retrying in 20 seconds"
+            sleep 20
+          done
+          echo "::error::PyPI did not serve punt-oo-ratchet ${GITHUB_REF_NAME#v}"
+          exit 1
+      - name: Gate a sample project with the published package
+        run: python tests/smoke_installed.py oo-ratchet

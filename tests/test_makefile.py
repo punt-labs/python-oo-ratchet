@@ -609,3 +609,11 @@ def test_build_and_depot_are_listed_by_help() -> None:
     )
     listed = {line.split()[0] for line in run.stdout.splitlines() if line[:2] == "  "}
     assert {"build", "depot"} <= listed
+
+
+def test_check_wheel_smoke_tests_the_wheel_it_built_not_the_source_tree() -> None:
+    plan = _dry("check-wheel").stdout
+    assert "uv build" in plan
+    assert "dist/*.whl" in plan
+    assert "--require-hashes" in plan
+    assert "tests/smoke_installed.py .tmp/wheel-venv/bin/oo-ratchet" in plan

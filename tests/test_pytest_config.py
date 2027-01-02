@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +20,12 @@ def test_an_unregistered_marker_fails_the_run(tmp_path: Path) -> None:
         "import pytest\n\n\n@pytest.mark.slwo\ndef test_x() -> None:\n    pass\n",
         encoding="utf-8",
     )
+    # The caller's options could supply the flag, or turn the warning fatal.
+    env = {
+        name: value
+        for name, value in os.environ.items()
+        if name not in {"PYTEST_ADDOPTS", "PYTHONWARNINGS"}
+    }
     done = subprocess.run(
         [
             sys.executable,
@@ -37,6 +44,7 @@ def test_an_unregistered_marker_fails_the_run(tmp_path: Path) -> None:
         capture_output=True,
         text=True,
         check=False,
+        env=env,
     )
     assert done.returncode != 0, done.stdout
-    assert "slwo" in done.stdout
+    assert "'slwo' not found in `markers`" in done.stdout, done.stdout

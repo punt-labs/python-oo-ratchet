@@ -80,8 +80,10 @@ jobs:
           fi
           make check-goal GOAL_BASE="--base-ref ${BASE}"
       - run: uv build
-  # Scans the whole history for passwords and keys. A reviewed false positive
-  # is listed in .gitleaksignore.
+  # Scans the history of the commit under test, not other branches, for
+  # passwords and keys, and names what it finds with the value hidden. A
+  # reviewed false positive is listed in .gitleaksignore. remerge shows
+  # what a merge commit added by hand, which git log otherwise hides.
   gitleaks:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -95,7 +97,7 @@ jobs:
           go-version: "1.25.4"
           cache: false
       - run: go install "github.com/zricethezav/gitleaks/v8@v$(cat .gitleaks-version)"
-      - run: '"$(go env GOPATH)/bin/gitleaks" git --redact --config .gitleaks.toml'
+      - run: '"$(go env GOPATH)/bin/gitleaks" git --redact --verbose --log-opts="--full-history --diff-merges=remerge HEAD" --config .gitleaks.toml'
   # The main ruleset requires a status check named exactly "check". It passes
   # only when every Python leg of the test matrix and the secret scan succeeded.
   check:

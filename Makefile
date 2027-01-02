@@ -111,7 +111,7 @@ $(EVAL_TYPE_TARGETS): type-%:
 	uv run mypy $*/loans $(dir $*)behavior.py
 
 test: ## full suite, including the real-git slow tier
-	uv run pytest -m ""
+	uv run pytest -m "" $(PYTEST_ARGS)
 
 check: lint type test check-oo check-coupling check-suppressions check-layers check-design check-goal ## all gates
 

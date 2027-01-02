@@ -25,6 +25,11 @@ jobs:
         # 3.14's Path.exists answers False on a permission error where 3.13
         # raised; both are tested so neither can hide an unreadable state file.
         python: ["3.13", "3.14"]
+        # Coverage is reported, with no minimum. Only on 3.14, whose
+        # sys.monitoring tracer adds little to the run.
+        include:
+          - python: "3.14"
+            pytest_args: --cov=oo_ratchet --cov-report=term
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,6 +47,8 @@ jobs:
       # built.
       - run: uv sync --frozen --no-build
       - run: make lint type test
+        env:
+          PYTEST_ARGS: ${{ matrix.pytest_args }}
       - name: Ratchets (PR, merge-base compare)
         if: github.event_name == 'pull_request'
         env:

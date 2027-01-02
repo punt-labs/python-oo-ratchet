@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
+from oo_ratchet.core.domain.changes import Diff
 from oo_ratchet.core.domain.errors import GitError
 
 from . import layertablefile
@@ -60,12 +61,8 @@ class BaseGoal:
         so that renaming a project does not hide its goal.
         """
         start = CheckoutSelection(self._selection, self._repo).config_path(checkout)
-        moved = self._moved_from(sha)
-        found = (
-            layertablefile.read(start, None, parse=False).path
-            if moved is None
-            else checkout / moved
-        )
+        found = layertablefile.read(start, None, parse=False).path
+        found = self._followed(sha, checkout, found)
         if found is None or found.resolve().is_relative_to(checkout.resolve()):
             return found
         lexical = Path(os.path.normpath(found.absolute()))
@@ -76,14 +73,35 @@ class BaseGoal:
             raise CheckoutError(msg)
         return None
 
-    def _moved_from(self, sha: str) -> str | None:
-        """Return the old name of the work tree's pyproject, if git renamed it."""
+    def _followed(self, sha: str, checkout: Path, found: Path | None) -> Path | None:
+        """Return where the work tree's pyproject was in ``checkout``, else ``found``.
+
+        ``found`` is the pyproject above the source's path at the base. It is
+        kept when it lies below the work tree's pyproject, as it already
+        governed the source, and when git did not rename that file.
+        """
         selection = self._selection
         config = layertablefile.nearest(selection.project or selection.anchor)
         name = None if config is None else RepoPaths(self._repo).relative(config)
         if name is None:
-            return None
-        return GitRepo(self._repo).changes_since(sha).renames.get(name.as_posix())
+            return found
+        home = (checkout / name).parent.resolve()
+        if found is not None and home in found.resolve().parent.parents:
+            return found
+        moved = self._renamed_projects(sha).get(name.as_posix())
+        return found if moved is None else checkout / moved
+
+    def _renamed_projects(self, sha: str) -> dict[str, str]:
+        """Return the pyproject files renamed since ``sha``, new name to old.
+
+        Only they are compared, so that no other file can fail the guard.
+        """
+        paths = ":(glob)**/pyproject.toml"
+        args = ["diff", "--name-status", "-M", sha, "--", paths]
+        out = GitRepo(self._repo).run(args)
+        if out is None:
+            raise GitError(f"git diff against {sha} failed")
+        return Diff.from_name_status(out).renames
 
     def _merge_base(self, ref: str) -> str:
         if ref.startswith("-"):

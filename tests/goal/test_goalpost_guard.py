@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 
@@ -480,3 +481,26 @@ def test_goalpost_guard_keeps_the_root_goal_when_only_a_file_moved_in(
     git(repo, "add", "new")
     out = loosened_since(goal, repo, base, "new")
     assert "allow rose: layers 0 -> 5" in out
+
+
+def test_goalpost_guard_keeps_the_goal_that_governed_the_source_at_the_base(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    project(repo, "a", 0)
+    project(repo, "b", 5)
+    (repo.root / "pyproject.toml").unlink()
+    base = repo.commit()
+    git(repo, "mv", "b/pyproject.toml", "pyproject.toml")
+    git(repo, "rm", "-q", "a/pyproject.toml")
+    out = loosened_since(goal, repo, base, "a")
+    assert "allow rose: layers 0 -> 5" in out
+
+
+def test_goalpost_guard_ignores_an_unrelated_file_git_cannot_name_in_utf8(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    base = committed(goal, repo, table(0))
+    (repo.root / os.fsdecode(b"caf\xe9.txt")).write_text("x\n")
+    git(repo, "add", "-A")
+    committed_out = goal.show("--base-ref", base)
+    assert committed_out[0] == 0, committed_out[2]

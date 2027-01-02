@@ -70,6 +70,7 @@ jobs:
           # dependency versions and hashes the install below must match.
           sparse-checkout: |
             pyproject.toml
+            tests/smoke_installed.py
             tools/verify_testpypi.py
             uv.lock
           sparse-checkout-cone-mode: false
@@ -102,8 +103,8 @@ jobs:
           uv export --frozen --no-dev --no-emit-project --format requirements-txt --output-file requirements.txt
           uv pip install --system --no-build --require-hashes --index-url https://pypi.org/simple/ -r requirements.txt
           uv pip check --system
-      - name: Verify CLI
-        run: oo-ratchet --help
+      - name: Gate a sample project with the installed package
+        run: python tests/smoke_installed.py oo-ratchet
 
   pypi:
     needs: test-install

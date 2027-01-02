@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- Declared layers: a prefix such as `"=plugins"` claims that one module and
+  nothing under it, so a folder's `__init__.py` can have its own import rule.
+  Releases before this one read the `=` as part of the name.
+
 ### Fixed
 
 - Plugin commands: `check` says that a first run moves a legacy state file.

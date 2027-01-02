@@ -27,7 +27,7 @@ prefixes = ["service", "hooks"]
 imports = ["kernel"]
 ```
 
-Each layer needs a non-empty `prefixes` list. A `*` may only end a prefix, and a prefix may not end in `.`. The longest prefix wins; an exact prefix beats a `*` prefix of equal length; the package root is exempt. A declared config affects only the layer rules: the design check's primitive-params, tag-switch and data-rule eligibility behave as with no config.
+Each layer needs a non-empty `prefixes` list. A `*` may only end a prefix, and a prefix may not end in `.`. A leading `=` claims that one module and nothing under it: `"=plugins"` is `pkg.plugins` (its `__init__.py`) alone, so the modules under `plugins/` can go in another layer. The longest prefix wins; at equal length `=` beats a plain prefix, which beats a `*` one; the package root is exempt. A declared config affects only the layer rules: the design check's primitive-params, tag-switch and data-rule eligibility behave as with no config.
 
 `src/pkg/` must be the package directory (it needs an `__init__.py` and at least one other module).
 

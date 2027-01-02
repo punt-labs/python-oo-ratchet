@@ -398,7 +398,7 @@ def test_build_starts_clean_and_checks_the_wheel_with_twine() -> None:
     assert run.stdout.strip().splitlines() == [
         "rm -rf dist/",
         "uv build",
-        "uvx twine check dist/*",
+        "uvx --no-build --from twine==7.0.0 twine check dist/*",
     ]
 
 
@@ -419,7 +419,11 @@ def test_depot_builds_then_copies_the_wheel_to_the_workspace_depot() -> None:
         check=True,
     ).stdout.splitlines()[0]
     depot = Path(listed.removeprefix("worktree ")).parent / ".depot"
-    assert commands[:3] == ["rm -rf dist/", "uv build", "uvx twine check dist/*"]
+    assert commands[:3] == [
+        "rm -rf dist/",
+        "uv build",
+        "uvx --no-build --from twine==7.0.0 twine check dist/*",
+    ]
     assert f'mkdir -p "{depot}"' in commands
     assert f'cp dist/*.whl "{depot}/"' in commands
 
@@ -609,3 +613,13 @@ def test_build_and_depot_are_listed_by_help() -> None:
     )
     listed = {line.split()[0] for line in run.stdout.splitlines() if line[:2] == "  "}
     assert {"build", "depot"} <= listed
+
+
+def test_check_wheel_smoke_tests_the_wheel_it_built_not_the_source_tree() -> None:
+    plan = _dry("check-wheel").stdout
+    assert "uv build" in plan
+    assert "dist/*.whl" in plan
+    assert "--require-hashes" in plan
+    # Its own interpreter, isolated from the caller's Python settings.
+    smoke = ".tmp/wheel-venv/bin/python -I tests/smoke_installed.py"
+    assert f"{smoke} .tmp/wheel-venv/bin/oo-ratchet" in plan

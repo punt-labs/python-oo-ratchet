@@ -1,4 +1,4 @@
-.PHONY: help format lint type test check build depot clean check-oo update-oo check-coupling update-coupling check-suppressions update-suppressions check-layers update-layers check-design check-goal
+.PHONY: help format lint type test check build check-wheel depot clean check-oo update-oo check-coupling update-coupling check-suppressions update-suppressions check-layers update-layers check-design check-goal
 
 SRC := src/oo_ratchet/
 OO_BASE ?=
@@ -154,7 +154,19 @@ check-docstrings: ## pydoclint argument gate over src, with the standard's rules
 build: ## wheel + sdist from a clean dist/, then twine check
 	rm -rf dist/
 	uv build
-	uvx twine check dist/*
+	uvx --no-build --from twine==7.0.0 twine check dist/*
+
+# What a user installs: the wheel alone, with the locked dependencies, outside
+# the source tree's environment.
+WHEEL_VENV := .tmp/wheel-venv
+
+check-wheel: build ## install the built wheel into a new environment and gate a sample project
+	uv venv -q --clear $(WHEEL_VENV)
+	uv export -q --frozen --no-dev --no-emit-project --format requirements-txt --output-file $(WHEEL_VENV)/requirements.txt
+	uv pip install -q --python $(WHEEL_VENV) --no-build --require-hashes -r $(WHEEL_VENV)/requirements.txt
+	uv pip install -q --python $(WHEEL_VENV) --no-deps --no-build dist/*.whl
+	uv pip check --python $(WHEEL_VENV)
+	$(WHEEL_VENV)/bin/python -I tests/smoke_installed.py $(WHEEL_VENV)/bin/oo-ratchet "$$(uv version --short)"
 
 # The depot is .depot in the workspace, the directory holding the main
 # checkout. MAIN_CHECKOUT is that checkout. Outside a linked worktree (git dir

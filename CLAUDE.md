@@ -177,6 +177,7 @@ with that worktree as the directory: `make -C <worktree> <target>`.
 ```bash
 make check-branch              # every gate as CI runs a PR, against the merge base, niced
 make check-gates               # lint, types and the gates; no test suite
+make check-wheel               # install the built wheel alone and gate a sample project
 make update-branch             # rewrite the OO and coupling baselines against the merge base
 make review                    # qodo review against the merge base
 make wait-quiet                # wait until the load lets the suite fit a release
@@ -311,7 +312,9 @@ PR with the plugin renamed from `oo-ratchet-dev` to `oo-ratchet` and the `-dev`
 twins removed, then pushes the `vX.Y.Z` tag after that PR merges.
 `.github/workflows/release.yml` refuses a tag that does not match
 `pyproject.toml`, then builds, publishes to TestPyPI, verifies that wheel with
-`tools/verify_testpypi.py`, and publishes to PyPI. A post-release PR restores the dev plugin. Last, `punt
+`tools/verify_testpypi.py`, and publishes to PyPI. Before and after publishing,
+`tests/smoke_installed.py` gates a sample project with the installed package; CI
+runs the same through `make check-wheel`. A post-release PR restores the dev plugin. Last, `punt
 release` pins the release commit in the marketplace (`claude-plugins`), in
 `.github/install-all.sh` and its profile README, and in the website's
 `projects.json`, and verifies all of it. What it cannot write it prints as a

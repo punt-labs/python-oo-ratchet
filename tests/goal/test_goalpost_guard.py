@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 
@@ -422,3 +423,99 @@ def test_a_namespace_portion_added_since_the_base_does_not_block_the_comparison(
     repo.commit()
     _, out, _ = runner.show(*both, src=core)
     assert f"{WARNING}{base[:10]}: allow rose: suppressions 0 -> 2" in out
+
+
+def test_goalpost_guard_follows_a_renamed_project_folder(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    repo.write("old/pyproject.toml", f"{PYPROJECT}\n{table(0)}")
+    repo.write("old/src/app/__init__.py", "")
+    repo.write("old/src/app/kernel.py", "")
+    base = repo.commit()
+    git(repo, "mv", "old", "new")
+    repo.write("new/pyproject.toml", f"{PYPROJECT}\n{table(1)}")
+    code, out, _ = goal.show("--base-ref", base, src=repo.root / "new/src/app")
+    assert code == 0
+    assert WARNING in out
+    assert "allow rose: layers 0 -> 1" in out
+
+
+def project(repo: LayersRepo, folder: str, allow: int) -> None:
+    """Write a project with its own goal under ``folder``."""
+    repo.write(f"{folder}/pyproject.toml", f"{PYPROJECT}\n{table(allow)}")
+    repo.write(f"{folder}/src/app/__init__.py", "")
+    repo.write(f"{folder}/src/app/kernel.py", "")
+
+
+def loosened_since(goal: GoalRunner, repo: LayersRepo, base: str, folder: str) -> str:
+    """Return ``goal show --base-ref`` output for the project in ``folder``."""
+    code, out, _ = goal.show("--base-ref", base, src=repo.root / folder / "src/app")
+    assert code == 0
+    return out
+
+
+def test_goalpost_guard_follows_a_rename_into_a_folder_with_other_files(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    project(repo, "old", 0)
+    repo.write("new/src/app/stub.py", "x = 1\n")
+    repo.write("tools/helper.py", "y = 2\n")
+    base = repo.commit()
+    git(repo, "rm", "-q", "-r", "new")
+    git(repo, "mv", "old", "new")
+    git(repo, "mv", "tools/helper.py", "new/src/app/helper.py")
+    repo.write("new/pyproject.toml", f"{PYPROJECT}\n{table(1)}")
+    out = loosened_since(goal, repo, base, "new")
+    assert "allow rose: layers 0 -> 1" in out
+
+
+def test_goalpost_guard_keeps_the_root_goal_when_only_a_file_moved_in(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    goal.target(table(0))
+    project(repo, "lib", 9)
+    repo.write("lib/src/app/helper.py", "y = 2\n")
+    base = repo.commit()
+    project(repo, "new", 5)
+    git(repo, "mv", "lib/src/app/helper.py", "new/src/app/helper.py")
+    git(repo, "add", "new")
+    out = loosened_since(goal, repo, base, "new")
+    assert "allow rose: layers 0 -> 5" in out
+
+
+def test_goalpost_guard_keeps_the_goal_that_governed_the_source_at_the_base(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    project(repo, "a", 0)
+    project(repo, "b", 5)
+    (repo.root / "pyproject.toml").unlink()
+    base = repo.commit()
+    git(repo, "mv", "b/pyproject.toml", "pyproject.toml")
+    git(repo, "rm", "-q", "a/pyproject.toml")
+    out = loosened_since(goal, repo, base, "a")
+    assert "allow rose: layers 0 -> 5" in out
+
+
+def test_goalpost_guard_ignores_an_unrelated_file_git_cannot_name_in_utf8(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    base = committed(goal, repo, table(0))
+    (repo.root / os.fsdecode(b"caf\xe9.txt")).write_text("x\n")
+    git(repo, "add", "-A")
+    committed_out = goal.show("--base-ref", base)
+    assert committed_out[0] == 0, committed_out[2]
+
+
+def test_goalpost_guard_keeps_the_root_goal_when_git_pairs_an_unrelated_project(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    goal.target(table(0))
+    repo.write("core/src/app/__init__.py", "")
+    repo.write("core/src/app/kernel.py", "")
+    project(repo, "legacy", 9)
+    base = repo.commit()
+    git(repo, "rm", "-q", "-r", "legacy")
+    repo.write("core/pyproject.toml", f"{PYPROJECT}\n{table(5)}")
+    git(repo, "add", "-A")
+    out = loosened_since(goal, repo, base, "core")
+    assert "allow rose: layers 0 -> 5" in out

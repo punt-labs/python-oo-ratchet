@@ -154,7 +154,7 @@ check-docstrings: ## pydoclint argument gate over src, with the standard's rules
 build: ## wheel + sdist from a clean dist/, then twine check
 	rm -rf dist/
 	uv build
-	uvx twine check dist/*
+	uvx --no-build --from twine==7.0.0 twine check dist/*
 
 # What a user installs: the wheel alone, with the locked dependencies, outside
 # the source tree's environment.
@@ -166,7 +166,7 @@ check-wheel: build ## install the built wheel into a new environment and gate a 
 	uv pip install -q --python $(WHEEL_VENV) --no-build --require-hashes -r $(WHEEL_VENV)/requirements.txt
 	uv pip install -q --python $(WHEEL_VENV) --no-deps --no-build dist/*.whl
 	uv pip check --python $(WHEEL_VENV)
-	python3 tests/smoke_installed.py $(WHEEL_VENV)/bin/oo-ratchet
+	python3 tests/smoke_installed.py $(WHEEL_VENV)/bin/oo-ratchet "$$(uv version --short)"
 
 # The depot is .depot in the workspace, the directory holding the main
 # checkout. MAIN_CHECKOUT is that checkout. Outside a linked worktree (git dir

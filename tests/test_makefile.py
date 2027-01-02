@@ -398,7 +398,7 @@ def test_build_starts_clean_and_checks_the_wheel_with_twine() -> None:
     assert run.stdout.strip().splitlines() == [
         "rm -rf dist/",
         "uv build",
-        "uvx twine check dist/*",
+        "uvx --no-build --from twine==7.0.0 twine check dist/*",
     ]
 
 
@@ -419,7 +419,11 @@ def test_depot_builds_then_copies_the_wheel_to_the_workspace_depot() -> None:
         check=True,
     ).stdout.splitlines()[0]
     depot = Path(listed.removeprefix("worktree ")).parent / ".depot"
-    assert commands[:3] == ["rm -rf dist/", "uv build", "uvx twine check dist/*"]
+    assert commands[:3] == [
+        "rm -rf dist/",
+        "uv build",
+        "uvx --no-build --from twine==7.0.0 twine check dist/*",
+    ]
     assert f'mkdir -p "{depot}"' in commands
     assert f'cp dist/*.whl "{depot}/"' in commands
 

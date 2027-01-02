@@ -51,10 +51,11 @@ class SampleProject:
     """A throwaway repository, its own home, and the command under test."""
 
     command: str
+    version: str
     root: Path
 
     def run(self) -> None:
-        """Record a baseline, pass a sound tree, refuse a worse one, print the guide.
+        """Check the version, gate a sound and a worse tree, read both guides.
 
         Raises:
             SmokeError: When a step exits or prints other than a working install.
@@ -64,6 +65,8 @@ class SampleProject:
         (self.root / "home").mkdir()
         package.write_text(_SOUND, encoding="utf-8")
         self._git("init", "-q")
+        if (said := self._expect(0, "version").strip()) != f"oo-ratchet {self.version}":
+            raise SmokeError(f"version printed {said!r}, not {self.version}")
         self._expect(0, "oo", "update", "src/shop")
         self._git("add", "-A")
         self._git("commit", "-q", "-m", "baseline")
@@ -74,6 +77,11 @@ class SampleProject:
         # The guide is a data file in the wheel, read only by this verb.
         if "GOAL" not in self._expect(0, "goal", "guide"):
             raise SmokeError("goal guide printed no guide")
+        # The wheel's other data file, read only by enable and disable.
+        self._expect(0, "enable")
+        deposited = self._repository / ".punt-labs" / "local" / "oo-ratchet"
+        if not (deposited / "CLAUDE.md").is_file():
+            raise SmokeError("enable deposited no agent guide")
 
     @property
     def _repository(self) -> Path:
@@ -84,7 +92,8 @@ class SampleProject:
         kept = {
             name: value
             for name, value in os.environ.items()
-            if not name.startswith(("GIT_", "GITHUB_"))
+            # PYTHONPATH would run a source tree in place of the install.
+            if not name.startswith(("GIT_", "GITHUB_", "PYTHON"))
         }
         return {**kept, "HOME": str(self.root / "home")}
 
@@ -118,14 +127,17 @@ def main(argv: list[str] | None = None) -> int:
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", help="the installed oo-ratchet, a name or a path")
-    name = parser.parse_args(argv).command
+    parser.add_argument("version", help="the version it must report")
+    asked = parser.parse_args(argv)
+    name = asked.command
     found = shutil.which(name)
     if found is None:
         sys.stderr.write(f"smoke: {name} is not installed\n")
         return 1
     with tempfile.TemporaryDirectory(prefix="oo-ratchet-smoke-") as folder:
         try:
-            SampleProject(str(Path(found).absolute()), Path(folder)).run()
+            command = str(Path(found).absolute())
+            SampleProject(command, asked.version, Path(folder)).run()
         except SmokeError as failure:
             sys.stderr.write(f"smoke: {failure}\n")
             return 1

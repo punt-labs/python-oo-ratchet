@@ -8,6 +8,7 @@ LAYERS_BASE ?=
 LAYERS_UPDATE ?=
 DESIGN_BASE ?= --base-ref origin/main
 GOAL_BASE ?=
+PYTEST_ARGS ?=
 EVAL_VARIANTS := $(wildcard evals/design/*/bad evals/design/*/good)
 EVAL_TYPE_TARGETS := $(addprefix type-,$(EVAL_VARIANTS))
 

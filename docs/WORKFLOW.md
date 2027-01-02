@@ -212,6 +212,9 @@ On a loaded machine `make check-gates` and the tests the change touches stand
 in, and CI runs the suite. A change an adopter would see is also demonstrated
 through the CLI (`demo` in the PR loop above).
 
+CI's Python 3.14 leg also prints a test coverage report. It has no minimum and
+blocks nothing.
+
 CI also scans the history of the commit under test for passwords and keys with the gitleaks version
 in `.gitleaks-version`. A reviewed false positive goes in `.gitleaksignore` with
 a comment saying why it is safe.

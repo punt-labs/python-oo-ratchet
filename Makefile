@@ -8,6 +8,7 @@ LAYERS_BASE ?=
 LAYERS_UPDATE ?=
 DESIGN_BASE ?= --base-ref origin/main
 GOAL_BASE ?=
+PYTEST_ARGS ?=
 EVAL_VARIANTS := $(wildcard evals/design/*/bad evals/design/*/good)
 EVAL_TYPE_TARGETS := $(addprefix type-,$(EVAL_VARIANTS))
 
@@ -111,7 +112,7 @@ $(EVAL_TYPE_TARGETS): type-%:
 	uv run mypy $*/loans $(dir $*)behavior.py
 
 test: ## full suite, including the real-git slow tier
-	uv run pytest -m ""
+	uv run pytest -m "" $(PYTEST_ARGS)
 
 check: lint type test check-oo check-coupling check-suppressions check-layers check-design check-goal ## all gates
 

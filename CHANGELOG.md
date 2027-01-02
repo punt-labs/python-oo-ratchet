@@ -10,6 +10,8 @@
 
 ### Fixed
 
+- `goal show --base-ref` follows a renamed project folder, so a goal loosened in
+  the same change is reported.
 - Plugin commands: `check` says that a first run moves a legacy state file.
   `goal` refuses an allowance below 0 before editing. `setup` adds the goal
   tables a repository lacks. `summary` deepens a shallow clone.

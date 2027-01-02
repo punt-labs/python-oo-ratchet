@@ -422,3 +422,18 @@ def test_a_namespace_portion_added_since_the_base_does_not_block_the_comparison(
     repo.commit()
     _, out, _ = runner.show(*both, src=core)
     assert f"{WARNING}{base[:10]}: allow rose: suppressions 0 -> 2" in out
+
+
+def test_goalpost_guard_follows_a_renamed_project_folder(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    repo.write("old/pyproject.toml", f"{PYPROJECT}\n{table(0)}")
+    repo.write("old/src/app/__init__.py", "")
+    repo.write("old/src/app/kernel.py", "")
+    base = repo.commit()
+    git(repo, "mv", "old", "new")
+    repo.write("new/pyproject.toml", f"{PYPROJECT}\n{table(1)}")
+    code, out, _ = goal.show("--base-ref", base, src=repo.root / "new/src/app")
+    assert code == 0
+    assert WARNING in out
+    assert "allow rose: layers 0 -> 1" in out

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.errors import GitError
+from oo_ratchet.source_history import SourceHistory
 
 from . import layertablefile
 from .checkoutselection import CheckoutError, CheckoutSelection
@@ -55,8 +56,13 @@ class BaseGoal:
         ``None`` when the commit has no pyproject.toml of its own, whatever
         its source directories hold: only the project config is read. Raises
         CheckoutError for a pyproject link that resolves outside the checkout.
+        A folder the commit lacks is looked up where its files were renamed
+        from, so that renaming a project does not hide its goal.
         """
-        start = CheckoutSelection(self._selection, self._repo).config_path(checkout)
+        there = CheckoutSelection(self._selection, self._repo).config_path(checkout)
+        renames = GitRepo(self._repo).changes_since(sha).renames
+        relative = there.relative_to(checkout)
+        start = checkout / SourceHistory.former(relative, checkout, renames)
         found = layertablefile.read(start, None, parse=False).path
         if found is None or found.resolve().is_relative_to(checkout.resolve()):
             return found

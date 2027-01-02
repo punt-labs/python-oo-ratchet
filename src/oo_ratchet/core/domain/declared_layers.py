@@ -12,17 +12,22 @@ the layers it may ``imports``::
     imports = ["kernel"]
 
 A prefix ``"hooks"`` matches ``pkg.hooks`` and everything under it; a trailing
-``*`` makes it a plain string prefix. The longest prefix wins and an exact
-prefix beats a ``*`` prefix of equal length. The package root is exempt.
+``*`` makes it a plain string prefix, and ``"=hooks"`` matches ``pkg.hooks``
+alone. The longest prefix wins; at equal length ``=`` beats a plain prefix,
+which beats a ``*`` one. The package root is exempt.
 """
 
 from __future__ import annotations
 
-from typing import ClassVar, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from .io_libraries import IoLibraries
 from .layer_config import LayerConfig, LayerConfigError
+from .layer_prefix import LayerPrefix
 from .parsed import is_table
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 class DeclaredLayers(LayerConfig):
@@ -34,6 +39,7 @@ class DeclaredLayers(LayerConfig):
     ORDERED: ClassVar[bool] = False
     EXEMPTS_ROOT: ClassVar[bool] = True
     _imports: dict[str, frozenset[str]]
+    _claims: tuple[tuple[str, LayerPrefix], ...]
 
     def __new__(cls, table: dict[str, object]) -> Self:
         """Read the declared layers from the ``layers`` ``table``.
@@ -42,11 +48,17 @@ class DeclaredLayers(LayerConfig):
             LayerConfigError: A layer is not a table of only ``prefixes`` and
                 ``imports``, lists something other than nonempty module globs,
                 has no prefixes, claims a prefix another layer
-                claims, has a prefix with ``*`` anywhere but the end or one
-                ending in ``.``, or imports a layer that is not declared.
+                claims, has a prefix with ``*`` anywhere but the end, one
+                ending in ``.``, or a malformed ``=`` one, or imports a layer
+                that is not declared.
         """
         self = object.__new__(cls)
         self._patterns, self._imports = cls._declared(table)
+        self._claims = tuple(
+            (layer, LayerPrefix(layer, prefix))
+            for layer, prefixes in self._patterns.items()
+            for prefix in prefixes
+        )
         self._io = IoLibraries(())
         return self
 
@@ -57,25 +69,24 @@ class DeclaredLayers(LayerConfig):
         relative = module.split(".", 1)[1]
         ranked = [
             (*rank, layer)
-            for layer, prefixes in self._patterns.items()
-            for prefix in prefixes
-            if (rank := self._match(prefix, relative)) is not None
+            for layer, prefix in self._claims
+            if (rank := prefix.rank(relative)) is not None
         ]
         return max(ranked)[2] if ranked else None
+
+    def unclaimed(self, modules: Iterable[str]) -> tuple[tuple[str, str, str], ...]:
+        """Add each ``=`` prefix naming no module to the layers claiming none."""
+        scanned = tuple(modules)
+        names = tuple(m.split(".", 1)[1] for m in scanned if "." in m)
+        return super().unclaimed(scanned) + tuple(
+            (layer, prefix.text, f"layer {layer!r}: {prefix.text!r} matches no module")
+            for layer, prefix in self._claims
+            if prefix.is_idle(names)
+        )
 
     def allowed(self, source: str) -> frozenset[str]:
         """Return ``source`` itself plus the layers it lists in ``imports``."""
         return self._imports[source] | {source}
-
-    @staticmethod
-    def _match(prefix: str, relative: str) -> tuple[int, bool] | None:
-        """Return ``(length, is_exact)`` when ``prefix`` matches, else ``None``."""
-        if prefix.endswith("*"):
-            stem = prefix[:-1]
-            return (len(stem), False) if relative.startswith(stem) else None
-        if relative == prefix or relative.startswith(prefix + "."):
-            return (len(prefix), True)
-        return None
 
     @classmethod
     def _declared(
@@ -107,9 +118,4 @@ class DeclaredLayers(LayerConfig):
         prefixes = cls._globs(value if value is not None else [])
         if not prefixes:
             raise LayerConfigError(f"layer {name!r} needs a non-empty prefixes list")
-        for prefix in prefixes:
-            if "*" in prefix.removesuffix("*") or prefix.endswith("."):
-                raise LayerConfigError(
-                    f"layer {name!r}: prefix {prefix!r} may only end in * and not in ."
-                )
         return prefixes

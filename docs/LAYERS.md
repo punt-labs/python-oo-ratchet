@@ -27,11 +27,11 @@ prefixes = ["service", "hooks"]
 imports = ["kernel"]
 ```
 
-Each layer needs a non-empty `prefixes` list. A `*` may only end a prefix, and a prefix may not end in `.`. The longest prefix wins; an exact prefix beats a `*` prefix of equal length; the package root is exempt. A declared config affects only the layer rules: the design check's primitive-params, tag-switch and data-rule eligibility behave as with no config.
+Each layer needs a non-empty `prefixes` list. A `*` may only end a prefix, and a prefix may not end in `.`. A leading `=` claims that one module and nothing under it: `"=plugins"` is `pkg.plugins` (its `__init__.py`) alone, so the modules under `plugins/` can go in another layer. The longest prefix wins; at equal length `=` beats a plain prefix, which beats a `*` one; the package root is exempt. A declared config affects only the layer rules: the design check's primitive-params, tag-switch and data-rule eligibility behave as with no config.
 
 `src/pkg/` must be the package directory (it needs an `__init__.py` and at least one other module).
 
-- `layers check` fails on a violating import edge not in `.punt-labs/oo-ratchet/layers-baseline.json` and on a baseline entry that no longer violates. It also fails when a non-root module matches no layer, or a layer matches no module, so a misspelled prefix cannot hide a package. The PASS line prints the modules scanned and unassigned counts.
+- `layers check` fails on a violating import edge not in `.punt-labs/oo-ratchet/layers-baseline.json` and on a baseline entry that no longer violates. It also fails when a non-root module matches no layer, a layer matches no module, or a `=` prefix names no module, so a misspelled prefix cannot hide a package. The PASS line prints the modules scanned and unassigned counts.
 - Against the merge base it fails if the baseline gained an edge, and if an edge violates under the base commit's `[tool.oo-ratchet.layers]` (read from the same `pyproject.toml` the scan used, as a repository-relative path; a base that has a baseline but no layer config there fails) and is not in the base baseline, so widening `imports` or narrowing `prefixes` in the same change as a new violation is caught.
 - `layers update` adopts a first baseline, then only shrinks it, refuses a package the layers do not fully cover, and appends `.punt-labs/oo-ratchet/layers-audit.jsonl`.
 - The repository (and so the baseline and audit files) is the git repository containing `src`, not the working directory; a `src` outside any repository is refused. The baseline is shared by the repository's packages, and each check or update reads and rewrites only the scanned package's rows. A baseline deleted after the base had one fails, even for a clean package.

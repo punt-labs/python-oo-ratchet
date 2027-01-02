@@ -198,15 +198,10 @@ class LayerScan:
     @property
     def problems(self) -> tuple[str, ...]:
         """Return why this scan cannot vouch for the package, if it cannot."""
-        used = {self._config.layer(m) for m in self._modules}
         return (
             *(f"unassigned module: {m}" for m in self._unassigned),
             *(f"unresolvable relative import: {at}" for _, at, _ in self._unresolvable),
-            *(
-                f"layer {name!r} matches no module"
-                for name in self._config.layer_names()
-                if name not in used
-            ),
+            *(message for *_, message in self._config.unclaimed(self._modules)),
         )
 
     @staticmethod

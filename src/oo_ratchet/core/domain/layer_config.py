@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from fnmatch import fnmatchcase
-from typing import ClassVar, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from .io_libraries import DOMAIN_IO, IoLibraries
 from .parsed import as_strings
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 class LayerConfigError(ValueError):
@@ -73,6 +76,18 @@ class LayerConfig:
     def layer_names(self) -> tuple[str, ...]:
         """Return the layers that name at least one pattern."""
         return tuple(name for name, globs in self._patterns.items() if globs)
+
+    def unclaimed(self, modules: Iterable[str]) -> tuple[tuple[str, str, str], ...]:
+        """Return ``(layer, prefix, message)`` for each declaration claiming nothing.
+
+        ``prefix`` is empty when the whole layer matches no module.
+        """
+        used = {self.layer(module) for module in modules}
+        return tuple(
+            (name, "", f"layer {name!r} matches no module")
+            for name in self.layer_names()
+            if name not in used
+        )
 
     @staticmethod
     def _globs(value: object) -> list[str]:

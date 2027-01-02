@@ -166,7 +166,7 @@ check-wheel: build ## install the built wheel into a new environment and gate a 
 	uv pip install -q --python $(WHEEL_VENV) --no-build --require-hashes -r $(WHEEL_VENV)/requirements.txt
 	uv pip install -q --python $(WHEEL_VENV) --no-deps --no-build dist/*.whl
 	uv pip check --python $(WHEEL_VENV)
-	python3 tests/smoke_installed.py $(WHEEL_VENV)/bin/oo-ratchet "$$(uv version --short)"
+	$(WHEEL_VENV)/bin/python -I tests/smoke_installed.py $(WHEEL_VENV)/bin/oo-ratchet "$$(uv version --short)"
 
 # The depot is .depot in the workspace, the directory holding the main
 # checkout. MAIN_CHECKOUT is that checkout. Outside a linked worktree (git dir

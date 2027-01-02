@@ -76,3 +76,19 @@ def test_the_callers_python_path_does_not_reach_the_command(
     )
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
     assert main([_INSTALLED, __version__]) == 0
+
+
+def test_an_install_that_deposits_a_blank_guide_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    body = (
+        "import os, pathlib, sys\n"
+        "if sys.argv[1] == 'enable':\n"
+        "    guide = pathlib.Path('.punt-labs/local/oo-ratchet/CLAUDE.md')\n"
+        "    guide.parent.mkdir(parents=True)\n"
+        "    guide.write_text('\\n')\n"
+        "    raise SystemExit(0)\n"
+        f"os.execv({_INSTALLED!r}, [{_INSTALLED!r}, *sys.argv[1:]])"
+    )
+    assert main([_fake(tmp_path, body), __version__]) == 1
+    assert "guide" in capsys.readouterr().err

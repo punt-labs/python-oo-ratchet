@@ -620,4 +620,6 @@ def test_check_wheel_smoke_tests_the_wheel_it_built_not_the_source_tree() -> Non
     assert "uv build" in plan
     assert "dist/*.whl" in plan
     assert "--require-hashes" in plan
-    assert "tests/smoke_installed.py .tmp/wheel-venv/bin/oo-ratchet" in plan
+    # Its own interpreter, isolated from the caller's Python settings.
+    smoke = ".tmp/wheel-venv/bin/python -I tests/smoke_installed.py"
+    assert f"{smoke} .tmp/wheel-venv/bin/oo-ratchet" in plan

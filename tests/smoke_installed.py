@@ -80,7 +80,8 @@ class SampleProject:
         # The wheel's other data file, read only by enable and disable.
         self._expect(0, "enable")
         deposited = self._repository / ".punt-labs" / "local" / "oo-ratchet"
-        if not (deposited / "CLAUDE.md").is_file():
+        guide = deposited / "CLAUDE.md"
+        if not guide.is_file() or not guide.read_text(encoding="utf-8").strip():
             raise SmokeError("enable deposited no agent guide")
 
     @property

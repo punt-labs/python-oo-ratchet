@@ -104,7 +104,7 @@ jobs:
           uv pip install --system --no-build --require-hashes --index-url https://pypi.org/simple/ -r requirements.txt
           uv pip check --system
       - name: Gate a sample project with the installed package
-        run: python tests/smoke_installed.py oo-ratchet "${GITHUB_REF_NAME#v}"
+        run: python -I tests/smoke_installed.py oo-ratchet "${GITHUB_REF_NAME#v}"
 
   pypi:
     needs: test-install
@@ -150,4 +150,4 @@ jobs:
           echo "::error::PyPI did not serve punt-oo-ratchet ${GITHUB_REF_NAME#v}"
           exit 1
       - name: Gate a sample project with the published package
-        run: python tests/smoke_installed.py oo-ratchet "${GITHUB_REF_NAME#v}"
+        run: python -I tests/smoke_installed.py oo-ratchet "${GITHUB_REF_NAME#v}"

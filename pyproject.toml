@@ -46,7 +46,7 @@ build-backend = "uv_build"
 module-name = "oo_ratchet"
 
 [tool.pytest.ini_options]
-addopts = "-ra -q"
+addopts = "-ra -q --strict-markers"
 testpaths = ["tests"]
 # A passing run leaves nothing on disk; of failed runs only the newest stays.
 tmp_path_retention_policy = "failed"

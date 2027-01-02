@@ -2,14 +2,23 @@
 
 from __future__ import annotations
 
-from typing import Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from .layer_config import LayerConfigError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 class LayerPrefix:
     """A ``name`` (with what is under it), ``name*`` or ``=name`` (that module only)."""
 
+    # At equal length the higher precision wins.
+    _STEM: ClassVar[int] = 0
+    _TREE: ClassVar[int] = 1
+    _MODULE: ClassVar[int] = 2
+
+    _text: str
     _name: str
     _precision: int
 
@@ -32,15 +41,32 @@ class LayerPrefix:
                 " before a module name without *"
             )
         self = super().__new__(cls)
+        self._text = text
         self._name = exact.removesuffix("*")
-        # At equal length "=" beats a plain prefix, which beats a "*" one.
-        self._precision = 2 if exact != text else 0 if text.endswith("*") else 1
+        if exact != text:
+            self._precision = cls._MODULE
+        else:
+            self._precision = cls._STEM if text.endswith("*") else cls._TREE
         return self
+
+    @property
+    def text(self) -> str:
+        """Return the prefix as the config spells it."""
+        return self._text
 
     def rank(self, relative: str) -> tuple[int, int] | None:
         """Return ``(length, precision)`` if ``relative`` is claimed, else ``None``."""
-        below = "" if self._precision == 0 else "."
-        claimed = relative == self._name or (
-            self._precision < 2 and relative.startswith(self._name + below)
-        )
-        return (len(self._name), self._precision) if claimed else None
+        if not self._claims(relative):
+            return None
+        return (len(self._name), self._precision)
+
+    def is_idle(self, modules: Iterable[str]) -> bool:
+        """Return whether this is an ``=`` prefix and none of ``modules`` is it."""
+        return self._precision == self._MODULE and self._name not in modules
+
+    def _claims(self, relative: str) -> bool:
+        if self._precision == self._STEM:
+            return relative.startswith(self._name)
+        if relative == self._name:
+            return True
+        return self._precision == self._TREE and relative.startswith(self._name + ".")

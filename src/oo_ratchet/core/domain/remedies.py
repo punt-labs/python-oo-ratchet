@@ -345,7 +345,7 @@ class Remedies:
 
     @staticmethod
     def _reason_unmatched_layer(_: Cause, gaps: list[Gap]) -> str:
-        return f"The layer {gaps[0].module!r} claims no module."
+        return f"{gaps[0].detail}."
 
     @staticmethod
     def _reason_unassigned_module(_: Cause, gaps: list[Gap]) -> str:

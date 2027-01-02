@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from fnmatch import fnmatchcase
-from typing import ClassVar, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from .io_libraries import DOMAIN_IO, IoLibraries
 from .parsed import as_strings
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 class LayerConfigError(ValueError):
@@ -73,6 +76,13 @@ class LayerConfig:
     def layer_names(self) -> tuple[str, ...]:
         """Return the layers that name at least one pattern."""
         return tuple(name for name, globs in self._patterns.items() if globs)
+
+    def idle_prefixes(self, _modules: Iterable[str]) -> tuple[tuple[str, str], ...]:
+        """Return ``(layer, prefix)`` for each exact prefix naming no module.
+
+        A ring's glob claims what is there, so only declared prefixes can be idle.
+        """
+        return ()
 
     @staticmethod
     def _globs(value: object) -> list[str]:

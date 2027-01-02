@@ -118,6 +118,16 @@ class LayersGauge(Gauge):
                 f"layer {name!r} matches no module",
             )
             for name in self._unmatched()
+        ) + tuple(
+            Gap(
+                self.NAME,
+                "unmatched-layer",
+                name,
+                prefix,
+                0,
+                f"layer {name!r}: {prefix!r} matches no module",
+            )
+            for name, prefix in self._scan.config.idle_prefixes(self._scan.modules)
         )
 
 

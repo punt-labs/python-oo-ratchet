@@ -1423,8 +1423,8 @@
     "encapsulation_ratio": 1.0,
     "max_params": 2.0,
     "max_complexity": 8.0,
-    "complexity_excess": 4.0,
-    "module_size": 60.0,
+    "complexity_excess": 3.0,
+    "module_size": 72.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1584,7 +1584,7 @@
     "max_params": 2.0,
     "max_complexity": 5.0,
     "complexity_excess": 0.0,
-    "module_size": 50.0,
+    "module_size": 54.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -1614,7 +1614,7 @@
     "max_params": 2.0,
     "max_complexity": 9.0,
     "complexity_excess": 4.0,
-    "module_size": 27.0,
+    "module_size": 46.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -3144,7 +3144,7 @@
     "max_params": 4.0,
     "max_complexity": 3.0,
     "complexity_excess": 0.0,
-    "module_size": 159.0,
+    "module_size": 169.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0
@@ -3372,9 +3372,9 @@
   "src/oo_ratchet/layers/scan.py": {
     "encapsulation_ratio": 1.0,
     "max_params": 3.0,
-    "max_complexity": 6.0,
-    "complexity_excess": 2.96,
-    "module_size": 135.0,
+    "max_complexity": 7.0,
+    "complexity_excess": 3.6,
+    "module_size": 139.0,
     "init_violations": 0.0,
     "public_attr_violations": 0.0,
     "future_annotations": 1.0

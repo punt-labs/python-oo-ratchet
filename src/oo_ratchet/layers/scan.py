@@ -207,6 +207,10 @@ class LayerScan:
                 for name in self._config.layer_names()
                 if name not in used
             ),
+            *(
+                f"layer {name!r}: {prefix!r} matches no module"
+                for name, prefix in self._config.idle_prefixes(self._modules)
+            ),
         )
 
     @staticmethod

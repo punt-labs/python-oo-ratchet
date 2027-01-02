@@ -19,12 +19,15 @@ which beats a ``*`` one. The package root is exempt.
 
 from __future__ import annotations
 
-from typing import ClassVar, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from .io_libraries import IoLibraries
 from .layer_config import LayerConfig, LayerConfigError
 from .layer_prefix import LayerPrefix
 from .parsed import is_table
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 class DeclaredLayers(LayerConfig):
@@ -36,6 +39,7 @@ class DeclaredLayers(LayerConfig):
     ORDERED: ClassVar[bool] = False
     EXEMPTS_ROOT: ClassVar[bool] = True
     _imports: dict[str, frozenset[str]]
+    _claims: tuple[tuple[str, LayerPrefix], ...]
 
     def __new__(cls, table: dict[str, object]) -> Self:
         """Read the declared layers from the ``layers`` ``table``.
@@ -50,6 +54,11 @@ class DeclaredLayers(LayerConfig):
         """
         self = object.__new__(cls)
         self._patterns, self._imports = cls._declared(table)
+        self._claims = tuple(
+            (layer, LayerPrefix(layer, prefix))
+            for layer, prefixes in self._patterns.items()
+            for prefix in prefixes
+        )
         self._io = IoLibraries(())
         return self
 
@@ -60,11 +69,19 @@ class DeclaredLayers(LayerConfig):
         relative = module.split(".", 1)[1]
         ranked = [
             (*rank, layer)
-            for layer, prefixes in self._patterns.items()
-            for prefix in prefixes
-            if (rank := LayerPrefix(layer, prefix).rank(relative)) is not None
+            for layer, prefix in self._claims
+            if (rank := prefix.rank(relative)) is not None
         ]
         return max(ranked)[2] if ranked else None
+
+    def idle_prefixes(self, modules: Iterable[str]) -> tuple[tuple[str, str], ...]:
+        """Return ``(layer, prefix)`` for each ``=`` prefix naming no module."""
+        names = tuple(m.split(".", 1)[1] for m in modules if "." in m)
+        return tuple(
+            (layer, prefix.text)
+            for layer, prefix in self._claims
+            if prefix.is_idle(names)
+        )
 
     def allowed(self, source: str) -> frozenset[str]:
         """Return ``source`` itself plus the layers it lists in ``imports``."""
@@ -100,6 +117,4 @@ class DeclaredLayers(LayerConfig):
         prefixes = cls._globs(value if value is not None else [])
         if not prefixes:
             raise LayerConfigError(f"layer {name!r} needs a non-empty prefixes list")
-        for prefix in prefixes:
-            LayerPrefix(name, prefix)
         return prefixes

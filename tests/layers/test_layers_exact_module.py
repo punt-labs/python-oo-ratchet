@@ -64,3 +64,34 @@ def test_layers_show_holds_a_package_root_to_its_own_rule(
     out = capsys.readouterr().out
     assert "app.plugins -> app.plugins.csv" in out
     assert "app.plugins.csv -> app.plugins" not in out
+
+
+@pytest.mark.parametrize("verb", [["layers", "check"], ["goal", "show"]])
+def test_an_exact_module_prefix_that_names_no_module_is_reported(
+    verb: list[str],
+    git_sandbox: GitSandbox,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The layer still claims another module, so only the typo itself can tell.
+    files = {
+        "pyproject.toml": (
+            "[tool.oo-ratchet.layers.registry]\n"
+            'prefixes = ["other", "=plugin"]\nimports = []\n'
+            "[tool.oo-ratchet.layers.plugin]\n"
+            'prefixes = ["plugins"]\nimports = []\n'
+            "[tool.oo-ratchet.goal.layers]\nallow = 0\n"
+        ),
+        "src/app/__init__.py": "",
+        "src/app/other.py": "",
+        "src/app/plugins/__init__.py": "",
+    }
+    for name, text in files.items():
+        git_sandbox.write(name, text)
+    monkeypatch.chdir(git_sandbox.root)
+    if verb[0] == "layers":
+        assert main(["layers", "update", "src/app/"]) == 1
+    capsys.readouterr()
+
+    main([*verb, "src/app/", "--all"] if verb[0] == "goal" else [*verb, "src/app/"])
+    assert "'=plugin' matches no module" in capsys.readouterr().out

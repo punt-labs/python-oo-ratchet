@@ -77,16 +77,17 @@ class BaseGoal:
         """Return where the work tree's pyproject was in ``checkout``, else ``found``.
 
         ``found`` is the pyproject above the source's path at the base. It is
-        kept when it lies below the work tree's pyproject, as it already
-        governed the source, and when git did not rename that file.
+        kept when the source was already there under its goal, and when git did
+        not rename the work tree's pyproject.
         """
         selection = self._selection
         config = layertablefile.nearest(selection.project or selection.anchor)
         name = None if config is None else RepoPaths(self._repo).relative(config)
         if name is None:
             return found
-        home = (checkout / name).parent.resolve()
-        if found is not None and home in found.resolve().parent.parents:
+        source = RepoPaths(self._repo).relative(selection.anchor)
+        there = source is not None and (checkout / source).exists()
+        if there and GoalSettings(found).declared():
             return found
         moved = self._renamed_projects(sha).get(name.as_posix())
         return found if moved is None else checkout / moved

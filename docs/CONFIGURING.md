@@ -688,8 +688,9 @@ default it is a warning only: exit codes are unchanged. The base is read from th
 `pyproject.toml` of the source directory (the one `goal show` uses) inside a
 scratch checkout of the merge base, so a nested project in a monorepo works.
 A `pyproject.toml` that git sees as renamed since the base is read under its old
-name, so renaming a project folder does not hide its goal. When git does not see
-a rename (the file was rewritten along the way, or moved without `git add`), the
+name, so renaming a project folder does not hide its goal. A source directory
+that was already at the base under a goal is compared with that goal. When git
+does not see a rename (the file was rewritten along the way, or moved without `git add`), the
 goal is compared with the nearest `pyproject.toml` above the new path at the
 base; when that declares no goal, a raised allowance is not reported.
 

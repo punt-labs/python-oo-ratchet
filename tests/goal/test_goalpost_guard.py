@@ -504,3 +504,18 @@ def test_goalpost_guard_ignores_an_unrelated_file_git_cannot_name_in_utf8(
     git(repo, "add", "-A")
     committed_out = goal.show("--base-ref", base)
     assert committed_out[0] == 0, committed_out[2]
+
+
+def test_goalpost_guard_keeps_the_root_goal_when_git_pairs_an_unrelated_project(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    goal.target(table(0))
+    repo.write("core/src/app/__init__.py", "")
+    repo.write("core/src/app/kernel.py", "")
+    project(repo, "legacy", 9)
+    base = repo.commit()
+    git(repo, "rm", "-q", "-r", "legacy")
+    repo.write("core/pyproject.toml", f"{PYPROJECT}\n{table(5)}")
+    git(repo, "add", "-A")
+    out = loosened_since(goal, repo, base, "core")
+    assert "allow rose: layers 0 -> 5" in out

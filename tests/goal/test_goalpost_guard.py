@@ -437,3 +437,46 @@ def test_goalpost_guard_follows_a_renamed_project_folder(
     assert code == 0
     assert WARNING in out
     assert "allow rose: layers 0 -> 1" in out
+
+
+def project(repo: LayersRepo, folder: str, allow: int) -> None:
+    """Write a project with its own goal under ``folder``."""
+    repo.write(f"{folder}/pyproject.toml", f"{PYPROJECT}\n{table(allow)}")
+    repo.write(f"{folder}/src/app/__init__.py", "")
+    repo.write(f"{folder}/src/app/kernel.py", "")
+
+
+def loosened_since(goal: GoalRunner, repo: LayersRepo, base: str, folder: str) -> str:
+    """Return ``goal show --base-ref`` output for the project in ``folder``."""
+    code, out, _ = goal.show("--base-ref", base, src=repo.root / folder / "src/app")
+    assert code == 0
+    return out
+
+
+def test_goalpost_guard_follows_a_rename_into_a_folder_with_other_files(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    project(repo, "old", 0)
+    repo.write("new/src/app/stub.py", "x = 1\n")
+    repo.write("tools/helper.py", "y = 2\n")
+    base = repo.commit()
+    git(repo, "rm", "-q", "-r", "new")
+    git(repo, "mv", "old", "new")
+    git(repo, "mv", "tools/helper.py", "new/src/app/helper.py")
+    repo.write("new/pyproject.toml", f"{PYPROJECT}\n{table(1)}")
+    out = loosened_since(goal, repo, base, "new")
+    assert "allow rose: layers 0 -> 1" in out
+
+
+def test_goalpost_guard_keeps_the_root_goal_when_only_a_file_moved_in(
+    goal: GoalRunner, repo: LayersRepo
+) -> None:
+    goal.target(table(0))
+    project(repo, "lib", 9)
+    repo.write("lib/src/app/helper.py", "y = 2\n")
+    base = repo.commit()
+    project(repo, "new", 5)
+    git(repo, "mv", "lib/src/app/helper.py", "new/src/app/helper.py")
+    git(repo, "add", "new")
+    out = loosened_since(goal, repo, base, "new")
+    assert "allow rose: layers 0 -> 5" in out

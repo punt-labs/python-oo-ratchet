@@ -687,11 +687,11 @@ counting a rule (its `rules` list shrank), an `accept` table gained a pair, a
 default it is a warning only: exit codes are unchanged. The base is read from the nearest
 `pyproject.toml` of the source directory (the one `goal show` uses) inside a
 scratch checkout of the merge base, so a nested project in a monorepo works.
-A project folder renamed since the base is looked up where git says its files
-were renamed from, so renaming it does not hide its goal. When git pairs no
-files, or pairs them with more than one old folder, the goal is compared with the
-nearest `pyproject.toml` above the new path at the base; when that declares no
-goal, a raised allowance is not reported.
+A `pyproject.toml` that git sees as renamed since the base is read under its old
+name, so renaming a project folder does not hide its goal. When git does not see
+a rename (the file was rewritten along the way, or moved without `git add`), the
+goal is compared with the nearest `pyproject.toml` above the new path at the
+base; when that declares no goal, a raised allowance is not reported.
 
 ```bash
 oo-ratchet goal show src/shop --base-ref origin/main

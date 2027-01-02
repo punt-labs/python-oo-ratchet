@@ -7,12 +7,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Self
 
 from oo_ratchet.core.domain.errors import GitError
-from oo_ratchet.source_history import SourceHistory
 
 from . import layertablefile
 from .checkoutselection import CheckoutError, CheckoutSelection
 from .gitrepo import GitRepo
 from .goalsettings import GoalSettings
+from .stablepaths import RepoPaths
 
 if TYPE_CHECKING:
     from oo_ratchet.core.application.summaryports import ScratchTree
@@ -56,14 +56,16 @@ class BaseGoal:
         ``None`` when the commit has no pyproject.toml of its own, whatever
         its source directories hold: only the project config is read. Raises
         CheckoutError for a pyproject link that resolves outside the checkout.
-        A folder the commit lacks is looked up where its files were renamed
-        from, so that renaming a project does not hide its goal.
+        A pyproject.toml renamed since the commit is read under its old name,
+        so that renaming a project does not hide its goal.
         """
-        there = CheckoutSelection(self._selection, self._repo).config_path(checkout)
-        renames = GitRepo(self._repo).changes_since(sha).renames
-        relative = there.relative_to(checkout)
-        start = checkout / SourceHistory.former(relative, checkout, renames)
-        found = layertablefile.read(start, None, parse=False).path
+        start = CheckoutSelection(self._selection, self._repo).config_path(checkout)
+        moved = self._moved_from(sha)
+        found = (
+            layertablefile.read(start, None, parse=False).path
+            if moved is None
+            else checkout / moved
+        )
         if found is None or found.resolve().is_relative_to(checkout.resolve()):
             return found
         lexical = Path(os.path.normpath(found.absolute()))
@@ -73,6 +75,15 @@ class BaseGoal:
             msg = f"{found.name} at {sha} resolves outside its checkout; it is not read"
             raise CheckoutError(msg)
         return None
+
+    def _moved_from(self, sha: str) -> str | None:
+        """Return the old name of the work tree's pyproject, if git renamed it."""
+        selection = self._selection
+        config = layertablefile.nearest(selection.project or selection.anchor)
+        name = None if config is None else RepoPaths(self._repo).relative(config)
+        if name is None:
+            return None
+        return GitRepo(self._repo).changes_since(sha).renames.get(name.as_posix())
 
     def _merge_base(self, ref: str) -> str:
         if ref.startswith("-"):

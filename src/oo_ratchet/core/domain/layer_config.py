@@ -77,12 +77,17 @@ class LayerConfig:
         """Return the layers that name at least one pattern."""
         return tuple(name for name, globs in self._patterns.items() if globs)
 
-    def idle_prefixes(self, _modules: Iterable[str]) -> tuple[tuple[str, str], ...]:
-        """Return ``(layer, prefix)`` for each exact prefix naming no module.
+    def unclaimed(self, modules: Iterable[str]) -> tuple[tuple[str, str, str], ...]:
+        """Return ``(layer, prefix, message)`` for each declaration claiming nothing.
 
-        A ring's glob claims what is there, so only declared prefixes can be idle.
+        ``prefix`` is empty when the whole layer matches no module.
         """
-        return ()
+        used = {self.layer(module) for module in modules}
+        return tuple(
+            (name, "", f"layer {name!r} matches no module")
+            for name in self.layer_names()
+            if name not in used
+        )
 
     @staticmethod
     def _globs(value: object) -> list[str]:

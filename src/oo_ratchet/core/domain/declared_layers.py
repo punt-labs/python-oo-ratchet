@@ -74,11 +74,12 @@ class DeclaredLayers(LayerConfig):
         ]
         return max(ranked)[2] if ranked else None
 
-    def idle_prefixes(self, modules: Iterable[str]) -> tuple[tuple[str, str], ...]:
-        """Return ``(layer, prefix)`` for each ``=`` prefix naming no module."""
-        names = tuple(m.split(".", 1)[1] for m in modules if "." in m)
-        return tuple(
-            (layer, prefix.text)
+    def unclaimed(self, modules: Iterable[str]) -> tuple[tuple[str, str, str], ...]:
+        """Add each ``=`` prefix naming no module to the layers claiming none."""
+        scanned = tuple(modules)
+        names = tuple(m.split(".", 1)[1] for m in scanned if "." in m)
+        return super().unclaimed(scanned) + tuple(
+            (layer, prefix.text, f"layer {layer!r}: {prefix.text!r} matches no module")
             for layer, prefix in self._claims
             if prefix.is_idle(names)
         )

@@ -103,31 +103,12 @@ class LayersGauge(Gauge):
         index = ModuleIndex(self._src)
         return PackageEdges(index, self._scan.config).unresolvable()
 
-    def _unmatched(self) -> list[str]:
-        used = set(self._scan.rings().values())
-        return [n for n in self._scan.config.layer_names() if n not in used]
-
     def _empty(self) -> tuple[Gap, ...]:
         return tuple(
-            Gap(
-                self.NAME,
-                "unmatched-layer",
-                name,
-                "",
-                0,
-                f"layer {name!r} matches no module",
+            Gap(self.NAME, "unmatched-layer", layer, prefix, 0, message)
+            for layer, prefix, message in self._scan.config.unclaimed(
+                self._scan.modules
             )
-            for name in self._unmatched()
-        ) + tuple(
-            Gap(
-                self.NAME,
-                "unmatched-layer",
-                name,
-                prefix,
-                0,
-                f"layer {name!r}: {prefix!r} matches no module",
-            )
-            for name, prefix in self._scan.config.idle_prefixes(self._scan.modules)
         )
 
 

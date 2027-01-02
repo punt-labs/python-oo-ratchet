@@ -93,7 +93,11 @@ def test_an_exact_module_prefix_that_names_no_module_is_reported(
         assert main(["layers", "update", "src/app/"]) == 1
     capsys.readouterr()
 
-    main([*verb, "src/app/", "--all"] if verb[0] == "goal" else [*verb, "src/app/"])
+    # The layers gate fails; goal only advises in this sample.
+    if verb[0] == "goal":
+        assert main([*verb, "src/app/", "--all"]) == 0
+    else:
+        assert main([*verb, "src/app/"]) == 1
     assert "'=plugin' matches no module" in capsys.readouterr().out
 
 

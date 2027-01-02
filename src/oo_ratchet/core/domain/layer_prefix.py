@@ -35,7 +35,8 @@ class LayerPrefix:
                 f"layer {layer!r}: prefix {text!r} may only end in * and not in ."
             )
         exact = text.removeprefix("=")
-        if "=" in exact or (exact != text and (not exact or "*" in exact)):
+        one_module = text.startswith("=")
+        if "=" in exact or (one_module and (not exact or "*" in exact)):
             raise LayerConfigError(
                 f"layer {layer!r}: prefix {text!r} may hold = only at the start,"
                 " before a module name without *"
@@ -43,7 +44,7 @@ class LayerPrefix:
         self = super().__new__(cls)
         self._text = text
         self._name = exact.removesuffix("*")
-        if exact != text:
+        if one_module:
             self._precision = cls._MODULE
         else:
             self._precision = cls._STEM if text.endswith("*") else cls._TREE

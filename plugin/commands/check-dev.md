@@ -39,8 +39,12 @@ work targets. Say in one line which you used.
 CI compares your branch with the commit where it left `BASE`, not with the tip
 of `BASE`, so find that commit first. Run `git merge-base origin/BASE HEAD` and
 keep the SHA it prints. If it fails because `origin/BASE` is missing, run
-`git fetch origin BASE` (the person approves it when prompted) and try once
-more; if it still fails, quote the message and stop.
+`git fetch origin +refs/heads/BASE:refs/remotes/origin/BASE` (the person
+approves it when prompted) and try once more. In a shallow clone, where
+`git rev-parse --is-shallow-repository` prints `true`, run
+`git fetch --unshallow origin +refs/heads/BASE:refs/remotes/origin/BASE`
+instead, also when `origin/BASE` is there, then try once more. In either case,
+if it still fails, quote the message and stop.
 
 Find the branch with `git rev-parse --abbrev-ref HEAD`. On a `release/*` or
 `post-release/*` branch CI passes `--allow-no-improvement` to the OO gate, so a
@@ -96,7 +100,11 @@ the `FAIL:` lines verbatim. Exit 0 is a pass, exit 1 is a failure, and exit 2
 means the input was bad: quote the message. `layers` exits 1 for an invalid layer
 table, and `design` exits 2 for one.
 
-Change no file. Apart from that one flag, do not retry with a flag that waives a
+A repository that still has state files in its root gets them moved into
+`.punt-labs/oo-ratchet/` by the first gate run. That is the one change these
+commands make: report the move and tell the person to commit it.
+
+Change no file yourself. Apart from `--allow-no-improvement` above, do not retry with a flag that waives a
 rule. If a gate or the goal check fails,
 say that `/oo-ratchet-dev:improve-dev` works the fixes, and that `/oo-ratchet-dev:update-dev`
 refreshes the baselines once the code is right.

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Plugin commands: `check` says that a first run moves a legacy state file.
+  `goal` refuses an allowance below 0 before editing. `setup` adds the goal
+  tables a repository lacks. `summary` deepens a shallow clone.
+- The fetch that `check`, `update`, `summary` and `goal summary` suggest now
+  creates `origin/<base>` in a single-branch clone.
+
 ## [0.20.0] - 2027-01-01
 
 ### Added

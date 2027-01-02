@@ -33,8 +33,11 @@ that each later command still matches its pre-approval.
 Add `--since SHA` only when the person names one. Without it the CLI measures
 from where the branch left `main`, on the first-parent path. If it answers
 `--since SHA is required: no origin/main shares history with HEAD`, run
-`git fetch origin main` (the person approves it when prompted) and try once
-more; if it still fails, quote the message and stop.
+`git fetch origin +refs/heads/main:refs/remotes/origin/main` (the person approves
+it when prompted) and try once more. In a shallow clone, where
+`git rev-parse --is-shallow-repository` prints `true`, run
+`git fetch --unshallow origin +refs/heads/main:refs/remotes/origin/main` instead,
+then try once more. If it still fails, quote the message and stop.
 
 ## Task
 

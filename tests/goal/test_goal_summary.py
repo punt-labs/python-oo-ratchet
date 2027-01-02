@@ -178,6 +178,7 @@ def test_without_origin_main_since_must_be_named(
     err = capsys.readouterr().err
     assert "--since SHA" in err
     assert "origin/main" in err
+    assert "+refs/heads/main:refs/remotes/origin/main" in err
 
 
 def test_no_scratch_directory_and_no_worktree_is_left_behind(

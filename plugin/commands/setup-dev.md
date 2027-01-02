@@ -52,7 +52,7 @@ is the usual place) before step 1, and say which case applies.
   out for the others. Each package's tables go in its own `PYPROJECT`, as
   defined below. When two packages have the same `PYPROJECT`, its tables are
   shared: add the later package's modules to the same `[tool.oo-ratchet.layers]`
-  table, and for each goal table already there raise `allow` to the later
+  table, and for each goal table this run added for an earlier package raise `allow` to the later
   package's count when that count is larger, so that `allow` is the largest
   count any one package has. Do step 4 once.
 
@@ -69,7 +69,9 @@ inside it.
 
 If `PYPROJECT` already has a `[tool.oo-ratchet.layers]` table or any
 `[tool.oo-ratchet.goal.` table, keep it: say what exists and do only the steps
-still missing.
+still missing. One goal table does not mean the goal step is done: in step 3,
+add each goal table that is missing. Leave the goal tables that were there before this
+run unchanged, also in a shared `PYPROJECT`.
 
 1. **Layers table.** Run `oo-ratchet layers suggest SRC` and show its output.
    It writes nothing. Copy the suggested `[tool.oo-ratchet.layers]` table into
@@ -93,11 +95,12 @@ still missing.
    each of `layers`, `design`, `oo`, `coupling` and `suppressions`, each with
    `mode = "advise"` and `allow = 0`, and `[tool.oo-ratchet.goal.design-advisory]`
    with `allow = 0`. Run `oo-ratchet goal show SRC` and read the gap count of each
-   check. Set each `allow` to that count, except `layers` when step 1 left
+   check. Set `allow` only on the tables this run added, to that count, except `layers` when step 1 left
    modules unassigned: leave its `allow` at 0, because an unassigned module is a
    gap to resolve, not an allowance. Today's gaps are the starting allowances,
    and `/oo-ratchet-dev:goal-dev` tightens them from there. Run `oo-ratchet goal show SRC`
-   again and confirm that every other check is met. If `layers` is not met, say
+   again and confirm that every check with an added table is met. Report a table
+   that was already there and is not met; do not change it. If `layers` is not met, say
    so, list the unassigned modules, and say that setup is not complete until the
    person classifies them.
 

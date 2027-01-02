@@ -1,0 +1,2 @@
+# A made-up API key the OpenAI adapter tests pass to a fake client.
+tests/goal/test_openai_text.py:generic-api-key:28

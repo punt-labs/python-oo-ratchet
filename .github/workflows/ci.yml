@@ -3,10 +3,22 @@ on:
   pull_request:
   push:
     branches: [main]
+
+# A newer push to a pull request cancels the run it supersedes. Runs on main
+# are never cancelled: each one checks its own merge.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
   test:
     name: test (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    # The slowest leg observed took 18 minutes.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -17,9 +29,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0  # the ratchets read the baseline at the merge base
+          persist-credentials: false
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           python-version: ${{ matrix.python }}
+          enable-cache: true
       # Fail when uv.lock does not match pyproject.toml: --frozen below does
       # not look.
       - run: uv lock --check
@@ -66,17 +80,38 @@ jobs:
           fi
           make check-goal GOAL_BASE="--base-ref ${BASE}"
       - run: uv build
+  # Scans the history of the commit under test, not other branches, for
+  # passwords and keys, and names what it finds with the value hidden. A
+  # reviewed false positive is listed in .gitleaksignore. remerge shows
+  # what a merge commit added by hand, which git log otherwise hides.
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@44694675825211faa026b3c33043df3e48a5fa00 # v6.0.0
+        with:
+          go-version: "1.25.4"
+          cache: false
+      - run: go install "github.com/zricethezav/gitleaks/v8@v$(cat .gitleaks-version)"
+      - run: '"$(go env GOPATH)/bin/gitleaks" git --redact --verbose --log-opts="--full-history --diff-merges=remerge HEAD" --config .gitleaks.toml'
   # The main ruleset requires a status check named exactly "check". It passes
-  # only when every Python leg of the test matrix succeeded.
+  # only when every Python leg of the test matrix and the secret scan succeeded.
   check:
     name: check
-    needs: test
+    needs: [test, gitleaks]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Every Python leg passed
+      - name: Every Python leg and the secret scan passed
         env:
           RESULT: ${{ needs.test.result }}
+          SCAN: ${{ needs.gitleaks.result }}
         run: |
-          echo "test matrix result: ${RESULT}"
+          echo "test matrix result: ${RESULT}, secret scan: ${SCAN}"
           test "${RESULT}" = "success"
+          test "${SCAN}" = "success"

@@ -1,0 +1,3 @@
+title = "oo-ratchet secret scanning"
+[extend]
+useDefault = true

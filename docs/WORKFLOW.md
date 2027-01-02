@@ -212,6 +212,10 @@ On a loaded machine `make check-gates` and the tests the change touches stand
 in, and CI runs the suite. A change an adopter would see is also demonstrated
 through the CLI (`demo` in the PR loop above).
 
+CI also scans the history of the commit under test for passwords and keys with the gitleaks version
+in `.gitleaks-version`. A reviewed false positive goes in `.gitleaksignore` with
+a comment saying why it is safe.
+
 ### Worker and evaluator
 
 | Task type | Worker | Evaluator |
